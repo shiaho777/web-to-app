@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -168,6 +169,7 @@ private fun BuildApkContent(
     var ensureRuntimeText by remember(webApp.id) { mutableStateOf<String?>(null) }
     val depDownloadState by com.webtoapp.core.download.DependencyDownloadEngine.state
         .collectAsStateWithLifecycle()
+    var androidTvMode by remember(webApp.id) { mutableStateOf(webApp.apkExportConfig?.androidTvMode == true) }
     var forceFullRebuild by remember(webApp.id) {
         mutableStateOf(webApp.apkExportConfig?.forceFullRebuild ?: false)
     }
@@ -281,6 +283,7 @@ private fun BuildApkContent(
             backgroundRunConfig = backgroundRunConfig,
             notificationEnabled = notificationEnabled,
             notificationConfig = notificationConfig,
+            androidTvMode = androidTvMode,
             engineType = selectedEngineType,
             perAppSigningEnabled = perAppSigningEnabled,
             saepEnabled = saepEnabled,
@@ -787,6 +790,18 @@ private fun BuildApkContent(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            if (webApp.appType.usesWebView) {
+                                WtaSettingRow(
+                                    icon = Icons.Outlined.Tv,
+                                    title = Strings.androidTvMode,
+                                    subtitle = Strings.androidTvCompatibilityHint.ifDescriptionsShown(),
+                                    active = androidTvMode,
+                                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
+                                    onClick = { androidTvMode = !androidTvMode }
+                                ) {
+                                    WtaSwitch(checked = androidTvMode, onCheckedChange = { androidTvMode = it })
+                                }
+                            }
                             WtaSettingRow(
                                 icon = Icons.Outlined.Cached,
                                 title = Strings.forceFullRebuild,

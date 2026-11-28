@@ -4075,6 +4075,8 @@ object Strings {
     val depStorageEmpty: String get() = StringsE.depStorageEmpty
     fun depReadyOfTotal(ready: Int, total: Int): String = StringsE.depReadyOfTotal(ready, total)
     fun depConfirmClearCache(name: String): String = StringsE.depConfirmClearCache(name)
+    val androidTvMode: String get() = StringsE.androidTvMode
+    val androidTvCompatibilityHint: String get() = StringsE.androidTvCompatibilityHint
     val forceFullRebuild: String get() = StringsE.forceFullRebuild
     val forceFullRebuildDesc: String get() = StringsE.forceFullRebuildDesc
     val clearIncrementalCache: String get() = StringsE.clearIncrementalCache

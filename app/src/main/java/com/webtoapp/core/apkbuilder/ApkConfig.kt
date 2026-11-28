@@ -418,6 +418,7 @@ data class MetaBlock(
     val engineType: String = "SYSTEM_WEBVIEW",
     val htmlUsesFileScheme: Boolean = false,
     val loggingEnabled: Boolean = false,
+    val androidTvMode: Boolean = false,
     val targetSdkOverride: Int? = null,
     val minSdkOverride: Int? = null,
     val nativeLaunchSceneJson: String? = null
@@ -796,6 +797,7 @@ data class TranslateBlock(
 )
 
 data class PluginBlock(
+    val tvCursor: EmbeddedPlugin? = null,
     val enabled: Boolean = false,
     val pluginIds: List<String> = emptyList(),
     val embeddedPlugins: List<EmbeddedPlugin> = emptyList(),

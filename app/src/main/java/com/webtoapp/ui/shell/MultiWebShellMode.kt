@@ -48,6 +48,7 @@ import com.webtoapp.data.model.drawerSiteBarVisible
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.multiWebSiteMatchesQuery
 import com.webtoapp.core.shell.EmbeddedShellPlugin
+import com.webtoapp.core.shell.forAndroidTv
 import com.webtoapp.core.shell.MultiWebShellConfig
 import com.webtoapp.core.shell.MultiWebSiteShellConfig
 import com.webtoapp.core.shell.ShellConfig
@@ -207,16 +208,18 @@ private fun SiteContent(
     } else {
         config.webViewConfig
     }
+    val siteWebView = baseWvConfig ?: config.webViewConfig
     val effectiveConfig = siteCfg?.copy(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
-        engineType = siteCfg.engineType.takeIf { it.isNotBlank() && it != "SYSTEM_WEBVIEW" }
+        androidTvMode = config.androidTvMode,
+        engineType = siteCfg.engineType.takeIf { !config.androidTvMode && it.isNotBlank() && it != "SYSTEM_WEBVIEW" }
             ?: config.engineType,
         pluginsEnabled = merged.pluginsEnabled,
         pluginIds = merged.pluginIds,
         embeddedPlugins = merged.embeddedPlugins,
         pluginEntryStyle = config.pluginEntryStyle,
         pluginPanelStyle = config.pluginPanelStyle,
-        webViewConfig = (baseWvConfig ?: config.webViewConfig).copy(
+        webViewConfig = (if (config.androidTvMode) siteWebView.forAndroidTv() else siteWebView).copy(
             injectScripts = mergedScripts
         )
     ) ?: ShellConfig(
@@ -226,6 +229,7 @@ private fun SiteContent(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
         targetUrl = site.url,
         packageName = config.packageName,
+        androidTvMode = config.androidTvMode,
         engineType = config.engineType,
         pluginsEnabled = merged.pluginsEnabled,
         pluginIds = merged.pluginIds,
@@ -1236,12 +1240,10 @@ private fun FeedMode(
 
     if (openUrl != null) {
         val urlCfg = remember(openUrl) {
-            ShellConfig(
+            (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
                 appName = openTitle,
                 appType = "WEB",
-                targetUrl = openUrl ?: "",
-                packageName = config.packageName,
-                engineType = config.engineType
+                targetUrl = openUrl ?: ""
             )
         }
         LaunchedEffect(openUrl) {

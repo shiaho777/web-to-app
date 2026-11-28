@@ -95,7 +95,7 @@ class ShellModeManager(private val context: Context) {
                 null
             } else {
                 AppLogger.d(TAG, "配置有效，进入 Shell 模式, appType=${config?.appType}")
-                config
+                config?.forDevice(config.androidTvMode && com.webtoapp.util.TvUtils.isTv(context))
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "加载配置文件失败", e)
@@ -141,6 +141,10 @@ data class ShellConfig(
     @SerializedName("htmlUsesFileScheme")
     val htmlUsesFileScheme: Boolean = false,
 
+    @SerializedName("androidTvMode")
+    val androidTvMode: Boolean = false,
+    @SerializedName("tvCursor")
+    val tvCursor: EmbeddedShellPlugin? = null,
     @SerializedName("loggingEnabled")
     val loggingEnabled: Boolean = false,
 
@@ -459,6 +463,38 @@ data class ShellConfig(
 
     @SerializedName("previewMediaPath")
     val previewMediaPath: String? = null
+)
+
+internal fun ShellConfig.forDevice(isTv: Boolean): ShellConfig {
+    if (!androidTvMode) return this
+    if (!isTv) return copy(androidTvMode = false, tvCursor = null)
+    val cursor = tvCursor
+    val plugins = if (cursor == null || embeddedPlugins.any { it.id == cursor.id }) embeddedPlugins else embeddedPlugins + cursor
+    return copy(
+        tvCursor = null,
+        engineType = "SYSTEM_WEBVIEW",
+        pluginsEnabled = pluginsEnabled || cursor != null,
+        pluginIds = if (cursor == null || cursor.id in pluginIds) pluginIds else pluginIds + cursor.id,
+        embeddedPlugins = plugins,
+        webViewConfig = webViewConfig.forAndroidTv()
+    )
+}
+
+internal fun WebViewShellConfig.forAndroidTv() = copy(
+    javaScriptEnabled = true,
+    landscapeMode = true,
+    orientationMode = "LANDSCAPE",
+    fullscreenEnabled = true,
+    hideToolbar = true,
+    browserToolbarEnabled = false,
+    showToolbarInFullscreen = false,
+    showNavigationBarInFullscreen = false,
+    showStatusBarInFullscreen = false,
+    showFloatingBackButton = false,
+    swipeRefreshEnabled = false,
+    longPressMenuEnabled = false,
+    dnsConfig = dnsConfig.copy(echEnabled = false),
+    floatingWindowConfig = floatingWindowConfig.copy(enabled = false)
 )
 
 data class EmbeddedShellPlugin(
