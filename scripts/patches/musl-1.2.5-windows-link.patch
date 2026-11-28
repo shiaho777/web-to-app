@@ -1,0 +1,9 @@
+--- a/Makefile
++++ b/Makefile
+@@ -161,3 +161,4 @@
+ lib/libc.so: $(LOBJS) $(LDSO_OBJS)
+-	$(CC) $(CFLAGS_ALL) $(LDFLAGS_ALL) -nostdlib -shared \
+-	-Wl,-e,_dlstart -o $@ $(LOBJS) $(LDSO_OBJS) $(LIBCC)
++	$(file >libc-objects.rsp,$(LOBJS) $(LDSO_OBJS))
++	$(CC) $(CFLAGS_ALL) $(LDFLAGS_ALL) -nostdlib -shared \
++	-Wl,-e,_dlstart -o $@ @libc-objects.rsp $(LIBCC)
