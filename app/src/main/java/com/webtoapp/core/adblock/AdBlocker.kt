@@ -742,6 +742,7 @@ class AdBlocker {
     }
 
     private val exactHosts = mutableSetOf<String>()
+    private val imageLiterals = java.util.TreeSet<String>()
     private val hostsFileHosts = mutableSetOf<String>()
     private val enabledHostsSources = mutableSetOf<String>()
     private val disabledHostsSources = mutableSetOf<String>()
@@ -790,7 +791,7 @@ class AdBlocker {
      * [matchesAnyNetworkFilter] walks only the un-indexed remainder instead of scanning
      * the whole list (including anchored rules) on every request.
      */
-    private val unanchoredFilterIndex = HashMap<List<NetworkFilter>, MutableList<Int>>()
+    private val unanchoredFilterIndex = java.util.IdentityHashMap<List<NetworkFilter>, MutableList<Int>>()
 
     private fun rebuildUnanchoredIndex() {
         unanchoredFilterIndex[networkBlockFilters] = networkBlockFilters
@@ -907,6 +908,7 @@ class AdBlocker {
 
     fun initialize(customRules: List<String> = emptyList(), useDefaultRules: Boolean = false) {
         exactHosts.clear()
+        imageLiterals.clear()
         networkBlockFilters.clear()
         networkExceptionFilters.clear()
         anchorDomainIndex.clear()
@@ -989,6 +991,8 @@ class AdBlocker {
         if (matchesAnyNetworkFilter(lowerUrl, urlHost, pageHost, resType, isThirdParty, networkExceptionFilters)) {
             return false
         }
+
+        if (resType == ResourceType.IMAGE && matchesImageLiteral(lowerUrl)) return true
 
         if (matchesAnyNetworkFilter(lowerUrl, urlHost, pageHost, resType, isThirdParty, networkBlockFilters)) {
             return true
@@ -1260,12 +1264,12 @@ class AdBlocker {
     }
 
     fun getRuleCount(): Int = exactHosts.size + hostsFileHosts.size +
-        networkBlockFilters.size + networkExceptionFilters.size +
+        getNetworkFilterCount() +
         cosmeticBlockFilters.size + cosmeticExceptionFilters.size
     fun getHostsFileRuleCount(): Int = hostsFileHosts.size
 
     fun getImportedHostsRuleCount(): Int = sourceRuleCounts.values.sum()
-    fun getNetworkFilterCount(): Int = networkBlockFilters.size + networkExceptionFilters.size
+    fun getNetworkFilterCount(): Int = imageLiterals.size + networkBlockFilters.size + networkExceptionFilters.size
     fun getCosmeticFilterCount(): Int = cosmeticBlockFilters.size + cosmeticExceptionFilters.size
 
     suspend fun setHostsSourceEnabled(context: Context, sourceKey: String, enable: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
@@ -1314,6 +1318,7 @@ class AdBlocker {
     private suspend fun rebuildHostsFromSourceContents(context: Context) {
         hostsFileHosts.clear()
         exactHosts.clear()
+        imageLiterals.clear()
         networkBlockFilters.clear()
         networkExceptionFilters.clear()
         anchorDomainIndex.clear()
@@ -1334,7 +1339,7 @@ class AdBlocker {
     fun getStats(): Map<String, Int> = mapOf(
         "exactHosts" to exactHosts.size,
         "hostsFile" to hostsFileHosts.size,
-        "networkBlock" to networkBlockFilters.size,
+        "networkBlock" to networkBlockFilters.size + imageLiterals.size,
         "networkException" to networkExceptionFilters.size,
         "cosmeticBlock" to cosmeticBlockFilters.size,
         "cosmeticException" to cosmeticExceptionFilters.size,
@@ -1343,6 +1348,7 @@ class AdBlocker {
 
     private fun resetEngineRules() {
         exactHosts.clear()
+        imageLiterals.clear()
         hostsFileHosts.clear()
         networkBlockFilters.clear()
         networkExceptionFilters.clear()
@@ -1403,16 +1409,11 @@ class AdBlocker {
         }
     }
 
-    /**
-     * Parse a bundled rule file off the main thread. [readLines] runs on IO,
-     * including the asset read — a downloaded list is large enough that
-     * reading it on the main thread is itself an ANR.
-     */
-    suspend fun installCompiledRules(readLines: () -> List<String>) = withContext(Dispatchers.IO) {
-        val lines = readLines()
+    suspend fun installCompiledRules(readRules: ((String) -> Unit) -> Unit) = withContext(Dispatchers.IO) {
         engineMutex.withLock {
             setEnabled(false)
-            initialize(lines, useDefaultRules = false)
+            initialize()
+            readRules(::parseAndAddRule)
             setEnabled(true)
         }
     }
@@ -1613,6 +1614,7 @@ class AdBlocker {
     }
 
     fun getCompiledRulesText(): String = buildString {
+        imageLiterals.forEach { append(it).append("\$image\n") }
         exactHosts.forEach { append("||").append(it).append("^\n") }
         hostsFileHosts.forEach { append("||").append(it).append("^\n") }
         networkBlockFilters.forEach { if (it.rawRule.isNotEmpty()) append(it.rawRule).append("\n") }
@@ -1629,6 +1631,7 @@ class AdBlocker {
     }
 
     fun removeRule(rule: String) {
+        if (rule.endsWith("\$image")) imageLiterals.remove(rule.removeSuffix("\$image"))
         exactHosts.remove(rule)
         networkBlockFilters.removeAll { it.rawRule == rule }
         networkExceptionFilters.removeAll { it.rawRule == rule }
@@ -1641,6 +1644,8 @@ class AdBlocker {
 
     fun clearRules() {
         exactHosts.clear()
+        imageLiterals.clear()
+        unanchoredFilterIndex.clear()
         networkBlockFilters.clear()
         networkExceptionFilters.clear()
         anchorDomainIndex.clear()
@@ -1657,6 +1662,7 @@ class AdBlocker {
             val sourceKeys = (enabledHostsSources + disabledHostsSources).toList()
             hostsFileHosts.clear()
             exactHosts.clear()
+            imageLiterals.clear()
             enabledHostsSources.clear()
             disabledHostsSources.clear()
             sourceRuleCounts.clear()
@@ -1739,6 +1745,14 @@ class AdBlocker {
     private fun parseAndAddRule(rawRule: String) {
         val rule = rawRule.trim()
         if (rule.isEmpty() || rule.startsWith("!") || rule.startsWith("[")) return
+
+        if (rule.endsWith("\$image")) {
+            val literal = rule.removeSuffix("\$image")
+            if (literal.length in 1..MAX_ABP_PATTERN_LEN && literal.all(::isImageLiteralChar)) {
+                imageLiterals.add(literal)
+                return
+            }
+        }
 
         // Scriptlets first: `##+js(...)` and `#%#//scriptlet(...)` also contain cosmetic
         // delimiters, and parsing them as selectors yielded invalid CSS that poisoned
@@ -1988,10 +2002,10 @@ class AdBlocker {
             regexSource = regexSource,
             isException = isException,
             matchCase = matchCase,
-            domains = domainConstraints,
-            excludedDomains = excludedDomainConstraints,
-            allowedTypes = allowedTypes.ifEmpty { null },
-            excludedTypes = excludedTypes,
+            domains = domainConstraints.toSet(),
+            excludedDomains = excludedDomainConstraints.toSet(),
+            allowedTypes = allowedTypes.toSet().ifEmpty { null },
+            excludedTypes = excludedTypes.toSet(),
             thirdPartyOnly = thirdPartyOnly,
             firstPartyOnly = firstPartyOnly,
             anchorDomain = anchorDomain,
@@ -2052,7 +2066,31 @@ class AdBlocker {
             if (trimmed.startsWith("~")) exclude.add(trimmed.removePrefix("~"))
             else if (trimmed.isNotEmpty()) include.add(trimmed)
         }
-        return include to exclude
+        return include.toSet() to exclude.toSet()
+    }
+
+    private fun isImageLiteralChar(c: Char): Boolean = c in 'a'..'z' || c in '0'..'9' || c == '.' || c == '-'
+
+    private fun matchesImageLiteral(url: String): Boolean {
+        if (imageLiterals.isEmpty()) return false
+        if (url.any { it.code > 127 }) return imageLiterals.any { url.contains(it, ignoreCase = true) }
+        var runEnd = 0
+        for (start in url.indices) {
+            if (!isImageLiteralChar(url[start])) continue
+            if (start >= runEnd) {
+                runEnd = start + 1
+                while (runEnd < url.length && isImageLiteralChar(url[runEnd])) runEnd++
+            }
+            var end = minOf(runEnd, start + MAX_ABP_PATTERN_LEN)
+            while (end > start) {
+                val candidate = imageLiterals.floor(url.substring(start, end)) ?: break
+                var common = 0
+                while (common < candidate.length && start + common < end && url[start + common] == candidate[common]) common++
+                if (common == candidate.length) return true
+                end = start + common
+            }
+        }
+        return false
     }
 
     private fun matchesAnyNetworkFilter(
@@ -2673,6 +2711,7 @@ class AdBlocker {
             hostsFileHosts = hostsFileHosts.toSet(),
             enabledSources = enabledHostsSources.toSet(),
             disabledSources = disabledHostsSources.toSet(),
+            imageLiterals = imageLiterals,
             networkBlockPatterns = blockPatterns,
             networkExceptionPatterns = exceptionPatterns,
             cosmeticBlockFilters = cosmeticBlockFilters.toList(),
@@ -2698,6 +2737,8 @@ class AdBlocker {
         bumpCosmeticVersion()
 
         exactHosts.addAll(state.exactHosts)
+        imageLiterals.clear()
+        imageLiterals.addAll(state.imageLiterals)
         hostsFileHosts.addAll(state.hostsFileHosts)
         enabledHostsSources.addAll(state.enabledSources)
         disabledHostsSources.addAll(state.disabledSources)

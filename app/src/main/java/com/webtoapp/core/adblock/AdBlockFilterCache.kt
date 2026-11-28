@@ -15,7 +15,7 @@ object AdBlockFilterCache {
     private const val SOURCE_CONTENT_DIR = "source_content"
     private const val COMPILED_STATE_FILE = "compiled_state.bin"
     private const val CONTENT_HASH_FILE = "content_hash.txt"
-    private const val CACHE_VERSION = 5
+    private const val CACHE_VERSION = 6
     private const val URL_CACHE_TTL_MS = 24 * 60 * 60 * 1000L
 
     suspend fun getCachedUrlContent(context: Context, url: String): String? = withContext(Dispatchers.IO) {
@@ -114,7 +114,8 @@ object AdBlockFilterCache {
         networkExceptionPatterns: List<SerializableNetworkFilter>,
         cosmeticBlockFilters: List<AdBlocker.CosmeticFilter>,
         cosmeticExceptionFilters: List<AdBlocker.CosmeticFilter>,
-        scriptletRules: List<Pair<Set<String>, String>>
+        scriptletRules: List<Pair<Set<String>, String>>,
+        imageLiterals: Set<String> = emptySet()
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             val startTime = System.currentTimeMillis()
@@ -158,6 +159,8 @@ object AdBlockFilterCache {
                     domains.forEach { out.writeUTF(it) }
                     out.writeUTF(script)
                 }
+                out.writeInt(imageLiterals.size)
+                imageLiterals.forEach(out::writeUTF)
             }
 
             File(cacheDir, CONTENT_HASH_FILE).writeText(computeContentHash(exactHosts, hostsFileHosts))
@@ -188,7 +191,7 @@ object AdBlockFilterCache {
             DataInputStream(BufferedInputStream(FileInputStream(stateFile))).use { input ->
 
                 val version = input.readInt()
-                if (version != CACHE_VERSION) {
+                if (version !in 5..CACHE_VERSION) {
                     AppLogger.w(TAG, "Cache version mismatch: $version != $CACHE_VERSION, invalidating")
                     stateFile.delete()
                     return@withContext null
@@ -253,7 +256,8 @@ object AdBlockFilterCache {
                     networkExceptionFilters = networkExceptionFilters,
                     cosmeticBlockFilters = cosmeticBlockFilters,
                     cosmeticExceptionFilters = cosmeticExceptionFilters,
-                    scriptletRules = scriptletRules
+                    scriptletRules = scriptletRules,
+                    imageLiterals = if (version >= 6) readStringSet(input) else emptySet()
                 )
             }
         } catch (oom: OutOfMemoryError) {
@@ -416,6 +420,7 @@ object AdBlockFilterCache {
         val networkExceptionFilters: List<SerializableNetworkFilter>,
         val cosmeticBlockFilters: List<AdBlocker.CosmeticFilter>,
         val cosmeticExceptionFilters: List<AdBlocker.CosmeticFilter>,
-        val scriptletRules: List<Pair<Set<String>, String>>
+        val scriptletRules: List<Pair<Set<String>, String>>,
+        val imageLiterals: Set<String> = emptySet()
     )
 }

@@ -200,13 +200,34 @@ class AdBlockerHostRuntimeTest {
 
     @Test
     fun installCompiledRulesEnablesBlocking() = runBlocking {
-        adBlocker.installCompiledRules {
-            listOf("[Adblock Plus 2.0]", "||bundled.example.test^")
+        adBlocker.installCompiledRules { addRule ->
+            addRule("[Adblock Plus 2.0]")
+            addRule("||bundled.example.test^")
         }
         assertThat(adBlocker.isEnabled()).isTrue()
         assertThat(
             adBlocker.shouldBlock("https://bundled.example.test/ad.js", resourceType = "script")
         ).isTrue()
+    }
+
+    @Test
+    fun bundledImageLiteralsMatchUrlSubstringsAndSurviveCacheRestore() = runBlocking {
+        val rules = listOf("ads\$image", "adslot.example\$image", "@@||allowed.example^")
+        adBlocker.installCompiledRules { addRule -> rules.forEach(addRule) }
+        adBlocker.saveHostsRules(context).getOrThrow()
+        val restored = AdBlocker()
+        restored.loadHostsRules(context).getOrThrow()
+        restored.setEnabled(true)
+        val url = "https://cdn.example/img/preADSlot.test/post"
+        assertThat(restored.shouldBlock(url, resourceType = "image")).isTrue()
+        assertThat(restored.shouldBlock(url, resourceType = "script")).isFalse()
+        assertThat(restored.shouldBlock("https://allowed.example/img/ads", resourceType = "image")).isFalse()
+        assertThat(restored.getCompiledRulesText()).contains("adslot.example\$image")
+        restored.removeRule("ads\$image")
+        assertThat(restored.shouldBlock(url, resourceType = "image")).isFalse()
+        assertThat(restored.shouldBlock("https://cdn.example/xadslot.examplez", resourceType = "image")).isTrue()
+        restored.clearRules()
+        assertThat(restored.shouldBlock("https://cdn.example/xadslot.examplez", resourceType = "image")).isFalse()
     }
 
     @Test
