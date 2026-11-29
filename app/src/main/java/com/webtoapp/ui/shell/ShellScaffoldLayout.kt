@@ -33,6 +33,7 @@ import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
 import com.webtoapp.ui.shared.needsPanelImePadding
 import com.webtoapp.ui.shared.parseBandColor
+import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.resolveToolbarButtons
@@ -137,11 +138,7 @@ fun BoxScope.ShellScaffoldLayout(
     CompositionLocalProvider(LocalBrowserChromeHost provides if (showToolbar) chromeHost else null) {
     Scaffold(
 
-        contentWindowInsets = if (hideToolbar) {
-            WindowInsets(0, 0, 0, 0)
-        } else {
-            ScaffoldDefaults.contentWindowInsets
-        },
+        contentWindowInsets = webViewScaffoldInsets(hideToolbar, webViewConfig.keyboardAdjustMode),
         modifier = panelImePadding,
         topBar = {
             if (showToolbar) {
