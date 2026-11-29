@@ -40,7 +40,15 @@ class GeckoNativeBridgeScriptTest {
         assertThat(src).contains("bridgesBySession")
         assertThat(src).contains("sender.session?.let { bridgesBySession[it] }")
         assertThat(src).doesNotContain("activeNativeBridge")
-        assertThat(src).contains("bindNativeBridge(newSession, it)")
+        val createView = src.substringAfter("override fun createView(")
+            .substringBefore("fun setMediaSessionDelegate(")
+        val crashRecovery = src.substringAfter("private fun attemptCrashRecovery(")
+            .substringBefore("override fun loadUrl(")
+        val prepareNavigation = src.substringAfter("private fun prepareSessionNavigation(")
+            .substringBefore("private fun loadPendingUrl(")
+        assertThat(createView).contains("prepareSessionNavigation(runtime, newSession)")
+        assertThat(crashRecovery).contains("prepareSessionNavigation(runtime, newSession)")
+        assertThat(prepareNavigation).contains("bindNativeBridge(target, it)")
         assertThat(src).contains("unbindNativeBridge(")
     }
 
