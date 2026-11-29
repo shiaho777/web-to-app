@@ -82,6 +82,7 @@ import com.webtoapp.data.model.LongPressMenuStyle
 import com.webtoapp.data.model.HtmlLoadMode
 import com.webtoapp.data.model.SplashOrientation
 import com.webtoapp.data.model.SplashType
+import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.withNotificationPolyfill
 import com.webtoapp.data.model.hasAnyToolbarItem
@@ -894,6 +895,33 @@ open class WebViewActivity : AppCompatActivity() {
     private var webViewStateBundle: Bundle? = null
     private val resumeStore by lazy { com.webtoapp.core.webview.WebViewResumeStore(this) }
 
+    internal var pageResume: com.webtoapp.core.webview.WebPageResume? = null
+        private set
+
+    internal fun attachPageResume(app: WebApp?, surface: BrowserSurface) {
+        val key = sessionKey ?: return
+        if (app?.appType != AppType.WEB || !app.webViewConfig.resumeLastPageOnLaunch ||
+            app.webViewConfig.clearBrowsingDataOnLaunch
+        ) {
+            pageResume?.detach()
+            pageResume = null
+            resumeStore.clearReadingPage(key)
+            return
+        }
+        val resume = pageResume ?: com.webtoapp.core.webview.WebPageResume(
+            resumeStore, key, app.url, app.webViewConfig.javaScriptEnabled
+        ).also { pageResume = it }
+        resume.attach(surface)
+    }
+
+    internal fun resolveBrowserStartUrl(url: String): String {
+        val resume = pageResume
+        if (resume == null) return consumeResumeUrl() ?: url
+        if (resumeConsumed) return url
+        markResumeConsumed()
+        return resume.startUrl(url, allowResume = normalizeWebUrlForSecurity(sessionBaseUrl()) == url)
+    }
+
     private val mouseInputCompat = com.webtoapp.core.webview.MouseInputCompat()
     private var sessionKey: String? = null
     private var launchDirectUrl: String? = null
@@ -1418,6 +1446,7 @@ open class WebViewActivity : AppCompatActivity() {
 
     override fun onPause() {
         if (trackedAppId > 0) usageTracker?.trackPause(trackedAppId)
+        pageResume?.save()
         persistResumeUrl()
         val keepMedia = backgroundMedia.onHostPause(!isFinishing && !isChangingConfigurations)
         if (!keepMedia) {
@@ -1532,6 +1561,7 @@ open class WebViewActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        pageResume?.detach()
         directoryPickerHost.cancelPending()
         com.webtoapp.core.webview.DirectoryPickerRegistry.uninstall(directoryPickerHost)
 
@@ -2921,6 +2951,7 @@ fun WebViewScreen(
             override fun onPageStarted(url: String?) {
 
                 if (url == "about:blank") return
+                (context as? WebViewActivity)?.pageResume?.onPageStarted()
                 isLoading = true
                 currentUrl = url ?: ""
                 errorMessage = null
@@ -2938,6 +2969,7 @@ fun WebViewScreen(
             }
 
             override fun onPageCommitVisible(url: String?) {
+                (context as? WebViewActivity)?.pageResume?.onPageCommitVisible(url)
                 statusBarColorTracker?.scheduleSample(48L, settle = true)
             }
 
@@ -2963,6 +2995,7 @@ fun WebViewScreen(
 
             override fun onPageFinished(url: String?) {
                 if (url == "about:blank") return
+                (context as? WebViewActivity)?.pageResume?.onPageFinished(url)
                 isLoading = false
                 isRefreshing = false
                 if (url != null && !url.startsWith("file:///")) {
@@ -3006,12 +3039,14 @@ fun WebViewScreen(
             override fun onIconReceived(icon: Bitmap?) {}
 
             override fun onError(errorCode: Int, description: String) {
+                (context as? WebViewActivity)?.pageResume?.onPageFailed()
                 errorMessage = description
                 isLoading = false
                 isRefreshing = false
             }
 
             override fun onSslError(error: String) {
+                (context as? WebViewActivity)?.pageResume?.onPageFailed()
                 errorMessage = Strings.sslError
             }
 
@@ -3920,6 +3955,7 @@ fun WebViewScreen(
                                     (context as? WebViewActivity)?.browserSurface = surface
                                     webViewRef = parked
                                     onWebViewCreated(parked, webApp)
+                                    (context as? WebViewActivity)?.attachPageResume(webApp, surface)
                                     addView(parked)
                                 }
                             }
@@ -4008,7 +4044,10 @@ fun WebViewScreen(
                                 }
                                 tag = surface
                                 browserSurfaceRef = surface
-                                (context as? WebViewActivity)?.browserSurface = surface
+                                (context as? WebViewActivity)?.let { host ->
+                                    host.browserSurface = surface
+                                    host.attachPageResume(webApp, surface)
+                                }
                                 val createdWebView = surface.webView
                                 if (createdWebView == null &&
                                     (webApp?.webViewConfig?.enableMediaSession == true ||
@@ -4166,9 +4205,10 @@ fun WebViewScreen(
                                             .isUsableRestoredUrl(restored.currentItem?.url, externalJumpUrl)
                                     ) {
                                         host?.markResumeConsumed()
+                                        host?.pageResume?.restoreFromHistory(restored.currentItem?.url)
                                         adBlocker.runWhenRulesInstalled { reload() }
                                     } else {
-                                        val startUrl = host?.consumeResumeUrl() ?: targetUrl
+                                        val startUrl = host?.resolveBrowserStartUrl(targetUrl) ?: targetUrl
                                         adBlocker.runWhenRulesInstalled { loadUrl(startUrl) }
                                     }
                                     }
@@ -4188,7 +4228,7 @@ fun WebViewScreen(
                                         )
                                     )
                                     if (targetUrl.isNotEmpty()) {
-                                        val startUrl = (context as? WebViewActivity)?.consumeResumeUrl() ?: targetUrl
+                                        val startUrl = (context as? WebViewActivity)?.resolveBrowserStartUrl(targetUrl) ?: targetUrl
                                         adBlocker.runWhenRulesInstalled { loadInBrowser(startUrl) }
                                     }
                                 }

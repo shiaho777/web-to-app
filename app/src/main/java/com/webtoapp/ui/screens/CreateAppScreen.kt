@@ -180,7 +180,7 @@ fun CreateAppScreen(
     val deviceDisguiseKeywords = listOf(Strings.deviceDisguiseTitle, "device", "spoof")
     val autoStartKeywords = listOf(Strings.autoStartSettings, "autostart", "boot")
     val browserAdvancedKeywords = listOf(Strings.advancedSettings, "advanced")
-    val specialSettingsKeywords = listOf(Strings.specialSettingsTitle, Strings.audioMixingTitle, "special", "permission", "audio focus", "音频焦点")
+    val specialSettingsKeywords = listOf(Strings.specialSettingsTitle, Strings.audioMixingTitle, Strings.resumeLastPageOnLaunchTitle, "special", "permission", "audio focus", "音频焦点")
     val exportKeywords = listOf(Strings.apkExportConfig, "export", "permission")
     val searchKeywordGroups = buildList {
         add(basicInfoKeywords)
@@ -700,6 +700,7 @@ fun CreateAppScreen(
             if (cardVisible(specialSettingsKeywords)) {
                 item {
                     SpecialSettingsCard(
+                        supportsReadingResume = editState.appType == AppType.WEB,
                         config = editState.webViewConfig,
                         onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } },
                         runtimePermissions = editState.apkExportConfig?.runtimePermissions

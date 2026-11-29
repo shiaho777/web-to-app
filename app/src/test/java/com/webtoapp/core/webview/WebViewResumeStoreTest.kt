@@ -81,7 +81,6 @@ class WebViewResumeStoreTest {
         store.persistExternalJump("app:1", "https://site.example/", "https://oauth.example/bounce")
         assertThat(store.consumeExternalJump("app:1", "https://site.example/"))
             .isEqualTo("https://oauth.example/bounce")
-        // Consumed: a second read returns nothing.
         assertThat(store.consumeExternalJump("app:1", "https://site.example/")).isNull()
     }
 
@@ -97,8 +96,6 @@ class WebViewResumeStoreTest {
         val store = newStore()
         val trampoline = "https://oauth.example/bounce"
         store.persistExternalJump("app:1", "https://site.example/", trampoline)
-        // onSaveInstanceState persists the current page after the jump marker was
-        // written — the trampoline must not become the resume URL.
         store.persist("app:1", "https://site.example/", trampoline)
         assertThat(store.resumeUrl("app:1", "https://site.example/")).isNull()
     }
@@ -107,7 +104,6 @@ class WebViewResumeStoreTest {
     fun `a stale last url equal to the jump marker never resumes`() {
         val store = newStore()
         val trampoline = "https://oauth.example/bounce"
-        // Marker persisted after the URL was already recorded (ordering flip).
         store.persist("app:1", "https://site.example/", trampoline)
         store.persistExternalJump("app:1", "https://site.example/", trampoline)
         assertThat(store.resumeUrl("app:1", "https://site.example/")).isNull()
@@ -119,7 +115,6 @@ class WebViewResumeStoreTest {
         store.persist("app:1", "https://site.example/", "https://site.example/login")
         store.persistExternalJump("app:1", "https://site.example/", "https://oauth.example/bounce")
         store.persist("app:1", "https://site.example/", "https://oauth.example/bounce")
-        // The trampoline write is skipped; the earlier real page survives.
         assertThat(store.resumeUrl("app:1", "https://site.example/"))
             .isEqualTo("https://site.example/login")
     }
@@ -131,4 +126,38 @@ class WebViewResumeStoreTest {
         store.clear("app:1")
         assertThat(store.consumeExternalJump("app:1", "https://site.example/")).isNull()
     }
+    @Test
+    fun `cold launch resumes a position only for the matching app and configured URL`() {
+        val store = newStore()
+        val start = "https://comic.example/"
+        val page = WebViewResumeStore.ReadingPage("https://comic.example/chapter/2#part4", -20, 4800)
+        store.saveReadingPage("app:1", start, page)
+
+        assertThat(newStore().readingPage("app:1", start)).isEqualTo(page)
+        assertThat(store.readingPage("app:2", start)).isNull()
+        assertThat(store.readingPage("app:1", "https://other.example/")).isNull()
+
+        store.clearReadingPage("app:1")
+        assertThat(store.readingPage("app:1", start)).isNull()
+    }
+
+    @Test
+    fun `a temporary or external jump page cannot become a cold launch target`() {
+        val store = newStore()
+        val key = "shell"
+        val start = "https://comic.example/"
+        val page = WebViewResumeStore.ReadingPage("https://comic.example/chapter/2", 0, 4800)
+        val jump = page.copy(url = "https://auth.example/bounce")
+        store.saveReadingPage(key, start, page)
+        store.saveReadingPage(key, start, page.copy(url = "about:blank"))
+        store.saveReadingPage(key, start, page.copy(url = "http://127.0.0.1:8421/"))
+        assertThat(store.readingPage(key, start)).isEqualTo(page)
+
+        store.saveReadingPage(key, start, jump)
+        store.persistExternalJump(key, start, jump.url)
+        store.saveReadingPage(key, start, jump)
+        store.consumeExternalJump(key, start)
+        assertThat(store.readingPage(key, start)).isNull()
+    }
+
 }

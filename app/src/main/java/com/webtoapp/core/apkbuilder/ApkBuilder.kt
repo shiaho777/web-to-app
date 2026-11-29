@@ -4387,6 +4387,7 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     enableImageRepair = webViewConfig.enableImageRepair,
     enableScrollMemory = webViewConfig.enableScrollMemory,
     enableBackStatePreservation = webViewConfig.enableBackStatePreservation,
+    resumeLastPageOnLaunch = webViewConfig.resumeLastPageOnLaunch,
     followSystemDarkMode = webViewConfig.followSystemDarkMode,
     enableClipboardPolyfill = webViewConfig.enableClipboardPolyfill,
     enableNotificationPolyfill = webNotificationPolyfill,

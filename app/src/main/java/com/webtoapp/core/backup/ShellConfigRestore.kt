@@ -413,6 +413,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             enableImageRepair = wv.enableImageRepair,
             enableScrollMemory = wv.enableScrollMemory,
             enableBackStatePreservation = wv.enableBackStatePreservation,
+            resumeLastPageOnLaunch = wv.resumeLastPageOnLaunch,
             enableKernelDisguise = wv.enableKernelDisguise,
             kernelDisguiseLevel = enumOrDefault(wv.kernelDisguiseLevel, KernelDisguiseLevel.STANDARD),
             kernelFlavor = enumOrDefault(wv.kernelFlavor, KernelFlavor.SYSTEM_DEFAULT),
