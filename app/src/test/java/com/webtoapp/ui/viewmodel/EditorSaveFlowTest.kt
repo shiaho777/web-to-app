@@ -2,6 +2,9 @@ package com.webtoapp.ui.viewmodel
 
 import android.app.Application
 import android.database.sqlite.SQLiteFullException
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -14,10 +17,13 @@ import com.webtoapp.data.model.GalleryItemType
 import com.webtoapp.data.model.HtmlConfig
 import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
+import com.webtoapp.data.model.PythonAppConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.repository.AppCategoryRepository
 import com.webtoapp.data.repository.WebAppRepository
 import com.webtoapp.ui.screens.GalleryEditorDraft
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +37,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -50,6 +58,70 @@ class EditorSaveFlowTest {
     fun tearDown() {
         database.close()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `editing a Python app retains its stored icon and saves the new configuration`(): Unit = runBlocking {
+        val dao = database.webAppDao()
+        val viewModel = mainViewModel(dao)
+        val icons = File(context.filesDir, "app_icons").apply { mkdirs() }
+        val original = PythonAppConfig(projectId = "python-source", serverPort = 8010)
+        val edited = original.copy(serverPort = 8011)
+
+        for (name in listOf("existing.png", "literal %20 #?.png")) {
+            val icon = File(icons, name).apply { writeText("existing icon") }
+            val id = dao.insert(WebApp(
+                name = "Python project",
+                url = "",
+                appType = AppType.PYTHON_APP,
+                iconPath = icon.absolutePath,
+                pythonAppConfig = original
+            ))
+
+            viewModel.updatePythonApp(id, "Edited Python project", edited, Uri.parse(icon.absolutePath))
+
+            val saved = checkNotNull(dao.getWebAppById(id))
+            assertThat(saved.name).isEqualTo("Edited Python project")
+            assertThat(saved.pythonAppConfig).isEqualTo(edited)
+            assertThat(saved.iconPath).isEqualTo(icon.absolutePath)
+            assertThat(icon.readText()).isEqualTo("existing icon")
+        }
+        assertThat(icons.list().orEmpty().asList()).containsExactly("existing.png", "literal %20 #?.png")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `editing imports a selected content URI even when its path equals the stored icon path`(): Unit = runBlocking {
+        val dao = database.webAppDao()
+        val icon = File(context.filesDir, "app_icons/previous.png").apply {
+            parentFile?.mkdirs()
+            writeText("previous icon")
+        }
+        val config = PythonAppConfig(projectId = "python-source")
+        val id = dao.insert(WebApp(
+            name = "Python project",
+            url = "",
+            appType = AppType.PYTHON_APP,
+            iconPath = icon.absolutePath,
+            pythonAppConfig = config
+        ))
+        val selected = Uri.Builder().scheme("content").authority("replacement").path(icon.absolutePath).build()
+        val bytes = ByteArrayOutputStream().use { output ->
+            val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.BLUE)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            bitmap.recycle()
+            output.toByteArray()
+        }
+        shadowOf(context.contentResolver).registerInputStreamSupplier(selected) { ByteArrayInputStream(bytes) }
+
+        mainViewModel(dao).updatePythonApp(id, "Edited Python project", config, selected)
+
+        val saved = checkNotNull(dao.getWebAppById(id))
+        val replacement = File(checkNotNull(saved.iconPath))
+        assertThat(replacement.absolutePath).isNotEqualTo(icon.absolutePath)
+        assertThat(replacement.length()).isGreaterThan(0L)
+        assertThat(icon.exists()).isFalse()
     }
 
     @Test
