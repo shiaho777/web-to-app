@@ -509,6 +509,7 @@ data class WebViewBlock(
 
     val popupBlockerEnabled: Boolean = false,
     val openExternalLinks: Boolean = false,
+    val openTappedLinksInBrowser: Boolean = false,
     val showFloatingBackButton: Boolean = false,
     val backButtonBehavior: String = "GO_BACK",
     val forwardVolumeKeys: Boolean = false,

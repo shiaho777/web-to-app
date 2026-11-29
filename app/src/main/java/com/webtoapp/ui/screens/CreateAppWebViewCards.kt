@@ -1097,8 +1097,19 @@ fun BrowserAdvancedConfigCard(
                             WtaToggleRow(
                                 title = Strings.externalLinksSetting,
                                 subtitle = Strings.externalLinksSettingHint.ifDescriptionsShown(),
-                                checked = config.openExternalLinks,
-                                onCheckedChange = { onConfigChange(config.copy(openExternalLinks = it)) }
+                                checked = config.openExternalLinks && !config.openTappedLinksInBrowser,
+                                onCheckedChange = {
+                                    onConfigChange(config.copy(openExternalLinks = it, openTappedLinksInBrowser = false))
+                                }
+                            )
+                            WtaSectionDivider()
+                            WtaToggleRow(
+                                title = Strings.openTappedLinksInBrowser,
+                                subtitle = Strings.openTappedLinksInBrowserHint.ifDescriptionsShown(),
+                                checked = config.openTappedLinksInBrowser,
+                                onCheckedChange = {
+                                    onConfigChange(config.copy(openTappedLinksInBrowser = it, openExternalLinks = false))
+                                }
                             )
                             WtaSectionDivider()
                             WtaToggleRow(

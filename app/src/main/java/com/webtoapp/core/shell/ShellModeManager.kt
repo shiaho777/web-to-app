@@ -1206,6 +1206,9 @@ data class WebViewShellConfig(
     @SerializedName("openExternalLinks")
     val openExternalLinks: Boolean = false,
 
+    @SerializedName("openTappedLinksInBrowser")
+    val openTappedLinksInBrowser: Boolean = false,
+
     @SerializedName("initialScale")
     val initialScale: Int = 0,
 

@@ -179,7 +179,9 @@ fun CreateAppScreen(
     val dnsKeywords = listOf(Strings.dnsConfigTitle, "DNS", "域名")
     val deviceDisguiseKeywords = listOf(Strings.deviceDisguiseTitle, "device", "spoof")
     val autoStartKeywords = listOf(Strings.autoStartSettings, "autostart", "boot")
-    val browserAdvancedKeywords = listOf(Strings.advancedSettings, "advanced")
+    val browserAdvancedKeywords = listOf(
+        Strings.advancedSettings, Strings.externalLinksSetting, Strings.openTappedLinksInBrowser, "advanced"
+    )
     val specialSettingsKeywords = listOf(Strings.specialSettingsTitle, Strings.audioMixingTitle, Strings.resumeLastPageOnLaunchTitle, "special", "permission", "audio focus", "音频焦点")
     val exportKeywords = listOf(Strings.apkExportConfig, "export", "permission")
     val searchKeywordGroups = buildList {

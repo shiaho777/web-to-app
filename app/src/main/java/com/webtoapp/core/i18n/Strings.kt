@@ -1208,6 +1208,8 @@ object Strings {
     val fullscreenVideoSetting: String get() = StringsB.fullscreenVideoSetting
     val externalLinksSetting: String get() = StringsB.externalLinksSetting
     val externalLinksSettingHint: String get() = StringsB.externalLinksSettingHint
+    val openTappedLinksInBrowser: String get() = StringsB.openTappedLinksInBrowser
+    val openTappedLinksInBrowserHint: String get() = StringsB.openTappedLinksInBrowserHint
     val crossOriginIsolationSetting: String get() = StringsB.crossOriginIsolationSetting
     val crossOriginIsolationSettingHint: String get() = StringsB.crossOriginIsolationSettingHint
     val viewportModeTitle: String get() = StringsB.viewportModeTitle

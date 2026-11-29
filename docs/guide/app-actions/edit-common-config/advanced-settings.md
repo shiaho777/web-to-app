@@ -19,6 +19,7 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 - **Auto refresh** — periodic reload with interval and countdown (`autoRefreshEnabled`, `autoRefreshIntervalSec`).
 - **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external, popup, …). A script-opened window, and an OAuth host, stays a real child window so popup sign-in can reach `window.opener`. Block still blocks.
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
+- **Open Tapped Links in Browser** — in **Advanced settings → Navigation & Interaction**, enable this for a bookmark dashboard or NAS homepage. Tapped web links, including links on the same host or another port, open in the system browser. In-page anchors, recognized sign-in requests, and automatic redirects are handled in the app. The setting starts off.
 
 ## Downloads
 

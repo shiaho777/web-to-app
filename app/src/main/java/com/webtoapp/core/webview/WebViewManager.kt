@@ -1701,7 +1701,7 @@ class WebViewManager(
             val scriptWindowsAllowed = config.javaScriptCanOpenWindows &&
                 config.jsOpenWindowsPolicy != com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK &&
                 config.newWindowBehavior != NewWindowBehavior.BLOCK
-            settings.setSupportMultipleWindows(scriptWindowsAllowed)
+            settings.setSupportMultipleWindows(scriptWindowsAllowed || config.openTappedLinksInBrowser)
 
             webViewClient = createWebViewClient(config, callbacks, applyViewportMode = !zoomPlan.zoomActive)
 
@@ -2232,7 +2232,14 @@ class WebViewManager(
                     return false
                 }
 
-                if (!githubReleaseDownload && config.openExternalLinks && isExternalUrl(url, view?.url)) {
+                if (config.openTappedLinksInBrowser && !githubReleaseDownload &&
+                    BrowserLinkHandoff.isTappedNavigation(request, isUserGesture) &&
+                    BrowserLinkHandoff.canOpen(url, view?.url) && BrowserLinkHandoff.open(context, url)
+                ) return true
+
+                if (!config.openTappedLinksInBrowser && !githubReleaseDownload &&
+                    config.openExternalLinks && isExternalUrl(url, view?.url)
+                ) {
                     if (isLocalAppUrl(view?.url) && !isUserGesture) {
                         return false
                     }
@@ -3741,15 +3748,15 @@ class WebViewManager(
 
                 AppLogger.d("WebViewManager", "onCreateWindow: href=$href, behavior=${config.newWindowBehavior}")
 
-                if (ScriptWindowPolicy.keepRealPopup(href, config.newWindowBehavior) &&
-                    com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
-                ) {
-                    return openRealScriptPopup(view, resultMsg)
+                if (config.openTappedLinksInBrowser && config.newWindowBehavior == NewWindowBehavior.BLOCK) {
+                    return false
                 }
 
                 val originalWebView = view
+                val openTappedLink = config.openTappedLinksInBrowser && isUserGesture && href != null &&
+                    BrowserLinkHandoff.canOpen(href, originalWebView.url)
 
-                fun openInSameWindow(): Boolean {
+                fun openInSameWindow(openTappedLink: Boolean = false): Boolean {
                     val transport = resultMsg?.obj as? WebView.WebViewTransport
                     if (transport != null) {
 
@@ -3758,8 +3765,11 @@ class WebViewManager(
                             override fun shouldOverrideUrlLoading(tempView: WebView?, request: WebResourceRequest?): Boolean {
                                 val url = request?.url?.toString()
                                 if (url != null) {
-                                    val safeUrl = normalizeHttpUrlForSecurity(url)
-                                    originalWebView.loadUrl(safeUrl)
+                                    val handedOff = openTappedLink &&
+                                        BrowserLinkHandoff.isTappedNavigation(request, hasGesture = true) &&
+                                        BrowserLinkHandoff.canOpen(url, originalWebView.url) &&
+                                        BrowserLinkHandoff.open(context, url)
+                                    if (!handedOff) originalWebView.loadUrl(normalizeHttpUrlForSecurity(url))
                                     tempView?.destroy()
                                 }
                                 return true
@@ -3770,6 +3780,19 @@ class WebViewManager(
                         scheduleTransportWebViewDestroy(tempWebView)
                     }
                     return true
+                }
+
+                if (openTappedLink) return openInSameWindow(openTappedLink = true)
+
+                if (config.openTappedLinksInBrowser &&
+                    (!config.javaScriptCanOpenWindows ||
+                        config.jsOpenWindowsPolicy == com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK)
+                ) return false
+
+                if (ScriptWindowPolicy.keepRealPopup(href, config.newWindowBehavior) &&
+                    com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
+                ) {
+                    return openRealScriptPopup(view, resultMsg)
                 }
 
                 if (href != null && isOAuthServiceRequest(href)) {

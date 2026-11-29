@@ -667,6 +667,7 @@ class GeckoViewEngine(
     private var nativeBridge: com.webtoapp.core.webview.NativeBridge? = null
 
     private var nativeBridgeReady = false
+    private var tappedLinksReady = true
     private var pendingLoadUrl: String? = null
     private var pluginsEnabled = false
     private var pluginPayloads: List<com.webtoapp.core.plugin.PluginSession.Resolved> = emptyList()
@@ -790,13 +791,7 @@ class GeckoViewEngine(
             GeckoShareExtension.ensure(runtime, context)
             GeckoShareExtension.attach(newSession)
         }
-        nativeBridge?.let { bindNativeBridge(newSession, it) }
-        if (nativeBridge != null) {
-            armBridgeGate(newSession)
-        } else {
-            nativeBridgeReady = true
-            pendingLoadUrl = null
-        }
+        prepareSessionNavigation(runtime, newSession)
 
         val view = GeckoView(context)
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -1747,7 +1742,12 @@ class GeckoViewEngine(
                 }
 
                 val cfg = lastConfig
-                if (cfg != null && cfg.openExternalLinks) {
+                if (cfg?.openTappedLinksInBrowser == true &&
+                    request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW &&
+                    cfg.newWindowBehavior == com.webtoapp.data.model.NewWindowBehavior.BLOCK
+                ) return GeckoResult.fromValue(AllowOrDeny.DENY)
+
+                if (cfg != null && !cfg.openTappedLinksInBrowser && cfg.openExternalLinks) {
                     val scheme = runCatching { android.net.Uri.parse(uri).scheme?.lowercase() }.getOrNull()
                     if (scheme == "http" || scheme == "https") {
                         val targetHost = runCatching { android.net.Uri.parse(uri).host?.lowercase() }.getOrNull()
@@ -2055,14 +2055,8 @@ class GeckoViewEngine(
             )
             newSession.open(runtime)
             liveSessions.add(newSession)
-            nativeBridge?.let { bindNativeBridge(newSession, it) }
             session = newSession
-            if (nativeBridge != null) {
-                armBridgeGate(newSession)
-            } else {
-                nativeBridgeReady = true
-                pendingLoadUrl = null
-            }
+            prepareSessionNavigation(runtime, newSession)
 
             lastUserAgentOverride?.let {
                 newSession.settings.userAgentOverride = it
@@ -2085,23 +2079,49 @@ class GeckoViewEngine(
     }
 
     override fun loadUrl(url: String) {
-        if (nativeBridge != null && !nativeBridgeReady) {
-            AppLogger.d(TAG, "Holding load until native bridge is ready")
+        if (!nativeBridgeReady || !tappedLinksReady) {
             pendingLoadUrl = url
             return
         }
         session?.loadUri(url)
     }
 
-    private fun armBridgeGate(target: GeckoSession) {
-        nativeBridgeReady = false
-        whenNativeBridgeReady(target) {
-            if (session !== target) return@whenNativeBridgeReady
-            nativeBridgeReady = true
-            val url = pendingLoadUrl
-            pendingLoadUrl = null
-            if (!url.isNullOrEmpty()) target.loadUri(url)
+    private fun prepareSessionNavigation(runtime: GeckoRuntime, target: GeckoSession) {
+        pendingLoadUrl = null
+        nativeBridgeReady = nativeBridge == null
+        val config = lastConfig
+        tappedLinksReady = config?.openTappedLinksInBrowser != true
+        nativeBridge?.let {
+            bindNativeBridge(target, it)
+            whenNativeBridgeReady(target) {
+                if (session !== target) return@whenNativeBridgeReady
+                nativeBridgeReady = true
+                loadPendingUrl(target)
+            }
         }
+        if (config?.openTappedLinksInBrowser == true) {
+            val allowNewWindow = config.newWindowBehavior != com.webtoapp.data.model.NewWindowBehavior.BLOCK
+            fun ready() {
+                if (session !== target) return
+                tappedLinksReady = true
+                loadPendingUrl(target)
+            }
+            GeckoTappedLinkExtension.prepare(runtime, target, context, allowNewWindow) { session === target }
+                .accept(
+                    { ready() },
+                    { error ->
+                        AppLogger.w(TAG, "Unable to initialize tapped link handoff: ${error?.message}")
+                        ready()
+                    }
+                )
+        }
+    }
+
+    private fun loadPendingUrl(target: GeckoSession) {
+        if (!nativeBridgeReady || !tappedLinksReady) return
+        val url = pendingLoadUrl
+        pendingLoadUrl = null
+        if (!url.isNullOrEmpty()) target.loadUri(url)
     }
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {
