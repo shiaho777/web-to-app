@@ -1423,6 +1423,32 @@ object StringsB {
         AppLanguage.KOREAN -> "외부 링크를 브라우저에서 열기"
     }
 
+    val openTappedLinksInBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点击链接时用浏览器打开"
+        AppLanguage.ENGLISH -> "Open Tapped Links in Browser"
+        AppLanguage.ARABIC -> "فتح الروابط عند النقر في المتصفح"
+        AppLanguage.PORTUGUESE -> "Abrir links tocados no navegador"
+        AppLanguage.SPANISH -> "Abrir enlaces pulsados en el navegador"
+        AppLanguage.FRENCH -> "Ouvrir les liens touchés dans le navigateur"
+        AppLanguage.GERMAN -> "Angetippte Links im Browser öffnen"
+        AppLanguage.RUSSIAN -> "Открывать нажатые ссылки в браузере"
+        AppLanguage.JAPANESE -> "タップしたリンクをブラウザーで開く"
+        AppLanguage.KOREAN -> "탭한 링크를 브라우저로 열기"
+    }
+
+    val openTappedLinksInBrowserHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "把点击的网页链接交给系统浏览器，包括同一站点的链接。"
+        AppLanguage.ENGLISH -> "Send tapped web links to the system browser, including links on this site."
+        AppLanguage.ARABIC -> "إرسال روابط الويب التي تنقر عليها إلى متصفح النظام، بما فيها روابط هذا الموقع."
+        AppLanguage.PORTUGUESE -> "Abra no navegador do sistema os links tocados, incluindo os deste site."
+        AppLanguage.SPANISH -> "Abre en el navegador del sistema los enlaces que pulses, incluidos los de este sitio."
+        AppLanguage.FRENCH -> "Ouvre les liens touchés dans le navigateur système, y compris ceux de ce site."
+        AppLanguage.GERMAN -> "Öffnet angetippte Links im Systembrowser, auch Links auf derselben Website."
+        AppLanguage.RUSSIAN -> "Открывает нажатые ссылки в системном браузере, включая ссылки на этом сайте."
+        AppLanguage.JAPANESE -> "同じサイト内のリンクも含め、タップしたリンクをシステムブラウザーで開きます。"
+        AppLanguage.KOREAN -> "같은 사이트의 링크를 포함해 탭한 웹 링크를 시스템 브라우저에서 엽니다."
+    }
+
     val crossOriginIsolationSetting: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "SharedArrayBuffer / FFmpeg"
         AppLanguage.ENGLISH -> "SharedArrayBuffer / FFmpeg"

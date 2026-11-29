@@ -221,6 +221,7 @@ internal object ApkConfigJsonFactory {
 
         "popupBlockerEnabled" to webView.popupBlockerEnabled,
         "openExternalLinks" to webView.openExternalLinks,
+        "openTappedLinksInBrowser" to webView.openTappedLinksInBrowser,
         "initialScale" to webViewBehavior.initialScale,
         "pageZoomPercent" to webViewBehavior.pageZoomPercent,
         "viewportMode" to webViewBehavior.viewportMode,

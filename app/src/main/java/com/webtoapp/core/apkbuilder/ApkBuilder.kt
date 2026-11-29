@@ -4319,6 +4319,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: androi
 
         popupBlockerEnabled = popupBlockerEnabled,
         openExternalLinks = openExternalLinks,
+        openTappedLinksInBrowser = openTappedLinksInBrowser,
         showFloatingBackButton = showFloatingBackButton,
         backButtonBehavior = backButtonBehavior,
         forwardVolumeKeys = forwardVolumeKeys,

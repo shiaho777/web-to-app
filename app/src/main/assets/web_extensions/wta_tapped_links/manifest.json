@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "WTA Tapped Links",
+  "version": "1.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "wta-tapped-links@webtoapp"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "js": ["content_script.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": [
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons"
+  ]
+}

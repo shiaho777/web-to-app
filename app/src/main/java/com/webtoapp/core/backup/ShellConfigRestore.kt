@@ -337,6 +337,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             downloadLocationMode = enumOrDefault(wv.downloadLocationMode, DownloadLocationMode.SYSTEM_DOWNLOAD),
             customDownloadDirUri = wv.customDownloadDirUri,
             openExternalLinks = wv.openExternalLinks,
+            openTappedLinksInBrowser = wv.openTappedLinksInBrowser,
             browserToolbarEnabled = wv.browserToolbarEnabled,
             toolbarShowTitle = wv.toolbarShowTitle,
             toolbarShowUrl = wv.toolbarShowUrl,
