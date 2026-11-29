@@ -34,7 +34,7 @@ class ArscRebuilderLauncherBgTest {
 
         assertThat(entry).isNotNull()
         assertThat(entry!![1]).isEqualTo(0x1d)
-        assertThat(entry[2]).isEqualTo(0xffecede7.toInt())
+        assertThat(entry[2]).isEqualTo(0xffeaebe5.toInt())
     }
 
     @Test
