@@ -47,9 +47,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.TlsVersion
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.BufferedSink
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.Locale
@@ -1341,7 +1339,21 @@ await WtaDirectory.write('exports/image.png', pngBytes);
     }
 
     @JavascriptInterface
-    fun httpRequest(requestJson: String): String = executeHttpRequest(requestJson) { response ->
+    fun httpRequest(requestJson: String): String = bufferedHttpRequest(requestJson)
+
+    internal fun httpRequestWithUploadProgress(
+        requestJson: String,
+        callerUrl: String,
+        transfer: BridgeHttpCancellation,
+        uploadProgress: (Long, Long) -> Unit
+    ): String = bufferedHttpRequest(requestJson, transfer::attach, callerUrl, uploadProgress)
+
+    private fun bufferedHttpRequest(
+        requestJson: String,
+        start: (okhttp3.Call) -> Boolean = { true },
+        callerUrl: String? = null,
+        uploadProgress: ((Long, Long) -> Unit)? = null
+    ): String = executeHttpRequest(requestJson, start, callerUrl, uploadProgress) { response ->
         response.use {
             val bytes = it.body?.byteStream()?.use { input ->
                 val output = ByteArrayOutputStream()
@@ -1367,6 +1379,7 @@ await WtaDirectory.write('exports/image.png', pngBytes);
         requestJson: String,
         start: (okhttp3.Call) -> Boolean = { true },
         callerUrl: String? = null,
+        uploadProgress: ((Long, Long) -> Unit)? = null,
         consume: (okhttp3.Response) -> String
     ): String {
         if (!capabilities.privateNetwork && !corsBypass) {
@@ -1447,15 +1460,9 @@ await WtaDirectory.write('exports/image.png', pngBytes);
                 ?.takeIf { it.isNotBlank() }
                 ?: headers?.optString("Content-Type")?.takeIf { it.isNotBlank() }
                 ?: "application/octet-stream".takeUnless { method == "DELETE" && bodyBytes.isEmpty() })?.toMediaTypeOrNull()
+            val progress = uploadProgress?.takeIf { request.optBoolean("reportUpload") }
             val requestBody = when {
-                isWrite -> object : RequestBody() {
-                    override fun contentType() = contentType
-                    override fun contentLength() = bodyBytes.size.toLong()
-                    override fun isOneShot() = true
-                    override fun writeTo(sink: BufferedSink) {
-                        sink.write(bodyBytes)
-                    }
-                }
+                isWrite -> BridgeUploadRequestBody(bodyBytes, contentType, progress)
                 bodyBytes.isNotEmpty() -> bodyBytes.toRequestBody(contentType)
                 else -> null
             }
@@ -1567,7 +1574,18 @@ await WtaDirectory.write('exports/image.png', pngBytes);
             var streamUrl: String? = null
             var delivered = false
             try {
-                val result = executeHttpRequest(requestJson, transfer::attach, page.callerUrl) { response ->
+                val reportUpload: (Long, Long) -> Unit = { loaded, total ->
+                    view.post {
+                        if (!transfer.isClosed() && webViewProvider() === view && WebViewStreamRoutes.isCurrent(view, page)) {
+                            val quotedId = com.webtoapp.util.JsStrings.quote(callbackId)
+                            deliverHttpScriptToView(
+                                view,
+                                "window.__wtaNativeHttpUploadProgress && window.__wtaNativeHttpUploadProgress($quotedId, $loaded, $total);"
+                            )
+                        }
+                    }
+                }
+                val result = executeHttpRequest(requestJson, transfer::attach, page.callerUrl, reportUpload) { response ->
                     val metadata = responseMetadata(response)
                     val body = response.body
                     if (body == null || body.contentLength() == 0L ||
@@ -1636,14 +1654,17 @@ await WtaDirectory.write('exports/image.png', pngBytes);
     private fun deliverHttpResultToView(view: WebView, callbackId: String, result: String): Boolean {
         val quotedId = com.webtoapp.util.JsStrings.quote(callbackId)
         val quotedResult = com.webtoapp.util.JsStrings.quote(result)
+        return deliverHttpScriptToView(
+            view, "window.__wtaNativeHttpResponse && window.__wtaNativeHttpResponse($quotedId, $quotedResult);"
+        )
+    }
+
+    private fun deliverHttpScriptToView(view: WebView, script: String): Boolean {
         return try {
-            view.evaluateJavascript(
-                "window.__wtaNativeHttpResponse && window.__wtaNativeHttpResponse($quotedId, $quotedResult);",
-                null
-            )
+            view.evaluateJavascript(script, null)
             true
         } catch (e: Exception) {
-            AppLogger.w("NativeBridge", "Failed to deliver async bridge response", e)
+            AppLogger.w("NativeBridge", "Failed to deliver async bridge update", e)
             false
         }
     }

@@ -5,17 +5,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * The Gecko CORS bridge content script runs in a sandbox. Returning its Promise
- * through exportFunction makes the page read `.then` across compartments, and
- * Firefox throws "permission denied to access property 'then'" (#1206). The
- * page has to own the Promise. Each GeckoSession also needs its own bridge:
- * the extension is installed once on the shared runtime.
- *
- * The built-in extension stays in the Gecko profile. Without
- * nativeMessagingFromContent, the next process start injects the content
- * script but browser.runtime.sendNativeMessage is missing (#1242).
- */
 class GeckoNativeBridgeScriptTest {
 
     private fun repoFile(relativePath: String): File {
@@ -63,7 +52,7 @@ class GeckoNativeBridgeScriptTest {
         assertThat(manifest).contains("\"nativeMessagingFromContent\"")
         assertThat(manifest).contains("\"geckoViewAddons\"")
         assertWithMessage("version must move so an already-installed 1.0 extension updates")
-            .that(manifest).contains("\"version\": \"1.2\"")
+            .that(manifest).contains("\"version\": \"1.3\"")
 
         val engine = repoFile("app/src/main/java/com/webtoapp/core/engine/GeckoViewEngine.kt").readText()
         assertThat(engine).contains("wta-native-bridge@webtoapp")

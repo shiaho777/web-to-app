@@ -1,16 +1,3 @@
-// WTA Native Bridge content script (GeckoView).
-//
-// GeckoView has no addJavascriptInterface. This built-in WebExtension exposes
-// a native HTTP bridge to pages and installs fetch/XHR wrappers in the PAGE
-// world (not the content-script sandbox) so the page's own network calls get
-// routed through native OkHttp, bypassing the browser same-origin / CORS rules.
-//
-// Only registered by GeckoViewEngine when enableCorsBypass (or
-// enablePrivateNetworkBridge) is on. The wrapper is installed only on local
-// pages, and same-origin requests stay in Gecko. Remote documents — including
-// Cloudflare challenge frames — keep the engine's own cookies and TLS (#1314).
-//
-// run_at: document_start, all_frames, <all_urls>.
 (function () {
   if (window.wrappedJSObject.__wta_gecko_bridge_installed__) return;
 
@@ -34,33 +21,11 @@
       nums[0] === 127;
   }
 
-  // ittf.com and challenges.cloudflare.com land here and must not wrap fetch.
   if (!isPrivateHost(window.location.hostname)) return;
 
   const NATIVE_APP = "wta_native_bridge";
 
-  // Content-script compartment only. Returning this Promise through
-  // exportFunction makes the page read .then across compartments, and Firefox
-  // throws "permission denied to access property 'then'" (#1206). The page
-  // creates its own Promise and passes the callbacks in.
-  function sendNative(payloadJson) {
-    return new Promise((resolve, reject) => {
-      try {
-        browser.runtime.sendNativeMessage(NATIVE_APP, payloadJson, (response) => {
-          const err = browser.runtime.lastError;
-          if (err) {
-            reject(new Error(typeof err === 'string' ? err : (err.message || 'Native message failed')));
-            return;
-          }
-          resolve(response);
-        });
-      } catch (e) {
-        reject(e);
-      }
-    });
-  }
-
-  function sandboxSendNative(payloadJson, resolve, reject) {
+  function sandboxSendNative(payloadJson, resolve, reject, progress, attachDisconnect) {
     const payload = payloadJson == null ? '' : String(payloadJson);
     const ok = (value) => {
       try { resolve(value == null ? '' : String(value)); } catch (e) {}
@@ -69,7 +34,34 @@
       const message = value == null ? 'Native message failed' : String(value);
       try { reject(message); } catch (e) {}
     };
+    let closePort;
     try {
+      if (typeof progress === 'function') {
+        const port = browser.runtime.connectNative(NATIVE_APP);
+        let finished = false;
+        closePort = () => {
+          if (finished) return;
+          finished = true;
+          port.disconnect();
+        };
+        port.onDisconnect.addListener(() => {
+          if (finished) return;
+          finished = true;
+          fail('Native upload disconnected');
+        });
+        port.onMessage.addListener(message => {
+          if (finished) return;
+          if (typeof message.response === 'string') {
+            closePort();
+            ok(message.response);
+          } else {
+            progress(message.loaded, message.total);
+          }
+        });
+        attachDisconnect(typeof exportFunction === 'function' ? exportFunction(closePort, window) : closePort);
+        if (!finished) port.postMessage(payload);
+        return;
+      }
       browser.runtime.sendNativeMessage(NATIVE_APP, payload, (response) => {
         const err = browser.runtime.lastError;
         if (err) {
@@ -79,15 +71,11 @@
         ok(response);
       });
     } catch (e) {
+      if (closePort) closePort();
       fail(e && e.message ? e.message : e);
     }
   }
 
-  // The whole fetch/XHR hijack lives in a function that gets .toSource()'d
-  // and eval'd in the page world via wrappedJSObject. That way it runs in the
-  // page's own JS context (so replacing window.fetch is visible to page
-  // scripts) while still able to call back into sendNative through the
-  // exported wrapper.
   const pageWorldSetup = function (sendNativeExported, readScope) {
     if (window.__wta_gecko_bridge_installed__) return;
     window.__wta_gecko_bridge_installed__ = true;
@@ -194,8 +182,6 @@
       } catch (e) {}
       return 'CORS_BYPASS';
     }
-    // Same rule as the system WebView bridge: the page's own host stays on
-    // the engine. OkHttp would answer without Gecko's cookie jar.
     function shouldBridge(url) {
       let parsed;
       try { parsed = new URL(String(url), window.location.href); }
@@ -208,20 +194,40 @@
       if (scope === 'LOCAL_ONLY' && !isPrivateHost(parsed.hostname)) return false;
       return true;
     }
-    // The Promise is born in this compartment. sendNativeExported only takes
-    // callbacks, so page code never touches a sandbox Promise's .then (#1206).
-    function callNative(payloadJson) {
+    function callNative(payloadJson, progress, signal) {
       return new Promise((resolve, reject) => {
-        try {
+        if (!progress) {
           sendNativeExported(String(payloadJson), resolve, reject);
+          return;
+        }
+        let disconnect;
+        const settle = (callback, value) => {
+          signal.removeEventListener('abort', abort);
+          callback(value);
+        };
+        const abort = () => {
+          if (disconnect) disconnect();
+          settle(reject, signal.reason);
+        };
+        try {
+          if (signal.aborted) return abort();
+          signal.addEventListener('abort', abort, { once: true });
+          sendNativeExported(String(payloadJson), value => settle(resolve, value), error => settle(reject, error),
+            progress, cancel => {
+              disconnect = cancel;
+              if (signal.aborted) cancel();
+            });
         } catch (e) {
-          reject(e);
+          settle(reject, e);
         }
       });
     }
-    function nativeHttpRequest(payload) {
+    function nativeHttpRequest(payload, progress, signal) {
       return bodyToBase64(payload.body).then((bodyBase64) => {
-        return callNative(JSON.stringify({ url: payload.url, method: payload.method || 'GET', headers: payload.headers || {}, bodyBase64 }));
+        return callNative(JSON.stringify({
+          url: payload.url, method: payload.method || 'GET', headers: payload.headers || {}, bodyBase64,
+          reportUpload: progress ? true : undefined
+        }), progress, signal);
       }).then((raw) => {
         const result = JSON.parse(String(raw || '{}'));
         if (!result.ok) {
@@ -261,75 +267,242 @@
     const NativeXHR = window.XMLHttpRequest;
     if (NativeXHR) {
       function BridgedXHR() {
-        this._xhr = new NativeXHR(); this._listeners = {}; this._headers = {}; this._method = 'GET'; this._url = ''; this._async = true;
-        this.readyState = 0; this.response = null; this.responseText = ''; this.responseType = ''; this.responseURL = '';
-        this.status = 0; this.statusText = ''; this.timeout = 0; this.withCredentials = false;
-        this.onreadystatechange = null; this.onload = null; this.onerror = null; this.onloadend = null; this.upload = {};
-        const self = this;
-        ['readystatechange', 'load', 'error', 'loadend', 'timeout', 'abort', 'progress'].forEach((name) => {
-          self._xhr.addEventListener(name, (event) => { self._syncFromNative(); self._dispatch(name, event); });
-        });
+        this._xhr = new NativeXHR();
+        this._listeners = Object.create(null);
+        this._generation = 0;
+        this.readyState = 0;
+        this.response = null;
+        this.responseText = '';
+        this.responseURL = '';
+        this.status = 0;
+        this.statusText = '';
+        for (const name of ['readystatechange', 'loadstart', 'load', 'error', 'loadend', 'timeout', 'abort', 'progress']) {
+          this._xhr.addEventListener(name, event => {
+            if (!this._native) return;
+            this._syncFromNative();
+            this._dispatch(name, event);
+          });
+        }
       }
       BridgedXHR.prototype._syncFromNative = function () {
-        this.readyState = this._xhr.readyState; this.response = this._xhr.response; this.responseText = this._xhr.responseText || '';
-        this.responseURL = this._xhr.responseURL || this._url; this.status = this._xhr.status || 0; this.statusText = this._xhr.statusText || '';
+        const xhr = this._xhr;
+        const type = xhr.responseType || '';
+        this.readyState = xhr.readyState;
+        this.response = xhr.response;
+        this.responseText = type === '' || type === 'text' ? (xhr.responseText || '') : '';
+        this.responseURL = xhr.responseURL || '';
+        this.status = xhr.status || 0;
+        this.statusText = xhr.statusText || '';
+        this.responseXML = type === '' || type === 'document' ? xhr.responseXML : null;
       };
       BridgedXHR.prototype._dispatch = function (type, sourceEvent) {
         const event = sourceEvent || { type, target: this, currentTarget: this };
-        const list = this._listeners[type] || [];
-        for (let i = 0; i < list.length; i++) { try { list[i].call(this, event); } catch (e) { setTimeout(() => { throw e; }); } }
-        const handler = this['on' + type]; if (typeof handler === 'function') handler.call(this, event);
+        const list = (this._listeners[type] || []).slice();
+        for (const listener of [...list, this['on' + type]]) {
+          try {
+            if (typeof listener === 'function') listener.call(this, event);
+            else if (listener && listener.handleEvent) listener.handleEvent(event);
+          } catch (error) {
+            if (typeof reportError === 'function') reportError(error);
+            else setTimeout(() => { throw error; }, 0);
+          }
+        }
       };
       BridgedXHR.prototype.open = function (method, url, async, user, password) {
-        this._method = String(method || 'GET').toUpperCase(); this._url = new URL(String(url), window.location.href).href; this._async = async !== false; this.readyState = 1;
-        if (!isHttpUrl(this._url) || !shouldBridge(this._url)) { this._native = true; return this._xhr.open(method, url, async, user, password); }
-        this._native = false; this._dispatch('readystatechange');
+        this._generation++;
+        if (this._controller) this._controller.abort();
+        this._controller = null;
+        this._uploadState = null;
+        this._native = false;
+        this._xhr.abort();
+        this._sent = false;
+        this._headers = Object.create(null);
+        this._responseHeaders = null;
+        this.readyState = 0;
+        this.response = null;
+        this.responseText = '';
+        this.responseURL = '';
+        this.responseXML = null;
+        this.status = 0;
+        this.statusText = '';
+        this._method = String(method).toUpperCase();
+        this._url = new URL(String(url), window.location.href).href;
+        this._openArguments = Array.from(arguments);
+        const asynchronous = arguments.length < 3 || Boolean(async);
+        this._native = !asynchronous || user != null || password != null || !shouldBridge(this._url);
+        if (this._native) {
+          this._xhr.open.apply(this._xhr, arguments);
+          if (this.responseType) this._xhr.responseType = this.responseType;
+        } else {
+          this.readyState = 1;
+          this._dispatch('readystatechange');
+        }
       };
-      BridgedXHR.prototype.setRequestHeader = function (n, v) { if (this._native) return this._xhr.setRequestHeader(n, v); this._headers[String(n)] = String(v); };
-      BridgedXHR.prototype.getResponseHeader = function (n) { if (this._native) return this._xhr.getResponseHeader(n); if (!this._responseHeaders) return null; return this._responseHeaders[String(n).toLowerCase()] || null; };
-      BridgedXHR.prototype.getAllResponseHeaders = function () { if (this._native) return this._xhr.getAllResponseHeaders(); const h = this._responseHeaders || {}; return Object.keys(h).map((n) => n + ': ' + h[n]).join('\r\n'); };
+      BridgedXHR.prototype.setRequestHeader = function (name, value) {
+        if (this._native) return this._xhr.setRequestHeader(name, value);
+        if (this.readyState !== 1 || this._sent) throw new DOMException('XHR is not open', 'InvalidStateError');
+        const key = String(name).toLowerCase();
+        this._headers[key] = Object.prototype.hasOwnProperty.call(this._headers, key)
+          ? this._headers[key] + ', ' + value : String(value);
+      };
+      BridgedXHR.prototype.getResponseHeader = function (name) {
+        if (this._native) return this._xhr.getResponseHeader(name);
+        return this._responseHeaders?.[String(name).toLowerCase()] ?? null;
+      };
+      BridgedXHR.prototype.getAllResponseHeaders = function () {
+        if (this._native) return this._xhr.getAllResponseHeaders();
+        const headers = this._responseHeaders || {};
+        return Object.keys(headers).map(name => name + ': ' + headers[name] + '\r\n').join('');
+      };
+      BridgedXHR.prototype._sendNative = function (body) {
+        this._native = true;
+        this._xhr.open.apply(this._xhr, this._openArguments);
+        if (this.responseType) this._xhr.responseType = this.responseType;
+        for (const name of Object.keys(this._headers)) this._xhr.setRequestHeader(name, this._headers[name]);
+        this._xhr.send(body);
+      };
+      BridgedXHR.prototype._dispatchUpload = function (type, state) {
+        this.upload.dispatchEvent(new ProgressEvent(type, {
+          loaded: state.loaded, total: state.total, lengthComputable: state.total > 0
+        }));
+      };
+      BridgedXHR.prototype._finishUpload = function (type) {
+        const state = this._uploadState;
+        if (!state) return;
+        this._uploadState = null;
+        const generation = this._generation;
+        this._dispatchUpload(type, state);
+        if (this._generation === generation) this._dispatchUpload('loadend', state);
+      };
+      BridgedXHR.prototype._reportUpload = function (loaded, total) {
+        const state = this._uploadState;
+        if (!state || total !== state.total || loaded <= state.loaded || loaded > total) return;
+        state.loaded = loaded;
+        this._dispatchUpload('progress', state);
+        if (this._uploadState === state && loaded === total) this._finishUpload('load');
+      };
       BridgedXHR.prototype.send = function (body) {
         if (this._native) return this._xhr.send(body);
-        if (this._async === false) throw new Error('Synchronous bridged XHR is not supported');
-        const self = this;
-        nativeHttpRequest({ url: this._url, method: this._method, headers: this._headers, body })
-          .then((result) => {
-            const headers = {}; Object.keys(result.headers || {}).forEach((n) => { headers[n.toLowerCase()] = String(result.headers[n]); });
-            self._responseHeaders = headers; self.status = Number(result.status || 0); self.statusText = String(result.statusText || ''); self.responseURL = String(result.url || self._url);
-            const bytes = base64ToBytes(result.bodyBase64 || '');
-            if (self.responseType === 'arraybuffer') { self.response = bytes.buffer; self.responseText = ''; }
-            else if (self.responseType === 'blob') { self.response = new Blob([bytes], { type: headers['content-type'] || '' }); self.responseText = ''; }
-            else if (self.responseType === 'json') { self.responseText = new TextDecoder().decode(bytes); try { self.response = JSON.parse(self.responseText); } catch (e) { self.response = null; } }
-            else { self.responseText = new TextDecoder().decode(bytes); self.response = self.responseText; }
-            self.readyState = 4; self._dispatch('readystatechange'); self._dispatch('load'); self._dispatch('loadend');
-          })
-          .catch((err) => {
-            if (err && err.wtaUseBrowserStack) {
-              self._native = true;
-              try {
-                self._xhr.open(self._method, self._url, true);
-                Object.keys(self._headers).forEach((name) => {
-                  try { self._xhr.setRequestHeader(name, self._headers[name]); } catch (e) {}
-                });
-                self._xhr.send(body);
-                return;
-              } catch (e) {}
-            }
-            self.readyState = 4; self._dispatch('readystatechange'); self._dispatch('error', { type: 'error', target: self }); self._dispatch('loadend');
-          });
+        if (this.readyState !== 1 || this._sent) throw new DOMException('XHR is not open', 'InvalidStateError');
+        if (this.withCredentials) return this._sendNative(body);
+        this._sent = true;
+        this._sendBridge(body);
       };
-      BridgedXHR.prototype.abort = function () { if (this._native) return this._xhr.abort(); };
-      BridgedXHR.prototype.addEventListener = function (t, fn) { if (this._native) return this._xhr.addEventListener(t, fn); (this._listeners[t] = this._listeners[t] || []).push(fn); };
-      BridgedXHR.prototype.removeEventListener = function (t, fn) { if (this._native) return this._xhr.removeEventListener(t, fn); const list = this._listeners[t] || []; const i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); };
+      BridgedXHR.prototype._sendBridge = async function (body) {
+        const controller = new AbortController();
+        this._controller = controller;
+        this._dispatch('loadstart');
+        if (this._controller !== controller) return;
+        const timer = this.timeout > 0 ? setTimeout(() => {
+          if (this._controller !== controller) return;
+          controller.abort();
+          this._finishBridge('timeout');
+        }, this.timeout) : null;
+        const headers = { ...this._headers };
+        try {
+          let bytes = null, report;
+          if (body != null && this._method !== 'GET' && this._method !== 'HEAD') {
+            const encoded = new Response(body);
+            const contentType = encoded.headers.get('content-type');
+            bytes = await encoded.arrayBuffer();
+            if (this._controller !== controller) return;
+            if (contentType && !headers['content-type']) headers['content-type'] = contentType;
+            this._uploadState = { loaded: 0, total: bytes.byteLength };
+            this._dispatchUpload('loadstart', this._uploadState);
+            if (this._controller !== controller) return;
+            report = (loaded, total) => {
+              if (this._controller === controller) this._reportUpload(loaded, total);
+            };
+          }
+          const result = await nativeHttpRequest({ url: this._url, method: this._method, headers, body: bytes },
+            report, controller.signal);
+          if (this._controller !== controller) return;
+          this._responseHeaders = Object.create(null);
+          for (const name of Object.keys(result.headers || {})) {
+            this._responseHeaders[name.toLowerCase()] = String(result.headers[name]);
+          }
+          this.status = Number(result.status || 0);
+          this.statusText = String(result.statusText || '');
+          this.responseURL = String(result.url || this._url);
+          const reply = base64ToBytes(result.bodyBase64 || '');
+          if (this.responseType === 'arraybuffer') this.response = reply.buffer;
+          else if (this.responseType === 'blob') {
+            this.response = new Blob([reply], { type: this._responseHeaders['content-type'] || '' });
+          } else {
+            const text = new TextDecoder().decode(reply);
+            if (this.responseType === 'json') {
+              try { this.response = JSON.parse(text); } catch (error) { this.response = null; }
+            } else {
+              this.response = this.responseText = text;
+            }
+          }
+          this._finishBridge('load');
+        } catch (error) {
+          if (this._controller !== controller) return;
+          if (error && error.wtaUseBrowserStack && !(this._uploadState?.loaded > 0)) {
+            this._uploadState = null;
+            try {
+              this._sendNative(body);
+              if (this._controller === controller) this._controller = null;
+              return;
+            } catch (error) {
+              if (this._controller !== controller) return;
+            }
+          }
+          this._finishBridge('error');
+        } finally {
+          if (timer !== null) clearTimeout(timer);
+        }
+      };
+      BridgedXHR.prototype._finishBridge = function (type) {
+        const generation = this._generation;
+        this._controller = null;
+        this.readyState = 4;
+        this._dispatch('readystatechange');
+        if (this._generation !== generation) return;
+        this._finishUpload(type);
+        if (this._generation !== generation) return;
+        this._dispatch(type);
+        if (this._generation === generation) this._dispatch('loadend');
+      };
+      BridgedXHR.prototype.abort = function () {
+        if (this._native) return this._xhr.abort();
+        const generation = this._generation;
+        if (this._controller) {
+          this._controller.abort();
+          this._finishBridge('abort');
+        }
+        if (this._generation === generation) this.readyState = 0;
+      };
+      BridgedXHR.prototype.addEventListener = function (type, listener) {
+        const list = this._listeners[type] || (this._listeners[type] = []);
+        if (listener && !list.includes(listener)) list.push(listener);
+      };
+      BridgedXHR.prototype.removeEventListener = function (type, listener) {
+        const list = this._listeners[type] || [];
+        const index = list.indexOf(listener);
+        if (index >= 0) list.splice(index, 1);
+      };
+      Object.defineProperty(BridgedXHR.prototype, 'upload', {
+        get: function () { return this._xhr.upload; }
+      });
+      ['timeout', 'withCredentials'].forEach(name => {
+        Object.defineProperty(BridgedXHR.prototype, name, {
+          get: function () { return this._xhr[name]; },
+          set: function (value) { this._xhr[name] = value; }
+        });
+      });
+      Object.defineProperty(BridgedXHR.prototype, 'responseType', {
+        get: function () { return this._responseType || ''; },
+        set: function (value) {
+          this._responseType = value;
+          if (this._native) this._xhr.responseType = value;
+        }
+      });
       window.XMLHttpRequest = BridgedXHR;
     }
   };
 
-  // Export sendNative into the page world, then run the setup there.
-  // GeckoView/Firefox content scripts run in a sandbox; exportFunction bridges
-  // a callable into the page's compartment (Xray-safe).
-  // Default matches a CORS-bypass app. The session answers with the real
-  // scope (LOCAL_ONLY / ALL / CORS_BYPASS) and later requests read it live.
   let bridgeScope = 'CORS_BYPASS';
   function currentBridgeScope() { return bridgeScope; }
   try {
@@ -352,14 +525,7 @@
       const setupSrc = '(' + pageWorldSetup.toString() + ')(window.__wtaSendNative, window.__wtaBridgeScope);';
       window.wrappedJSObject.eval(setupSrc);
     } else {
-      // Non-Firefox-Gecko fallback (shouldn't happen on GeckoView, but be safe).
-      // Same compartment, so bridging the sandbox Promise into callbacks is fine.
-      pageWorldSetup(function (payloadJson, resolve, reject) {
-        sendNative(payloadJson).then(
-          (value) => resolve(value == null ? '' : String(value)),
-          (err) => reject(err && err.message ? err.message : String(err))
-        );
-      }, currentBridgeScope);
+      pageWorldSetup(sandboxSendNative, currentBridgeScope);
     }
   } catch (e) {
     console.error('[WTA Native Bridge] install failed:', e);
