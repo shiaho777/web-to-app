@@ -445,6 +445,7 @@ class PhpUploadRuntimeIntegrationTest {
 
     @Test
     fun `range requests preserve native missing-file routing with a static configured entry`() {
+        check(File(docRoot, "index.php").delete())
         File(docRoot, "home.html").writeText("custom entry")
         val base = startServer(entryFile = "home.html")
         val url = "$base/missing.html"
@@ -595,7 +596,7 @@ class PhpUploadRuntimeIntegrationTest {
         return bytes
     }
 
-    private data class RawResponse(val code: Int, val headers: Map<String, List<String>>, val body: ByteArray) {
+    private data class RawResponse(val code: Int, val headers: Map<String?, List<String>>, val body: ByteArray) {
         fun header(name: String): String? =
             headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
     }
@@ -610,7 +611,7 @@ class PhpUploadRuntimeIntegrationTest {
             val code = conn.responseCode
             val stream = if (code >= 400) conn.errorStream else conn.inputStream
             val body = if (method == "HEAD") ByteArray(0) else stream?.use { it.readBytes() } ?: ByteArray(0)
-            return RawResponse(code, conn.headerFields.filterKeys { it != null }, body)
+            return RawResponse(code, conn.headerFields, body)
         } finally {
             conn.disconnect()
         }
