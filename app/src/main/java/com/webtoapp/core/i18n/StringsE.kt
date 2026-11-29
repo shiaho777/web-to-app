@@ -12418,6 +12418,32 @@ object StringsE {
         AppLanguage.KOREAN -> "클론 설치는 스플래시, 활성화, 공지를 지원하지 않습니다. 바로가기를 쓰거나 해당 기능을 끄세요"
     }
 
+    val appModifierSplitApkUnsupported: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此应用由多个 APK 组成，暂不支持克隆。仍可创建快捷方式。"
+        AppLanguage.ENGLISH -> "Cloning split APKs is unsupported. You can still create a shortcut."
+        AppLanguage.ARABIC -> "استنساخ حزم APK المجزأة غير مدعوم. لا يزال بإمكانك إنشاء اختصار."
+        AppLanguage.PORTUGUESE -> "A clonagem de APKs divididos não é compatível. Você ainda pode criar um atalho."
+        AppLanguage.SPANISH -> "No se admite la clonación de APK divididos. Aún puedes crear un acceso directo."
+        AppLanguage.FRENCH -> "Le clonage des APK fractionnés n’est pas pris en charge. Vous pouvez toujours créer un raccourci."
+        AppLanguage.GERMAN -> "Split-APKs können nicht geklont werden. Sie können weiterhin eine Verknüpfung erstellen."
+        AppLanguage.RUSSIAN -> "Клонирование раздельных APK не поддерживается. Вы можете создать ярлык."
+        AppLanguage.JAPANESE -> "分割 APK の複製には対応していません。ショートカットは作成できます。"
+        AppLanguage.KOREAN -> "분할 APK 복제는 지원되지 않습니다. 바로가기는 만들 수 있습니다."
+    }
+
+    val appModifierInstallerUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "APK 已生成，安装程序未打开。可以重试，或稍后在文件管理器中安装。"
+        AppLanguage.ENGLISH -> "The APK is ready. The installer did not open. Try again or install it later from File Manager."
+        AppLanguage.ARABIC -> "حزمة APK جاهزة. لم يفتح المثبّت. أعد المحاولة أو ثبّتها لاحقًا من مدير الملفات."
+        AppLanguage.PORTUGUESE -> "O APK está pronto. O instalador não abriu. Tente novamente ou instale mais tarde no Gerenciador de arquivos."
+        AppLanguage.SPANISH -> "El APK está listo. El instalador no se abrió. Vuelve a intentarlo o instálalo más tarde desde el gestor de archivos."
+        AppLanguage.FRENCH -> "L’APK est prêt. Le programme d’installation ne s’est pas ouvert. Réessayez ou installez-le plus tard depuis le gestionnaire de fichiers."
+        AppLanguage.GERMAN -> "Die APK ist fertig. Das Installationsprogramm wurde nicht geöffnet. Versuchen Sie es erneut oder installieren Sie sie später über den Dateimanager."
+        AppLanguage.RUSSIAN -> "APK готов. Установщик не открылся. Повторите попытку или установите APK позже через файловый менеджер."
+        AppLanguage.JAPANESE -> "APK を作成しました。インストーラーを開けませんでした。再試行するか、後でファイル管理からインストールしてください。"
+        AppLanguage.KOREAN -> "APK가 준비되었습니다. 설치 프로그램이 열리지 않았습니다. 다시 시도하거나 나중에 파일 관리자에서 설치하세요."
+    }
+
     val appModifierCloneEncryptedUnsupported: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "该应用启用了签名绑定加密，克隆后包名与签名改变将无法解密内容。请改用快捷方式，或以内嵌密钥/不加密方式重新导出后再克隆"
         AppLanguage.ENGLISH -> "This app uses signature-bound encryption. A clone changes the package and signature, so its content can no longer be decrypted. Use shortcut mode, or re-export with an embedded key or without encryption before cloning"

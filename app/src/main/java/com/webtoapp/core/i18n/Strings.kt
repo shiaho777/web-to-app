@@ -4011,6 +4011,8 @@ object Strings {
     val appModifierCloneNeedsOriginalIcon: String get() = StringsE.appModifierCloneNeedsOriginalIcon
     val appModifierCloneNoEnhancements: String get() = StringsE.appModifierCloneNoEnhancements
     val appModifierCloneEncryptedUnsupported: String get() = StringsE.appModifierCloneEncryptedUnsupported
+    val appModifierSplitApkUnsupported: String get() = StringsE.appModifierSplitApkUnsupported
+    val appModifierInstallerUnavailable: String get() = StringsE.appModifierInstallerUnavailable
     val appModifierPackageInUse: String get() = StringsE.appModifierPackageInUse
     val appModifierShortcutHint: String get() = StringsE.appModifierShortcutHint
     val appModifierWorking: String get() = StringsE.appModifierWorking
