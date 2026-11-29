@@ -113,7 +113,12 @@ class AdBlockLazyRegexTest {
         @Suppress("UNCHECKED_CAST")
         val index = indexField.get(adBlocker) as Map<Any, MutableList<Int>>
         val first = index.getValue(filters)
-        repeat(4_000) { i -> method.invoke(adBlocker, filters, i + 1) }
+        val originalSize = index.size
+        repeat(4_000) { i ->
+            filters.add(i)
+            method.invoke(adBlocker, filters, i + 1)
+        }
+        assertThat(index.size).isEqualTo(originalSize)
         val after = index.getValue(filters)
         assertThat(after).isSameInstanceAs(first)
         assertThat(after).hasSize(4_001)

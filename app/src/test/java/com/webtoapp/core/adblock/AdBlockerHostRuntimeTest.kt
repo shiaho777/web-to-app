@@ -118,8 +118,6 @@ class AdBlockerHostRuntimeTest {
         assertThat(compiled).doesNotContain("Title:")
         assertThat(compiled).doesNotContain("localhost")
         assertThat(compiled).doesNotContain("! ignored")
-        // Parsing these into a second engine is what froze export. A straight
-        // copy of twenty thousand unanchored rules stays well under a second.
         val bulk = "https://example.test/bulk.txt"
         val bulkBody = buildString {
             append("[Adblock Plus 2.0]\n")
@@ -200,13 +198,69 @@ class AdBlockerHostRuntimeTest {
 
     @Test
     fun installCompiledRulesEnablesBlocking() = runBlocking {
-        adBlocker.installCompiledRules {
-            listOf("[Adblock Plus 2.0]", "||bundled.example.test^")
+        adBlocker.installCompiledRules { addRule ->
+            addRule("[Adblock Plus 2.0]")
+            addRule("||bundled.example.test^")
         }
         assertThat(adBlocker.isEnabled()).isTrue()
         assertThat(
             adBlocker.shouldBlock("https://bundled.example.test/ad.js", resourceType = "script")
         ).isTrue()
+    }
+
+    @Test
+    fun bundledImageLiteralsMatchUrlSubstringsAndSurviveCacheRestore() = runBlocking {
+        val rules = listOf("ads\$image", "adslot.example\$image", "@@||allowed.example^")
+        adBlocker.installCompiledRules { addRule -> rules.forEach(addRule) }
+        adBlocker.saveHostsRules(context).getOrThrow()
+        val restored = AdBlocker()
+        restored.loadHostsRules(context).getOrThrow()
+        restored.setEnabled(true)
+        val url = "https://cdn.example/img/preADSlot.test/post"
+        assertThat(restored.shouldBlock(url, resourceType = "image")).isTrue()
+        assertThat(restored.shouldBlock(url, resourceType = "script")).isFalse()
+        assertThat(restored.shouldBlock("https://allowed.example/img/ads", resourceType = "image")).isFalse()
+        assertThat(restored.getCompiledRulesText()).contains("adslot.example\$image")
+        restored.removeRule("ads\$image")
+        assertThat(restored.shouldBlock(url, resourceType = "image")).isFalse()
+        assertThat(restored.shouldBlock("https://cdn.example/xadslot.examplez", resourceType = "image")).isTrue()
+        restored.clearRules()
+        assertThat(restored.shouldBlock("https://cdn.example/xadslot.examplez", resourceType = "image")).isFalse()
+    }
+
+    @Test
+    fun bundledImageLiteralsMatchRegexSemanticsInUnicodeUrls() = runBlocking {
+        val cases = listOf(
+            listOf("adslot") to "https://cdn.example/相册/adslot.png",
+            listOf("adslot") to "https://cdn.example/相册/clean.png",
+            listOf("adslot") to "https://cdn.example/adſlot.png",
+            listOf("adsslot") to "https://cdn.example/adßlot.png",
+            listOf("ads") to "https://cdn.example/adßlot.png",
+            listOf("adsslot", "ad") to "https://cdn.example/adẞlot.png",
+            listOf("imagead") to "https://cdn.example/ımagead.png"
+        )
+        for ((literals, url) in cases) {
+            adBlocker.installCompiledRules { addRule ->
+                literals.forEach { addRule("${it}\$image") }
+            }
+            val expected = literals.any {
+                Regex(Regex.escape(it), RegexOption.IGNORE_CASE).containsMatchIn(url.lowercase())
+            }
+            assertThat(adBlocker.shouldBlock(url, resourceType = "image")).isEqualTo(expected)
+        }
+    }
+
+    @Test
+    fun bundledWildcardAnchorsStillMatchAfterRestoringCachedRules() = runBlocking {
+        val url = "https://sub.adcdn.example/banner.png"
+        adBlocker.installCompiledRules { addRule -> addRule("||*adcdn.example^\$image") }
+        assertThat(adBlocker.shouldBlock(url, resourceType = "image")).isTrue()
+        adBlocker.saveHostsRules(context).getOrThrow()
+
+        val restored = AdBlocker()
+        restored.loadHostsRules(context).getOrThrow()
+        restored.setEnabled(true)
+        assertThat(restored.shouldBlock(url, resourceType = "image")).isTrue()
     }
 
     @Test
