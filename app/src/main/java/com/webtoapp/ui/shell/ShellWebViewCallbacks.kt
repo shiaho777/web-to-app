@@ -53,6 +53,7 @@ fun createShellWebViewCallbacks(
 ): WebViewCallbacks {
     return object : WebViewCallbacks {
         override fun onPageStarted(url: String?) {
+            (context as? ShellActivity)?.pageResume?.onPageStarted()
             if (url == "about:blank") return
             updateError(null)
             (context as? ShellActivity)?.onShellPageStarted()
@@ -98,12 +99,14 @@ fun createShellWebViewCallbacks(
         }
 
         override fun onPageCommitVisible(url: String?) {
+            (context as? ShellActivity)?.pageResume?.onPageCommitVisible(url)
             scheduleStatusBarAutoColorSample()
         }
 
         override fun onPageFinished(url: String?) {
             if (url == "about:blank") return
             updateLoading(false)
+            (context as? ShellActivity)?.pageResume?.onPageFinished(url)
             onRefreshFinished()
             updateUrl(url ?: "")
             com.webtoapp.core.shell.ShellLogger.logWebView("Loading complete", url ?: "")
@@ -141,12 +144,14 @@ fun createShellWebViewCallbacks(
         override fun onIconReceived(icon: Bitmap?) {}
 
         override fun onError(errorCode: Int, description: String) {
+            (context as? ShellActivity)?.pageResume?.onPageFailed()
             updateError(description)
             updateLoading(false)
             com.webtoapp.core.shell.ShellLogger.logWebView("加载错误", currentUrlProvider(), "errorCode=$errorCode, description=$description")
         }
 
         override fun onSslError(error: String) {
+            (context as? ShellActivity)?.pageResume?.onPageFailed()
             updateError(Strings.sslError)
             com.webtoapp.core.shell.ShellLogger.logWebView("SSL错误", currentUrlProvider(), error)
         }

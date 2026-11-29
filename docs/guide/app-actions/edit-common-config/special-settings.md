@@ -23,6 +23,7 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 - **Media autoplay** — with scope (`mediaAutoplayEnabled`, `mediaAutoplayScope`: video-only, …).
 - **Image repair** — fix broken images (`enableImageRepair`).
 - **Scroll memory** — remember scroll position (`enableScrollMemory`).
+- **Resume Last Page on Launch** — under **Browsing**, enable this for a Web App to reopen the last loaded page and restore its document scroll position. The toggle is off by default and is unavailable when browsing data is cleared on launch. Opening a specific link takes precedence over resuming.
 - **Back-state preservation** — `enableBackStatePreservation`.
 - **Blob download interception** — with scope and size threshold (`enableBlobDownloadInterception`, `blobInterceptThresholdMb`). System WebView only; GeckoView apps save blob and `data:` downloads without this switch.
 - **Receive shared content** — the generated app appears in the Android share sheet; incoming images/text arrive via the `wta:share` DOM event or prefill the page's file chooser (`receiveShareImages`, `receiveShareText`, `shareDeliveryMode`, `sharePromptBeforeUse`). See [Receive Shared Content](/guide/more-features/share-receive).

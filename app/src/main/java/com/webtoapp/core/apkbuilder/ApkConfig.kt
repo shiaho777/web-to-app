@@ -559,6 +559,7 @@ data class WebViewBehaviorBlock(
     val enableImageRepair: Boolean = false,
     val enableScrollMemory: Boolean = false,
     val enableBackStatePreservation: Boolean = false,
+    val resumeLastPageOnLaunch: Boolean = false,
     val followSystemDarkMode: Boolean = false,
     val enableClipboardPolyfill: Boolean = false,
     val enableNotificationPolyfill: Boolean = false,

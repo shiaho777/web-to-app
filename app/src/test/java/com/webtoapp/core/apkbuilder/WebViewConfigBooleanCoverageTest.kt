@@ -8,26 +8,7 @@ import com.webtoapp.util.GsonProvider
 import java.lang.reflect.Field
 import org.junit.Test
 
-/**
- * Ensures every WebViewConfig field survives the full export pipeline:
- *
- *   WebApp.WebViewConfig
- *     → ApkConfig (toApkConfig / buildWebViewBehaviorBlock)
- *     → JSON (ApkConfigJsonFactory.toShellConfigJson)
- *     → ShellConfig.WebViewConfig (Gson deserialization)
- *
- * If a field is added to WebViewConfig but forgotten in any of these layers,
- * the generated APK silently drops the setting — "preview works, export broken".
- *
- * **When you add a new Boolean field to WebViewConfig, you MUST add it to
- * [flipAllBooleans] below.** The first test verifies that every declared
- * Boolean field is listed — if you forget, the test fails with a clear message.
- */
 class WebViewConfigBooleanCoverageTest {
-
-    // ────────────────────────────────────────────────────────────
-    //  1. flipAllBooleans must cover every Boolean field (compile-time safety)
-    // ────────────────────────────────────────────────────────────
 
     @Test
     fun `flipAllBooleans covers every declared Boolean field in WebViewConfig`() {
@@ -36,8 +17,6 @@ class WebViewConfigBooleanCoverageTest {
             .map { it.name }
             .toSet()
 
-        // The fields explicitly listed in flipAllBooleans — if a new Boolean field is
-        // added to WebViewConfig but missing here, this test fails immediately.
         val listedFields = setOf(
             "javaScriptEnabled", "domStorageEnabled", "allowFileAccess", "allowContentAccess",
             "cacheEnabled", "clearBrowsingDataOnLaunch", "clientCertificateAuthEnabled",
@@ -57,7 +36,7 @@ class WebViewConfigBooleanCoverageTest {
             "staticAssetPackEnabled", "staticAssetPackIncludeImages", "staticAssetPackIncludeCdn",
             "downloadEnabled", "antiCapture",
             "enableKernelDisguise", "enableImageRepair", "enableScrollMemory",
-            "enableBackStatePreservation", "followSystemDarkMode",
+            "enableBackStatePreservation", "resumeLastPageOnLaunch", "followSystemDarkMode",
             "enableClipboardPolyfill", "enableNotificationPolyfill",
             "enableOrientationPolyfill", "enableCompatPolyfills",
             "enableCorsBypass", "allowMixedContent",
@@ -86,10 +65,6 @@ class WebViewConfigBooleanCoverageTest {
         assertThat(stale).isEmpty()
     }
 
-    // ────────────────────────────────────────────────────────────
-    //  2. Every Boolean field flips through the export pipeline
-    // ────────────────────────────────────────────────────────────
-
     @Test
     fun `every WebViewConfig Boolean field flips its WebViewShellConfig counterpart on export`() {
         val defaultApp = WebApp(name = "t", url = "https://t.example.com")
@@ -107,8 +82,6 @@ class WebViewConfigBooleanCoverageTest {
             "allowFileAccess", "allowFileAccessFromFileURLs",
             "allowUniversalAccessFromFileURLs", "cacheEnabled",
             "pwaOfflineEnabled", "staticAssetPackIncludeImages", "staticAssetPackIncludeCdn",
-            // Export-time input: decides which return schemes are declared and folded into
-            // deepLinkSchemes. The runtime reads that resolved list, never this flag.
             "enableAppReturn"
         )
 
@@ -127,7 +100,6 @@ class WebViewConfigBooleanCoverageTest {
                 continue
             }
             shellField.isAccessible = true
-            // Shell field might be primitive boolean or boxed Boolean?
             val flippedValue = readBool(shellField, flippedShellWv)
             val defaultValue = readBool(shellField, defaultShellWv)
             if (flippedValue == defaultValue) {
@@ -149,10 +121,6 @@ class WebViewConfigBooleanCoverageTest {
         }
     }
 
-    // ────────────────────────────────────────────────────────────
-    //  3. Field-set parity: no orphan Boolean fields on either side
-    // ────────────────────────────────────────────────────────────
-
     @Test
     fun `WebViewConfig and ShellWebViewConfig have matching Boolean field names`() {
         val hostBooleanFields = WebViewConfig::class.java.declaredFields
@@ -170,13 +138,9 @@ class WebViewConfigBooleanCoverageTest {
             "allowFileAccess", "allowFileAccessFromFileURLs",
             "allowUniversalAccessFromFileURLs", "cacheEnabled",
             "pwaOfflineEnabled", "staticAssetPackIncludeImages", "staticAssetPackIncludeCdn",
-            // Export-time input: decides which return schemes are declared and folded into
-            // deepLinkSchemes. The runtime reads that resolved list, never this flag.
             "enableAppReturn"
         )
 
-        // Shell flattens NativeBridgeCapabilities + FailoverTriggers into top-level Boolean
-        // fields that don't exist individually on WebViewConfig (they're nested objects).
         val shellOnlyIntentional = setOf(
             "nativeBridgeClipboard", "nativeBridgeVibration", "nativeBridgeGeolocation",
             "nativeBridgeBrightness", "nativeBridgeNotification", "nativeBridgeNotificationScheduled",
@@ -197,10 +161,6 @@ class WebViewConfigBooleanCoverageTest {
         assertThat(hostOnly).isEmpty()
         assertThat(shellOnly).isEmpty()
     }
-
-    // ────────────────────────────────────────────────────────────
-    //  4. Non-Boolean spot-check: key String/Int/Enum survive export
-    // ────────────────────────────────────────────────────────────
 
     @Test
     fun `key non-Boolean WebViewConfig fields survive the export round-trip`() {
@@ -257,15 +217,11 @@ class WebViewConfigBooleanCoverageTest {
         readShell("blobInterceptThresholdMb", 10)
         readShell("screenAwakeTimeoutMinutes", 15)
         readShell("pageZoomPercent", 125)
-        // #916: uniform base plus every per-side override must reach the shell,
-        // or the sliders would only work in preview.
         readShell("fullscreenContentPaddingDp", 16)
         readShell("fullscreenContentPaddingTopDp", 24)
         readShell("fullscreenContentPaddingBottomDp", 8)
         readShell("fullscreenContentPaddingStartDp", 4)
         readShell("fullscreenContentPaddingEndDp", 12)
-        // Native Google sign-in: capability flag + the Web client ID both have to survive
-        // the export, or the generated app silently falls back to the disabled state.
         readShell("nativeBridgeGoogleSignIn", true)
         readShell("nativeBridgeGoogleSignInClientId", "test-client-id.apps.googleusercontent.com")
         readShell("nativeBridgeDirectory", true)
@@ -281,8 +237,6 @@ class WebViewConfigBooleanCoverageTest {
             return field.get(shellWv)
         }
 
-        // Explicit choices survive; the default (auto) stays null instead of
-        // degrading to false, so the runtime keeps its luminance fallback.
         assertThat(shellDarkIconsOf(WebViewConfig(statusBarDarkIconsDark = true))).isEqualTo(true)
         assertThat(shellDarkIconsOf(WebViewConfig(statusBarDarkIconsDark = false))).isEqualTo(false)
         assertThat(shellDarkIconsOf(WebViewConfig())).isNull()
@@ -298,8 +252,6 @@ class WebViewConfigBooleanCoverageTest {
             return f.get(shellWv)
         }
 
-        // Old JSON lacks the per-side keys; they must deserialize to null (follow
-        // uniform), not 0 — a coerced 0 would silently pin every side to zero.
         for (side in listOf(
             "fullscreenContentPaddingTopDp", "fullscreenContentPaddingBottomDp",
             "fullscreenContentPaddingStartDp", "fullscreenContentPaddingEndDp"
@@ -307,10 +259,6 @@ class WebViewConfigBooleanCoverageTest {
             assertThat(shellSideOf(WebViewConfig(fullscreenContentPaddingDp = 16), side)).isNull()
         }
     }
-
-    // ────────────────────────────────────────────────────────────
-    //  Helpers
-    // ────────────────────────────────────────────────────────────
 
     private fun roundTrip(app: WebApp): ShellConfig {
         val apk = app.toApkConfig("com.example.test")
@@ -324,7 +272,6 @@ class WebViewConfigBooleanCoverageTest {
         return field.get(shell)!!
     }
 
-    /** Reads a Boolean from a field that may be primitive boolean or boxed Boolean?. */
     private fun readBool(field: Field, target: Any): Boolean {
         field.isAccessible = true
         return if (field.type == java.lang.Boolean.TYPE) {
@@ -334,12 +281,6 @@ class WebViewConfigBooleanCoverageTest {
         }
     }
 
-    /**
-     * Creates a WebViewConfig where every Boolean is the negation of its default.
-     * When adding a new Boolean field to WebViewConfig, you MUST add it here —
-     * the `flipAllBooleans covers every declared Boolean field` test will fail
-     * if you forget, with a message telling you exactly which field is missing.
-     */
     private fun flipAllBooleans(source: WebViewConfig): WebViewConfig {
         val fields = WebViewConfig::class.java.declaredFields
             .filter { it.type == java.lang.Boolean.TYPE }
@@ -392,6 +333,7 @@ class WebViewConfigBooleanCoverageTest {
             enableImageRepair = bool("enableImageRepair"),
             enableScrollMemory = bool("enableScrollMemory"),
             enableBackStatePreservation = bool("enableBackStatePreservation"),
+            resumeLastPageOnLaunch = bool("resumeLastPageOnLaunch"),
             followSystemDarkMode = bool("followSystemDarkMode"),
             enableClipboardPolyfill = bool("enableClipboardPolyfill"),
             enableNotificationPolyfill = bool("enableNotificationPolyfill"),
@@ -408,7 +350,6 @@ class WebViewConfigBooleanCoverageTest {
             enablePrivateNetworkBridge = bool("enablePrivateNetworkBridge"),
             enableNativeBridge = bool("enableNativeBridge"),
             enablePaymentSchemes = bool("enablePaymentSchemes"),
-            // Export-time input with no shell counterpart; see knownDerivedOrIntentional.
             enableAppReturn = bool("enableAppReturn"),
             enableShareBridge = bool("enableShareBridge"),
             receiveShareImages = bool("receiveShareImages"),

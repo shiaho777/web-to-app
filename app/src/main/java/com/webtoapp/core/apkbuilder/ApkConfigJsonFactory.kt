@@ -249,6 +249,7 @@ internal object ApkConfigJsonFactory {
         "enableImageRepair" to webViewBehavior.enableImageRepair,
         "enableScrollMemory" to webViewBehavior.enableScrollMemory,
         "enableBackStatePreservation" to webViewBehavior.enableBackStatePreservation,
+        "resumeLastPageOnLaunch" to webViewBehavior.resumeLastPageOnLaunch,
         "followSystemDarkMode" to webViewBehavior.followSystemDarkMode,
         "enableClipboardPolyfill" to webViewBehavior.enableClipboardPolyfill,
         "enableNotificationPolyfill" to webViewBehavior.enableNotificationPolyfill,

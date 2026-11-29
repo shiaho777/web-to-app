@@ -365,6 +365,7 @@ data class WebViewConfig(
     val enableImageRepair: Boolean = true,
     val enableScrollMemory: Boolean = true,
     val enableBackStatePreservation: Boolean = true,
+    val resumeLastPageOnLaunch: Boolean = false,
 
     val enableKernelDisguise: Boolean = false,
     val kernelDisguiseLevel: KernelDisguiseLevel = KernelDisguiseLevel.STANDARD,

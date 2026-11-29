@@ -3668,6 +3668,8 @@ object Strings {
     val imageRepairDesc: String get() = StringsE.imageRepairDesc
     val scrollMemoryTitle: String get() = StringsE.scrollMemoryTitle
     val scrollMemoryDesc: String get() = StringsE.scrollMemoryDesc
+    val resumeLastPageOnLaunchTitle: String get() = StringsE.resumeLastPageOnLaunchTitle
+    val resumeLastPageOnLaunchDesc: String get() = StringsE.resumeLastPageOnLaunchDesc
     val backStatePreservationTitle: String get() = StringsE.backStatePreservationTitle
     val backStatePreservationDesc: String get() = StringsE.backStatePreservationDesc
     val followSystemDarkModeTitle: String get() = StringsE.followSystemDarkModeTitle

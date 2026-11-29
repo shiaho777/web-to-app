@@ -9134,6 +9134,33 @@ object StringsE {
         AppLanguage.JAPANESE -> "スクロール位置を記憶し、戻る時に復元します。独自のスクロールを管理する SPA と競合する可能性があります。必要に応じて無効化してください。"
         AppLanguage.KOREAN -> "스크롤 위치를 기억하고 뒤로 갈 때 복원합니다. 자체 스크롤을 관리하는 SPA와 충돌할 수 있습니다; 필요시 비활성화하세요."
     }
+
+    val resumeLastPageOnLaunchTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启动时继续浏览"
+        AppLanguage.ENGLISH -> "Resume Last Page on Launch"
+        AppLanguage.ARABIC -> "استئناف آخر صفحة عند التشغيل"
+        AppLanguage.PORTUGUESE -> "Retomar a última página ao abrir"
+        AppLanguage.SPANISH -> "Retomar la última página al iniciar"
+        AppLanguage.FRENCH -> "Reprendre la dernière page au lancement"
+        AppLanguage.GERMAN -> "Letzte Seite beim Start fortsetzen"
+        AppLanguage.RUSSIAN -> "Открывать последнюю страницу при запуске"
+        AppLanguage.JAPANESE -> "起動時に最後のページを再開"
+        AppLanguage.KOREAN -> "시작할 때 마지막 페이지 다시 열기"
+    }
+
+    val resumeLastPageOnLaunchDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重新打开应用时，回到上次访问的网页和滚动位置。"
+        AppLanguage.ENGLISH -> "Reopen the last visited page at its previous scroll position."
+        AppLanguage.ARABIC -> "إعادة فتح آخر صفحة تمت زيارتها عند موضع التمرير السابق."
+        AppLanguage.PORTUGUESE -> "Reabra a última página visitada na posição de rolagem anterior."
+        AppLanguage.SPANISH -> "Vuelve a abrir la última página visitada en la posición de desplazamiento anterior."
+        AppLanguage.FRENCH -> "Rouvre la dernière page consultée à la position de défilement précédente."
+        AppLanguage.GERMAN -> "Öffnet die zuletzt besuchte Seite an der vorherigen Scrollposition."
+        AppLanguage.RUSSIAN -> "Открывает последнюю посещённую страницу на прежней позиции прокрутки."
+        AppLanguage.JAPANESE -> "最後に閲覧したページを以前のスクロール位置で開きます。"
+        AppLanguage.KOREAN -> "마지막으로 방문한 페이지를 이전 스크롤 위치에서 다시 엽니다."
+    }
+
     val backStatePreservationTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "返回状态保留"
         AppLanguage.ENGLISH -> "Back Navigation State Preservation"

@@ -1290,6 +1290,9 @@ data class WebViewShellConfig(
     @SerializedName("enableBackStatePreservation")
     val enableBackStatePreservation: Boolean = true,
 
+    @SerializedName("resumeLastPageOnLaunch")
+    val resumeLastPageOnLaunch: Boolean = false,
+
     @SerializedName("followSystemDarkMode")
     val followSystemDarkMode: Boolean = false,
 
