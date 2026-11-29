@@ -130,6 +130,13 @@ Do not close the Issue yourself before the PR is merged and CI is green.
 
 Name remote PR head branches `type/slug`, using a prefix such as `fix/`, `feat/`, `refactor/`, `docs/`, `perf/`, or `chore/`. Avoid tool or agent namespaces such as `codex/` and `devin/`.
 
+### Reviewing contributor PRs
+
+1. **Judge the proposal on its product value.** Read the PR, its linked issue, and the code on current upstream `main`. Verify what problem still exists, who it affects, whether WebToApp already addresses it, and whether the benefit justifies the ongoing cost and risk. For stale forks, identify the contributor's actual changes before judging the diff.
+2. **Take ownership of worthwhile changes.** Work from the latest upstream `main`, resolve conflicts, and fix the root cause. Refactor or reimplement the proposal from scratch if needed. Implementation quality determines how much work remains. If a PR bundles independent proposals, keep the worthwhile work in the original PR and update its description and issue links to match what will ship. Use a closing link only for an issue the final change fully resolves.
+3. **Verify the result and preserve credit.** Exercise the behavior affected by the final diff, follow the delivery rules above, and squash-merge through the original PR after `Android CI Build` → `check` passes on its final head. Verify that GitHub credits the original contributor on the squash commit, even if their implementation was fully replaced. Add a `Co-authored-by` trailer at merge when needed.
+4. **Discuss proposals that are out of scope, redundant, or too costly for their benefit.** Explain the concrete product reason to the maintainer and leave the PR open pending their decision. If they authorize closing it, leave a short, respectful English comment explaining why.
+
 ---
 
 ## Shell template and runtime sync
