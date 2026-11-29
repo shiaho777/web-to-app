@@ -205,20 +205,19 @@ fun ShellScreen(
 
         if (effectiveAdBlockEnabled) {
             try {
-                adBlocker.installCompiledRules {
-                    val bundled = try {
-                        context.assets.open("wta_adblock_compiled.txt").bufferedReader().use { reader ->
-                            reader.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-                        }
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
+                adBlocker.installCompiledRules { addRule ->
                     val siteRules = if (config.multiWebConfig?.sitesUseOwnConfig == true) {
                         config.multiWebConfig.sites
                             .filter { it.enabled && it.siteShellConfig?.adBlockEnabled == true }
                             .flatMap { it.siteShellConfig?.adBlockRules.orEmpty() }
                     } else emptyList()
-                    (config.adBlockRules + siteRules).distinct() + bundled
+                    (config.adBlockRules + siteRules).distinct().forEach(addRule)
+                    val bundled = try {
+                        context.assets.open("wta_adblock_compiled.txt")
+                    } catch (_: java.io.FileNotFoundException) {
+                        null
+                    }
+                    bundled?.bufferedReader()?.useLines { rules -> rules.forEach(addRule) }
                 }
             } catch (e: Exception) {
                 AppLogger.e("ShellScreen", "Failed to install ad-block rules", e)

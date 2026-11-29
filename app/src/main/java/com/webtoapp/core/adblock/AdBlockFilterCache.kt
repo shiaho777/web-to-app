@@ -15,7 +15,7 @@ object AdBlockFilterCache {
     private const val SOURCE_CONTENT_DIR = "source_content"
     private const val COMPILED_STATE_FILE = "compiled_state.bin"
     private const val CONTENT_HASH_FILE = "content_hash.txt"
-    private const val CACHE_VERSION = 5
+    private const val CACHE_VERSION = 6
     private const val URL_CACHE_TTL_MS = 24 * 60 * 60 * 1000L
 
     suspend fun getCachedUrlContent(context: Context, url: String): String? = withContext(Dispatchers.IO) {
@@ -88,11 +88,6 @@ object AdBlockFilterCache {
         }
     }
 
-    /**
-     * Evict the 24h URL cache entry for a source. Must run on source removal
-     * (issue #1076): without it, delete-and-re-add of the same URL silently
-     * restored the stale cached copy within the TTL window.
-     */
     suspend fun removeUrlContent(context: Context, url: String) = withContext(Dispatchers.IO) {
         try {
             val urlHash = md5(url)
@@ -114,7 +109,8 @@ object AdBlockFilterCache {
         networkExceptionPatterns: List<SerializableNetworkFilter>,
         cosmeticBlockFilters: List<AdBlocker.CosmeticFilter>,
         cosmeticExceptionFilters: List<AdBlocker.CosmeticFilter>,
-        scriptletRules: List<Pair<Set<String>, String>>
+        scriptletRules: List<Pair<Set<String>, String>>,
+        imageLiterals: Collection<String> = emptyList()
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             val startTime = System.currentTimeMillis()
@@ -158,6 +154,8 @@ object AdBlockFilterCache {
                     domains.forEach { out.writeUTF(it) }
                     out.writeUTF(script)
                 }
+                out.writeInt(imageLiterals.size)
+                imageLiterals.forEach(out::writeUTF)
             }
 
             File(cacheDir, CONTENT_HASH_FILE).writeText(computeContentHash(exactHosts, hostsFileHosts))
@@ -188,7 +186,7 @@ object AdBlockFilterCache {
             DataInputStream(BufferedInputStream(FileInputStream(stateFile))).use { input ->
 
                 val version = input.readInt()
-                if (version != CACHE_VERSION) {
+                if (version !in 5..CACHE_VERSION) {
                     AppLogger.w(TAG, "Cache version mismatch: $version != $CACHE_VERSION, invalidating")
                     stateFile.delete()
                     return@withContext null
@@ -253,14 +251,11 @@ object AdBlockFilterCache {
                     networkExceptionFilters = networkExceptionFilters,
                     cosmeticBlockFilters = cosmeticBlockFilters,
                     cosmeticExceptionFilters = cosmeticExceptionFilters,
-                    scriptletRules = scriptletRules
+                    scriptletRules = scriptletRules,
+                    imageLiterals = if (version >= 6) readStringSet(input) else emptySet()
                 )
             }
         } catch (oom: OutOfMemoryError) {
-            // The compiled rule set can exceed the heap on devices with many large filter
-            // lists. OutOfMemoryError is an Error (not Exception), so without this branch it
-            // would escape and the on-disk cache would survive — re-triggering the same OOM on
-            // every cold start until app data is wiped. Invalidate the cache to break the loop.
             runCatching { System.gc() }
             AppLogger.e(TAG, "OutOfMemoryError loading compiled state; invalidating cache to break crash loop", oom)
             File(context.filesDir, "$CACHE_DIR/$COMPILED_STATE_FILE").delete()
@@ -354,7 +349,6 @@ object AdBlockFilterCache {
         val excludedDomains = readStringSet(input)
         val styleOverride = if (input.readBoolean()) input.readUTF() else null
         val injectedCss = if (input.readBoolean()) input.readUTF() else null
-        // Ops order matters (the chain applies left to right); readStringSet keeps it.
         val proceduralOps = if (input.readBoolean()) readStringSet(input).toList() else null
         val proceduralRaw = if (input.readBoolean()) input.readUTF() else null
         return AdBlocker.CosmeticFilter(
@@ -416,6 +410,7 @@ object AdBlockFilterCache {
         val networkExceptionFilters: List<SerializableNetworkFilter>,
         val cosmeticBlockFilters: List<AdBlocker.CosmeticFilter>,
         val cosmeticExceptionFilters: List<AdBlocker.CosmeticFilter>,
-        val scriptletRules: List<Pair<Set<String>, String>>
+        val scriptletRules: List<Pair<Set<String>, String>>,
+        val imageLiterals: Set<String> = emptySet()
     )
 }
