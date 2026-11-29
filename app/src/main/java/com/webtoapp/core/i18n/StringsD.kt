@@ -3267,6 +3267,110 @@ object StringsD {
         AppLanguage.KOREAN -> "구형 기기 호환, APK 크기 작음"
     }
 
+    val hostsBlockedPageTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页已被过滤规则拦截"
+        AppLanguage.ENGLISH -> "Page blocked by a filter rule"
+        AppLanguage.ARABIC -> "حجبت قاعدة تصفية هذه الصفحة"
+        AppLanguage.PORTUGUESE -> "Página bloqueada por uma regra de filtragem"
+        AppLanguage.SPANISH -> "Página bloqueada por una regla de filtrado"
+        AppLanguage.FRENCH -> "Page bloquée par une règle de filtrage"
+        AppLanguage.GERMAN -> "Seite durch eine Filterregel blockiert"
+        AppLanguage.RUSSIAN -> "Страница заблокирована правилом фильтрации"
+        AppLanguage.JAPANESE -> "フィルタールールによりページがブロックされました"
+        AppLanguage.KOREAN -> "필터 규칙에 의해 페이지가 차단되었습니다"
+    }
+
+    val hostsBlockedPageHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请返回后选择其他链接。"
+        AppLanguage.ENGLISH -> "Go back to choose another link."
+        AppLanguage.ARABIC -> "ارجع لاختيار رابط آخر."
+        AppLanguage.PORTUGUESE -> "Volte para escolher outro link."
+        AppLanguage.SPANISH -> "Vuelve atrás para elegir otro enlace."
+        AppLanguage.FRENCH -> "Revenez en arrière pour choisir un autre lien."
+        AppLanguage.GERMAN -> "Geh zurück, um einen anderen Link zu wählen."
+        AppLanguage.RUSSIAN -> "Вернитесь назад и выберите другую ссылку."
+        AppLanguage.JAPANESE -> "戻って別のリンクを選択してください。"
+        AppLanguage.KOREAN -> "뒤로 돌아가 다른 링크를 선택하세요."
+    }
+
+    val hostsUBlockQuickFixes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "uBlock 快速修复"
+        AppLanguage.ENGLISH -> "uBlock Quick Fixes"
+        AppLanguage.ARABIC -> "إصلاحات uBlock السريعة"
+        AppLanguage.PORTUGUESE -> "Correções rápidas do uBlock"
+        AppLanguage.SPANISH -> "Correcciones rápidas de uBlock"
+        AppLanguage.FRENCH -> "Correctifs rapides uBlock"
+        AppLanguage.GERMAN -> "uBlock-Schnellkorrekturen"
+        AppLanguage.RUSSIAN -> "Быстрые исправления uBlock"
+        AppLanguage.JAPANESE -> "uBlock クイック修正"
+        AppLanguage.KOREAN -> "uBlock 빠른 수정"
+    }
+
+    val hostsUBlockQuickFixesDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用于处理近期出现的广告拦截问题。"
+        AppLanguage.ENGLISH -> "Recent updates for ad-blocking problems."
+        AppLanguage.ARABIC -> "تحديثات حديثة لمعالجة مشكلات حظر الإعلانات."
+        AppLanguage.PORTUGUESE -> "Atualizações recentes para problemas de bloqueio de anúncios."
+        AppLanguage.SPANISH -> "Actualizaciones recientes para problemas de bloqueo de anuncios."
+        AppLanguage.FRENCH -> "Mises à jour récentes pour les problèmes de blocage des publicités."
+        AppLanguage.GERMAN -> "Aktuelle Korrekturen für Probleme bei der Werbeblockierung."
+        AppLanguage.RUSSIAN -> "Свежие обновления для устранения проблем с блокировкой рекламы."
+        AppLanguage.JAPANESE -> "最近の広告ブロックの問題に対応する更新です。"
+        AppLanguage.KOREAN -> "최근 광고 차단 문제에 대응하는 업데이트입니다."
+    }
+
+    val hostsUBlockBadware: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "uBlock 风险网站规则"
+        AppLanguage.ENGLISH -> "uBlock Badware Risks"
+        AppLanguage.ARABIC -> "قواعد uBlock للمواقع الخطرة"
+        AppLanguage.PORTUGUESE -> "Riscos de sites nocivos do uBlock"
+        AppLanguage.SPANISH -> "Sitios de riesgo de uBlock"
+        AppLanguage.FRENCH -> "Sites à risque uBlock"
+        AppLanguage.GERMAN -> "uBlock-Regeln für riskante Websites"
+        AppLanguage.RUSSIAN -> "Рискованные сайты uBlock"
+        AppLanguage.JAPANESE -> "uBlock 危険なサイトのルール"
+        AppLanguage.KOREAN -> "uBlock 위험 사이트 규칙"
+    }
+
+    val hostsUBlockBadwareDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "来自 uBlock 风险网站列表的过滤规则。"
+        AppLanguage.ENGLISH -> "Filtering rules from the uBlock risky sites list."
+        AppLanguage.ARABIC -> "قواعد تصفية من قائمة مواقع uBlock الخطرة."
+        AppLanguage.PORTUGUESE -> "Regras de filtragem da lista de sites de risco do uBlock."
+        AppLanguage.SPANISH -> "Reglas de filtrado de la lista de sitios de riesgo de uBlock."
+        AppLanguage.FRENCH -> "Règles de filtrage issues de la liste des sites à risque uBlock."
+        AppLanguage.GERMAN -> "Filterregeln aus der uBlock-Liste riskanter Websites."
+        AppLanguage.RUSSIAN -> "Правила фильтрации из списка рискованных сайтов uBlock."
+        AppLanguage.JAPANESE -> "uBlock の危険なサイト一覧に由来するフィルタールールです。"
+        AppLanguage.KOREAN -> "uBlock의 위험 사이트 목록에서 제공하는 필터 규칙입니다."
+    }
+
+    val hostsUBlockUnbreak: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "uBlock 网站兼容性"
+        AppLanguage.ENGLISH -> "uBlock Unbreak"
+        AppLanguage.ARABIC -> "توافق المواقع في uBlock"
+        AppLanguage.PORTUGUESE -> "Compatibilidade de sites do uBlock"
+        AppLanguage.SPANISH -> "Compatibilidad de sitios de uBlock"
+        AppLanguage.FRENCH -> "Compatibilité des sites uBlock"
+        AppLanguage.GERMAN -> "uBlock-Websitekompatibilität"
+        AppLanguage.RUSSIAN -> "Совместимость сайтов uBlock"
+        AppLanguage.JAPANESE -> "uBlock サイト互換性"
+        AppLanguage.KOREAN -> "uBlock 사이트 호환성"
+    }
+
+    val hostsUBlockUnbreakDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "过滤例外和其他网站兼容性修复。"
+        AppLanguage.ENGLISH -> "Filter exceptions and other site compatibility fixes."
+        AppLanguage.ARABIC -> "استثناءات التصفية وإصلاحات أخرى لتوافق المواقع."
+        AppLanguage.PORTUGUESE -> "Exceções de filtros e outras correções de compatibilidade de sites."
+        AppLanguage.SPANISH -> "Excepciones de filtrado y otras correcciones de compatibilidad."
+        AppLanguage.FRENCH -> "Exceptions de filtrage et autres correctifs de compatibilité."
+        AppLanguage.GERMAN -> "Filterausnahmen und weitere Korrekturen zur Websitekompatibilität."
+        AppLanguage.RUSSIAN -> "Исключения фильтрации и другие исправления совместимости сайтов."
+        AppLanguage.JAPANESE -> "フィルターの例外とサイト互換性の修正です。"
+        AppLanguage.KOREAN -> "필터 예외 및 기타 사이트 호환성 수정입니다."
+    }
+
     val hostsAdGuardDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "AdGuard DNS 过滤规则"
         AppLanguage.ENGLISH -> "AdGuard DNS filter rules"

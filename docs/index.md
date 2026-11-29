@@ -138,7 +138,7 @@ Inject JS/CSS, userscripts, or MV3 Chrome extensions into any generated app.
 
 [**Hosts ad-block**](/guide/more-features/hosts-adblock)
 
-20 built-in filter lists and per-app subscriptions, compiled into the shipped APK.
+23 built-in filter lists and per-app subscriptions, compiled into the shipped APK.
 
 </div>
 

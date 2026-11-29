@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -27,7 +28,7 @@ class AdBlocker {
 
         companion object {
             fun fromWebViewType(type: String): ResourceType = when (type) {
-                "main_frame" -> DOCUMENT
+                "main_frame", "document" -> DOCUMENT
                 "sub_frame" -> SUBDOCUMENT
                 "script" -> SCRIPT
                 "stylesheet" -> STYLESHEET
@@ -214,13 +215,28 @@ class AdBlocker {
             ),
             HostsSource(
                 name = "uBlock Filters",
-                url = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+                url = UBlockFilterSources.ADS,
                 description = "uBlock Origin default filters — advanced rules for modern ad tech"
             ),
             HostsSource(
                 name = "uBlock Privacy",
-                url = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+                url = UBlockFilterSources.PRIVACY,
                 description = "uBlock Origin privacy-specific filters"
+            ),
+            HostsSource(
+                name = com.webtoapp.core.i18n.Strings.hostsUBlockQuickFixes,
+                url = UBlockFilterSources.QUICK_FIXES,
+                description = com.webtoapp.core.i18n.Strings.hostsUBlockQuickFixesDesc
+            ),
+            HostsSource(
+                name = com.webtoapp.core.i18n.Strings.hostsUBlockBadware,
+                url = UBlockFilterSources.BADWARE,
+                description = com.webtoapp.core.i18n.Strings.hostsUBlockBadwareDesc
+            ),
+            HostsSource(
+                name = com.webtoapp.core.i18n.Strings.hostsUBlockUnbreak,
+                url = UBlockFilterSources.UNBREAK,
+                description = com.webtoapp.core.i18n.Strings.hostsUBlockUnbreakDesc
             ),
             HostsSource(
                 name = "AdGuard Base",
@@ -671,6 +687,8 @@ class AdBlocker {
             "subdocument" to ResourceType.SUBDOCUMENT,
             "sub_frame" to ResourceType.SUBDOCUMENT,
             "document" to ResourceType.DOCUMENT,
+            "doc" to ResourceType.DOCUMENT,
+            "frame" to ResourceType.SUBDOCUMENT,
             "ping" to ResourceType.PING,
             "other" to ResourceType.OTHER
         )
@@ -900,8 +918,9 @@ class AdBlocker {
         if (urlHost != null && matchesHostSet(urlHost, SAFELIST_HOSTS)) return false
 
         val resType = resourceType?.let { ResourceType.fromWebViewType(it) } ?: ResourceType.OTHER
-
-        if (resType == ResourceType.DOCUMENT) return false
+        if (resType == ResourceType.DOCUMENT &&
+            !lowerUrl.startsWith("http://") && !lowerUrl.startsWith("https://")
+        ) return false
 
         if (resType == ResourceType.FONT) return false
         if (resType == ResourceType.STYLESHEET && !isThirdParty) return false
@@ -933,7 +952,8 @@ class AdBlocker {
         isThirdParty: Boolean
     ): Boolean {
 
-        val hostMatched = urlHost != null && (matchesHostSet(urlHost, exactHosts) || matchesHostSet(urlHost, hostsFileHosts))
+        val hostMatched = resType != ResourceType.DOCUMENT && urlHost != null &&
+            (matchesHostSet(urlHost, exactHosts) || matchesHostSet(urlHost, hostsFileHosts))
 
         if (hostMatched) {
             if (matchesAnyNetworkFilter(lowerUrl, urlHost, pageHost, resType, isThirdParty, networkExceptionFilters)) {
@@ -971,9 +991,10 @@ class AdBlocker {
     }
 
     private fun inferResourceTypeFromRequest(request: WebResourceRequest): String {
+        if (request.isForMainFrame) return "main_frame"
         val accept = request.requestHeaders?.get("Accept") ?: ""
         return when {
-            accept.contains("text/html") -> "main_frame"
+            accept.contains("text/html") -> "sub_frame"
             accept.contains("text/css") -> "stylesheet"
             accept.contains("image/") -> "image"
             accept.contains("font/") || accept.contains("application/font") -> "font"
@@ -1183,6 +1204,7 @@ class AdBlocker {
 
     fun createEmptyResponse(resourceType: String): WebResourceResponse {
         return when (resourceType) {
+            "main_frame", "document" -> createBlockedDocumentResponse()
             "script" -> WebResourceResponse("application/javascript", "UTF-8",
                 ByteArrayInputStream(BLOCKED_JS_BYTES))
             "stylesheet" -> WebResourceResponse("text/css", "UTF-8",
@@ -1193,6 +1215,25 @@ class AdBlocker {
                 ByteArrayInputStream(BLOCKED_JSON_BYTES))
             else -> WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(EMPTY_BYTES))
         }
+    }
+
+    private fun createBlockedDocumentResponse(): WebResourceResponse {
+        val title = android.text.TextUtils.htmlEncode(com.webtoapp.core.i18n.Strings.hostsBlockedPageTitle)
+        val hint = android.text.TextUtils.htmlEncode(com.webtoapp.core.i18n.Strings.hostsBlockedPageHint)
+        val html = """
+            <!doctype html>
+            <html>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta name="color-scheme" content="light dark">
+              <title>$title</title>
+              <body dir="auto" style="margin:2rem;font:1rem system-ui,sans-serif">
+                <h1>$title</h1>
+                <p>$hint</p>
+              </body>
+            </html>
+        """.trimIndent()
+        return WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
     }
 
     fun getRuleCount(): Int = exactHosts.size + hostsFileHosts.size +
@@ -1259,7 +1300,7 @@ class AdBlocker {
         val activeSources = enabledHostsSources.toList()
         for (sourceKey in activeSources) {
             val content = AdBlockFilterCache.getSourceContent(context, sourceKey) ?: continue
-            val count = parseFilterContent(content)
+            val count = parseFilterContent(content, sourceKey)
             sourceRuleCounts[sourceKey] = count
         }
         rebuildUnanchoredIndex()
@@ -1292,7 +1333,7 @@ class AdBlocker {
     }
 
     private fun ingestFilterContent(sourceKey: String, content: String): Int {
-        val count = parseFilterContent(content)
+        val count = parseFilterContent(content, sourceKey)
         enabledHostsSources.add(sourceKey)
         disabledHostsSources.remove(sourceKey)
         sourceRuleCounts[sourceKey] = count
@@ -1368,6 +1409,7 @@ class AdBlocker {
         keys: List<String>,
         forceNetwork: Boolean = true
     ): Boolean = withContext(Dispatchers.IO) {
+        hydrateSourceRegistry(context, refreshScheduleOnly = true)
         val now = System.currentTimeMillis()
         var changed = false
         for (key in keys) {
@@ -1449,7 +1491,7 @@ class AdBlocker {
         for (sourceKey in selected) {
             coroutineContext.ensureActive()
             val content = loadOrFetchFilterText(context, sourceKey) ?: continue
-            appendExportableRules(out, content)
+            appendExportableRules(out, content, sourceKey)
         }
         customRules.forEach { rule ->
             val trimmed = rule.trim()
@@ -1471,7 +1513,7 @@ class AdBlocker {
     }
 
     private suspend fun downloadFilterText(url: String): String? = withContext(Dispatchers.IO) {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URL(UBlockFilterSources.downloadUrl(url)).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15000
             connection.readTimeout = 30000
@@ -1485,14 +1527,14 @@ class AdBlocker {
         }
     }
 
-    private suspend fun appendExportableRules(out: StringBuilder, content: String) {
+    private suspend fun appendExportableRules(out: StringBuilder, content: String, sourceKey: String) {
         val isAbpFormat = content.lineSequence().take(20).any { line ->
             val t = line.trim()
             t.startsWith("[Adblock") || t.startsWith("!") || t.startsWith("||") ||
                 t.startsWith("@@") || t.contains("##") || t.contains("#@#")
         }
         var seen = 0
-        for (line in content.lineSequence()) {
+        for (line in UBlockFilterSources.lines(content, sourceKey)) {
             if (seen++ % 4096 == 0) coroutineContext.ensureActive()
             val trimmed = line.trim()
             if (trimmed.isEmpty() || trimmed.startsWith("!")) continue
@@ -1837,6 +1879,7 @@ class AdBlocker {
                     m == "third-party" || m == "3p" -> thirdPartyOnly = true
                     m == "~third-party" || m == "first-party" || m == "1p" -> firstPartyOnly = true
                     m == "match-case" -> matchCase = true
+                    m == "all" -> allowedTypes.addAll(ResourceType.entries)
                     m == "important" -> {  }
                     m.startsWith("domain=") -> {
                         m.removePrefix("domain=").split("|").forEach { d ->
@@ -1915,7 +1958,7 @@ class AdBlocker {
         return part.split(",").all { option ->
             val o = option.trim().lowercase()
             o == "third-party" || o == "3p" || o == "~third-party" || o == "first-party" ||
-                o == "1p" || o == "match-case" || o == "important" ||
+                o == "1p" || o == "match-case" || o == "important" || o == "all" ||
                 o.startsWith("domain=") ||
                 (o.startsWith("~") && TYPE_MODIFIERS.containsKey(o.removePrefix("~"))) ||
                 TYPE_MODIFIERS.containsKey(o)
@@ -2029,6 +2072,10 @@ class AdBlocker {
         isThirdParty: Boolean
     ): Boolean {
 
+        if (resType == ResourceType.DOCUMENT) {
+            if (!filter.isException && filter.allowedTypes?.contains(ResourceType.DOCUMENT) != true) return false
+            if (filter.domains.isNotEmpty() && pageHost == null) return false
+        }
         if (filter.allowedTypes != null && resType !in filter.allowedTypes) return false
         if (resType in filter.excludedTypes) return false
 
@@ -2148,7 +2195,7 @@ class AdBlocker {
                         owner=owner[chain[i]];
                     }
                     var last=chain[chain.length-1];
-                    try{Object.defineProperty(owner,last,{value:$jsValue,writable:false,configurable:true});}catch(e){/* expected */}
+                    try{Object.defineProperty(owner,last,{value:$jsValue,writable:false,configurable:true});}catch(e){}
                 })();
                 """.trimIndent()
             }
@@ -2316,7 +2363,7 @@ class AdBlocker {
 
             if (content == null) {
 
-                val connection = URL(url).openConnection() as HttpURLConnection
+                val connection = URL(UBlockFilterSources.downloadUrl(url)).openConnection() as HttpURLConnection
                 connection.connectTimeout = 15000
                 connection.readTimeout = 30000
                 connection.setRequestProperty("User-Agent", "WebToApp/1.0")
@@ -2331,7 +2378,7 @@ class AdBlocker {
                 val startTime = System.currentTimeMillis()
                 content = connection.inputStream.use { stream ->
                     val buffer = ByteArray(8192)
-                    val builder = StringBuilder()
+                    val bytes = ByteArrayOutputStream()
                     var downloaded = 0L
                     var lastProgressAt = 0L
                     while (true) {
@@ -2339,7 +2386,7 @@ class AdBlocker {
                         val read = stream.read(buffer)
                         if (read <= 0) break
                         downloaded += read
-                        builder.append(String(buffer, 0, read, Charsets.UTF_8))
+                        bytes.write(buffer, 0, read)
                         if (onProgress != null) {
                             val now = System.currentTimeMillis()
                             if (now - lastProgressAt >= 150) {
@@ -2354,7 +2401,7 @@ class AdBlocker {
                             }
                         }
                     }
-                    builder.toString()
+                    bytes.toString(Charsets.UTF_8.name())
                 }
                 connection.disconnect()
 
@@ -2389,7 +2436,7 @@ class AdBlocker {
                 saveSourcesRegistry(context)
             }
 
-            val count = parseFilterContent(content)
+            val count = parseFilterContent(content, url)
             sourceRuleCounts[url] = count
             if (context != null) {
                 saveSourcesRegistry(context)
@@ -2400,7 +2447,7 @@ class AdBlocker {
         }
     }
 
-    private fun parseFilterContent(content: String): Int {
+    private fun parseFilterContent(content: String, sourceKey: String? = null): Int {
         var count = 0
         val isAbpFormat = content.lineSequence().take(20).any { line ->
             val t = line.trim()
@@ -2408,7 +2455,7 @@ class AdBlocker {
                 t.startsWith("@@") || t.contains("##") || t.contains("#@#")
         }
 
-        val lines = content.lineSequence().iterator()
+        val lines = UBlockFilterSources.lines(content, sourceKey).iterator()
         while (lines.hasNext()) {
             val trimmed = lines.next().trim()
             if (trimmed.isEmpty() || trimmed.startsWith("!") || trimmed.startsWith("[") || trimmed.startsWith("#")) {
@@ -2514,7 +2561,7 @@ class AdBlocker {
             if (cachedState != null) {
                 restoreFromCompiledState(cachedState)
 
-                hydrateSourceRuleCountsFromDisk(context)
+                hydrateSourceRegistry(context)
                 com.webtoapp.core.logging.AppLogger.i("AdBlocker",
                     "Restored from compiled cache: ${getRuleCount()} rules")
                 return@withContext Result.success(hostsFileHosts.size)
@@ -2524,7 +2571,7 @@ class AdBlocker {
             if (file.exists()) {
                 hostsFileHosts.addAll(file.readLines().filter { it.isNotBlank() })
             }
-            hydrateSourceRuleCountsFromDisk(context)
+            hydrateSourceRegistry(context)
             Result.success(hostsFileHosts.size)
         } catch (e: Throwable) {
             Result.failure(e)
@@ -2532,10 +2579,10 @@ class AdBlocker {
     }
 
     suspend fun hydrateSourcesMetadata(context: Context) = withContext(Dispatchers.IO) {
-        hydrateSourceRuleCountsFromDisk(context)
+        hydrateSourceRegistry(context)
     }
 
-    private fun hydrateSourceRuleCountsFromDisk(context: Context) {
+    private fun hydrateSourceRegistry(context: Context, refreshScheduleOnly: Boolean = false) {
         val sourcesFile = File(context.filesDir, "adblock_hosts_sources.txt")
         if (!sourcesFile.exists()) return
         sourcesFile.readLines()
@@ -2544,6 +2591,13 @@ class AdBlocker {
             .forEach { line ->
                 val parts = line.split("\t")
                 val url = parts.getOrNull(0) ?: return@forEach
+                parts.getOrNull(4)?.toLongOrNull()?.let {
+                    if (!refreshScheduleOnly || url !in sourceLastRefresh) sourceLastRefresh[url] = it
+                }
+                parts.getOrNull(5)?.toLongOrNull()?.takeIf { it > 0 }?.let {
+                    if (!refreshScheduleOnly || url !in sourceIntervals) sourceIntervals[url] = it
+                }
+                if (refreshScheduleOnly) return@forEach
                 val count = parts.getOrNull(1)?.toIntOrNull() ?: 0
                 val enabledFlag = parts.getOrNull(2)
                 if (enabledFlag == "0") {
@@ -2553,8 +2607,6 @@ class AdBlocker {
                 }
                 sourceRuleCounts[url] = count
                 parts.getOrNull(3)?.takeIf { it.isNotBlank() }?.let { customSourceNames[url] = it }
-                parts.getOrNull(4)?.toLongOrNull()?.let { sourceLastRefresh[url] = it }
-                parts.getOrNull(5)?.toLongOrNull()?.takeIf { it > 0 }?.let { sourceIntervals[url] = it }
             }
     }
 
@@ -2708,7 +2760,6 @@ private val TRANSPARENT_GIF = byteArrayOf(
 )
 
 private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
-// 1. Fake ad element — many detectors create a div with ad classes and check visibility
 (function(){
     var baitClasses=['ad-banner','ad_banner','ad-placeholder','adsbox','ad-container',
         'adbadge','BannerAd','ad-large','ad-top','GoogleAd','adsense',
@@ -2730,34 +2781,28 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
     else document.addEventListener('DOMContentLoaded',createBait);
 })();
 
-// 2. Neutralize common adblock detection variables
 (function(){
     try{
-        // FuckAdBlock / BlockAdBlock
         window.fuckAdBlock=window.blockAdBlock={
-            onDetected:function(){return this;},onNotDetected:function(fn){try{fn();}catch(e){/* expected */}return this;},
-            on:function(_,fn){try{if(_===false||_==='notDetected')fn();}catch(e){/* expected */}return this;},
+            onDetected:function(){return this;},onNotDetected:function(fn){try{fn();}catch(e){}return this;},
+            on:function(_,fn){try{if(_===false||_==='notDetected')fn();}catch(e){}return this;},
             check:function(){return false;},emitEvent:function(){return this;}
         };
         window.sniffAdBlock=window.canRunAds=true;
         window.isAdBlockActive=false;
-        // AdBlock Detect 2.x
         if(typeof window.google_ad_status==='undefined')window.google_ad_status=1;
-        // Additional common detection flags
         window.adBlockEnabled=false;
         window.adBlockDetected=false;
         window.adblockEnabled=false;
         window.abd=false;
         window.AdBlockDetected=false;
-        // Adsense status spoofing
         if(typeof window.google_ad_status==='undefined')window.google_ad_status=1;
         if(typeof window.adsbygoogle==='undefined'){
             window.adsbygoogle={loaded:true,push:function(){}};
         }
-    }catch(e){/* anti-adblock defuse failed */}
+    }catch(e){}
 })();
 
-// 3. Prevent overlay/modal adblock walls — remove fixed/sticky overlays that appear after ads fail
 (function(){
     function removeWalls(){
         var selectors=[
@@ -2778,7 +2823,6 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
                 el.style.setProperty('pointer-events','none','important');
             }
         });
-        // Restore scroll if locked
         if(document.body){
             var bs=window.getComputedStyle(document.body);
             if(bs.overflow==='hidden'||bs.overflowY==='hidden'){
@@ -2786,7 +2830,6 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
                 document.body.style.setProperty('overflow-y','auto','important');
             }
         }
-        // Also fix html element overflow lock
         var html=document.documentElement;
         if(html){
             var hs=window.getComputedStyle(html);
@@ -2801,8 +2844,6 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
     setTimeout(function(){obs.disconnect();},15000);
 })();
 
-// 4. Spoof getComputedStyle for ad bait elements
-// Many detectors check if bait elements are hidden (height=0, display=none, visibility=hidden)
 (function(){
     try{
         var origGetCS=window.getComputedStyle;
@@ -2814,7 +2855,6 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
                     'ad-container','ad-unit','textad','banner-ad','ad-wrapper'];
                 var isAdBait=adKeywords.some(function(k){return cls.indexOf(k)>=0;});
                 if(isAdBait){
-                    // Return a proxy that reports the element as visible
                     return new Proxy(result,{
                         get:function(target,prop){
                             if(prop==='display')return 'block';
@@ -2830,16 +2870,13 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
             }
             return result;
         };
-    }catch(e){/* Proxy not supported — skip */}
+    }catch(e){}
 })();
 
-// 5. Intercept fetch/XHR requests to ad-detection beacon URLs
-// Prevent sites from reporting adblock status to their servers
 (function(){
     try{
         var adDetectPatterns=['/adblock','ad-detect','adblock-detect',
             'blockadblock','detect-ad','adblocker-detect','pagead/ads'];
-        // Intercept fetch
         var origFetch=window.fetch;
         window.fetch=function(url){
             if(typeof url==='string'){
@@ -2850,7 +2887,6 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
             }
             return origFetch.apply(window,arguments);
         };
-        // Intercept XHR
         var origOpen=XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open=function(method,url){
             if(typeof url==='string'){
@@ -2876,7 +2912,7 @@ private const val UNIVERSAL_ANTI_ADBLOCK_SCRIPT = """
             }
             return origSend.apply(this,arguments);
         };
-    }catch(e){/* XHR/fetch interception failed */}
+    }catch(e){}
 })();
 """
 

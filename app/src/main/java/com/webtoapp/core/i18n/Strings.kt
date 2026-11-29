@@ -2558,6 +2558,14 @@ object Strings {
     val archArm64Desc: String get() = StringsD.archArm64Desc
     val archArm32: String get() = StringsD.archArm32
     val archArm32Desc: String get() = StringsD.archArm32Desc
+    val hostsBlockedPageTitle: String get() = StringsD.hostsBlockedPageTitle
+    val hostsBlockedPageHint: String get() = StringsD.hostsBlockedPageHint
+    val hostsUBlockQuickFixes: String get() = StringsD.hostsUBlockQuickFixes
+    val hostsUBlockQuickFixesDesc: String get() = StringsD.hostsUBlockQuickFixesDesc
+    val hostsUBlockBadware: String get() = StringsD.hostsUBlockBadware
+    val hostsUBlockBadwareDesc: String get() = StringsD.hostsUBlockBadwareDesc
+    val hostsUBlockUnbreak: String get() = StringsD.hostsUBlockUnbreak
+    val hostsUBlockUnbreakDesc: String get() = StringsD.hostsUBlockUnbreakDesc
     val hostsAdGuardDesc: String get() = StringsD.hostsAdGuardDesc
     val hostsStevenBlackDesc: String get() = StringsD.hostsStevenBlackDesc
     val hostsAdAwayDesc: String get() = StringsD.hostsAdAwayDesc

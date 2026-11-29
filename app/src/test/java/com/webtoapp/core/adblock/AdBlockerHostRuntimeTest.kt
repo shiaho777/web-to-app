@@ -133,6 +133,80 @@ class AdBlockerHostRuntimeTest {
     }
 
     @Test
+    fun officialUBlockFeedsPreserveSubscriptionKeysAndOfferAllFiveLists() {
+        val ads = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt"
+        val privacy = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt"
+        val keys = listOf(ads, privacy, UBlockFilterSources.QUICK_FIXES, UBlockFilterSources.BADWARE, UBlockFilterSources.UNBREAK)
+        assertThat(AdBlocker.getPopularHostsSources().map { it.url }).containsAtLeastElementsIn(keys)
+        assertThat(UBlockFilterSources.downloadUrl(ads))
+            .isEqualTo("https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt")
+        assertThat(UBlockFilterSources.downloadUrl(privacy))
+            .isEqualTo("https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt")
+    }
+
+    @Test
+    fun selectedUBlockSourcesMatchInPreviewAndExport() = runBlocking {
+        val quickFixes = UBlockFilterSources.QUICK_FIXES
+        val badware = UBlockFilterSources.BADWARE
+        val unbreak = UBlockFilterSources.UNBREAK
+
+        AdBlockFilterCache.saveSourceContent(context, quickFixes, """
+            ! Title: Fixture Quick Fixes
+            !#if env_mobile
+            ||ads.example.test^
+            !#if env_firefox
+            ||firefox.example.test^
+            !#else
+            ||mobile-chromium.example.test^
+            !#endif
+            !#else
+            ||desktop.example.test^
+            !#endif
+            !#if cap_html_filtering
+            ||html-filtering.example.test^
+            !#endif
+            !#if !new_future_capability
+            ||unverified.example.test^
+            !#else
+            ||also-unverified.example.test^
+            !#endif
+        """.trimIndent())
+        AdBlockFilterCache.saveSourceContent(context, badware, """
+            ! Title: Fixture Badware Risks
+            ||risky.example.test^${'$'}doc
+            ||all-risk.example.test^${'$'}all
+            @@||all-risk.example.test/ok.html${'$'}document
+        """.trimIndent())
+        AdBlockFilterCache.saveSourceContent(context, unbreak, """
+            ! Title: Fixture Unbreak
+            !#if env_chromium
+            @@||ads.example.test/required.js${'$'}script
+            !#endif
+        """.trimIndent())
+
+        val selected = listOf(quickFixes, badware, unbreak)
+        adBlocker.prepareRuntimeFilters(context, enabled = true, subscriptionUrls = selected, refreshSources = false)
+        val compiled = adBlocker.compileRulesText(context, selected)
+        val exported = AdBlocker()
+        exported.installCompiledRules { add -> compiled.lineSequence().forEach(add) }
+
+        for (runtime in listOf(adBlocker, exported)) {
+            assertThat(runtime.shouldBlock("https://ads.example.test/extra.js", resourceType = "script")).isTrue()
+            assertThat(runtime.shouldBlock("https://ads.example.test/required.js", resourceType = "script")).isFalse()
+            assertThat(runtime.shouldBlock("https://risky.example.test/", resourceType = "document")).isTrue()
+            assertThat(runtime.shouldBlock("https://risky.example.test/script.js", resourceType = "script")).isFalse()
+            assertThat(runtime.shouldBlock("https://all-risk.example.test/", resourceType = "main_frame")).isTrue()
+            assertThat(runtime.shouldBlock("https://all-risk.example.test/script.js", resourceType = "script")).isTrue()
+            assertThat(runtime.shouldBlock("https://all-risk.example.test/ok.html", resourceType = "main_frame")).isFalse()
+            assertThat(runtime.shouldBlock("https://ads.example.test/", resourceType = "main_frame")).isFalse()
+            assertThat(runtime.shouldBlock("https://mobile-chromium.example.test/")).isTrue()
+            for (site in listOf("firefox", "desktop", "html-filtering", "unverified", "also-unverified")) {
+                assertThat(runtime.shouldBlock("https://$site.example.test/")).isFalse()
+            }
+        }
+    }
+
+    @Test
     fun prepareRuntimeFiltersDisablesWhenRequested() = runBlocking {
         adBlocker.prepareRuntimeFilters(
             context = context,

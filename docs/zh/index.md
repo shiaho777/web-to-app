@@ -138,7 +138,7 @@ fork+exec Node.js、PHP、Python、Go 原生二进制,在本地端口提供服�
 
 [**Hosts 去广告**](/zh/guide/more-features/hosts-adblock)
 
-内置 20 个过滤列表和按应用的订阅规则,编译进导出的 APK。
+内置 23 个过滤列表和按应用的订阅规则,编译进导出的 APK。
 
 </div>
 
