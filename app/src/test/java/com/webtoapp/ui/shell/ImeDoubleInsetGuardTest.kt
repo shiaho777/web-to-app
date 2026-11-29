@@ -9,12 +9,11 @@ class ImeDoubleInsetGuardTest {
     private val excludeIme = "exclude(WindowInsets.ime)"
 
     @Test
-    fun `shell scaffold does not duplicate the window IME height`() {
+    fun `shell scaffold uses the shared WebView insets`() {
         val src = readSanitized("com/webtoapp/ui/shell/ShellScaffoldLayout.kt")
         assertWithMessage(
-            "WindowHelper.installNativeImeResize owns the IME height; a second " +
-                "scaffold-side exclude would stack another inset on the content"
-        ).that(src).doesNotContain(excludeIme)
+            "The shell must exclude the keyboard-covered navigation inset in Resize Content mode"
+        ).that(src).contains("contentWindowInsets = webViewScaffoldInsets(hideToolbar, webViewConfig.keyboardAdjustMode)")
     }
 
     @Test
@@ -22,7 +21,18 @@ class ImeDoubleInsetGuardTest {
         val src = readSanitized("com/webtoapp/ui/webview/WebViewActivity.kt")
         assertWithMessage(
             "WebViewActivity preview must mirror the shell contract"
-        ).that(src).doesNotContain(excludeIme)
+        ).that(src).contains("contentWindowInsets = webViewScaffoldInsets(hideToolbar, toolbarCfg?.keyboardAdjustMode)")
+    }
+
+    @Test
+    fun `WebView scaffold removes the IME overlap from bottom system insets only in edge-to-edge resize`() {
+        val src = readSanitized("com/webtoapp/ui/shared/ScreenEdgePadding.kt")
+        assertWithMessage("The resize window already accounts for the keyboard height")
+            .that(src).contains("systemInsets.exclude(WindowInsets.ime.only(WindowInsetsSides.Bottom))")
+        assertWithMessage("Overlay mode and classic resize keep their existing system insets")
+            .that(src).containsMatch(
+                """keyboardAdjustMode == KeyboardAdjustMode.RESIZE\s*&&\s*!WindowHelper\.isClassicKeyboardResize\(keyboardAdjustMode\)"""
+            )
     }
 
     @Test
