@@ -43,8 +43,7 @@ fun createShellWebViewCallbacks(
     updateProgress: (Int) -> Unit,
     updateError: (String?) -> Unit,
     updateNavigation: (canBack: Boolean, canForward: Boolean) -> Unit,
-    updateWebViewRef: (WebView?) -> Unit,
-    notifyRecreationKeyIncrement: () -> Unit,
+    onWebViewRetired: (WebView) -> Unit,
     notifyLongPressMenu: (LongPressHandler.LongPressResult, Float, Float) -> Unit,
     resetStatusBarAutoColor: () -> Unit = {},
     scheduleStatusBarAutoColorSample: () -> Unit = {},
@@ -306,11 +305,10 @@ fun createShellWebViewCallbacks(
             return LongPressHapticGate.finish(webView, hapticOnActionOnly, handled)
         }
 
-        override fun onRenderProcessGone(didCrash: Boolean) {
-            AppLogger.w("ShellActivity", "Render process gone (crash=$didCrash), triggering WebView recreation")
-            updateWebViewRef(null)
+        override fun onRenderProcessGone(webView: WebView, didCrash: Boolean) {
+            AppLogger.w("ShellActivity", "Render process gone (crash=$didCrash)")
             updateError(null)
-            notifyRecreationKeyIncrement()
+            onWebViewRetired(webView)
         }
     }
 }

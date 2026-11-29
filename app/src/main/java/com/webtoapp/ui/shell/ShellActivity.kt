@@ -379,9 +379,20 @@ class ShellActivity : AppCompatActivity() {
         webViewStateBundle = bundle
     }
 
-    internal fun clearWebViewRefs() {
-        webView = null
-        browserSurface = null
+    internal fun clearWebViewRefs(retired: WebView? = null) {
+        if (retired == null || webView === retired) {
+            webView = null
+            nativeBridge = null
+            translateBridge = null
+            mediaSessionBridge?.setPlaybackActiveListener(null)
+            mediaSessionBridge?.release()
+            mediaSessionBridge = null
+            backgroundMedia.bind(null as com.webtoapp.core.webview.MediaSessionBridge?)
+        }
+        if (retired == null || browserSurface?.webView === retired) {
+            pageResume?.detach()
+            browserSurface = null
+        }
     }
 
     internal fun releaseSurfaceRefs(surface: BrowserSurface?) {

@@ -1137,6 +1137,7 @@ class WebViewManager(
     }
 
     private val managedWebViews = java.util.WeakHashMap<WebView, Boolean>()
+    private val retiredWebViews = java.util.WeakHashMap<WebView, Boolean>()
     private val speechBridges = mutableMapOf<WebView, WebSpeechSynthesisBridge>()
 
     private val userscriptInjectionState =
@@ -3121,7 +3122,8 @@ class WebViewManager(
             }
 
             @RequiresApi(Build.VERSION_CODES.O)
-            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail?): Boolean {
+                if (isWebViewRetired(view)) return true
                 val didCrash = detail?.didCrash() == true
                 val reason = if (didCrash) {
                     "WebView render process crashed"
@@ -3130,28 +3132,21 @@ class WebViewManager(
                 }
                 AppLogger.e("WebViewManager", "$reason, rendererPriority=${detail?.rendererPriorityAtExit()}")
 
-                view?.let { goneView ->
-                    discardWebView(goneView)
-                    goneView.stopLoading()
-                    goneView.webChromeClient = null
-                    (goneView.parent as? android.view.ViewGroup)?.removeView(goneView)
-                    goneView.destroy()
+                try {
+                    if (config.errorPageConfig.showRenderCrashErrorUi) {
+                        callbacks.onError(
+                            -1003,
+                            if (didCrash) {
+                                "WebView render process crashed. Please reopen the page."
+                            } else {
+                                "WebView render process was killed due to memory pressure. Please reopen the page."
+                            }
+                        )
+                    }
+                    callbacks.onRenderProcessGone(view, didCrash)
+                } finally {
+                    destroyRetiredWebView(view)
                 }
-
-                if (config.errorPageConfig.showRenderCrashErrorUi) {
-                    callbacks.onError(
-                        -1003,
-                        if (didCrash) {
-                            "WebView render process crashed. Please reopen the page."
-                        } else {
-                            "WebView render process was killed due to memory pressure. Please reopen the page."
-                        }
-                    )
-                } else {
-                    AppLogger.d("WebViewManager", "Render crash UI suppressed by config")
-                }
-
-                callbacks.onRenderProcessGone(didCrash)
                 return true
             }
         }
@@ -3159,6 +3154,16 @@ class WebViewManager(
 
     private fun scheduleTransportWebViewDestroy(webView: WebView) {
         webView.postDelayed({ runCatching { webView.destroy() } }, TRANSPORT_WEBVIEW_TIMEOUT_MS)
+    }
+
+    fun isWebViewRetired(webView: WebView): Boolean = retiredWebViews.containsKey(webView)
+
+    fun destroyRetiredWebView(webView: WebView) {
+        if (retiredWebViews.put(webView, true) != null) return
+        discardWebView(webView)
+        webView.webChromeClient = null
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        webView.destroy()
     }
 
     fun discardWebView(webView: WebView) {

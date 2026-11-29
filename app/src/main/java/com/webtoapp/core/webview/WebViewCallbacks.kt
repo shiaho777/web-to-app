@@ -57,7 +57,7 @@ interface WebViewCallbacks {
 
     fun onNewWindow(resultMsg: android.os.Message?): Boolean = false
 
-    fun onRenderProcessGone(didCrash: Boolean) {}
+    fun onRenderProcessGone(webView: WebView, didCrash: Boolean) {}
 
     fun onExternalAppLaunch(url: String, sourceUrl: String?) {}
 
