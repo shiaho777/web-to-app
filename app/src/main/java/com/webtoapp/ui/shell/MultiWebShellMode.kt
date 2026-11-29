@@ -176,6 +176,7 @@ private fun SiteContent(
     webViewConfig: WebViewConfig,
     webViewCallbacks: WebViewCallbacks,
     webViewManager: com.webtoapp.core.webview.WebViewManager,
+    registry: SiteRuntimeRegistry,
     onWebViewCreated: (WebView) -> Unit,
     swipeRefreshEnabled: Boolean,
     isRefreshing: Boolean,
@@ -232,28 +233,50 @@ private fun SiteContent(
 
     var recreationTick by remember(site.id) { mutableIntStateOf(0) }
     var liveWebView by remember(site.id) { mutableStateOf<WebView?>(null) }
+    var recreateOnResume by remember(site.id) { mutableStateOf(false) }
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, site.id) {
+
+    val siteCallbacks = remember(site.id, lifecycleOwner, webViewCallbacks, registry) {
+        object : WebViewCallbacks by webViewCallbacks {
+            override fun onRenderProcessGone(webView: WebView, didCrash: Boolean) {
+                if (liveWebView !== webView) return
+                liveWebView = null
+                registry.removeWebView(site.id, webView)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    recreationTick++
+                } else {
+                    recreateOnResume = true
+                }
+                webViewCallbacks.onRenderProcessGone(webView, didCrash)
+            }
+        }
+    }
+    val currentSiteCallbacks by rememberUpdatedState(siteCallbacks)
+
+    DisposableEffect(lifecycleOwner, site.id, registry) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                if (recreateOnResume) {
+                    recreateOnResume = false
+                    recreationTick++
+                    return@LifecycleEventObserver
+                }
                 val wv = liveWebView ?: return@LifecycleEventObserver
                 com.webtoapp.core.webview.RendererLivenessProbe.probe(
                     webView = wv,
                     stillCurrent = { liveWebView === wv }
                 ) {
-                    liveWebView = null
-                    runCatching {
-                        wv.stopLoading()
-                        (wv.parent as? android.view.ViewGroup)?.removeView(wv)
-                        wv.destroy()
-                    }
-                    webViewManager.discardWebView(wv)
-                    recreationTick++
+                    currentSiteCallbacks.onRenderProcessGone(wv, false)
+                    webViewManager.destroyRetiredWebView(wv)
                 }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            liveWebView?.let { registry.removeWebView(site.id, it) }
+            liveWebView = null
+        }
     }
 
     ShellContentRouter(
@@ -261,7 +284,7 @@ private fun SiteContent(
         config = effectiveConfig,
         webViewRecreationKey = site.id.hashCode() + recreationTick,
         webViewConfig = siteWvCfg,
-        webViewCallbacks = webViewCallbacks,
+        webViewCallbacks = siteCallbacks,
         webViewManager = webViewManager,
         deepLinkUrl = site.url.takeIf { site.appType == "WEB" && it.isNotBlank() },
         swipeRefreshEnabled = swipeRefreshEnabled,
@@ -270,11 +293,15 @@ private fun SiteContent(
         onWebViewCreated = { wv ->
             (wv as? com.webtoapp.core.webview.WtaWebView)?.siteId = site.id
             liveWebView = wv
+            registry.webViews[site.id] = wv
             onWebViewCreated(wv)
         },
         onWebViewRefUpdated = { },
         onActivityFinish = { },
-        onBrowserSurfaceCreated = onBrowserSurfaceCreated,
+        onBrowserSurfaceCreated = { surface ->
+            registry.surfaces[site.id] = surface
+            onBrowserSurfaceCreated(surface)
+        },
         webProfileName = if (config.multiWebConfig?.independentSessions == true) {
             com.webtoapp.core.webview.SiteWebProfiles.profileNameFor(site.id)
         } else {
@@ -283,9 +310,14 @@ private fun SiteContent(
     )
 }
 
-private class SiteRuntimeRegistry {
+internal class SiteRuntimeRegistry {
     val webViews = mutableStateMapOf<String, WebView>()
     val surfaces = mutableMapOf<String, com.webtoapp.core.engine.BrowserSurface>()
+
+    fun removeWebView(siteId: String, webView: WebView) {
+        if (webViews[siteId] === webView) webViews.remove(siteId)
+        if (surfaces[siteId]?.webView === webView) surfaces.remove(siteId)
+    }
 
     fun pushCurrent(
         siteId: String,
@@ -658,8 +690,8 @@ private fun TabsMode(
                                 webViewConfig = webViewConfig,
                                 webViewCallbacks = samplingCallbacks,
                                 webViewManager = webViewManager,
+                                registry = registry,
                                 onWebViewCreated = { wv ->
-                                    registry.webViews[site.id] = wv
                                     if (index == pager.settledPage) {
                                         onWebViewCreated(wv)
                                     }
@@ -668,7 +700,6 @@ private fun TabsMode(
                                 isRefreshing = isRefreshing,
                                 onRefresh = onRefresh,
                                 onBrowserSurfaceCreated = { surface ->
-                                    registry.surfaces[site.id] = surface
                                     if (index == pager.settledPage) onBrowserSurfaceCreated(surface)
                                 }
                             )
@@ -828,18 +859,12 @@ private fun CardsMode(
         key(site.id) {
             MultiWebDetail(onClose = ::closeSite) {
                 SiteContent(
-                    site, config, webViewConfig, webViewCallbacks, webViewManager,
-                    onWebViewCreated = { wv ->
-                        registry.webViews[site.id] = wv
-                        onWebViewCreated(wv)
-                    },
+                    site, config, webViewConfig, webViewCallbacks, webViewManager, registry,
+                    onWebViewCreated = onWebViewCreated,
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
-                    onBrowserSurfaceCreated = { surface ->
-                        registry.surfaces[site.id] = surface
-                        onBrowserSurfaceCreated(surface)
-                    }
+                    onBrowserSurfaceCreated = onBrowserSurfaceCreated
                 )
             }
         }
@@ -1553,15 +1578,14 @@ private fun DrawerMode(
                                     webViewConfig = webViewConfig,
                                     webViewCallbacks = webViewCallbacks,
                                     webViewManager = webViewManager,
+                                    registry = registry,
                                     onWebViewCreated = { wv ->
-                                        registry.webViews[site.id] = wv
                                         if (isVisible) onWebViewCreated(wv)
                                     },
                                     swipeRefreshEnabled = swipeRefreshEnabled,
                                     isRefreshing = isRefreshing,
                                     onRefresh = onRefresh,
                                     onBrowserSurfaceCreated = { surface ->
-                                        registry.surfaces[site.id] = surface
                                         if (isVisible) onBrowserSurfaceCreated(surface)
                                     }
                                 )

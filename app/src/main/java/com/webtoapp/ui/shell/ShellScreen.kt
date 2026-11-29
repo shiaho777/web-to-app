@@ -78,8 +78,6 @@ fun ShellScreen(
     val siteAdBlockActive = config.multiWebConfig?.sitesUseOwnConfig == true &&
         config.multiWebConfig?.sites?.any { it.enabled && it.siteShellConfig?.adBlockEnabled == true } == true
     val effectiveAdBlockEnabled = config.adBlockEnabled || siteAdBlockActive
-    // Arm before the browser view is composed. LaunchedEffect runs after that
-    // view, so a hold started inside the effect would miss the first load.
     remember {
         if (effectiveAdBlockEnabled) adBlocker.holdRuleInstall()
     }
@@ -101,7 +99,6 @@ fun ShellScreen(
     var remainingDaysIncludeSplash by remember { mutableStateOf(false) }
     var remainingDaysFromLaunch by remember { mutableStateOf(true) }
 
-    // Console / terminal panel state
     var showConsole by remember { mutableStateOf(false) }
     var consoleMessages by remember { mutableStateOf<List<ConsoleLogEntry>>(emptyList()) }
 
@@ -111,16 +108,12 @@ fun ShellScreen(
 
     var isActivationChecked by remember { mutableStateOf(!config.activationEnabled) }
 
-    // Target URL delivered by the remote activation server (dynamic URL mode). Takes precedence
-    // over the packaged targetUrl so the URL need not be hardcoded in the APK.
     var dynamicUrl by remember { mutableStateOf<String?>(null) }
 
     var webViewRecreationKey by remember { mutableIntStateOf(0) }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
-    // #1033: set when memory pressure tore the WebView down while backgrounded;
-    // the next ON_RESUME recreates it instead of probing a dead view.
     var memoryTeardownPending by remember { mutableStateOf(false) }
 
     val splashMediaExists = remember {
@@ -147,9 +140,6 @@ fun ShellScreen(
         } else false
     }
 
-    // Splash starts only once activation has resolved (preview parity): an activation-gated
-    // app must not play its splash behind the activation gate. Apps without an activation
-    // requirement keep the old immediate start.
     var showSplash by remember { mutableStateOf(config.splashEnabled && splashMediaExists && !config.activationEnabled) }
     var splashCountdown by remember { mutableIntStateOf(if (showSplash) config.splashDuration else 0) }
     var originalOrientation by remember { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
@@ -228,11 +218,6 @@ fun ShellScreen(
 
         if (config.activationEnabled) {
 
-            // One gate for both modes: remote re-verifies the remembered code
-            // (always when "every launch" is on, otherwise only when the cached
-            // result can't carry this launch); local codes re-check the remembered
-            // card against the configured list under "every launch", or just the
-            // persisted grant otherwise. The dialog only shows when this fails.
             val activated = if (config.activationRemoteEnabled) {
                 activation.resolveRemoteStartup(
                     -1L,
@@ -275,8 +260,6 @@ fun ShellScreen(
         }
 
         if (remainingDaysNotice == null) {
-            // Trigger-aware gate: honors triggerOnLaunch=false, version-pinned showOnce, and the
-            // no-network / interval modes driven by the effects below.
             openShellAnnouncement(fromLaunch = true)
         }
 
@@ -335,8 +318,6 @@ fun ShellScreen(
 
     }
 
-    // Announcement no-network trigger: monitor connectivity while the shell is up (preview parity
-    // with WebViewActivity's monitoring for triggerOnNoNetwork announcements).
     DisposableEffect(Unit) {
         if (config.announcementEnabled && config.announcementTriggerOnNoNetwork) {
             announcement.startNetworkMonitoring()
@@ -363,7 +344,6 @@ fun ShellScreen(
         lastNetworkState = networkAvailable
     }
 
-    // Announcement interval trigger: re-show periodically while the app stays open.
     LaunchedEffect(isActivated) {
         val intervalMinutes = config.announcementTriggerIntervalMinutes
         if (!isActivated || !config.announcementEnabled || intervalMinutes <= 0) return@LaunchedEffect
@@ -433,8 +413,17 @@ fun ShellScreen(
             updateProgress = { loadProgress = it },
             updateError = { errorMessage = it },
             updateNavigation = { back, forward -> canGoBack = back; canGoForward = forward },
-            updateWebViewRef = { webViewRef = it },
-            notifyRecreationKeyIncrement = { webViewRecreationKey++ },
+            onWebViewRetired = { retired ->
+                val wasCurrent = webViewRef === retired || browserSurfaceRef?.webView === retired
+                if (webViewRef === retired) webViewRef = null
+                if (browserSurfaceRef?.webView === retired) browserSurfaceRef = null
+                (activity as? ShellActivity)?.clearWebViewRefs(retired)
+                if (wasCurrent) {
+                    statusBarColorTracker?.detach()
+                    statusBarColorTracker = null
+                    if (appType != "MULTI_WEB") webViewRecreationKey++
+                }
+            },
             notifyLongPressMenu = { result, x, y ->
                 longPressResult = result
                 longPressTouchX = x
@@ -467,16 +456,10 @@ fun ShellScreen(
         com.webtoapp.core.webview.WebViewManager(context, adBlocker)
     }
 
-    // Issue #1030 backstop: onRenderProcessGone is the primary renderer-death
-    // signal, but some OEM WebView builds never deliver it for a background kill.
-    // Probe on every resume — a dead renderer never answers evaluateJavascript —
-    // and route the discovery through the same recreation path.
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                // A file picker is still out. Recreating the WebView now would
-                // drop the ValueCallback and reload the start URL (#1319).
                 val skipProbe = com.webtoapp.core.webview.FileChooserLifetime.consumeResumeProbeSkip()
                 if (com.webtoapp.core.webview.FileChooserLifetime.isOpen() || skipProbe) {
                     return@LifecycleEventObserver
@@ -493,13 +476,8 @@ fun ShellScreen(
                         stillCurrent = { webViewRef === wv }
                     ) {
                         AppLogger.w("ShellScreen", "Renderer unresponsive after resume — recreating WebView")
-                        runCatching {
-                            wv.stopLoading()
-                            (wv.parent as? android.view.ViewGroup)?.removeView(wv)
-                            wv.destroy()
-                        }
-                        webViewManager.discardWebView(wv)
-                        webViewCallbacks.onRenderProcessGone(false)
+                        webViewCallbacks.onRenderProcessGone(wv, false)
+                        webViewManager.destroyRetiredWebView(wv)
                     }
                 }
             }
@@ -508,10 +486,6 @@ fun ShellScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Issue #1033: TRIM_MEMORY_COMPLETE means the process is next in line for
-    // LMK — and on a WebView app the renderer IS the memory. Shed it ourselves
-    // (navigation state stashed, recreated on resume) instead of letting the
-    // system starve lower-priority processes like the Launcher.
     DisposableEffect(lifecycleOwner) {
         val componentCallbacks = object : android.content.ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
@@ -527,9 +501,6 @@ fun ShellScreen(
                 val bundle = android.os.Bundle()
                 runCatching { wv.saveState(bundle) }
                 if (!bundle.isEmpty) {
-                    // Tag the stashed surface like onSaveInstanceState does —
-                    // otherwise the restore site check (#1036) is bypassed and
-                    // a multi-web bundle can graft onto the wrong site's view.
                     (activity as? ShellActivity)?.stashWebViewState(
                         bundle,
                         (wv as? com.webtoapp.core.webview.WtaWebView)?.siteId
@@ -673,9 +644,6 @@ fun ShellScreen(
         showFindBar = showFindBar,
         onToggleFindBar = { showFindBar = !showFindBar },
         onRunScript = { script ->
-            // Surface-first so the console also evaluates on the GeckoView kernel
-            // (webViewRef stays null there; Gecko cannot return the eval result, so
-            // the entry shows "=> null" but the script does run in the page).
             val surface = browserSurfaceRef
             val appendResult: (String?) -> Unit = { result ->
                 consoleMessages = (consoleMessages + ConsoleLogEntry(

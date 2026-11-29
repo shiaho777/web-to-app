@@ -222,14 +222,17 @@ fun ShellBrowserAndroidView(
             onRelease = { swipeLayout ->
                 val surface = swipeLayout.tag as? BrowserSurface
                 val retained = surface?.webView
-                if (retained != null &&
+                val retired = retained != null && webViewManager.isWebViewRetired(retained)
+                if (!retired && retained != null &&
                     com.webtoapp.core.webview.FileChooserLifetime.shouldRetain(retained)
                 ) {
                     (retained.parent as? ViewGroup)?.removeView(retained)
                     swipeLayout.removeAllViews()
                 } else {
-                    surface?.webView?.let { webViewManager.discardWebView(it) }
-                    surface?.destroy()
+                    if (!retired) {
+                        surface?.webView?.let { webViewManager.discardWebView(it) }
+                        surface?.destroy()
+                    }
                     (swipeLayout.context as? ShellActivity)?.releaseSurfaceRefs(surface)
                     swipeLayout.removeAllViews()
                 }

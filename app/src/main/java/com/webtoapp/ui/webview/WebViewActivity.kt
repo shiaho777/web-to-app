@@ -1492,9 +1492,19 @@ open class WebViewActivity : AppCompatActivity() {
         webViewStateBundle = bundle
     }
 
-    internal fun clearWebViewRefs() {
-        webView = null
-        browserSurface = null
+    internal fun clearWebViewRefs(retired: WebView? = null) {
+        if (retired == null || webView === retired) {
+            webView = null
+            nativeBridge = null
+            mediaSessionBridge?.setPlaybackActiveListener(null)
+            mediaSessionBridge?.release()
+            mediaSessionBridge = null
+            backgroundMedia.bind(null as com.webtoapp.core.webview.MediaSessionBridge?)
+        }
+        if (retired == null || browserSurface?.webView === retired) {
+            pageResume?.detach()
+            browserSurface = null
+        }
     }
 
     internal fun releaseSurfaceRefs(surface: BrowserSurface?) {
@@ -3312,14 +3322,21 @@ fun WebViewScreen(
                 )).takeLast(CONSOLE_LOG_CAP)
             }
 
-            override fun onRenderProcessGone(didCrash: Boolean) {
-                AppLogger.w("WebViewActivity", "Render process gone (crash=$didCrash), triggering WebView recreation")
-                webViewRef = null
+            override fun onRenderProcessGone(webView: WebView, didCrash: Boolean) {
                 errorMessage = null
+                if (webViewRef !== webView && browserSurfaceRef?.webView !== webView) return
+                AppLogger.w("WebViewActivity", "Render process gone (crash=$didCrash), triggering WebView recreation")
+                if (webViewRef === webView) webViewRef = null
+                if (browserSurfaceRef?.webView === webView) browserSurfaceRef = null
+                (context as? WebViewActivity)?.clearWebViewRefs(webView)
+                statusBarColorTracker?.detach()
+                statusBarColorTracker = null
+
+                val app = webApp
+                if (app?.appType == com.webtoapp.data.model.AppType.MULTI_WEB) return
 
                 webViewRecreationKey++
 
-                val app = webApp
                 when (app?.appType) {
                     com.webtoapp.data.model.AppType.PHP_APP -> phpAppRetryTrigger++
                     com.webtoapp.data.model.AppType.NODEJS_APP -> nodeJsAppRetryTrigger++
@@ -3354,13 +3371,8 @@ fun WebViewScreen(
                         stillCurrent = { webViewRef === wv }
                     ) {
                         AppLogger.w("WebViewActivity", "Renderer unresponsive after resume — recreating WebView")
-                        runCatching {
-                            wv.stopLoading()
-                            (wv.parent as? android.view.ViewGroup)?.removeView(wv)
-                            wv.destroy()
-                        }
-                        webViewManager.discardWebView(wv)
-                        webViewCallbacks.onRenderProcessGone(false)
+                        webViewCallbacks.onRenderProcessGone(wv, false)
+                        webViewManager.destroyRetiredWebView(wv)
                     }
                 }
             }
@@ -4236,14 +4248,17 @@ fun WebViewScreen(
                         onRelease = { swipeLayout ->
                             val surface = swipeLayout.tag as? BrowserSurface
                             val retained = surface?.webView
-                            if (retained != null &&
+                            val retired = retained != null && webViewManager.isWebViewRetired(retained)
+                            if (!retired && retained != null &&
                                 com.webtoapp.core.webview.FileChooserLifetime.shouldRetain(retained)
                             ) {
                                 (retained.parent as? android.view.ViewGroup)?.removeView(retained)
                                 swipeLayout.removeAllViews()
                             } else {
-                                surface?.webView?.let { webViewManager.discardWebView(it) }
-                                surface?.destroy()
+                                if (!retired) {
+                                    surface?.webView?.let { webViewManager.discardWebView(it) }
+                                    surface?.destroy()
+                                }
                                 if (browserSurfaceRef === surface) browserSurfaceRef = null
                                 (context as? WebViewActivity)?.releaseSurfaceRefs(surface)
                                 swipeLayout.removeAllViews()
