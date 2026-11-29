@@ -37,6 +37,7 @@ import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.resolveToolbarButtons
+import com.webtoapp.ui.components.rememberAutoRefreshController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,27 +93,14 @@ fun BoxScope.ShellScaffoldLayout(
 ) {
     val context = LocalContext.current
 
-    var autoRefreshController by remember { mutableStateOf<com.webtoapp.core.webview.AutoRefreshController?>(null) }
+    val autoRefreshController = rememberAutoRefreshController(
+        enabled = webViewConfig.autoRefreshEnabled && isActivationChecked &&
+            (isActivated || !config.activationEnabled) && (browserSurface != null || webViewRef != null),
+        intervalSec = webViewConfig.autoRefreshIntervalSec,
+        sessionKey = webViewRecreationKey,
+        onReload = { browserSurface?.reload() ?: webViewRef?.reload() }
+    )
     val autoRefreshRemaining = autoRefreshController?.remainingSeconds?.collectAsStateWithLifecycle()?.value ?: 0
-
-    LaunchedEffect(webViewConfig.autoRefreshEnabled, webViewConfig.autoRefreshIntervalSec, webViewConfig.autoRefreshShowCountdown, webViewRecreationKey) {
-        autoRefreshController?.stop()
-        autoRefreshController = null
-        if (!webViewConfig.autoRefreshEnabled) return@LaunchedEffect
-        val controller = com.webtoapp.core.webview.AutoRefreshController(
-            intervalSec = webViewConfig.autoRefreshIntervalSec.coerceAtLeast(1),
-            showCountdown = webViewConfig.autoRefreshShowCountdown,
-            onReload = { browserSurface?.reload() ?: webViewRef?.reload() }
-        )
-        autoRefreshController = controller
-        controller.start()
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            autoRefreshController?.stop()
-        }
-    }
 
     val toolbarCfg = config.webViewConfig
     val toolbarEnabled = toolbarCfg.browserToolbarEnabled
@@ -315,7 +303,7 @@ fun BoxScope.ShellScaffoldLayout(
                 )
             }
 
-            if (autoRefreshRemaining > 0 && autoRefreshController?.countdownVisible == true) {
+            if (autoRefreshRemaining > 0 && webViewConfig.autoRefreshShowCountdown) {
                 com.webtoapp.ui.components.AutoRefreshCountdownChip(
                     remainingSeconds = autoRefreshRemaining,
                     onClick = { autoRefreshController?.pauseBriefly() },

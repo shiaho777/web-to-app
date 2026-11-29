@@ -16,17 +16,50 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.webview.AutoRefreshController
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.theme.AppColors
+
+@Composable
+internal fun rememberAutoRefreshController(
+    enabled: Boolean,
+    intervalSec: Int,
+    sessionKey: Any?,
+    onReload: () -> Unit
+): AutoRefreshController? {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentReload by rememberUpdatedState(onReload)
+    val controller = remember(enabled, intervalSec, sessionKey) {
+        if (enabled) {
+            AutoRefreshController(intervalSec.coerceAtLeast(1), onReload = { currentReload() })
+        } else {
+            null
+        }
+    }
+    LaunchedEffect(controller, lifecycle) {
+        if (controller != null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                controller.runInForeground()
+            }
+        }
+    }
+    return controller
+}
 
 @Composable
 fun AutoRefreshCountdownChip(

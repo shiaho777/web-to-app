@@ -5,6 +5,7 @@ import com.webtoapp.core.engine.EngineViewFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.components.PremiumButton
 import com.webtoapp.ui.components.AutoRefreshCountdownChip
+import com.webtoapp.ui.components.rememberAutoRefreshController
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -1764,7 +1765,15 @@ fun WebViewScreen(
     val goHttpServer = remember(webApp?.id) { com.webtoapp.core.webview.LocalHttpServer(context) }
     var goAppRetryTrigger by remember { mutableIntStateOf(0) }
 
-    var autoRefreshController by remember { mutableStateOf<com.webtoapp.core.webview.AutoRefreshController?>(null) }
+    val autoRefreshConfig = webApp?.webViewConfig
+    val autoRefreshController = rememberAutoRefreshController(
+        enabled = autoRefreshConfig?.autoRefreshEnabled == true &&
+            (webApp?.activationEnabled != true || isActivated) &&
+            (browserSurfaceRef != null || webViewRef != null),
+        intervalSec = autoRefreshConfig?.autoRefreshIntervalSec ?: 60,
+        sessionKey = webApp?.id,
+        onReload = { reloadBrowser() }
+    )
     val autoRefreshRemaining = autoRefreshController?.remainingSeconds?.collectAsStateWithLifecycle()?.value ?: 0
 
     fun usesPageEdgeColor(app: WebApp?): Boolean {
@@ -1817,24 +1826,8 @@ fun WebViewScreen(
         }
     }
 
-    LaunchedEffect(webApp?.id, webApp?.webViewConfig?.autoRefreshEnabled, webApp?.webViewConfig?.autoRefreshIntervalSec, webApp?.webViewConfig?.autoRefreshShowCountdown, isActivated) {
-        autoRefreshController?.stop()
-        autoRefreshController = null
-        val app = webApp ?: return@LaunchedEffect
-        if (!app.webViewConfig.autoRefreshEnabled) return@LaunchedEffect
-        if (app.activationEnabled && !isActivated) return@LaunchedEffect
-        val controller = com.webtoapp.core.webview.AutoRefreshController(
-            intervalSec = app.webViewConfig.autoRefreshIntervalSec.coerceAtLeast(1),
-            showCountdown = app.webViewConfig.autoRefreshShowCountdown,
-            onReload = { reloadBrowser() }
-        )
-        autoRefreshController = controller
-        controller.start()
-    }
-
     DisposableEffect(Unit) {
         onDispose {
-            autoRefreshController?.stop()
             statusBarColorTracker?.detach()
             statusBarColorTracker = null
             onStatusBarAutoColorChanged?.invoke(null)
@@ -3698,7 +3691,7 @@ fun WebViewScreen(
 
         Box(modifier = contentModifier) {
 
-            if (autoRefreshRemaining > 0 && autoRefreshController?.countdownVisible == true) {
+            if (autoRefreshRemaining > 0 && autoRefreshConfig?.autoRefreshShowCountdown == true) {
                 AutoRefreshCountdownChip(
                     remainingSeconds = autoRefreshRemaining,
                     onClick = { autoRefreshController?.pauseBriefly() },
