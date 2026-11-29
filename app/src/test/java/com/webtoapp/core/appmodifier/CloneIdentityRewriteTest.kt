@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.playstore.aab.axml.AxmlBuilder
 import com.webtoapp.core.playstore.aab.axml.AxmlToProtoXml
+import com.webtoapp.core.i18n.Strings
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +21,31 @@ import java.util.zip.ZipOutputStream
 class CloneIdentityRewriteTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun `clone refuses split installs before opening the base APK`() = runBlocking {
+        val app = InstalledAppInfo(
+            packageName = "com.orig.split",
+            appName = "Split app",
+            versionName = "1.0",
+            versionCode = 1,
+            icon = null,
+            apkPath = File(context.cacheDir, "absent-base.apk").path,
+            isSystemApp = false,
+            installedTime = 0,
+            updatedTime = 0,
+            apkSize = 0,
+            hasSplitApks = true
+        )
+        val progress = mutableListOf<Int>()
+
+        val result = AppCloner(context).cloneAndInstall(
+            AppModifyConfig(originalApp = app, newAppName = "Split copy")
+        ) { value, _ -> progress += value }
+
+        assertThat(result).isEqualTo(AppModifyResult.Error(Strings.appModifierSplitApkUnsupported))
+        assertThat(progress).isEmpty()
+    }
 
     private fun providerManifest(authority: String, providerClass: String): ByteArray {
         val strings = listOf(

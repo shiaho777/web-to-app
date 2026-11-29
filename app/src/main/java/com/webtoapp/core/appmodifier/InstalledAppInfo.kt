@@ -16,7 +16,8 @@ data class InstalledAppInfo(
     val isSystemApp: Boolean,
     val installedTime: Long,
     val updatedTime: Long,
-    val apkSize: Long
+    val apkSize: Long,
+    val hasSplitApks: Boolean = false
 ) {
 
     val formattedSize: String
@@ -34,7 +35,6 @@ data class InstalledAppInfo(
 data class AppModifyConfig(
     val originalApp: InstalledAppInfo,
     val newAppName: String,
-    /** User-selected clone package. Blank/null falls back to a generated unique name. */
     val newPackageName: String? = null,
     val newIconPath: String? = null,
 
@@ -55,7 +55,7 @@ sealed class AppModifyResult {
 
     data object ShortcutSuccess : AppModifyResult()
 
-    data class CloneSuccess(val apkPath: String) : AppModifyResult()
+    data class CloneSuccess(val apkPath: String, val installerLaunched: Boolean) : AppModifyResult()
 
     data class Error(val message: String) : AppModifyResult()
 }

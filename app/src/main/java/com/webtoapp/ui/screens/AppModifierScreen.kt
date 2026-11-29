@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import com.webtoapp.core.apkbuilder.ApkInstaller
 import com.webtoapp.core.appmodifier.AppCloner
 import com.webtoapp.core.appmodifier.AppFilterType
 import com.webtoapp.core.appmodifier.AppListProvider
@@ -77,6 +78,7 @@ import com.webtoapp.data.model.SplashType
 import com.webtoapp.ui.components.ActivationCodeCard
 import com.webtoapp.ui.components.AppNameTextFieldSimple
 import com.webtoapp.ui.components.IconPickerWithLibrary
+import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
 import com.webtoapp.ui.design.WtaButtonVariant
@@ -496,6 +498,7 @@ fun AppModifyFullScreen(
 
     var app by remember { mutableStateOf<InstalledAppInfo?>(null) }
     var loadingApp by remember { mutableStateOf(true) }
+    var pendingInstallPath by rememberSaveable(packageName) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(packageName) {
         loadingApp = true
@@ -542,6 +545,30 @@ fun AppModifyFullScreen(
         return
     }
 
+    pendingInstallPath?.let { path ->
+        WtaAlertDialog(
+            onDismissRequest = { pendingInstallPath = null },
+            title = Strings.install,
+            text = Strings.appModifierInstallerUnavailable,
+            icon = Icons.Outlined.Warning,
+            confirmButton = {
+                TextButton(onClick = {
+                    val apk = File(path)
+                    if (!apk.isFile) {
+                        pendingInstallPath = null
+                        scope.launch { snackbarHostState.showSnackbar(Strings.fileManagerInstallFailed) }
+                    } else if (ApkInstaller.install(context, apk)) {
+                        pendingInstallPath = null
+                        onBack()
+                    }
+                }) { Text(Strings.retry) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingInstallPath = null }) { Text(Strings.close) }
+            }
+        )
+    }
+
     AppModifyContent(
         app = resolvedApp,
         appCloner = appCloner,
@@ -555,8 +582,12 @@ fun AppModifyFullScreen(
                         onBack()
                     }
                     is AppModifyResult.CloneSuccess -> {
-                        snackbarHostState.showSnackbar(Strings.cloneSuccess)
-                        onBack()
+                        if (result.installerLaunched) {
+                            snackbarHostState.showSnackbar(Strings.cloneSuccess)
+                            onBack()
+                        } else {
+                            pendingInstallPath = result.apkPath
+                        }
                     }
                     is AppModifyResult.Error -> {
                         snackbarHostState.showSnackbar("${Strings.failed}: ${result.message}")
@@ -721,6 +752,7 @@ private fun AppModifyContent(
 
     val hasCustomIcon = editState.newIconUri != null || editState.newIconPath != null
     val cloneBlockedReason = when {
+        app.hasSplitApks -> Strings.appModifierSplitApkUnsupported
         hasCustomIcon -> Strings.appModifierCloneNeedsOriginalIcon
         CloneConfigBuilder.hasAnyModification(editState.toConfig(app)) ->
             Strings.appModifierCloneNoEnhancements

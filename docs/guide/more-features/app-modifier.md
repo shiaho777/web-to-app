@@ -17,6 +17,7 @@ Repackage an *installed* app. Open it from [⋮ → App Modifier](/guide/main-sc
 ## Notes
 
 - Clone mode may require the original icon and applies no enhancements by default.
+- Apps installed as split APKs support shortcuts only. If the system installer cannot open for a generated clone, retry in App Modifier or install the saved APK from File Manager.
 - A clone must use a package name that is not installed; the editor pre-fills a unique one and rejects a package that is already in use.
 - The clone's launcher label is written into the binary manifest, so the new name is used even when the original label came from an Activity, a literal, or a localized resource.
 - The modified APK is patched at the binary level (AXML/ARSC) and re-signed.
