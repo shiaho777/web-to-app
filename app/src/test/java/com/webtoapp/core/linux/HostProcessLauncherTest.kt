@@ -7,6 +7,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -40,6 +41,52 @@ class HostProcessLauncherTest {
         )
         assertThat(result.process).isNull()
         assertThat(result.error).contains("WordPress (PHP)")
+        assertThat(result.error).contains("targetSdk")
+    }
+
+    @Test
+    fun `restricted builds can run an installed Node launcher with its working directory and environment`() {
+        val app = RuntimeEnvironment.getApplication()
+        app.applicationInfo.targetSdkVersion = 36
+        val nativeDir = File(app.cacheDir, "installed-libs").apply { mkdirs() }
+        app.applicationInfo.nativeLibraryDir = nativeDir.absolutePath
+        val launcher = File(nativeDir, "libnode_launcher.so").apply {
+            writeText("#!/bin/sh\nprintf '%s\\n' \"\$WTA_NODE_LIB\" \"\$1\"\npwd\n")
+            setExecutable(true)
+        }
+        val projectDir = File(app.filesDir, "node-project").apply { mkdirs() }
+
+        val result = HostProcessLauncher.start(
+            app,
+            listOf(launcher.absolutePath, "--version"),
+            mapOf("WTA_NODE_LIB" to "node-runtime"),
+            projectDir,
+            "Node.js"
+        )
+
+        assertThat(result.error).isNull()
+        val process = checkNotNull(result.process)
+        val output = process.inputStream.bufferedReader().use { it.readLines() }
+        assertThat(process.waitFor()).isEqualTo(0)
+        assertThat(output).containsExactly("node-runtime", "--version", projectDir.canonicalPath).inOrder()
+    }
+
+    @Test
+    fun `restricted builds do not directly execute a link from nativeLibraryDir to app data`() {
+        val app = RuntimeEnvironment.getApplication()
+        app.applicationInfo.targetSdkVersion = 36
+        val nativeDir = File(app.cacheDir, "installed-libs").apply { mkdirs() }
+        app.applicationInfo.nativeLibraryDir = nativeDir.absolutePath
+        val downloaded = File(app.filesDir, "downloaded-elf").apply {
+            writeText("#!/bin/sh\nexit 0\n")
+            setExecutable(true)
+        }
+        val link = File(nativeDir, "libdownloaded.so")
+        Files.createSymbolicLink(link.toPath(), downloaded.toPath())
+
+        val result = HostProcessLauncher.start(app, listOf(link.absolutePath), emptyMap(), null)
+
+        assertThat(result.process).isNull()
         assertThat(result.error).contains("targetSdk")
     }
 }
