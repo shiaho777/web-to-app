@@ -50,19 +50,11 @@ class GeckoViewEngine(
     companion object {
         private const val TAG = "GeckoViewEngine"
 
-        /** Cache dir (under cacheDir) holding materialized file-picker uploads (#638). */
         private const val UPLOAD_CACHE_DIR = "gecko_uploads"
 
         @Volatile
         private var sharedRuntime: GeckoRuntime? = null
 
-        /**
-         * Every GeckoSession opened on [sharedRuntime] across all engine
-         * instances. Multi-web apps run several sessions on one shared runtime
-         * — recreating the runtime for a config change would kill every live
-         * session, so [ensureRuntimeForConfig] defers the recreate while any
-         * are open (#1035).
-         */
         private val liveSessions =
             java.util.Collections.synchronizedSet(mutableSetOf<GeckoSession>())
 
@@ -78,21 +70,9 @@ class GeckoViewEngine(
         @Volatile
         private var nativeBridgeInstallFailed = false
 
-        /**
-         * One bridge per [GeckoSession]. The extension is installed once on the
-         * shared runtime and its content script runs in every session, so a
-         * single process-wide bridge would authorize one site's fetch as
-         * another's page (#1206).
-         */
         private val bridgesBySession =
             java.util.concurrent.ConcurrentHashMap<GeckoSession, com.webtoapp.core.webview.NativeBridge>()
 
-        /**
-         * Sessions waiting until the built-in extension is installed and its
-         * content-script delegate is attached. The first document must not
-         * start before that: a profile left by an older build still injects
-         * the previous content script at document_start (#1242).
-         */
         private val readyListeners =
             java.util.concurrent.ConcurrentHashMap<GeckoSession, Runnable>()
 
@@ -102,6 +82,17 @@ class GeckoViewEngine(
         private const val NATIVE_BRIDGE_APP = "wta_native_bridge"
 
         private val nativeBridgeMessageDelegate = object : WebExtension.MessageDelegate {
+            override fun onConnect(port: WebExtension.Port) {
+                val sender = port.sender
+                val bridge = sender.session?.let { bridgesBySession[it] }
+                val callerUrl = sender.url
+                if (port.name != NATIVE_BRIDGE_APP || bridge == null || callerUrl.isNullOrBlank()) {
+                    port.disconnect()
+                    return
+                }
+                GeckoXhrUploadPort.attach(port, bridge, callerUrl, nativeBridgeHttpScope)
+            }
+
             override fun onMessage(
                 nativeApp: String,
                 message: Any,
@@ -127,9 +118,6 @@ class GeckoViewEngine(
                         }.toString()
                     )
                 }
-                // onMessage runs on the UI thread. The blocking OkHttp call has to
-                // leave it, or Android throws NetworkOnMainThreadException and the
-                // page fetch fails (#1283).
                 return dispatchGeckoNativeHttp(nativeBridgeHttpScope) {
                     bridge.httpRequest(requestJson)
                 }
@@ -138,11 +126,6 @@ class GeckoViewEngine(
 
         private val nativeBridgeHttpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        /**
-         * Runs a native-bridge HTTP call off the UI thread and completes the
-         * [GeckoResult] Gecko is waiting on. [perform] is the bridge's blocking
-         * `httpRequest` for production callers.
-         */
         internal fun dispatchGeckoNativeHttp(
             scope: CoroutineScope,
             perform: () -> String
@@ -178,19 +161,6 @@ class GeckoViewEngine(
             }
         }
 
-        /**
-         * Installs the CORS bridge and keeps it privileged across process
-         * restarts. [WebExtensionController.installBuiltIn] updates an
-         * extension when its manifest version increases, so 1.0 profiles pick
-         * up [nativeMessagingFromContent]. Copies installed before the
-         * extension had an id are uninstalled first; otherwise both content
-         * scripts inject and the old one still lacks sendNativeMessage.
-         *
-         * Content-script messages are delivered only through
-         * [GeckoSession.getWebExtensionController], not the extension-level
-         * delegate (that one is for a background script, which this extension
-         * does not have).
-         */
         fun ensureNativeBridgeExtension(runtime: GeckoRuntime) {
             if (nativeBridgeExtension != null || nativeBridgeInstallStarted) return
             synchronized(this) {
@@ -243,7 +213,6 @@ class GeckoViewEngine(
 
         private fun isForeignNativeBridge(extension: WebExtension): Boolean {
             if (extension.id == NATIVE_BRIDGE_ID) return false
-            // list() leaves location empty and puts the install URI in metaData.downloadUrl.
             val meta = extension.metaData
             val downloadUrl = meta?.downloadUrl.orEmpty()
             return meta?.name == "WTA Native Bridge" ||
@@ -361,12 +330,6 @@ class GeckoViewEngine(
 
         fun hasLiveRuntime(): Boolean = sharedRuntime != null
 
-        /**
-         * Clears the live Gecko profile and holds shell navigation until
-         * [StorageController.clearData] finishes. [clearData] returns a
-         * [GeckoResult]; loading the page before it completes replays the
-         * previous cookies and site storage.
-         */
         fun clearStoredDataHoldingNavigation() {
             val runtime = sharedRuntime ?: return
             val ticket = com.webtoapp.core.webview.WebViewManager.openFreshSessionGate()
@@ -410,9 +373,6 @@ class GeckoViewEngine(
                 }
                 if (want != runtimeConfigFingerprint) {
                     if (liveSessions.isNotEmpty()) {
-                        // Multi-web: a recreate would kill the sessions other
-                        // sites are using. Keep the existing runtime — the new
-                        // global config applies on next process start (#1035).
                         AppLogger.w(
                             TAG,
                             "GeckoRuntime config change (want=$want, current=$runtimeConfigFingerprint) " +
@@ -455,9 +415,6 @@ class GeckoViewEngine(
 
         fun setTlsMitmActive(active: Boolean) {
             tlsMitmActive = active
-            // Gecko's network stack has no per-request callback the host can feed the MITM
-            // bridge's host allowlist from, so enforcing it here would block legitimate
-            // third-party resource CONNECTs. The WebView engine path keeps enforcement on.
             com.webtoapp.core.webview.TlsMitmBridge.setHostAllowlistEnforcement(!active)
         }
 
@@ -469,12 +426,6 @@ class GeckoViewEngine(
         @Volatile
         private var autoplayAllowed: Boolean = true
 
-        /**
-         * Autoplay parity with the WebView path's `mediaPlaybackRequiresUserGesture`:
-         * mediaAutoplayEnabled=false (the default) must block un-gestured playback on
-         * Gecko too, instead of silently leaving Gecko's allow-by-default policy in place.
-         * Applied through the `media.autoplay.default` pref at runtime creation.
-         */
         fun applyAutoplayPolicy(allowed: Boolean) {
             autoplayAllowed = allowed
             AppLogger.d(TAG, "applyAutoplayPolicy: allowed=$allowed")
@@ -483,13 +434,6 @@ class GeckoViewEngine(
         @Volatile
         private var overscrollEffectEnabled: Boolean = true
 
-        /**
-         * Gecko draws its own edge stretch ([org.mozilla.geckoview.OverscrollEdgeEffect]);
-         * [android.view.View.setOverScrollMode] on the GeckoView does not reach it.
-         * `apz.overscroll.enabled` drops the excess scroll instead. Like autoplay,
-         * the pref is read when the runtime is created, so it is part of the
-         * runtime fingerprint.
-         */
         fun applyOverscrollEffect(enabled: Boolean) {
             overscrollEffectEnabled = enabled
             AppLogger.d(TAG, "applyOverscrollEffect: enabled=$enabled")
@@ -613,11 +557,7 @@ class GeckoViewEngine(
                 appProxy?.let { prefs.putAll(buildProxyPrefs(it)) }
             }
 
-            // media.autoplay.default: 0 = allow, 1 = block audible without user gesture
-            // (Firefox's own default). Mirrors WebView's mediaPlaybackRequiresUserGesture.
             prefs["media.autoplay.default"] = if (autoplayAllowed) 0 else 1
-            // false discards scroll that cannot be handed off, so the page stops
-            // at the edge instead of stretching (#1193).
             prefs["apz.overscroll.enabled"] = overscrollEffectEnabled
 
             if (antiCaptureActive) {
@@ -653,19 +593,6 @@ class GeckoViewEngine(
             else -> "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
         }
 
-        /**
-         * GeckoView 142 race workaround (#582). GeckoRuntime.init() calls
-         * ProcessLifecycleOwner.addObserver(LifecycleListener) right after
-         * GeckoThread.launch(). When the process lifecycle is already RESUMED at that
-         * moment (generated apps create the engine from Compose's first layout, after
-         * the activity has resumed), LifecycleRegistry synchronously dispatches
-         * ON_RESUME and LifecycleListener.onResume() dereferences
-         * ThreadUtils.sGeckoHandler — a field the native side only assigns later on
-         * the gecko thread, so the dereference is a guaranteed NPE. Seed it with the
-         * main handler; the only runnable ever posted through this path
-         * (Clipboard.updateSequenceNumber) is main-thread safe, and native overwrites
-         * the field with the real gecko-thread handler once the thread boots.
-         */
         internal fun ensureGeckoHandlerSeeded() {
             try {
                 if (org.mozilla.gecko.util.ThreadUtils.sGeckoHandler == null) {
@@ -711,10 +638,6 @@ class GeckoViewEngine(
                 AppLogger.d(TAG, "GeckoView configFilePath set: $configFilePath (ech=${currentDnsConfig?.echEffective == true}, proxy=${currentProxyConfig?.mode ?: "NONE"})")
             }
 
-            // Host APKs carry no gecko natives/omni.ja (downloaded on demand):
-            // graft+preload the downloaded libs and hand Gecko a context whose
-            // getPackageResourcePath() resolves to a packaged-style omnijar
-            // container (assets/omni.ja inside a zip).
             return GeckoRuntime.create(
                 GeckoRuntimeProvisioner.prepareRuntime(context),
                 settingsBuilder.build()
@@ -736,12 +659,6 @@ class GeckoViewEngine(
 
     override val engineType = EngineType.GECKOVIEW
 
-    /**
-     * The app's own origin URL (target URL / local base), set by EngineViewFactory before
-     * createView. Feeds the NativeBridge caller gate — GeckoView has no WebView whose `.url`
-     * could be consulted, so without this (plus [currentUrl] as the page-URL provider) every
-     * CORS-bypass / private-network request from the bridge WebExtension is rejected.
-     */
     var appOriginUrl: String = ""
 
     private var geckoView: GeckoView? = null
@@ -749,11 +666,6 @@ class GeckoViewEngine(
     private var callback: BrowserEngineCallback? = null
     private var nativeBridge: com.webtoapp.core.webview.NativeBridge? = null
 
-    /**
-     * False until this session's content-script delegate is attached, or the
-     * install has failed. [loadUrl] holds the first document so a stale
-     * profile extension cannot inject first (#1242).
-     */
     private var nativeBridgeReady = false
     private var pendingLoadUrl: String? = null
     private var pluginsEnabled = false
@@ -762,17 +674,8 @@ class GeckoViewEngine(
     private var pluginInjectedUrl: String? = null
     private val pluginConfig by lazy { com.webtoapp.core.plugin.PluginConfigStore(context) }
 
-    /**
-     * Media session delegate to re-attach on every session (re)creation —
-     * GeckoView rebuilds sessions per createView, so a delegate installed
-     * once would be lost (#593).
-     */
     private var mediaSessionDelegate: GeckoMediaSession.Delegate? = null
 
-    /**
-     * Navigation writes this on the UI thread. The CORS bridge reads it from
-     * the IO dispatcher while classifying the caller page (#1283).
-     */
     @Volatile
     private var currentUrl: String? = null
     private var currentTitle: String? = null
@@ -784,26 +687,13 @@ class GeckoViewEngine(
     private var lastGeckoViewportMode: Int = GeckoSessionSettings.VIEWPORT_MODE_MOBILE
     private var lastAllowJavascript: Boolean = true
     private var lastUserAgentOverride: String? = null
-    /** URL we already injected page zoom into, so a javascript: eval cannot loop. */
     private var pageZoomInjectedUrl: String? = null
-    /** Same guard for the background-playback script. */
     private var backgroundMediaInjectedUrl: String? = null
 
-    /**
-     * True while the session is detached from its GeckoView for a hidden
-     * multi-web tab (#1161). Crash recovery must not re-attach it — the tab
-     * binds the display again on the next setDisplayVisible(true).
-     * A covered tab also sets the view to [View.GONE] so the SurfaceView
-     * actually leaves the compositor (#1192).
-     */
     private var displayDetached = false
 
     private var bridgeScope: kotlinx.coroutines.CoroutineScope? = null
 
-    /**
-     * Drives the off-main copy + @UiThread confirm for picked files (#638). Cancelled on
-     * destroy() so a pending upload cannot outlive the engine.
-     */
     private var filePromptScope: kotlinx.coroutines.CoroutineScope? = null
 
     override fun createView(
@@ -811,12 +701,6 @@ class GeckoViewEngine(
         config: WebViewConfig,
         callback: BrowserEngineCallback
     ): View {
-        // Retire a pre-existing session first: an engine reused for a second
-        // createView must not orphan the earlier session — it would stay open
-        // and pinned in liveSessions forever, permanently deferring runtime
-        // recreation via ensureRuntimeForConfig (#1035 skip logic counts it).
-        // Doing this before ensureRuntimeForConfig also keeps a stale session
-        // owned by this engine from counting against the recreate decision.
         session?.let { old ->
             unbindNativeBridge(old)
             GeckoShareExtension.detach(old)
@@ -878,9 +762,6 @@ class GeckoViewEngine(
         }
         this.lastGeckoUaMode = geckoUaMode
 
-        // Parity with the WebView path's useWideViewPort/loadWithOverviewMode (FIT_SCREEN)
-        // and desktopMode. CUSTOM stays MOBILE — its meta-viewport injection is JS-based and
-        // has no Gecko counterpart yet.
         val geckoViewportMode = when {
             config.desktopMode -> GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
             config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN ||
@@ -918,10 +799,6 @@ class GeckoViewEngine(
         }
 
         val view = GeckoView(context)
-        // GeckoView renders on an opaque surface that defaults to white until the first
-        // frame is composited, which shows as a white flash on startup (#322). Make it
-        // transparent so the window/splash background shows through until content paints,
-        // matching the System WebView path (which has no opaque backing surface).
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         view.setSession(newSession)
         displayDetached = false
@@ -941,11 +818,6 @@ class GeckoViewEngine(
         return view
     }
 
-    /**
-     * Installs a media session delegate on the current session and every
-     * future (re)created one; pass null to detach. Callers own the delegate's
-     * lifecycle (see GeckoMediaSessionAdapter).
-     */
     fun setMediaSessionDelegate(delegate: GeckoMediaSession.Delegate?) {
         mediaSessionDelegate = delegate
         session?.mediaSessionDelegate = delegate
@@ -981,9 +853,6 @@ class GeckoViewEngine(
             }
 
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
-                // Parity with the WebView path, where setDownloadListener is only installed
-                // when downloadEnabled — a disabled download feature must not silently start
-                // serving responses to the system downloader on Gecko.
                 if (lastConfig?.downloadEnabled == false) {
                     AppLogger.d(TAG, "Download suppressed (downloadEnabled=false): ${response.uri}")
                     return
@@ -1032,12 +901,6 @@ class GeckoViewEngine(
         config: WebViewConfig
     ) {
         session.promptDelegate = object : GeckoSession.PromptDelegate {
-            /**
-             * JS window.alert(). Unhandled Gecko prompts are dismissed silently, so pages
-             * using alert() as a user-facing signal (form errors, notices) went mute on
-             * Gecko. BasePrompt.confirm() is protected on AlertPrompt; dismiss() is the
-             * public completion and carries the same meaning for an alert (no return value).
-             */
             override fun onSharePrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.SharePrompt
@@ -1080,7 +943,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** JS window.confirm(). */
             override fun onButtonPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.ButtonPrompt
@@ -1117,7 +979,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** JS window.prompt() — cancel maps to dismiss() (JS receives null). */
             override fun onTextPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.TextPrompt
@@ -1176,12 +1037,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /**
-             * HTTP Basic/Digest auth and proxy auth — the Gecko counterpart of
-             * onReceivedHttpAuthRequest. Mirrors the WebView path's dialog (same strings,
-             * same field shape); Gecko has no cached-credential store exposed
-             * here, so credentials are requested on every challenge.
-             */
             override fun onAuthPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.AuthPrompt
@@ -1318,9 +1173,6 @@ class GeckoViewEngine(
                     }
                 }
 
-                // Bridge GeckoView's FilePrompt onto the same ValueCallback/FileChooserParams
-                // contract the System WebView path uses, so the shell's existing SAF + camera
-                // chooser (ShellPermissionDelegate.handleFileChooser) handles the actual pick.
                 val valueCallback = android.webkit.ValueCallback<Array<android.net.Uri>> { uris ->
                     when {
                         uris.isNullOrEmpty() -> finish(prompt.dismiss())
@@ -1341,13 +1193,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /**
-             * HTML <select> (single + multiple) and context-menu prompts.
-             * GeckoView never renders these itself — an unhandled prompt is
-             * silently dismissed, which is why dropdowns appeared dead (#1137).
-             * The choice tree (optgroups/submenus, separators, disabled items)
-             * flattens into one dialog list with non-clickable header rows.
-             */
             override fun onChoicePrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.ChoicePrompt
@@ -1375,7 +1220,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** <input type=color>. */
             override fun onColorPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.ColorPrompt
@@ -1396,7 +1240,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** <input type=date|time|datetime-local|month|week>. */
             override fun onDateTimePrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.DateTimePrompt
@@ -1417,7 +1260,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** beforeunload — leaving the page may lose unsaved form data. */
             override fun onBeforeUnloadPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.BeforeUnloadPrompt
@@ -1455,7 +1297,6 @@ class GeckoViewEngine(
                 return result
             }
 
-            /** Form resubmission on reload/history navigation. */
             override fun onRepostConfirmPrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.RepostConfirmPrompt
@@ -1492,7 +1333,6 @@ class GeckoViewEngine(
         }
     }
 
-    /** Single-select / menu prompt: one tap confirms immediately. */
     private fun showSingleChoiceDialog(
         activity: Activity,
         prompt: GeckoSession.PromptDelegate.ChoicePrompt,
@@ -1522,7 +1362,6 @@ class GeckoViewEngine(
             .show()
     }
 
-    /** Multi-select prompt: checked rows are confirmed as a Choice array. */
     private fun showMultiChoiceDialog(
         activity: Activity,
         prompt: GeckoSession.PromptDelegate.ChoicePrompt,
@@ -1568,7 +1407,6 @@ class GeckoViewEngine(
         prompt.title?.takeIf { it.isNotBlank() }
             ?: prompt.message?.takeIf { it.isNotBlank() }
 
-    /** <input type=color>: optional predefined swatches + validated hex field. */
     private fun showColorPromptDialog(
         activity: Activity,
         prompt: GeckoSession.PromptDelegate.ColorPrompt,
@@ -1637,12 +1475,6 @@ class GeckoViewEngine(
         }
     }
 
-    /**
-     * <input type=date|time|datetime-local|month|week>. DATE/TIME use the
-     * platform pickers honoring min/max; DATETIME_LOCAL chains date → time;
-     * MONTH and WEEK get dual NumberPicker dialogs since Android has no
-     * native widget for them. All cancels map to prompt.dismiss().
-     */
     private fun showDateTimePromptDialog(
         activity: Activity,
         prompt: GeckoSession.PromptDelegate.DateTimePrompt,
@@ -1669,8 +1501,6 @@ class GeckoViewEngine(
                 { _, y, m, d -> onPicked(y, m + 1, d) },
                 initial.y, initial.mo - 1, initial.d
             )
-            // Prompt min/max are ISO strings for the whole value; for DATE and
-            // DATETIME_LOCAL the date picker can enforce the date part natively.
             GeckoPromptSupport.parseDateValue(prompt.minValue)?.let { (y, m, d) ->
                 dialog.datePicker.minDate = java.util.Calendar.getInstance().apply {
                     set(y, m - 1, d, 0, 0, 0)
@@ -1821,14 +1651,6 @@ class GeckoViewEngine(
         }
     }
 
-    /**
-     * FilePrompt.confirm() resolves Uris to local path strings and silently uploads nothing
-     * when the provider refuses to expose one (#638: galleries, cloud, vendor pickers), so
-     * content:// picks are first copied into a cache dir by GeckoUploadMaterializer (same
-     * approach as Firefox's android-components). The copy runs on IO; confirm() is annotated
-     * @UiThread and resumes on main. A failed materialization still confirms with the original
-     * Uris — upstream resolution may succeed where the copy could not.
-     */
     private fun deliverPickedFiles(
         prompt: GeckoSession.PromptDelegate.FilePrompt,
         uris: Array<android.net.Uri>,
@@ -1854,7 +1676,6 @@ class GeckoViewEngine(
                 }
             } catch (e: Exception) {
                 AppLogger.w(TAG, "FilePrompt confirm failed: ${e.message}")
-                // Free the page's input state instead of leaving the upload pending forever.
                 try {
                     finish(prompt.dismiss())
                 } catch (_: Exception) { }
@@ -1882,8 +1703,6 @@ class GeckoViewEngine(
                 hasUserGesture: Boolean
             ) {
                 currentUrl = url
-                // Gecko traffic bypasses WebViewClient.shouldInterceptRequest, so the TLS
-                // MITM bridge's host allowlist is fed here instead.
                 if (com.webtoapp.core.webview.TlsMitmBridge.isRunning()) {
                     com.webtoapp.core.webview.TlsMitmBridge.allowHost(
                         runCatching { android.net.Uri.parse(url ?: "").host }.getOrNull()
@@ -1901,11 +1720,6 @@ class GeckoViewEngine(
                 callback.onNavigationStateChanged(canGoBackFlag, canGoForwardFlag)
             }
 
-            /**
-             * Main-frame load failure — the Gecko counterpart of WebViewClient.onReceivedError /
-             * onReceivedSslError. Without it the shell/host error UI (error card, failover,
-             * retry affordances) never fires on Gecko and a failed load leaves a blank page.
-             */
             override fun onLoadError(
                 session: GeckoSession,
                 uri: String?,
@@ -1918,8 +1732,6 @@ class GeckoViewEngine(
                 } else {
                     callback.onError(error.code, description)
                 }
-                // Resolve with null so GeckoView keeps its built-in error page beneath the
-                // host's own error UI, matching the default delegate behavior.
                 return GeckoResult.fromValue(null)
             }
 
@@ -1940,8 +1752,6 @@ class GeckoViewEngine(
                     if (scheme == "http" || scheme == "https") {
                         val targetHost = runCatching { android.net.Uri.parse(uri).host?.lowercase() }.getOrNull()
                         val currentHost = runCatching { currentUrl?.let { android.net.Uri.parse(it).host?.lowercase() } }.getOrNull()
-                        // Loopback-to-loopback navigations are the app's own local content,
-                        // not external links (e.g. 127.0.0.1 <-> localhost in a local HTML app).
                         val bothLoopback = targetHost != null && currentHost != null &&
                             isLoopbackHost(targetHost) && isLoopbackHost(currentHost)
                         if (!bothLoopback &&
@@ -1962,19 +1772,11 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 uri: String
             ): GeckoResult<GeckoSession>? {
-                // A new session is the opener relationship Google's popup
-                // sign-in uses. Loading the URI here instead drops
-                // window.opener and the completion page never closes (#1316).
                 return openScriptPopup(uri)
             }
         }
     }
 
-    /**
-     * Child session for `window.open`. Gecko opens the session after this
-     * returns; the view is attached on the first paint so the popup can
-     * `postMessage` its opener and then `window.close()` (#1316).
-     */
     private fun openScriptPopup(uri: String): GeckoResult<GeckoSession>? {
         if (!ScriptPopupHost.canShow(context)) {
             if (uri.isNotBlank() && uri != "about:blank") loadUrl(uri)
@@ -2059,10 +1861,6 @@ class GeckoViewEngine(
         return h == "127.0.0.1" || h == "localhost" || h == "[::1]" || h == "::1"
     }
 
-    /**
-     * Maps Gecko's WebRequestError onto the `net::ERR_*` tokens the WebView path produces, so
-     * the shell/host error UI shows the same vocabulary on both engines.
-     */
     private fun describeWebRequestError(error: WebRequestError): String = when (error.code) {
         WebRequestError.ERROR_UNKNOWN_HOST -> "net::ERR_NAME_NOT_RESOLVED"
         WebRequestError.ERROR_CONNECTION_REFUSED -> "net::ERR_CONNECTION_REFUSED"
@@ -2171,9 +1969,6 @@ class GeckoViewEngine(
                 audio: Array<GeckoSession.PermissionDelegate.MediaSource>?,
                 callback: GeckoSession.PermissionDelegate.MediaCallback
             ) {
-                // Granting the content devices before the OS permission exists makes
-                // Gecko open the camera and abort the process. Ask first when the
-                // earlier onAndroidPermissionsRequest did not already obtain it.
                 val needed = ArrayList<String>(2)
                 if (!video.isNullOrEmpty()) needed.add(Manifest.permission.CAMERA)
                 if (!audio.isNullOrEmpty()) needed.add(Manifest.permission.RECORD_AUDIO)
@@ -2214,10 +2009,6 @@ class GeckoViewEngine(
                 permissions: Array<out String>?,
                 callback: GeckoSession.PermissionDelegate.Callback
             ) {
-                // Actually request the Android runtime permissions through the host Activity
-                // instead of auto-granting (#344). Auto-granting told GeckoView the permission was
-                // available while the OS-level permission was never obtained, so geolocation and
-                // camera/mic silently failed.
                 val perms = permissions?.filter { it.isNotBlank() }?.toTypedArray() ?: emptyArray()
                 val host = this@GeckoViewEngine.callback
                 if (perms.isEmpty() || host == null) {
@@ -2277,8 +2068,6 @@ class GeckoViewEngine(
                 newSession.settings.userAgentOverride = it
             }
 
-            // A hidden tab keeps its display detached after recovery — it
-            // reattaches on the next setDisplayVisible(true) (#1161).
             if (!displayDetached) {
                 view.setSession(newSession)
             }
@@ -2357,26 +2146,6 @@ class GeckoViewEngine(
     override fun getTitle(): String? = currentTitle
     override fun getView(): View? = geckoView
 
-    /**
-     * Detach or reattach the session's display for multi-web tab visibility
-     * changes (#1161, #1192).
-     *
-     * GeckoView 142 draws into a [android.view.SurfaceView]. That layer ignores
-     * Compose `alpha` / `zIndex`, and [GeckoView.releaseSession] only drops the
-     * Gecko display — the SurfaceView stays in the window and keeps its last
-     * frame, so the newest tab remained on screen after #1174. Passing
-     * [collapseSurface] sets the view to [View.GONE], which destroys that
-     * surface. The session stays open; the page is not reloaded.
-     *
-     * Activity onPause must not collapse: the foreground page is the only
-     * surface, and tearing it down makes every Gecko app rebuild its surface
-     * when the user returns. Tab switches pass [collapseSurface] `true`.
-     *
-     * On show, visibility is restored before [GeckoView.setSession]. If the
-     * surface does not exist yet, GeckoView's display keeps the acquired
-     * session and [GeckoView.Display.onSurfaceChanged] finishes the bind once
-     * the SurfaceView is recreated.
-     */
     fun setDisplayVisible(visible: Boolean, collapseSurface: Boolean = false) {
         val view = geckoView ?: return
         if (visible) {
@@ -2396,9 +2165,6 @@ class GeckoViewEngine(
         } else {
             try {
                 view.releaseSession()
-                // setActive(false) is Gecko's background-tab throttle — the
-                // hidden-tab WebView path sheds JS/timers via onPause, and a
-                // detached session should not run them at full speed either.
                 session?.setActive(false)
             } catch (e: Exception) {
                 AppLogger.w(TAG, "setDisplayVisible(false) failed: ${e.message}")
@@ -2410,11 +2176,6 @@ class GeckoViewEngine(
         }
     }
 
-    /**
-     * Page plugins for this Gecko session. Chrome extensions are dropped.
-     * An empty list with [allowEmpty] leaves a session that has not been
-     * created yet alone, so a host can resolve plugin code after the view exists.
-     */
     fun setPluginPayloads(
         payloads: List<com.webtoapp.core.plugin.PluginSession.Resolved>,
         enabled: Boolean,
@@ -2511,14 +2272,6 @@ class GeckoViewEngine(
         }
     }
 
-    /**
-     * Find-in-page backed by Gecko's native finder (SessionFinder). The old claim that
-     * "findAllAsync has no GeckoView equivalent" was simply wrong — session.finder offers
-     * find/findNext/clear with match counts, so the native find bar works on both engines.
-     *
-     * @param forward null starts a fresh search for [text]; true/false steps to the
-     * next/previous match of the current search.
-     */
     fun findInPage(
         text: String,
         forward: Boolean?,
@@ -2556,12 +2309,6 @@ class GeckoViewEngine(
 
 }
 
-/**
- * Adapts a GeckoView `FilePrompt` onto the `WebChromeClient.FileChooserParams` contract so the
- * shell's existing System-WebView file chooser logic (SAF picker + camera capture) can serve
- * GeckoView uploads unchanged. Only the accessors the chooser reads are meaningful; the rest
- * return inert defaults.
- */
 private class GeckoFileChooserParams(
     private val acceptTypes: Array<String>?,
     private val multiple: Boolean,
@@ -2587,7 +2334,6 @@ private class GeckoFileChooserParams(
         }
 }
 
-/** Maps a Gecko Choice tree onto the neutral [GeckoPromptSupport.PromptChoice] model. */
 private fun GeckoSession.PromptDelegate.ChoicePrompt.Choice.toPromptChoice():
     GeckoPromptSupport.PromptChoice =
     GeckoPromptSupport.PromptChoice(
@@ -2599,11 +2345,6 @@ private fun GeckoSession.PromptDelegate.ChoicePrompt.Choice.toPromptChoice():
         source = this
     )
 
-/**
- * List adapter for ChoicePrompt dialogs. Group headers, separators and
- * disabled items report isEnabled=false so the ListView never fires a click
- * or check-toggle for them; depth indents optgroup children and submenus.
- */
 private class GeckoChoiceAdapter(
     context: Context,
     private val rows: List<GeckoPromptSupport.ChoiceRow>,

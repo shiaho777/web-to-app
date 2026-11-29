@@ -15,8 +15,6 @@ internal object PrivateNetworkXhrScript {
                         this.responseURL = '';
                         this.status = 0;
                         this.statusText = '';
-                        this.timeout = 0;
-                        this.withCredentials = false;
 
                         var self = this;
                         ['readystatechange', 'loadstart', 'load', 'error', 'loadend', 'timeout', 'abort', 'progress'].forEach(function(name) {
@@ -90,6 +88,7 @@ internal object PrivateNetworkXhrScript {
                         this._generation++;
                         if (this._controller) this._controller.abort();
                         this._controller = null;
+                        this._uploadState = null;
                         this._mode = 'idle';
                         this._xhr.abort();
                         this._headers = Object.create(null);
@@ -107,19 +106,14 @@ internal object PrivateNetworkXhrScript {
 
                         var isRead = this._method === 'GET' || this._method === 'HEAD';
                         var isCorsBypass = window.__wta_private_network_scope__ === 'CORS_BYPASS';
-                        var bridgeable = async !== false && user == null && password == null &&
+                        var bridgeable = (arguments.length < 3 || !!async) && user == null && password == null &&
                             shouldBridge(this._url) && hasNativeHttpRequest();
                         this._canProbe = bridgeable && isRead;
-                        if (bridgeable && !isRead && isCorsBypass) {
-                            this._mode = 'bridge';
-                            this.readyState = 1;
-                            this._dispatch('readystatechange');
-                        } else {
-                            this._mode = 'native';
-                            this._xhr.open(method, url, async !== false, user, password);
-                            this._xhr.responseType = this.responseType;
-                            if (this._mime) this._xhr.overrideMimeType(this._mime);
-                        }
+                        this._bridgeWrite = bridgeable && !isRead && isCorsBypass;
+                        this._mode = 'native';
+                        this._xhr.open.apply(this._xhr, arguments);
+                        if (this.responseType) this._xhr.responseType = this.responseType;
+                        if (this._mime) this._xhr.overrideMimeType(this._mime);
                     };
 
                     BridgedXHR.prototype.setRequestHeader = function(name, value) {
@@ -146,14 +140,35 @@ internal object PrivateNetworkXhrScript {
                         if (this.readyState !== 1 || this._sent) throw new DOMException('XHR is not open', 'InvalidStateError');
                         this._sent = true;
                         this._startedAt = performance.now();
-                        if (this._mode === 'bridge') {
+                        if (this._bridgeWrite && !this.withCredentials) {
                             this._sendBridge(body, true);
                         } else {
                             this._mode = this._canProbe && !this.withCredentials ? 'probe' : 'native';
-                            this._xhr.timeout = this.timeout;
-                            this._xhr.withCredentials = this.withCredentials;
                             this._xhr.send(body);
                         }
+                    };
+
+                    BridgedXHR.prototype._dispatchUpload = function(type, state) {
+                        this.upload.dispatchEvent(new ProgressEvent(type, {
+                            loaded: state.loaded, total: state.total, lengthComputable: state.total > 0
+                        }));
+                    };
+
+                    BridgedXHR.prototype._finishUpload = function(type) {
+                        var state = this._uploadState;
+                        if (!state) return;
+                        this._uploadState = null;
+                        var generation = this._generation;
+                        this._dispatchUpload(type, state);
+                        if (this._generation === generation) this._dispatchUpload('loadend', state);
+                    };
+
+                    BridgedXHR.prototype._reportUpload = function(loaded, total) {
+                        var state = this._uploadState;
+                        if (!state || total !== state.total || loaded <= state.loaded || loaded > total) return;
+                        state.loaded = loaded;
+                        this._dispatchUpload('progress', state);
+                        if (this._uploadState === state && loaded === total) this._finishUpload('load');
                     };
 
                     BridgedXHR.prototype._sendBridge = async function(body, loadStart) {
@@ -173,9 +188,23 @@ internal object PrivateNetworkXhrScript {
                         var lastProgress = -Infinity;
                         var result;
                         try {
+                            var uploadProgress;
+                            if (body != null && this._method !== 'GET' && this._method !== 'HEAD') {
+                                var encoded = new Response(body);
+                                var contentType = encoded.headers.get('content-type');
+                                body = await encoded.arrayBuffer();
+                                if (this._controller !== controller) return;
+                                if (contentType && !this._headers['content-type']) this._headers['content-type'] = contentType;
+                                this._uploadState = { loaded: 0, total: body.byteLength };
+                                this._dispatchUpload('loadstart', this._uploadState);
+                                if (this._controller !== controller) return;
+                                uploadProgress = (count, size) => {
+                                    if (this._controller === controller) this._reportUpload(count, size);
+                                };
+                            }
                             result = await nativeHttpRequest({
                                 url: this._url, method: this._method, headers: this._headers, body: body
-                            }, controller.signal, true);
+                            }, controller.signal, true, uploadProgress);
                             if (this._controller !== controller) {
                                 releaseBridgeBody(result);
                                 return;
@@ -266,6 +295,8 @@ internal object PrivateNetworkXhrScript {
                         this.readyState = 4;
                         this._dispatch('readystatechange');
                         if (this._generation !== generation) return;
+                        this._finishUpload(type);
+                        if (this._generation !== generation) return;
                         this._dispatch(type, { type: type, target: this, currentTarget: this,
                             loaded: loaded || 0, total: total || 0, lengthComputable: total > 0 });
                         if (this._generation === generation) this._dispatch('loadend');
@@ -316,6 +347,12 @@ internal object PrivateNetworkXhrScript {
 
                     Object.defineProperty(BridgedXHR.prototype, 'upload', {
                         get: function() { return this._xhr.upload; }
+                    });
+                    ['timeout', 'withCredentials'].forEach(function(name) {
+                        Object.defineProperty(BridgedXHR.prototype, name, {
+                            get: function() { return this._xhr[name]; },
+                            set: function(value) { this._xhr[name] = value; }
+                        });
                     });
 
                     Object.defineProperty(BridgedXHR.prototype, 'responseType', {

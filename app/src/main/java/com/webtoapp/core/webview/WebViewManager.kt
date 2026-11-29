@@ -6377,6 +6377,10 @@ class WebViewManager(
                     var p = window.__wtaNativeHttpPending[id];
                     if (p) { delete window.__wtaNativeHttpPending[id]; p(raw); }
                 };
+                window.__wtaNativeHttpUploadProgress = function(id, loaded, total) {
+                    var pending = window.__wtaNativeHttpPending[id];
+                    if (pending && pending.upload) pending.upload(loaded, total);
+                };
                 var nativeHttpSeq = 0;
 
                 function parseBridgeResult(raw) {
@@ -6393,7 +6397,7 @@ class WebViewManager(
                         typeof window.NativeBridge.httpRequest === 'function');
                 }
 
-                function nativeHttpRequest(payload, signal, stream) {
+                function nativeHttpRequest(payload, signal, stream, uploadProgress) {
                     if (!hasNativeHttpRequest()) {
                         return Promise.reject(new TypeError(
                             'Native private network bridge is unavailable. ' +
@@ -6406,7 +6410,8 @@ class WebViewManager(
                             url: payload.url,
                             method: payload.method || 'GET',
                             headers: payload.headers || {},
-                            bodyBase64: bodyBase64
+                            bodyBase64: bodyBase64,
+                            reportUpload: uploadProgress ? true : undefined
                         });
                         var asyncRequest = stream && typeof window.NativeBridge.httpRequestStreamAsync === 'function'
                             ? window.NativeBridge.httpRequestStreamAsync : window.NativeBridge.httpRequestAsync;
@@ -6436,6 +6441,7 @@ class WebViewManager(
                                     cleanup();
                                     resolve(raw);
                                 };
+                                window.__wtaNativeHttpPending[id].upload = uploadProgress;
                                 if (signal) signal.addEventListener('abort', onAbort, { once: true });
                                 try {
                                     asyncRequest.call(window.NativeBridge, requestJson, id);
