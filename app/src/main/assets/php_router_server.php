@@ -2,6 +2,21 @@
 
 const WTA_ROUTER_DIAGNOSTIC_LIMIT = 65536;
 
+const WTA_ROUTER_CONTENT_TYPES = [
+    'mp3' => 'audio/mpeg', 'm4a' => 'audio/mp4', 'aac' => 'audio/aac', 'wav' => 'audio/wav',
+    'ogg' => 'audio/ogg', 'oga' => 'audio/ogg', 'opus' => 'audio/ogg', 'flac' => 'audio/flac',
+    'weba' => 'audio/webm', 'mp4' => 'video/mp4', 'm4v' => 'video/mp4', 'webm' => 'video/webm',
+    'ogv' => 'video/ogg', 'mov' => 'video/quicktime', 'mkv' => 'video/x-matroska',
+    'html' => 'text/html; charset=UTF-8', 'htm' => 'text/html; charset=UTF-8', 'css' => 'text/css',
+    'js' => 'text/javascript', 'mjs' => 'text/javascript', 'json' => 'application/json',
+    'xml' => 'application/xml', 'txt' => 'text/plain; charset=UTF-8', 'csv' => 'text/csv',
+    'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif',
+    'svg' => 'image/svg+xml', 'webp' => 'image/webp', 'avif' => 'image/avif', 'ico' => 'image/x-icon',
+    'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'otf' => 'font/otf',
+    'pdf' => 'application/pdf', 'zip' => 'application/zip', 'wasm' => 'application/wasm',
+    'map' => 'application/json',
+];
+
 const WTA_ROUTER_STATIC_EXTENSIONS = [
     'css', 'js', 'mjs', 'json', 'xml', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'ico',
     'webp', 'avif', 'woff', 'woff2', 'ttf', 'otf', 'pdf', 'zip', 'mp4', 'webm', 'mp3', 'ogg', 'wav',
@@ -41,6 +56,106 @@ function wta_router_resolve(string $path, string $docRoot, string $entryFile): s
     }
 
     return $docRoot . '/' . ltrim($entryFile, '/');
+}
+
+function wta_router_file_content_type(string $file): string
+{
+    $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    if (isset(WTA_ROUTER_CONTENT_TYPES[$extension])) {
+        return WTA_ROUTER_CONTENT_TYPES[$extension];
+    }
+    if (function_exists('mime_content_type')) {
+        $detected = @mime_content_type($file);
+        if (is_string($detected) && $detected !== '') {
+            return $detected;
+        }
+    }
+    return 'application/octet-stream';
+}
+
+function wta_router_parse_range(string $header, int $size): array|false|null
+{
+    if (!preg_match('/^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i', $header, $m)) {
+        return null;
+    }
+    if ($m[1] === '' && $m[2] === '') {
+        return null;
+    }
+    if ($m[1] === '') {
+        $suffix = (int) $m[2];
+        if ($suffix === 0 || $size === 0) {
+            return false;
+        }
+        return [max(0, $size - $suffix), $size - 1];
+    }
+    $start = (int) $m[1];
+    if ($start >= $size) {
+        return false;
+    }
+    if ($m[2] === '') {
+        return [$start, $size - 1];
+    }
+    $end = (int) $m[2];
+    if ($end < $start) {
+        return null;
+    }
+    return [$start, min($end, $size - 1)];
+}
+
+function wta_router_serve_range(string $file, string $header): bool
+{
+    if (isset($_SERVER['HTTP_IF_RANGE']) || isset($_SERVER['HTTP_IF_MATCH'])
+        || isset($_SERVER['HTTP_IF_NONE_MATCH']) || isset($_SERVER['HTTP_IF_MODIFIED_SINCE'])
+        || isset($_SERVER['HTTP_IF_UNMODIFIED_SINCE'])) {
+        return false;
+    }
+
+    $handle = @fopen($file, 'rb');
+    if ($handle === false) {
+        return false;
+    }
+
+    try {
+        $size = fstat($handle)['size'] ?? null;
+        if (!is_int($size) || $size < 0) {
+            return false;
+        }
+        $range = wta_router_parse_range($header, $size);
+        if ($range === null) {
+            return false;
+        }
+        if ($range === false) {
+            http_response_code(416);
+            header('Accept-Ranges: bytes');
+            header('Content-Range: bytes */' . $size);
+            header('Content-Length: 0');
+            return true;
+        }
+
+        [$start, $end] = $range;
+        if (fseek($handle, $start) !== 0) {
+            return false;
+        }
+        $remaining = $end - $start + 1;
+        http_response_code(206);
+        header('Accept-Ranges: bytes');
+        header('Content-Type: ' . wta_router_file_content_type($file));
+        header("Content-Range: bytes $start-$end/$size");
+        header('Content-Length: ' . $remaining);
+
+        while ($remaining > 0 && !connection_aborted()) {
+            $chunk = fread($handle, min(65536, $remaining));
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+            echo $chunk;
+            flush();
+            $remaining -= strlen($chunk);
+        }
+        return true;
+    } finally {
+        fclose($handle);
+    }
 }
 
 function wta_router_content_type(): string
@@ -290,7 +405,11 @@ if ($GLOBALS['__wta_router_target'] === '' || !is_file($GLOBALS['__wta_router_ta
 }
 
 if (strtolower(pathinfo($GLOBALS['__wta_router_target'], PATHINFO_EXTENSION)) !== 'php') {
-    return false;
+    $rangeHeader = $_SERVER['HTTP_RANGE'] ?? null;
+    return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+        && is_string($rangeHeader)
+        && ($_SERVER['SCRIPT_FILENAME'] ?? null) === $GLOBALS['__wta_router_target']
+        && wta_router_serve_range($GLOBALS['__wta_router_target'], $rangeHeader);
 }
 
 $_SERVER['SCRIPT_FILENAME'] = $GLOBALS['__wta_router_target'];
