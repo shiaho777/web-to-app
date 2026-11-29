@@ -6,6 +6,21 @@ import org.junit.Test
 class StatusBarPageColorTrackerTest {
 
     @Test
+    fun `rendered edge color uses the dominant opaque background over foreground pixels`() {
+        val background = 0xFF121212.toInt()
+        val pixels = intArrayOf(background, background, background, 0xFFECECEC.toInt(), 0)
+
+        assertThat(representativeRenderedPageColor(pixels)).isEqualTo("#121212")
+    }
+
+    @Test
+    fun `rendered edge without a dominant opaque color leaves the page sample in control`() {
+        val pixels = intArrayOf(0xFF222222.toInt(), 0xFF555555.toInt(), 0xFF888888.toInt(), 0, 0)
+
+        assertThat(representativeRenderedPageColor(pixels)).isNull()
+    }
+
+    @Test
     fun `a settled sample retries after the first paint`() {
         assertThat(statusBarSampleDelays(48L, settle = false).toList()).containsExactly(48L)
         assertThat(statusBarSampleDelays(48L, settle = true).toList())
