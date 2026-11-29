@@ -393,9 +393,9 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
     @get:Input
     abstract val muslVersion: org.gradle.api.provider.Property<String>
 
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val patchFile: RegularFileProperty
+    abstract val patches: ConfigurableFileCollection
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -404,6 +404,11 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val ndkToolchainDir: DirectoryProperty
+
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val windowsMake: RegularFileProperty
 
     @get:Internal
     abstract val workDir: DirectoryProperty
@@ -425,7 +430,10 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
     @TaskAction
     fun build() {
         val tc = ndkToolchainDir.get().asFile
-        if (!File(tc, "bin/clang").isFile) {
+        val windows = windowsMake.isPresent
+        val suffix = if (windows) ".exe" else ""
+        val bin = File(tc, "bin")
+        if (!File(bin, "clang$suffix").isFile) {
             throw GradleException("NDK toolchain not found at $tc (set NDKVersion or install the NDK)")
         }
         val libccDir = File(tc, "lib/clang")
@@ -434,6 +442,16 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
             libccDir.firstOrNull { File(it, name).isFile }?.resolve(name)?.absolutePath
                 ?: throw GradleException("compiler-rt $name not found under $tc")
 
+        val unixTools = if (windows) {
+            System.getenv("PATH").split(File.pathSeparatorChar)
+                .flatMap { listOf(File(it), File(it, "../usr/bin")) }
+                .firstOrNull { File(it, "sh.exe").isFile && File(it, "patch.exe").isFile }
+                ?.canonicalFile ?: throw GradleException("Install Git for Windows and add its cmd directory to PATH to build musl.")
+        } else null
+        val path = listOfNotNull(bin.absolutePath, unixTools?.absolutePath, System.getenv("PATH")).joinToString(File.pathSeparator)
+        val pathKey = System.getenv().keys.first { it.equals("PATH", ignoreCase = windows) }
+        val toolsEnv = mapOf(pathKey to path)
+        fun posixTool(name: String) = unixTools?.resolve("$name.exe")?.absolutePath ?: name
         val work = workDir.get().asFile.apply { mkdirs() }
         val version = muslVersion.get()
         val tarball = File(work, "musl-$version.tar.gz")
@@ -447,15 +465,16 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
         }
         val src = File(work, "musl-$version")
         src.deleteRecursively()
-        run(listOf("tar", "xzf", tarball.absolutePath, "-C", work.absolutePath))
-        run(listOf("patch", "-p1", "-d", src.absolutePath, "--input", patchFile.get().asFile.absolutePath))
+        run(listOf(posixTool("tar"), "xzf", tarball.name), cwd = work, env = toolsEnv)
+        patches.forEach { patch ->
+            run(listOf(posixTool("patch"), "-p1", "--input", patch.invariantSeparatorsPath), cwd = src, env = toolsEnv)
+        }
         File(src, "src/math/x86_64").also { it.mkdirs() }
             .resolve(x80ShimFile.get().asFile.name).run {
                 x80ShimFile.get().asFile.copyTo(this, overwrite = true)
             }
 
-        val clang = File(tc, "bin/clang").absolutePath
-        val strip = File(tc, "bin/llvm-strip").absolutePath
+        val strip = File(bin, "llvm-strip$suffix").absolutePath
         val jobs = Runtime.getRuntime().availableProcessors().toString()
         val targets = listOf(
             "arm64-v8a" to ("aarch64-linux-musl" to "libclang_rt.builtins-aarch64-android.a"),
@@ -466,15 +485,17 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
         for ((abi, target) in targets) {
             val (triple, rt) = target
             val buildDir = File(work, "build-$abi").apply { deleteRecursively(); mkdirs() }
-            val libccPath = libcc(rt)
-            val configureEnv = mapOf(
-                "CC" to "$clang --target=$triple",
-                "CROSS_COMPILE" to "${File(tc, "bin/llvm-").absolutePath}",
+            val libccPath = File(libcc(rt))
+            val configureEnv = toolsEnv + mapOf(
+                "CC" to "clang --target=$triple",
+                "CROSS_COMPILE" to "llvm-",
                 "CFLAGS" to "-O2",
                 "LDFLAGS" to "-Wl,-z,max-page-size=16384"
             )
-            run(listOf("../musl-$version/configure", "--target=$triple"), cwd = buildDir, env = configureEnv)
-            run(listOf("make", "-j$jobs", "LIBCC=$libccPath"), cwd = buildDir, env = configureEnv)
+            run(listOf(posixTool("sh"), "../musl-$version/configure", "--target=$triple"), cwd = buildDir, env = configureEnv)
+            libccPath.copyTo(File(buildDir, rt), overwrite = true)
+            val make = windowsMake.orNull?.asFile?.absolutePath ?: "make"
+            run(listOf(make, "-j$jobs", "LIBCC=$rt", "lib/libc.so"), cwd = buildDir, env = configureEnv)
             val dest = File(out, "$abi/libmusl-linker.so")
             dest.parentFile.mkdirs()
             run(listOf(strip, File(buildDir, "lib/libc.so").absolutePath, "-o", dest.absolutePath))
@@ -487,9 +508,17 @@ val muslBridgeTask = tasks.register<BuildMuslBridgeTask>("buildMuslBridge") {
     group = "build"
     description = "Builds the patched musl dynamic linker (libmusl-linker.so) with the W^X exec bridge into generated jniLibs."
     muslVersion.set("1.2.5")
-    patchFile.set(rootProject.file("scripts/patches/musl-1.2.5-wta-exec-bridge.patch"))
+    patches.from(rootProject.file("scripts/patches/musl-1.2.5-wta-exec-bridge.patch"))
     x80ShimFile.set(rootProject.file("scripts/musl-bridge/wta_mulxc3.c"))
-    val hostTag = if (System.getProperty("os.name").lowercase().contains("mac")) "darwin-x86_64" else "linux-x86_64"
+    val hostTag = when {
+        File.separatorChar == '\\' -> "windows-x86_64"
+        System.getProperty("os.name").lowercase().contains("mac") -> "darwin-x86_64"
+        else -> "linux-x86_64"
+    }
+    if (hostTag == "windows-x86_64") {
+        windowsMake.set(File(android.ndkDirectory, "prebuilt/$hostTag/bin/make.exe"))
+        patches.from(rootProject.file("scripts/patches/musl-1.2.5-windows-link.patch"))
+    }
     ndkToolchainDir.set(File(android.ndkDirectory, "toolchains/llvm/prebuilt/$hostTag"))
     workDir.set(layout.buildDirectory.dir("musl-bridge"))
     outputDir.set(layout.buildDirectory.dir("generated/jniLibs/muslBridge"))

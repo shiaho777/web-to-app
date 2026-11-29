@@ -375,6 +375,8 @@ See [app/build.gradle.kts](app/build.gradle.kts) for the complete dependency lis
 
 Requirements: Android Studio Hedgehog or newer, JDK 17. The Gradle wrapper pins Gradle 9.4.1.
 
+Windows builds use Git for Windows for the musl build's shell, tar, and patch commands. Add Git's `cmd` directory to `PATH`. The Android NDK supplies Clang and GNU Make.
+
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
 cd web-to-app
