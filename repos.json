@@ -2,16 +2,16 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 206,
-    "forks_count": 47,
+    "stargazers_count": 207,
+    "forks_count": 48,
     "language": "Python",
-    "pushed_at": "2026-11-27T15:37:25Z",
+    "pushed_at": "2026-11-29T12:08:32Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 46,
+    "stargazers_count": 47,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-11-27T01:55:41Z",
@@ -167,7 +167,7 @@
     "stargazers_count": 10,
     "forks_count": 0,
     "language": "Python",
-    "pushed_at": "2026-11-28T21:05:36Z",
+    "pushed_at": "2026-11-29T08:20:01Z",
     "html_url": "https://github.com/shiaho777/pyj-j"
   },
   {
