@@ -1550,7 +1550,13 @@ private class EditorSaveFiles(private val context: Context) {
     private var projectId: String? = null
 
     fun saveIcon(uri: Uri?, existingPath: String? = null): String? {
-        if (uri == null || (uri.scheme == "file" && uri.path == existingPath)) return existingPath
+        if (uri == null) return existingPath
+        val retainsStoredIcon = when (uri.scheme) {
+            null -> uri.toString() == existingPath
+            "file" -> uri.path == existingPath
+            else -> false
+        }
+        if (retainsStoredIcon) return existingPath
         return (IconStorage.saveIconFromUri(context, uri) ?: throw EditorSaveException(Strings.failedSaveIcon))
             .also { iconPath = it }
     }
