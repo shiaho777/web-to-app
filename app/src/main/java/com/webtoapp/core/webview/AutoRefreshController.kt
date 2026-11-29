@@ -1,62 +1,50 @@
 package com.webtoapp.core.webview
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import android.os.SystemClock
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
-class AutoRefreshController(
+internal class AutoRefreshController(
     private val intervalSec: Int,
-    private val showCountdown: Boolean,
-    private val onReload: () -> Unit
+    private val onReload: () -> Unit,
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime
 ) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var tickerJob: Job? = null
+    private val intervalMs = intervalSec * 1000L
+    private var deadlineMs = 0L
 
     private val _remainingSeconds = MutableStateFlow(0)
     val remainingSeconds: StateFlow<Int> = _remainingSeconds.asStateFlow()
 
-    val countdownVisible: Boolean get() = showCountdown
-
-    fun start() {
-        stop()
+    suspend fun runInForeground() {
         if (intervalSec <= 0) return
-        _remainingSeconds.value = intervalSec
-        tickerJob = scope.launch {
-            while (isActive) {
-                delay(1000)
-                val next = _remainingSeconds.value - 1
-                if (next <= 0) {
-                    _remainingSeconds.value = intervalSec
-                    onReload()
-                } else {
-                    _remainingSeconds.value = next
-                }
+        if (deadlineMs == 0L) deadlineMs = elapsedRealtime() + intervalMs
+        while (currentCoroutineContext().isActive) {
+            var remainingMs = deadlineMs - elapsedRealtime()
+            if (remainingMs <= 0L) {
+                onReload()
+                deadlineMs = elapsedRealtime() + intervalMs
+                remainingMs = intervalMs
             }
+            _remainingSeconds.value = secondsRemaining(remainingMs)
+            delay((remainingMs - 1L) % 1000L + 1L)
         }
-    }
-
-    fun skipCurrentRound() {
-        _remainingSeconds.value = intervalSec
     }
 
     fun pauseBriefly(seconds: Int = 10) {
-        val target = intervalSec.coerceAtLeast(seconds + 1)
-        if (_remainingSeconds.value < target) {
-            _remainingSeconds.value = target
-        }
+        if (deadlineMs == 0L) return
+        val now = elapsedRealtime()
+        val pauseMs = maxOf(intervalMs, (seconds.toLong() + 1L) * 1000L)
+        val newDeadline = now + pauseMs
+        if (deadlineMs >= newDeadline) return
+        deadlineMs = newDeadline
+        _remainingSeconds.value = secondsRemaining(pauseMs)
     }
 
-    fun stop() {
-        tickerJob?.cancel()
-        tickerJob = null
-        _remainingSeconds.value = 0
-    }
+    private fun secondsRemaining(remainingMs: Long): Int =
+        ((remainingMs + 999L) / 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }

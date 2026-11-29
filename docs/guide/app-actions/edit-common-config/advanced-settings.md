@@ -16,7 +16,7 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 
 - **Swipe refresh** — pull-to-refresh (`swipeRefreshEnabled`).
 - **Edge overscroll** — on by default (`overscrollEffectEnabled`). Off stops the Android 12+ stretch on the system WebView and GeckoView's own edge effect. Pull-to-refresh still works. A page's own scripted bounce is unchanged.
-- **Auto refresh** — periodic reload with interval and countdown (`autoRefreshEnabled`, `autoRefreshIntervalSec`).
+- **Auto refresh** — reloads the page at the configured interval while the app is in the foreground. If the interval expires in the background, the page reloads once when you return. The countdown is optional (`autoRefreshEnabled`, `autoRefreshIntervalSec`, `autoRefreshShowCountdown`).
 - **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external, popup, …). A script-opened window, and an OAuth host, stays a real child window so popup sign-in can reach `window.opener`. Block still blocks.
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
 - **Open Tapped Links in Browser** — in **Advanced settings → Navigation & Interaction**, enable this for a bookmark dashboard or NAS homepage. Tapped web links, including links on the same host or another port, open in the system browser. In-page anchors, recognized sign-in requests, and automatic redirects are handled in the app. The setting starts off.
