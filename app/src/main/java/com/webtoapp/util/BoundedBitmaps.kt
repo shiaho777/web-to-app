@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import com.webtoapp.core.logging.AppLogger
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import kotlin.math.max
 
@@ -100,6 +101,8 @@ object BoundedBitmaps {
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
             open().use { BitmapFactory.decodeStream(it, null, options) }
+        } catch (_: FileNotFoundException) {
+            null
         } catch (t: Throwable) {
             AppLogger.w(TAG, "Stream image decode failed: ${t.message}")
             null

@@ -1,7 +1,6 @@
 package com.webtoapp.ui.shell
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.shell.NativeLaunchScene
 import com.webtoapp.core.shell.NativeLaunchScenes
+import com.webtoapp.util.BoundedBitmaps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -54,14 +54,7 @@ internal fun NativeLaunchSceneContent(scene: NativeLaunchScene, onNavigate: (Str
                     val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, block.value) {
                         value = withContext(Dispatchers.IO) {
                             val bytes = Base64.decode(block.value, Base64.DEFAULT)
-                            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                            var sample = 1
-                            val dimension = maxOf(options.outWidth, options.outHeight)
-                            while (dimension / sample > 1200) sample *= 2
-                            options.inJustDecodeBounds = false
-                            options.inSampleSize = sample
-                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
+                            BoundedBitmaps.decodeBoundedBitmapBytes(bytes, maxDimension = 1200)?.asImageBitmap()
                         }
                     }
                     bitmap?.let {

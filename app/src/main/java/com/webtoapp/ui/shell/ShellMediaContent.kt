@@ -519,12 +519,8 @@ private fun decodeStartupImage(context: Context, assetPath: String): android.gra
     val maxDimension = maxOf(display.widthPixels, display.heightPixels)
     val target = listOf(960, 1920).firstOrNull { it >= maxDimension } ?: return null
     for (size in listOf(960, 1920).filter { it >= target }) {
-        val bitmap = try {
-            context.assets.open("wta_startup/images/$assetPath.$size.png").use {
-                android.graphics.BitmapFactory.decodeStream(it)
-            }
-        } catch (_: java.io.FileNotFoundException) {
-            null
+        val bitmap = BoundedBitmaps.decodeReopenableBitmap(size) {
+            context.assets.open("wta_startup/images/$assetPath.$size.png")
         }
         if (bitmap != null) return bitmap
     }
