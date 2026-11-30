@@ -184,12 +184,16 @@ fun ShellBrowserAndroidView(
                         WebScrollTracker.install(wv)
                         onWebViewCreated(wv)
                         onWebViewRefUpdated(wv)
+                        val restoredStartUrl = (wv as? com.webtoapp.core.webview.WtaWebView)?.run {
+                            this.restoredStartUrl.also { this.restoredStartUrl = null }
+                        }
                         WebViewManager.runWhenFreshSessionReady {
                             webViewManager.runWhenAdBlockRulesReady {
-                                if (wv.tag == "state_restored") {
-                                    surface.reload()
-                                } else if (!initialUrl.isNullOrBlank()) {
-                                    surface.loadUrl((ctx as? ShellActivity)?.resolveBrowserStartUrl(initialUrl) ?: initialUrl)
+                                when {
+                                    wv.tag == "state_restored" -> surface.reload()
+                                    restoredStartUrl != null -> surface.loadUrl(restoredStartUrl)
+                                    !initialUrl.isNullOrBlank() ->
+                                        surface.loadUrl((ctx as? ShellActivity)?.resolveBrowserStartUrl(initialUrl) ?: initialUrl)
                                 }
                             }
                         }

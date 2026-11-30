@@ -15,6 +15,7 @@ class WtaWebView(context: Context) : WebView(context) {
 
 
     var siteId: String? = null
+    internal var restoredStartUrl: String? = null
 
     var keepPlayingInBackground: Boolean = false
 
