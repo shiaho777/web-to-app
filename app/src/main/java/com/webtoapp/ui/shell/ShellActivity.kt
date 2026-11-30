@@ -374,9 +374,14 @@ class ShellActivity : AppCompatActivity() {
         }
     }
 
-    internal fun stashWebViewState(bundle: Bundle, siteId: String?) {
-        bundle.putString(KEY_SAVED_SURFACE_SITE_ID, siteId)
-        webViewStateBundle = bundle
+    private fun captureWebViewState(view: WebView): Bundle? {
+        val state = com.webtoapp.core.webview.WebViewRestoreGuard.captureState(view) ?: return null
+        state.putString(KEY_SAVED_SURFACE_SITE_ID, (view as? com.webtoapp.core.webview.WtaWebView)?.siteId)
+        return state
+    }
+
+    internal fun stashWebViewState(view: WebView) {
+        webViewStateBundle = captureWebViewState(view)
     }
 
     internal fun clearWebViewRefs(retired: WebView? = null) {
@@ -459,7 +464,7 @@ class ShellActivity : AppCompatActivity() {
             return
         }
 
-        savedInstanceState?.let { webViewStateBundle = it }
+        webViewStateBundle = com.webtoapp.core.webview.WebViewRestoreGuard.readActivityState(savedInstanceState)
         permissionDelegate.onRestoreInstanceState(savedInstanceState)
 
         if (WebToAppApplication.shellMode.requiresCustomPassword()) {
@@ -672,19 +677,24 @@ class ShellActivity : AppCompatActivity() {
                                 "Saved WebView state belongs to site $savedSiteId, skipping site ${wvSiteId ?: "?"}"
                             )
                         } else if (savedState != null) {
-                            val restored = wv.restoreState(savedState)
                             webViewStateBundle = null
-                            if (restored != null) {
-                                val restoredUrl = restored.currentItem?.url
+                            val restoreGuard = com.webtoapp.core.webview.WebViewRestoreGuard
+                            val restored = restoreGuard.restoreHistory(wv, savedState)
+                            val fallbackUrl = restoreGuard.fallbackUrl(savedState)
+                            val restoredUrl = restored?.currentItem?.url ?: fallbackUrl
+                            if (restoredUrl != null) {
                                 val externalJumpUrl = resumeStore.consumeExternalJump(
                                     SHELL_RESUME_SESSION_KEY, config.targetUrl
                                 )
-                                if (com.webtoapp.core.webview.WebViewRestoreGuard
-                                        .isUsableRestoredUrl(restoredUrl, externalJumpUrl)
-                                ) {
-                                    wv.tag = "state_restored"
+                                if (restoreGuard.isUsableRestoredUrl(restoredUrl, externalJumpUrl)) {
                                     pageResume?.restoreFromHistory(restoredUrl)
-                                    com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "WebView state restored from saved bundle")
+                                    if (restored != null) {
+                                        wv.tag = "state_restored"
+                                        com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "WebView state restored from saved bundle")
+                                    } else {
+                                        (wv as? com.webtoapp.core.webview.WtaWebView)?.restoredStartUrl = restoredUrl
+                                        com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "Restoring the saved page without navigation history")
+                                    }
                                 } else {
                                     com.webtoapp.core.shell.ShellLogger.i(
                                         "ShellActivity",
@@ -965,10 +975,10 @@ class ShellActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        browserSurface?.saveState(outState) ?: webView?.saveState(outState)
-        outState.putString(
-            KEY_SAVED_SURFACE_SITE_ID,
-            ((browserSurface?.webView ?: webView) as? com.webtoapp.core.webview.WtaWebView)?.siteId
+        val currentView = browserSurface?.webView ?: webView
+        outState.putBundle(
+            com.webtoapp.core.webview.WebViewRestoreGuard.ACTIVITY_STATE_KEY,
+            if (currentView != null) captureWebViewState(currentView) else webViewStateBundle
         )
         permissionDelegate.onSaveInstanceState(outState)
         com.webtoapp.core.shell.ShellLogger.logLifecycle("ShellActivity", "onSaveInstanceState - WebView state saved")

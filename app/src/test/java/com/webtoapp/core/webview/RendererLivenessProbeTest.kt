@@ -14,12 +14,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/**
- * A WebView whose renderer died (or whose view was destroyed) can throw on
- * *any* access — including the [WebView.getUrl] read the probe performs before
- * pinging. Every throw inside the guarded section must be classified as dead,
- * never escape [RendererLivenessProbe.probe].
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class RendererLivenessProbeTest {
@@ -59,8 +53,6 @@ class RendererLivenessProbeTest {
 
     @Test
     fun `unresponsive renderer fires onDead after the timeout`() {
-        // evaluateJavascript records the call but never answers — the classic
-        // OEM dead-renderer symptom the probe exists for.
         val wv = FakeWebView().apply { stubUrl = "https://example.com"; autoAnswer = false }
         val dead = AtomicInteger()
 
@@ -101,6 +93,25 @@ class RendererLivenessProbeTest {
         )
 
         assertThat(dead.get()).isEqualTo(0)
+    }
+
+    @Test
+    fun canceledProbeCannotRetireTheViewAfterAnotherResume() {
+        val wv = FakeWebView().apply { autoAnswer = false }
+        val dead = AtomicInteger()
+        val looper = shadowOf(Looper.getMainLooper())
+        val cancel = checkNotNull(RendererLivenessProbe.probe(wv, stillCurrent = { true }) {
+            dead.incrementAndGet()
+        })
+
+        looper.idleFor(1000, TimeUnit.MILLISECONDS)
+        cancel()
+        RendererLivenessProbe.probe(wv, stillCurrent = { true }) { dead.incrementAndGet() }
+
+        looper.idleFor(1000, TimeUnit.MILLISECONDS)
+        assertThat(dead.get()).isEqualTo(0)
+        looper.idleFor(1000, TimeUnit.MILLISECONDS)
+        assertThat(dead.get()).isEqualTo(1)
     }
 
     private class FakeWebView(context: Context = RuntimeEnvironment.getApplication()) :

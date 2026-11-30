@@ -34,11 +34,6 @@ import com.webtoapp.util.TvUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Model-level Announcement built from the shell payload for gating decisions. Rendering uses
- * ShellAnnouncementDialog's own construction (template/custom-icon mapping); this one carries
- * the trigger and version fields the show/hide gate must honor.
- */
 private const val CONSOLE_LOG_CAP = 500
 
 internal fun buildShellAnnouncement(config: ShellConfig): Announcement = Announcement(
@@ -114,7 +109,7 @@ fun ShellScreen(
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
-    var memoryTeardownPending by remember { mutableStateOf(false) }
+    var webViewRecreationPending by remember { mutableStateOf(false) }
 
     val splashMediaExists = remember {
         if (config.splashEnabled) {
@@ -397,6 +392,7 @@ fun ShellScreen(
 
     val bgmState = rememberBgmPlayerState(context, config, enabled = isActivated)
 
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val webViewCallbacks = remember {
         createShellWebViewCallbacks(
             context = context,
@@ -421,7 +417,13 @@ fun ShellScreen(
                 if (wasCurrent) {
                     statusBarColorTracker?.detach()
                     statusBarColorTracker = null
-                    if (appType != "MULTI_WEB") webViewRecreationKey++
+                    if (appType != "MULTI_WEB") {
+                        if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                            webViewRecreationKey++
+                        } else {
+                            webViewRecreationPending = true
+                        }
+                    }
                 }
             },
             notifyLongPressMenu = { result, x, y ->
@@ -456,24 +458,32 @@ fun ShellScreen(
         com.webtoapp.core.webview.WebViewManager(context, adBlocker)
     }
 
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycle) {
+        var cancelProbe: (() -> Unit)? = null
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                cancelProbe?.invoke()
+                cancelProbe = null
+            }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 val skipProbe = com.webtoapp.core.webview.FileChooserLifetime.consumeResumeProbeSkip()
-                if (com.webtoapp.core.webview.FileChooserLifetime.isOpen() || skipProbe) {
+                if (webViewRecreationPending) {
+                    webViewRecreationPending = false
+                    webViewRecreationKey++
                     return@LifecycleEventObserver
                 }
-                if (memoryTeardownPending) {
-                    memoryTeardownPending = false
-                    webViewRecreationKey++
+                if (com.webtoapp.core.webview.FileChooserLifetime.isOpen() || skipProbe) {
                     return@LifecycleEventObserver
                 }
                 val wv = webViewRef
                 if (wv != null) {
-                    com.webtoapp.core.webview.RendererLivenessProbe.probe(
+                    cancelProbe = com.webtoapp.core.webview.RendererLivenessProbe.probe(
                         wv,
-                        stillCurrent = { webViewRef === wv }
+                        stillCurrent = {
+                            webViewRef === wv &&
+                                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                                !com.webtoapp.core.webview.FileChooserLifetime.isOpen()
+                        }
                     ) {
                         AppLogger.w("ShellScreen", "Renderer unresponsive after resume — recreating WebView")
                         webViewCallbacks.onRenderProcessGone(wv, false)
@@ -482,42 +492,35 @@ fun ShellScreen(
                 }
             }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        lifecycle.addObserver(observer)
+        onDispose {
+            cancelProbe?.invoke()
+            lifecycle.removeObserver(observer)
+        }
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycle) {
         val componentCallbacks = object : android.content.ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
             override fun onLowMemory() {}
             override fun onTrimMemory(level: Int) {
                 if (!com.webtoapp.core.webview.WebViewMemoryTrimmer.onTrimMemory(level, context)) return
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
                 if (com.webtoapp.core.webview.FileChooserLifetime.isOpen()) {
                     AppLogger.w("ShellScreen", "WebView callback in flight — keeping the WebView through trim")
                     return
                 }
                 val wv = webViewRef ?: return
-                if (memoryTeardownPending) return
-                val bundle = android.os.Bundle()
-                runCatching { wv.saveState(bundle) }
-                if (!bundle.isEmpty) {
-                    (activity as? ShellActivity)?.stashWebViewState(
-                        bundle,
-                        (wv as? com.webtoapp.core.webview.WtaWebView)?.siteId
-                    )
-                }
+                if (webViewRecreationPending) return
+                (activity as? ShellActivity)?.stashWebViewState(wv)
                 AppLogger.w("ShellScreen", "TRIM_MEMORY_COMPLETE — tearing down WebView, will rebuild on resume")
-                runCatching {
-                    wv.stopLoading()
-                    wv.onPause()
-                    (wv.parent as? android.view.ViewGroup)?.removeView(wv)
-                    wv.destroy()
-                }
-                webViewManager.discardWebView(wv)
                 webViewRef = null
                 browserSurfaceRef = null
-                (activity as? ShellActivity)?.clearWebViewRefs()
-                memoryTeardownPending = true
+                (activity as? ShellActivity)?.clearWebViewRefs(wv)
+                statusBarColorTracker?.detach()
+                statusBarColorTracker = null
+                webViewRecreationPending = true
+                webViewManager.destroyRetiredWebView(wv)
             }
         }
         context.registerComponentCallbacks(componentCallbacks)
