@@ -1184,10 +1184,10 @@ class ShellActivity : AppCompatActivity() {
             nativeBridge?.onWebViewPause()
         }
 
-        android.webkit.CookieManager.getInstance().flush()
+        if (webView != null) com.webtoapp.core.webview.WebViewCookiePersistence.requestFlush()
         com.webtoapp.core.shell.ShellLogger.logLifecycle(
             "ShellActivity",
-            if (keepMedia) "onPause - media kept alive, cookies flushed" else "onPause - WebView paused, cookies flushed"
+            if (keepMedia) "onPause - media kept alive" else "onPause - WebView paused"
         )
     }
 
@@ -1225,9 +1225,8 @@ class ShellActivity : AppCompatActivity() {
         com.webtoapp.core.webview.DirectoryPickerRegistry.uninstall(directoryPickerHost)
         com.webtoapp.core.shell.ShellLogger.logLifecycle("ShellActivity", "onDestroy")
 
-        android.webkit.CookieManager.getInstance().flush()
-
         webView?.let { wv ->
+            com.webtoapp.core.webview.WebViewCookiePersistence.requestFlush()
             wv.stopLoading()
 
             wv.onPause()

@@ -64,6 +64,11 @@ class DeclarativeNetRequestEngineTest {
         assertThat(DeclarativeNetRequestEngine.evaluate("https://example.com", "script")).isNull()
         assertThat(DeclarativeNetRequestEngine.evaluate("https://blocked.com", "script")?.action)
             .isEqualTo(DeclarativeNetRequestEngine.ActionType.BLOCK)
+
+        assertThat(DeclarativeNetRequestEngine.hasRules()).isTrue()
+        DeclarativeNetRequestEngine.clear()
+        assertThat(DeclarativeNetRequestEngine.hasRules()).isFalse()
+        assertThat(DeclarativeNetRequestEngine.evaluate("https://blocked.com", "script")).isNull()
     }
 
     @Test

@@ -3,9 +3,19 @@ package com.webtoapp.ui.shell
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.webtoapp.WebToAppApplication
@@ -15,11 +25,12 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.webview.WebScrollTracker
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.core.webview.WebViewManager
+import com.webtoapp.core.webview.WebViewRestoreGuard
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.components.WebSwipeRefreshLayout
 
 @Composable
-fun ShellBrowserAndroidView(
+internal fun ShellBrowserAndroidView(
     config: ShellConfig,
     webViewRecreationKey: Int,
     webViewConfig: WebViewConfig,
@@ -34,10 +45,68 @@ fun ShellBrowserAndroidView(
     enableLongPress: Boolean = true,
     onSurfaceCreated: ((BrowserSurface) -> Unit)? = null,
     webProfileName: String? = null,
-    modifier: Modifier = Modifier.fillMaxSize()
+    modifier: Modifier = Modifier.fillMaxSize(),
+    takeSuspendedPage: (() -> SuspendedTabPage?)? = null,
+    deferInitialNavigation: Boolean = false
 ) {
     key(webViewRecreationKey) {
-        AndroidView(
+        val context = LocalContext.current
+        val scene = remember(context, config.nativeLaunchScenesEnabled, config.siteId, initialUrl) {
+            if (config.nativeLaunchScenesEnabled &&
+                com.webtoapp.core.shell.NativeLaunchScenes.keyUrl(initialUrl) ==
+                com.webtoapp.core.shell.NativeLaunchScenes.keyUrl(config.targetUrl)
+            ) readNativeLaunchScene(context, config.siteId, initialUrl) else null
+        }
+        var mounted by remember(scene, deferInitialNavigation) {
+            mutableStateOf(scene == null && !deferInitialNavigation)
+        }
+        var visible by remember(scene) { mutableStateOf(scene != null) }
+        var selectedUrl by remember(scene) { mutableStateOf<String?>(null) }
+        var deferredNavigation by remember { mutableStateOf<((String) -> Unit)?>(null) }
+        if (deferInitialNavigation) LaunchedEffect(initialUrl, deferredNavigation) {
+            if (!initialUrl.isNullOrBlank()) deferredNavigation?.invoke(initialUrl)
+        }
+        var navigate by remember(scene) { mutableStateOf<((String) -> Unit)?>(null) }
+        var sceneWebView by remember(scene) { mutableStateOf<WebView?>(null) }
+        if (scene != null || deferInitialNavigation) LaunchedEffect(scene, deferInitialNavigation) {
+            withFrameNanos { }
+            withFrameNanos { }
+            mounted = true
+        }
+        val callbacks = remember(scene, webViewCallbacks) {
+            if (scene == null) webViewCallbacks else object : WebViewCallbacks by webViewCallbacks {
+                override fun onPageCommitVisible(url: String?) {
+                    if (url != null && url != "about:blank" &&
+                        (selectedUrl == null || selectedUrl == scene.entry ||
+                            com.webtoapp.core.shell.NativeLaunchScenes.keyUrl(url) != scene.entry)
+                    ) visible = false
+                    webViewCallbacks.onPageCommitVisible(url)
+                }
+
+                override fun onPageFinished(url: String?) {
+                    val webView = sceneWebView
+                    if (visible && url != null && url != "about:blank") {
+                        if (webView == null) {
+                            visible = false
+                        } else {
+                            webView.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                                override fun onComplete(requestId: Long) {
+                                    if (sceneWebView === webView && webView.url == url) visible = false
+                                }
+                            })
+                        }
+                    }
+                    webViewCallbacks.onPageFinished(url)
+                }
+
+                override fun onError(errorCode: Int, description: String) {
+                    visible = false
+                    webViewCallbacks.onError(errorCode, description)
+                }
+            }
+        }
+        Box(modifier) {
+        if (mounted) AndroidView(
             factory = factory@{ ctx ->
                 val parked = com.webtoapp.core.webview.FileChooserLifetime.takeDetachedWebView()
                 if (parked != null) {
@@ -95,8 +164,8 @@ fun ShellBrowserAndroidView(
                         engineTypeName = config.engineType,
                         config = webViewConfig,
                         webViewManager = webViewManager,
-                        callbacks = webViewCallbacks,
-                        adBlocker = WebToAppApplication.adBlock,
+                        callbacks = callbacks,
+                        adBlocker = { WebToAppApplication.adBlock },
                         pluginPayloads = config.embeddedPlugins
                             .map { it.toResolved() },
                         pluginsEnabled = config.pluginsEnabled,
@@ -112,6 +181,7 @@ fun ShellBrowserAndroidView(
                     onSurfaceCreated?.invoke(surface)
 
                     val wv = surface.webView
+                    if (scene != null) sceneWebView = wv
                     val touchSlop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
                     var lastTouchX = 0f
                     var lastTouchY = 0f
@@ -184,25 +254,37 @@ fun ShellBrowserAndroidView(
                         WebScrollTracker.install(wv)
                         onWebViewCreated(wv)
                         onWebViewRefUpdated(wv)
-                        val restoredStartUrl = (wv as? com.webtoapp.core.webview.WtaWebView)?.run {
-                            this.restoredStartUrl.also { this.restoredStartUrl = null }
-                        }
+                    }
+                    val restoredStartUrl = (wv as? com.webtoapp.core.webview.WtaWebView)?.run {
+                        this.restoredStartUrl.also { this.restoredStartUrl = null }
+                    }
+                    val navigateInitial: (String?) -> Unit = { target ->
                         WebViewManager.runWhenFreshSessionReady {
                             webViewManager.runWhenAdBlockRulesReady {
-                                when {
-                                    wv.tag == "state_restored" -> surface.reload()
-                                    restoredStartUrl != null -> surface.loadUrl(restoredStartUrl)
-                                    !initialUrl.isNullOrBlank() ->
-                                        surface.loadUrl((ctx as? ShellActivity)?.resolveBrowserStartUrl(initialUrl) ?: initialUrl)
+                                if (tag === surface && (wv == null || !webViewManager.isWebViewRetired(wv))) {
+                                    val suspended = if (wv == null) null else takeSuspendedPage?.invoke()
+                                    if (scene != null) navigate = surface::loadUrl
+                                    val chosen = selectedUrl
+                                    when {
+                                        chosen != null -> surface.loadUrl(chosen)
+                                        wv?.tag == "state_restored" -> surface.reload()
+                                        restoredStartUrl != null -> surface.loadUrl(restoredStartUrl)
+                                        wv != null && suspended != null -> {
+                                            val history = suspended.history?.let { WebViewRestoreGuard.restoreHistory(wv, it) }
+                                            if (history?.currentItem?.url == suspended.url) surface.reload()
+                                            else surface.loadUrl(suspended.url)
+                                        }
+                                        !target.isNullOrBlank() ->
+                                            surface.loadUrl((ctx as? ShellActivity)?.resolveBrowserStartUrl(target) ?: target)
+                                    }
                                 }
                             }
                         }
-                    } else if (!initialUrl.isNullOrBlank()) {
-                        WebViewManager.runWhenFreshSessionReady {
-                            webViewManager.runWhenAdBlockRulesReady {
-                                surface.loadUrl((ctx as? ShellActivity)?.resolveBrowserStartUrl(initialUrl) ?: initialUrl)
-                            }
-                        }
+                    }
+                    if (deferInitialNavigation) {
+                        deferredNavigation = { route -> navigateInitial(route) }
+                    } else {
+                        navigateInitial(initialUrl)
                     }
                     if (wv == null) {
                         installTouch(surface.view, clickOnUp = false)
@@ -224,7 +306,11 @@ fun ShellBrowserAndroidView(
                 }
             },
             onRelease = { swipeLayout ->
+                deferredNavigation = null
+                navigate = null
+                sceneWebView = null
                 val surface = swipeLayout.tag as? BrowserSurface
+                swipeLayout.tag = null
                 val retained = surface?.webView
                 val retired = retained != null && webViewManager.isWebViewRetired(retained)
                 if (!retired && retained != null &&
@@ -233,15 +319,23 @@ fun ShellBrowserAndroidView(
                     (retained.parent as? ViewGroup)?.removeView(retained)
                     swipeLayout.removeAllViews()
                 } else {
+                    swipeLayout.removeAllViews()
                     if (!retired) {
                         surface?.webView?.let { webViewManager.discardWebView(it) }
                         surface?.destroy()
                     }
                     (swipeLayout.context as? ShellActivity)?.releaseSurfaceRefs(surface)
-                    swipeLayout.removeAllViews()
                 }
             },
-            modifier = modifier
+            modifier = if (visible) Modifier.fillMaxSize().semantics { hideFromAccessibility() }
+            else Modifier.fillMaxSize()
         )
+        if (visible && scene != null) {
+            NativeLaunchSceneContent(scene) { target ->
+                selectedUrl = target
+                navigate?.invoke(target)
+            }
+        }
+        }
     }
 }

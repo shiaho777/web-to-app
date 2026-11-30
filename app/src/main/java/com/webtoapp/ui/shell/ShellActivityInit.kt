@@ -13,12 +13,6 @@ import com.webtoapp.data.model.WebViewConfig
 
 object ShellActivityInit {
 
-    /**
-     * Floating window and fullscreen mode both want the launch window.
-     * The floating window wins: the activity is only a trampoline into the
-     * overlay. Fullscreen mode still applies inside that overlay as hidden
-     * browser chrome, not as a second full-screen activity.
-     */
     fun opensAsFloatingWindow(config: ShellConfig): Boolean =
         config.webViewConfig.floatingWindowConfig.enabled
 
@@ -28,19 +22,18 @@ object ShellActivityInit {
     fun initLogger(activity: AppCompatActivity) {
         try {
             val tempConfig = WebToAppApplication.shellMode.getConfig()
-            val versionName = try {
-                activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "1.0.0"
-            } catch (e: Exception) { "1.0.0" }
-
             com.webtoapp.core.shell.ShellLogger.init(
                 context = activity,
                 appName = tempConfig?.appName ?: "ShellApp",
-                appVersion = versionName,
+                appVersion = tempConfig?.versionName ?: "1.0.0",
                 fileLoggingEnabled = tempConfig?.loggingEnabled ?: false
             )
             com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "onCreate 开始")
 
-            com.webtoapp.core.perf.SystemPerfOptimizer.optimizeActivity(activity)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                activity.window.decorView.importantForAutofill =
+                    android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            }
         } catch (e: Exception) {
             AppLogger.e("ShellActivity", "日志系统初始化失败", e)
         }
@@ -218,9 +211,6 @@ object ShellActivityInit {
                     else -> {
 
                         val wv = getWebView()
-                        // "Exit app" (#151) leaves immediately. "Exit at first page"
-                        // (#1329) still walks history, then leaves on one press.
-                        // Fullscreen-close above still takes precedence.
                         val backBehavior = getShellConfig()?.webViewConfig?.backButtonBehavior
                             ?: WebViewConfig.BACK_GO_BACK
                         if (backBehavior == WebViewConfig.BACK_EXIT) {
@@ -275,10 +265,6 @@ object ShellActivityInit {
                                 )
                             }
                         } else {
-                            // GeckoView kernel: no WebView handle — walk the engine's own
-                            // history through the surface instead of exiting the app on every
-                            // back press. The Escape-key JS probe is skipped: Gecko's
-                            // javascript: URI eval cannot return a result to consult.
                             ShellWebViewNavigation.goBackOrFinish(
                                 activity,
                                 getBrowserSurface(),

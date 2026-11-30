@@ -2,11 +2,6 @@ package com.webtoapp.ui.shell
 
 import com.webtoapp.core.crypto.CryptoConstants
 
-/**
- * Logical view of an HTML asset tree. Encrypted entries keep the `.enc` asset
- * path but are addressed by their real file name, so the local server can
- * decrypt one request at a time and never write the plaintext tree to disk.
- */
 internal data class EncryptedHtmlCatalog(
     val files: Map<String, String>,
     val directories: Set<String>,
@@ -49,8 +44,7 @@ internal fun catalogAssetTree(
         files[logical] = assetPath
     }
 
-    fun walk(assetPath: String, logicalDir: String) {
-        val children = list(assetPath) ?: return
+    fun walk(assetPath: String, logicalDir: String, children: Array<out String>) {
         if (children.isEmpty()) return
         if (logicalDir.isNotEmpty()) directories += logicalDir
         for (child in children) {
@@ -58,14 +52,13 @@ internal fun catalogAssetTree(
             val nested = list(childAsset)
             if (nested != null && nested.isNotEmpty()) {
                 val nextDir = if (logicalDir.isEmpty()) child else "$logicalDir/$child"
-                directories += nextDir
-                walk(childAsset, nextDir)
+                walk(childAsset, nextDir, nested)
             } else {
                 addFile(logicalDir, child, childAsset)
             }
         }
     }
 
-    walk(root, "")
+    list(root)?.let { walk(root, "", it) }
     return EncryptedHtmlCatalog(files, directories, encrypted)
 }

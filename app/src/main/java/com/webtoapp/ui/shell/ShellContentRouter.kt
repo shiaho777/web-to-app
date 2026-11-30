@@ -14,13 +14,13 @@ import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
 
 @Composable
-fun ShellContentRouter(
+internal fun ShellContentRouter(
     appType: String,
     config: ShellConfig,
     webViewRecreationKey: Int,
     webViewConfig: WebViewConfig,
     webViewCallbacks: WebViewCallbacks,
-    webViewManager: com.webtoapp.core.webview.WebViewManager,
+    webViewManager: Lazy<com.webtoapp.core.webview.WebViewManager>,
     deepLinkUrl: String?,
 
     swipeRefreshEnabled: Boolean,
@@ -31,7 +31,8 @@ fun ShellContentRouter(
     onWebViewRefUpdated: (WebView) -> Unit,
     onActivityFinish: () -> Unit,
     onTopTabColor: (String?) -> Unit = {},
-    webProfileName: String? = null
+    webProfileName: String? = null,
+    takeSuspendedPage: (() -> SuspendedTabPage?)? = null
 ) {
     when {
         appType == "IMAGE" || appType == "VIDEO" -> {
@@ -50,8 +51,15 @@ fun ShellContentRouter(
         appType == "GALLERY" -> {
 
             AppLogger.d("ShellScreen", "进入 GALLERY 分支，显示 ShellGalleryPlayer")
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val gallery = androidx.compose.runtime.remember(config.galleryConfig, context) {
+                val source = config.galleryConfig
+                if (source.launchCatalogSize > 0) {
+                    source.copy(items = PagedGalleryItems(context, source.launchCatalogSize))
+                } else source
+            }
             ShellGalleryPlayer(
-                galleryConfig = config.galleryConfig,
+                galleryConfig = gallery,
                 onBack = onActivityFinish,
                 positionKeySuffix = config.siteId.takeIf { it.isNotBlank() }
             )
@@ -63,7 +71,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 swipeRefreshEnabled = swipeRefreshEnabled,
@@ -81,7 +89,7 @@ fun ShellContentRouter(
                     webViewRecreationKey = webViewRecreationKey,
                     webViewConfig = webViewConfig,
                     webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager,
+                    webViewManager = webViewManager.value,
                     onWebViewCreated = onWebViewCreated,
                     onWebViewRefUpdated = onWebViewRefUpdated,
                     swipeRefreshEnabled = swipeRefreshEnabled,
@@ -96,7 +104,7 @@ fun ShellContentRouter(
                     webViewRecreationKey = webViewRecreationKey,
                     webViewConfig = webViewConfig,
                     webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager,
+                    webViewManager = webViewManager.value,
                     onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                     swipeRefreshEnabled = swipeRefreshEnabled,
@@ -112,7 +120,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 swipeRefreshEnabled = swipeRefreshEnabled,
@@ -129,7 +137,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 swipeRefreshEnabled = swipeRefreshEnabled,
@@ -145,7 +153,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 swipeRefreshEnabled = swipeRefreshEnabled,
@@ -163,7 +171,7 @@ fun ShellContentRouter(
                     config = config,
                     webViewConfig = webViewConfig,
                     webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager,
+                    webViewManager = webViewManager.value,
                     onWebViewCreated = onWebViewCreated,
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
@@ -179,7 +187,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 onWebViewCreated = onWebViewCreated,
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 swipeRefreshEnabled = swipeRefreshEnabled,
@@ -198,7 +206,7 @@ fun ShellContentRouter(
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
                 webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager,
+                webViewManager = webViewManager.value,
                 swipeRefreshEnabled = swipeRefreshEnabled,
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
@@ -206,7 +214,8 @@ fun ShellContentRouter(
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 initialUrl = resolvedUrl,
                 onSurfaceCreated = onBrowserSurfaceCreated,
-                webProfileName = webProfileName
+                webProfileName = webProfileName,
+                takeSuspendedPage = takeSuspendedPage
             )
             }
         }

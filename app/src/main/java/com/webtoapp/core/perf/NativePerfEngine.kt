@@ -1,7 +1,6 @@
 package com.webtoapp.core.perf
 
 import android.content.Context
-import android.os.Build
 import android.webkit.WebView
 import com.webtoapp.core.logging.AppLogger
 
@@ -168,33 +167,6 @@ object NativePerfEngine {
             nativeGetMemoryInfo()
         } catch (e: Exception) {
             null
-        }
-    }
-
-    fun isLowMemory(): Boolean {
-        val info = getMemoryInfo() ?: return false
-        return info[1] < info[2]
-    }
-
-    fun optimizeWebViewSettings(webView: WebView) {
-        try {
-            webView.settings.apply {
-
-                @Suppress("DEPRECATION")
-                setRenderPriority(android.webkit.WebSettings.RenderPriority.HIGH)
-
-                if (isLowMemory()) {
-                    blockNetworkImage = false
-                    loadsImagesAutomatically = true
-                    AppLogger.w(TAG, "Low memory mode: image optimization active")
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    offscreenPreRaster = true
-                }
-            }
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "WebView optimization failed", e)
         }
     }
 

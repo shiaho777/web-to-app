@@ -122,9 +122,11 @@ class NodeServiceReuseReadinessTest {
         try {
             val service = Robolectric.setupService(NodeService::class.java)
             setField(service, "nodeThread", Thread { Thread.sleep(60_000) }.apply { isDaemon = true; start() })
-            val method = NodeService::class.java.getDeclaredMethod("waitForServerReady", Int::class.javaPrimitiveType)
+            val method = NodeService::class.java.getDeclaredMethod(
+                "waitForServerReady", Int::class.javaPrimitiveType, java.util.concurrent.CountDownLatch::class.java
+            )
             method.isAccessible = true
-            val ready = method.invoke(service, server.localPort) as Boolean
+            val ready = method.invoke(service, server.localPort, java.util.concurrent.CountDownLatch(1)) as Boolean
             assertThat(ready).isTrue()
         } finally {
             server.close()

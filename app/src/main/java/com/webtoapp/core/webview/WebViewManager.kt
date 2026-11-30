@@ -30,7 +30,6 @@ import com.webtoapp.core.engine.ProxyConfig
 import com.webtoapp.util.isAllowedUrlScheme
 import com.webtoapp.util.normalizeExternalIntentUrl
 import com.webtoapp.core.errorpage.ErrorPageManager
-import com.webtoapp.core.errorpage.ErrorPageMode
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +46,7 @@ import org.json.JSONObject
 
 class WebViewManager(
     private val context: Context,
-    private val adBlocker: AdBlocker
+    private val adBlocker: AdBlocker?
 ) {
     private val proxyScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var proxyApplyJob: Job? = null
@@ -55,6 +54,7 @@ class WebViewManager(
     private val downloadBridgeScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val blobCacheHookHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val cloudflareCompatScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
+    private val imageRepairScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val backStateGuardScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val backgroundMediaScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val shareBridgeScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
@@ -679,57 +679,20 @@ class WebViewManager(
         private const val IMAGE_REPAIR_JS = """
             (function() {
                 'use strict';
-                if (window.__wtaImageRepairActive) return;
+                if (window !== window.top || window.__wtaImageRepairActive ||
+                    (location.protocol !== 'http:' && location.protocol !== 'https:')) return;
                 window.__wtaImageRepairActive = true;
 
                 var repaired = new WeakSet();
-
-                function repairImage(img) {
-                    if (!img || !img.src || repaired.has(img)) return;
-                    if (img.src.startsWith('data:') || img.src.startsWith('blob:')) return;
-                    repaired.add(img);
+                document.addEventListener('error', function(event) {
+                    var img = event.target;
+                    if (!event.isTrusted || !(img instanceof HTMLImageElement) || repaired.has(img)) return;
                     var originalSrc = img.src;
-
+                    if (!/^https?:\/\//i.test(originalSrc)) return;
+                    repaired.add(img);
                     img.referrerPolicy = 'no-referrer';
-                    img.src = '';
-                    setTimeout(function() { img.src = originalSrc; }, 50);
-                }
-
-                function attachErrorListener(img) {
-                    if (img.__wtaErrorListening) return;
-                    img.__wtaErrorListening = true;
-                    img.addEventListener('error', function() {
-                        repairImage(img);
-                    }, { once: true });
-                }
-
-                var images = document.querySelectorAll('img');
-                for (var i = 0; i < images.length; i++) {
-                    attachErrorListener(images[i]);
-                }
-
-                var observer = new MutationObserver(function(mutations) {
-                    for (var m = 0; m < mutations.length; m++) {
-                        var nodes = mutations[m].addedNodes;
-                        for (var n = 0; n < nodes.length; n++) {
-                            var node = nodes[n];
-                            if (node.nodeName === 'IMG') {
-                                attachErrorListener(node);
-                            } else if (node.querySelectorAll) {
-                                var imgs = node.querySelectorAll('img');
-                                for (var j = 0; j < imgs.length; j++) {
-                                    attachErrorListener(imgs[j]);
-                                }
-                            }
-                        }
-                    }
-                });
-                var observerTarget = document.documentElement || document.body;
-                if (observerTarget instanceof Node) {
-                    observer.observe(observerTarget, { childList: true, subtree: true });
-                }
-
-                setTimeout(function() { observer.disconnect(); }, 30000);
+                    img.src = originalSrc;
+                }, true);
             })();
         """
 
@@ -1102,7 +1065,9 @@ class WebViewManager(
         """
     }
 
-    fun runWhenAdBlockRulesReady(block: () -> Unit) = adBlocker.runWhenRulesInstalled(block)
+    fun runWhenAdBlockRulesReady(block: () -> Unit) {
+        if (adBlocker == null) block() else adBlocker.runWhenRulesInstalled(block)
+    }
 
     private var appPluginPayloads: List<com.webtoapp.core.plugin.PluginSession.Resolved> = emptyList()
 
@@ -1137,6 +1102,12 @@ class WebViewManager(
     }
 
     private val managedWebViews = java.util.WeakHashMap<WebView, Boolean>()
+    private val localResourceServers = java.util.Collections.synchronizedMap(java.util.WeakHashMap<WebView, LocalHttpServer>())
+
+    internal fun attachLocalResourceServer(view: WebView, server: LocalHttpServer) {
+        localResourceServers[view] = server
+    }
+
     private val retiredWebViews = java.util.WeakHashMap<WebView, Boolean>()
     private val speechBridges = mutableMapOf<WebView, WebSpeechSynthesisBridge>()
 
@@ -1266,22 +1237,21 @@ class WebViewManager(
     @Volatile
     private var currentMainFrameUrl: String? = null
 
-    private val cookieFlushRunnable = Runnable {
-        try { CookieManager.getInstance().flush() } catch (_: Exception) {}
-    }
+    private val cookieFlushRunnable = Runnable { WebViewCookiePersistence.requestFlush() }
 
-    private fun ensureDynamicUserAgents() {
-        if (DESKTOP_USER_AGENT != null) return
-        try {
+    private fun desktopUserAgent(): String {
+        DESKTOP_USER_AGENT?.let { return it }
+        val userAgent = try {
             val defaultUA = WebSettings.getDefaultUserAgent(context)
             val chromeVersion = Regex("""Chrome/(\d+\.\d+\.\d+\.\d+)""").find(defaultUA)
                 ?.groupValues?.get(1) ?: "130.0.0.0"
-            DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeVersion Safari/537.36"
-            AppLogger.d("WebViewManager", "Dynamic UA initialized: Chrome/$chromeVersion")
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeVersion Safari/537.36"
         } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Failed to extract Chrome version, using fallback")
-            DESKTOP_USER_AGENT = DESKTOP_USER_AGENT_FALLBACK
+            AppLogger.w("WebViewManager", "Failed to extract Chrome version, using fallback", e)
+            DESKTOP_USER_AGENT_FALLBACK
         }
+        DESKTOP_USER_AGENT = userAgent
+        return userAgent
     }
 
     private fun getActivePluginsForCurrentApp(): List<com.webtoapp.core.plugin.Plugin> {
@@ -1306,8 +1276,6 @@ class WebViewManager(
         browserDisguiseConfig: com.webtoapp.core.appearance.BrowserDisguiseConfig? = null,
         deviceDisguiseConfig: com.webtoapp.core.appearance.DeviceDisguiseConfig? = null
     ) {
-
-        ensureDynamicUserAgents()
 
         if (com.webtoapp.BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
@@ -1360,19 +1328,9 @@ class WebViewManager(
                 )
             }
 
-        if (config.errorPageConfig.mode != ErrorPageMode.DEFAULT) {
-
-            val errorConfig = config.errorPageConfig.copy(
-                language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name
-            )
-            errorPageManager = ErrorPageManager(errorConfig)
-        } else {
-
-            val errorConfig = config.errorPageConfig.copy(
-                language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name
-            )
-            errorPageManager = ErrorPageManager(errorConfig)
-        }
+        errorPageManager = ErrorPageManager(
+            config.errorPageConfig.copy(language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name)
+        )
 
         AppLogger.d("WebViewManager", "configureWebView: plugins=${pluginPayloads.size}, enabled=$pluginsEnabled, entry=$pluginEntryStyle, panel=$pluginPanelStyle")
 
@@ -1507,7 +1465,6 @@ class WebViewManager(
         }
         cookieManager.setAcceptThirdPartyCookies(webView, acceptThirdParty)
 
-        cookieManager.flush()
         AppLogger.d("WebViewManager", "Cookie persistence enabled (thirdParty=$acceptThirdParty mode=${config.thirdPartyCookieMode})")
 
         val isDesktopModeRequested = config.userAgentMode in DESKTOP_UA_MODES || config.desktopMode || (currentDeviceDisguiseConfig?.requiresDesktopViewport() == true)
@@ -1601,7 +1558,7 @@ class WebViewManager(
                         plugin.chromeExtId.isNotEmpty()
                     }
                     if (hasActiveChromeExt) {
-                        val desktopUa = DESKTOP_USER_AGENT ?: DESKTOP_USER_AGENT_FALLBACK
+                        val desktopUa = desktopUserAgent()
                         userAgentString = desktopUa
                         com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
                             webView,
@@ -1612,7 +1569,7 @@ class WebViewManager(
                 }
 
                 try {
-                    val isoUa = com.webtoapp.core.privacy.IsolationManager.getInstance(context).getUserAgent()
+                    val isoUa = com.webtoapp.core.privacy.IsolationManager.getInitializedInstance()?.getUserAgent()
                     if (isoUa != null) {
                         userAgentString = stripWebViewMarker(isoUa)
                         com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
@@ -1679,8 +1636,6 @@ class WebViewManager(
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
 
-            com.webtoapp.core.perf.NativePerfEngine.optimizeWebViewSettings(this)
-
             if (zoomPlan.zoomActive) {
                 applySystemPageZoom(zoomPlan.initialScalePercent)
                 AppLogger.d("WebViewManager", "Set system page zoom: ${zoomPlan.initialScalePercent}%")
@@ -1712,6 +1667,7 @@ class WebViewManager(
             installWasmStreamDocumentStart(this, config)
             installKernelFlavorDocumentStart(this)
             installSafeAreaDocumentStart(this, config)
+            installImageRepairDocumentStart(this, config.javaScriptEnabled && config.enableImageRepair)
 
             if (config.enablePrivateNetworkBridge || config.enableCorsBypass) {
                 installPrivateNetworkApiBridge(this, config)
@@ -1776,7 +1732,7 @@ class WebViewManager(
                 }
             }
 
-            if (adBlocker.isEnabled() && config.javaScriptEnabled) {
+            if (adBlocker?.isEnabled() == true && config.javaScriptEnabled) {
                 installCosmeticFilterDocumentStart(this)
             }
 
@@ -2070,9 +2026,15 @@ class WebViewManager(
                         return com.webtoapp.core.extension.ExtensionResourceInterceptor.intercept(context, url)
                     }
 
-                    val resType = if (url.startsWith("http://") || url.startsWith("https://")) inferResourceType(it) else null
-                    val initiatorDomain = try { android.net.Uri.parse(currentMainFrameUrl ?: "").host ?: "" } catch (_: Exception) { "" }
-                    if (resType != null) {
+                    val isHttp = url.startsWith("http://") || url.startsWith("https://")
+                    val hasExtensionRules = isHttp &&
+                        (com.webtoapp.core.extension.WebRequestBridge.hasRules() ||
+                            com.webtoapp.core.extension.DeclarativeNetRequestEngine.hasRules())
+                    var resourceType: String? = null
+                    if (hasExtensionRules) {
+                        val resType = inferResourceType(it, url)
+                        resourceType = resType
+                        val initiatorDomain = try { android.net.Uri.parse(currentMainFrameUrl ?: "").host ?: "" } catch (_: Exception) { "" }
 
                         if (com.webtoapp.core.extension.WebRequestBridge.shouldBlock(url, resType)) {
                             AppLogger.d("WebViewManager", "WebRequest extension blocked: $url")
@@ -2151,46 +2113,41 @@ class WebViewManager(
                         return loadEncryptedAsset(assetPath)
                     }
 
-                    if (!it.isForMainFrame &&
-                        (url.startsWith("http://") || url.startsWith("https://"))) {
+                    if (config.staticAssetPackEnabled && isHttp && !it.isForMainFrame) {
                         resolveStaticPackAsset(url, config)?.let { response -> return response }
                     }
 
-                    val bypassAggressiveNetworkHooks = false
-                    if (bypassAggressiveNetworkHooks && it.isForMainFrame) {
-                        AppLogger.d("WebViewManager", "Strict compatibility mode: bypass request interception for $url")
-                    }
-
-                    val urlScheme = com.webtoapp.core.perf.NativePerfEngine.checkUrlScheme(url)
-
-                    val isHttpOrHttps = urlScheme == 1 || urlScheme == 2
-                    val isLocalhost = url.startsWith("https://localhost/__local__/")
-                    val isThirdParty = if (!bypassAggressiveNetworkHooks && isHttpOrHttps && !isLocalhost)
-                        isThirdPartySubResourceRequest(it) else false
-                    val isMapTile = if (isThirdParty) isMapTileRequest(url) else false
-
-                    val isCaptchaRequest = if (isHttpOrHttps) isCaptchaServiceRequest(url) else false
-
-                    if (!bypassAggressiveNetworkHooks &&
-                        !isMapTile &&
-                        !isCaptchaRequest &&
-                        adBlocker.isEnabled()) {
-                        val adResType = resType ?: inferResourceType(it)
-                        val pageHost = extractHostFromUrl(currentMainFrameUrl)
-                        if (adBlocker.shouldBlock(url, pageHost, adResType, isThirdParty)) {
-                            diagBlockedCount++
-                            AppLogger.d("WebViewManager", "Ad blocked [${if (isThirdParty) "3P" else "1P"}/$adResType]: ${url.take(80)}")
-                            return adBlocker.createEmptyResponse(adResType)
+                    if (adBlocker?.isEnabled() == true && !(isHttp && isCaptchaServiceRequest(url))) {
+                        val isThirdParty = isHttp && isThirdPartySubResourceRequest(it, url)
+                        if (!(isThirdParty && isMapTileRequest(url))) {
+                            val adResType = resourceType ?: inferResourceType(it, url)
+                            val pageHost = extractHostFromUrl(currentMainFrameUrl)
+                            if (adBlocker.shouldBlock(url, pageHost, adResType, isThirdParty)) {
+                                diagBlockedCount++
+                                AppLogger.d("WebViewManager", "Ad blocked [${if (isThirdParty) "3P" else "1P"}/$adResType]: ${url.take(80)}")
+                                return adBlocker.createEmptyResponse(adResType)
+                            }
                         }
                     }
 
-                    LegacyProxyFetchBridge.intercept(
-                        url = url,
-                        method = it.method,
-                        requestHeaders = it.requestHeaders ?: emptyMap()
-                    )?.let { proxied -> return proxied }
+                    if (LegacyProxyFetchBridge.isActive()) {
+                        LegacyProxyFetchBridge.intercept(
+                            url = url,
+                            method = it.method,
+                            requestHeaders = it.requestHeaders ?: emptyMap()
+                        )?.let { proxied -> return proxied }
+                    }
                 }
 
+                if (view != null && request != null) {
+                    localResourceServers[view]?.let { server ->
+                        try {
+                            server.openDirectResource(request, currentMainFrameUrl)?.let { return it }
+                        } catch (e: Exception) {
+                            AppLogger.d("WebViewManager", "Direct bundled resource unavailable: ${e.message}")
+                        }
+                    }
+                }
                 return super.shouldInterceptRequest(view, request)
             }
 
@@ -2319,7 +2276,7 @@ class WebViewManager(
                 diagBlockedCount = 0
                 diagErrorCount = 0
 
-                if (url != null && adBlocker.isEnabled()) {
+                if (url != null && adBlocker?.isEnabled() == true) {
                     extractHostFromUrl(url)?.let { host ->
                         proxyScope.launch(Dispatchers.IO) { adBlocker.getCosmeticPayloadJson(host) }
                     }
@@ -2500,8 +2457,11 @@ class WebViewManager(
                     view?.evaluateJavascript("window.__wtaViewportCustomApplied=false;\n$customJs", null)
                 }
 
-                if (url != null && (url.startsWith("http://") || url.startsWith("https://")) && config.enableImageRepair) {
-                    view?.evaluateJavascript(IMAGE_REPAIR_JS, null)
+                if (view != null && url != null && (url.startsWith("http://") || url.startsWith("https://")) &&
+                    config.javaScriptEnabled && config.enableImageRepair &&
+                    !imageRepairScriptHandlers.containsKey(view)
+                ) {
+                    view.evaluateJavascript(IMAGE_REPAIR_JS, null)
                 }
                 callbacks.onPageFinished(url)
 
@@ -2528,8 +2488,7 @@ class WebViewManager(
 
                 isNavigatingBack = false
 
-                val canInjectAdBlockEnd = adBlocker.isEnabled()
-                if (canInjectAdBlockEnd && view != null && url != null) {
+                if (adBlocker?.isEnabled() == true && view != null && url != null) {
                     view.postDelayed({
                         if (view.url == url) {
                             val pageHost = extractHostFromUrl(url) ?: ""
@@ -3167,10 +3126,13 @@ class WebViewManager(
     }
 
     fun discardWebView(webView: WebView) {
+        localResourceServers.remove(webView)
+        webView.removeCallbacks(cookieFlushRunnable)
         speechBridges.remove(webView)?.release(webView)
         userscriptInjectionState.remove(webView)
         pagePhaseExecutionState.remove(webView)
         safeAreaScriptHandlers.remove(webView)?.let { handler -> runCatching { handler.remove() } }
+        imageRepairScriptHandlers.remove(webView)?.let { handler -> runCatching { handler.remove() } }
         safeAreaInstalledWebViews.remove(webView)
         managedWebViews.remove(webView)
         primeUserActivationDone.remove(webView)
@@ -3296,10 +3258,10 @@ class WebViewManager(
             merged.contains("TIMED_OUT")
     }
 
-    private fun isThirdPartySubResourceRequest(request: WebResourceRequest): Boolean {
+    private fun isThirdPartySubResourceRequest(request: WebResourceRequest, url: String): Boolean {
         if (request.isForMainFrame) return false
 
-        val requestHost = extractHostFromUrl(request.url?.toString()) ?: return false
+        val requestHost = extractHostFromUrl(url) ?: return false
         if (isLocalCleartextHost(requestHost)) return false
 
         val topLevelHost = extractHostFromUrl(currentMainFrameUrl)
@@ -3606,16 +3568,9 @@ class WebViewManager(
     private fun loadEncryptedAsset(assetPath: String): WebResourceResponse? {
         return try {
             val secureLoader = SecureAssetLoader.getInstance(context)
-
-            if (!secureLoader.assetExists(assetPath)) {
-                AppLogger.d("WebViewManager", "Resource not found: $assetPath")
-                return null
-            }
-
+            val stream = secureLoader.openAssetStream(assetPath) ?: return null
             val mimeType = getMimeType(assetPath)
             val encoding = if (isTextMimeType(mimeType)) "UTF-8" else null
-
-            val stream = secureLoader.openAssetStream(assetPath) ?: return null
 
             AppLogger.d("WebViewManager", "Load resource (stream): $assetPath ($mimeType)")
 
@@ -3639,7 +3594,7 @@ class WebViewManager(
         return mimeType in TEXT_MIME_TYPES
     }
 
-    private fun inferResourceType(request: WebResourceRequest): String {
+    private fun inferResourceType(request: WebResourceRequest, url: String): String {
 
         if (request.isForMainFrame) return "main_frame"
 
@@ -3652,7 +3607,6 @@ class WebViewManager(
         if (accept.contains("image/")) return "image"
         if (accept.contains("font/") || accept.contains("application/font")) return "font"
 
-        val url = request.url?.toString() ?: ""
         val ext = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
         return when (ext) {
             "js", "mjs" -> "script"
@@ -4110,6 +4064,7 @@ class WebViewManager(
     fun destroyWebView(webView: WebView) {
         WebViewStreamRoutes.destroy(webView)
         try {
+            webView.removeCallbacks(cookieFlushRunnable)
             speechBridges.remove(webView)?.release(webView)
             managedWebViews.remove(webView)
             primeUserActivationDone.remove(webView)
@@ -4258,6 +4213,21 @@ class WebViewManager(
         CloudflareCompat.exemptChallengeFrames(script),
         setOf("*")
     )
+
+    private fun installImageRepairDocumentStart(webView: WebView, enabled: Boolean) {
+        if (!enabled) {
+            imageRepairScriptHandlers.remove(webView)?.remove()
+            return
+        }
+        if (webView in imageRepairScriptHandlers ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        ) return
+        try {
+            imageRepairScriptHandlers[webView] = WebViewCompat.addDocumentStartJavaScript(webView, IMAGE_REPAIR_JS, setOf("*"))
+        } catch (e: RuntimeException) {
+            AppLogger.w("WebViewManager", "Document-start image repair registration failed", e)
+        }
+    }
 
     private fun installKernelFlavorDocumentStart(webView: WebView) {
         kernelFlavorScriptHandlers.remove(webView)?.let { handler ->
@@ -4463,7 +4433,7 @@ class WebViewManager(
     private inner class CosmeticFilterJsInterface {
         @JavascriptInterface
         fun getCosmeticPayload(pageUrl: String?): String {
-            if (!adBlocker.isEnabled()) return ""
+            if (adBlocker?.isEnabled() != true) return ""
             if (isLocalRuntimeUrl(pageUrl)) return ""
             val pageHost = extractHostFromUrl(pageUrl) ?: return ""
             return adBlocker.getCosmeticPayloadJson(pageHost)
@@ -4869,7 +4839,7 @@ class WebViewManager(
 
     private fun injectIsolationScript(webView: WebView) {
         try {
-            val isolationManager = com.webtoapp.core.privacy.IsolationManager.getInstance(context)
+            val isolationManager = com.webtoapp.core.privacy.IsolationManager.getInitializedInstance() ?: return
             val script = isolationManager.generateIsolationScript()
 
             if (script.isNotEmpty()) {
@@ -5441,7 +5411,7 @@ class WebViewManager(
                 """.trimIndent())
             }
 
-            if (adBlocker.isEnabled()) {
+            if (adBlocker?.isEnabled() == true) {
                 val adPageHost = pageUrl?.let { extractHostFromUrl(it) } ?: ""
                 if (adPageHost.isNotEmpty()) {
                     val cosmeticCss = adBlocker.getCosmeticFilterCss(adPageHost)
@@ -5571,7 +5541,7 @@ class WebViewManager(
                     plugin.chromeExtId.isNotEmpty()
             }
             if (hasActiveChromeExt) {
-                val desktopUa = DESKTOP_USER_AGENT ?: DESKTOP_USER_AGENT_FALLBACK
+                val desktopUa = desktopUserAgent()
                 webView.settings.userAgentString = desktopUa
                 com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
                     webView,
@@ -5581,7 +5551,7 @@ class WebViewManager(
         }
 
         try {
-            val isoUa = com.webtoapp.core.privacy.IsolationManager.getInstance(context).getUserAgent()
+            val isoUa = com.webtoapp.core.privacy.IsolationManager.getInitializedInstance()?.getUserAgent()
             if (isoUa != null) {
                 webView.settings.userAgentString = stripWebViewMarker(isoUa)
                 com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
@@ -5600,7 +5570,7 @@ class WebViewManager(
             legacyMode = config.userAgentMode,
             customUserAgent = config.customUserAgent,
             desktopMode = config.desktopMode,
-            desktopUserAgent = DESKTOP_USER_AGENT ?: DESKTOP_USER_AGENT_FALLBACK,
+            desktopUserAgent = if (config.desktopMode) desktopUserAgent() else null,
             legacyUserAgent = config.userAgent,
             deviceDisguiseUserAgent = currentDeviceDisguiseConfig
                 ?.takeIf { it.enabled }
@@ -5616,7 +5586,7 @@ class WebViewManager(
                 plugin.chromeExtId.isNotEmpty()
         }
         if (!hasActiveChromeExt) return false
-        val desktopUa = DESKTOP_USER_AGENT ?: DESKTOP_USER_AGENT_FALLBACK
+        val desktopUa = desktopUserAgent()
         if (webView.settings.userAgentString == desktopUa) return false
         webView.settings.userAgentString = desktopUa
         com.webtoapp.core.kernel.KernelFlavorMetadata.apply(

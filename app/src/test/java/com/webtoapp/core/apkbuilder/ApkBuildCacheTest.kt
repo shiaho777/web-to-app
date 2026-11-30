@@ -17,6 +17,7 @@ class ApkBuildCacheTest {
         val cache = ApkBuildCache(RuntimeEnvironment.getApplication())
         assertThat(cache.isContentReplaceableEntry(ApkTemplate.CONFIG_PATH)).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/html/index.html")).isTrue()
+        assertThat(cache.isContentReplaceableEntry("assets/wta_web_metadata/frontend_app.bin")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/nodejs_app/server.js")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/splash_media.png")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/wta_custom_ca/1.cer")).isTrue()

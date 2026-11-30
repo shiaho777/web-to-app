@@ -31,6 +31,7 @@ Each site entry has:
 - **Floating drawer button** — drag it away from page controls, or tap it to open the site list. Its chosen position is remembered on the device. The editor's corner setting determines where the button starts before you move it.
 - **Opening a site or article** — Card Home and Feed use the available viewport when you open an item. The return button joins the browser toolbar when enabled, or floats at the lower left. Tabs and Drawer reserve the system safe area once.
 - **Independent sessions** — on System WebView versions that support multiple profiles, each site keeps its own cookies and sign-in state. Sites share cookies on GeckoView and on System WebView without profile support.
+- **Tab memory** — Bottom Tabs, Top Tabs, and Side Drawer keep recent ordinary System WebView pages live. Older pages can be released and loaded again when selected. The app remembers their address and keeps a bounded set of back/forward histories. Pages with text input or configured background media or web notifications can stay live longer.
 - **Site order** — long-press the grip in the site list. The order is saved with the app and written into the export, so the generated app shows the same sequence.
 - **Tab opened on launch** (`startTab`) — **Last opened** (`LAST`, the default) or a chosen site (`SITE` plus `startSiteId`). A pinned site that was removed or disabled falls back to the first site. Card home skips the grid when a site is pinned. Feed mode has no current tab, so the control is hidden there.
 - **Show site icons** (`showSiteIcons`).

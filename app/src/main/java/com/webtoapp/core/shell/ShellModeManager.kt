@@ -38,14 +38,16 @@ class ShellModeManager(private val context: Context) {
 
     fun getConfig(): ShellConfig? = loadConfig()
 
+    fun hasEncryptedConfig(): Boolean = assetDecryptor.isEncrypted(CONFIG_FILE)
+
     private fun loadConfig(): ShellConfig? {
         if (configLoaded) return cachedConfig
 
         synchronized(this) {
             if (configLoaded) return cachedConfig
 
-            configLoaded = true
             cachedConfig = computeShellConfig()
+            configLoaded = true
             return cachedConfig
         }
     }
@@ -306,6 +308,9 @@ data class ShellConfig(
 
     @SerializedName("appType")
     val appType: String = "WEB",
+
+    @SerializedName("nativeLaunchScenesEnabled")
+    val nativeLaunchScenesEnabled: Boolean = false,
 
     @SerializedName("mediaConfig")
     val mediaConfig: MediaShellConfig = MediaShellConfig(),
@@ -643,6 +648,9 @@ data class EmbeddedMatchPattern(
 data class GalleryShellConfig(
     @SerializedName("items")
     val items: List<GalleryShellItem> = emptyList(),
+
+    @SerializedName("launchCatalogSize")
+    val launchCatalogSize: Int = 0,
 
     @SerializedName("playMode")
     val playMode: String = "SEQUENTIAL",

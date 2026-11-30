@@ -298,6 +298,7 @@ class ApkBuildCache(private val context: Context) {
     }
 
     fun isContentReplaceableEntry(entryName: String): Boolean {
+        if (entryName.startsWith("assets/wta_startup/")) return true
         if (entryName == ApkTemplate.CONFIG_PATH) return true
         if (entryName == "${ApkTemplate.CONFIG_PATH}.enc") return true
         if (entryName == "assets/encryption_meta.json") return true
@@ -320,6 +321,7 @@ class ApkBuildCache(private val context: Context) {
         if (entryName.startsWith("assets/python_runtime/")) return true
         if (entryName.startsWith("assets/go_app/")) return true
         if (entryName.startsWith("assets/frontend_app/")) return true
+        if (entryName.startsWith("assets/${com.webtoapp.core.webview.PACKAGED_WEB_METADATA_DIR}")) return true
         if (entryName.startsWith("assets/static_pack/")) return true
         if (entryName.startsWith("assets/wordpress/")) return true
         if (entryName.startsWith("assets/wta_custom_ca/")) return true
@@ -427,6 +429,10 @@ class ApkBuildCache(private val context: Context) {
     ): String {
         val parts = mutableListOf<String>()
         parts += "configJson=${ApkConfigJsonFactory.create(config)}"
+        config.meta.nativeLaunchSceneJson?.let { parts += "nativeLaunchScene=${sha256(it)}" }
+        if (config.gallery.useLaunchCatalog) {
+            parts += "galleryCatalog=${sha256(com.webtoapp.util.GsonProvider.gson.toJson(config.gallery.items))}"
+        }
         projectDirs.filterNotNull().forEach { dir ->
             parts += "dir=${dir.absolutePath}|${treeFingerprint(dir)}"
         }

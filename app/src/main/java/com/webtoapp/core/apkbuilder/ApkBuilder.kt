@@ -1506,7 +1506,7 @@ class ApkBuilder(private val context: Context) {
             } else {
                 emptyMap()
             }
-            ZipOutputStream(FileOutputStream(outputApk)).use { zipOut ->
+            StartupIndexedZipOutputStream(FileOutputStream(outputApk)).use { zipOut ->
 
                 val entries = zipIn.entries().toList()
                     .sortedWith(compareBy<ZipEntry> { it.name != "resources.arsc" })
@@ -1822,6 +1822,8 @@ class ApkBuilder(private val context: Context) {
                 }
 
                 addCustomCaCertsToAssets(zipOut, config.networkTrustConfig.customCaCertificates, logger)
+                embedNativeLaunchScenes(zipOut, config)
+                embedGalleryLaunchCatalog(zipOut, config, assetEncryptor)
 
                 addChromeExtensionAssetsToApk(
                     zipOut = zipOut,
@@ -1871,7 +1873,9 @@ class ApkBuilder(private val context: Context) {
                         fnAddGalleryItems = ::addGalleryItemsToAssets,
                         fnAddWordPressFiles = { zo, dir -> addWordPressFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
                         fnAddNodeJsFiles = { zo, dir -> addNodeJsFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
-                        fnAddFrontendFiles = { zo, dir, files, enc, ec -> addFrontendFilesToAssets(zo, dir, files, logger, enc, ec) },
+                        fnAddFrontendFiles = { zo, dir, files, enc, ec ->
+                            addFrontendFilesToAssets(zo, dir, files, logger, enc, ec, config.htmlEntryFile)
+                        },
                         fnAddFrontendFallback = { zo, files, enc, ec -> addFrontendFilesFallback(zo, files, enc, ec, logger) },
                         fnAddPhpAppFiles = { zo, dir -> addPhpAppFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
                         fnAddPythonAppFiles = { zo, dir -> addPythonAppFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
@@ -1926,6 +1930,7 @@ class ApkBuilder(private val context: Context) {
                     logger.section("Inject Cronet Runtime (forced HTTP/3 / ECH)")
                     injectCronetNativeLib(zipOut, abiFilters, alignDir, logger)
                 }
+                zipOut.writeStartupIndices()
             }
         }
 
@@ -2037,9 +2042,7 @@ class ApkBuilder(private val context: Context) {
 
                 if (isVideo && fileSize > largeFileThreshold) {
                     AppLogger.d("ApkBuilder", "Splash large video encryption mode: ${fileSize / 1024 / 1024} MB")
-                    val written = writeEncryptedFileEntry(
-                        zipOut, "assets/${assetPath}.enc", mediaFile, assetPath, encryptor
-                    )
+                    val written = writeIndexedVideo(zipOut, mediaFile, assetPath, encryptor)
                     AppLogger.d("ApkBuilder", "Splash media encrypted and embedded: assets/${assetPath}.enc ($written bytes)")
                 } else {
                     val mediaBytes = mediaFile.readBytes()
@@ -2337,18 +2340,18 @@ class ApkBuilder(private val context: Context) {
     ) {
         AppLogger.d("ApkBuilder", "Preparing to embed media content: path=$mediaPath, isVideo=$isVideo, encrypt=${encryptionConfig.enabled}")
 
-        val mediaFile = File(mediaPath)
-        if (!mediaFile.exists()) {
+        val originalMedia = File(mediaPath)
+        if (!originalMedia.exists()) {
             AppLogger.e("ApkBuilder", "Media file does not exist: $mediaPath")
             return
         }
 
-        if (!mediaFile.canRead()) {
+        if (!originalMedia.canRead()) {
             AppLogger.e("ApkBuilder", "Media file cannot be read: $mediaPath")
             return
         }
 
-        val fileSize = mediaFile.length()
+        val fileSize = originalMedia.length()
         if (fileSize == 0L) {
             AppLogger.e("ApkBuilder", "Media file is empty: $mediaPath")
             return
@@ -2357,6 +2360,8 @@ class ApkBuilder(private val context: Context) {
         val extension = if (isVideo) "mp4" else "png"
         val assetName = assetNameOverride ?: "media_content.$extension"
 
+        val reordered = if (isVideo) Mp4FastStart.prepare(originalMedia, tempDir) else null
+        val mediaFile = reordered ?: originalMedia
         try {
 
             val largeFileThreshold = 10 * 1024 * 1024L
@@ -2366,9 +2371,8 @@ class ApkBuilder(private val context: Context) {
                 if (fileSize > largeFileThreshold) {
                     AppLogger.d("ApkBuilder", "Large file encryption mode: ${fileSize / 1024 / 1024} MB")
 
-                    val written = writeEncryptedFileEntry(
-                        zipOut, "assets/${assetName}.enc", mediaFile, assetName, encryptor
-                    )
+                    val written = if (isVideo) writeIndexedVideo(zipOut, mediaFile, assetName, encryptor)
+                    else writeEncryptedFileEntry(zipOut, "assets/${assetName}.enc", mediaFile, assetName, encryptor)
                     AppLogger.d("ApkBuilder", "Media content encrypted and embedded: assets/${assetName}.enc ($written bytes)")
                 } else {
                     val mediaBytes = mediaFile.readBytes()
@@ -2389,8 +2393,14 @@ class ApkBuilder(private val context: Context) {
                     AppLogger.d("ApkBuilder", "Media content embedded(STORED): assets/$assetName (${mediaBytes.size} bytes)")
                 }
             }
+            if (!isVideo && !encryptionConfig.enabled) {
+                runCatching { embedStartupImage(zipOut, originalMedia, assetName) }
+                    .onFailure { AppLogger.w("ApkBuilder", "Could not embed sampled image", it) }
+            }
         } catch (e: Exception) {
             AppLogger.e("ApkBuilder", "Failed to embed media content", e)
+        } finally {
+            reordered?.delete()
         }
     }
 
@@ -3128,13 +3138,16 @@ builtins.__import__ = _w2a_import
         htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
         logger: BuildLogger = logDirectory,
         encryptor: AssetEncryptor? = null,
-        encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED
+        encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED,
+        entryFile: String,
     ) {
         RuntimeAssetEmbedder.embedProjectFiles(
             zipOut,
             projectDir,
             RuntimeAssetEmbedder.frontendConfig().copy(
-                fileHook = projectEncryptionHook(encryptor, encryptionConfig, logger)
+                fileHook = projectEncryptionHook(encryptor, encryptionConfig, logger),
+                webEntry = entryFile,
+                encryptWebAssets = encryptionConfig.enabled
             ),
             logger
         )
@@ -3170,6 +3183,26 @@ builtins.__import__ = _w2a_import
             count++
         }
         return count
+    }
+
+    private fun writeIndexedVideo(
+        zipOut: ZipOutputStream,
+        file: File,
+        assetName: String,
+        encryptor: AssetEncryptor,
+    ): Long {
+        val staging = File.createTempFile("indexed-video-", ".enc", context.cacheDir)
+        try {
+            file.inputStream().buffered().use { input ->
+                staging.outputStream().buffered().use { output ->
+                    encryptor.encryptIndexedVideo(input, file.length(), assetName, output)
+                }
+            }
+            writeEntryStoredStreaming(zipOut, "assets/${assetName}.enc", staging)
+            return staging.length()
+        } finally {
+            staging.delete()
+        }
     }
 
     private fun writeEncryptedFileEntry(
@@ -4172,7 +4205,8 @@ private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: Strin
         htmlUsesFileScheme = htmlUsesFileScheme,
         loggingEnabled = apkExportConfig?.loggingEnabled ?: false,
         targetSdkOverride = sdk.targetSdkRewrite,
-        minSdkOverride = sdk.minSdkRewrite
+        minSdkOverride = sdk.minSdkRewrite,
+        nativeLaunchSceneJson = apkExportConfig?.nativeLaunchSceneJson
     )
 }
 

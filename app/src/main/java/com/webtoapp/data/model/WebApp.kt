@@ -1196,7 +1196,8 @@ data class ApkExportConfig(
     val preserveIconShape: Boolean = false,
 
     val autoVersionBump: Boolean = true,
-    val publishedPerAppSigning: PublishedPerAppSigning? = null
+    val publishedPerAppSigning: PublishedPerAppSigning? = null,
+    val nativeLaunchSceneJson: String? = null
 )
 
 data class PublishedPerAppSigning(

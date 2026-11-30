@@ -7,10 +7,6 @@ import com.google.gson.annotations.SerializedName
 import java.io.InputStream
 import javax.crypto.SecretKey
 
-/**
- * A decrypted asset served straight off the APK: [length] is the plaintext size
- * (`-1` when the header did not yield one) and [stream] decrypts as it is read.
- */
 class DecryptedAsset internal constructor(
     val length: Long,
     val stream: InputStream,
@@ -26,7 +22,6 @@ class AssetDecryptor(private val context: Context) {
         private const val TAG = "AssetDecryptor"
         private const val ENCRYPTION_META_FILE = "encryption_meta.json"
 
-        /** Longest asset path the encrypted header may carry. */
         private const val MAX_EMBEDDED_PATH_LENGTH = 1024
 
         private val sharedPasswordLock = Any()
@@ -70,9 +65,6 @@ class AssetDecryptor(private val context: Context) {
                 }
 
                 when {
-                    // #917: embedded-key mode stores a build-time random key in the
-                    // metadata — decryption never consults the signing cert, so
-                    // Play App Signing / manual re-signing cannot break it.
                     metadata?.keyMode == "EMBEDDED" && !metadata.embeddedKey.isNullOrBlank() -> {
                         val raw = EmbeddedKey.decode(metadata.embeddedKey, metadata.packageName)
                             ?: throw CryptoException("Embedded key corrupted")
@@ -92,10 +84,6 @@ class AssetDecryptor(private val context: Context) {
                     else -> {
 
                         val packageName = metadata?.packageName ?: context.packageName
-                        // Password mode derives from the password alone: the password
-                        // is already the secret, and mixing in the install-time cert
-                        // would break every re-signed/Play-delivered copy. Signature
-                        // binding stays only for the default keyless mode.
                         val signature = if (metadata?.usesCustomPassword == true) {
                             ByteArray(0)
                         } else {
@@ -171,22 +159,11 @@ class AssetDecryptor(private val context: Context) {
         }
     }
 
-    /**
-     * Opens an encrypted asset as a decrypted stream instead of a ByteArray.
-     *
-     * The header (path length, AAD, IV) is parsed eagerly so [DecryptedAsset.length]
-     * — the plaintext size the HTTP layer needs for `Content-Length` — is known
-     * without decrypting anything. The body is then decrypted on demand, which
-     * keeps a 60 MB model at a 64 KB heap footprint instead of ~4x its size.
-     *
-     * Returns null when the asset is missing or its header is malformed; a body
-     * that fails GCM authentication surfaces later, on the last read.
-     */
-    fun openEncryptedAsset(assetPath: String): DecryptedAsset? {
+    fun openEncryptedAsset(assetPath: String, logMissing: Boolean = true): DecryptedAsset? {
         val source = try {
             context.assets.open(assetPath)
         } catch (e: Exception) {
-            AppLogger.d(TAG, "加密资源不存在: $assetPath (${e.message})")
+            if (logMissing) AppLogger.d(TAG, "加密资源不存在: $assetPath (${e.message})")
             return null
         }
 
@@ -211,8 +188,6 @@ class AssetDecryptor(private val context: Context) {
             val iv = ByteArray(CryptoConstants.AES_GCM_IV_SIZE)
             readFully(source, iv)
 
-            // available() on an AssetInputStream is the remaining *decoded* byte
-            // count, so the plaintext length is exact without touching the body.
             val remaining = try {
                 source.available().toLong()
             } catch (e: Exception) {
@@ -330,6 +305,27 @@ class AssetDecryptor(private val context: Context) {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    internal fun openIndexedVideo(assetPath: String): IndexedVideoAsset.Reader? {
+        val descriptor = try {
+            context.assets.openFd(assetPath + CryptoConstants.ENCRYPTED_EXTENSION)
+        } catch (_: java.io.FileNotFoundException) {
+            return null
+        }
+        val start = descriptor.startOffset
+        val length = descriptor.length
+        val input = descriptor.use {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(android.os.ParcelFileDescriptor.dup(it.fileDescriptor))
+        }
+        var opened = false
+        try {
+            val reader = IndexedVideoAsset.open(input.channel, start, length, assetPath, input, ::getKey)
+            opened = reader != null
+            return reader
+        } finally {
+            if (!opened) input.close()
         }
     }
 

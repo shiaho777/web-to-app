@@ -64,6 +64,8 @@ object WebRequestBridge {
         AppLogger.d(TAG, "Unregistered all webRequest filters for $extensionId")
     }
 
+    fun hasRules(): Boolean = rules.isNotEmpty()
+
     fun shouldBlock(url: String, resourceType: String = ""): Boolean {
         if (rules.isEmpty()) return false
 

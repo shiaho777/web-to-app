@@ -1,5 +1,6 @@
 package com.webtoapp.core.nodejs
 
+import com.webtoapp.core.port.ServerStartupRetry
 import android.app.Service
 import android.content.Intent
 import android.os.Bundle
@@ -26,13 +27,6 @@ class NodeService : Service() {
         private const val TAG = "NodeService"
     }
 
-    /**
-     * Node.js runs via dlopen(libnode.so) + V8 JIT, which needs RWX memory. Under the stricter
-     * SELinux policy of a high-targetSdk build this can fail at dlopen/exec time. Surface the
-     * restriction to the user instead of looking like a generic crash. Keyed off the actual
-     * app targetSdk (not the channel flag) so every high-target build gets the note.
-     * Runtime-layer string (shell-synced); intentionally not routed through Strings i18n.
-     */
     private fun channelNote(): String =
         if (!com.webtoapp.core.linux.RuntimeExecPolicy.canExecAppDataBinaries(applicationContext)) {
             com.webtoapp.core.linux.RuntimeExecPolicy.restrictionNote()
@@ -52,12 +46,6 @@ class NodeService : Service() {
     @Volatile private var currentProjectDir: String = ""
     @Volatile private var currentEntryFile: String = ""
 
-    /**
-     * Tail of the Node process's stdout/stderr for the current start attempt. On failure
-     * its snapshot is appended to the IPC error message — the generic "启动超时" headline
-     * alone gives users nothing to act on while the real error sits in a log file under
-     * Android/data they cannot easily reach.
-     */
     private val recentOutput = RecentOutputBuffer()
 
     override fun onBind(intent: Intent?): IBinder = incomingMessenger.binder
@@ -67,15 +55,6 @@ class NodeService : Service() {
         android.util.Log.i(TAG, ":nodejs 子进程 NodeService onCreate, pid=${Process.myPid()}")
         AppLogger.i(TAG, ":nodejs 子进程 NodeService onCreate, pid=${Process.myPid()}")
         ShellLogger.i(TAG, ":nodejs 子进程 NodeService onCreate, pid=${Process.myPid()}")
-        // Strings.lang is per-process state; the :nodejs child never gets the main
-        // process's setLanguage() call. Generated APKs persist config.language to
-        // wta_runtime_lang prefs; the host preview falls back to the DataStore
-        // language — both are readable cross-process.
-        //
-        // Resolve on the worker thread: the DataStore fallback must not
-        // runBlocking the service main thread (StrictMode/ANR risk), and every
-        // Strings consumer already runs on this same handler, so the FIFO
-        // ordering guarantees the language is set before any use.
         workerHandler.post {
             runCatching {
                 val prefLang = getSharedPreferences("wta_runtime_lang", MODE_PRIVATE)
@@ -207,8 +186,6 @@ class NodeService : Service() {
                 return
             }
 
-            // Reset per-attempt diagnostics before any work that can fail — a previous
-            // attempt's output must never leak into this attempt's error message.
             recentOutput.clear()
             lastExitCode = null
 
@@ -274,12 +251,15 @@ class NodeService : Service() {
             currentProjectDir = File(projectDir).absolutePath
             currentEntryFile = entryFile
 
+            val readyToken = "[wta-listening:${java.util.UUID.randomUUID()}]"
+            val listening = java.util.concurrent.CountDownLatch(1)
             val bootstrapPath = File(projectDir, NodeBootstrap.BOOTSTRAP_FILE_NAME)
             bootstrapPath.writeText(
                 NodeBootstrap.generate(
                     projectDir = File(projectDir).absolutePath,
                     entryFilePath = entryFilePath,
-                    esm = NodeBootstrap.isEsmEntry(File(entryFilePath))
+                    esm = NodeBootstrap.isEsmEntry(File(entryFilePath)),
+                    readyToken = readyToken
                 )
             )
 
@@ -299,6 +279,10 @@ class NodeService : Service() {
             isRunning = true
             val outputCallback = object : NodeBridge.OutputCallback {
                 override fun onOutput(line: String, isError: Boolean) {
+                    if (!isError && line.trim() == readyToken) {
+                        listening.countDown()
+                        return
+                    }
                     recentOutput.add(line)
 
                     if (isError) {
@@ -335,22 +319,7 @@ class NodeService : Service() {
                 start()
             }
 
-            try { Thread.sleep(300) } catch (_: InterruptedException) {}
-            if (nodeThread?.isAlive != true) {
-                // The port was reclaimed by the node thread's own finally, but the DNS
-                // bridge refcount taken above is still held — stopServerInternal releases it.
-                stopServerInternal()
-                replyFailed(
-                    replyTo,
-                    requestId,
-                    failureMessage(
-                        Strings.nodeExitedImmediately(lastExitCode?.let { " (exitCode=$it)" } ?: "")
-                    )
-                )
-                return
-            }
-
-            val ready = waitForServerReady(serverPort)
+            val ready = waitForServerReady(serverPort, listening)
             if (ready) {
                 AppLogger.i(TAG, "Node.js 服务器已启动: 127.0.0.1:$serverPort")
                 ShellLogger.i(TAG, "Node.js 服务器已启动: 127.0.0.1:$serverPort")
@@ -361,11 +330,6 @@ class NodeService : Service() {
                 }
                 sendBackBlocking(replyTo, NodeServiceProtocol.MSG_SERVER_STARTED, out)
             } else {
-                // Distinguish "the process died" from "alive but never listened" and name
-                // the bootstrap's entry-failure marker explicitly — all three used to
-                // collapse into the same opaque "启动超时". Liveness must be captured
-                // BEFORE stopServerInternal: it nulls nodeThread, so a post-stop check
-                // would misreport every timeout as "进程已退出".
                 val wasAlive = nodeThread?.isAlive == true
                 val entryFailed = recentOutput.contains("[wta-bootstrap] entry failed")
                 val threadStuck = stopServerInternal()
@@ -382,20 +346,11 @@ class NodeService : Service() {
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "handleStartServer 异常", e)
-            // Partially-started state (allocated port, DNS bridge refcount) must not leak
-            // past a failed start — the next successful start/stop pair would then never
-            // bring the shared DNS proxy back down.
             runCatching { stopServerInternal() }
             replyFailed(replyTo, requestId, Strings.runtimeStartFailed(e.message ?: ""))
         }
     }
 
-    /**
-     * Stop the running Node server. Returns true when the native V8 event loop survived
-     * interrupt+join and the whole :nodejs process had to be killed (the caller must send
-     * its IPC reply first, then honor this by self-terminating so the framework rebuilds
-     * a clean engine).
-     */
     private fun stopServerForRequest(requestId: String): Boolean? {
         if (requestId.isNotEmpty() && currentRequestId.isNotEmpty() && requestId != currentRequestId) {
             AppLogger.i(TAG, "忽略定向停止：请求 $requestId 不是当前启动 $currentRequestId")
@@ -440,11 +395,6 @@ class NodeService : Service() {
 
     private fun isServerRunningInternal(): Boolean = isRunning && nodeThread?.isAlive == true
 
-    /**
-     * Failure headline + the captured Node output tail (when any). The report the user can
-     * copy from the error screen then contains the real stderr (missing module, EADDRINUSE,
-     * native-addon dlopen failure, ...) instead of just the generic timeout headline.
-     */
     private fun failureMessage(headline: String): String {
         val tail = recentOutput.snapshot()
         return if (tail.isBlank()) headline else "$headline\n--- Node 输出 ---\n$tail"
@@ -460,12 +410,6 @@ class NodeService : Service() {
                 "NODE_PATH" to File(projectDir, "node_modules").absolutePath
             )
             envMap.putAll(envVars)
-            // The actually-allocated port always wins and must be set AFTER putAll(envVars).
-            // envVars may carry a stale PORT — e.g. ShellServerLauncher forwards the *requested*
-            // port from ShellConfig (nodejsConfig.port). Once PortManager reassigned the port
-            // (the preferred one was taken by another app's still-running server), forcing the
-            // stale value makes the script bind the taken port, crash with EADDRINUSE, and the
-            // health check on the real port then times out as "Node.js 服务器启动超时".
             envMap["PORT"] = port.toString()
             val dnsProxyPort = LocalDnsBridgeProxy.getListenPort()
             if (dnsProxyPort > 0) {
@@ -483,8 +427,15 @@ class NodeService : Service() {
         }
     }
 
-    private fun waitForServerReady(port: Int): Boolean {
-        repeat(NodeServiceProtocol.MAX_HEALTH_CHECK_RETRIES) { attempt ->
+    private fun waitForServerReady(port: Int, listening: java.util.concurrent.CountDownLatch): Boolean {
+        repeat(NodeServiceProtocol.MAX_HEALTH_CHECK_RETRIES + ServerStartupRetry.EARLY_ATTEMPTS) { attempt ->
+            if (nodeThread?.isAlive != true) return false
+            if (try {
+                listening.await(12, java.util.concurrent.TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
+            } && nodeThread?.isAlive == true) return true
             var conn: HttpURLConnection? = null
             try {
                 conn = URL("http://127.0.0.1:$port/").openConnection() as HttpURLConnection
@@ -492,7 +443,7 @@ class NodeService : Service() {
                 conn.readTimeout = NodeServiceProtocol.HEALTH_PROBE_TIMEOUT_MS
                 conn.requestMethod = "GET"
                 val code = conn.responseCode
-                if (code > 0) {
+                if (code > 0 && nodeThread?.isAlive == true) {
                     AppLogger.i(TAG, "Node.js 服务器就绪 (尝试 ${attempt + 1}, HTTP $code)")
                     return true
                 }
@@ -503,7 +454,7 @@ class NodeService : Service() {
             }
             if (nodeThread?.isAlive != true) return false
             try {
-                Thread.sleep(NodeServiceProtocol.HEALTH_CHECK_INTERVAL_MS)
+                Thread.sleep(ServerStartupRetry.delayMs(attempt, NodeServiceProtocol.HEALTH_CHECK_INTERVAL_MS))
             } catch (_: InterruptedException) {
                 return false
             }

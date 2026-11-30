@@ -1,5 +1,6 @@
 package com.webtoapp.core.python
 
+import com.webtoapp.core.port.ServerStartupRetry
 import com.webtoapp.core.i18n.Strings
 
 import android.content.Context
@@ -120,13 +121,11 @@ class PythonRuntime(private val context: Context) {
             if (!stdlibDir.exists()) {
                 AppLogger.w(TAG, "PYTHONHOME stdlib directory missing: ${stdlibDir.absolutePath}")
                 ShellLogger.w(TAG, "PYTHONHOME 标准库目录不存在: ${stdlibDir.absolutePath}")
-            } else {
-                val fileCount = stdlibDir.walkTopDown().filter { it.isFile }.count()
-                AppLogger.i(TAG, "PYTHONHOME stdlib: ${stdlibDir.absolutePath} ($fileCount files)")
             }
 
-            val versionCheck = verifyPythonBinary(pythonBin, pythonHome, muslLinker)
-            if (versionCheck == null) {
+            val shell = com.webtoapp.WebToAppApplication.shellMode.isShellMode()
+            val versionCheck = if (shell) null else verifyPythonBinary(pythonBin, pythonHome, muslLinker)
+            if (!shell && versionCheck == null) {
                 val errMsg = "Python 二进制无法执行: 运行 --version 失败。" +
                     (if (muslLinker == null) "缺少 musl 动态链接器，请重新下载 Python 运行时" else "二进制可能损坏或不兼容当前设备") +
                     "，请重新下载 Python 运行时或重新构建 APK"
@@ -135,8 +134,7 @@ class PythonRuntime(private val context: Context) {
                 _serverState.value = ServerState.Error(errMsg)
                 return@withContext -1
             }
-            AppLogger.i(TAG, "Python version check passed: $versionCheck")
-            ShellLogger.i(TAG, "Python 版本验证通过: $versionCheck")
+            versionCheck?.let { AppLogger.i(TAG, "Python version check passed: $it") }
 
             if (installDeps && PythonDependencyManager.hasInstallableRequirements(File(projDir, "requirements.txt"))) {
                 _serverState.value = ServerState.InstallingDeps
@@ -216,8 +214,6 @@ class PythonRuntime(private val context: Context) {
             AppLogger.i(TAG, "PYTHONPATH=$pythonPath")
             AppLogger.i(TAG, "LD_LIBRARY_PATH=${pythonHome}/lib")
             AppLogger.i(TAG, "musl linker=$muslLinker")
-            AppLogger.i(TAG, ".pypackages exists=${sitePackages.exists()}, top-level count=${sitePackages.listFiles()?.size ?: 0}, has files=${PythonDependencyManager.hasInstalledPackages(sitePackages)}")
-            AppLogger.i(TAG, "stdlib exists=${File(pythonHome, "lib/python${PythonDependencyManager.PYTHON_VERSION}").exists()}, file count=${File(pythonHome, "lib/python${PythonDependencyManager.PYTHON_VERSION}").walkTopDown().filter { it.isFile }.count()}")
             val versionedPythonLibrary = File(pythonHome, "lib/${PythonDependencyManager.getVersionedPythonLibraryName()}")
             AppLogger.i(TAG, "libpython so exists=${versionedPythonLibrary.exists()}, size=${versionedPythonLibrary.let { if (it.exists()) "${it.length()/1024}KB" else "N/A" }}")
             AppLogger.i(TAG, "=========================")
@@ -716,7 +712,7 @@ try:
         try:
             if '__w2a_health' not in self.view_functions:
                 def _w2a_health():
-                    return ('ok', 200, {'Content-Type': 'text/plain; charset=utf-8'})
+                    return ('ok', 200, {'Content-Type': 'text/plain; charset=utf-8', 'X-WebToApp-Ready': 'flask'})
                 self.add_url_rule('/__w2a_health', '__w2a_health', _w2a_health)
         except Exception:
             pass
@@ -854,6 +850,10 @@ else:
                     conn.readTimeout = 2000
                     conn.requestMethod = "GET"
                     val code = conn.responseCode
+                    if (code == 200 && path == "/__w2a_health" &&
+                        conn.getHeaderField("X-WebToApp-Ready") == "flask" &&
+                        pythonProcess?.isAliveCompat() == true
+                    ) return true
                     if (code in 200..499) {
                         successfulPath = path
                         successfulCode = code
@@ -933,7 +933,7 @@ else:
                 return false
             }
 
-            delay(HEALTH_CHECK_INTERVAL_MS)
+            delay(ServerStartupRetry.delayMs(attempt - 1, HEALTH_CHECK_INTERVAL_MS))
         }
     }
 

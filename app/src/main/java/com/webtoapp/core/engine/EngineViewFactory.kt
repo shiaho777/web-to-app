@@ -52,7 +52,7 @@ object EngineViewFactory {
         config: WebViewConfig,
         webViewManager: WebViewManager,
         callbacks: WebViewCallbacks,
-        adBlocker: AdBlocker,
+        adBlocker: () -> AdBlocker,
         pluginPayloads: List<com.webtoapp.core.plugin.PluginSession.Resolved> = emptyList(),
         pluginsEnabled: Boolean = true,
         pluginEntryStyle: com.webtoapp.core.plugin.PluginEntryStyle =
@@ -76,7 +76,7 @@ object EngineViewFactory {
                 AppLogger.w(TAG, "GeckoView has no per-site profile support; independent sessions share cookies on this engine")
             }
             prepareGeckoNetwork(config)
-            val engine = EngineManager.getInstance(context).createEngine(EngineType.GECKOVIEW, adBlocker)
+            val engine = EngineManager.getInstance(context).createEngine(EngineType.GECKOVIEW, adBlocker())
             val geckoEngine = engine as GeckoViewEngine
             geckoEngine.appOriginUrl = appOriginUrl
             geckoEngine.setPluginPayloads(

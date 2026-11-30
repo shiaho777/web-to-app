@@ -49,7 +49,22 @@ object NodeBootstrap {
         return sb.append('"').toString()
     }
 
-    fun generate(projectDir: String, entryFilePath: String, esm: Boolean): String {
+    fun generate(projectDir: String, entryFilePath: String, esm: Boolean, readyToken: String? = null): String {
+        val readySignal = readyToken?.let {
+            """
+            const wtaHttp = require('http');
+            const wtaEmit = wtaHttp.Server.prototype.emit;
+            wtaHttp.Server.prototype.emit = function (name, ...args) {
+                if (name === 'listening') {
+                    const address = this.address();
+                    if (address && address.port === Number(process.env.PORT)) {
+                        process.stdout.write(${jsStringLiteral(it)} + '\n');
+                    }
+                }
+                return wtaEmit.call(this, name, ...args);
+            };
+            """.trimIndent()
+        }.orEmpty()
         val dir = jsStringLiteral(projectDir)
         val entry = jsStringLiteral(entryFilePath)
         val load = if (esm) {
@@ -84,6 +99,7 @@ object NodeBootstrap {
                 console.error('[wta-bootstrap] process.exit(' + code + ') intercepted; keeping :nodejs process alive.');
             };
             globalThis.__wtaKeepAlive = setInterval(function () {}, 60000);
+            $readySignal
             $load
         """.trimIndent()
     }

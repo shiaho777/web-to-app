@@ -11,7 +11,6 @@ class AssetEncryptor(private val secretKey: SecretKey) {
     companion object {
         private const val TAG = "AssetEncryptor"
 
-        /** Longest asset path the encrypted header can carry. */
         private const val MAX_ASSET_PATH_LENGTH = 1024
 
         private const val COPY_BUFFER_SIZE = 64 * 1024
@@ -43,14 +42,6 @@ class AssetEncryptor(private val secretKey: SecretKey) {
         return encrypt(text.toByteArray(Charsets.UTF_8), assetPath)
     }
 
-    /**
-     * Encrypts [input] straight into [output] instead of materialising the
-     * asset in the heap. The layout matches [encrypt] byte for byte:
-     * 4-byte path length, path, 12-byte IV, ciphertext, 16-byte GCM tag — so
-     * the runtime [AssetDecryptor] reads both forms with the same parser.
-     *
-     * Returns the number of bytes written, header included.
-     */
     fun encryptStreaming(
         input: InputStream,
         assetPath: String,
@@ -89,6 +80,10 @@ class AssetEncryptor(private val secretKey: SecretKey) {
         return encryptText(json, assetPath)
     }
 
+    internal fun encryptIndexedVideo(input: InputStream, length: Long, assetPath: String, output: OutputStream) {
+        IndexedVideoAsset.write(input, output, length, secretKey, assetPath)
+    }
+
     fun encryptBatch(assets: Map<String, ByteArray>): Map<String, ByteArray> {
         AppLogger.d(TAG, "批量加密 ${assets.size} 个资源")
 
@@ -118,10 +113,6 @@ class AssetEncryptor(private val secretKey: SecretKey) {
 data class EncryptionConfig(
     val enabled: Boolean = false,
     val customPassword: String? = null,
-    // "SIGNATURE" (default): key is derived from the install-time signing cert —
-    // breaks when the store re-signs (Play App Signing). "EMBEDDED": a random key
-    // is generated at build time and stored obfuscated in the APK, surviving
-    // re-signing entirely (#917).
     val keyMode: String = "SIGNATURE"
 ) {
     companion object {

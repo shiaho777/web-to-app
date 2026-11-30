@@ -53,3 +53,25 @@
 ## 说明
 
 - 要发布到 Play 商店,从 [Google Play](/zh/guide/more-features/google-play) 导出 AAB,它会把 `targetSdk` 重写到 Play 要求的级别。
+
+## 公开原生首屏
+
+普通网址和多站点应用可以在 APK 导出设置中选择**导入公开原生首屏**。文件内容会随 APK 一起分发，请只填写可向所有安装者公开的内容。首屏可以在完整网页加载期间显示文字、图片并接受链接点击。
+
+```json
+{
+  "version": 1,
+  "scenes": [
+    {
+      "entry": "https://example.com/",
+      "blocks": [
+        { "type": "heading", "text": "欢迎" },
+        { "type": "text", "text": "查看最近的项目更新。" },
+        { "type": "link", "text": "项目更新", "value": "/updates" }
+      ]
+    }
+  ]
+}
+```
+
+多站点应用在编辑器内选择**导入公开原生首屏**。入口地址必须与站点配置吻合。若多个已启用站点使用同一地址，请填写目标站点的 `siteId`。链接应与入口同源。`image` 块的 `text` 用作无障碍描述，`value` 填写 PNG 或 JPEG 的 Base64 数据。每份文件最多包含 16 个首屏，每屏最多 48 个内容块，JSON 文件上限为 1.5 MB。

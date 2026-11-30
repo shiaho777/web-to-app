@@ -235,6 +235,42 @@ class ApkArtifactVerifierTest {
     }
 
     @Test
+    fun `encrypted frontend project verifies every encrypted asset`() {
+        val project = temp.newFolder("frontend")
+        File(project, "index.html").writeText("<html></html>")
+        File(project, "js/main.js").apply {
+            parentFile?.mkdirs()
+            writeText("document.title = 'Hello'")
+        }
+        val apk = createApk(
+            ApkTemplate.CONFIG_PATH,
+            "${ApkTemplate.CONFIG_PATH}.enc",
+            "assets/frontend_app/index.html.enc",
+            "assets/frontend_app/js/main.js.enc"
+        )
+
+        val result = ApkArtifactVerifier.verify(
+            ApkArtifactVerificationRequest(
+                apkFile = apk,
+                config = ApkConfig(
+                    meta = MetaBlock(
+                        appName = "Frontend",
+                        packageName = "com.example.frontend",
+                        targetUrl = "",
+                        appType = "FRONTEND"
+                    ),
+                    html = HtmlBlock(entryFile = "index.html")
+                ),
+                encryptionEnabled = true,
+                frontendProjectDir = project
+            )
+        )
+
+        assertThat(result.passed).isTrue()
+        assertThat(result.checkedEntryCount).isEqualTo(4)
+    }
+
+    @Test
     fun `frontend fallback under the html prefix is rejected because the shell reads frontend_app`() {
         val index = temp.newFile("index.html").apply {
             writeText("<html></html>")
@@ -484,9 +520,6 @@ class ApkArtifactVerifierTest {
 
     @Test
     fun `multi web existing site verifies per-site embedded assets`() {
-        // EXISTING site referencing a standalone HTML project: the embedder
-        // writes the source project under assets/multiweb_sites/<siteId>/html/
-        // and the site-id prefix of localFilePath is host-side only.
         val sourceDir = temp.newFolder("source-project")
         File(sourceDir, "index.html").writeText("<html>ok</html>")
         val apk = createApk(
@@ -525,9 +558,6 @@ class ApkArtifactVerifierTest {
 
     @Test
     fun `multi web html site falls back to shared project dir embed`() {
-        // HTML site without a live source project: the embedder packs the
-        // shared multi-web project dir under the same per-site prefix, keeping
-        // the full project-relative localFilePath.
         val projectDir = temp.newFolder("multi-web-project")
         File(projectDir, "site-a/index.html").apply {
             parentFile?.mkdirs()

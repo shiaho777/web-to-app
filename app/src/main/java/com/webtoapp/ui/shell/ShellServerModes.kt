@@ -98,7 +98,7 @@ fun WordPressShellMode(
                 if (port > 0) {
                     serverUrl = "http://127.0.0.1:$port"
                     phase = "installing"
-                    if (config.wordpressConfig.autoInstall) {
+                    if (config.wordpressConfig.autoInstall && !hasInstalledWordPressDatabase(wpDir)) {
                         val installed = com.webtoapp.core.wordpress.WordPressManager.autoInstallIfNeeded(
                             baseUrl = serverUrl!!,
                             siteTitle = config.wordpressConfig.siteTitle,
@@ -145,26 +145,25 @@ fun WordPressShellMode(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (phase != "error") {
+            ShellBrowserAndroidView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = onWebViewCreated,
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onSurfaceCreated = onBrowserSurfaceCreated,
+                initialUrl = serverUrl.takeIf { phase == "ready" },
+                deferInitialNavigation = true
+            )
+        }
         when (phase) {
-            "ready" -> {
-                val url = serverUrl ?: return@Box
-                key(webViewRecreationKey) {
-                    ShellBrowserAndroidView(
-                        config = config,
-                        webViewRecreationKey = webViewRecreationKey,
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = onWebViewCreated,
-                        onWebViewRefUpdated = onWebViewRefUpdated,
-                        onSurfaceCreated = onBrowserSurfaceCreated,
-                        initialUrl = url
-                    )
-                }
-            }
+            "ready" -> Unit
 
             "extracting", "starting" -> {
                 Box(
@@ -259,49 +258,19 @@ fun HtmlFrontendShellMode(
 
                 val assetBase = config.siteAssetBase.ifBlank { "html" }
                 val embeddedAssetRoot = if (config.siteId.isNotBlank()) "multiweb_sites/${config.siteId}/$assetBase" else assetBase
-                val catalog = catalogAssetTree(embeddedAssetRoot) { path ->
-                    try {
-                        context.assets.list(path)
-                    } catch (_: Exception) {
-                        null
-                    }
+                val usesFileScheme = config.htmlUsesFileScheme
+                val packaged = if (!usesFileScheme || com.webtoapp.WebToAppApplication.shellMode.hasEncryptedConfig()) {
+                    PackagedWebSite.open(context, embeddedAssetRoot, effectiveEntryFile)
+                } else {
+                    null
                 }
-                if (catalog.encrypted) {
-                    siteDir.deleteRecursively()
-                    encryptedSite = true
-                    val decryptor = com.webtoapp.core.crypto.AssetDecryptor(context)
-                    val memorySite = com.webtoapp.core.webview.LocalHttpServer.MemorySite(
-                        openFile = openFile@{ logical ->
-                            val assetPath = catalog.files[logical] ?: return@openFile null
-                            if (assetPath.endsWith(com.webtoapp.core.crypto.CryptoConstants.ENCRYPTED_EXTENSION)) {
-                                val asset = decryptor.openEncryptedAsset(assetPath) ?: return@openFile null
-                                com.webtoapp.core.webview.LocalHttpServer.MemorySite.MemoryEntry(
-                                    asset.length,
-                                ) { asset.stream }
-                            } else {
-                                val stream = try {
-                                    context.assets.open(assetPath)
-                                } catch (e: Exception) {
-                                    AppLogger.w("HtmlShell", "读取资源失败: $assetPath (${e.message})")
-                                    return@openFile null
-                                }
-                                val length = try {
-                                    stream.available().toLong()
-                                } catch (e: Exception) {
-                                    -1L
-                                }
-                                com.webtoapp.core.webview.LocalHttpServer.MemorySite.MemoryEntry(
-                                    length,
-                                ) { stream }
-                            }
-                        },
-                        directories = catalog.directories,
-                    )
+                if (packaged != null && (packaged.encrypted || !usesFileScheme)) {
+                    if (packaged.encrypted && siteDir.exists()) siteDir.deleteRecursively()
+                    encryptedSite = packaged.encrypted
                     phase = "starting"
-                    val resolvedEntry = catalog.resolveEntry(effectiveEntryFile)
-                    val shouldEnableIsolation = config.webViewConfig.enableCrossOriginIsolation ||
-                        catalog.needsCrossOriginIsolation()
-                    if (config.htmlUsesFileScheme) {
+                    val resolvedEntry = packaged.entry
+                    val shouldEnableIsolation = config.webViewConfig.enableCrossOriginIsolation || packaged.isolation
+                    if (usesFileScheme && packaged.encrypted) {
                         AppLogger.i("HtmlShell", "Encrypted site ignores file:// and is decrypted per request")
                     }
                     val baseUrl = httpServer.start(
@@ -310,19 +279,20 @@ fun HtmlFrontendShellMode(
                         owner = portOwner,
                         conflictPolicy = portConflictPolicy,
                         preferredPort = preferredHttpPort,
-                        memorySite = memorySite,
+                        memorySite = packaged.source,
                     )
                     targetUrl = buildLocalHttpTargetUrl(baseUrl, resolvedEntry)
                     AppLogger.i(
                         "HtmlShell",
-                        "HTML Shell ready (encrypted, in memory): url=$targetUrl, entry=$resolvedEntry, port=${httpServer.actualPort}"
+                        "HTML Shell ready from packaged assets: url=$targetUrl, entry=$resolvedEntry, port=${httpServer.actualPort}"
                     )
                     phase = "ready"
                     return@withContext
                 }
 
-                val hasBundledAssets = catalog.files.isNotEmpty() || catalog.directories.isNotEmpty()
-                if (hasBundledAssets && shouldReextractAssets(marker, extractionToken)) {
+                if (shouldReextractAssets(marker, extractionToken) &&
+                    !context.assets.list(embeddedAssetRoot).isNullOrEmpty()
+                ) {
                     AppLogger.i("HtmlShell", "Extracting HTML assets to ${siteDir.absolutePath}")
                     siteDir.deleteRecursively()
                     extractAssetsRecursive(context, embeddedAssetRoot, siteDir)
@@ -391,7 +361,13 @@ fun HtmlFrontendShellMode(
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
-                    onWebViewCreated = onWebViewCreated,
+                    onWebViewCreated = { view ->
+                        if (config.appType == "FRONTEND" && !encryptedSite &&
+                            !webViewConfig.pwaOfflineEnabled && webViewConfig.proxyMode == "NONE" &&
+                            webViewConfig.dnsMode == "SYSTEM" && !webViewConfig.enablePrivateNetworkBridge
+                        ) webViewManager.attachLocalResourceServer(view, httpServer)
+                        onWebViewCreated(view)
+                    },
                     onWebViewRefUpdated = onWebViewRefUpdated,
                     onBrowserSurfaceCreated = onBrowserSurfaceCreated
                 )
@@ -644,8 +620,7 @@ fun NodeJsShellMode(
                 if (shouldReextractAssets(marker, extractionToken)) {
                     AppLogger.i("NodeJsShell", "Extracting Node.js project files to ${projectDir.absolutePath}")
                     com.webtoapp.core.shell.ShellLogger.i("NodeJsShell", "提取 Node.js 项目文件到 ${projectDir.absolutePath}")
-                    projectDir.deleteRecursively()
-                    extractAssetsRecursive(context, config.siteAssetBase.ifBlank { "nodejs_app" }, projectDir)
+                    refreshRuntimeAssetsPreservingData(context, config.siteAssetBase.ifBlank { "nodejs_app" }, projectDir, emptySet())
                     writeExtractionMarker(marker, extractionToken)
                 }
 
@@ -692,26 +667,25 @@ fun NodeJsShellMode(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (phase != "error") {
+            ShellBrowserAndroidView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = onWebViewCreated,
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onSurfaceCreated = onBrowserSurfaceCreated,
+                initialUrl = serverUrl.takeIf { phase == "ready" },
+                deferInitialNavigation = true
+            )
+        }
         when (phase) {
-            "ready" -> {
-                val url = serverUrl ?: return@Box
-                key(webViewRecreationKey) {
-                    ShellBrowserAndroidView(
-                        config = config,
-                        webViewRecreationKey = webViewRecreationKey,
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = onWebViewCreated,
-                        onWebViewRefUpdated = onWebViewRefUpdated,
-                        onSurfaceCreated = onBrowserSurfaceCreated,
-                        initialUrl = url
-                    )
-                }
-            }
+            "ready" -> Unit
 
             "extracting", "starting" -> {
                 Box(
@@ -787,8 +761,7 @@ fun PhpAppShellMode(
                     extra = "${config.phpAppConfig.documentRoot}|${config.phpAppConfig.entryFile}"
                 )
                 if (shouldReextractAssets(marker, extractionToken)) {
-                    phpProjectDir.deleteRecursively()
-                    extractAssetsRecursive(context, config.siteAssetBase.ifBlank { "php_app" }, phpProjectDir)
+                    refreshRuntimeAssetsPreservingData(context, config.siteAssetBase.ifBlank { "php_app" }, phpProjectDir, emptySet())
                     writeExtractionMarker(marker, extractionToken)
                 }
 
@@ -824,26 +797,25 @@ fun PhpAppShellMode(
     DisposableEffect(phpRuntime) { onDispose { phpRuntime.stopServer() } }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (phase != "error") {
+            ShellBrowserAndroidView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = onWebViewCreated,
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onSurfaceCreated = onBrowserSurfaceCreated,
+                initialUrl = serverUrl.takeIf { phase == "ready" },
+                deferInitialNavigation = true
+            )
+        }
         when (phase) {
-            "ready" -> {
-                val url = serverUrl ?: return@Box
-                key(webViewRecreationKey) {
-                    ShellBrowserAndroidView(
-                        config = config,
-                        webViewRecreationKey = webViewRecreationKey,
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = onWebViewCreated,
-                        onWebViewRefUpdated = onWebViewRefUpdated,
-                        onSurfaceCreated = onBrowserSurfaceCreated,
-                        initialUrl = url
-                    )
-                }
-            }
+            "ready" -> Unit
             "extracting", "starting" -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -924,8 +896,7 @@ fun PythonAppShellMode(
 
                 if (shouldReextractAssets(marker, extractionToken)) {
                     AppLogger.i("PythonShell", "Extracting Python project files to ${projectDir.absolutePath}")
-                    projectDir.deleteRecursively()
-                    extractAssetsRecursive(context, config.siteAssetBase.ifBlank { "python_app" }, projectDir)
+                    refreshRuntimeAssetsPreservingData(context, config.siteAssetBase.ifBlank { "python_app" }, projectDir, emptySet())
                     writeExtractionMarker(marker, extractionToken)
                 } else {
                     AppLogger.i("PythonShell", "Extraction marker exists, skipping extraction")
@@ -969,26 +940,25 @@ fun PythonAppShellMode(
     DisposableEffect(pythonRuntime) { onDispose { pythonRuntime.stopServer() } }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (phase != "error") {
+            ShellBrowserAndroidView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = onWebViewCreated,
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onSurfaceCreated = onBrowserSurfaceCreated,
+                initialUrl = serverUrl.takeIf { phase == "ready" },
+                deferInitialNavigation = true
+            )
+        }
         when (phase) {
-            "ready" -> {
-                val url = serverUrl ?: return@Box
-                key(webViewRecreationKey) {
-                    ShellBrowserAndroidView(
-                        config = config,
-                        webViewRecreationKey = webViewRecreationKey,
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = onWebViewCreated,
-                        onWebViewRefUpdated = onWebViewRefUpdated,
-                        onSurfaceCreated = onBrowserSurfaceCreated,
-                        initialUrl = url
-                    )
-                }
-            }
+            "ready" -> Unit
             "extracting", "starting" -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1053,22 +1023,16 @@ fun GoAppShellMode(
                 )
 
                 if (shouldReextractAssets(marker, extractionToken)) {
-                    AppLogger.i("GoShell", "Extracting Go project files to ${projectDir.absolutePath}")
-                    projectDir.deleteRecursively()
-                    extractAssetsRecursive(context, config.siteAssetBase.ifBlank { "go_app" }, projectDir)
-                    writeExtractionMarker(marker, extractionToken)
-                } else {
-                    AppLogger.i("GoShell", "Extraction marker exists, skipping extraction")
-                }
-
-                projectDir.walkTopDown()
-                    .filter { it.isFile && it.length() > 1000 }
-                    .forEach { file ->
-                        val elfInfo = com.webtoapp.core.golang.GoDependencyManager.parseElf(file)
-                        if (elfInfo.isValid) {
-                            file.setExecutable(true, false)
+                    refreshRuntimeAssetsPreservingData(context, config.siteAssetBase.ifBlank { "go_app" }, projectDir, emptySet())
+                    projectDir.walkTopDown()
+                        .filter { it.isFile && it.length() > 1000 }
+                        .forEach { file ->
+                            if (com.webtoapp.core.golang.GoDependencyManager.parseElf(file).isValid) {
+                                file.setExecutable(true, false)
+                            }
                         }
-                    }
+                    writeExtractionMarker(marker, extractionToken)
+                }
 
                 val binaryName = goConfig.binaryName.ifEmpty {
                     goRuntime.detectBinary(projectDir) ?: ""
@@ -1086,6 +1050,10 @@ fun GoAppShellMode(
                     }
                     return@withContext
                 }
+                val binary = File(projectDir, binaryName)
+                if (binary.isFile && !binary.canExecute() &&
+                    com.webtoapp.core.golang.GoDependencyManager.parseElf(binary).isValid
+                ) binary.setExecutable(true, false)
                 AppLogger.i("GoShell", "Go binary detected: $binaryName")
 
                 phase = "starting"
@@ -1120,26 +1088,25 @@ fun GoAppShellMode(
     DisposableEffect(goRuntime) { onDispose { goRuntime.stopServer() } }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (phase != "error") {
+            ShellBrowserAndroidView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = onWebViewCreated,
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onSurfaceCreated = onBrowserSurfaceCreated,
+                initialUrl = serverUrl.takeIf { phase == "ready" },
+                deferInitialNavigation = true
+            )
+        }
         when (phase) {
-            "ready" -> {
-                val url = serverUrl ?: return@Box
-                key(webViewRecreationKey) {
-                    ShellBrowserAndroidView(
-                        config = config,
-                        webViewRecreationKey = webViewRecreationKey,
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = onWebViewCreated,
-                        onWebViewRefUpdated = onWebViewRefUpdated,
-                        onSurfaceCreated = onBrowserSurfaceCreated,
-                        initialUrl = url
-                    )
-                }
-            }
+            "ready" -> Unit
             "extracting", "starting" -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

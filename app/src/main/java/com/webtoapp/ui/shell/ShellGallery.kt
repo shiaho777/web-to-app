@@ -54,6 +54,7 @@ import com.webtoapp.ui.shared.galleryMatchesSearch
 import com.webtoapp.ui.shared.applyGalleryPlaybackSpeed
 import com.webtoapp.ui.shared.ZoomableState
 import com.webtoapp.ui.shared.zoomable
+import com.webtoapp.util.BoundedBitmaps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -161,7 +162,8 @@ private fun ShellGalleryPlayback(
         return
     }
 
-    val initialVideoPage = effectiveItems.indexOfFirst { it.watchId() == startVideoId }.takeIf { it >= 0 }
+    val initialVideoPage = startVideoId?.let { id -> effectiveItems.indexOfFirst { it.watchId() == id } }
+        ?.takeIf { it >= 0 }
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = initialVideoPage ?: startIndex?.coerceIn(effectiveItems.indices) ?: 0,
         pageCount = { effectiveItems.size }
@@ -494,25 +496,24 @@ internal fun sortedShellGalleryItems(
     "DATE_ASC" -> items.sortedBy { it.createdAt }
     "DATE_DESC" -> items.sortedByDescending { it.createdAt }
     "TYPE" -> items.sortedBy { if (it.type == "VIDEO") 1 else 0 }
-    else -> items.sortedBy { it.sortIndex }
+    else -> if (items is PagedGalleryItems) items else items.sortedBy { it.sortIndex }
 }
 
 private fun isLocalMediaAssetPath(path: String) = path.startsWith("/")
 
-private fun loadGalleryAssetBytes(
+private val galleryBitmapDispatcher = Dispatchers.IO.limitedParallelism(2)
+
+private suspend fun decodeGalleryAsset(
     context: android.content.Context,
     assetDecryptor: com.webtoapp.core.crypto.AssetDecryptor,
-    assetPath: String
-): ByteArray {
-    if (isLocalMediaAssetPath(assetPath)) {
-        val file = java.io.File(assetPath)
-        if (file.isFile && file.canRead()) return file.readBytes()
-        AppLogger.w("ShellGallery", "Host media file missing, trying assets: $assetPath")
-    }
-    return try {
-        assetDecryptor.loadAsset(assetPath)
-    } catch (e: Exception) {
-        context.assets.open(assetPath).use { it.readBytes() }
+    assetPath: String,
+    maxDimension: Int = BoundedBitmaps.DEFAULT_MAX_DIMENSION
+): android.graphics.Bitmap? = withContext(galleryBitmapDispatcher) {
+    val file = java.io.File(assetPath)
+    if (isLocalMediaAssetPath(assetPath) && file.isFile && file.canRead()) {
+        BoundedBitmaps.decodeBoundedBitmapFile(assetPath, maxDimension)
+    } else {
+        decodeMediaAsset(context, assetPath, maxDimension, assetDecryptor)
     }
 }
 
@@ -572,14 +573,15 @@ fun ShellGalleryImageViewer(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
+    var bitmap by remember(item.assetPath) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var isLoading by remember(item.assetPath) { mutableStateOf(true) }
 
     LaunchedEffect(item.assetPath) {
         isLoading = true
         try {
-            val imageBytes = loadGalleryAssetBytes(context, assetDecryptor, item.assetPath)
-            bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(imageBytes)
+            bitmap = decodeGalleryAsset(context, assetDecryptor, item.assetPath)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ShellGallery", "Failed to load image: ${item.assetPath}", e)
         }
@@ -1081,14 +1083,18 @@ private fun ShellThumbnailCell(
     val thumbAssetPath = item.thumbnailPath
         ?: if (item.type == "IMAGE") item.assetPath else null
 
+    var dimension by remember { mutableIntStateOf(0) }
     var bitmap by remember(thumbAssetPath) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val layoutModifier = Modifier.fillMaxSize().onSizeChanged {
+        dimension = (maxOf(it.width, it.height) * 2).coerceAtMost(BoundedBitmaps.DEFAULT_MAX_DIMENSION)
+    }
 
-    LaunchedEffect(thumbAssetPath) {
-        bitmap = null
-        if (thumbAssetPath == null) return@LaunchedEffect
+    LaunchedEffect(thumbAssetPath, dimension) {
+        if (thumbAssetPath == null || dimension == 0) return@LaunchedEffect
         bitmap = try {
-            val bytes = loadGalleryAssetBytes(context, assetDecryptor, thumbAssetPath)
-            com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(bytes)
+            decodeGalleryAsset(context, assetDecryptor, thumbAssetPath, dimension)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ShellGallery", "Failed to load thumbnail: $thumbAssetPath", e)
             null
@@ -1100,13 +1106,12 @@ private fun ShellThumbnailCell(
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = description,
-            modifier = Modifier.fillMaxSize(),
+            modifier = layoutModifier,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop
         )
     } else {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = layoutModifier
                 .background(Color.DarkGray),
             contentAlignment = Alignment.Center
         ) {
@@ -1135,9 +1140,12 @@ private fun ShellGalleryOverview(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(items, query) {
-        items.filter { galleryMatchesSearch(it.name.ifBlank { it.assetPath.substringAfterLast('/') }, query) }
+        if (query.isBlank()) items
+        else items.filter { galleryMatchesSearch(it.name.ifBlank { it.assetPath.substringAfterLast('/') }, query) }
     }
-    val openFiltered: (Int) -> Unit = { index -> onItemClick(items.indexOf(filtered[index]), false) }
+    val openFiltered: (Int) -> Unit = { index ->
+        onItemClick(if (filtered === items) index else items.indexOf(filtered[index]), false)
+    }
     val watched by history.latestEntry.collectAsState()
     Column(
         modifier = Modifier

@@ -338,7 +338,7 @@ object WordPressManager {
             AppLogger.i(TAG, "WordPress auto-install request complete (code=$installCode)")
 
             repeat(MAX_INSTALL_VERIFY_RETRIES) { attempt ->
-                kotlinx.coroutines.delay(INSTALL_VERIFY_INTERVAL_MS)
+                if (attempt > 0) kotlinx.coroutines.delay(INSTALL_VERIFY_INTERVAL_MS)
                 try {
                     if (!isRedirectingToInstall(baseUrl)) {
                         AppLogger.i(TAG, "WordPress install verification succeeded (attempt ${attempt + 1})")
@@ -472,10 +472,6 @@ object WordPressManager {
             val checkCode = checkConn.responseCode
             val location = checkConn.getHeaderField("Location") ?: ""
 
-            try {
-                val stream = if (checkCode in 200..299) checkConn.inputStream else checkConn.errorStream
-                stream?.bufferedReader()?.readText()
-            } catch (e: Exception) { AppLogger.d(TAG, "Failed to read WP check response body", e) }
             checkCode == 302 && location.contains("install.php")
         } finally {
             checkConn.disconnect()
@@ -516,14 +512,7 @@ object WordPressManager {
 
     private fun generateDbPhp(dbPhp: File) {
         dbPhp.writeText("""<?php
-/**
- * SQLite Database Integration drop-in — WebToApp 自动生成
- *
- * 加载 SQLite Database Integration 插件，使 WordPress 使用 SQLite 替代 MySQL。
- * 此文件必须位于 wp-content/db.php。
- */
 
-// 确定插件路径（db.php 加载时 WP_PLUGIN_DIR 可能尚未定义）
 ${'$'}sqlite_plugin = defined('WP_PLUGIN_DIR')
     ? WP_PLUGIN_DIR . '/sqlite-database-integration/load.php'
     : __DIR__ . '/plugins/sqlite-database-integration/load.php';
@@ -531,7 +520,6 @@ ${'$'}sqlite_plugin = defined('WP_PLUGIN_DIR')
 if (is_readable(${'$'}sqlite_plugin)) {
     require_once ${'$'}sqlite_plugin;
 } else {
-    // 尝试备用路径
     ${'$'}alt_path = dirname(__DIR__) . '/wp-content/plugins/sqlite-database-integration/load.php';
     if (is_readable(${'$'}alt_path)) {
         require_once ${'$'}alt_path;
@@ -554,17 +542,11 @@ if (is_readable(${'$'}sqlite_plugin)) {
         }
 
         wpConfig.writeText("""<?php
-/**
- * WordPress 配置文件 - WebToApp 自动生成
- * 配置为使用 SQLite 数据库（通过 SQLite Database Integration 插件）
- */
 
-// ** SQLite 数据库配置 ** //
 define('DB_ENGINE', 'sqlite');
 define('DB_DIR', __DIR__ . '/wp-content/database/');
 define('DB_FILE', '.ht.sqlite');
 
-// MySQL 配置保留为空（不使用）
 define('DB_NAME', '');
 define('DB_USER', '');
 define('DB_PASSWORD', '');
@@ -572,46 +554,36 @@ define('DB_HOST', '');
 define('DB_CHARSET', 'utf8mb4');
 define('DB_COLLATE', '');
 
-// ** 安全密钥 ** //
 $keyDefinitions
 
 ${'$'}table_prefix = 'wp_';
 
-// ** WordPress 地址配置 ** //
-// 由 PHP 服务器动态设置
 if (isset(${'$'}_SERVER['HTTP_HOST'])) {
     ${'$'}protocol = 'http://';
     define('WP_HOME', ${'$'}protocol . ${'$'}_SERVER['HTTP_HOST']);
     define('WP_SITEURL', ${'$'}protocol . ${'$'}_SERVER['HTTP_HOST']);
 }
 
-// ** 禁用自动更新（离线环境） ** //
 define('WP_AUTO_UPDATE_CORE', false);
 define('AUTOMATIC_UPDATER_DISABLED', true);
 define('DISALLOW_FILE_MODS', false);
 define('DISALLOW_FILE_EDIT', true);
 
-// ** 调试模式 ** //
 define('WP_DEBUG', false);
 define('WP_DEBUG_LOG', false);
 define('WP_DEBUG_DISPLAY', false);
 
-// ** 文件系统方法 ** //
 define('FS_METHOD', 'direct');
 
-// ** 内存限制 ** //
 define('WP_MEMORY_LIMIT', '256M');
 define('WP_MAX_MEMORY_LIMIT', '256M');
 
-// ** 禁用 Cron（由 PHP 直接处理） ** //
 define('DISABLE_WP_CRON', true);
 
-// ** ABSPATH ** //
 if (!defined('ABSPATH')) {
     define('ABSPATH', __DIR__ . '/');
 }
 
-/** 加载 WordPress */
 require_once ABSPATH . 'wp-settings.php';
 """)
 
@@ -652,8 +624,6 @@ require_once ABSPATH . 'wp-settings.php';
 
         context.contentResolver.openInputStream(uri)?.use { inputStream ->
             ZipInputStream(inputStream.buffered()).use { zipInputStream ->
-                // User-picked archive: safeChild rejects traversal, the caps stop
-                // zip-bombs; observe captures the first top-level directory name.
                 com.webtoapp.util.SafeZip.extractAll(
                     zipInputStream,
                     destDir,

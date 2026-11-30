@@ -2,6 +2,8 @@ package com.webtoapp.ui.shell
 
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.webview.safeSiteRelativePath
+import com.webtoapp.core.webview.PackagedWebEntryScan
+import com.webtoapp.core.webview.PackagedWebMetadata
 import org.junit.Test
 
 class EncryptedHtmlCatalogTest {
@@ -43,6 +45,31 @@ class EncryptedHtmlCatalogTest {
             "html/app.worker.js.enc" to arrayOf(),
         )
         assertThat(catalogAssetTree("html") { tree[it] }.needsCrossOriginIsolation()).isTrue()
+    }
+
+    @Test
+    fun `packaged entry scan resolves custom encrypted entry and detects worker files`() {
+        val scan = PackagedWebEntryScan("/docs/intro.html")
+        scan.add("index.html")
+        scan.add("js/pdf.worker.mjs.enc")
+        scan.add("docs/intro.html.enc")
+
+        assertThat(scan.resolve()).isEqualTo("docs/intro.html")
+        assertThat(scan.encrypted).isTrue()
+        assertThat(scan.isolation).isTrue()
+        assertThat(PackagedWebMetadata.decode(scan.metadata().encode().inputStream())).isEqualTo(scan.metadata())
+    }
+
+    @Test
+    fun `packaged entry scan gives the root index priority over other HTML pages`() {
+        val scan = PackagedWebEntryScan("missing.html")
+        scan.add("nested/start.html")
+        scan.add("main.html")
+        scan.add("index.html")
+
+        assertThat(scan.resolve()).isEqualTo("index.html")
+        assertThat(scan.encrypted).isFalse()
+        assertThat(scan.isolation).isFalse()
     }
 
     @Test
