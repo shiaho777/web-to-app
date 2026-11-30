@@ -14,6 +14,9 @@ The Web type's core config is the WebView behavior (backed by `WebViewConfig`).
 
 - **Target URL** — the site to load.
 - **Browser engine** — System WebView by default; optional GeckoView (download it in Browser Kernel before building; required for ECH). See [Browser Kernel](/guide/more-features/browser-kernel).
+- **Resume Last Page on Launch** — enable this under **Special settings → Browsing** to reopen the last loaded page and restore its scroll position.
+- **Open Tapped Links in Browser** — enable this under **Advanced settings → Navigation & Interaction** to keep a dashboard in the app while its clicked links open in the system browser.
+- **Public native launch content** — import a bundled first screen in [APK Export Config](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
 
 ### User agent & display
 

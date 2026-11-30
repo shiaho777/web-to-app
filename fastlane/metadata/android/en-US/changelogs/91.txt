@@ -1,0 +1,5 @@
+- Resume the last page and scroll position in Web apps, or open tapped dashboard links in the system browser.
+- Add optional native launch content for Web and Multi-Site APKs.
+- Reduce startup work for packaged projects, media, and local server runtimes.
+- Restore apps after background renderer exits and resume scheduled refreshes.
+- Improve ad-block list handling, PHP media seeking, and on-device npm installs.
