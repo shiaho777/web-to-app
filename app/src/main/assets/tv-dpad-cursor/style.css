@@ -79,6 +79,9 @@
     transform: translate(-50%, -50%);
     width: 480px;
     max-width: 80vw;
+    box-sizing: border-box;
+    max-height: 90vh;
+    overflow-y: auto;
     background: rgba(20, 20, 30, 0.95);
     border: 2px solid rgba(255, 255, 255, 0.15);
     border-radius: 16px;

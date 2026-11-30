@@ -21,6 +21,7 @@
     var x = window.innerWidth / 2;
     var y = window.innerHeight / 2;
     var heldKeys = {};
+    var menuKeys = new Set();
     var frameCount = {};
     var idleTimer = null;
     var cursorEl = null;
@@ -361,9 +362,24 @@
         for (var i = 0; i < menuRows.length; i++) {
             menuRows[i].classList.toggle('active', i === menuIndex);
         }
+        menuRows[menuIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function cancelCursorPresses() {
+        heldKeys = {};
+        frameCount = {};
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+        didLongPress = false;
+    }
+
+    function releaseKeys() {
+        cancelCursorPresses();
+        menuKeys.clear();
     }
 
     function toggleMenu(show) {
+        cancelCursorPresses();
         if (show) {
             buildMenu();
             menuOpen = true;
@@ -429,56 +445,46 @@
     }
 
     function onKeyDown(e) {
-        if (!menuOpen && pageHandlesKeys(e)) return;
         var k = e.key;
+        if (e.repeat && menuKeys.has(k) && !menuOpen) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+        if (!menuOpen && pageHandlesKeys(e)) return;
 
         if (k === 'Menu' || k === 'ContextMenu' || k === 'm' || k === 'M') {
             e.preventDefault();
             e.stopPropagation();
-            toggleMenu(!menuOpen);
+            menuKeys.add(k);
+            if (!e.repeat) toggleMenu(!menuOpen);
             return;
         }
 
         if (menuOpen) {
-
-            if (k === 'ArrowUp') {
-                e.preventDefault();
-                e.stopPropagation();
-                menuIndex = (menuIndex - 1 + menuRows.length) % menuRows.length;
-                updateMenuHighlight();
-                return;
+            switch (k) {
+                case 'ArrowUp':
+                case 'ArrowDown':
+                    menuIndex = (menuIndex + (k === 'ArrowUp' ? -1 : 1) + menuRows.length) % menuRows.length;
+                    updateMenuHighlight();
+                    break;
+                case 'ArrowLeft':
+                case 'ArrowRight':
+                    adjustMenuValue(k === 'ArrowLeft' ? -1 : 1);
+                    break;
+                case 'Enter':
+                    if (!e.repeat) activateMenuItem();
+                    break;
+                case 'Back':
+                case 'Escape':
+                    toggleMenu(false);
+                    break;
+                default:
+                    return;
             }
-            if (k === 'ArrowDown') {
-                e.preventDefault();
-                e.stopPropagation();
-                menuIndex = (menuIndex + 1) % menuRows.length;
-                updateMenuHighlight();
-                return;
-            }
-            if (k === 'ArrowLeft') {
-                e.preventDefault();
-                e.stopPropagation();
-                adjustMenuValue(-1);
-                return;
-            }
-            if (k === 'ArrowRight') {
-                e.preventDefault();
-                e.stopPropagation();
-                adjustMenuValue(1);
-                return;
-            }
-            if (k === 'Enter') {
-                e.preventDefault();
-                e.stopPropagation();
-                activateMenuItem();
-                return;
-            }
-            if (k === 'Back' || k === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleMenu(false);
-                return;
-            }
+            menuKeys.add(k);
+            e.preventDefault();
+            e.stopPropagation();
             return;
         }
 
@@ -512,8 +518,13 @@
     }
 
     function onKeyUp(e) {
-        if (!longPressTimer && !heldKeys[e.key]) return;
         var k = e.key;
+        if (menuKeys.delete(k)) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+        if (k === 'Enter' ? !longPressTimer : !heldKeys[k]) return;
 
         if (k === 'Enter') {
             if (longPressTimer) {
@@ -555,6 +566,11 @@
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
     window.addEventListener('resize', onResize);
+    window.addEventListener('blur', releaseKeys);
+    window.addEventListener('pagehide', releaseKeys);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) releaseKeys();
+    });
 
     rafId = requestAnimationFrame(cursorLoop);
 
