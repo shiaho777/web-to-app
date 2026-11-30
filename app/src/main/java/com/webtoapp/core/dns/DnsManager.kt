@@ -30,7 +30,7 @@ class DnsManager(private val context: Context) {
         }
     }
 
-    private val client = OkHttpClient.Builder().build()
+    private val client by lazy { OkHttpClient() }
 
     private data class CachedAddresses(val addresses: List<InetAddress>, val expiresAtMs: Long)
 
@@ -76,10 +76,6 @@ class DnsManager(private val context: Context) {
 
     fun getCurrentConfig(): DnsConfig? = currentConfig
 
-    /**
-     * Families the active network has a routable address for. Unknown when the
-     * link cannot be read, so callers do not drop a family by mistake.
-     */
     internal fun reachableFamilies(): ReachableFamilies {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager

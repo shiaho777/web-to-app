@@ -2,19 +2,21 @@ package com.webtoapp
 
 import android.app.Application
 import android.content.ComponentCallbacks2
-import android.webkit.WebView
+import coil.ImageLoader
+import coil.ImageLoaderFactory
 import com.webtoapp.core.activation.ActivationManager
 import com.webtoapp.core.adblock.AdBlocker
 import com.webtoapp.core.announcement.AnnouncementManager
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.ShellModeManager
+import com.webtoapp.core.webview.WebViewMemoryTrimmer
 
-class WebToAppApplication : Application() {
+class WebToAppApplication : Application(), ImageLoaderFactory {
 
-    private var shellActivationManager: ActivationManager? = null
-    private var shellAnnouncementManager: AnnouncementManager? = null
-    private var shellAdBlocker: AdBlocker? = null
-    private var shellModeManagerLocal: ShellModeManager? = null
+    private val shellActivationManager by lazy { ActivationManager(this) }
+    private val shellAnnouncementManager by lazy { AnnouncementManager(this) }
+    private val shellAdBlocker by lazy { AdBlocker() }
+    private val shellModeManagerLocal by lazy { ShellModeManager(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -22,10 +24,6 @@ class WebToAppApplication : Application() {
 
         com.webtoapp.core.i18n.Strings.initialize(this)
 
-        // NodeService runs in a dedicated :nodejs OS process (V8 lifecycle isolation).
-        // The host deliberately skips its heavy init there; the shell override must do
-        // the same or every Node app spawns a full runtime init (config parse,
-        // ActivationManager, AdBlocker, perf optimizer) in the Node subprocess.
         if (isNodeJsProcess()) {
             try {
                 AppLogger.init(this)
@@ -36,11 +34,8 @@ class WebToAppApplication : Application() {
             return
         }
 
-        com.webtoapp.core.webview.ServiceWorkerRequestRouter.ensureInstalled()
-
-        shellModeManagerLocal = ShellModeManager(this)
         val fileLoggingEnabled = try {
-            shellModeManagerLocal?.getConfig()?.loggingEnabled ?: false
+            shellModeManagerLocal.getConfig()?.loggingEnabled ?: false
         } catch (e: Exception) {
             false
         }
@@ -52,13 +47,11 @@ class WebToAppApplication : Application() {
             android.util.Log.e("WebToAppApplication", "AppLogger initialization failed", e)
         }
 
-        initShellRuntime()
-
-        com.webtoapp.core.perf.SystemPerfOptimizer.initSystem(this)
-        com.webtoapp.core.perf.SystemPerfOptimizer.readaheadCriticalFiles(this)
-
         AppLogger.system("Application", "onCreate completed (shell)")
     }
+
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this).build().also(WebViewMemoryTrimmer::onImageLoaderCreated)
 
     private fun isNodeJsProcess(): Boolean {
         return try {
@@ -123,14 +116,8 @@ class WebToAppApplication : Application() {
     private fun cleanupSingletons() {
         try {
             AppLogger.d("WebToAppApplication", "Cleaning up singleton resources...")
-            shellActivationManager = null
-            shellAnnouncementManager = null
-            shellAdBlocker = null
-            shellModeManagerLocal = null
-
             com.webtoapp.core.crypto.AesCryptoEngine.clearKeyCache()
             com.webtoapp.core.webview.WebViewPool.release()
-            com.webtoapp.core.perf.SystemPerfOptimizer.release()
             com.webtoapp.core.port.PortManager.releaseAll()
             com.webtoapp.util.DownloadNotificationManager.release()
 
@@ -140,37 +127,21 @@ class WebToAppApplication : Application() {
         }
     }
 
-    private fun initShellRuntime() {
-        if (shellModeManagerLocal == null) {
-            shellModeManagerLocal = ShellModeManager(this)
-        }
-        shellActivationManager = ActivationManager(this)
-        shellAnnouncementManager = AnnouncementManager(this)
-        shellAdBlocker = AdBlocker()
-
-        try {
-            val isShell = shellModeManagerLocal?.isShellMode() == true
-            AppLogger.i("WebToAppApplication", "Dedicated shell runtime initialized: shellMode=$isShell")
-        } catch (e: Exception) {
-            AppLogger.e("WebToAppApplication", "Shell runtime initialization failed", e)
-        }
-    }
-
     companion object {
         private lateinit var instance: WebToAppApplication
 
         fun getInstance(): WebToAppApplication = instance
 
         val activation: ActivationManager
-            get() = instance.shellActivationManager ?: error("Shell ActivationManager unavailable")
+            get() = instance.shellActivationManager
 
         val announcement: AnnouncementManager
-            get() = instance.shellAnnouncementManager ?: error("Shell AnnouncementManager unavailable")
+            get() = instance.shellAnnouncementManager
 
         val adBlock: AdBlocker
-            get() = instance.shellAdBlocker ?: error("Shell AdBlocker unavailable")
+            get() = instance.shellAdBlocker
 
         val shellMode: ShellModeManager
-            get() = instance.shellModeManagerLocal ?: error("ShellModeManager unavailable")
+            get() = instance.shellModeManagerLocal
     }
 }

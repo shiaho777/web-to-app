@@ -139,7 +139,8 @@ internal object ApkArtifactVerifier {
                                 key = "frontendProject",
                                 label = "frontend project",
                                 projectDir = request.frontendProjectDir,
-                                config = RuntimeAssetEmbedder.frontendConfig()
+                                config = RuntimeAssetEmbedder.frontendConfig(),
+                                encrypted = request.encryptionEnabled
                             )
                         } else {
                             issues.requireAsset(
@@ -281,7 +282,8 @@ internal object ApkArtifactVerifier {
         key: String,
         label: String,
         projectDir: File?,
-        config: RuntimeAssetEmbedder.EmbedConfig
+        config: RuntimeAssetEmbedder.EmbedConfig,
+        encrypted: Boolean = false
     ) {
         requireProjectAssets(
             entries = entries,
@@ -290,7 +292,8 @@ internal object ApkArtifactVerifier {
             label = label,
             projectDir = projectDir,
             assetPrefix = config.assetPrefix,
-            excludeDirs = config.excludeDirs
+            excludeDirs = config.excludeDirs,
+            encrypted = encrypted
         )
     }
 
@@ -302,7 +305,8 @@ internal object ApkArtifactVerifier {
         projectDir: File?,
         assetPrefix: String,
         excludeDirs: Set<String>,
-        allowEmptyAssetPaths: Set<String> = emptySet()
+        allowEmptyAssetPaths: Set<String> = emptySet(),
+        encrypted: Boolean = false
     ) {
         if (projectDir == null) {
             add(ApkArtifactIssue(key, "$label directory was not resolved"))
@@ -321,11 +325,11 @@ internal object ApkArtifactVerifier {
                 entries = entries,
                 checkedEntries = checkedEntries,
                 key = "$key[$index]",
-                path = path,
+                path = if (encrypted) "$path.enc" else path,
                 label = "$label file",
-                allowEmpty = path in allowEmptyAssetPaths ||
+                allowEmpty = !encrypted && (path in allowEmptyAssetPaths ||
                     isAllowedEmptyPythonAssetPath(path) ||
-                    sourceFile?.length() == 0L
+                    sourceFile?.length() == 0L)
             )
         }
     }
@@ -375,12 +379,6 @@ internal object ApkArtifactVerifier {
         localSites.forEachIndexed { index, site ->
             val relativePath = normalizeAssetPath(site.localFilePath)
 
-            // Mirror MultiWebContentEmbedder: HTML/FRONTEND sites embed a whole
-            // project directory under assets/multiweb_sites/<siteId>/html/ —
-            // the site's own source project wins over the shared multi-web
-            // project dir. The flat assets/html_projects/ layout is only
-            // written by the legacy fallback when no site takes a per-site
-            // embed.
             val siteType = site.appType.uppercase()
             if (siteType == "HTML" || siteType == "FRONTEND") {
                 val siteDir = siteSourceDirs[site.id]
@@ -396,9 +394,6 @@ internal object ApkArtifactVerifier {
                     return@forEachIndexed
                 }
 
-                // A site embedded from its own source project lands at the
-                // project root — the site-id prefix in localFilePath only
-                // exists inside the shared multi-web project directory.
                 val entryRelative = if (siteDir != null) {
                     relativePath.substringAfter('/', relativePath)
                 } else {

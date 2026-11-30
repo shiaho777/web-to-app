@@ -88,7 +88,9 @@ class HtmlContentEmbedder : AppContentEmbedder {
                     assetPrefix = "assets/html",
                     excludeDirs = com.webtoapp.util.ZipProjectImporter.WEB_CONTENT_EXCLUDED_DIRS,
                     runtimeType = "html",
-                    fileHook = ctx.projectFileHook
+                    fileHook = ctx.projectFileHook,
+                    webEntry = ctx.config.htmlEntryFile,
+                    encryptWebAssets = ctx.encryptionConfig.enabled
                 ),
                 logger = ctx.logger
             )
@@ -239,16 +241,14 @@ class MultiWebContentEmbedder : AppContentEmbedder {
                     assetPrefix = "assets/multiweb_sites/${site.id}/${site.siteShellConfig?.siteAssetBase?.ifBlank { "html" } ?: "html"}",
                     excludeDirs = com.webtoapp.util.ZipProjectImporter.WEB_CONTENT_EXCLUDED_DIRS,
                     runtimeType = "nodejs",
-                    fileHook = ctx.projectFileHook
+                    fileHook = ctx.projectFileHook,
+                    webEntry = site.siteShellConfig?.htmlConfig?.entryFile,
+                    encryptWebAssets = ctx.encryptionConfig.enabled
                 ),
                 logger = ctx.logger
             )
             embedded.add(site.id)
         }
-        // Gallery sites: standalone gallery exports live at assets/gallery/,
-        // which a multi-web APK never populates for sites. Embed each site's
-        // media under its own prefix, matching rewriteMultiWebGallerySitePaths
-        // (same order, same naming), otherwise every cell renders black.
         sites.forEach { site ->
             if (site.appType.uppercase() != "GALLERY") return@forEach
             val items = ctx.multiWebSiteGalleryItems[site.id].orEmpty()
@@ -263,9 +263,6 @@ class MultiWebContentEmbedder : AppContentEmbedder {
             )
             embedded.add(site.id)
         }
-        // Single-media (IMAGE/VIDEO) sites: same gap, same treatment. The
-        // shell media player resolves multiweb_sites/<siteId>/media_content.*
-        // (see ShellContentRouter); without embedding it renders black.
         sites.forEach { site ->
             val siteType = site.appType.uppercase()
             if (siteType != "IMAGE" && siteType != "VIDEO") return@forEach

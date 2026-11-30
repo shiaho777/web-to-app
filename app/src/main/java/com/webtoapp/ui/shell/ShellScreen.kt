@@ -67,14 +67,13 @@ fun ShellScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val activity = context as android.app.Activity
-    val activation = WebToAppApplication.activation
-    val announcement = WebToAppApplication.announcement
-    val adBlocker = WebToAppApplication.adBlock
+    val activation by remember { lazy { WebToAppApplication.activation } }
+    val announcement by remember { lazy { WebToAppApplication.announcement } }
     val siteAdBlockActive = config.multiWebConfig?.sitesUseOwnConfig == true &&
         config.multiWebConfig?.sites?.any { it.enabled && it.siteShellConfig?.adBlockEnabled == true } == true
     val effectiveAdBlockEnabled = config.adBlockEnabled || siteAdBlockActive
-    remember {
-        if (effectiveAdBlockEnabled) adBlocker.holdRuleInstall()
+    val adBlocker = remember(effectiveAdBlockEnabled) {
+        if (effectiveAdBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() } else null
     }
 
     val appType = config.appType.trim().uppercase()
@@ -188,7 +187,7 @@ fun ShellScreen(
 
     LaunchedEffect(Unit) {
 
-        if (effectiveAdBlockEnabled) {
+        if (adBlocker != null) {
             try {
                 adBlocker.installCompiledRules { addRule ->
                     val siteRules = if (config.multiWebConfig?.sitesUseOwnConfig == true) {
@@ -313,30 +312,27 @@ fun ShellScreen(
 
     }
 
-    DisposableEffect(Unit) {
-        if (config.announcementEnabled && config.announcementTriggerOnNoNetwork) {
+    if (config.announcementEnabled && config.announcementTriggerOnNoNetwork) {
+        DisposableEffect(announcement) {
             announcement.startNetworkMonitoring()
+            onDispose { announcement.stopNetworkMonitoring() }
         }
-        onDispose { announcement.stopNetworkMonitoring() }
-    }
 
-    val networkAvailable by announcement.isNetworkAvailable.collectAsStateWithLifecycle()
-    var lastNetworkState by remember { mutableStateOf(true) }
-
-    LaunchedEffect(networkAvailable, isActivated) {
-        if (lastNetworkState && !networkAvailable && isActivated &&
-            config.announcementEnabled && config.announcementTriggerOnNoNetwork
-        ) {
-            val shouldShow = announcement.shouldShowAnnouncementForTrigger(
-                -1L,
-                buildShellAnnouncement(config),
-                isNoNetwork = true
-            )
-            if (shouldShow && !showAnnouncementDialog) {
-                showAnnouncementDialog = true
+        val networkAvailable by announcement.isNetworkAvailable.collectAsStateWithLifecycle()
+        var lastNetworkState by remember { mutableStateOf(true) }
+        LaunchedEffect(networkAvailable, isActivated) {
+            if (lastNetworkState && !networkAvailable && isActivated) {
+                val shouldShow = announcement.shouldShowAnnouncementForTrigger(
+                    -1L,
+                    buildShellAnnouncement(config),
+                    isNoNetwork = true
+                )
+                if (shouldShow && !showAnnouncementDialog) {
+                    showAnnouncementDialog = true
+                }
             }
+            lastNetworkState = networkAvailable
         }
-        lastNetworkState = networkAvailable
     }
 
     LaunchedEffect(isActivated) {
@@ -452,10 +448,10 @@ fun ShellScreen(
         )
     }
 
-    val webViewConfig = buildWebViewConfig(config)
+    val webViewConfig = remember(config) { buildWebViewConfig(config) }
 
-    val webViewManager = remember {
-        com.webtoapp.core.webview.WebViewManager(context, adBlocker)
+    val webViewManager = remember(context, adBlocker) {
+        lazy { com.webtoapp.core.webview.WebViewManager(context, adBlocker) }
     }
 
     DisposableEffect(lifecycle) {
@@ -487,7 +483,7 @@ fun ShellScreen(
                     ) {
                         AppLogger.w("ShellScreen", "Renderer unresponsive after resume — recreating WebView")
                         webViewCallbacks.onRenderProcessGone(wv, false)
-                        webViewManager.destroyRetiredWebView(wv)
+                        webViewManager.value.destroyRetiredWebView(wv)
                     }
                 }
             }
@@ -504,7 +500,7 @@ fun ShellScreen(
             override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
             override fun onLowMemory() {}
             override fun onTrimMemory(level: Int) {
-                if (!com.webtoapp.core.webview.WebViewMemoryTrimmer.onTrimMemory(level, context)) return
+                if (!com.webtoapp.core.webview.WebViewMemoryTrimmer.onTrimMemory(level)) return
                 if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
                 if (com.webtoapp.core.webview.FileChooserLifetime.isOpen()) {
                     AppLogger.w("ShellScreen", "WebView callback in flight — keeping the WebView through trim")
@@ -520,7 +516,7 @@ fun ShellScreen(
                 statusBarColorTracker?.detach()
                 statusBarColorTracker = null
                 webViewRecreationPending = true
-                webViewManager.destroyRetiredWebView(wv)
+                webViewManager.value.destroyRetiredWebView(wv)
             }
         }
         context.registerComponentCallbacks(componentCallbacks)

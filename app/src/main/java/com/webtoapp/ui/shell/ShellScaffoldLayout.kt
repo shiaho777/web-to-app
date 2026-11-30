@@ -62,7 +62,7 @@ fun BoxScope.ShellScaffoldLayout(
     browserSurface: com.webtoapp.core.engine.BrowserSurface? = null,
     webViewConfig: WebViewConfig,
     webViewCallbacks: WebViewCallbacks,
-    webViewManager: com.webtoapp.core.webview.WebViewManager,
+    webViewManager: Lazy<com.webtoapp.core.webview.WebViewManager>,
     deepLinkUrl: String?,
     bgmState: BgmPlayerState,
 
@@ -438,7 +438,7 @@ private fun ShellContentArea(
     webViewRecreationKey: Int,
     webViewConfig: WebViewConfig,
     webViewCallbacks: WebViewCallbacks,
-    webViewManager: com.webtoapp.core.webview.WebViewManager,
+    webViewManager: Lazy<com.webtoapp.core.webview.WebViewManager>,
     deepLinkUrl: String?,
 
     swipeRefreshEnabled: Boolean,

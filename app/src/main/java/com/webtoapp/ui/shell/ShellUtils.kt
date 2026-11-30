@@ -97,9 +97,6 @@ internal fun buildPackagedHtmlFileSchemeEntryUrl(entryFile: String): String {
 }
 
 internal fun validateDeepLinkUrl(url: String, allowedHosts: List<String>, targetUrl: String): String {
-    // No explicit allowlist configured: default to the app's own target host so an
-    // external app/link cannot steer this WebView to an arbitrary site. A target with
-    // no parsable host (local-content apps) keeps the previous all-allowed behavior.
     val effectiveHosts = if (allowedHosts.isEmpty()) {
         runCatching { java.net.URL(targetUrl).host?.lowercase() }.getOrNull()
             ?.let { listOf(it) }
@@ -151,7 +148,6 @@ internal fun normalizeExternalUrlForIntent(rawUrl: String): String {
     return normalizeShellTargetUrlForSecurity(safeUrl)
 }
 
-/** Safely parse a stored port-conflict-mode string (from ShellConfig JSON) into the enum. */
 internal fun resolveShellPortConflictMode(name: String?): com.webtoapp.data.model.PortConflictMode {
     return try {
         com.webtoapp.data.model.PortConflictMode.valueOf(name ?: "AUTO_KILL")
@@ -216,137 +212,86 @@ internal fun refreshRuntimeAssetsPreservingData(
         extractAssetsRecursive(ctx, path, dest)
     }
 ) {
-    val preserved = preservedRelPaths
-        .map { it to File(destDir, it) }
-        .filter { (_, file) -> file.exists() }
-    val stagingDir = File(context.cacheDir, "wta_preserve_${System.nanoTime()}")
+    val parent = requireNotNull(destDir.parentFile)
+    check(parent.isDirectory || parent.mkdirs())
+    val stagingRoot = File.createTempFile(".wta-refresh-", ".staging", parent)
+    check(stagingRoot.delete() && stagingRoot.mkdir())
+    val replacement = File(stagingRoot, "replacement")
+    val previous = File(stagingRoot, "previous")
     try {
-        preserved.forEach { (rel, file) ->
-            val target = File(stagingDir, rel)
-            target.parentFile?.mkdirs()
-            if (file.isDirectory) file.copyRecursively(target, overwrite = true)
-            else file.copyTo(target, overwrite = true)
+        extract(context, assetPath, replacement)
+        for (relative in preservedRelPaths) {
+            val source = File(destDir, relative)
+            if (!source.exists()) continue
+            val target = File(replacement, relative)
+            if (target.exists()) check(target.deleteRecursively())
+            check(source.copyRecursively(target, overwrite = true))
         }
-        destDir.deleteRecursively()
-        extract(context, assetPath, destDir)
-        preserved.forEach { (rel, _) ->
-            val staged = File(stagingDir, rel)
-            if (!staged.exists()) return@forEach
-            val target = File(destDir, rel)
-            if (staged.isDirectory) {
-                target.mkdirs()
-                staged.copyRecursively(target, overwrite = true)
-            } else {
-                target.parentFile?.mkdirs()
-                staged.copyTo(target, overwrite = true)
-            }
+        if (destDir.exists()) check(destDir.renameTo(previous))
+        if (!replacement.renameTo(destDir)) {
+            if (previous.exists()) check(previous.renameTo(destDir))
+            error("Could not publish extracted runtime")
         }
     } finally {
-        stagingDir.deleteRecursively()
+        if (destDir.exists() || !previous.exists()) stagingRoot.deleteRecursively()
     }
 }
 
 internal fun extractAssetsRecursive(context: Context, assetPath: String, destDir: File) {
-    extractAssetsRecursive(context, assetPath, destDir, AssetDecryptor(context))
-}
+    if (extractIndexedProject(context, assetPath, destDir)) return
+    val buffer = ByteArray(64 * 1024)
+    val decryptor = lazy { AssetDecryptor(context) }
 
-private fun extractAssetsRecursive(
-    context: Context,
-    assetPath: String,
-    destDir: File,
-    decryptor: AssetDecryptor
-) {
-    AppLogger.d("extractAssets", "提取: assetPath='$assetPath' -> destDir='${destDir.absolutePath}'")
-    destDir.mkdirs()
-    val children = context.assets.list(assetPath)
-    if (children == null) {
-        AppLogger.w("extractAssets", "assets.list('$assetPath') 返回 null")
-        return
-    }
-    AppLogger.d("extractAssets", "assets.list('$assetPath') -> ${children.size} 项: ${children.take(20).joinToString()}")
-
-    if (children.isEmpty()) {
-
-        val parent = destDir.parentFile ?: destDir
-
-        val leafFinalName = destDir.name.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION)
-        val destFile = File(parent, leafFinalName)
-        writeAssetFile(context, assetPath, destFile, decryptor)
-        return
-    }
-
-    var extractedFiles = 0
-    var extractedDirs = 0
-    for (child in children) {
-        val childAssetPath = "$assetPath/$child"
-
-        val subList = context.assets.list(childAssetPath)
-        if (subList != null && subList.isNotEmpty()) {
-            extractedDirs++
-
-            extractAssetsRecursive(context, childAssetPath, File(destDir, child), decryptor)
-        } else {
-
-            val finalName = child.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION)
-            val childDest = File(destDir, finalName)
-            writeAssetFile(context, childAssetPath, childDest, decryptor)
-            extractedFiles++
+    fun extractDirectory(path: String, directory: File) {
+        val children = context.assets.list(path).orEmpty()
+        if (children.isEmpty()) {
+            throw java.io.FileNotFoundException("No assets found at $path")
         }
-    }
-    AppLogger.i("extractAssets", "'$assetPath' 提取完成: $extractedFiles 个文件, $extractedDirs 个子目录")
-}
-
-private fun writeAssetFile(
-    context: Context,
-    assetPath: String,
-    destFile: File,
-    decryptor: AssetDecryptor
-) {
-    val isEncrypted = assetPath.endsWith(CryptoConstants.ENCRYPTED_EXTENSION)
-
-    if (isEncrypted) {
-        try {
-            val asset = decryptor.openEncryptedAsset(assetPath)
-                ?: throw java.io.IOException("无法打开加密资源: $assetPath")
-            var written = 0L
-            asset.stream.use { input ->
-                destFile.outputStream().use { output ->
-                    val buffer = ByteArray(COPY_BUFFER_SIZE)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        if (read == 0) continue
-                        output.write(buffer, 0, read)
-                        written += read
+        check(directory.isDirectory || directory.mkdirs()) { "Cannot create ${directory.absolutePath}" }
+        for (child in children) {
+            val childPath = "$path/$child"
+            val input = try {
+                context.assets.open(childPath)
+            } catch (_: java.io.FileNotFoundException) {
+                null
+            }
+            if (input == null) {
+                extractDirectory(childPath, File(directory, child))
+            } else {
+                val target = File(directory, child.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION))
+                input.use { source ->
+                    val decrypted = if (child.endsWith(CryptoConstants.ENCRYPTED_EXTENSION)) {
+                        decryptor.value.openEncryptedAsset(childPath)
+                    } else {
+                        null
+                    }
+                    if (decrypted == null) {
+                        target.outputStream().use { source.copyTo(it, buffer) }
+                    } else {
+                        try {
+                            decrypted.use { asset ->
+                                val bytes = target.outputStream().use { asset.stream.copyTo(it, buffer) }
+                                check(asset.length < 0 || bytes == asset.length) { "Decrypted size differs for $childPath" }
+                            }
+                        } catch (e: Exception) {
+                            target.delete()
+                            throw e
+                        }
                     }
                 }
             }
-            if (asset.length >= 0 && written != asset.length) {
-                throw java.io.IOException("解密长度不符: 期望 ${asset.length}, 实际 $written")
-            }
-            AppLogger.d(
-                "extractAssets",
-                "  解密文件: $assetPath -> ${destFile.name} ($written bytes)"
-            )
-            return
-        } catch (e: Exception) {
-            AppLogger.e(
-                "extractAssets",
-                "解密 asset 失败，回退到原样拷贝: $assetPath",
-                e
-            )
-
-            destFile.delete()
         }
     }
 
-    context.assets.open(assetPath).use { input ->
-        destFile.outputStream().use { output ->
-            val bytes = input.copyTo(output)
-            AppLogger.d("extractAssets", "  文件: ${destFile.name} ($bytes bytes)")
-        }
-    }
+    extractDirectory(assetPath, destDir)
 }
 
-/** Copy window for asset extraction; keeps large assets off the heap. */
-private const val COPY_BUFFER_SIZE = 64 * 1024
+private fun java.io.InputStream.copyTo(output: java.io.OutputStream, buffer: ByteArray): Long {
+    var total = 0L
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) return total
+        output.write(buffer, 0, read)
+        total += read
+    }
+}

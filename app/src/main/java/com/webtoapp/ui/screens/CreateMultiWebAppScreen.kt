@@ -80,6 +80,7 @@ fun CreateMultiWebAppScreen(
         pluginsEnabled: Boolean,
         pluginIds: Set<String>,
         preserveIconShape: Boolean,
+        nativeLaunchSceneJson: String?,
     ) -> Unit
 ) {
     val isEdit = existingAppId > 0L
@@ -87,6 +88,7 @@ fun CreateMultiWebAppScreen(
     var appName by remember { mutableStateOf("") }
     var appIcon by remember { mutableStateOf<Uri?>(null) }
     var preserveIconShape by remember { mutableStateOf(false) }
+    var nativeLaunchSceneJson by remember { mutableStateOf<String?>(null) }
     var injectScripts by remember { mutableStateOf<List<com.webtoapp.data.model.UserScript>>(emptyList()) }
     var pluginsEnabled by remember { mutableStateOf(false) }
     var pluginIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -138,6 +140,7 @@ fun CreateMultiWebAppScreen(
                 appName = app.name
                 app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
                 preserveIconShape = app.apkExportConfig?.preserveIconShape == true
+                nativeLaunchSceneJson = app.apkExportConfig?.nativeLaunchSceneJson
                 app.multiWebConfig?.let { config ->
                     sites = config.sites
                     refreshInterval = config.refreshInterval
@@ -214,6 +217,7 @@ fun CreateMultiWebAppScreen(
                         pluginsEnabled,
                         pluginIds,
                         preserveIconShape,
+                        nativeLaunchSceneJson,
                     )
                 },
                 enabled = canCreate
@@ -248,6 +252,7 @@ fun CreateMultiWebAppScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true
                             )
+                            NativeLaunchScenePicker(nativeLaunchSceneJson) { nativeLaunchSceneJson = it }
                         }
                     }
             }

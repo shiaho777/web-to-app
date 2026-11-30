@@ -3391,7 +3391,7 @@ fun WebViewScreen(
             override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
             override fun onLowMemory() {}
             override fun onTrimMemory(level: Int) {
-                if (!com.webtoapp.core.webview.WebViewMemoryTrimmer.onTrimMemory(level, context)) return
+                if (!com.webtoapp.core.webview.WebViewMemoryTrimmer.onTrimMemory(level)) return
                 if (com.webtoapp.core.webview.FileChooserLifetime.isOpen()) {
                     AppLogger.w("WebViewActivity", "WebView callback in flight — keeping the WebView through trim")
                     return
@@ -4017,7 +4017,7 @@ fun WebViewScreen(
                                     config = previewWebViewConfig,
                                     webViewManager = webViewManager,
                                     callbacks = webViewCallbacks,
-                                    adBlocker = com.webtoapp.WebToAppApplication.adBlock,
+                                    adBlocker = { com.webtoapp.WebToAppApplication.adBlock },
                                     pluginsEnabled = pluginsEnabled,
                                     pluginEntryStyle = previewPluginEntryStyle,
                                     pluginPanelStyle = previewPluginPanelStyle,

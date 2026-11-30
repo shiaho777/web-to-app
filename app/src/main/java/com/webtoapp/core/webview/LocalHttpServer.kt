@@ -9,8 +9,11 @@ import java.io.*
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URLDecoder
-import java.util.concurrent.LinkedBlockingQueue
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,8 +27,10 @@ class LocalHttpServer(
         private const val TAG = "LocalHttpServer"
         private const val LOOPBACK_HOST = "127.0.0.1"
 
-        /** Copy window for streamed responses; keeps large assets off the heap. */
-        private const val STREAM_BUFFER_SIZE = 64 * 1024
+        private const val STREAM_BUFFER_SIZE = 16 * 1024
+        private const val KEEP_ALIVE_IDLE_MS = 1_500
+        private const val MAX_REQUESTS_PER_CONNECTION = 128
+        private val directResourceExtensions = setOf("js", "mjs", "css", "woff", "woff2")
 
         @Volatile
         private var instance: LocalHttpServer? = null
@@ -66,44 +71,36 @@ class LocalHttpServer(
         fun buildLoopbackBaseUrl(port: Int): String = "http://$LOOPBACK_HOST:$port"
     }
 
-    /**
-     * A site that lives inside the APK and is decrypted per request. Nothing
-     * from [open] is written to disk, and nothing is buffered whole — a 60 MB
-     * model streams out through a 64 KB window.
-     */
     class MemorySite(
         private val openFile: (String) -> MemoryEntry?,
-        private val directories: Set<String>,
+        private val containsDirectory: (String) -> Boolean,
+        val cacheControl: String = "no-store",
     ) {
-        /**
-         * One served file. [length] is the plaintext size in bytes, or `-1`
-         * when the source cannot report it (the response then closes the
-         * connection to delimit the body instead of sending Content-Length).
-         */
         class MemoryEntry(
             val length: Long,
             val openStream: () -> InputStream,
         )
 
         fun open(path: String): MemoryEntry? = openFile(path)
-        fun isDirectory(path: String): Boolean = path.isEmpty() || directories.contains(path)
+        fun isDirectory(path: String): Boolean = path.isEmpty() || containsDirectory(path)
     }
 
     private var serverSocket: ServerSocket? = null
+    private var clientSockets: Set<Socket> = emptySet()
 
     private var executor = createExecutor()
     private val isRunning = AtomicBoolean(false)
     private val acceptThreadName = "LocalHttpServer-Accept"
 
     private var rootDirectory: File? = null
+    private var rootCanonicalPath: String? = null
     private var memorySite: MemorySite? = null
     private var crossOriginIsolationEnabled: Boolean = false
 
     private fun createExecutor(): ThreadPoolExecutor {
         return ThreadPoolExecutor(
-            4, 32, 30L, TimeUnit.SECONDS, LinkedBlockingQueue(128),
-            { r -> Thread(r, "LocalHttpServer-Worker").apply { isDaemon = true } },
-            ThreadPoolExecutor.CallerRunsPolicy()
+            8, 32, 10L, TimeUnit.SECONDS, SynchronousQueue(),
+            { r -> Thread(r, "LocalHttpServer-Worker").apply { isDaemon = true } }
         ).also { it.allowCoreThreadTimeOut(true) }
     }
 
@@ -143,6 +140,7 @@ class LocalHttpServer(
 
         var claimedPort = 0
         try {
+            rootCanonicalPath = rootDirectory?.canonicalPath
 
             val effectiveOwner = owner.ifBlank { rootDir.name }
             val preferred = when {
@@ -170,8 +168,13 @@ class LocalHttpServer(
             }
 
             val bindAddress = java.net.Inet4Address.getByName(LOOPBACK_HOST)
-            serverSocket = ServerSocket(bindPort, 50, bindAddress)
-            actualPort = serverSocket?.localPort ?: bindPort
+            val listener = ServerSocket(bindPort, 50, bindAddress)
+            val clients = Collections.newSetFromMap(ConcurrentHashMap<Socket, Boolean>())
+            val workers = ensureExecutor()
+            val responseHeaders = commonResponseHeaders(buildLoopbackBaseUrl(listener.localPort), enableCrossOriginIsolation)
+            serverSocket = listener
+            clientSockets = clients
+            actualPort = listener.localPort
             isRunning.set(true)
 
             when {
@@ -203,19 +206,28 @@ class LocalHttpServer(
             )
 
             Thread({
-                while (isRunning.get()) {
+                while (!listener.isClosed) {
                     try {
-                        val clientSocket = serverSocket?.accept() ?: break
+                        val clientSocket = listener.accept()
+                        clients.add(clientSocket)
                         try {
-                            ensureExecutor().execute { handleClient(clientSocket) }
+                            workers.execute {
+                                try {
+                                    if (!listener.isClosed) handleClient(clientSocket, responseHeaders)
+                                } finally {
+                                    clients.remove(clientSocket)
+                                    runCatching { clientSocket.close() }
+                                }
+                            }
                         } catch (e: Exception) {
-                            try { clientSocket.close() } catch (_: Exception) {}
-                            if (isRunning.get()) {
+                            clients.remove(clientSocket)
+                            runCatching { clientSocket.close() }
+                            if (!listener.isClosed) {
                                 AppLogger.w(TAG, "派发请求失败，已关闭连接: ${e.message}")
                             }
                         }
                     } catch (e: Exception) {
-                        if (isRunning.get()) {
+                        if (!listener.isClosed) {
                             AppLogger.e(TAG, "接受连接失败", e)
                         }
                     }
@@ -259,6 +271,8 @@ class LocalHttpServer(
         } catch (_: Exception) {
         }
         serverSocket = null
+        clientSockets.forEach { socket -> runCatching { socket.close() } }
+        clientSockets = emptySet()
         actualPort = 0
         memorySite = null
         try {
@@ -269,234 +283,236 @@ class LocalHttpServer(
         }
     }
 
-    private fun handleClient(socket: Socket) {
+    private fun handleClient(socket: Socket, commonHeaders: String) {
         try {
-            socket.soTimeout = 30000
+            socket.soTimeout = 30_000
+            socket.tcpNoDelay = true
+            val input = socket.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+            val output = BufferedOutputStream(socket.getOutputStream(), STREAM_BUFFER_SIZE)
+            val buffer = ByteArray(STREAM_BUFFER_SIZE)
 
-            val input = BufferedReader(InputStreamReader(socket.getInputStream()))
-            val output = socket.getOutputStream()
+            for (index in 1..MAX_REQUESTS_PER_CONNECTION) {
+                val requestLine = input.readLine() ?: return
+                if (requestLine.length > 8192) return
+                val parts = requestLine.split(' ', limit = 3)
+                if (parts.size < 2) return
 
-            val requestLine = input.readLine() ?: return
-            AppLogger.d(TAG, "请求: $requestLine")
-
-            val parts = requestLine.split(" ")
-            if (parts.size < 2) return
-
-            val method = parts[0]
-            var path = parts[1]
-
-            if (method != "GET") {
-                sendError(output, 405, "Method Not Allowed")
-                return
-            }
-
-            while (true) {
-                val line = input.readLine()
-                if (line.isNullOrEmpty()) break
-            }
-
-            path = URLDecoder.decode(path, "UTF-8")
-
-            val queryIndex = path.indexOf('?')
-            if (queryIndex > 0) {
-                path = path.substring(0, queryIndex)
-            }
-
-            if (path == "/" || path.isEmpty()) {
-                path = "/index.html"
-            }
-
-            if (memorySite != null) {
-                serveMemory(output, path)
-                return
-            }
-
-            val file = File(rootDirectory, path.removePrefix("/"))
-
-            val rootCanonical = (rootDirectory ?: return).canonicalPath
-            val fileCanonical = file.canonicalPath
-            if (!fileCanonical.startsWith(rootCanonical + File.separator) && fileCanonical != rootCanonical) {
-                AppLogger.w(TAG, "Path traversal blocked: $path -> $fileCanonical")
-                sendError(output, 403, "Forbidden")
-                return
-            }
-
-            if (!file.exists()) {
-
-                val requestPath = path.removePrefix("/")
-                val hasFileExtension = requestPath.substringAfterLast('/', requestPath).contains('.')
-                if (!hasFileExtension) {
-                    val indexFile = File(rootDirectory, "index.html")
-                    if (indexFile.exists()) {
-                        AppLogger.d(TAG, "SPA fallback to index.html for path: $path")
-                        sendFile(output, indexFile)
-                        return
+                var keepAlive = parts.getOrNull(2) == "HTTP/1.1" && index < MAX_REQUESTS_PER_CONNECTION
+                var headerLength = 0
+                while (true) {
+                    val line = input.readLine() ?: return
+                    if (line.isEmpty()) break
+                    headerLength += line.length
+                    if (headerLength > 65_536) return
+                    val colon = line.indexOf(':')
+                    if (colon <= 0) return
+                    val name = line.substring(0, colon)
+                    if (name.any(Char::isWhitespace)) return
+                    if (name.equals("Connection", ignoreCase = true)) {
+                        if (line.substring(colon + 1).split(',').any { it.trim().equals("close", ignoreCase = true) }) {
+                            keepAlive = false
+                        }
+                    } else if (name.equals("Transfer-Encoding", ignoreCase = true) ||
+                        (name.equals("Content-Length", ignoreCase = true) && line.substring(colon + 1).trim() != "0")
+                    ) {
+                        keepAlive = false
                     }
                 }
 
-                AppLogger.w(TAG, "文件不存在: ${file.absolutePath}")
-                sendError(output, 404, "Not Found")
-                return
-            }
-
-            if (file.isDirectory) {
-
-                val indexFile = File(file, "index.html")
-                if (indexFile.exists()) {
-                    sendFile(output, indexFile)
-                } else {
-                    sendError(output, 403, "Forbidden")
+                if (parts[0] != "GET") {
+                    sendError(output, 405, "Method Not Allowed", keepAlive = false)
+                    return
                 }
-            } else {
-                sendFile(output, file)
+                val path = URLDecoder.decode(parts[1].substringBefore('?'), "UTF-8").ifEmpty { "/" }
+                val response = ClientResponse(output, commonHeaders, buffer, keepAlive)
+                serve(path, response)
+                if (!response.keepAlive) return
+                socket.soTimeout = KEEP_ALIVE_IDLE_MS
             }
-
+        } catch (_: SocketTimeoutException) {
         } catch (e: Exception) {
-            AppLogger.e(TAG, "处理请求失败", e)
-        } finally {
-            try {
-                socket.close()
-            } catch (e: Exception) {
-
-            }
+            if (!socket.isClosed) AppLogger.d(TAG, "Local HTTP connection ended: ${e.message}")
         }
     }
 
-    private val STREAM_THRESHOLD = 1 * 1024 * 1024L
-
-    private fun sendFile(output: OutputStream, file: File) {
-        val mimeType = getMimeType(file.name)
-        val fileLength = file.length()
-
-        val headers = buildString {
-            append("HTTP/1.1 200 OK\r\n")
-            append("Content-Type: $mimeType\r\n")
-            append("Content-Length: $fileLength\r\n")
-
-            append("Access-Control-Allow-Origin: ${buildLoopbackBaseUrl(actualPort)}\r\n")
-            append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
-            append("Access-Control-Allow-Headers: *\r\n")
-            append("Vary: Origin\r\n")
-            append(if (memorySite != null) "Cache-Control: no-store\r\n" else "Cache-Control: no-cache\r\n")
-            append("X-Content-Type-Options: nosniff\r\n")
-            if (crossOriginIsolationEnabled) {
-                append("Cross-Origin-Opener-Policy: same-origin\r\n")
-                append("Cross-Origin-Embedder-Policy: credentialless\r\n")
-                append("Cross-Origin-Resource-Policy: same-origin\r\n")
-                append("Origin-Agent-Cluster: ?1\r\n")
-                append("Service-Worker-Allowed: /\r\n")
-            }
-            append("Connection: close\r\n")
-            append("\r\n")
-        }
-
-        output.write(headers.toByteArray())
-
-        if (fileLength > STREAM_THRESHOLD) {
-            file.inputStream().buffered().use { input ->
-                val buffer = ByteArray(8192)
-                var bytesRead: Int
-                while (input.read(buffer).also { bytesRead = it } != -1) {
-                    output.write(buffer, 0, bytesRead)
-                }
-            }
-        } else {
-            output.write(file.readBytes())
-        }
-        output.flush()
-
-        AppLogger.d(TAG, "发送文件: ${file.name} ($fileLength bytes, $mimeType)")
-    }
-
-    private fun serveMemory(output: OutputStream, path: String) {
-        val site = memorySite ?: return
-        val relative = safeSiteRelativePath(path)
-        if (relative == null) {
-            sendError(output, 403, "Forbidden")
+    private fun serve(path: String, response: ClientResponse) {
+        val site = memorySite
+        if (site != null) {
+            serveMemory(site, path, response)
             return
         }
-        val direct = if (relative.isEmpty()) "index.html" else relative
-        site.open(direct)?.let { entry ->
-            sendEntry(output, direct.substringAfterLast('/'), entry)
+
+        val root = rootDirectory ?: return
+        val rootCanonical = rootCanonicalPath ?: return
+        val relative = path.removePrefix("/")
+        val file = File(root, relative.ifEmpty { "index.html" })
+        val fileCanonical = file.canonicalPath
+        if (!fileCanonical.startsWith(rootCanonical + File.separator) && fileCanonical != rootCanonical) {
+            response.error(403, "Forbidden")
+            return
+        }
+
+        val target = when {
+            file.isDirectory -> File(file, "index.html")
+            !file.exists() && !relative.substringAfterLast('/').contains('.') -> File(root, "index.html")
+            else -> file
+        }
+        if (!target.isFile) {
+            if (file.isDirectory) response.error(403, "Forbidden") else response.error(404, "Not Found")
+            return
+        }
+        if (target !== file && !target.canonicalPath.startsWith(rootCanonical + File.separator)) {
+            response.error(403, "Forbidden")
+            return
+        }
+        target.inputStream().use { input ->
+            response.send(getMimeType(target.name), input.channel.size(), "no-cache", input, declareNoRanges = false)
+        }
+    }
+
+    private fun serveMemory(site: MemorySite, path: String, response: ClientResponse) {
+        val relative = safeSiteRelativePath(path)
+        if (relative == null) {
+            response.error(403, "Forbidden")
+            return
+        }
+        val direct = relative.ifEmpty { "index.html" }
+        val directEntry = site.open(direct)
+        if (directEntry != null) {
+            response.sendEntry(direct, directEntry, site.cacheControl)
             return
         }
         if (site.isDirectory(relative)) {
             val index = if (relative.isEmpty()) "index.html" else "$relative/index.html"
-            site.open(index)?.let { entry ->
-                sendEntry(output, "index.html", entry)
-                return
+            val entry = site.open(index)
+            if (entry != null) {
+                response.sendEntry(index, entry, site.cacheControl)
+            } else {
+                response.error(403, "Forbidden")
             }
-            sendError(output, 403, "Forbidden")
             return
         }
-        val leaf = direct.substringAfterLast('/')
-        if (!leaf.contains('.')) {
+        if (!direct.substringAfterLast('/').contains('.')) {
             site.open("index.html")?.let { entry ->
-                sendEntry(output, "index.html", entry)
+                response.sendEntry("index.html", entry, site.cacheControl)
                 return
             }
         }
-        sendError(output, 404, "Not Found")
+        response.error(404, "Not Found")
     }
 
-    private fun sendEntry(output: OutputStream, fileName: String, entry: MemorySite.MemoryEntry) {
-        val mimeType = getMimeType(fileName)
-        val headers = buildString {
-            append("HTTP/1.1 200 OK\r\n")
-            append("Content-Type: $mimeType\r\n")
-            if (entry.length >= 0) append("Content-Length: ${entry.length}\r\n")
-            append("Accept-Ranges: none\r\n")
-            append("Access-Control-Allow-Origin: ${buildLoopbackBaseUrl(actualPort)}\r\n")
-            append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
-            append("Access-Control-Allow-Headers: *\r\n")
-            append("Vary: Origin\r\n")
-            append("Cache-Control: no-store\r\n")
-            append("X-Content-Type-Options: nosniff\r\n")
-            if (crossOriginIsolationEnabled) {
-                append("Cross-Origin-Opener-Policy: same-origin\r\n")
-                append("Cross-Origin-Embedder-Policy: credentialless\r\n")
-                append("Cross-Origin-Resource-Policy: same-origin\r\n")
-                append("Origin-Agent-Cluster: ?1\r\n")
-                append("Service-Worker-Allowed: /\r\n")
-            }
-            append("Connection: close\r\n")
-            append("\r\n")
+    private fun commonResponseHeaders(origin: String, crossOriginIsolation: Boolean): String = buildString {
+        append("Access-Control-Allow-Origin: $origin\r\n")
+        append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
+        append("Access-Control-Allow-Headers: *\r\n")
+        append("Vary: Origin\r\n")
+        append("X-Content-Type-Options: nosniff\r\n")
+        if (crossOriginIsolation) {
+            append("Cross-Origin-Opener-Policy: same-origin\r\n")
+            append("Cross-Origin-Embedder-Policy: credentialless\r\n")
+            append("Cross-Origin-Resource-Policy: same-origin\r\n")
+            append("Origin-Agent-Cluster: ?1\r\n")
+            append("Service-Worker-Allowed: /\r\n")
         }
-        output.write(headers.toByteArray())
-        output.flush()
+    }
 
-        var written = 0L
-        entry.openStream().use { input ->
-            val buffer = ByteArray(STREAM_BUFFER_SIZE)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                if (read == 0) continue
+    private inner class ClientResponse(
+        private val output: BufferedOutputStream,
+        private val commonHeaders: String,
+        private val buffer: ByteArray,
+        var keepAlive: Boolean
+    ) {
+        fun sendEntry(path: String, entry: MemorySite.MemoryEntry, cacheControl: String) {
+            entry.openStream().use { input ->
+                send(getMimeType(path), entry.length, cacheControl, input, declareNoRanges = true)
+            }
+        }
+
+        fun send(mimeType: String, length: Long, cacheControl: String, input: InputStream, declareNoRanges: Boolean) {
+            if (length < 0) keepAlive = false
+            val headers = buildString {
+                append("HTTP/1.1 200 OK\r\n")
+                append("Content-Type: $mimeType\r\n")
+                if (length >= 0) append("Content-Length: $length\r\n")
+                if (declareNoRanges) append("Accept-Ranges: none\r\n")
+                append(commonHeaders)
+                append("Cache-Control: $cacheControl\r\n")
+                if (!keepAlive) append("Connection: close\r\n")
+                append("\r\n")
+            }
+            output.write(headers.toByteArray())
+            if (declareNoRanges && length == 0L) requireStreamEnd(input)
+            var remaining = if (length < 0) Long.MAX_VALUE else length
+            while (remaining > 0) {
+                val read = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                if (read < 0) {
+                    if (length >= 0) keepAlive = false
+                    break
+                }
+                remaining -= read
+                if (declareNoRanges && remaining == 0L) requireStreamEnd(input)
                 output.write(buffer, 0, read)
-                written += read
             }
+            output.flush()
         }
-        output.flush()
 
-        if (entry.length >= 0 && written != entry.length) {
-            AppLogger.w(TAG, "解密流长度不符: $fileName (声明 ${entry.length}, 实际 $written)")
+        fun error(code: Int, message: String) = sendError(output, code, message, keepAlive)
+
+        private fun requireStreamEnd(input: InputStream) {
+            if (input.read() >= 0) throw IOException("Packaged asset exceeded its declared length")
         }
     }
 
-    private fun sendError(output: OutputStream, code: Int, message: String) {
-        val body = "<html><body><h1>$code $message</h1></body></html>"
-        val bodyBytes = body.toByteArray(Charsets.UTF_8)
+    private fun sendError(output: OutputStream, code: Int, message: String, keepAlive: Boolean) {
+        val body = "<html><body><h1>$code $message</h1></body></html>".toByteArray(Charsets.UTF_8)
         val headers = buildString {
             append("HTTP/1.1 $code $message\r\n")
             append("Content-Type: text/html; charset=utf-8\r\n")
-            append("Content-Length: ${bodyBytes.size}\r\n")
-            append("Connection: close\r\n")
+            append("Content-Length: ${body.size}\r\n")
+            if (!keepAlive) append("Connection: close\r\n")
             append("\r\n")
         }
 
         output.write(headers.toByteArray())
-        output.write(bodyBytes)
+        output.write(body)
         output.flush()
+    }
+
+    internal fun openDirectResource(request: android.webkit.WebResourceRequest, pageUrl: String?): android.webkit.WebResourceResponse? {
+        val url = request.url
+        if (request.isForMainFrame || request.method != "GET" || url.scheme != "http" ||
+            url.host != LOOPBACK_HOST || url.port != actualPort || url.encodedQuery != null ||
+            crossOriginIsolationEnabled
+        ) return null
+        val site = memorySite?.takeIf { it.cacheControl == "no-cache" } ?: return null
+        val origin = buildLoopbackBaseUrl(actualPort)
+        if (pageUrl?.startsWith("$origin/") != true) return null
+        val headers = request.requestHeaders.orEmpty()
+        if (headers.keys.any { it.equals("Range", true) || it.equals("If-Range", true) } ||
+            headers.entries.any { it.key.equals("Origin", true) && it.value != origin }
+        ) return null
+        val path = url.encodedPath?.let { URLDecoder.decode(it, "UTF-8") } ?: return null
+        val relative = safeSiteRelativePath(path) ?: return null
+        if (relative.substringAfterLast('.').lowercase() !in directResourceExtensions) return null
+        val asset = site.open(relative) ?: return null
+        val mime = getMimeType(relative)
+        return android.webkit.WebResourceResponse(
+            mime.substringBefore(';'),
+            if (mime.contains("charset=utf-8")) "UTF-8" else null,
+            200,
+            "OK",
+            mapOf(
+                "Cache-Control" to site.cacheControl,
+                "Content-Length" to asset.length.toString(),
+                "Accept-Ranges" to "none",
+                "Access-Control-Allow-Origin" to origin,
+                "Access-Control-Allow-Methods" to "GET, HEAD, OPTIONS",
+                "Access-Control-Allow-Headers" to "*",
+                "Vary" to "Origin",
+                "X-Content-Type-Options" to "nosniff"
+            ),
+            asset.openStream()
+        )
     }
 
     private fun getMimeType(fileName: String): String {
@@ -532,7 +548,6 @@ class LocalHttpServer(
     }
 }
 
-/** Request path relative to the site root. Null when it tries to escape. */
 internal fun safeSiteRelativePath(path: String): String? {
     val trimmed = path.removePrefix("/")
     if (trimmed.isEmpty()) return ""

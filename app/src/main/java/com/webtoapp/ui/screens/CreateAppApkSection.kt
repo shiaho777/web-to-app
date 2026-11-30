@@ -52,7 +52,8 @@ fun ApkExportSection(
     clientCertificateAuthEnabled: Boolean,
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     onOpenPermissionConfig: (() -> Unit)? = null,
-    canOverrideTargetSdk: Boolean = false
+    canOverrideTargetSdk: Boolean = false,
+    supportsNativeLaunchScene: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
     val packageNameBringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -325,6 +326,11 @@ fun ApkExportSection(
                     onCheckedChange = { onConfigChange(config.copy(saepEnabled = it)) }
                 )
             }
+            if (supportsNativeLaunchScene) {
+                NativeLaunchScenePicker(config.nativeLaunchSceneJson) {
+                    onConfigChange(config.copy(nativeLaunchSceneJson = it))
+                }
+            }
             PerformanceOptimizationSection(
                 config = config,
                 onConfigChange = onConfigChange
@@ -456,8 +462,6 @@ private fun NetworkTrustConfigPanel(
     onImportCertificate: () -> Unit
 ) {
     val context = LocalContext.current
-    // Load presets off the composition thread (#1095): getSharedPreferences + Gson
-    // parse on the main thread used to ride inside the first expand frame.
     var presets by remember { mutableStateOf<List<SavedNetworkTrustPreset>>(emptyList()) }
     LaunchedEffect(Unit) {
         presets = withContext(Dispatchers.IO) { ConfigPresetStorage.loadNetworkTrust(context) }

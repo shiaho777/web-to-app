@@ -419,7 +419,8 @@ data class MetaBlock(
     val htmlUsesFileScheme: Boolean = false,
     val loggingEnabled: Boolean = false,
     val targetSdkOverride: Int? = null,
-    val minSdkOverride: Int? = null
+    val minSdkOverride: Int? = null,
+    val nativeLaunchSceneJson: String? = null
 )
 
 data class ActivationBlock(
@@ -769,7 +770,12 @@ data class GalleryBlock(
     val rememberPosition: Boolean = true,
     val useDeviceFolder: Boolean = false,
     val categories: List<com.webtoapp.data.model.GalleryCategory> = emptyList()
-)
+) {
+    val useLaunchCatalog: Boolean
+        get() = items.size >= com.webtoapp.core.shell.GalleryLaunchCatalog.MINIMUM_ITEMS &&
+            !useDeviceFolder && categories.isEmpty() && sortOrder == "CUSTOM" &&
+            playMode == "SEQUENTIAL" && !rememberPosition && !shuffleOnLoop
+}
 
 data class BgmBlock(
     val enabled: Boolean = false,

@@ -138,6 +138,6 @@ class MediumImpactFixesTest {
         assertWithMessage("site source rules must be merged into the compiled set")
             .that(screen).contains("siteShellConfig?.adBlockRules.orEmpty()")
         assertWithMessage("the hold must arm for site-level ad block too")
-            .that(screen).contains("if (effectiveAdBlockEnabled) adBlocker.holdRuleInstall()")
+            .that(screen).contains("if (effectiveAdBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() }")
     }
 }

@@ -1137,6 +1137,7 @@ class MainViewModel(
         pluginsEnabled: Boolean = false,
         pluginIds: List<String> = emptyList(),
         preserveIconShape: Boolean = false,
+        nativeLaunchSceneJson: String? = null,
     ) = createApp("Multi-Site", iconUri) { savedIconPath, currentThemeType, categoryId ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig)
         WebApp(
@@ -1146,8 +1147,11 @@ class MainViewModel(
             appType = AppType.MULTI_WEB,
             multiWebConfig = storedConfig,
             webViewConfig = com.webtoapp.data.model.WebViewConfig(injectScripts = injectScripts),
-            apkExportConfig = if (preserveIconShape) {
-                com.webtoapp.data.model.ApkExportConfig(preserveIconShape = true)
+            apkExportConfig = if (preserveIconShape || nativeLaunchSceneJson != null) {
+                com.webtoapp.data.model.ApkExportConfig(
+                    preserveIconShape = preserveIconShape,
+                    nativeLaunchSceneJson = nativeLaunchSceneJson
+                )
             } else null,
             pluginsEnabled = pluginsEnabled,
             pluginIds = pluginIds,
@@ -1166,6 +1170,7 @@ class MainViewModel(
         pluginsEnabled: Boolean = false,
         pluginIds: List<String> = emptyList(),
         preserveIconShape: Boolean = false,
+        nativeLaunchSceneJson: String? = null,
     ) = updateApp(appId, "Multi-Site", iconUri) { existingApp, savedIconPath ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig, existingApp.multiWebConfig?.projectId)
         existingApp.copy(
@@ -1174,8 +1179,15 @@ class MainViewModel(
             iconPath = savedIconPath,
             multiWebConfig = storedConfig,
             webViewConfig = existingApp.webViewConfig.copy(injectScripts = injectScripts),
-            apkExportConfig = existingApp.apkExportConfig?.copy(preserveIconShape = preserveIconShape)
-                ?: if (preserveIconShape) com.webtoapp.data.model.ApkExportConfig(preserveIconShape = true) else null,
+            apkExportConfig = existingApp.apkExportConfig?.copy(
+                preserveIconShape = preserveIconShape,
+                nativeLaunchSceneJson = nativeLaunchSceneJson
+            ) ?: if (preserveIconShape || nativeLaunchSceneJson != null) {
+                com.webtoapp.data.model.ApkExportConfig(
+                    preserveIconShape = preserveIconShape,
+                    nativeLaunchSceneJson = nativeLaunchSceneJson
+                )
+            } else null,
             pluginsEnabled = pluginsEnabled,
             pluginIds = pluginIds,
             updatedAt = System.currentTimeMillis()

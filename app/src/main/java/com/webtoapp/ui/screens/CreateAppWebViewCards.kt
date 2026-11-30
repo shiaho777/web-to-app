@@ -1872,7 +1872,8 @@ fun ApkExportSettingsCard(
     clientCertificateAuthEnabled: Boolean,
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     onOpenPermissionConfig: (() -> Unit)? = null,
-    canOverrideTargetSdk: Boolean = false
+    canOverrideTargetSdk: Boolean = false,
+    supportsNativeLaunchScene: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
 
@@ -1882,7 +1883,8 @@ fun ApkExportSettingsCard(
             clientCertificateAuthEnabled = clientCertificateAuthEnabled,
             onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
             onOpenPermissionConfig = onOpenPermissionConfig,
-            canOverrideTargetSdk = canOverrideTargetSdk
+            canOverrideTargetSdk = canOverrideTargetSdk,
+            supportsNativeLaunchScene = supportsNativeLaunchScene
         )
     }
 }

@@ -81,6 +81,7 @@ internal object ApkConfigJsonFactory {
         "splashMediaPath" to splash.mediaPath,
         "webViewConfig" to webViewConfigPayload(),
         "appType" to meta.appType,
+        "nativeLaunchScenesEnabled" to (meta.nativeLaunchSceneJson != null),
         "siteAssetBase" to when (meta.appType) {
             "HTML" -> "html"
             "FRONTEND" -> "frontend_app"
@@ -421,7 +422,8 @@ internal object ApkConfigJsonFactory {
     )
 
     private fun ApkConfig.galleryConfigPayload(): Map<String, Any?> = linkedMapOf(
-        "items" to gallery.items,
+        "items" to if (gallery.useLaunchCatalog) emptyList<GalleryShellItemConfig>() else gallery.items,
+        "launchCatalogSize" to if (gallery.useLaunchCatalog) gallery.items.size else 0,
         "playMode" to gallery.playMode,
         "imageInterval" to gallery.imageInterval,
         "loop" to gallery.loop,

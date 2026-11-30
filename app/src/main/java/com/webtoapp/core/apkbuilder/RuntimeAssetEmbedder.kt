@@ -1,6 +1,9 @@
 package com.webtoapp.core.apkbuilder
 
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.crypto.CryptoConstants
+import com.webtoapp.core.webview.PackagedWebEntryScan
+import com.webtoapp.core.webview.PackagedWebMetadata
 import com.webtoapp.util.TextFileClassifier
 import java.io.File
 import java.util.zip.ZipOutputStream
@@ -13,7 +16,9 @@ object RuntimeAssetEmbedder {
         val excludeDirs: Set<String>,
         val runtimeType: String? = null,
 
-        val fileHook: ((zipOut: ZipOutputStream, assetPath: String, file: File) -> Boolean)? = null
+        val fileHook: ((zipOut: ZipOutputStream, assetPath: String, file: File) -> Boolean)? = null,
+        val webEntry: String? = null,
+        val encryptWebAssets: Boolean = false,
     )
 
     fun embedProjectFiles(
@@ -26,6 +31,7 @@ object RuntimeAssetEmbedder {
 
         var fileCount = 0
         var totalSize = 0L
+        val webScan = config.webEntry?.let(::PackagedWebEntryScan)
 
         fun addDirRecursive(dir: File, basePath: String) {
             dir.listFiles()?.forEach { file ->
@@ -48,6 +54,8 @@ object RuntimeAssetEmbedder {
                                 ZipUtils.writeEntryStoredSimple(zipOut, assetPath, file.readBytes())
                             }
                         }
+                        val suffix = if (handled && config.encryptWebAssets) CryptoConstants.ENCRYPTED_EXTENSION else ""
+                        webScan?.add(relativePath.removePrefix("/") + suffix)
                         fileCount++
                         totalSize += file.length()
                     } catch (e: Exception) {
@@ -59,6 +67,10 @@ object RuntimeAssetEmbedder {
         }
 
         addDirRecursive(projectDir, "")
+        if (webScan != null && webScan.hasFiles) {
+            val root = config.assetPrefix.removePrefix("assets/")
+            ZipUtils.writeEntryStoredSimple(zipOut, "assets/${PackagedWebMetadata.path(root)}", webScan.metadata().encode())
+        }
         logger.logKeyValue("${config.runtimeName}FilesEmbedded", fileCount)
         logger.logKeyValue("${config.runtimeName}TotalSize", "${totalSize / 1024} KB")
 

@@ -574,11 +574,11 @@ fun AppNavigation() {
                 val save = editorSave(navController, backStackEntry)
                 CreateMultiWebAppScreen(
                     onBack = { if (!save.isSaving) navController.popBackStackSafely() },
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson ->
                         save.submit {
                             viewModel.saveMultiWebApp(
                                 name, multiWebConfig, iconUri, injectScripts, themeType,
-                                pluginsEnabled, pluginIds.toList(), preserveIconShape
+                                pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson
                             )
                         }
                     }
@@ -594,11 +594,11 @@ fun AppNavigation() {
                 CreateMultiWebAppScreen(
                     existingAppId = appId,
                     onBack = { if (!save.isSaving) navController.popBackStackSafely() },
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson ->
                         save.submit {
                             viewModel.updateMultiWebApp(
                                 appId, name, multiWebConfig, iconUri, injectScripts, themeType,
-                                pluginsEnabled, pluginIds.toList(), preserveIconShape
+                                pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson
                             )
                         }
                     }

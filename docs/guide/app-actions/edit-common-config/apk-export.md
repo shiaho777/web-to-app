@@ -53,3 +53,25 @@ These are chosen when you [Build APK](/guide/app-actions/build-apk):
 ## Notes
 
 - For Play Store distribution, export an AAB from [Google Play](/guide/more-features/google-play), which rewrites `targetSdk` to the Play-required level.
+
+## Public native launch content
+
+For a single website or a multi-site app, open APK export settings and select **Import public native launch content**. The file contains publisher-provided content packaged with the APK. Use content you intend every recipient of the APK to be able to read. The native screen is available while the configured browser loads the full site.
+
+```json
+{
+  "version": 1,
+  "scenes": [
+    {
+      "entry": "https://example.com/",
+      "blocks": [
+        { "type": "heading", "text": "Welcome" },
+        { "type": "text", "text": "Read the latest project updates." },
+        { "type": "link", "text": "Project updates", "value": "/updates" }
+      ]
+    }
+  ]
+}
+```
+
+For multi-site apps, use **Import public native launch content** in the multi-site editor. The entry must match the site's configured address. Add the exported site's `siteId` when multiple enabled sites have the same address. Links must stay on that entry's origin. An `image` block uses `text` as its accessible description and `value` as base64-encoded PNG or JPEG data. Up to 16 scenes and 48 blocks per scene are supported. The total JSON file limit is 1.5 MB.

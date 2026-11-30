@@ -1,5 +1,6 @@
 package com.webtoapp.core.golang
 
+import com.webtoapp.core.port.ServerStartupRetry
 import com.webtoapp.core.i18n.Strings
 
 import android.content.Context
@@ -418,7 +419,7 @@ class GoRuntime(private val context: Context) {
     }
 
     internal suspend fun waitForServerReady(port: Int): Boolean {
-        repeat(MAX_HEALTH_CHECK_RETRIES) { attempt ->
+        repeat(MAX_HEALTH_CHECK_RETRIES + ServerStartupRetry.EARLY_ATTEMPTS) { attempt ->
             var conn: HttpURLConnection? = null
             try {
                 val url = URL("http://127.0.0.1:$port/")
@@ -447,7 +448,7 @@ class GoRuntime(private val context: Context) {
                     return false
                 }
             }
-            delay(HEALTH_CHECK_INTERVAL_MS)
+            delay(ServerStartupRetry.delayMs(attempt, HEALTH_CHECK_INTERVAL_MS))
         }
         AppLogger.e(TAG, "Go 服务器启动超时 (${MAX_HEALTH_CHECK_RETRIES * HEALTH_CHECK_INTERVAL_MS}ms)")
         return false

@@ -15,9 +15,25 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import android.content.Context
+import android.media.MediaPlayer
+import android.media.MediaDataSource
+import android.view.Surface as VideoSurface
+import android.view.SurfaceHolder
+import com.webtoapp.core.crypto.AssetDecryptor
+import com.webtoapp.core.crypto.CryptoConstants
+import com.webtoapp.core.crypto.IndexedVideoAsset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.Closeable
+import java.io.RandomAccessFile
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.shared.AspectRatioSurface
+import com.webtoapp.util.BoundedBitmaps
 import kotlinx.coroutines.delay
 
 @Composable
@@ -69,9 +85,7 @@ fun ShellSplashOverlay(
                             if (previewFile != null && previewFile.exists()) {
                                 com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapFile(previewFile.absolutePath)
                             } else {
-                                val decryptor = com.webtoapp.core.crypto.AssetDecryptor(context)
-                                val imageBytes = decryptor.loadAsset(assetPath)
-                                com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(imageBytes)
+                                decodeMediaAsset(context, assetPath)
                             }
                         } catch (e: Exception) {
                             AppLogger.e("ShellSplash", "Failed to load splash image", e)
@@ -93,13 +107,39 @@ fun ShellSplashOverlay(
 
                 var mediaPlayer by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
                 var isPlayerReady by remember { mutableStateOf(false) }
-                var tempVideoFile by remember { mutableStateOf<java.io.File?>(null) }
+                var surface by remember { mutableStateOf<VideoSurface?>(null) }
+                val previewPath = remember(mediaPath) {
+                    mediaPath?.takeIf { File(it).isFile }
+                }
+                val input by rememberVideoInput(assetPath, previewPath)
+
+                DisposableEffect(input, surface) {
+                    val output = surface
+                    val source = input
+                    if (source != null && output != null && output.isValid) {
+                        mediaPlayer = prepareVideo(source, output, enableAudio, false) {
+                            setOnPreparedListener { player ->
+                                if (mediaPlayer === player) {
+                                    player.seekTo(videoStartMs.toInt())
+                                    player.start()
+                                    isPlayerReady = true
+                                }
+                            }
+                            setOnCompletionListener { player ->
+                                if (mediaPlayer === player) onComplete?.invoke()
+                            }
+                        }
+                    }
+                    onDispose {
+                        isPlayerReady = false
+                        mediaPlayer?.release()
+                        mediaPlayer = null
+                    }
+                }
 
                 LaunchedEffect(isPlayerReady) {
                     if (!isPlayerReady) return@LaunchedEffect
                     while (true) {
-                        // Re-read the live player each iteration: a back press during the
-                        // splash releases it and nulls the state mid-poll.
                         val mp = mediaPlayer ?: return@LaunchedEffect
                         try {
                             if (!mp.isPlaying) {
@@ -116,7 +156,6 @@ fun ShellSplashOverlay(
                                 break
                             }
                         } catch (e: IllegalStateException) {
-                            // Player released between iterations; the splash is going away.
                             return@LaunchedEffect
                         }
                         delay(100)
@@ -128,119 +167,12 @@ fun ShellSplashOverlay(
                         android.view.SurfaceView(ctx).apply {
                             holder.addCallback(object : android.view.SurfaceHolder.Callback {
                                 override fun surfaceCreated(holder: android.view.SurfaceHolder) {
-                                    try {
-
-                                        val previewFile = mediaPath?.let { java.io.File(it) }
-                                        if (previewFile != null && previewFile.exists()) {
-                                            mediaPlayer = android.media.MediaPlayer().apply {
-                                                setDataSource(previewFile.absolutePath)
-                                                setSurface(holder.surface)
-                                                val volume = if (enableAudio) 1f else 0f
-                                                setVolume(volume, volume)
-                                                isLooping = false
-                                                setOnPreparedListener { mp ->
-                                                    // prepareAsync may still be in flight when a
-                                                    // back press releases the player; skip stale
-                                                    // callbacks (issue #612).
-                                                    if (mediaPlayer !== mp) return@setOnPreparedListener
-                                                    try {
-                                                        seekTo(videoStartMs.toInt())
-                                                        start()
-                                                        isPlayerReady = true
-                                                    } catch (e: IllegalStateException) {
-                                                        AppLogger.e("ShellActivity", "Splash player released before prepared", e)
-                                                    }
-                                                }
-                                                setOnCompletionListener { mp ->
-                                                    if (mediaPlayer === mp) onComplete?.invoke()
-                                                }
-                                                prepareAsync()
-                                            }
-                                            return
-                                        }
-
-                                        val encryptedPath = "$assetPath.enc"
-                                        val hasEncrypted = try {
-                                            ctx.assets.open(encryptedPath).use { true }
-                                        } catch (e: Exception) { false }
-
-                                        if (hasEncrypted) {
-
-                                            AppLogger.d("ShellSplash", "检测到加密启动画面视频")
-                                            val decryptor = com.webtoapp.core.crypto.AssetDecryptor(ctx)
-                                            // Stream into the temp file; buffering a splash
-                                            // video whole is the same OOM that hit media/video.
-                                            val decrypted = decryptor.openEncryptedAsset(encryptedPath)
-                                                ?: throw java.io.IOException("加密启动视频不可读: $encryptedPath")
-                                            val tempFile = java.io.File(ctx.cacheDir, "splash_video_${System.currentTimeMillis()}.mp4")
-                                            decrypted.stream.use { input ->
-                                                tempFile.outputStream().use { output ->
-                                                    input.copyTo(output, 64 * 1024)
-                                                }
-                                            }
-                                            tempVideoFile = tempFile
-
-                                            mediaPlayer = android.media.MediaPlayer().apply {
-                                                setDataSource(tempFile.absolutePath)
-                                                setSurface(holder.surface)
-                                                val volume = if (enableAudio) 1f else 0f
-                                                setVolume(volume, volume)
-                                                isLooping = false
-                                                setOnPreparedListener { mp ->
-                                                    if (mediaPlayer !== mp) return@setOnPreparedListener
-                                                    try {
-                                                        seekTo(videoStartMs.toInt())
-                                                        start()
-                                                        isPlayerReady = true
-                                                    } catch (e: IllegalStateException) {
-                                                        AppLogger.e("ShellActivity", "Splash player released before prepared", e)
-                                                    }
-                                                }
-                                                setOnCompletionListener { mp ->
-                                                    if (mediaPlayer === mp) onComplete?.invoke()
-                                                }
-                                                prepareAsync()
-                                            }
-                                        } else {
-
-                                            val afd = ctx.assets.openFd(assetPath)
-                                            mediaPlayer = android.media.MediaPlayer().apply {
-                                                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                                                setSurface(holder.surface)
-                                                val volume = if (enableAudio) 1f else 0f
-                                                setVolume(volume, volume)
-                                                isLooping = false
-                                                setOnPreparedListener { mp ->
-                                                    if (mediaPlayer !== mp) return@setOnPreparedListener
-                                                    try {
-                                                        seekTo(videoStartMs.toInt())
-                                                        start()
-                                                        isPlayerReady = true
-                                                    } catch (e: IllegalStateException) {
-                                                        AppLogger.e("ShellActivity", "Splash player released before prepared", e)
-                                                    }
-                                                }
-                                                setOnCompletionListener { mp ->
-                                                    if (mediaPlayer === mp) onComplete?.invoke()
-                                                }
-                                                prepareAsync()
-                                            }
-                                            afd.close()
-                                        }
-                                    } catch (e: Exception) {
-                                        AppLogger.e("ShellActivity", "Operation failed", e)
-                                        onComplete?.invoke()
-                                    }
+                                    surface = holder.surface
                                 }
+
                                 override fun surfaceChanged(h: android.view.SurfaceHolder, f: Int, w: Int, ht: Int) {}
-                                override fun surfaceDestroyed(h: android.view.SurfaceHolder) {
-                                    // Detach callbacks before releasing so in-flight
-                                    // prepare/completion notifications cannot touch a
-                                    // released player (issue #612).
-                                    mediaPlayer?.setOnPreparedListener(null)
-                                    mediaPlayer?.setOnCompletionListener(null)
-                                    mediaPlayer?.release()
-                                    mediaPlayer = null
+                                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                                    surface = null
                                 }
                             })
                         }
@@ -248,17 +180,7 @@ fun ShellSplashOverlay(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                DisposableEffect(Unit) {
-                    onDispose {
-                        mediaPlayer?.setOnPreparedListener(null)
-                        mediaPlayer?.setOnCompletionListener(null)
-                        mediaPlayer?.release()
-                        mediaPlayer = null
 
-                        tempVideoFile?.delete()
-                        tempVideoFile = null
-                    }
-                }
             }
         }
 
@@ -314,11 +236,6 @@ fun MediaContentDisplay(
 ) {
     val context = LocalContext.current
 
-    // mediaPath carries either an absolute host file (host-run preview) or a
-    // site-prefixed asset path (multi-web embedded site,
-    // multiweb_sites/<id>/media_content.*). Null preserves the legacy
-    // hardcoded root asset (standalone export). Same rule as the splash
-    // previewFile pattern: existing host files always win over assets.
     val previewFile = remember(mediaPath) {
         mediaPath?.let { java.io.File(it) }?.takeIf { it.isFile && it.canRead() }
     }
@@ -338,8 +255,6 @@ fun MediaContentDisplay(
         }
     }
 
-    // Mirror host MediaAppActivity: keep the screen awake for the lifetime of
-    // this screen when configured. Add-only like the host (no explicit clear).
     LaunchedEffect(mediaConfig.keepScreenOn) {
         if (mediaConfig.keepScreenOn) {
             try {
@@ -360,130 +275,48 @@ fun MediaContentDisplay(
     ) {
         if (isVideo) {
 
-            var mediaPlayer by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
-            var tempVideoFile by remember { mutableStateOf<java.io.File?>(null) }
+            val playback = remember(mediaConfig.autoPlay) { VideoPresentation(mediaConfig.autoPlay) }
+            val input by rememberVideoInput(assetPath, remoteUrl ?: previewFile?.absolutePath)
             var videoWidth by remember { mutableIntStateOf(0) }
             var videoHeight by remember { mutableIntStateOf(0) }
 
             AspectRatioSurface(
                 videoWidth = videoWidth,
                 videoHeight = videoHeight,
-            fillScreen = mediaConfig.fillScreen,
-            modifier = Modifier.fillMaxSize(),
-            onSurfaceCreated = { holder ->
-                try {
-                    val hostFile = previewFile
-                    val directSource = remoteUrl ?: hostFile?.absolutePath
-                    if (directSource != null) {
-                        mediaPlayer = android.media.MediaPlayer().apply {
-                            setDataSource(directSource)
-                            setSurface(holder.surface)
-                            val volume = if (mediaConfig.enableAudio) 1f else 0f
-                            setVolume(volume, volume)
-                            isLooping = mediaConfig.loop
-                            setOnPreparedListener { mp ->
-                                videoWidth = mp.videoWidth
-                                videoHeight = mp.videoHeight
-                                if (mediaConfig.autoPlay) start()
-                            }
-                            setOnVideoSizeChangedListener { _, width, height ->
-                                videoWidth = width
-                                videoHeight = height
-                            }
-                            prepareAsync()
-                        }
-                    } else {
-                        val encryptedPath = "$assetPath.enc"
-                    val hasEncrypted = try {
-                        context.assets.open(encryptedPath).use { true }
-                    } catch (e: Exception) { false }
-
-                    if (hasEncrypted) {
-                        AppLogger.d("MediaContent", "检测到加密媒体视频")
-                        val decryptor = com.webtoapp.core.crypto.AssetDecryptor(context)
-                        // Decrypt straight into the temp file: a whole-buffer
-                        // decrypt of a long video is what OOM-killed the shell.
-                        val decrypted = decryptor.openEncryptedAsset(encryptedPath)
-                            ?: throw java.io.IOException("加密视频不可读: $encryptedPath")
-                        val tempFile = java.io.File(context.cacheDir, "media_video_${System.currentTimeMillis()}.mp4")
-                        decrypted.stream.use { input ->
-                            tempFile.outputStream().use { output ->
-                                input.copyTo(output, 64 * 1024)
-                            }
-                        }
-                        tempVideoFile = tempFile
-
-                        mediaPlayer = android.media.MediaPlayer().apply {
-                            setDataSource(tempFile.absolutePath)
-                            setSurface(holder.surface)
-                            val volume = if (mediaConfig.enableAudio) 1f else 0f
-                            setVolume(volume, volume)
-                            isLooping = mediaConfig.loop
-                            setOnPreparedListener { mp ->
-                                videoWidth = mp.videoWidth
-                                videoHeight = mp.videoHeight
-                                if (mediaConfig.autoPlay) start()
-                            }
-                            setOnVideoSizeChangedListener { _, width, height ->
-                                videoWidth = width
-                                videoHeight = height
-                            }
-                            prepareAsync()
-                        }
-                    } else {
-                        val afd = context.assets.openFd(assetPath)
-                        mediaPlayer = android.media.MediaPlayer().apply {
-                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                            setSurface(holder.surface)
-                            val volume = if (mediaConfig.enableAudio) 1f else 0f
-                            setVolume(volume, volume)
-                            isLooping = mediaConfig.loop
-                            setOnPreparedListener { mp ->
-                                videoWidth = mp.videoWidth
-                                videoHeight = mp.videoHeight
-                                if (mediaConfig.autoPlay) start()
-                            }
-                            setOnVideoSizeChangedListener { _, width, height ->
-                                videoWidth = width
-                                videoHeight = height
-                            }
-                            prepareAsync()
-                        }
-                        afd.close()
-                        }
-                    }
-                } catch (e: Exception) {
-                    AppLogger.e("ShellActivity", "Operation failed", e)
-                }
-            },
-                onSurfaceDestroyed = {
-                    mediaPlayer?.release()
-                    mediaPlayer = null
-                    videoWidth = 0
-                    videoHeight = 0
-                }
+                fillScreen = mediaConfig.fillScreen,
+                modifier = Modifier.fillMaxSize(),
+                onSurfaceCreated = { playback.attach(it.surface) },
+                onSurfaceDestroyed = { playback.attach(null) }
             )
 
-            DisposableEffect(Unit) {
-                onDispose {
-                    mediaPlayer?.release()
-                    mediaPlayer = null
-
-                    tempVideoFile?.delete()
-                    tempVideoFile = null
+            DisposableEffect(playback, input, mediaConfig.enableAudio, mediaConfig.loop) {
+                val player = input?.let { source ->
+                    prepareVideo(source, playback.output, mediaConfig.enableAudio, mediaConfig.loop) {
+                        setOnPreparedListener {
+                            videoWidth = it.videoWidth
+                            videoHeight = it.videoHeight
+                            playback.onPrepared(it)
+                        }
+                        setOnVideoSizeChangedListener { _, width, height ->
+                            videoWidth = width
+                            videoHeight = height
+                        }
+                    }
                 }
+                playback.player = player
+                onDispose { playback.release(player) }
             }
         } else {
             val contentScaleMode = if (mediaConfig.fillScreen) ContentScale.Crop else ContentScale.Fit
             if (remoteUrl != null) {
-                val painter = coil.compose.rememberAsyncImagePainter(
+                val request = remember(context, remoteUrl) {
                     coil.request.ImageRequest.Builder(context)
                         .data(remoteUrl)
                         .crossfade(true)
                         .build()
-                )
-                Image(
-                    painter = painter,
+                }
+                coil.compose.AsyncImage(
+                    model = request,
                     contentDescription = Strings.cdMediaContent,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = contentScaleMode
@@ -495,13 +328,11 @@ fun MediaContentDisplay(
                     bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         try {
                             val hostFile = previewFile
-                            val imageBytes = if (hostFile != null) {
-                                hostFile.readBytes()
+                            if (hostFile != null) {
+                                com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapFile(hostFile.absolutePath)
                             } else {
-                                val decryptor = com.webtoapp.core.crypto.AssetDecryptor(context)
-                                decryptor.loadAsset(assetPath)
+                                decodeStartupImage(context, assetPath) ?: decodeMediaAsset(context, assetPath)
                             }
-                            com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(imageBytes)
                         } catch (e: Exception) {
                             AppLogger.e("MediaContent", "Failed to load image media", e)
                             null
@@ -520,4 +351,178 @@ fun MediaContentDisplay(
             }
         }
     }
+}
+
+internal fun decodeMediaAsset(
+    context: Context,
+    path: String,
+    maxDimension: Int = BoundedBitmaps.DEFAULT_MAX_DIMENSION,
+    decryptor: AssetDecryptor = AssetDecryptor(context)
+): android.graphics.Bitmap? {
+    if (!decryptor.isEncrypted(path)) {
+        return BoundedBitmaps.decodeReopenableBitmap(maxDimension) { context.assets.open(path) }
+    }
+    return openDecodedMedia(context, path, decryptor).use {
+        BoundedBitmaps.decodeBoundedBitmapFileDescriptor(it.fd, maxDimension)
+    }
+}
+
+@Composable
+private fun rememberVideoInput(
+    assetPath: String,
+    directPath: String?
+): State<((MediaPlayer) -> Unit)?> {
+    val context = LocalContext.current
+    return produceState<((MediaPlayer) -> Unit)?>(null, context, assetPath, directPath) {
+        value = null
+        if (directPath != null) {
+            value = { player -> player.setDataSource(directPath) }
+            return@produceState
+        }
+        var decoded: Closeable? = null
+        try {
+            value = withContext(Dispatchers.IO) {
+                val decryptor = AssetDecryptor(context)
+                if (decryptor.isEncrypted(assetPath)) {
+                    val indexed = decryptor.openIndexedVideo(assetPath)
+                    val source: (MediaPlayer) -> Unit = if (indexed != null) {
+                        decoded = indexed
+                        val load: (MediaPlayer) -> Unit = { player -> player.setDataSource(indexed.mediaDataSource()) }
+                        load
+                    } else {
+                        val file = openDecodedMedia(context, assetPath, decryptor)
+                        decoded = file
+                        val length = file.length()
+                        val load: (MediaPlayer) -> Unit = { player -> player.setDataSource(file.fd, 0, length) }
+                        load
+                    }
+                    source
+                } else {
+                    { player -> context.assets.openFd(assetPath).use { descriptor ->
+                        player.setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
+                    } }
+                }
+            }
+            awaitCancellation()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.e("ShellMedia", "Failed to prepare video source", e)
+        } finally {
+            decoded?.close()
+        }
+    }
+}
+
+private fun IndexedVideoAsset.Reader.mediaDataSource(): MediaDataSource =
+    object : MediaDataSource() {
+        override fun getSize(): Long = length
+
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int =
+            this@mediaDataSource.readAt(position, buffer, offset, size)
+
+        override fun close() = Unit
+    }
+
+private class VideoPresentation(private val autoPlay: Boolean) {
+    var output: VideoSurface? = null
+        private set
+    var player: MediaPlayer? = null
+    private var prepared = false
+
+    fun attach(surface: VideoSurface?) {
+        val valid = surface?.takeIf { it.isValid }
+        if (output === valid) return
+        output = valid
+        player?.let { active ->
+            active.setSurface(valid)
+            if (prepared) {
+                if (valid != null && autoPlay) active.start()
+                else if (active.isPlaying) active.pause()
+            }
+        }
+    }
+
+    fun onPrepared(active: MediaPlayer) {
+        if (player !== active) return
+        prepared = true
+        if (autoPlay && output?.isValid == true) active.start()
+    }
+
+    fun release(active: MediaPlayer?) {
+        if (player === active) {
+            player = null
+            prepared = false
+        }
+        active?.release()
+    }
+}
+
+private fun prepareVideo(
+    source: (MediaPlayer) -> Unit,
+    surface: VideoSurface?,
+    audio: Boolean,
+    loop: Boolean,
+    configure: MediaPlayer.() -> Unit
+): MediaPlayer? {
+    val player = MediaPlayer()
+    return try {
+        source(player)
+        if (surface != null) player.setSurface(surface)
+        val volume = if (audio) 1f else 0f
+        player.setVolume(volume, volume)
+        player.isLooping = loop
+        player.configure()
+        player.prepareAsync()
+        player
+    } catch (e: Exception) {
+        player.release()
+        AppLogger.e("ShellMedia", "Failed to start video player", e)
+        null
+    }
+}
+
+private fun openDecodedMedia(
+    context: Context,
+    assetPath: String,
+    decryptor: AssetDecryptor
+): RandomAccessFile {
+    val temp = File.createTempFile("wta_media_", ".data", context.cacheDir)
+    val destination = try {
+        RandomAccessFile(temp, "rw")
+    } catch (e: Exception) {
+        temp.delete()
+        throw e
+    }
+    try {
+        check(temp.delete()) { "Could not unlink temporary media" }
+        val encryptedPath = assetPath + CryptoConstants.ENCRYPTED_EXTENSION
+        val asset = decryptor.openEncryptedAsset(encryptedPath)
+            ?: throw java.io.IOException("Could not open encrypted media: $assetPath")
+        val output = object : java.io.OutputStream() {
+            override fun write(value: Int) = destination.write(value)
+            override fun write(bytes: ByteArray, offset: Int, length: Int) = destination.write(bytes, offset, length)
+        }
+        asset.use { it.stream.copyTo(output, 64 * 1024) }
+        destination.seek(0)
+        return destination
+    } catch (e: Exception) {
+        destination.close()
+        temp.delete()
+        throw e
+    }
+}
+
+
+private fun decodeStartupImage(context: Context, assetPath: String): android.graphics.Bitmap? {
+    val display = context.resources.displayMetrics
+    val maxDimension = maxOf(display.widthPixels, display.heightPixels)
+    val target = listOf(960, 1920).firstOrNull { it >= maxDimension } ?: return null
+    for (size in listOf(960, 1920).filter { it >= target }) {
+        val bitmap = BoundedBitmaps.decodeReopenableBitmap(size) {
+            context.assets.open("wta_startup/images/$assetPath.$size.png")
+        }
+        if (bitmap != null) return bitmap
+    }
+    return null
 }
