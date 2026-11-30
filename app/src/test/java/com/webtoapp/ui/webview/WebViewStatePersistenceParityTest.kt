@@ -4,14 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
 
-/**
- * Host/shell WebView state-persistence parity gate (incident: host preview lost
- * the whole session on any Activity recreation — ShellActivity already saved and
- * restored the WebView bundle, WebViewActivity had no onSaveInstanceState at all).
- *
- * Source-scan contract, same style as ShellUiParityTest: if the lifecycle wiring
- * is refactored, keep the semantics or update this test with a reason.
- */
 class WebViewStatePersistenceParityTest {
 
     private val activitySrc = readSanitized("com/webtoapp/ui/webview/WebViewActivity.kt")
@@ -20,20 +12,26 @@ class WebViewStatePersistenceParityTest {
 
     @Test
     fun `host preview saves WebView state into the instance bundle`() {
-        assertWithMessage("WebViewActivity must override onSaveInstanceState")
-            .that(activitySrc).contains("onSaveInstanceState")
-        assertWithMessage("WebViewActivity must persist the WebView back-forward list")
-            .that(activitySrc).contains("saveState(outState)")
+        val onSave = activitySrc.substringAfter("override fun onSaveInstanceState")
+            .substringBefore("private fun", "")
+        assertWithMessage("WebViewActivity must capture bounded history from the current surface")
+            .that(onSave).contains("browserSurface?.webView ?: webView")
+        assertWithMessage("WebViewActivity must persist bounded WebView state")
+            .that(onSave).contains("restoreGuard.captureState(currentView)")
+        assertWithMessage("WebViewActivity must nest the state in the Activity bundle")
+            .that(onSave).contains("ACTIVITY_STATE_KEY")
     }
 
     @Test
     fun `host preview restores the WebView bundle before the initial load`() {
-        assertWithMessage("WebViewActivity must consume the saved WebView bundle")
-            .that(activitySrc).contains("consumeWebViewState")
-        assertWithMessage("WebViewActivity must call restoreState on the WebView")
-            .that(activitySrc).contains("restoreState(")
-        assertWithMessage("restored sessions reload the current entry, not the start URL")
-            .that(activitySrc).contains("reload()")
+        val restore = activitySrc.substringAfter("val savedState = host?.consumeWebViewState()", "")
+            .substringBefore("swipeChildWebView = createdWebView", "")
+        assertWithMessage("WebViewActivity must restore the captured history")
+            .that(restore).contains("restoreGuard.restoreHistory(this, it)")
+        assertWithMessage("WebViewActivity must read the saved URL for oversized history")
+            .that(restore).contains("restoreGuard::fallbackUrl")
+        assertWithMessage("restored sessions must reload the entry or open its saved URL")
+            .that(restore).contains("if (restored != null) reload() else loadUrl(restoredUrl)")
     }
 
     @Test
@@ -59,31 +57,34 @@ class WebViewStatePersistenceParityTest {
     }
 
     @Test
-    fun `shell saves state through the surface so engine sites are covered`() {
+    fun `shell saves bounded state from the current surface`() {
         val onSave = shellSrc.substringAfter("override fun onSaveInstanceState")
             .substringBefore("override fun", "")
-        assertWithMessage("ShellActivity must save via browserSurface first (Gecko sites have no webView field)")
-            .that(onSave).contains("browserSurface?.saveState(outState)")
+        assertWithMessage("ShellActivity must resolve the current surface before the Activity view")
+            .that(onSave).contains("browserSurface?.webView ?: webView")
+        assertWithMessage("ShellActivity must capture bounded state for the active surface")
+            .that(onSave).contains("captureWebViewState(currentView)")
+        assertWithMessage("ShellActivity must nest the state in the Activity bundle")
+            .that(onSave).contains("ACTIVITY_STATE_KEY")
     }
 
     @Test
     fun `memory-teardown stash keeps the multi-web site guard`() {
-        // The TRIM_MEMORY_COMPLETE path must tag the stashed bundle with the
-        // surface's site id, or the #1036 restore check is bypassed and a
-        // saved surface can graft onto whichever site composes first.
         val stash = shellSrc.substringAfter("internal fun stashWebViewState")
             .substringBefore("internal fun", "")
-        assertWithMessage("stashWebViewState must write the saved site id into the bundle")
-            .that(stash).contains("KEY_SAVED_SURFACE_SITE_ID")
+        val capture = shellSrc.substringAfter("private fun captureWebViewState")
+            .substringBefore("internal fun", "")
+        assertWithMessage("stashWebViewState must capture the retiring view")
+            .that(stash).contains("captureWebViewState(view)")
+        assertWithMessage("captured state must record the retiring surface's site id")
+            .that(capture).contains("state.putString(KEY_SAVED_SURFACE_SITE_ID, (view as? com.webtoapp.core.webview.WtaWebView)?.siteId)")
         assertWithMessage("the restore path must still consume the saved site id")
             .that(shellSrc).contains("getString(KEY_SAVED_SURFACE_SITE_ID)")
 
         val trim = shellScreenSrc.substringAfter("onTrimMemory")
             .substringBefore("registerComponentCallbacks", "")
-        assertWithMessage("the trim-stash call must hand the surface's siteId to stashWebViewState")
-            .that(trim).contains("stashWebViewState(")
-        assertWithMessage("the trim-stash call must hand the surface's siteId to stashWebViewState")
-            .that(trim).contains("siteId")
+        assertWithMessage("the trim-stash call must supply the retiring WebView")
+            .that(trim).contains("stashWebViewState(wv)")
     }
 
     private fun readSanitized(relativePath: String): String {
