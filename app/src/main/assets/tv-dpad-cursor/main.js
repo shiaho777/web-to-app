@@ -446,7 +446,8 @@
 
     function onKeyDown(e) {
         var k = e.key;
-        if (e.repeat && menuKeys.has(k) && !menuOpen) {
+        var menuKeyHeld = menuKeys.has(k);
+        if (menuKeyHeld && !menuOpen && (k === 'Enter' || k === 'Menu' || k === 'ContextMenu' || k === 'm' || k === 'M')) {
             e.preventDefault();
             e.stopPropagation();
             return;
@@ -457,7 +458,7 @@
             e.preventDefault();
             e.stopPropagation();
             menuKeys.add(k);
-            if (!e.repeat) toggleMenu(!menuOpen);
+            if (!menuKeyHeld && !e.repeat) toggleMenu(!menuOpen);
             return;
         }
 
@@ -473,7 +474,7 @@
                     adjustMenuValue(k === 'ArrowLeft' ? -1 : 1);
                     break;
                 case 'Enter':
-                    if (!e.repeat) activateMenuItem();
+                    if (!menuKeyHeld && !e.repeat) activateMenuItem();
                     break;
                 case 'Back':
                 case 'Escape':
