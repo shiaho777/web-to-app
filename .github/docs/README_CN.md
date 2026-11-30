@@ -160,6 +160,8 @@ WebToApp 的开关非常多。下面按使用场景分组,并用可折叠区段�
 - **内核风味伪装** —— 对外表现为 Chrome、Edge、Samsung Internet、Firefox 或 Safari 风格,但真实引擎不变。
 - **桌面模式**、自定义 User-Agent,以及 document-start / end / idle 三种时机的 JS/CSS 注入。
 - **页面缩放** —— 为每个应用设置整页的初始缩放比例。系统 WebView 在加载网站前设置初始比例。GeckoView 通过页面视口应用缩放。
+- **网页导航** —— 启动时恢复上次页面和滚动位置，也可让点击的仪表盘链接在系统浏览器中打开。
+- **公开原生首屏** —— 网页和多站点 APK 可在浏览器加载在线页面时先显示打包的首屏内容。见 [APK 导出指南](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。
 - **弹窗处理** —— 当前窗口、外部浏览器、弹窗窗口或直接拦截。脚本打开的窗口保持为真正的子窗口,弹窗登录可以把结果交给 `window.opener`。
 - **代理** —— 静态 HTTP/HTTPS/SOCKS5、PAC、身份验证、绕过规则和本地 HTTP-to-SOCKS 桥。
 - **DNS-over-HTTPS** —— Cloudflare、Google、AdGuard、NextDNS、CleanBrowsing、Quad9、Mullvad,以及自定义 endpoint;支持 strict / automatic 模式。
@@ -177,7 +179,7 @@ WebToApp 的开关非常多。下面按使用场景分组,并用可折叠区段�
 <summary><b>🛡️ 隐私、指纹防御与加固</b></summary>
 
 - **跨 50+ 维的浏览器指纹伪装** —— User-Agent、WebGL、Canvas、AudioContext、ClientRects、时区、语言、内存、媒体设备、WebRTC、字体、电池、权限、性能、存储、通知、CSS media、iframe 传播和错误栈清理。
-- **hosts 规则广告拦截** + cosmetic MutationObserver 过滤,**内置 23 个社区过滤源**(EasyList、uBlock Origin、AdGuard、AdAway + 8 个语言列表),支持逐源启用/停用/删除,自定义导入的过滤源带名称、以卡片管理并可按应用勾选,以及打包进 APK 的自定义订阅规则。
+- **hosts 规则广告拦截**和基于 MutationObserver 的元素过滤。内置 EasyList、uBlock Origin、AdGuard、AdAway 和多种语言过滤源。可按应用选择内置列表和自定义订阅，并将规则打包进 APK。
 - **资源加密**(PBKDF2 + AES-256-GCM)覆盖打包进去的配置、HTML、媒体和 BGM;可设置自定义加密密码,比默认的包名/证书派生密钥更能抵御逆向提取。
 - **运行时加固**(开启加密后可用)—— 反调试、反 Frida、DEX 篡改检测;威胁响应可选只记录、静默退出或随机崩溃。
 - **WebView/内容隔离**覆盖存储、WebRTC、Canvas、Audio、WebGL、字体、请求头和 IP 暴露面。

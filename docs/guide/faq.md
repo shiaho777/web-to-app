@@ -73,6 +73,10 @@ In the [File Manager](/guide/more-features/file-manager) — APK builds, AAB exp
 
 Update WebToApp to 2.9.5 or later, rebuild the project, and install the new APK over the existing app using the same package name and signing key. The export includes the runtime that handles page downloads. Large HTTPS downloads can use multiple connections when the server supports byte ranges and the response has a stable validator.
 
+### How do existing APKs get the 2.9.7 startup and recovery changes?
+
+Update the builder to 2.9.7 or later, rebuild the original project, and install the exported APK over the existing app with the same package name and signing key. Raise the exported version code if the original app had a higher code. Web and Multi-Site projects can also opt in to [public native launch content](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
+
 ## Runtimes
 
 ### Why does my Node/PHP/Python/Go app download something on first use?

@@ -14,6 +14,9 @@
 
 - **目标 URL** —— 要加载的站点。
 - **浏览器引擎** —— 默认系统 WebView;可选 GeckoView(构建前先在浏览器内核下载,ECH 必需)。见[浏览器内核](/zh/guide/more-features/browser-kernel)。
+- **启动时恢复上次页面** —— 在「特殊设置 → 浏览」开启，重新打开上次加载的页面并恢复滚动位置。
+- **在浏览器中打开点击的链接** —— 在「高级设置 → 导航与交互」开启，仪表盘留在应用内，点开的链接交给系统浏览器。
+- **公开原生首屏** —— 在 [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)中导入随 APK 打包的首屏内容。
 
 ### User-Agent 与显示
 

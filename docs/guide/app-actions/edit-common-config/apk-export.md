@@ -56,7 +56,7 @@ These are chosen when you [Build APK](/guide/app-actions/build-apk):
 
 ## Public native launch content
 
-For a single website or a multi-site app, open APK export settings and select **Import public native launch content**. The file contains publisher-provided content packaged with the APK. Use content you intend every recipient of the APK to be able to read. The native screen is available while the configured browser loads the full site.
+For a Web App, open APK export settings and select **Import public native launch content**. For a multi-site app, use the same option in the multi-site editor. The imported content is packaged with the APK. Use content you intend every recipient to be able to read. The native screen is available while the configured browser loads the full site.
 
 ```json
 {
