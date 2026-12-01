@@ -96,6 +96,7 @@ import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.theme.WebToAppTheme
 import com.webtoapp.util.DownloadHelper
+import com.webtoapp.util.sha256
 import com.webtoapp.core.host.fitInTransparentSquare
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
