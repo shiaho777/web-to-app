@@ -161,6 +161,7 @@ WebToApp 的开关非常多。下面按使用场景分组,并用可折叠区段�
 - **桌面模式**、自定义 User-Agent,以及 document-start / end / idle 三种时机的 JS/CSS 注入。
 - **页面缩放** —— 为每个应用设置整页的初始缩放比例。系统 WebView 在加载网站前设置初始比例。GeckoView 通过页面视口应用缩放。
 - **网页导航** —— 启动时恢复上次页面和滚动位置，也可让点击的仪表盘链接在系统浏览器中打开。
+- **Android TV** —— 导出网页类项目时可开启「兼容 Android TV」，让手机和电视安装同一个 APK。在电视上可用遥控器方向键移动光标，也可用遥控器切换站点。[构建 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)
 - **公开原生首屏** —— 网页和多站点 APK 可在浏览器加载在线页面时先显示打包的首屏内容。见 [APK 导出指南](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。
 - **弹窗处理** —— 当前窗口、外部浏览器、弹窗窗口或直接拦截。脚本打开的窗口保持为真正的子窗口,弹窗登录可以把结果交给 `window.opener`。
 - **代理** —— 静态 HTTP/HTTPS/SOCKS5、PAC、身份验证、绕过规则和本地 HTTP-to-SOCKS 桥。

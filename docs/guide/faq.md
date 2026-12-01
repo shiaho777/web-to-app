@@ -77,6 +77,10 @@ Update WebToApp to 2.9.5 or later, rebuild the project, and install the new APK 
 
 Update the builder to 2.9.7 or later, rebuild the original project, and install the exported APK over the existing app with the same package name and signing key. Raise the exported version code if the original app had a higher code. Web and Multi-Site projects can also opt in to [public native launch content](/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
 
+### How can I preview a private HTTPS site with my own CA?
+
+In WebToApp 2.9.8 or later, install the CA in Android and turn on **Trust User-installed CA** in the project’s APK export settings. Open the project with System WebView using its usual HTTPS address. Other projects keep their own trust settings, and the certificate must still be valid for the site’s hostname. [Network trust settings](/guide/app-actions/edit-common-config/apk-export#network-trust)
+
 ## Runtimes
 
 ### Why does my Node/PHP/Python/Go app download something on first use?

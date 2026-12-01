@@ -1,0 +1,5 @@
+- Export one APK for phones and Android TV, with a built-in D-pad cursor.
+- Preview private HTTPS sites with the project's user-installed CA setting.
+- Package the F-Droid build with System WebView and bundled Cronet.
+- Fix HTML and frontend entry checks in plain and encrypted multi-site exports.
+- Mask typed and saved Basic Auth passwords when the login dialog opens.
