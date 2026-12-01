@@ -61,7 +61,7 @@ Builds:
       - standard
     gradleprops:
       - fdroid=true
-    ndk: r28c
+    ndk: 28.2.13676358
     rm:
       - app/src/google
 

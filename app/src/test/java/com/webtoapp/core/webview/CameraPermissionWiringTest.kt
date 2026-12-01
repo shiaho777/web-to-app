@@ -56,10 +56,9 @@ class CameraPermissionWiringTest {
     }
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
-            .map(::File).firstOrNull(File::exists)
-            ?: error("Cannot locate java directory")
-        val file = File(javaRoot, relativePath)
+        val file = listOf("app/src/main/java", "src/main/java", "app/src/google/java", "src/google/java")
+            .asSequence().map { File(it, relativePath) }.firstOrNull(File::isFile)
+            ?: error("Cannot locate $relativePath")
         assertWithMessage("Cannot find $relativePath").that(file.isFile).isTrue()
         var s = file.readText()
         s = Regex("\"\"\".*?\"\"\"", RegexOption.DOT_MATCHES_ALL).replace(s, "\"\"")

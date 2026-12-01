@@ -134,7 +134,7 @@ class GeckoPromptSupportTest {
     }
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
+        val javaRoot = listOf("app/src/google/java", "src/google/java").asSequence()
             .map(::File).firstOrNull(File::exists)
             ?: error("Cannot locate java directory")
         val file = File(javaRoot, relativePath)

@@ -15,10 +15,9 @@ import org.junit.Test
 class GeckoTabVisibilityTest {
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
-            .map(::File).firstOrNull(File::exists)
-            ?: error("Cannot locate java directory")
-        val file = File(javaRoot, relativePath)
+        val file = listOf("app/src/main/java", "src/main/java", "app/src/google/java", "src/google/java")
+            .asSequence().map { File(it, relativePath) }.firstOrNull(File::isFile)
+            ?: error("Cannot locate $relativePath")
         assertWithMessage("Test harness cannot find source file: $relativePath")
             .that(file.isFile).isTrue()
         var s = file.readText()
@@ -77,10 +76,6 @@ class GeckoTabVisibilityTest {
 
     @Test
     fun `multi-web keep-composed modes pause and resume engine surfaces`() {
-        // TabsMode (bottom and top bars) and DrawerMode keep visited sites
-        // composed under alpha(0). Each must collapse hidden Gecko surfaces
-        // (onCovered) and resume the selected one — releaseSession alone does
-        // not (#1192). TOP_TABS calls TabsMode, so it shares that contract.
         val covered = Regex("surface\\.onCovered\\(\\)").findAll(multiWebSrc).count()
         val resumes = Regex("surface\\.onResume\\(\\)").findAll(multiWebSrc).count()
         assertWithMessage("both TABS and DRAWER must collapse hidden engine surfaces")
