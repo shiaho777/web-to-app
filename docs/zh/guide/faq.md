@@ -77,6 +77,10 @@ Android 7.0(API 24)或更高。
 
 将构建器更新到 2.9.7 或更高版本，重新构建原项目，再用相同包名和签名密钥覆盖安装。如果旧 APK 的版本号更高，请提高新导出 APK 的 `versionCode`。网页和多站点项目还可以选择导入[公开原生首屏](/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。
 
+### 如何预览由自己的 CA 签发证书的私有 HTTPS 站点？
+
+使用 WebToApp 2.9.8 或更高版本，在 Android 中安装 CA，并在项目的 APK 导出设置中开启「信任用户安装 CA」。用系统 WebView 打开项目时即可沿用原来的 HTTPS 地址。其他项目仍使用各自的信任设置，站点证书也必须在有效期内并与主机名匹配。[网络信任设置](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)
+
 ## 运行时
 
 ### 为什么我的 Node/PHP/Python/Go 应用首次使用要下载东西?

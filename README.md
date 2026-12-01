@@ -161,6 +161,7 @@ WebToApp has a large number of switches. The sections below group them by use ca
 - **Desktop mode**, custom User-Agent, and JS/CSS injection at document-start / end / idle.
 - **Page zoom** — set a per-app starting scale for the whole page. System WebView applies it before loading the site. GeckoView applies it through the page's viewport.
 - **Web app navigation** — reopen the last page and scroll position on launch, or open tapped dashboard links in the system browser.
+- **Android TV** — enable Android TV compatibility when exporting a web-based project to use the same APK on phones and TVs. TV users can move the cursor with the D-pad and switch sites with the remote. [Build APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk)
 - **Native launch content** — package a public first screen for Web and Multi-Site APKs while the configured browser loads the live page. See the [APK export guide](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
 - **Popup handling** — same window, external browser, popup window, or block. A script-opened window stays a real child, so popup sign-in can reach `window.opener`.
 - **Proxies** — static HTTP/HTTPS/SOCKS5, PAC, authentication, bypass rules, and a local HTTP-to-SOCKS bridge.
