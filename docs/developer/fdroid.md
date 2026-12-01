@@ -14,7 +14,8 @@ Output: `app/build/outputs/apk/standard/release/app-standard-release-unsigned.ap
 | --- | --- |
 | Firebase Cloud Messaging | Omitted. Push still works through the Web Notification polyfill, HTTP polling, and WebSocket. |
 | Google Sign-In (Play Services / Credential Manager) | Omitted. `NativeBridge.googleSignIn` returns `UNAVAILABLE`. |
-| Play Services FIDO (GeckoView WebAuthn) | Excluded. Other GeckoView paths are unchanged. |
+| Browser engine | Android System WebView. |
+| Cronet | Native libraries ship in the host and are copied into exports that use HTTP/3 or ECH. |
 | Release signing | `signingConfig` is null so the APK stays unsigned. |
 | Host editor | FCM / Google Sign-In entries are hidden. Saved config fields stay in the schema so export no-ops instead of forking JSON. |
 

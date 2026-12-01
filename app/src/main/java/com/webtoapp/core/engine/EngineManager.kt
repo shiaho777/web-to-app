@@ -29,17 +29,18 @@ class EngineManager private constructor(private val context: Context) {
     val selectedEngine: StateFlow<EngineType> = _selectedEngine.asStateFlow()
 
     fun selectEngine(type: EngineType) {
-        _selectedEngine.value = type
+        _selectedEngine.value = type.availableForDistribution()
     }
 
     fun createEngine(type: EngineType, adBlocker: AdBlocker): BrowserEngine {
-        return when (type) {
+        return when (type.availableForDistribution()) {
             EngineType.SYSTEM_WEBVIEW -> SystemWebViewEngine(context, adBlocker)
-            EngineType.GECKOVIEW -> GeckoViewEngine(context)
+            EngineType.GECKOVIEW -> createGeckoEngine(context)
         }
     }
 
     fun isEngineAvailable(type: EngineType): Boolean {
+        if (!type.supported) return false
         return when (type) {
             EngineType.SYSTEM_WEBVIEW -> true
             EngineType.GECKOVIEW -> fileManager.isEngineDownloaded(

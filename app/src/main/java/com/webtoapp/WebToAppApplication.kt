@@ -57,6 +57,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        if (BuildConfig.FDROID) return
         val provisioner = com.webtoapp.core.engine.GeckoRuntimeProvisioner
         provisioner.ensureNativeLibsVisible(base)
         if (provisioner.isGeckoChildProcess()) {

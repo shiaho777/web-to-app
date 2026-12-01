@@ -9,10 +9,6 @@ import android.webkit.WebView
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.webview.WebViewResumeStore.ReadingPage
 import org.json.JSONObject
-import org.mozilla.geckoview.GeckoSession
-import org.mozilla.geckoview.GeckoView
-import org.mozilla.geckoview.PanZoomController
-import org.mozilla.geckoview.ScreenLength
 import kotlin.math.roundToInt
 
 internal class WebPageResume(
@@ -25,7 +21,7 @@ internal class WebPageResume(
     private val savePosition = Runnable { save() }
     private val webViewScrollListener = ViewTreeObserver.OnScrollChangedListener { scheduleSave() }
     private var surface: BrowserSurface? = null
-    private var geckoSession: GeckoSession? = null
+    private val geckoPageScroll = GeckoPageScroll()
     private val geckoScroll = Point()
     private var startResolved = false
     private var pendingPage: ReadingPage? = null
@@ -44,15 +40,9 @@ internal class WebPageResume(
     }
 
     private fun attachGeckoScroll() {
-        val session = (surface?.view as? GeckoView)?.session
-        if (session === geckoSession) return
-        geckoSession?.scrollDelegate = null
-        geckoSession = session
-        session?.scrollDelegate = object : GeckoSession.ScrollDelegate {
-            override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
-                geckoScroll.set(scrollX, scrollY)
-                scheduleSave()
-            }
+        geckoPageScroll.attach(surface?.view) { x, y ->
+            geckoScroll.set(x, y)
+            scheduleSave()
         }
     }
 
@@ -60,8 +50,7 @@ internal class WebPageResume(
         handler.removeCallbacks(savePosition)
         surface?.webView?.viewTreeObserver?.takeIf { it.isAlive }
             ?.removeOnScrollChangedListener(webViewScrollListener)
-        geckoSession?.scrollDelegate = null
-        geckoSession = null
+        geckoPageScroll.detach()
         surface = null
     }
 
@@ -148,9 +137,7 @@ internal class WebPageResume(
                 }
             })
         } else {
-            val x = ScreenLength.fromPixels(page.scrollX.toDouble())
-            val y = ScreenLength.fromPixels(page.scrollY.toDouble())
-            geckoSession?.panZoomController?.scrollTo(x, y, PanZoomController.SCROLL_BEHAVIOR_AUTO)
+            geckoPageScroll.scrollTo(page.scrollX, page.scrollY)
         }
     }
 

@@ -18,6 +18,7 @@ object EngineViewFactory {
         config: WebViewConfig,
         context: Context
     ): EngineType {
+        if (!EngineType.GECKOVIEW.supported) return EngineType.SYSTEM_WEBVIEW
         val raw = requested?.takeIf { it.isNotBlank() } ?: "SYSTEM_WEBVIEW"
         var type = EngineType.fromString(raw)
         if (config.dnsConfig.echEffective) {

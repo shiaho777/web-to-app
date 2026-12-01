@@ -199,6 +199,13 @@ val syncShellRuntimeSources by tasks.registering(Sync::class) {
     from("../app/src/main/java")
     if (isFdroidBuild) {
         from("../app/src/fdroid/java")
+        exclude(
+            "**/GeckoMediaSessionAdapter.kt",
+            "**/GeckoShareExtension.kt",
+            "**/GeckoTappedLinkExtension.kt",
+            "**/GeckoViewEngine.kt",
+            "**/GeckoXhrUploadPort.kt"
+        )
     } else {
         from("../app/src/google/java")
     }
@@ -567,7 +574,7 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.26.0")
     implementation("org.tukaani:xz:1.9")
 
-    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
+    if (!isFdroidBuild) implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
 
     implementation("org.chromium.net:cronet-embedded:143.7445.0")
 

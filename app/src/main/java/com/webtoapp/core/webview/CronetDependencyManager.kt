@@ -39,15 +39,10 @@ object CronetDependencyManager {
 
     private val downloadMutex = Mutex()
 
-    // Google Maven is unreachable from mainland China, and forced HTTP/3 is an
-    // anti-censorship feature whose audience skews exactly there — so the Aliyun
-    // mirror (globally reachable, CDN-backed) goes first and Google Maven is the
-    // fallback for the rare case Aliyun is down or stale.
     /** Google Maven — canonical source, kept as the fallback (see [downloadUrls]). */
     private val PRIMARY_URL =
         "https://maven.google.com/org/chromium/net/cronet-embedded/$CRONET_ARTIFACT_VERSION/cronet-embedded-$CRONET_ARTIFACT_VERSION.aar"
 
-    // Aliyun's Google-Maven mirror.
     private val CN_MIRROR_URL =
         "https://maven.aliyun.com/repository/google/org/chromium/net/cronet-embedded/$CRONET_ARTIFACT_VERSION/cronet-embedded-$CRONET_ARTIFACT_VERSION.aar"
 
@@ -97,6 +92,7 @@ object CronetDependencyManager {
 
     suspend fun downloadCronetRuntime(context: Context): Boolean = downloadMutex.withLock {
         if (isCronetReady(context)) return@withLock true
+        if (com.webtoapp.BuildConfig.FDROID) return@withLock false
         withContext(Dispatchers.IO) {
             val urls = downloadUrls()
             val archive = File(context.cacheDir, "cronet_temp.aar")
@@ -133,7 +129,6 @@ object CronetDependencyManager {
         val outFile = getLibFile(context)
         outFile.parentFile?.mkdirs()
 
-        // Drop stale libs from other Cronet releases so the deps dir stays bounded.
         getDepsDir(context).listFiles()?.forEach { abiDir ->
             if (abiDir.isDirectory) {
                 abiDir.listFiles()?.forEach { f ->

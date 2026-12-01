@@ -44,6 +44,15 @@ val isFdroidBuild: Boolean = run {
 }
 
 if (isFdroidBuild) {
+    kotlin.sourceSets.named("main") {
+        kotlin.exclude(
+            "**/GeckoMediaSessionAdapter.kt",
+            "**/GeckoShareExtension.kt",
+            "**/GeckoTappedLinkExtension.kt",
+            "**/GeckoViewEngine.kt",
+            "**/GeckoXhrUploadPort.kt"
+        )
+    }
     configurations.configureEach {
         exclude(group = "com.google.android.gms")
         exclude(group = "com.google.firebase")
@@ -208,7 +217,7 @@ android {
 
             excludes += "**/libcrypto_engine.so"
 
-            excludes += "**/libcronet*.so"
+            if (!isFdroidBuild) excludes += "**/libcronet*.so"
         }
     }
     androidResources {
@@ -653,7 +662,7 @@ dependencies {
 
     implementation("com.android.tools.build:apksig:8.3.0")
 
-    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
+    if (!isFdroidBuild) implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
 
     implementation("org.chromium.net:cronet-embedded:143.7445.0")
 

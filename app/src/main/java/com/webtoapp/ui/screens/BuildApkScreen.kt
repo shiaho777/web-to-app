@@ -203,7 +203,10 @@ private fun BuildApkContent(
     }
 
     var selectedEngineType by remember(webApp.id) {
-        mutableStateOf(webApp.apkExportConfig?.engineType ?: "SYSTEM_WEBVIEW")
+        mutableStateOf(
+            com.webtoapp.core.engine.EngineType.fromString(webApp.apkExportConfig?.engineType.orEmpty())
+                .availableForDistribution().name
+        )
     }
 
     var perAppSigningEnabled by remember(webApp.id) {
@@ -766,7 +769,9 @@ private fun BuildApkContent(
                 )
             }
 
-            if (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB) {
+            if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
+                (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB)
+            ) {
                 item {
                     WtaCard {
                         EngineSelectionCard(

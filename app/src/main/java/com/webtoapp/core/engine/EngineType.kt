@@ -22,6 +22,11 @@ enum class EngineType(
         requiresDownload = true
     );
 
+    val supported: Boolean
+        get() = this == SYSTEM_WEBVIEW || !com.webtoapp.BuildConfig.FDROID
+
+    fun availableForDistribution(): EngineType = if (supported) this else SYSTEM_WEBVIEW
+
     val description: String
         get() = when (this) {
             SYSTEM_WEBVIEW -> Strings.engineSystemWebviewDesc
