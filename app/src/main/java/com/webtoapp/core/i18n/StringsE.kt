@@ -5,6 +5,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val previewNeedsUpdatedWebView: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请更新 Android 系统 WebView，以使用用户 CA 预览此项目。"
+        AppLanguage.ENGLISH -> "Update Android System WebView to preview this project with user-installed CAs."
+        AppLanguage.ARABIC -> "حدّث Android System WebView لمعاينة هذا المشروع باستخدام شهادات CA التي ثبّتها المستخدم."
+        AppLanguage.PORTUGUESE -> "Atualize o Android System WebView para pré-visualizar este projeto com as autoridades certificadoras instaladas pelo usuário."
+        AppLanguage.SPANISH -> "Actualiza Android System WebView para previsualizar este proyecto con las autoridades de certificación instaladas por el usuario."
+        AppLanguage.FRENCH -> "Mettez à jour Android System WebView pour prévisualiser ce projet avec les autorités de certification installées par l’utilisateur."
+        AppLanguage.GERMAN -> "Aktualisiere Android System WebView, um dieses Projekt mit den vom Nutzer installierten Zertifizierungsstellen zu öffnen."
+        AppLanguage.RUSSIAN -> "Обновите Android System WebView, чтобы открыть проект с центрами сертификации, установленными пользователем."
+        AppLanguage.JAPANESE -> "ユーザーがインストールした CA でこのプロジェクトをプレビューするには、Android システムの WebView を更新してください。"
+        AppLanguage.KOREAN -> "사용자가 설치한 CA로 이 프로젝트를 미리 보려면 Android 시스템 WebView를 업데이트하세요."
+    }
+
     val communityExtStoreTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "插件市场"
         AppLanguage.ENGLISH -> "Plugin Market"

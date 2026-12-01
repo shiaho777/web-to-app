@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.webtoapp.core.logging.AppLogger
 import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-private val Context.hostRuntimeDataStore: DataStore<Preferences> by preferencesDataStore(name = "host_runtime_prefs")
+private val Context.hostRuntimeDataStore: DataStore<Preferences> by previewPreferences(name = "host_runtime_prefs")
 
 data class McpSettings(
     val enabled: Boolean,
@@ -33,19 +32,6 @@ data class McpSettings(
     val port: Int
 )
 
-/**
- * Host-only runtime switches. Not shell-synced: generated APKs never read this.
- *
- * [KEY_SEPARATE_TASKS] is the About-screen "WebApp 独立任务" toggle. When on,
- * home preview opens each WebApp as its own recents task. Desktop shortcuts
- * always do, so Back returns to the launcher (#1391).
- *
- * [KEY_MCP_ENABLED] is the About-screen local MCP switch. The token and port
- * travel with it so an external agent can be pointed at 127.0.0.1.
- *
- * [KEY_ADVANCED_FEATURES] reveals Node.js, PHP, Python, Go, WordPress, and
- * image/video. Off by default. The runtimes stay in the app either way.
- */
 @SuppressLint("StaticFieldLeak")
 class HostRuntimePrefs private constructor(private val context: Context) {
 
@@ -102,11 +88,6 @@ class HostRuntimePrefs private constructor(private val context: Context) {
         }
     }
 
-    /**
-     * Launch paths call this on the main thread. DataStore's `first()` must not
-     * be `runBlocking`'d there (it deadlocks against the main-dispatcher read).
-     * The eagerly collected flow is the main-thread source of truth.
-     */
     fun isSeparateTasksEnabledBlocking(): Boolean {
         cachedSeparateTasks?.let { return it }
         return if (Looper.myLooper() == Looper.getMainLooper()) {

@@ -9,7 +9,6 @@ import com.webtoapp.core.agent.tool.ToolContext
 import com.webtoapp.core.agent.tool.ToolResult
 import com.webtoapp.ui.webview.PreviewSessions
 import com.webtoapp.ui.webview.WebViewActivity
-import kotlinx.coroutines.delay
 
 class PreviewTool : Tool {
     override val name = "preview"
@@ -84,29 +83,19 @@ class PreviewTool : Tool {
                 putExtra("url", url)
             }
         }
-        val activity = PreviewSessions.open(ctx.androidContext, intent).getOrElse { error ->
-            return ToolResult.error("preview: ${error.message ?: "could not open the preview"}")
+        val result = try {
+            PreviewSessions.inspect(ctx.androidContext, intent, script, waitMs)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return ToolResult.error("preview: ${e.message ?: "could not open the preview"}")
         }
-        PreviewSessions.awaitSurface(activity)
-        if (activity.browserSurface == null) {
-            return ToolResult.error("preview: the page did not attach. Call preview again once the task is visible.")
-        }
-
-        val scriptReport = if (script.isBlank()) {
-            null
-        } else {
-            val raw = activity.evalForAgent(PreviewScript.wrap(script))
-            PreviewScript.truncate(PreviewScript.unwrap(raw).ifBlank { "(no result)" })
-        }
-        if (waitMs > 0) delay(waitMs.toLong())
-        val snapshot = PreviewScript.truncate(
-            PreviewScript.unwrap(activity.evalForAgent(PreviewScript.snapshot()))
-                .ifBlank { "(snapshot unavailable)" }
-        )
+        val scriptReport = result.getString("script")
+        val snapshot = result.getString("snapshot").orEmpty()
         val header = buildString {
             append("Preview task ").append(document)
-            activity.browserSurface?.getCurrentUrl()?.let { append("\nurl: ").append(it) }
-            activity.browserSurface?.getTitle()?.let { append("\ntitle: ").append(it) }
+            result.getString("url")?.let { append("\nurl: ").append(it) }
+            result.getString("title")?.let { append("\ntitle: ").append(it) }
         }
         val body = if (scriptReport == null) {
             "$header\n\nsnapshot:\n$snapshot"

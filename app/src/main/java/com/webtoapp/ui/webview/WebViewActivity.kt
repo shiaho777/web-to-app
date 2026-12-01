@@ -957,6 +957,52 @@ open class WebViewActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         if (detachExternalLaunchIfStacked(intent)) return
+        resolveLaunch(intent) { preview, saved ->
+            showPreview(savedInstanceState, preview, saved)
+        }
+    }
+
+    private var launchJob: kotlinx.coroutines.Job? = null
+    private var previewStarted = false
+
+    private fun resolveLaunch(source: Intent, ready: (WebApp?, WebApp?) -> Unit) {
+        launchJob?.cancel()
+        launchJob = lifecycleScope.launch {
+            val preview = source.getStringExtra(EXTRA_PREVIEW_APP_JSON)?.let { json ->
+                runCatching {
+                    com.webtoapp.data.converter.Converters.gson.fromJson(json, WebApp::class.java)
+                }.onFailure { AppLogger.w("WebViewActivity", "Invalid preview project", it) }.getOrNull()
+            }
+            val id = source.getLongExtra(EXTRA_APP_ID, -1)
+            val saved = if (preview == null && id > 0 && source.getStringExtra(EXTRA_URL).isNullOrBlank()) {
+                WebToAppApplication.repository.getWebApp(id)
+            } else null
+            val policy = PreviewTrust.forApp(this@WebViewActivity, preview ?: saved)
+            val target = policy.activity(this@WebViewActivity is WebViewDocumentActivity)
+            if (policy != PreviewTrust.HOST && !PreviewTrust.supportsSeparateData(this@WebViewActivity)) {
+                Toast.makeText(this@WebViewActivity, com.webtoapp.core.i18n.StringsE.previewNeedsUpdatedWebView, Toast.LENGTH_LONG).show()
+                finish()
+            } else if (this@WebViewActivity.javaClass != target) {
+                startActivity(Intent(source).setClass(this@WebViewActivity, target))
+                finish()
+            } else {
+                ready(preview, saved)
+            }
+        }
+    }
+
+    private fun showPreview(savedInstanceState: Bundle?, previewApp: WebApp?, savedApp: WebApp?) {
+        previewStarted = true
+        if (savedApp != null) {
+            lifecycleScope.launch {
+                WebToAppApplication.repository.getWebAppById(savedApp.id).collect { current ->
+                    if (!isFinishing && (current == null ||
+                            PreviewTrust.forApp(this@WebViewActivity, current).activity(this@WebViewActivity is WebViewDocumentActivity) != this@WebViewActivity.javaClass)) {
+                        finish()
+                    }
+                }
+            }
+        }
         com.webtoapp.core.webview.DirectoryPickerRegistry.install(directoryPickerHost)
         HostPreviewMotion.install(this)
 
@@ -980,19 +1026,6 @@ open class WebViewActivity : AppCompatActivity() {
 
         val testUrl = intent.getStringExtra(EXTRA_TEST_URL)
         val testModuleIds = intent.getStringArrayListExtra(EXTRA_TEST_MODULE_IDS)
-
-        val previewAppJson = intent.getStringExtra(EXTRA_PREVIEW_APP_JSON)
-        val previewApp: com.webtoapp.data.model.WebApp? = if (!previewAppJson.isNullOrBlank()) {
-            try {
-
-                com.webtoapp.data.converter.Converters.gson.fromJson(
-                    previewAppJson, com.webtoapp.data.model.WebApp::class.java
-                )
-            } catch (e: Exception) {
-                AppLogger.w("WebViewActivity", "Failed to parse preview WebApp JSON: ${e.message}")
-                null
-            }
-        } else null
 
         webViewStateBundle = com.webtoapp.core.webview.WebViewRestoreGuard.readActivityState(savedInstanceState)
         launchDirectUrl = directUrl
@@ -1026,6 +1059,7 @@ open class WebViewActivity : AppCompatActivity() {
                 appId = appId,
                 directUrl = directUrl,
                 previewApp = previewApp,
+                savedApp = savedApp,
                 testUrl = testUrl,
                 testModuleIds = testModuleIds,
                 onStatusBarConfigChanged = { config ->
@@ -1205,6 +1239,7 @@ open class WebViewActivity : AppCompatActivity() {
                 }
             }
         })
+        if (this is WebViewDocumentActivity) PreviewSessions.onActivityReady(this)
     }
 
     private fun showCustomView(view: View) {
@@ -1395,15 +1430,15 @@ open class WebViewActivity : AppCompatActivity() {
         setIntent(intent)
         if (detachExternalLaunchIfStacked(intent)) return
         HostPreviewMotion.install(this)
-        if (this is WebViewDocumentActivity &&
-            previousKey != null &&
-            previousKey == PreviewSessions.sessionKey(intent)
-        ) {
-            PreviewSessions.onActivityReady(this)
-            return
-        }
-        if (shouldRecreateForNewIntent(intent, trackedAppId)) {
-            recreate()
+        resolveLaunch(intent) { preview, saved ->
+            if (!previewStarted) {
+                showPreview(null, preview, saved)
+            } else if (this is WebViewDocumentActivity && previousKey != null &&
+                previousKey == PreviewSessions.sessionKey(intent)) {
+                PreviewSessions.onActivityReady(this)
+            } else if (shouldRecreateForNewIntent(intent, trackedAppId)) {
+                recreate()
+            }
         }
     }
 
@@ -1577,6 +1612,10 @@ open class WebViewActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (!previewStarted) {
+            super.onDestroy()
+            return
+        }
         pageResume?.detach()
         directoryPickerHost.cancelPending()
         com.webtoapp.core.webview.DirectoryPickerRegistry.uninstall(directoryPickerHost)
@@ -1621,6 +1660,7 @@ fun WebViewScreen(
     appId: Long,
     directUrl: String?,
     previewApp: com.webtoapp.data.model.WebApp? = null,
+    savedApp: WebApp? = null,
     testUrl: String? = null,
     testModuleIds: List<String>? = null,
     onStatusBarConfigChanged: ((com.webtoapp.data.model.WebViewConfig) -> Unit)? = null,
@@ -1953,7 +1993,7 @@ fun WebViewScreen(
         }
 
         if (appId > 0) {
-            val app = repository.getWebApp(appId)
+            val app = savedApp
             if (app != null && !AdvancedAppTypes.isUsable(context, app.appType)) {
                 Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
                 activity.finish()

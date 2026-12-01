@@ -38,6 +38,8 @@ This applies only to generated APKs, not the builder host. Export writes `com.ob
 
 ## Network trust
 
+- Enable **Trust User-installed CA** to preview HTTPS sites signed by a CA installed in Android. System WebView keeps separate cookies and browsing data for each trust policy. Reopening a project with the same policy retains its login. Anti-capture takes precedence over user CA trust. Older devices may need an Android System WebView update.
+
 - **Client Certificate Authentication (mTLS)** — when a server requests a client certificate, the generated app opens Android's system certificate picker and uses the selected device-installed identity. This is separate from trusting a server CA. The selected identity is reused for later connections to the same server.
 
 ## Build-time options (in the Build dialog)

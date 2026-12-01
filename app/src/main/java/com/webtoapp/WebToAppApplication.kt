@@ -25,6 +25,7 @@ import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.repository.WebAppRepository
 import com.webtoapp.data.repository.AppCategoryRepository
 import com.webtoapp.di.appModules
+import com.webtoapp.ui.webview.PreviewTrust
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,8 +56,14 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
     val healthMonitor: com.webtoapp.core.stats.AppHealthMonitor by inject()
     val screenshotService: com.webtoapp.core.stats.WebsiteScreenshotService by inject()
 
+    private var previewTrust = PreviewTrust.HOST
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        previewTrust = PreviewTrust.inProcess(base)
+        if (previewTrust != PreviewTrust.HOST && PreviewTrust.supportsSeparateData(base)) {
+            previewTrust.initialize(base)
+        }
         if (BuildConfig.FDROID) return
         val provisioner = com.webtoapp.core.engine.GeckoRuntimeProvisioner
         provisioner.ensureNativeLibsVisible(base)
@@ -94,6 +101,13 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
                 androidContext(this@WebToAppApplication)
                 modules(appModules)
             }
+        }
+
+        if (previewTrust != PreviewTrust.HOST) {
+            LoggingStartup(this).initialize()
+            ShellRuntimeStartup(shellModeManager, activationManager, announcementManager, adBlocker).initialize()
+            appScope.launch(Dispatchers.Default) { SecurityStartup(this@WebToAppApplication).initialize() }
+            return
         }
 
         appStartupManager = AppStartupManager(

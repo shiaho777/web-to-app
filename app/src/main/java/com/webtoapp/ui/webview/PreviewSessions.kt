@@ -4,125 +4,122 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Parcel
+import android.os.Looper
 import android.os.Process
-import com.webtoapp.core.logging.AppLogger
+import android.os.ResultReceiver
+import androidx.lifecycle.lifecycleScope
+import com.webtoapp.core.agent.tool.builtin.PreviewScript
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Agent-owned preview tasks. The preview tool opens a [WebViewDocumentActivity]
- * itself, whether or not the About-screen separate-tasks switch is on, and
- * later calls find that same task by its document URI.
- */
 object PreviewSessions {
-    private const val TAG = "PreviewSessions"
-    private const val OPEN_TIMEOUT_MS = 8_000L
-    private const val SURFACE_TIMEOUT_MS = 8_000L
-
-    /** Stable identity for a preview task. The document URI can be re-encoded in transit. */
     const val EXTRA_SESSION_KEY = "wta_preview_session"
+    private const val EXTRA_REQUEST = "wta_preview_request"
+    private const val READY = 1
+    private const val COMPLETE = 2
+    private const val ERROR = 3
 
-    fun sessionKey(intent: Intent): String? {
-        val explicit = intent.getStringExtra(EXTRA_SESSION_KEY)
-        if (!explicit.isNullOrEmpty()) return explicit
-        return intent.dataString
-    }
-
-    private val live = ConcurrentHashMap<String, WebViewDocumentActivity>()
-    private val waiting = ConcurrentHashMap<String, CompletableDeferred<WebViewDocumentActivity>>()
+    fun sessionKey(intent: Intent): String? = intent.getStringExtra(EXTRA_SESSION_KEY) ?: intent.dataString
 
     fun documentUriForApp(appId: Long): Uri = Uri.parse("webtoapp://preview/app/$appId")
 
     fun documentUriForUrl(url: String): Uri =
         Uri.parse("webtoapp://preview/url").buildUpon().appendQueryParameter("u", url).build()
 
-    fun onActivityReady(activity: WebViewDocumentActivity) {
-        val key = sessionKey(activity.intent) ?: return
-        live[key] = activity
-        waiting.remove(key)?.complete(activity)
-    }
+    @Suppress("DEPRECATION")
+    private fun Bundle.receiver(key: String): ResultReceiver? = getParcelable(key)
 
-    fun onActivityGone(activity: WebViewDocumentActivity) {
-        val key = sessionKey(activity.intent) ?: return
-        live.remove(key, activity)
-    }
-
-    fun find(key: String): WebViewDocumentActivity? {
-        val activity = live[key] ?: return null
-        if (activity.isFinishing || activity.isDestroyed) {
-            live.remove(key, activity)
-            return null
-        }
-        return activity
-    }
-
-    /**
-     * Opens [intent] as its own recents task, or returns the task already
-     * showing that document. Fails when the host is in the background and no
-     * task exists yet: Android will not start an activity from there.
-     */
-    suspend fun open(context: Context, intent: Intent): Result<WebViewDocumentActivity> {
-        val key = sessionKey(intent)
-            ?: return Result.failure(IllegalStateException("preview intent has no document uri"))
-        find(key)?.let { existing ->
-            try {
-                startActivity(context, intent)
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "bring-to-front failed: ${e.message}")
-            }
-            return Result.success(existing)
-        }
-        if (!appInForeground(context)) {
-            return Result.failure(
-                IllegalStateException("WebToApp is in the background. Bring it to the front, then call preview again.")
-            )
-        }
-        val deferred = CompletableDeferred<WebViewDocumentActivity>()
-        val previous = waiting.put(key, deferred)
-        previous?.cancel()
+    private fun ResultReceiver.parcelableReceiver(): ResultReceiver {
+        val parcel = Parcel.obtain()
         return try {
-            startActivity(context, intent)
-            val activity = withTimeoutOrNull(OPEN_TIMEOUT_MS) { deferred.await() }
-            if (activity == null) {
-                waiting.remove(key, deferred)
-                Result.failure(IllegalStateException("preview did not open within ${OPEN_TIMEOUT_MS}ms"))
-            } else {
-                Result.success(activity)
+            writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            ResultReceiver.CREATOR.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    suspend fun inspect(context: Context, intent: Intent, script: String, waitMs: Int): Bundle {
+        val tasks = context.getSystemService(ActivityManager::class.java)
+        val visible = tasks.runningAppProcesses.orEmpty().any {
+            it.uid == Process.myUid() && it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        }
+        check(visible || tasks.appTasks.any { it.taskInfo.baseIntent.data == intent.data }) {
+            "WebToApp is in the background. Bring it to the front, then call preview again."
+        }
+        val result = CompletableDeferred<Bundle>()
+        val callback = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            private var sent = false
+
+            override fun onReceiveResult(code: Int, data: Bundle?) {
+                if (!result.isActive || data == null) return
+                when (code) {
+                    READY -> if (!sent) {
+                        sent = true
+                        data.receiver(EXTRA_REQUEST)?.send(READY, Bundle().apply {
+                            putString("script", script)
+                            putInt("waitMs", waitMs)
+                        })
+                    }
+                    COMPLETE -> result.complete(data)
+                    ERROR -> result.completeExceptionally(IllegalStateException(data.getString("message")))
+                }
             }
-        } catch (e: Exception) {
-            waiting.remove(key, deferred)
-            AppLogger.w(TAG, "startActivity failed: ${e.message}")
-            Result.failure(e)
         }
-    }
-
-    suspend fun awaitSurface(activity: WebViewDocumentActivity) {
-        val deadline = System.currentTimeMillis() + SURFACE_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            if (activity.browserSurface != null) return
-            delay(50)
-        }
-    }
-
-    private suspend fun startActivity(context: Context, intent: Intent) {
         try {
             withContext(Dispatchers.Main) {
-                context.startActivity(intent)
+                context.startActivity(Intent(intent).putExtra(EXTRA_REQUEST, callback.parcelableReceiver()))
             }
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "startActivity failed: ${e.message}")
-            throw e
+            return withTimeoutOrNull(30_000) { result.await() }
+                ?: error("The preview did not respond within 30 seconds.")
+        } finally {
+            result.cancel()
         }
     }
 
-    private fun appInForeground(context: Context): Boolean {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        val mine = am.runningAppProcesses?.firstOrNull { it.pid == Process.myPid() } ?: return false
-        return mine.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
-            mine.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+    fun onActivityReady(activity: WebViewDocumentActivity) {
+        val intent = activity.intent
+        val caller = intent.extras?.receiver(EXTRA_REQUEST) ?: return
+        intent.removeExtra(EXTRA_REQUEST)
+        activity.lifecycleScope.launch {
+            val surface = withTimeoutOrNull(8_000) {
+                while (activity.browserSurface == null) delay(50)
+                activity.browserSurface
+            }
+            if (surface == null || activity.intent !== intent) {
+                caller.send(ERROR, Bundle().apply { putString("message", "The preview page did not attach.") })
+                return@launch
+            }
+            val request = CompletableDeferred<Bundle>()
+            val channel = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+                override fun onReceiveResult(code: Int, data: Bundle?) {
+                    if (code == READY && data != null) request.complete(data)
+                }
+            }
+            caller.send(READY, Bundle().apply { putParcelable(EXTRA_REQUEST, channel.parcelableReceiver()) })
+            val args = withTimeoutOrNull(5_000) { request.await() } ?: return@launch
+            if (activity.intent !== intent || activity.isFinishing) return@launch
+            val script = args.getString("script").orEmpty()
+            val result = Bundle()
+            if (script.isNotBlank()) {
+                val raw = activity.evalForAgent(PreviewScript.wrap(script))
+                result.putString("script", PreviewScript.truncate(PreviewScript.unwrap(raw).ifBlank { "(no result)" }))
+            }
+            delay(args.getInt("waitMs").coerceIn(0, PreviewScript.MAX_WAIT_MS).toLong())
+            if (activity.intent !== intent || activity.isFinishing) return@launch
+            val snapshot = PreviewScript.unwrap(activity.evalForAgent(PreviewScript.snapshot()))
+            result.putString("snapshot", PreviewScript.truncate(snapshot.ifBlank { "(snapshot unavailable)" }))
+            result.putString("url", surface.getCurrentUrl())
+            result.putString("title", surface.getTitle())
+            caller.send(COMPLETE, result)
+        }
     }
 }
