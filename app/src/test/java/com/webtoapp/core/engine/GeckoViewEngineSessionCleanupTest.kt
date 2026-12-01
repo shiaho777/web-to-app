@@ -4,13 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Pins the createView session-lifecycle contract: an engine reused for a
- * second createView must retire the earlier session — close it and remove it
- * from liveSessions — before opening a new one and before the runtime-recreate
- * decision. A leaked session would pin liveSessions forever and permanently
- * defer every runtime config change (#1035 skip logic).
- */
 class GeckoViewEngineSessionCleanupTest {
 
     private val src = readSanitized("com/webtoapp/core/engine/GeckoViewEngine.kt")

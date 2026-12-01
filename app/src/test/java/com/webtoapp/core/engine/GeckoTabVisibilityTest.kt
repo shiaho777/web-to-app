@@ -4,14 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Pins the multi-web hidden-tab contract for the GeckoView kernel (#1161, #1192).
- * A hidden tab's GeckoView renders into a SurfaceView, which Compose alpha()/zIndex
- * never reaches. releaseSession() drops the Gecko display but leaves that surface
- * and its last frame in front, so returning to an earlier tab stayed stuck on the
- * newest page (#1174). Covered tabs must set the view to GONE. Activity onPause
- * must not: that path is the only surface of a single-site Gecko app.
- */
 class GeckoTabVisibilityTest {
 
     private fun readSanitized(relativePath: String): String {

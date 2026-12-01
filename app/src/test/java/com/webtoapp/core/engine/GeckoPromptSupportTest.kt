@@ -5,11 +5,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Covers the pure prompt helpers plus the delegate-wiring contract:
- * GeckoView silently dismisses every prompt the delegate does not handle,
- * so the overrides must stay present (#1137).
- */
 class GeckoPromptSupportTest {
 
     private fun choice(

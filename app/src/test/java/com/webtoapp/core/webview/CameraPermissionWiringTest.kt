@@ -4,12 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
 
-/**
- * Preview ([com.webtoapp.ui.webview.WebViewActivity]) and the generated shell
- * must keep the same camera hand-off. A flag-only EXTRA_OUTPUT, an uncaught
- * PermissionRequest.grant, or a resume probe that runs when the permission
- * dialog returns all close the installed app.
- */
 class CameraPermissionWiringTest {
 
     private val shellDelegate = readSanitized("com/webtoapp/ui/shell/ShellPermissionDelegate.kt")
