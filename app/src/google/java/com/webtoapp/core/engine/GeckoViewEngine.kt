@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.security.KeyChain
 import androidx.core.content.ContextCompat
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.webview.addHttpAuthPasswordField
 import android.view.View
 import com.webtoapp.data.model.UserAgentMode
 import com.webtoapp.data.model.WebViewConfig
@@ -1065,25 +1066,7 @@ class GeckoViewEngine(
                                 })
                             }
 
-                            val passwordInput = android.widget.EditText(activity).apply {
-                                tag = "auth_password"
-                                hint = com.webtoapp.core.i18n.Strings.httpAuthPassword
-                                inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                                isSingleLine = true
-                                setText(options.password ?: "")
-                            }
-                            addView(passwordInput)
-
-                            addView(android.widget.CheckBox(activity).apply {
-                                text = com.webtoapp.core.i18n.Strings.httpAuthShowPassword
-                                setOnCheckedChangeListener { _, checked ->
-                                    passwordInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                        if (checked) android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                                        else android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                                    passwordInput.setSelection(passwordInput.length())
-                                }
-                            })
+                            addHttpAuthPasswordField(options.password.orEmpty())
                         }
 
                         val hostDisplay = runCatching {
