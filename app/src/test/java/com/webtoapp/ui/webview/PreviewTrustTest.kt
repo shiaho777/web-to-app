@@ -29,6 +29,19 @@ class PreviewTrustTest {
     }
 
     @Test
+    fun `a reused activity only restores the history of its current project`() {
+        val history = android.os.Bundle().apply { putString("url", "https://private.example/") }
+        val state = android.os.Bundle().apply {
+            putBundle(com.webtoapp.core.webview.WebViewRestoreGuard.ACTIVITY_STATE_KEY, history)
+            putString(WebViewActivity.STATE_PREVIEW_OWNER, "app:1")
+        }
+        assertThat(WebViewActivity.browserStateForTarget(state, "app:1")).isSameInstanceAs(history)
+        assertThat(WebViewActivity.browserStateForTarget(state, "app:2")).isNull()
+        state.remove(WebViewActivity.STATE_PREVIEW_OWNER)
+        assertThat(WebViewActivity.browserStateForTarget(state, "app:2")).isNull()
+    }
+
+    @Test
     fun `each policy has a private process for both shared and document previews`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val processes = PreviewTrust.entries.map { policy ->

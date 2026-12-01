@@ -161,6 +161,13 @@ private fun scaleRecentsIcon(source: Bitmap): Bitmap {
 open class WebViewActivity : AppCompatActivity() {
 
     companion object {
+        internal const val STATE_PREVIEW_OWNER = "wta_preview_state_owner"
+
+        internal fun browserStateForTarget(state: Bundle?, owner: String?): Bundle? =
+            if (owner != null && state?.getString(STATE_PREVIEW_OWNER) == owner) {
+                com.webtoapp.core.webview.WebViewRestoreGuard.readActivityState(state)
+            } else null
+
         private const val EXTRA_APP_ID = "app_id"
         private const val EXTRA_URL = "url"
         private const val EXTRA_TEST_URL = "test_url"
@@ -894,7 +901,10 @@ open class WebViewActivity : AppCompatActivity() {
     private var trackedAppId: Long = -1
 
     private var webViewStateBundle: Bundle? = null
-    private val resumeStore by lazy { com.webtoapp.core.webview.WebViewResumeStore(this) }
+    private val resumeStore by lazy {
+        com.webtoapp.core.webview.WebViewResumeStore(this, PreviewTrust.inProcess(this).processSuffix)
+    }
+    private var browserStateOwner: String? = null
 
     internal var pageResume: com.webtoapp.core.webview.WebPageResume? = null
         private set
@@ -1027,7 +1037,14 @@ open class WebViewActivity : AppCompatActivity() {
         val testUrl = intent.getStringExtra(EXTRA_TEST_URL)
         val testModuleIds = intent.getStringArrayListExtra(EXTRA_TEST_MODULE_IDS)
 
-        webViewStateBundle = com.webtoapp.core.webview.WebViewRestoreGuard.readActivityState(savedInstanceState)
+        browserStateOwner = when {
+            previewApp != null -> "editor:${intent.getStringExtra(EXTRA_PREVIEW_APP_JSON)?.sha256()}"
+            savedApp != null -> "app:${savedApp.id}:${savedApp.url}"
+            directUrl != null -> "url:$directUrl"
+            testUrl != null -> "test:$testUrl:$testModuleIds"
+            else -> null
+        }
+        webViewStateBundle = browserStateForTarget(savedInstanceState, browserStateOwner)
         launchDirectUrl = directUrl
         launchPreviewApp = previewApp
         if (this is WebViewDocumentActivity) {
@@ -1497,6 +1514,7 @@ open class WebViewActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         val currentView = browserSurface?.webView ?: webView
         val restoreGuard = com.webtoapp.core.webview.WebViewRestoreGuard
+        outState.putString(STATE_PREVIEW_OWNER, browserStateOwner)
         outState.putBundle(
             restoreGuard.ACTIVITY_STATE_KEY,
             if (currentView != null) restoreGuard.captureState(currentView) else webViewStateBundle
