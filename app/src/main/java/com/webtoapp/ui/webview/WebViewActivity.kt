@@ -1499,6 +1499,10 @@ open class WebViewActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        if (!previewStarted) {
+            super.onPause()
+            return
+        }
         if (trackedAppId > 0) usageTracker?.trackPause(trackedAppId)
         pageResume?.save()
         persistResumeUrl()
