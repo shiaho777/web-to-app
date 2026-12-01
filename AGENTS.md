@@ -359,6 +359,8 @@ Update **all** of these in the same commit:
 
 Name the signed GitHub Release APK `web-to-app-<version>.apk` with a lowercase `.apk` extension, for example `web-to-app-2.9.8.apk`. Use that exact filename in both language sections of the release notes, in download links, and in `SHA256SUMS.txt`.
 
+Include the same contributor list in the English and Chinese release notes. Check commit authors, `Co-authored-by` trailers, and merged PRs since the previous release tag. Credit each person by GitHub handle and briefly describe their work, including maintainer @shiaho777 when they contributed to the release.
+
 After the bump, rebuild the shell template: `./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache`. `app/src/main/assets/template/webview_shell.apk` is an untracked local build artifact (do not commit it), but a stale local copy still reports the old version until rebuilt. That rebuild changes the template bytes, so `ApkBuildCache.shellTemplateId` changes and incremental entries invalidate once — expected, not a regression.
 
 ---
