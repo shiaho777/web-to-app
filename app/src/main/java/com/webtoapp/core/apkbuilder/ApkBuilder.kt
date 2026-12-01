@@ -915,7 +915,7 @@ class ApkBuilder(private val context: Context) {
                 forceFullRebuild = forceFullRebuild,
                 manifestFingerprint = buildRequiredPermissions(config).sorted().joinToString(",") +
                     "|" + buildRequiredComponents(config).sorted().joinToString(",") +
-                    "|stacks=" + featureStackFingerprint(config),
+                    "|tv=" + config.meta.androidTvMode + "|stacks=" + featureStackFingerprint(config),
                 perfFingerprint = webApp.apkExportConfig?.let { ec ->
                     "opt=${ec.performanceOptimization}|cfg=${ec.performanceConfig}"
                 },
@@ -1499,6 +1499,11 @@ class ApkBuilder(private val context: Context) {
         } else emptyList()
 
         ZipFile(sourceApk).use { zipIn ->
+            val tvBannerPath = if (mode == ModifyApkMode.FULL && config.meta.androidTvMode) {
+                TvApkExport.bannerPath(context, sourceApk).also { path ->
+                    check(zipIn.getEntry(path) != null) { "Shell template is missing its TV banner resource" }
+                }
+            } else null
             val networkSecurityEntries = if (mode == ModifyApkMode.FULL) {
                 ApkNetworkSecurityConfig.replacements(
                     zipIn, config.networkTrustConfig, config.antiCaptureEnabled, axmlRebuilder
@@ -1584,7 +1589,8 @@ class ApkBuilder(private val context: Context) {
                                 targetSdk = config.targetSdkOverride,
                                 minSdk = config.minSdkOverride,
                                 shareReceiveMimeTypes = config.shareReceiveMimeTypes,
-                                openWithEnabled = config.openWithEnabled
+                                openWithEnabled = config.openWithEnabled,
+                                androidTvMode = config.meta.androidTvMode
                             )
                             stackBundles.forEach { bundle ->
                                 modifiedData = featureStackGrafter.graftManifest(
@@ -1593,6 +1599,10 @@ class ApkBuilder(private val context: Context) {
                                 )
                             }
                             writeEntryDeflated(zipOut, entry.name, modifiedData)
+                        }
+
+                        entry.name == tvBannerPath -> {
+                            writeEntryDeflated(zipOut, entry.name, TvApkExport.banner(checkNotNull(iconBitmap), config.appName))
                         }
 
                         entry.name in networkSecurityEntries -> {
@@ -4200,6 +4210,7 @@ private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: Strin
         themeType = themeType,
         darkMode = darkMode,
         language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name,
+        androidTvMode = appType.usesWebView && apkExportConfig?.androidTvMode == true,
         engineType = apkExportConfig?.engineType
             ?: if (webViewConfig.dnsConfig.echEffective) "GECKOVIEW" else "SYSTEM_WEBVIEW",
         htmlUsesFileScheme = htmlUsesFileScheme,
@@ -5345,7 +5356,13 @@ private fun embedOnePlugin(
 
 fun WebApp.toApkConfigWithModules(packageName: String, context: android.content.Context): ApkConfig {
     val baseConfig = toApkConfig(packageName, context)
-    if (!pluginsEnabled) return baseConfig
+    val configured = if (pluginsEnabled) embedConfiguredPlugins(baseConfig, context) else baseConfig
+    if (!configured.meta.androidTvMode) return configured
+    if (configured.embeddedPlugins.any { it.id == TvApkExport.CURSOR_ID }) return configured
+    return configured.copy(plugin = configured.plugin.copy(tvCursor = TvApkExport.cursor(context)))
+}
+
+private fun WebApp.embedConfiguredPlugins(baseConfig: ApkConfig, context: android.content.Context): ApkConfig {
 
     val resolved = try {
         val pluginStore = com.webtoapp.core.plugin.PluginStore.getInstance(context)

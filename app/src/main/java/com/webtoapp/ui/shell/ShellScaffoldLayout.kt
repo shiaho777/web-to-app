@@ -346,7 +346,7 @@ fun BoxScope.ShellScaffoldLayout(
                 )
             }
 
-            if (config.pluginsEnabled) {
+            if (config.pluginsEnabled && (!config.androidTvMode || config.embeddedPlugins.any { it.hasPanel })) {
                 val pluginContext = LocalContext.current
                 val pluginsUnsupported = remember(config.engineType, webViewConfig.dnsConfig.echEffective) {
                     com.webtoapp.core.engine.EngineViewFactory.resolveEngineType(

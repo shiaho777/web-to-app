@@ -348,6 +348,23 @@ class AxmlRebuilder {
         return -1
     }
 
+    private fun removeTvLauncherDeclarations(parsed: ParsedAxml) {
+        val name = parsed.resourceMap?.indexOf(ATTR_NAME) ?: return
+        for (i in parsed.chunks.indices.reversed()) {
+            val chunk = parsed.chunks[i]
+            if (chunk.type != CHUNK_START_ELEMENT) continue
+            val remove = when (readElementName(parsed, chunk)) {
+                "activity-alias" -> readStringAttribute(parsed, chunk, name) == "com.webtoapp.ui.shell.TvLauncher"
+                "uses-feature" -> when (readStringAttribute(parsed, chunk, name)) {
+                    "android.hardware.touchscreen", "android.software.leanback" -> true
+                    else -> false
+                }
+                else -> false
+            }
+            if (remove) parsed.chunks.subList(i, findMatchingEndElementIndex(parsed, i) + 1).clear()
+        }
+    }
+
     private fun pruneRuntimeComponents(parsed: ParsedAxml, requiredComponents: Set<String>) {
         val resourceMap = parsed.resourceMap ?: return
         val nameAttrIndex = resourceMap.indexOf(ATTR_NAME)
@@ -1736,7 +1753,8 @@ class AxmlRebuilder {
          * text/config/code files so the exported app appears in the system's "open with"
          * sheet. The mime/extension sets are `ShareReceiveContract.OPEN_WITH_*` constants.
          */
-        openWithEnabled: Boolean = false
+        openWithEnabled: Boolean = false,
+        androidTvMode: Boolean = false
     ): ByteArray {
         val parsed = parseAxml(axmlData)
             ?: throw IllegalStateException("Failed to parse AndroidManifest.xml (full modification)")
@@ -1749,6 +1767,7 @@ class AxmlRebuilder {
                 expandClassNames(parsed, expansions)
             }
 
+            if (!androidTvMode) removeTvLauncherDeclarations(parsed)
             replacePackageString(parsed, originalPackage, newPackage)
 
             modifyVersionInfo(parsed, versionCode, versionName)

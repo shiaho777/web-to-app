@@ -18,6 +18,12 @@ When this package is already installed, **Launch** sits between AAB and the main
 
 ## What happens
 
+**Android TV compatibility** adds a TV launcher entry and banner to the same APK. Phones and tablets keep the regular launcher, browser engine, orientation and touch settings. On Android TV, web pages open fullscreen in landscape using System WebView and JavaScript. Use the D-pad to move the cursor and press Center to click. The cursor is bundled with the APK.
+
+In a Multi-Site app that uses tabs or a drawer, hold and release Center while viewing a page to open the site list. Use the D-pad to select a site. Press Back to close the cursor settings before navigating away from the page.
+
+On TV the app disables pull-to-refresh, the floating window, the touch toolbar, the floating Back button and the long-press menu. The remote Back button still works. GeckoView's ECH setting applies only on devices using GeckoView. Ad blocking, host mappings, scripts and other plugins keep their configured settings. The compatibility option is available for web-based projects. Native image, video and gallery projects use their own players.
+
 WebToApp patches the shell template, embeds your config and content, prunes unused permissions, and signs the result (V1/V2/V3).
 
 ## Incremental rebuilds

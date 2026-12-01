@@ -206,42 +206,39 @@ object ShellActivityInit {
     ): OnBackPressedCallback {
         return object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                when {
-                    getCustomView() != null -> hideCustomView()
-                    else -> {
+                if (getCustomView() != null) {
+                    hideCustomView()
+                    return
+                }
+                val config = getShellConfig()
+                val webView = getWebView()
+                val surface = getBrowserSurface()
+                val behavior = config?.webViewConfig?.backButtonBehavior ?: WebViewConfig.BACK_GO_BACK
 
-                        val wv = getWebView()
-                        val backBehavior = getShellConfig()?.webViewConfig?.backButtonBehavior
-                            ?: WebViewConfig.BACK_GO_BACK
-                        if (backBehavior == WebViewConfig.BACK_EXIT) {
-                            activity.finish()
-                            return
-                        }
-                        val confirmExit = backBehavior != WebViewConfig.BACK_GO_BACK_EXIT
-                        if (backBehavior == WebViewConfig.BACK_JS) {
-                            val surface = getBrowserSurface()
-                            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                                if (prevented) return@dispatchBack
-                                val useJsHistoryBack = getShellConfig()?.webViewConfig?.enableBackStatePreservation ?: false
-                                if (wv != null) {
-                                    ShellWebViewNavigation.goBackOrFinish(
-                                        activity,
-                                        wv,
-                                        useJsHistoryBack = useJsHistoryBack,
-                                        confirmExit = confirmExit,
-                                    )
-                                } else {
-                                    ShellWebViewNavigation.goBackOrFinish(
-                                        activity,
-                                        surface,
-                                        confirmExit = confirmExit,
-                                    )
-                                }
+                fun navigate() {
+                    val confirmExit = behavior != WebViewConfig.BACK_GO_BACK_EXIT
+                    if (webView != null) {
+                        ShellWebViewNavigation.goBackOrFinish(
+                            activity,
+                            webView,
+                            useJsHistoryBack = config?.webViewConfig?.enableBackStatePreservation == true,
+                            confirmExit = confirmExit
+                        )
+                    } else {
+                        ShellWebViewNavigation.goBackOrFinish(activity, surface, confirmExit = confirmExit)
+                    }
+                }
+
+                withTvCursorBack(config?.androidTvMode == true, webView) {
+                    when {
+                        behavior == WebViewConfig.BACK_EXIT -> activity.finish()
+                        behavior == WebViewConfig.BACK_JS -> {
+                            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(webView, surface) { prevented ->
+                                if (!prevented) navigate()
                             }
-                            return
                         }
-                        if (wv != null) {
-                            wv.evaluateJavascript("""
+                        webView != null -> {
+                            webView.evaluateJavascript("""
                                 (function() {
                                     var evt = new KeyboardEvent('keydown', {
                                         key: 'Escape', code: 'Escape',
@@ -251,26 +248,10 @@ object ShellActivityInit {
                                     return !document.dispatchEvent(evt);
                                 })();
                             """.trimIndent()) { result ->
-                                if (result == "true") {
-
-                                    return@evaluateJavascript
-                                }
-
-                                val useJsHistoryBack = getShellConfig()?.webViewConfig?.enableBackStatePreservation ?: false
-                                ShellWebViewNavigation.goBackOrFinish(
-                                    activity,
-                                    wv,
-                                    useJsHistoryBack = useJsHistoryBack,
-                                    confirmExit = confirmExit,
-                                )
+                                if (result != "true") navigate()
                             }
-                        } else {
-                            ShellWebViewNavigation.goBackOrFinish(
-                                activity,
-                                getBrowserSurface(),
-                                confirmExit = confirmExit,
-                            )
                         }
+                        else -> navigate()
                     }
                 }
             }

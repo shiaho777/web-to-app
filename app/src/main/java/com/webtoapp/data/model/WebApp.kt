@@ -26,6 +26,9 @@ enum class AppType {
     val requiresProcessExec: Boolean
         get() = this in REQUIRES_PROCESS_EXEC
 
+    val usesWebView: Boolean
+        get() = this != IMAGE && this != VIDEO && this != GALLERY
+
     companion object {
         val REQUIRES_PROCESS_EXEC: Set<AppType> = setOf(
             NODEJS_APP,
@@ -1197,7 +1200,8 @@ data class ApkExportConfig(
 
     val autoVersionBump: Boolean = true,
     val publishedPerAppSigning: PublishedPerAppSigning? = null,
-    val nativeLaunchSceneJson: String? = null
+    val nativeLaunchSceneJson: String? = null,
+    val androidTvMode: Boolean = false
 )
 
 data class PublishedPerAppSigning(

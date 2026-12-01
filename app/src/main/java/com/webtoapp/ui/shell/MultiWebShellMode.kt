@@ -48,6 +48,7 @@ import com.webtoapp.data.model.drawerSiteBarVisible
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.multiWebSiteMatchesQuery
 import com.webtoapp.core.shell.EmbeddedShellPlugin
+import com.webtoapp.core.shell.forAndroidTv
 import com.webtoapp.core.shell.MultiWebShellConfig
 import com.webtoapp.core.shell.MultiWebSiteShellConfig
 import com.webtoapp.core.shell.ShellConfig
@@ -207,16 +208,18 @@ private fun SiteContent(
     } else {
         config.webViewConfig
     }
+    val siteWebView = baseWvConfig ?: config.webViewConfig
     val effectiveConfig = siteCfg?.copy(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
-        engineType = siteCfg.engineType.takeIf { it.isNotBlank() && it != "SYSTEM_WEBVIEW" }
+        androidTvMode = config.androidTvMode,
+        engineType = siteCfg.engineType.takeIf { !config.androidTvMode && it.isNotBlank() && it != "SYSTEM_WEBVIEW" }
             ?: config.engineType,
         pluginsEnabled = merged.pluginsEnabled,
         pluginIds = merged.pluginIds,
         embeddedPlugins = merged.embeddedPlugins,
         pluginEntryStyle = config.pluginEntryStyle,
         pluginPanelStyle = config.pluginPanelStyle,
-        webViewConfig = (baseWvConfig ?: config.webViewConfig).copy(
+        webViewConfig = (if (config.androidTvMode) siteWebView.forAndroidTv() else siteWebView).copy(
             injectScripts = mergedScripts
         )
     ) ?: ShellConfig(
@@ -226,6 +229,7 @@ private fun SiteContent(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
         targetUrl = site.url,
         packageName = config.packageName,
+        androidTvMode = config.androidTvMode,
         engineType = config.engineType,
         pluginsEnabled = merged.pluginsEnabled,
         pluginIds = merged.pluginIds,
@@ -613,6 +617,11 @@ private fun TabsMode(
         }
     }
 
+    TvSitePicker(config.androidTvMode, sites, selectedSiteId) { site ->
+        val index = sites.indexOf(site)
+        if (adaptive) pager.jumpTo(index) else selectedTab = index
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
@@ -895,12 +904,14 @@ private fun CardsMode(
                 else -> closeSite()
             }
         }
-        if (webViewConfig.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS) {
-            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                if (!prevented) fallback()
+        withTvCursorBack(config.androidTvMode, wv) {
+            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
+                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
+                    if (!prevented) fallback()
+                }
+            } else {
+                fallback()
             }
-        } else {
-            fallback()
         }
     }
 
@@ -1225,23 +1236,23 @@ private fun FeedMode(
                 else -> closeArticle()
             }
         }
-        if (webViewConfig.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS) {
-            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                if (!prevented) fallback()
+        withTvCursorBack(config.androidTvMode, wv) {
+            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
+                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
+                    if (!prevented) fallback()
+                }
+            } else {
+                fallback()
             }
-        } else {
-            fallback()
         }
     }
 
     if (openUrl != null) {
         val urlCfg = remember(openUrl) {
-            ShellConfig(
+            (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
                 appName = openTitle,
                 appType = "WEB",
-                targetUrl = openUrl ?: "",
-                packageName = config.packageName,
-                engineType = config.engineType
+                targetUrl = openUrl ?: ""
             )
         }
         LaunchedEffect(openUrl) {
@@ -1457,6 +1468,8 @@ private fun DrawerMode(
     val drawerWindowInsets = DrawerDefaults.windowInsets.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal)
     val toggleDrawer = { drawerVisible = !drawerVisible }
     PublishMultiWebToolbarAction(chromeHost, Icons.Filled.Menu, Strings.more, toggleDrawer)
+
+    TvSitePicker(config.androidTvMode, sites, selectedSiteId) { site -> selectedSiteId = site.id }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
