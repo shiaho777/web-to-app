@@ -5,11 +5,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Covers the pure prompt helpers plus the delegate-wiring contract:
- * GeckoView silently dismisses every prompt the delegate does not handle,
- * so the overrides must stay present (#1137).
- */
 class GeckoPromptSupportTest {
 
     private fun choice(
@@ -134,7 +129,7 @@ class GeckoPromptSupportTest {
     }
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
+        val javaRoot = listOf("app/src/google/java", "src/google/java").asSequence()
             .map(::File).firstOrNull(File::exists)
             ?: error("Cannot locate java directory")
         val file = File(javaRoot, relativePath)

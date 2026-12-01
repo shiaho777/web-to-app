@@ -1,3 +1,8 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.Properties
 import java.util.zip.ZipFile
 import org.gradle.api.DefaultTask
@@ -6,6 +11,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -208,7 +214,7 @@ android {
 
             excludes += "**/libcrypto_engine.so"
 
-            excludes += "**/libcronet*.so"
+            if (!isFdroidBuild) excludes += "**/libcronet*.so"
         }
     }
     androidResources {
@@ -236,16 +242,29 @@ android {
     }
 }
 
+abstract class SyncShellTemplateApkTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val sourceApk: RegularFileProperty
+
+    @get:OutputFile
+    abstract val templateApk: RegularFileProperty
+
+    @TaskAction
+    fun sync() {
+        sourceApk.get().asFile.copyTo(templateApk.get().asFile, overwrite = true)
+    }
+}
+
 val shellTemplateOutput = project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk")
 val skipShellTemplateSync = providers.gradleProperty("skipShellTemplateSync").map(String::toBoolean).orElse(false)
 
-tasks.register<Copy>("syncShellTemplateApk") {
+tasks.register<SyncShellTemplateApkTask>("syncShellTemplateApk") {
     description = "Builds the dedicated shell template APK and copies it into the app assets."
     group = "build"
     dependsOn(":shell:assembleRelease")
-    from(shellTemplateOutput)
-    into(file("src/main/assets/template"))
-    rename { "webview_shell.apk" }
+    sourceApk.set(shellTemplateOutput)
+    templateApk.set(layout.projectDirectory.file("src/main/assets/template/webview_shell.apk"))
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach {
@@ -393,6 +412,9 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
     @get:Input
     abstract val muslVersion: org.gradle.api.provider.Property<String>
 
+    @get:Input
+    abstract val muslSha256: org.gradle.api.provider.Property<String>
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val patches: ConfigurableFileCollection
@@ -427,6 +449,38 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
         if (code != 0) throw GradleException("command failed ($code): ${cmd.joinToString(" ")}\n$out")
     }
 
+    private fun sha256(file: File): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
+
+    private fun prepareMuslArchive(tarball: File) {
+        val expectedSha256 = muslSha256.get()
+        if (tarball.isFile && sha256(tarball) == expectedSha256) return
+        val urls = listOf(
+            "https://musl.libc.org/releases/${tarball.name}",
+            "https://distfiles.alpinelinux.org/distfiles/v3.21/${tarball.name}"
+        )
+        val download = Files.createTempFile(tarball.parentFile.toPath(), "musl-", ".part")
+        val failure = GradleException("Unable to download a verified ${tarball.name}")
+        try {
+            for (url in urls) {
+                try {
+                    run(listOf("curl", "-fsSL", "--connect-timeout", "10", "--max-time", "180", "-o", download.toString(), url))
+                    if (sha256(download.toFile()) != expectedSha256) {
+                        throw GradleException("SHA-256 mismatch for $url")
+                    }
+                } catch (error: GradleException) {
+                    failure.addSuppressed(error)
+                    continue
+                }
+                Files.move(download, tarball.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+                return
+            }
+            throw failure
+        } finally {
+            Files.deleteIfExists(download)
+        }
+    }
+
     @TaskAction
     fun build() {
         val tc = ndkToolchainDir.get().asFile
@@ -455,14 +509,7 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
         val work = workDir.get().asFile.apply { mkdirs() }
         val version = muslVersion.get()
         val tarball = File(work, "musl-$version.tar.gz")
-        if (!tarball.isFile) {
-            run(
-                listOf(
-                    "curl", "-fsSL", "--max-time", "180", "-o", tarball.absolutePath,
-                    "https://musl.libc.org/releases/musl-$version.tar.gz"
-                )
-            )
-        }
+        prepareMuslArchive(tarball)
         val src = File(work, "musl-$version")
         src.deleteRecursively()
         run(listOf(posixTool("tar"), "xzf", tarball.name), cwd = work, env = toolsEnv)
@@ -508,6 +555,7 @@ val muslBridgeTask = tasks.register<BuildMuslBridgeTask>("buildMuslBridge") {
     group = "build"
     description = "Builds the patched musl dynamic linker (libmusl-linker.so) with the W^X exec bridge into generated jniLibs."
     muslVersion.set("1.2.5")
+    muslSha256.set("a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4")
     patches.from(rootProject.file("scripts/patches/musl-1.2.5-wta-exec-bridge.patch"))
     x80ShimFile.set(rootProject.file("scripts/musl-bridge/wta_mulxc3.c"))
     val hostTag = when {
@@ -653,7 +701,7 @@ dependencies {
 
     implementation("com.android.tools.build:apksig:8.3.0")
 
-    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
+    if (!isFdroidBuild) implementation("org.mozilla.geckoview:geckoview-arm64-v8a:142.0.20250827004350")
 
     implementation("org.chromium.net:cronet-embedded:143.7445.0")
 

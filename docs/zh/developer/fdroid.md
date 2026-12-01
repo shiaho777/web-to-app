@@ -14,7 +14,8 @@ GitHub、Play 和 F-Droid 共用同一份源码。F-Droid 构建是 Gradle 属�
 | --- | --- |
 | Firebase Cloud Messaging | 不编入。推送仍走 Web Notification polyfill、HTTP 轮询和 WebSocket。 |
 | Google 登录（Play 服务 / Credential Manager） | 不编入。`NativeBridge.googleSignIn` 返回 `UNAVAILABLE`。 |
-| Play Services FIDO（GeckoView WebAuthn） | 排除。GeckoView 其余路径不变。 |
+| 浏览器引擎 | Android 系统 WebView。 |
+| Cronet | 原生库随宿主打包，导出开启 HTTP/3 或 ECH 的应用时一并复制。 |
 | Release 签名 | `signingConfig` 为空，APK 保持未签名。 |
 | 宿主编辑器 | 隐藏 FCM / Google 登录入口。配置字段留在 schema 里，导出时空操作，不拆 JSON。 |
 
@@ -60,7 +61,7 @@ Builds:
       - standard
     gradleprops:
       - fdroid=true
-    ndk: r28c
+    ndk: 28.2.13676358
     rm:
       - app/src/google
 

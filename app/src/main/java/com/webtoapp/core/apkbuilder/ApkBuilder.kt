@@ -3073,6 +3073,27 @@ builtins.__import__ = _w2a_import
         logger: BuildLogger = logDirectory
     ) {
         val cronet = com.webtoapp.core.webview.CronetDependencyManager
+        if (com.webtoapp.BuildConfig.FDROID) {
+            ZipFile(context.applicationInfo.sourceDir).use { source ->
+                val libraries = source.entries().asSequence().filter { entry ->
+                    entry.name.startsWith("lib/") && entry.name.substringAfterLast('/') == cronet.LIB_FILE_NAME
+                }.associateBy { it.name.substringAfter("lib/").substringBefore('/') }
+                val abis = abiFilters.ifEmpty { libraries.keys.sorted() }
+                check(abis.isNotEmpty()) { "The installed F-Droid builder lacks the Cronet native libraries" }
+                for (abi in abis) {
+                    val entry = checkNotNull(libraries[abi]) { "The installed F-Droid builder lacks Cronet for $abi" }
+                    val staging = File(alignDir, "cronet/$abi").apply { mkdirs() }
+                    val lib = File(staging, cronet.LIB_FILE_NAME)
+                    source.getInputStream(entry).use { input ->
+                        lib.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    val aligned = ensureAligned16kNativeLib(lib, cronet.LIB_FILE_NAME, staging, logger)
+                    writeEntryStoredStreaming(zipOut, entry.name, aligned)
+                    logger.log("Bundled Cronet runtime embedded for $abi")
+                }
+            }
+            return
+        }
         val lib = cronet.resolveCronetLib(context)
         if (lib == null) {
             val cachePath = cronet.getLibFile(context).absolutePath
@@ -4211,8 +4232,9 @@ private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: Strin
         darkMode = darkMode,
         language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name,
         androidTvMode = appType.usesWebView && apkExportConfig?.androidTvMode == true,
-        engineType = apkExportConfig?.engineType
-            ?: if (webViewConfig.dnsConfig.echEffective) "GECKOVIEW" else "SYSTEM_WEBVIEW",
+        engineType = com.webtoapp.core.engine.EngineType.fromString(
+            apkExportConfig?.engineType ?: if (webViewConfig.dnsConfig.echEffective) "GECKOVIEW" else "SYSTEM_WEBVIEW"
+        ).availableForDistribution().name,
         htmlUsesFileScheme = htmlUsesFileScheme,
         loggingEnabled = apkExportConfig?.loggingEnabled ?: false,
         targetSdkOverride = sdk.targetSdkRewrite,

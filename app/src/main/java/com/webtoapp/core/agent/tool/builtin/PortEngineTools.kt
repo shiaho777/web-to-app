@@ -91,8 +91,6 @@ class GetEngineStatusTool : Tool {
     override fun isReadOnly() = true
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val mgr = EngineManager.getInstance(ctx.androidContext)
-        // The model can violate the advertised enum — degrade to an error it can recover
-        // from instead of a raw IllegalArgumentException.
         val filter = args.get("engineType")?.asString
         if (filter != null && runCatching { EngineType.valueOf(filter) }.getOrNull() == null) {
             return ToolResult.error(
@@ -113,12 +111,13 @@ class GetEngineStatusTool : Tool {
 
 class SelectEngineTool : Tool {
     override val name = "SelectEngine"
-    override val description = """
-        Select the active browser engine. SYSTEM_WEBVIEW is always available.
-        GECKOVIEW requires downloading ~${EngineType.GECKOVIEW.estimatedSizeMb}MB of native libraries on first use.
-    """.trimIndent()
+    override val description = if (EngineType.GECKOVIEW.supported) {
+        "Select the active browser engine. GECKOVIEW requires downloading ~${EngineType.GECKOVIEW.estimatedSizeMb}MB of native libraries."
+    } else {
+        "Select SYSTEM_WEBVIEW, the browser engine included in this distribution."
+    }
     override val parametersSchema: JsonElement = jsonSchema {
-        enum("engineType", listOf("SYSTEM_WEBVIEW", "GECKOVIEW"), "The engine to activate.", required = true)
+        enum("engineType", EngineType.entries.filter { it.supported }.map { it.name }, "The engine to activate.", required = true)
     }
     override fun isReadOnly() = false
     override fun activityDescription(args: JsonObject): String? =
@@ -127,6 +126,7 @@ class SelectEngineTool : Tool {
         val typeName = args.get("engineType")?.asString ?: return ToolResult.error("SelectEngine: missing `engineType`.")
         val type = runCatching { EngineType.valueOf(typeName) }.getOrNull()
             ?: return ToolResult.error("SelectEngine: unknown engine `$typeName`.")
+        if (!type.supported) return ToolResult.error("SelectEngine: $typeName is unavailable in this distribution.")
         val mgr = EngineManager.getInstance(ctx.androidContext)
         if (type == EngineType.GECKOVIEW && !mgr.isEngineAvailable(type)) {
             return ToolResult.error("SelectEngine: GeckoView is not downloaded yet. Ask the user to download it from Browser Kernel settings.")

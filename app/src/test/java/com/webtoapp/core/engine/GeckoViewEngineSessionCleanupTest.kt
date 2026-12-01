@@ -4,13 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import org.junit.Test
 
-/**
- * Pins the createView session-lifecycle contract: an engine reused for a
- * second createView must retire the earlier session — close it and remove it
- * from liveSessions — before opening a new one and before the runtime-recreate
- * decision. A leaked session would pin liveSessions forever and permanently
- * defer every runtime config change (#1035 skip logic).
- */
 class GeckoViewEngineSessionCleanupTest {
 
     private val src = readSanitized("com/webtoapp/core/engine/GeckoViewEngine.kt")
@@ -46,7 +39,7 @@ class GeckoViewEngineSessionCleanupTest {
     }
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
+        val javaRoot = listOf("app/src/google/java", "src/google/java").asSequence()
             .map(::File).firstOrNull(File::exists)
             ?: error("Cannot locate java directory")
         val file = File(javaRoot, relativePath)

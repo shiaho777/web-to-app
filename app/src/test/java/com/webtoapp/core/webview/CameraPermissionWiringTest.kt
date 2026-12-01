@@ -4,12 +4,6 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
 
-/**
- * Preview ([com.webtoapp.ui.webview.WebViewActivity]) and the generated shell
- * must keep the same camera hand-off. A flag-only EXTRA_OUTPUT, an uncaught
- * PermissionRequest.grant, or a resume probe that runs when the permission
- * dialog returns all close the installed app.
- */
 class CameraPermissionWiringTest {
 
     private val shellDelegate = readSanitized("com/webtoapp/ui/shell/ShellPermissionDelegate.kt")
@@ -56,10 +50,9 @@ class CameraPermissionWiringTest {
     }
 
     private fun readSanitized(relativePath: String): String {
-        val javaRoot = listOf("app/src/main/java", "src/main/java").asSequence()
-            .map(::File).firstOrNull(File::exists)
-            ?: error("Cannot locate java directory")
-        val file = File(javaRoot, relativePath)
+        val file = listOf("app/src/main/java", "src/main/java", "app/src/google/java", "src/google/java")
+            .asSequence().map { File(it, relativePath) }.firstOrNull(File::isFile)
+            ?: error("Cannot locate $relativePath")
         assertWithMessage("Cannot find $relativePath").that(file.isFile).isTrue()
         var s = file.readText()
         s = Regex("\"\"\".*?\"\"\"", RegexOption.DOT_MATCHES_ALL).replace(s, "\"\"")

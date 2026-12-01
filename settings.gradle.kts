@@ -12,8 +12,12 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        maven { url = uri("https://maven.mozilla.org/maven2") }
     }
+}
+
+val fdroid = providers.gradleProperty("fdroid").orNull?.trim()?.lowercase()
+if (fdroid == null || fdroid in setOf("false", "0", "no")) {
+    apply(from = "gradle/geckoview-repository.settings.gradle.kts")
 }
 
 rootProject.name = "WebToApp"

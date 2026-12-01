@@ -22,10 +22,11 @@ Builds:
       - standard
     gradleprops:
       - fdroid=true
-    ndk: r28c
+    ndk: 28.2.13676358
     rm:
       - app/src/google
       - examples
+      - gradle/geckoview-repository.settings.gradle.kts
       - sample-bundles
     prebuild: |-
       python3 -c '
@@ -42,8 +43,8 @@ Builds:
       '
 
 MaintainerNotes: |-
-  One source tree. -Pfdroid=true drops Firebase, Play Services Google
-  Sign-In, and GeckoView's FIDO client, and leaves the APK
+  One source tree. -Pfdroid=true uses Android System WebView, bundles the
+  Cronet native library, omits the proprietary Google SDKs and leaves the APK
   unsigned. The preparation step strips the inactive Google dependency entries
   before scanning the source. The root sample archives and development examples
   are outside the APK build inputs.
