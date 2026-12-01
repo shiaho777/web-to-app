@@ -11,6 +11,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -241,16 +242,29 @@ android {
     }
 }
 
+abstract class SyncShellTemplateApkTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val sourceApk: RegularFileProperty
+
+    @get:OutputFile
+    abstract val templateApk: RegularFileProperty
+
+    @TaskAction
+    fun sync() {
+        sourceApk.get().asFile.copyTo(templateApk.get().asFile, overwrite = true)
+    }
+}
+
 val shellTemplateOutput = project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk")
 val skipShellTemplateSync = providers.gradleProperty("skipShellTemplateSync").map(String::toBoolean).orElse(false)
 
-tasks.register<Copy>("syncShellTemplateApk") {
+tasks.register<SyncShellTemplateApkTask>("syncShellTemplateApk") {
     description = "Builds the dedicated shell template APK and copies it into the app assets."
     group = "build"
     dependsOn(":shell:assembleRelease")
-    from(shellTemplateOutput)
-    into(file("src/main/assets/template"))
-    rename { "webview_shell.apk" }
+    sourceApk.set(shellTemplateOutput)
+    templateApk.set(layout.projectDirectory.file("src/main/assets/template/webview_shell.apk"))
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach {

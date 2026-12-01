@@ -81,7 +81,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (isFdroidBuild) null else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -474,6 +474,10 @@ abstract class SyncNativeExecutableJniLibsTask : DefaultTask() {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.single().outputFileName.set("shell-release.apk")
+    }
+
     onVariants { variant ->
         val capName = variant.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         val variantBuildTypeName = variant.buildType ?: "release"
