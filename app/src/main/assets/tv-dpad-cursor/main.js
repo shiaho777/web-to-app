@@ -160,14 +160,18 @@
         return false;
     }
 
-    function elementUnderCursor() {
-        var el = document.elementFromPoint(x, y);
+    function elementAt(px, py) {
+        var el = document.elementFromPoint(px, py);
         while (el && el.shadowRoot && el.shadowRoot.elementFromPoint) {
-            var inner = el.shadowRoot.elementFromPoint(x, y);
+            var inner = el.shadowRoot.elementFromPoint(px, py);
             if (!inner || inner === el || inner.getRootNode() !== el.shadowRoot) break;
             el = inner;
         }
         return el;
+    }
+
+    function elementUnderCursor() {
+        return elementAt(x, y);
     }
 
     function checkHover() {
@@ -262,33 +266,68 @@
         }
     }
 
-    function canScroll(el, vertical, delta) {
+    function canScroll(el, vertical, delta, direction) {
         var position = vertical ? Math.abs(el.scrollTop) : Math.abs(el.scrollLeft);
         var extent = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
         if (vertical) return delta < 0 ? el.scrollTop > 0 : el.scrollTop < extent - 1;
-        if (window.getComputedStyle(el).direction === 'rtl') {
+        if (direction === 'rtl') {
             return delta < 0 ? position < extent - 1 : position > 0;
         }
         return delta < 0 ? position > 0 : position < extent - 1;
     }
 
-    function scrollAtCursor(dx, dy) {
-        if (!dx && !dy) return;
+    function nearScrollEdge(position, delta, start, end) {
+        if (!delta || end <= start) return false;
+        var zone = Math.min(S.scrollZone, (end - start) / 3);
+        return delta < 0 ? position < start + zone : position > end - zone;
+    }
+
+    function moveCursor(dx, dy, scrollStep) {
+        var previousX = x;
+        var previousY = y;
+        x += dx;
+        y += dy;
+        clampPos();
+        if (!S.scrollSpeed) return;
+
+        var viewportWidth = window.innerWidth;
+        var viewportHeight = window.innerHeight;
         var root = document.scrollingElement;
-        for (var el = elementUnderCursor(); el && (dx || dy);) {
+        var scrollX = Math.sign(dx) * S.scrollSpeed;
+        var scrollY = Math.sign(dy) * S.scrollSpeed;
+        for (var el = elementAt(previousX, previousY); el && (scrollX || scrollY);) {
             if (el.nodeType === 1 && el !== root) {
                 var style = window.getComputedStyle(el);
-                var canX = dx && /^(auto|scroll|overlay)$/.test(style.overflowX) && canScroll(el, false, dx);
-                var canY = dy && /^(auto|scroll|overlay)$/.test(style.overflowY) && canScroll(el, true, dy);
+                var canX = scrollX && /^(auto|scroll|overlay)$/.test(style.overflowX) && canScroll(el, false, scrollX, style.direction);
+                var canY = scrollY && /^(auto|scroll|overlay)$/.test(style.overflowY) && canScroll(el, true, scrollY, style.direction);
                 if (canX || canY) {
-                    el.scrollBy({ left: canX ? dx : 0, top: canY ? dy : 0, behavior: 'instant' });
-                    if (canX) dx = 0;
-                    if (canY) dy = 0;
+                    var rect = el.getBoundingClientRect();
+                    var left = Math.max(0, rect.left);
+                    var top = Math.max(0, rect.top);
+                    var right = Math.min(viewportWidth, rect.right);
+                    var bottom = Math.min(viewportHeight, rect.bottom);
+                    canX = canX && nearScrollEdge(x, scrollX, left, right);
+                    canY = canY && nearScrollEdge(y, scrollY, top, bottom);
+                    if (scrollStep && (canX || canY)) {
+                        el.scrollBy({ left: canX ? scrollX : 0, top: canY ? scrollY : 0, behavior: 'instant' });
+                    }
+                    if (canX) {
+                        x = scrollX < 0 ? Math.max(x, left) : Math.min(x, right - 1);
+                        scrollX = 0;
+                    }
+                    if (canY) {
+                        y = scrollY < 0 ? Math.max(y, top) : Math.min(y, bottom - 1);
+                        scrollY = 0;
+                    }
                 }
             }
             el = el.assignedSlot || el.parentElement || (el.getRootNode && el.getRootNode().host);
         }
-        if (dx || dy) window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+        if (scrollStep) {
+            if (!nearScrollEdge(x, scrollX, 0, viewportWidth)) scrollX = 0;
+            if (!nearScrollEdge(y, scrollY, 0, viewportHeight)) scrollY = 0;
+            if (scrollX || scrollY) window.scrollBy({ left: scrollX, top: scrollY, behavior: 'instant' });
+        }
     }
 
     function cursorLoop() {
@@ -310,18 +349,7 @@
         if (heldKeys['ArrowRight']) dx += spd;
 
         if (dx !== 0 || dy !== 0) {
-            x += dx;
-            y += dy;
-
-            scrollTick++;
-            if (scrollTick % 3 === 0) {
-                var zone = S.scrollZone;
-                var scrollX = (dx < 0 && x < zone) || (dx > 0 && x > window.innerWidth - zone);
-                var scrollY = (dy < 0 && y < zone) || (dy > 0 && y > window.innerHeight - zone);
-                clampPos();
-                scrollAtCursor(scrollX ? Math.sign(dx) * S.scrollSpeed : 0, scrollY ? Math.sign(dy) * S.scrollSpeed : 0);
-            }
-
+            moveCursor(dx, dy, ++scrollTick % 3 === 0);
             updateTransform();
         }
 
@@ -511,10 +539,9 @@
             if (!heldKeys[k]) {
                 heldKeys[k] = true;
                 frameCount[k] = 0;
-                if (k === 'ArrowUp') y -= S.cursorSpeed;
-                if (k === 'ArrowDown') y += S.cursorSpeed;
-                if (k === 'ArrowLeft') x -= S.cursorSpeed;
-                if (k === 'ArrowRight') x += S.cursorSpeed;
+                var dx = k === 'ArrowLeft' ? -S.cursorSpeed : k === 'ArrowRight' ? S.cursorSpeed : 0;
+                var dy = k === 'ArrowUp' ? -S.cursorSpeed : k === 'ArrowDown' ? S.cursorSpeed : 0;
+                moveCursor(dx, dy, true);
                 updateTransform();
                 startCursorLoop();
             }
