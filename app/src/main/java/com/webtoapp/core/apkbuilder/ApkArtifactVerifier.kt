@@ -202,7 +202,8 @@ internal object ApkArtifactVerifier {
                         checkedEntries = checkedEntries,
                         sites = request.multiWebSites,
                         projectDir = request.multiWebProjectDir,
-                        siteSourceDirs = request.multiWebSiteSourceDirs
+                        siteSourceDirs = request.multiWebSiteSourceDirs,
+                        encrypted = request.encryptionEnabled
                     )
                 }
 
@@ -369,7 +370,8 @@ internal object ApkArtifactVerifier {
         checkedEntries: MutableSet<String>,
         sites: List<MultiWebSite>,
         projectDir: File?,
-        siteSourceDirs: Map<String, File>
+        siteSourceDirs: Map<String, File>,
+        encrypted: Boolean
     ) {
         val localSites = sites.filter {
             it.enabled && it.localFilePath.isNotBlank()
@@ -395,7 +397,7 @@ internal object ApkArtifactVerifier {
                 }
 
                 val entryRelative = if (siteDir != null) {
-                    relativePath.substringAfter('/', relativePath)
+                    relativePath.removePrefix("${site.id.ifBlank { "site" }}/")
                 } else {
                     relativePath
                 }
@@ -411,12 +413,13 @@ internal object ApkArtifactVerifier {
                     return@forEachIndexed
                 }
 
-                requireEntry(
+                requireAsset(
                     entries = entries,
                     checkedEntries = checkedEntries,
                     key = "multiWebSites[$index]",
                     path = "assets/multiweb_sites/${site.id}/html/$entryRelative",
-                    label = "multi-web local site file"
+                    label = "multi-web local site file",
+                    encrypted = encrypted
                 )
                 return@forEachIndexed
             }

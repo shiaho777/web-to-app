@@ -494,14 +494,7 @@ class ApkArtifactVerifierTest {
         val result = ApkArtifactVerifier.verify(
             ApkArtifactVerificationRequest(
                 apkFile = apk,
-                config = ApkConfig(
-                    meta = MetaBlock(
-                        appName = "Multi Web",
-                        packageName = "com.example.multiweb",
-                        targetUrl = "",
-                        appType = "MULTI_WEB"
-                    )
-                ),
+                config = multiWebConfig,
                 encryptionEnabled = false,
                 multiWebSites = listOf(
                     MultiWebSite(
@@ -530,14 +523,7 @@ class ApkArtifactVerifierTest {
         val result = ApkArtifactVerifier.verify(
             ApkArtifactVerificationRequest(
                 apkFile = apk,
-                config = ApkConfig(
-                    meta = MetaBlock(
-                        appName = "Multi Web",
-                        packageName = "com.example.multiweb",
-                        targetUrl = "",
-                        appType = "MULTI_WEB"
-                    )
-                ),
+                config = multiWebConfig,
                 encryptionEnabled = false,
                 multiWebSites = listOf(
                     MultiWebSite(
@@ -557,6 +543,50 @@ class ApkArtifactVerifierTest {
     }
 
     @Test
+    fun `multi web verifies encrypted entries for each HTML and frontend site`() {
+        val sourceDir = temp.newFolder("source")
+        File(sourceDir, "start.html").writeText("start")
+        val sites = listOf("HTML", "FRONTEND").map { type ->
+            MultiWebSite(id = type, type = "EXISTING", localFilePath = "$type/start.html", appType = type)
+        }
+        val paths = sites.map { "assets/multiweb_sites/${it.id}/html/start.html" }
+        val configs = arrayOf(ApkTemplate.CONFIG_PATH, "${ApkTemplate.CONFIG_PATH}.enc")
+        val encryptedPaths = paths.map { "$it.enc" }
+        val request = ApkArtifactVerificationRequest(
+            apkFile = createApk(*configs, *encryptedPaths.toTypedArray()),
+            config = multiWebConfig,
+            encryptionEnabled = true,
+            multiWebSites = sites,
+            multiWebSiteSourceDirs = sites.associate { it.id to sourceDir }
+        )
+        assertThat(ApkArtifactVerifier.verify(request).issues).isEmpty()
+
+        val wrongFormat = createApk(*configs, paths[0], encryptedPaths[1])
+        val issues = ApkArtifactVerifier.verify(request.copy(apkFile = wrongFormat)).issues
+        assertThat(issues.single().path).isEqualTo(encryptedPaths[0])
+    }
+
+    @Test
+    fun `multi web preserves the first directory of an unprefixed nested entry`() {
+        val sourceDir = temp.newFolder("nested-source")
+        val entry = "pages/start.html"
+        File(sourceDir, entry).apply {
+            parentFile?.mkdirs()
+            writeText("start")
+        }
+        val request = ApkArtifactVerificationRequest(
+            apkFile = createApk(ApkTemplate.CONFIG_PATH, "assets/multiweb_sites/site-a/html/$entry"),
+            config = multiWebConfig,
+            encryptionEnabled = false,
+            multiWebSites = listOf(
+                MultiWebSite(id = "site-a", type = "EXISTING", appType = "HTML", localFilePath = entry)
+            ),
+            multiWebSiteSourceDirs = mapOf("site-a" to sourceDir)
+        )
+        assertThat(ApkArtifactVerifier.verify(request).issues).isEmpty()
+    }
+
+    @Test
     fun `multi web html site falls back to shared project dir embed`() {
         val projectDir = temp.newFolder("multi-web-project")
         File(projectDir, "site-a/index.html").apply {
@@ -571,14 +601,7 @@ class ApkArtifactVerifierTest {
         val result = ApkArtifactVerifier.verify(
             ApkArtifactVerificationRequest(
                 apkFile = apk,
-                config = ApkConfig(
-                    meta = MetaBlock(
-                        appName = "Multi Web",
-                        packageName = "com.example.multiweb",
-                        targetUrl = "",
-                        appType = "MULTI_WEB"
-                    )
-                ),
+                config = multiWebConfig,
                 encryptionEnabled = false,
                 multiWebSites = listOf(
                     MultiWebSite(
@@ -605,14 +628,7 @@ class ApkArtifactVerifierTest {
         val result = ApkArtifactVerifier.verify(
             ApkArtifactVerificationRequest(
                 apkFile = apk,
-                config = ApkConfig(
-                    meta = MetaBlock(
-                        appName = "Multi Web",
-                        packageName = "com.example.multiweb",
-                        targetUrl = "",
-                        appType = "MULTI_WEB"
-                    )
-                ),
+                config = multiWebConfig,
                 encryptionEnabled = false,
                 multiWebSites = listOf(
                     MultiWebSite(
@@ -639,14 +655,7 @@ class ApkArtifactVerifierTest {
         val result = ApkArtifactVerifier.verify(
             ApkArtifactVerificationRequest(
                 apkFile = apk,
-                config = ApkConfig(
-                    meta = MetaBlock(
-                        appName = "Multi Web",
-                        packageName = "com.example.multiweb",
-                        targetUrl = "",
-                        appType = "MULTI_WEB"
-                    )
-                ),
+                config = multiWebConfig,
                 encryptionEnabled = false,
                 multiWebSites = listOf(
                     MultiWebSite(
@@ -662,6 +671,10 @@ class ApkArtifactVerifierTest {
 
         assertThat(result.passed).isTrue()
     }
+
+    private val multiWebConfig = ApkConfig(
+        meta = MetaBlock(appName = "Multi Web", packageName = "com.example.multiweb", targetUrl = "", appType = "MULTI_WEB")
+    )
 
     private fun createApk(vararg entries: String): File {
         val apk = temp.newFile("artifact-${System.nanoTime()}.apk")
