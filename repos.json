@@ -2,10 +2,10 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 204,
+    "stargazers_count": 205,
     "forks_count": 47,
     "language": "Python",
-    "pushed_at": "2026-11-30T03:43:56Z",
+    "pushed_at": "2026-12-01T12:00:08Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
@@ -14,7 +14,7 @@
     "stargazers_count": 44,
     "forks_count": 5,
     "language": "Kotlin",
-    "pushed_at": "2026-11-30T04:03:21Z",
+    "pushed_at": "2026-12-01T10:51:38Z",
     "html_url": "https://github.com/shiaho777/LogSleuth"
   },
   {
@@ -50,7 +50,7 @@
     "stargazers_count": 20,
     "forks_count": 9,
     "language": "Kotlin",
-    "pushed_at": "2026-11-28T10:32:52Z",
+    "pushed_at": "2026-12-01T11:45:34Z",
     "html_url": "https://github.com/shiaho777/andmx"
   },
   {
@@ -65,8 +65,8 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 17,
-    "forks_count": 17,
+    "stargazers_count": 18,
+    "forks_count": 19,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
     "html_url": "https://github.com/shiaho777/pneuma-android"
@@ -239,7 +239,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Kotlin",
-    "pushed_at": "2026-11-30T09:16:25Z",
+    "pushed_at": "2026-12-01T09:07:44Z",
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
