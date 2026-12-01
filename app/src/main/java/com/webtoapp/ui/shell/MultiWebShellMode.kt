@@ -617,6 +617,11 @@ private fun TabsMode(
         }
     }
 
+    TvSitePicker(config.androidTvMode, sites, selectedSiteId) { site ->
+        val index = sites.indexOf(site)
+        if (adaptive) pager.jumpTo(index) else selectedTab = index
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
@@ -899,12 +904,14 @@ private fun CardsMode(
                 else -> closeSite()
             }
         }
-        if (webViewConfig.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS) {
-            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                if (!prevented) fallback()
+        withTvCursorBack(config.androidTvMode, wv) {
+            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
+                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
+                    if (!prevented) fallback()
+                }
+            } else {
+                fallback()
             }
-        } else {
-            fallback()
         }
     }
 
@@ -1229,12 +1236,14 @@ private fun FeedMode(
                 else -> closeArticle()
             }
         }
-        if (webViewConfig.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS) {
-            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                if (!prevented) fallback()
+        withTvCursorBack(config.androidTvMode, wv) {
+            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
+                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
+                    if (!prevented) fallback()
+                }
+            } else {
+                fallback()
             }
-        } else {
-            fallback()
         }
     }
 
@@ -1459,6 +1468,8 @@ private fun DrawerMode(
     val drawerWindowInsets = DrawerDefaults.windowInsets.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal)
     val toggleDrawer = { drawerVisible = !drawerVisible }
     PublishMultiWebToolbarAction(chromeHost, Icons.Filled.Menu, Strings.more, toggleDrawer)
+
+    TvSitePicker(config.androidTvMode, sites, selectedSiteId) { site -> selectedSiteId = site.id }
 
     ModalNavigationDrawer(
         drawerState = drawerState,

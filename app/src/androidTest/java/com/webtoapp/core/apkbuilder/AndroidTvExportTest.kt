@@ -14,6 +14,8 @@ import com.webtoapp.data.model.HtmlConfig
 import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
 import com.webtoapp.data.model.HtmlLoadMode
+import com.webtoapp.data.model.MultiWebConfig
+import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.OrientationMode
 import com.webtoapp.data.model.UserScript
 import com.webtoapp.data.model.WebApp
@@ -28,6 +30,40 @@ import java.util.zip.ZipFile
 
 @RunWith(AndroidJUnit4::class)
 class AndroidTvExportTest {
+    @Test
+    fun exportsMultiSiteWithTvCursor() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val args = InstrumentationRegistry.getArguments()
+        val origin = args.getString("tvFixtureOrigin") ?: "https://example.org"
+        val sites = listOf(
+            MultiWebSite(id = "first", name = "First site", url = "$origin/first.html"),
+            MultiWebSite(id = "second", name = "Second site", url = "$origin/second.html")
+        )
+        val app = WebApp(
+            name = "TV Multi Site",
+            url = sites.first().url,
+            appType = AppType.MULTI_WEB,
+            multiWebConfig = MultiWebConfig(sites = sites, displayMode = args.getString("tvFixtureMode") ?: "TABS"),
+            webViewConfig = WebViewConfig(backButtonBehavior = WebViewConfig.BACK_JS),
+            apkExportConfig = ApkExportConfig(customPackageName = "org.example.wtatvmulti", androidTvMode = true)
+        )
+        val result = ApkBuilder(context).buildApk(app)
+        check(result is BuildResult.Success) { result.toString() }
+        ZipFile(result.apkFile).use { zip ->
+            val config = JSONObject(zip.getInputStream(zip.getEntry("assets/app_config.json")).bufferedReader().use { it.readText() })
+            assertTrue(config.getBoolean("androidTvMode"))
+            val exportedSites = config.getJSONObject("multiWebConfig").getJSONArray("sites")
+            assertEquals(sites.map { it.url }, (0 until exportedSites.length()).map { exportedSites.getJSONObject(it).getString("url") })
+            val cursor = config.getJSONObject("tvCursor").getString("mainJs")
+            assertTrue(cursor.contains("wta:tv-cursor-back"))
+            assertTrue(cursor.contains("wta:tv-site-picker"))
+        }
+        if (args.containsKey("tvFixtureOrigin")) {
+            result.apkFile.copyTo(File(context.cacheDir, "tv-multisite.apk"), overwrite = true)
+        }
+    }
+
     @Test
     fun mobileThenTvWithTheSameIdentity() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

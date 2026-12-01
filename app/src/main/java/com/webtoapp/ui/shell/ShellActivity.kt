@@ -36,11 +36,13 @@ import com.webtoapp.ui.shared.WindowHelper
 
 private const val SHELL_RESUME_SESSION_KEY = "shell"
 private const val KEY_SAVED_SURFACE_SITE_ID = "com.webtoapp.SAVED_SURFACE_SITE_ID"
+private const val TV_SITE_PICKER_HOLD_MS = 800L
 
 class ShellActivity : AppCompatActivity() {
 
     private var webView: WebView? = null
     private var browserSurface: BrowserSurface? = null
+    internal var onTvSitePickerRequested: (() -> Unit)? = null
     private var nativeBridge: com.webtoapp.core.webview.NativeBridge? = null
     private val backgroundMedia = BackgroundMediaRuntime(
         webView = { webView },
@@ -226,6 +228,22 @@ class ShellActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP &&
+            event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER &&
+            !event.isCanceled &&
+            event.eventTime - event.downTime >= TV_SITE_PICKER_HOLD_MS
+        ) {
+            val requestPicker = onTvSitePickerRequested
+            val page = webView
+            if (requestPicker != null && page != null && customView == null && isFocusInsidePageView()) {
+                page.dispatchTvCursorEvent(TvCursorEvent.SITE_PICKER) {
+                    if (webView === page && onTvSitePickerRequested === requestPicker && isFocusInsidePageView()) {
+                        requestPicker()
+                    }
+                }
+                return true
+            }
+        }
         val volumeConfig = shellConfig?.webViewConfig
         if (com.webtoapp.core.webview.PageKeyEvents.handleVolume(
                 event,

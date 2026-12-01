@@ -256,11 +256,43 @@
         }, 300);
     }
 
-    function cursorLoop() {
-        if (!ready || !cursorEl) {
+    function startCursorLoop() {
+        if (ready && rafId === null && Object.keys(heldKeys).length > 0) {
             rafId = requestAnimationFrame(cursorLoop);
-            return;
         }
+    }
+
+    function canScroll(el, vertical, delta) {
+        var position = vertical ? Math.abs(el.scrollTop) : Math.abs(el.scrollLeft);
+        var extent = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+        if (vertical) return delta < 0 ? el.scrollTop > 0 : el.scrollTop < extent - 1;
+        if (window.getComputedStyle(el).direction === 'rtl') {
+            return delta < 0 ? position < extent - 1 : position > 0;
+        }
+        return delta < 0 ? position > 0 : position < extent - 1;
+    }
+
+    function scrollAtCursor(dx, dy) {
+        if (!dx && !dy) return;
+        var root = document.scrollingElement;
+        for (var el = elementUnderCursor(); el && (dx || dy);) {
+            if (el.nodeType === 1 && el !== root) {
+                var style = window.getComputedStyle(el);
+                var canX = dx && /^(auto|scroll|overlay)$/.test(style.overflowX) && canScroll(el, false, dx);
+                var canY = dy && /^(auto|scroll|overlay)$/.test(style.overflowY) && canScroll(el, true, dy);
+                if (canX || canY) {
+                    el.scrollBy({ left: canX ? dx : 0, top: canY ? dy : 0, behavior: 'instant' });
+                    if (canX) dx = 0;
+                    if (canY) dy = 0;
+                }
+            }
+            el = el.assignedSlot || el.parentElement || (el.getRootNode && el.getRootNode().host);
+        }
+        if (dx || dy) window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+    }
+
+    function cursorLoop() {
+        rafId = null;
 
         var dx = 0, dy = 0, fast = false;
 
@@ -283,35 +315,17 @@
 
             scrollTick++;
             if (scrollTick % 3 === 0) {
-                var M = S.scrollZone;
-                var ss = S.scrollSpeed;
-
-                if (dy > 0 && y > window.innerHeight - M) {
-                    if (window.scrollY + window.innerHeight < document.documentElement.scrollHeight) {
-                        window.scrollBy({ top: ss, behavior: 'auto' });
-                    }
-                }
-                if (dy < 0 && y < M) {
-                    if (window.scrollY > 0) {
-                        window.scrollBy({ top: -ss, behavior: 'auto' });
-                    }
-                }
-                if (dx > 0 && x > window.innerWidth - M) {
-                    if (window.scrollX + window.innerWidth < document.documentElement.scrollWidth) {
-                        window.scrollBy({ left: ss, behavior: 'auto' });
-                    }
-                }
-                if (dx < 0 && x < M) {
-                    if (window.scrollX > 0) {
-                        window.scrollBy({ left: -ss, behavior: 'auto' });
-                    }
-                }
+                var zone = S.scrollZone;
+                var scrollX = (dx < 0 && x < zone) || (dx > 0 && x > window.innerWidth - zone);
+                var scrollY = (dy < 0 && y < zone) || (dy > 0 && y > window.innerHeight - zone);
+                clampPos();
+                scrollAtCursor(scrollX ? Math.sign(dx) * S.scrollSpeed : 0, scrollY ? Math.sign(dy) * S.scrollSpeed : 0);
             }
 
             updateTransform();
         }
 
-        rafId = requestAnimationFrame(cursorLoop);
+        startCursorLoop();
     }
 
     function buildMenu() {
@@ -371,6 +385,8 @@
         clearTimeout(longPressTimer);
         longPressTimer = null;
         didLongPress = false;
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        rafId = null;
     }
 
     function releaseKeys() {
@@ -500,6 +516,7 @@
                 if (k === 'ArrowLeft') x -= S.cursorSpeed;
                 if (k === 'ArrowRight') x += S.cursorSpeed;
                 updateTransform();
+                startCursorLoop();
             }
             return;
         }
@@ -511,7 +528,6 @@
             didLongPress = false;
             longPressTimer = setTimeout(function () {
                 didLongPress = true;
-                teleportToGear();
             }, LONG_PRESS_MS);
             return;
         }
@@ -532,9 +548,8 @@
                 clearTimeout(longPressTimer);
                 longPressTimer = null;
             }
-            if (!didLongPress) {
-                click(0);
-            }
+            if (didLongPress) teleportToGear();
+            else click(0);
             didLongPress = false;
             e.preventDefault();
             e.stopPropagation();
@@ -542,8 +557,8 @@
         }
 
         if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
-            heldKeys[k] = false;
-            frameCount[k] = 0;
+            delete heldKeys[k];
+            delete frameCount[k];
             e.preventDefault();
             e.stopPropagation();
             return;
@@ -562,6 +577,7 @@
         buildGear();
         applyZoom();
         ready = true;
+        startCursorLoop();
     });
 
     window.addEventListener('keydown', onKeyDown, true);
@@ -572,7 +588,14 @@
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) releaseKeys();
     });
-
-    rafId = requestAnimationFrame(cursorLoop);
+    window.addEventListener('wta:tv-cursor-back', function (event) {
+        if (!menuOpen) return;
+        toggleMenu(false);
+        event.preventDefault();
+    });
+    window.addEventListener('wta:tv-site-picker', function (event) {
+        if (menuOpen) event.preventDefault();
+        releaseKeys();
+    });
 
 })();
