@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.webtoapp.core.host.previewPreferences
 import com.webtoapp.core.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-private val Context.themeDataStore: DataStore<Preferences> by preferencesDataStore(name = "theme_settings")
+private val Context.themeDataStore: DataStore<Preferences> by previewPreferences(name = "theme_settings")
 
 @SuppressLint("StaticFieldLeak")
 class ThemeManager(private val context: Context) {

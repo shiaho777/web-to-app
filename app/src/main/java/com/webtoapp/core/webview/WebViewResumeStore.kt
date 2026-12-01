@@ -3,9 +3,11 @@ package com.webtoapp.core.webview
 import android.content.Context
 import android.net.Uri
 
-class WebViewResumeStore(context: Context) {
+class WebViewResumeStore(context: Context, namespace: String = "") {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(
+        if (namespace.isEmpty()) PREFS_NAME else "${PREFS_NAME}_$namespace", Context.MODE_PRIVATE
+    )
 
     fun sessionKey(appId: Long, directUrl: String?, previewBaseUrl: String?, isTest: Boolean): String? = when {
         isTest -> null

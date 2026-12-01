@@ -11,7 +11,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.webtoapp.core.host.previewPreferences
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.Announcement
 import com.webtoapp.util.isNetworkAvailable
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
-private val Context.announcementDataStore: DataStore<Preferences> by preferencesDataStore(name = "announcement")
+private val Context.announcementDataStore: DataStore<Preferences> by previewPreferences(name = "announcement")
 
 class AnnouncementManager(private val context: Context) {
 

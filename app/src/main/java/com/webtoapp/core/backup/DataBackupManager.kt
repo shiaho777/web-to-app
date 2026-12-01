@@ -177,6 +177,9 @@ class DataBackupManager(private val context: Context) {
 
         private const val MAX_JSON_ENTRY_BYTES = 64L * 1024 * 1024
 
+        internal fun readJsonEntry(input: InputStream, guard: com.webtoapp.util.SafeZip.EntryGuard): ByteArray =
+            guard.readBytes(input, MAX_JSON_ENTRY_BYTES)
+
         private val backupDateFormat = threadLocalCompat {
             SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
         }
@@ -750,13 +753,6 @@ class DataBackupManager(private val context: Context) {
         if (createdAppIds.isEmpty() && !localsCommitted) {
             cleanupExtractedFiles(extractedFiles)
         }
-    }
-
-    internal fun readJsonEntry(
-        zipIn: ZipInputStream,
-        guard: com.webtoapp.util.SafeZip.EntryGuard
-    ): ByteArray {
-        return guard.readBytes(zipIn, MAX_JSON_ENTRY_BYTES)
     }
 
     internal fun backupDedupKey(app: WebApp): String {
