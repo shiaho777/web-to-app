@@ -44,15 +44,6 @@ val isFdroidBuild: Boolean = run {
 }
 
 if (isFdroidBuild) {
-    kotlin.sourceSets.named("main") {
-        kotlin.exclude(
-            "**/GeckoMediaSessionAdapter.kt",
-            "**/GeckoShareExtension.kt",
-            "**/GeckoTappedLinkExtension.kt",
-            "**/GeckoViewEngine.kt",
-            "**/GeckoXhrUploadPort.kt"
-        )
-    }
     configurations.configureEach {
         exclude(group = "com.google.android.gms")
         exclude(group = "com.google.firebase")

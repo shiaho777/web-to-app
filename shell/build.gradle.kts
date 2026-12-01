@@ -199,13 +199,6 @@ val syncShellRuntimeSources by tasks.registering(Sync::class) {
     from("../app/src/main/java")
     if (isFdroidBuild) {
         from("../app/src/fdroid/java")
-        exclude(
-            "**/GeckoMediaSessionAdapter.kt",
-            "**/GeckoShareExtension.kt",
-            "**/GeckoTappedLinkExtension.kt",
-            "**/GeckoViewEngine.kt",
-            "**/GeckoXhrUploadPort.kt"
-        )
     } else {
         from("../app/src/google/java")
     }

@@ -53,7 +53,6 @@ class GeckoMediaSessionAdapter(
             controller = mediaSession
             core.updateMetadata(meta.title, meta.artist, meta.album, "")
 
-            // Image.getBitmap decodes asynchronously off the main thread.
             meta.artwork?.getBitmap(ARTWORK_SIZE)?.accept(
                 { bitmap -> core.updateArtwork(bitmap) },
                 { error ->
