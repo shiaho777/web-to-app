@@ -1,58 +1,49 @@
 package com.webtoapp.core.backup
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.util.SafeZip
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import java.io.ByteArrayInputStream
+import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
+import java.io.RandomAccessFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
 class DataBackupManagerJsonCapTest {
 
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
-
-    private fun zipEntry(name: String, body: ByteArray): ZipInputStream {
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { zos ->
-            zos.putNextEntry(ZipEntry(name))
-            zos.write(body)
-            zos.closeEntry()
-        }
-        return ZipInputStream(ByteArrayInputStream(out.toByteArray()))
-    }
+    @get:Rule
+    val files = TemporaryFolder()
 
     @Test
     fun `readJsonEntry returns a small json entry`() {
         val json = """{"version":1,"apps":[]}""".toByteArray()
-        val manager = DataBackupManager(context)
-        zipEntry("apps.json", json).use { zis ->
-            zis.nextEntry
-            val guard = SafeZip.EntryGuard()
-            assertThat(manager.readJsonEntry(zis, guard)).isEqualTo(json)
+        val archive = ByteArrayOutputStream()
+        ZipOutputStream(archive).use { zip ->
+            zip.putNextEntry(ZipEntry("apps.json"))
+            zip.write(json)
+        }
+        ZipInputStream(archive.toByteArray().inputStream()).use { zip ->
+            zip.nextEntry
+            assertThat(DataBackupManager.readJsonEntry(zip, SafeZip.EntryGuard())).isEqualTo(json)
         }
     }
 
     @Test
     fun `readJsonEntry aborts mid-stream past the per-entry cap`() {
-        val oversized = ByteArray((64L * 1024 * 1024 + 1024).toInt()) { 'a'.code.toByte() }
-        val manager = DataBackupManager(context)
-        zipEntry("apps.json", oversized).use { zis ->
-            zis.nextEntry
-            val guard = SafeZip.EntryGuard()
-            val ex = assertThrows(SafeZip.ZipBombException::class.java) {
-                manager.readJsonEntry(zis, guard)
+        val limit = 64L * 1024 * 1024
+        val entry = files.newFile()
+        RandomAccessFile(entry, "rw").use { it.setLength(limit + 1) }
+
+        val guard = SafeZip.EntryGuard()
+        entry.inputStream().use { input ->
+            val error = assertThrows(SafeZip.ZipBombException::class.java) {
+                DataBackupManager.readJsonEntry(input, guard)
             }
-            assertThat(ex.kind).isEqualTo(SafeZip.ZipBombException.Kind.TOTAL_SIZE)
+            assertThat(error.kind).isEqualTo(SafeZip.ZipBombException.Kind.TOTAL_SIZE)
+            assertThat(guard.totalBytes).isEqualTo(limit)
         }
     }
 }
