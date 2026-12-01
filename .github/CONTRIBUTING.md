@@ -217,9 +217,10 @@ an hour as authoritative; the refresh button always bypasses the cache.
 
 - Target `main` and keep each PR focused on one change.
 - Coding agents working in the maintainer's checkout create all local commits
-  on that checkout's `main`. For a PR, publish the intended commit to a remote
-  head branch and target `main`. Direct pushes to remote `main` require an
-  explicit request.
+  on that checkout's `main`. Push documentation-only updates directly to
+  `origin/main` without opening an Issue or PR. If the update also changes code,
+  build configuration, or version metadata, push to a PR head branch and target
+  `main` unless the maintainer explicitly requests a direct push.
 - Name branches `type/slug` (`fix/…`, `feat/…`, `refactor/…`, `docs/…`) —
   no tool/agent namespaces like `codex/…`.
 - **Write Issues and PRs in English** — titles, bodies, and review threads.
@@ -231,6 +232,7 @@ an hour as authoritative; the refresh button always bypasses the cache.
 - If your PR touches the build system, native code, or APK packaging, attach
   the output of the template rebuild above (or note the failure if it fails
   on your machine).
+- Publish the signed GitHub Release APK as `web-to-app-<version>.apk`. Use the same lowercase filename in the English and Chinese release notes, download links, and `SHA256SUMS.txt`.
 - CI runs on every PR. A green CI is required before merge.
 - Never commit secrets, keystores, `local.properties`, or IDE/cache junk.
 
@@ -429,15 +431,14 @@ cd web-to-app
 **Pull Request**
 
 - PR 的目标分支为 `main`，每个 PR 只解决一件事
-- 在维护者工作区操作的编码助手统一在原仓库的本地 `main` 上创建提交。走 PR
-  时，将要交付的提交推到远端 PR 分支，目标分支为 `main`。直接推送远端
-  `main` 需要用户明确要求。
+- 在维护者工作区操作的编码助手统一在原仓库的本地 `main` 上创建提交。纯文档更新直接推送到 `origin/main`，无需开 Issue 或 PR。如果同时修改代码、构建配置或版本元数据，走以 `main` 为目标的 PR 流程，除非维护者明确要求直接推送。
 - **Issue 与 PR 请用英文写**——标题、正文、评审讨论
 - PR 描述写"用户看得到的效果"，不只是代码 diff
 - 标准流程是 Issue → 提交 → 推送远端 PR 分支 → PR（`Fixes #N`）→ CI 变绿 → 合并。
   Issue 只在合并时关闭，开 PR 时不关、CI 红时不关。开 PR 不是流程结束，
   要等到 `check` 变绿并且 PR 已合并
 - 改动涉及构建系统、原生代码或 APK 打包时，附上上面模板重建命令的结果
+- GitHub Release 的签名安装包命名为 `web-to-app-<version>.apk`，后缀统一小写。中英文发行说明、下载链接和 `SHA256SUMS.txt` 均使用同一文件名。
 - CI 必须绿色才会合并
 - 不要提交密钥、keystore、`local.properties` 或 IDE / 缓存垃圾
 

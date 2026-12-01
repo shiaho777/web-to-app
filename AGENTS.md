@@ -106,7 +106,7 @@ Mental model:
 
 ### Delivery (Issue + PR + CI)
 
-Deliver to [shiaho777/web-to-app](https://github.com/shiaho777/web-to-app). A PR targets GitHub's `main` branch and uses a remote head branch for review. Publish the intended local `main` commit to that head branch while keeping all local commits on `main`. Push directly to GitHub's `main` only when the user explicitly asks. Keep [CONTRIBUTING.md](.github/CONTRIBUTING.md) in sync when this process changes.
+Deliver to [shiaho777/web-to-app](https://github.com/shiaho777/web-to-app). A PR targets GitHub's `main` branch and uses a remote head branch for review. Publish the intended local `main` commit to that head branch while keeping all local commits on `main`. For documentation-only deliveries, commit on local `main` and push directly to `origin/main`, skipping the Issue and PR. Changes that also include code, build configuration, or version metadata follow the PR process unless the user explicitly requests a direct push. Keep [CONTRIBUTING.md](.github/CONTRIBUTING.md) in sync when this process changes.
 
 **Language (required):** GitHub **Issues and PRs must be written in English** — titles, bodies, labels text you author, and delivery comments on the Issue/PR. Local chat with the user may be Chinese or any language; do not copy that language into Issue/PR text.
 
@@ -356,6 +356,8 @@ Update **all** of these in the same commit:
 | `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | new release-notes file |
 
 `ReleaseVersionParityTest` (`app/src/test/java/com/webtoapp/ReleaseVersionParityTest.kt`) checks every entry in the table against `app/build.gradle.kts`. CI's `check` job runs `:app:testStandardDebugUnitTest`, so a partial bump fails before merge; locally run `./gradlew :app:testStandardDebugUnitTest --tests 'com.webtoapp.ReleaseVersionParityTest' --no-configuration-cache`. Those files and the changelog directory are declared as unit-test inputs at the bottom of `app/build.gradle.kts` — without that, an incremental local build reports the test `UP-TO-DATE` after a version-only edit and gives a false green. Never weaken the test, remove those inputs, or add an allowlist entry to get a release commit through.
+
+Name the signed GitHub Release APK `web-to-app-<version>.apk` with a lowercase `.apk` extension, for example `web-to-app-2.9.8.apk`. Use that exact filename in both language sections of the release notes, in download links, and in `SHA256SUMS.txt`.
 
 After the bump, rebuild the shell template: `./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache`. `app/src/main/assets/template/webview_shell.apk` is an untracked local build artifact (do not commit it), but a stale local copy still reports the old version until rebuilt. That rebuild changes the template bytes, so `ApkBuildCache.shellTemplateId` changes and incremental entries invalidate once — expected, not a regression.
 
