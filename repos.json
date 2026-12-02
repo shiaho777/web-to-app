@@ -2,10 +2,10 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 205,
-    "forks_count": 47,
+    "stargazers_count": 206,
+    "forks_count": 48,
     "language": "Python",
-    "pushed_at": "2026-12-01T12:00:08Z",
+    "pushed_at": "2026-12-01T15:16:29Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
