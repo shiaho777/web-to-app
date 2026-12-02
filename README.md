@@ -8,6 +8,10 @@
 
 **An on-device APK workshop that goes far beyond URL wrapping — it can fork and exec full server runtimes, ship a hardened anti-censorship network stack, sign bundles for Google Play, and run MV3 browser extensions, all without a PC or a remote build server.**
 
+**Looking ahead to WebToApp 3.0.0**
+
+We’re rebuilding WebToApp with Flutter to take “Web to App” beyond Android APKs. Our goal is to make it easier to turn a web project into an app for the platforms and situations where people need it. The stable 3.0.0 release will introduce a new architecture and a redesigned interface. With this rewrite, we’re tackling the bloat that has built up over the years by consolidating duplicate implementations and retiring obsolete code.
+
 **English** · [简体中文](.github/docs/README_CN.md)
 
 <p align="center">
