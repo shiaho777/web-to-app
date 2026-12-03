@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 207,
+    "stargazers_count": 208,
     "forks_count": 48,
     "language": "Python",
     "pushed_at": "2026-12-01T15:16:29Z",
@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 44,
+    "stargazers_count": 45,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-01T10:51:38Z",
@@ -117,6 +117,15 @@
     "html_url": "https://github.com/shiaho777/anthropic-ui-skill"
   },
   {
+    "name": "memx",
+    "description": "MemX — ~100× lower LLM memory on Apple, original precision. Stable planes: ~9× phys · ~100× engine · ~300× vessel capability (bitexact).",
+    "stargazers_count": 9,
+    "forks_count": 0,
+    "language": "Objective-C",
+    "pushed_at": "2026-11-18T11:42:06Z",
+    "html_url": "https://github.com/shiaho777/memx"
+  },
+  {
     "name": "MacBottle",
     "description": null,
     "stargazers_count": 9,
@@ -133,15 +142,6 @@
     "language": "Python",
     "pushed_at": "2026-05-28T10:56:43Z",
     "html_url": "https://github.com/shiaho777/echomind"
-  },
-  {
-    "name": "memx",
-    "description": "MemX — ~100× lower LLM memory on Apple, original precision. Stable planes: ~9× phys · ~100× engine · ~300× vessel capability (bitexact).",
-    "stargazers_count": 8,
-    "forks_count": 0,
-    "language": "Objective-C",
-    "pushed_at": "2026-11-18T11:42:06Z",
-    "html_url": "https://github.com/shiaho777/memx"
   },
   {
     "name": "clipshelf",
@@ -239,7 +239,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Kotlin",
-    "pushed_at": "2026-12-02T16:28:46Z",
+    "pushed_at": "2026-12-03T08:37:30Z",
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
