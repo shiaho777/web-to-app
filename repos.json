@@ -47,7 +47,7 @@
   {
     "name": "andmx",
     "description": "Android-native AI coding agent (AndMX)",
-    "stargazers_count": 20,
+    "stargazers_count": 21,
     "forks_count": 9,
     "language": "Kotlin",
     "pushed_at": "2026-12-01T11:45:34Z",
@@ -66,10 +66,19 @@
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
     "stargazers_count": 18,
-    "forks_count": 19,
+    "forks_count": 20,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
     "html_url": "https://github.com/shiaho777/pneuma-android"
+  },
+  {
+    "name": "revx",
+    "description": "Rust reverse-engineering toolkit with CLI and local MCP server.",
+    "stargazers_count": 15,
+    "forks_count": 0,
+    "language": "Rust",
+    "pushed_at": "2026-11-18T13:07:54Z",
+    "html_url": "https://github.com/shiaho777/revx"
   },
   {
     "name": "An-Harness",
@@ -79,15 +88,6 @@
     "language": "Kotlin",
     "pushed_at": "2026-11-18T08:26:20Z",
     "html_url": "https://github.com/shiaho777/An-Harness"
-  },
-  {
-    "name": "revx",
-    "description": "Rust reverse-engineering toolkit with CLI and local MCP server.",
-    "stargazers_count": 14,
-    "forks_count": 0,
-    "language": "Rust",
-    "pushed_at": "2026-11-18T13:07:54Z",
-    "html_url": "https://github.com/shiaho777/revx"
   },
   {
     "name": "zv-codec",
@@ -110,7 +110,7 @@
   {
     "name": "anthropic-ui-skill",
     "description": "A Skill that allows AI to generate the UI design style of Anthropic Company. Its aesthetics are very good.",
-    "stargazers_count": 10,
+    "stargazers_count": 11,
     "forks_count": 1,
     "language": null,
     "pushed_at": "2026-05-28T08:50:31Z",
@@ -239,7 +239,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Kotlin",
-    "pushed_at": "2026-12-02T10:00:14Z",
+    "pushed_at": "2026-12-02T16:28:46Z",
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
@@ -254,7 +254,7 @@
   {
     "name": "repo-maintenance",
     "description": "Agent skill for maintaining living App and AI repos. One claim per chat, so concurrent harnesses do not work the same project.",
-    "stargazers_count": 1,
+    "stargazers_count": 2,
     "forks_count": 1,
     "language": "Shell",
     "pushed_at": "2026-10-22T14:38:07Z",
