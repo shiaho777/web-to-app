@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 208,
+    "stargazers_count": 209,
     "forks_count": 48,
     "language": "Python",
     "pushed_at": "2026-12-01T15:16:29Z",
@@ -14,7 +14,7 @@
     "stargazers_count": 45,
     "forks_count": 5,
     "language": "Kotlin",
-    "pushed_at": "2026-12-01T10:51:38Z",
+    "pushed_at": "2026-12-03T15:52:16Z",
     "html_url": "https://github.com/shiaho777/LogSleuth"
   },
   {
@@ -47,7 +47,7 @@
   {
     "name": "andmx",
     "description": "Android-native AI coding agent (AndMX)",
-    "stargazers_count": 21,
+    "stargazers_count": 22,
     "forks_count": 9,
     "language": "Kotlin",
     "pushed_at": "2026-12-01T11:45:34Z",
@@ -65,8 +65,8 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 18,
-    "forks_count": 20,
+    "stargazers_count": 19,
+    "forks_count": 21,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
     "html_url": "https://github.com/shiaho777/pneuma-android"
@@ -263,7 +263,7 @@
   {
     "name": "android-linux-runtime",
     "description": "A rootless ARM64 Alpine VM and SDK for Android",
-    "stargazers_count": 0,
+    "stargazers_count": 1,
     "forks_count": 0,
     "language": "Java",
     "pushed_at": "2026-11-26T17:38:32Z",
