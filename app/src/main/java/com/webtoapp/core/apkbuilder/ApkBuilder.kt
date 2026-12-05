@@ -3982,11 +3982,12 @@ builtins.__import__ = _w2a_import
         buildRequiredPermissions(config)
 
     private fun buildRequiredPermissions(config: ApkConfig): List<String> {
-        return ExportPermissionCatalog.manifestPermissions(
+        val needsNetwork = config.requiresNetworkPermissions()
+        val permissions = ExportPermissionCatalog.manifestPermissions(
             packageName = config.packageName,
             permissions = config.runtimePermissions,
             defaults = PermissionFeatureDefaults(
-                network = config.requiresNetworkPermissions(),
+                network = needsNetwork,
                 mediaPlayback = config.enableMediaSession || config.backgroundMediaPlayback,
                 specialUse = config.backgroundRunEnabled ||
                     config.notificationEnabled ||
@@ -3996,6 +3997,11 @@ builtins.__import__ = _w2a_import
             ),
             downloadWithoutNotification = config.downloadEnabled
         )
+        return if (!needsNetwork && config.engineType == "GECKOVIEW") {
+            permissions + android.Manifest.permission.ACCESS_NETWORK_STATE
+        } else {
+            permissions
+        }
     }
 
     private fun buildRequiredComponents(config: ApkConfig): Set<String> {

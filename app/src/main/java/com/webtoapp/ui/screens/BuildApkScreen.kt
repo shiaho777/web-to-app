@@ -770,7 +770,8 @@ private fun BuildApkContent(
             }
 
             if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
-                (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB)
+                (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB ||
+                    webApp.appType == AppType.HTML)
             ) {
                 item {
                     WtaCard {

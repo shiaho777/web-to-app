@@ -178,10 +178,6 @@ class ExportSecurityRegressionTest {
         @Suppress("UNCHECKED_CAST")
         val permissions = method.invoke(builder, config) as List<String>
 
-        // enableMediaSession defaults ON: WebMediaPlaybackService is a
-        // mediaPlayback foreground service holding a wake lock, so the manifest
-        // baseline includes that type + WAKE_LOCK (#1034). specialUse and
-        // dataSync are not used by a plain web shell (#1313).
         assertThat(permissions).containsExactly(
             "com.example.zenbox.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             "android.permission.INTERNET",
@@ -269,8 +265,6 @@ class ExportSecurityRegressionTest {
         @Suppress("UNCHECKED_CAST")
         val permissions = method.invoke(builder, config) as List<String>
 
-        // enableMediaSession defaults ON, adding the mediaPlayback foreground
-        // service + WAKE_LOCK. specialUse and dataSync stay out (#1313).
         assertThat(permissions).containsExactly(
             "com.example.recorder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             "android.permission.INTERNET",
@@ -314,9 +308,6 @@ class ExportSecurityRegressionTest {
             "com.webtoapp.WebToAppApplication",
             "com.webtoapp.ui.MainActivity",
             "com.webtoapp.ui.shell.ShellActivity",
-            // NativeBridge defaults ON and its scheduled-notification capability
-            // defaults ON, so the alarm receiver ships in the baseline. It is
-            // inert (manifest entry only) unless a page calls scheduleNotification.
             "androidx.core.content.FileProvider",
             "com.webtoapp.core.notification.BridgeAlarmReceiver",
             "com.webtoapp.core.webview.WebMediaPlaybackService"
@@ -572,13 +563,9 @@ class ExportSecurityRegressionTest {
     }
 
     @Test
-    fun `file scheme html export omits internet permission`() {
+    fun `file scheme html export only adds network state for gecko`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val builder = ApkBuilder(context)
-        val method = ApkBuilder::class.java.getDeclaredMethod(
-            "buildRequiredPermissions",
-            ApkConfig::class.java
-        ).apply { isAccessible = true }
         val projectDir = temp.newFolder("file-html")
         File(projectDir, "index.html").writeText(
             "<html><script>localStorage.setItem('k','v');fetch('data.json')</script></html>"
@@ -596,13 +583,15 @@ class ExportSecurityRegressionTest {
             apkExportConfig = ApkExportConfig()
         ).toApkConfig("com.example.fileoffline", context)
 
-        @Suppress("UNCHECKED_CAST")
-        val permissions = method.invoke(builder, config) as List<String>
-
         assertThat(config.htmlUsesFileScheme).isTrue()
+        val permissions = builder.permissionsForExport(config)
         assertThat(permissions).doesNotContain("android.permission.INTERNET")
         assertThat(permissions).doesNotContain("android.permission.ACCESS_NETWORK_STATE")
         assertThat(permissions).doesNotContain("android.permission.ACCESS_LOCAL_NETWORK")
+
+        val geckoConfig = config.copy(meta = config.meta.copy(engineType = "GECKOVIEW"))
+        assertThat(builder.permissionsForExport(geckoConfig))
+            .containsExactlyElementsIn(permissions + "android.permission.ACCESS_NETWORK_STATE")
     }
 
     @Test
