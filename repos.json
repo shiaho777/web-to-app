@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 210,
+    "stargazers_count": 206,
     "forks_count": 48,
     "language": "Python",
     "pushed_at": "2026-12-01T15:16:29Z",
@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 45,
+    "stargazers_count": 40,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-04T11:21:06Z",
@@ -20,7 +20,7 @@
   {
     "name": "turn-mcp",
     "description": "Achieve infinite conversation turns in a single API request via turn-mcp.             Self-hosted MCP server with browser console for human-in-the-loop AI agents.",
-    "stargazers_count": 38,
+    "stargazers_count": 33,
     "forks_count": 8,
     "language": "TypeScript",
     "pushed_at": "2026-10-13T13:29:04Z",
@@ -29,7 +29,7 @@
   {
     "name": "jseek",
     "description": "The fastest way to pull values out of JSON in Go — zero allocations, no structs, no full parse",
-    "stargazers_count": 37,
+    "stargazers_count": 32,
     "forks_count": 1,
     "language": "Go",
     "pushed_at": "2026-11-18T13:19:17Z",
@@ -38,7 +38,7 @@
   {
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 31,
+    "stargazers_count": 26,
     "forks_count": 0,
     "language": "JavaScript",
     "pushed_at": "2026-11-18T13:19:19Z",
@@ -47,7 +47,7 @@
   {
     "name": "andmx",
     "description": "Android-native AI coding agent (AndMX)",
-    "stargazers_count": 22,
+    "stargazers_count": 17,
     "forks_count": 9,
     "language": "Kotlin",
     "pushed_at": "2026-12-01T11:45:34Z",
@@ -56,7 +56,7 @@
   {
     "name": "WebViewIDE",
     "description": "On-device IDE for HTML, CSS, and JavaScript. Preview in the system WebView and package a signed APK. No root.",
-    "stargazers_count": 19,
+    "stargazers_count": 14,
     "forks_count": 3,
     "language": "Kotlin",
     "pushed_at": "2026-11-20T01:24:57Z",
@@ -65,7 +65,7 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 19,
+    "stargazers_count": 14,
     "forks_count": 22,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
@@ -74,7 +74,7 @@
   {
     "name": "revx",
     "description": "Rust reverse-engineering toolkit with CLI and local MCP server.",
-    "stargazers_count": 15,
+    "stargazers_count": 10,
     "forks_count": 0,
     "language": "Rust",
     "pushed_at": "2026-11-18T13:07:54Z",
@@ -83,7 +83,7 @@
   {
     "name": "An-Harness",
     "description": "Android-first on-device AI agent harness — exploring everything possible on Android",
-    "stargazers_count": 15,
+    "stargazers_count": 10,
     "forks_count": 4,
     "language": "Kotlin",
     "pushed_at": "2026-11-18T08:26:20Z",
@@ -92,7 +92,7 @@
   {
     "name": "zv-codec",
     "description": "Tiny video/audio codec optimized for screen recordings. 24% smaller than x265 lossless RGB at the same speed, ~1100 lines of C, no NN, no external deps.",
-    "stargazers_count": 13,
+    "stargazers_count": 8,
     "forks_count": 1,
     "language": "C",
     "pushed_at": "2026-11-17T09:11:56Z",
@@ -101,7 +101,7 @@
   {
     "name": "wgsql",
     "description": "GPU-accelerated columnar OLAP via WebGPU. One WGSL kernel, four backends.",
-    "stargazers_count": 12,
+    "stargazers_count": 7,
     "forks_count": 0,
     "language": "Rust",
     "pushed_at": "2026-09-17T06:30:59Z",
@@ -110,128 +110,11 @@
   {
     "name": "anthropic-ui-skill",
     "description": "A Skill that allows AI to generate the UI design style of Anthropic Company. Its aesthetics are very good.",
-    "stargazers_count": 11,
+    "stargazers_count": 6,
     "forks_count": 1,
     "language": null,
     "pushed_at": "2026-05-28T08:50:31Z",
     "html_url": "https://github.com/shiaho777/anthropic-ui-skill"
-  },
-  {
-    "name": "memx",
-    "description": "MemX — ~100× lower LLM memory on Apple, original precision. Stable planes: ~9× phys · ~100× engine · ~300× vessel capability (bitexact).",
-    "stargazers_count": 9,
-    "forks_count": 0,
-    "language": "Objective-C",
-    "pushed_at": "2026-11-18T11:42:06Z",
-    "html_url": "https://github.com/shiaho777/memx"
-  },
-  {
-    "name": "MacBottle",
-    "description": null,
-    "stargazers_count": 9,
-    "forks_count": 0,
-    "language": "Swift",
-    "pushed_at": "2026-11-18T09:21:15Z",
-    "html_url": "https://github.com/shiaho777/MacBottle"
-  },
-  {
-    "name": "echomind",
-    "description": "A non-attention LM recipe with proven small-scale ICL and Chinchilla-style scaling law (R²=0.995). Reproducible in 25 minutes on a MacBook.",
-    "stargazers_count": 9,
-    "forks_count": 0,
-    "language": "Python",
-    "pushed_at": "2026-05-28T10:56:43Z",
-    "html_url": "https://github.com/shiaho777/echomind"
-  },
-  {
-    "name": "clipshelf",
-    "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
-    "stargazers_count": 8,
-    "forks_count": 0,
-    "language": "Swift",
-    "pushed_at": "2026-11-16T14:33:09Z",
-    "html_url": "https://github.com/shiaho777/clipshelf"
-  },
-  {
-    "name": "stratum",
-    "description": "Pure-C transformer inference engine for Apple Silicon — wired memory independent of model size (mmap streaming, NEON/Metal)",
-    "stargazers_count": 8,
-    "forks_count": 0,
-    "language": "C",
-    "pushed_at": "2026-11-05T09:25:33Z",
-    "html_url": "https://github.com/shiaho777/stratum"
-  },
-  {
-    "name": "pyj-j",
-    "description": "J as a tensor engine inside Python — zero-copy numpy bridge, reverse-mode autodiff written in J, tape-to-J compiler",
-    "stargazers_count": 7,
-    "forks_count": 0,
-    "language": "Python",
-    "pushed_at": "2026-12-02T03:56:40Z",
-    "html_url": "https://github.com/shiaho777/pyj-j"
-  },
-  {
-    "name": "vaultx",
-    "description": "VaultX — local-only encrypted vault for Android (Argon2id + Tink Streaming AEAD + Compose)",
-    "stargazers_count": 7,
-    "forks_count": 1,
-    "language": "Kotlin",
-    "pushed_at": "2026-11-18T14:30:59Z",
-    "html_url": "https://github.com/shiaho777/vaultx"
-  },
-  {
-    "name": "browser-engine-shia",
-    "description": "A from-scratch, read-it-front-to-back browser engine. North star: highest compat-per-LOC.",
-    "stargazers_count": 7,
-    "forks_count": 1,
-    "language": "TypeScript",
-    "pushed_at": "2026-10-22T14:58:39Z",
-    "html_url": "https://github.com/shiaho777/browser-engine-shia"
-  },
-  {
-    "name": "zcode-exports",
-    "description": "Export ZCode session data to Markdown as a skill",
-    "stargazers_count": 7,
-    "forks_count": 0,
-    "language": null,
-    "pushed_at": "2026-08-19T02:15:54Z",
-    "html_url": "https://github.com/shiaho777/zcode-exports"
-  },
-  {
-    "name": "hard-metric-bench",
-    "description": "Five hard-metric AI benchmarks (vector DB, language, inference, training, web-to-app) with a public measured-results leaderboard.",
-    "stargazers_count": 6,
-    "forks_count": 0,
-    "language": "Python",
-    "pushed_at": "2026-09-03T14:06:28Z",
-    "html_url": "https://github.com/shiaho777/hard-metric-bench"
-  },
-  {
-    "name": "pocket-linux-images",
-    "description": "Public prebuilt Linux rootfs images for the PocketLinux Android app (Ubuntu/Debian x XFCE/LXQt)",
-    "stargazers_count": 5,
-    "forks_count": 0,
-    "language": null,
-    "pushed_at": "2026-09-17T06:21:35Z",
-    "html_url": "https://github.com/shiaho777/pocket-linux-images"
-  },
-  {
-    "name": "charter",
-    "description": "Charter — agent-native Android framework: Compose design system, enforceable AGENTS.md contracts, and a one-command acceptance harness",
-    "stargazers_count": 5,
-    "forks_count": 1,
-    "language": "Kotlin",
-    "pushed_at": "2026-09-10T05:36:50Z",
-    "html_url": "https://github.com/shiaho777/charter"
-  },
-  {
-    "name": "issue-pr-ci-delivery",
-    "description": "Bootstrap & run an Issue → PR → CI → merge delivery loop for any GitHub repo",
-    "stargazers_count": 5,
-    "forks_count": 0,
-    "language": null,
-    "pushed_at": "2026-07-31T07:26:23Z",
-    "html_url": "https://github.com/shiaho777/issue-pr-ci-delivery"
   },
   {
     "name": "ailiaili",
@@ -243,13 +126,49 @@
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
-    "name": "my-skill",
-    "description": "Personal agent skills for open-source projects, GitHub workflows, and documentation, with examples you can try.",
-    "stargazers_count": 2,
+    "name": "memx",
+    "description": "MemX — ~100× lower LLM memory on Apple, original precision. Stable planes: ~9× phys · ~100× engine · ~300× vessel capability (bitexact).",
+    "stargazers_count": 4,
     "forks_count": 0,
-    "language": "Shell",
-    "pushed_at": "2026-11-25T07:05:13Z",
-    "html_url": "https://github.com/shiaho777/my-skill"
+    "language": "Objective-C",
+    "pushed_at": "2026-11-18T11:42:06Z",
+    "html_url": "https://github.com/shiaho777/memx"
+  },
+  {
+    "name": "MacBottle",
+    "description": null,
+    "stargazers_count": 4,
+    "forks_count": 0,
+    "language": "Swift",
+    "pushed_at": "2026-11-18T09:21:15Z",
+    "html_url": "https://github.com/shiaho777/MacBottle"
+  },
+  {
+    "name": "echomind",
+    "description": "A non-attention LM recipe with proven small-scale ICL and Chinchilla-style scaling law (R²=0.995). Reproducible in 25 minutes on a MacBook.",
+    "stargazers_count": 4,
+    "forks_count": 0,
+    "language": "Python",
+    "pushed_at": "2026-05-28T10:56:43Z",
+    "html_url": "https://github.com/shiaho777/echomind"
+  },
+  {
+    "name": "clipshelf",
+    "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
+    "stargazers_count": 3,
+    "forks_count": 0,
+    "language": "Swift",
+    "pushed_at": "2026-11-16T14:33:09Z",
+    "html_url": "https://github.com/shiaho777/clipshelf"
+  },
+  {
+    "name": "stratum",
+    "description": "Pure-C transformer inference engine for Apple Silicon — wired memory independent of model size (mmap streaming, NEON/Metal)",
+    "stargazers_count": 3,
+    "forks_count": 0,
+    "language": "C",
+    "pushed_at": "2026-11-05T09:25:33Z",
+    "html_url": "https://github.com/shiaho777/stratum"
   },
   {
     "name": "repo-maintenance",
@@ -257,8 +176,53 @@
     "stargazers_count": 2,
     "forks_count": 1,
     "language": "Shell",
-    "pushed_at": "2026-10-22T14:38:07Z",
+    "pushed_at": "2026-12-04T13:31:34Z",
     "html_url": "https://github.com/shiaho777/repo-maintenance"
+  },
+  {
+    "name": "my-skill",
+    "description": "Personal agent skills for open-source projects, GitHub workflows, and documentation, with examples you can try.",
+    "stargazers_count": 2,
+    "forks_count": 0,
+    "language": "Shell",
+    "pushed_at": "2026-12-04T13:04:36Z",
+    "html_url": "https://github.com/shiaho777/my-skill"
+  },
+  {
+    "name": "pyj-j",
+    "description": "J as a tensor engine inside Python — zero-copy numpy bridge, reverse-mode autodiff written in J, tape-to-J compiler",
+    "stargazers_count": 2,
+    "forks_count": 0,
+    "language": "Python",
+    "pushed_at": "2026-12-02T03:56:40Z",
+    "html_url": "https://github.com/shiaho777/pyj-j"
+  },
+  {
+    "name": "vaultx",
+    "description": "VaultX — local-only encrypted vault for Android (Argon2id + Tink Streaming AEAD + Compose)",
+    "stargazers_count": 2,
+    "forks_count": 1,
+    "language": "Kotlin",
+    "pushed_at": "2026-11-18T14:30:59Z",
+    "html_url": "https://github.com/shiaho777/vaultx"
+  },
+  {
+    "name": "browser-engine-shia",
+    "description": "A from-scratch, read-it-front-to-back browser engine. North star: highest compat-per-LOC.",
+    "stargazers_count": 2,
+    "forks_count": 1,
+    "language": "TypeScript",
+    "pushed_at": "2026-10-22T14:58:39Z",
+    "html_url": "https://github.com/shiaho777/browser-engine-shia"
+  },
+  {
+    "name": "zcode-exports",
+    "description": "Export ZCode session data to Markdown as a skill",
+    "stargazers_count": 2,
+    "forks_count": 0,
+    "language": null,
+    "pushed_at": "2026-08-19T02:15:54Z",
+    "html_url": "https://github.com/shiaho777/zcode-exports"
   },
   {
     "name": "android-linux-runtime",
@@ -268,6 +232,15 @@
     "language": "Java",
     "pushed_at": "2026-11-26T17:38:32Z",
     "html_url": "https://github.com/shiaho777/android-linux-runtime"
+  },
+  {
+    "name": "hard-metric-bench",
+    "description": "Five hard-metric AI benchmarks (vector DB, language, inference, training, web-to-app) with a public measured-results leaderboard.",
+    "stargazers_count": 1,
+    "forks_count": 0,
+    "language": "Python",
+    "pushed_at": "2026-09-03T14:06:28Z",
+    "html_url": "https://github.com/shiaho777/hard-metric-bench"
   },
   {
     "name": "web-to-app-runtimes",
@@ -295,5 +268,32 @@
     "language": "TypeScript",
     "pushed_at": "2026-10-09T02:04:25Z",
     "html_url": "https://github.com/shiaho777/float-web"
+  },
+  {
+    "name": "pocket-linux-images",
+    "description": "Public prebuilt Linux rootfs images for the PocketLinux Android app (Ubuntu/Debian x XFCE/LXQt)",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": null,
+    "pushed_at": "2026-09-17T06:21:35Z",
+    "html_url": "https://github.com/shiaho777/pocket-linux-images"
+  },
+  {
+    "name": "charter",
+    "description": "Charter — agent-native Android framework: Compose design system, enforceable AGENTS.md contracts, and a one-command acceptance harness",
+    "stargazers_count": 0,
+    "forks_count": 1,
+    "language": "Kotlin",
+    "pushed_at": "2026-09-10T05:36:50Z",
+    "html_url": "https://github.com/shiaho777/charter"
+  },
+  {
+    "name": "issue-pr-ci-delivery",
+    "description": "Bootstrap & run an Issue → PR → CI → merge delivery loop for any GitHub repo",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": null,
+    "pushed_at": "2026-07-31T07:26:23Z",
+    "html_url": "https://github.com/shiaho777/issue-pr-ci-delivery"
   }
 ]
