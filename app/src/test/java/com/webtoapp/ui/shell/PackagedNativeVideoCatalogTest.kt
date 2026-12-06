@@ -2,9 +2,11 @@ package com.webtoapp.ui.shell
 
 import android.app.Application
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.json.JSONObject
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -35,5 +37,15 @@ class PackagedNativeVideoCatalogTest {
                 PackagedNativeVideoCatalog.decode(manifest)
             }
         }
+    }
+
+    @Test
+    fun `accepts an inline video rectangle contained by the viewport`() {
+        val request = JSONObject("""{"x":4,"y":20,"width":400,"height":225,"viewportWidth":412,"viewportHeight":915}""")
+        assertEquals(InlineVideoRect(4.0, 20.0, 400.0, 225.0, 412.0, 915.0), InlineVideoRect.from(request))
+        assertNull(InlineVideoRect.from(request.put("x", 20)))
+        assertNull(InlineVideoRect.from(request.put("x", -1)))
+        request.put("x", 4).remove("viewportHeight")
+        assertNull(InlineVideoRect.from(request))
     }
 }

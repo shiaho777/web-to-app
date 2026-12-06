@@ -84,6 +84,21 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 在主页面的播放按钮里调用 `window.WebToAppNativeVideo.postMessage('trailer')`。当桥接对象不可用时，页面可以继续用 HTML `<video>` 播放。通过对象的 `onmessage` 可以接收 JSON 事件。首次渲染对应 `playing`，结束对应 `completed`，用户关闭对应 `closed`。错误对应 `error`，未声明的 ID 对应 `unavailable`，已有播放会话对应 `busy`。终止事件会带上系统提供的解码器名、帧数和掉帧数，Android 10 及以上还可以报告该解码器的硬件加速属性。
 
+### 在页面内播放
+
+Android 7.0 及以上可在主页面留一个完全位于视口内的固定矩形。将播放按钮放在矩形外，给 `showInline` 传入 CSS 像素坐标，Android 会在该处创建原生视频 Surface。页面布局变化时使用同样的坐标字段发送 `resizeInline`。
+
+```js
+const slot = document.querySelector('#video-slot')
+const { x, y, width, height } = slot.getBoundingClientRect()
+window.WebToAppNativeVideo?.postMessage(JSON.stringify({
+  action: 'showInline', id: 'trailer', muted: false,
+  x, y, width, height, viewportWidth: innerWidth, viewportHeight: innerHeight
+}))
+```
+
+使用 `pauseInline`、`resumeInline`、`closeInline` 控制播放器。离开页面或应用进入后台时会关闭该会话。坐标超出视口时会收到 `invalid`，页面可继续使用 `<video>`。
+
 ## 预渲染同源 HTTPS 路由
 
 使用系统 WebView 导出网页应用。在起始网址同源的 HTTPS 主页面中，页面可以按需请求预渲染一条高概率的只读路由。

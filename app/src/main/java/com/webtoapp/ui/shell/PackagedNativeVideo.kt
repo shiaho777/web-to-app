@@ -48,6 +48,7 @@ internal class PackagedNativeVideoHost(
     private val origin = Uri.parse(routeUrl).let { "${it.scheme}://${it.encodedAuthority}" }
     private var attachedView: WebView? = null
     private var dialog: PackagedVideoDialog? = null
+    private var inline: PackagedInlineVideo? = null
 
     fun attach(view: WebView) {
         if (view === attachedView || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
@@ -58,6 +59,10 @@ internal class PackagedNativeVideoHost(
             }
             if (message.type != WebMessageCompat.TYPE_STRING) return@addWebMessageListener
             val input = message.data?.takeIf { it.length <= 1024 } ?: return@addWebMessageListener
+            if (input.startsWith('{')) {
+                handleInline(sender, input, reply)
+                return@addWebMessageListener
+            }
             val path = input.takeIf { it.length <= 64 }?.let(videos::get)
             when {
                 path == null -> reply.sendEvent("unavailable")
@@ -70,18 +75,53 @@ internal class PackagedNativeVideoHost(
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        closeInline()
         dialog?.dismiss()
     }
 
+    fun closeInline() {
+        inline?.close("closed")
+    }
+
     fun close() {
+        closeInline()
         dialog?.dismiss()
         attachedView?.let { WebViewCompat.removeWebMessageListener(it, CHANNEL) }
         attachedView = null
         activity.lifecycle.removeObserver(this)
     }
 
-    private fun isBusy(): Boolean = dialog != null ||
+    private fun isBusy(): Boolean = dialog != null || inline != null ||
         !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    private fun handleInline(view: WebView, input: String, reply: JavaScriptReplyProxy) {
+        val request = runCatching { JSONObject(input) }.getOrNull()
+        when (request?.optString("action")) {
+            "showInline" -> {
+                val path = videos[request.optString("id")]
+                val rect = InlineVideoRect.from(request)
+                val root = activity.findViewById<FrameLayout>(android.R.id.content)
+                when {
+                    path == null -> reply.sendEvent("unavailable")
+                    rect == null || root == null || Build.VERSION.SDK_INT < 24 -> reply.sendEvent("invalid")
+                    isBusy() -> reply.sendEvent("busy")
+                    else -> {
+                        val session = PackagedInlineVideo(view, root, path, request.optBoolean("muted"), reply) { inline = null }
+                        inline = session
+                        if (!session.show(rect)) session.close("invalid")
+                    }
+                }
+            }
+            "resizeInline" -> {
+                val rect = InlineVideoRect.from(request)
+                if (rect == null || inline?.resize(rect) != true) reply.sendEvent("invalid")
+            }
+            "pauseInline" -> inline?.setPlaying(false)
+            "resumeInline" -> inline?.setPlaying(true)
+            "closeInline" -> closeInline()
+            else -> reply.sendEvent("invalid")
+        }
+    }
 
     private companion object {
         const val CHANNEL = "WebToAppNativeVideo"

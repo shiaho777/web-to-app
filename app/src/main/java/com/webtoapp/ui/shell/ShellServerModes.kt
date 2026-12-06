@@ -224,6 +224,14 @@ fun HtmlFrontendShellMode(
             currentRoute.nativeVideos.isNotEmpty() && config.htmlConfig.enableJavaScript
         ) PackagedNativeVideoHost(activity, currentRoute.url, currentRoute.nativeVideos) else null
     }
+    val callbacks = remember(webViewCallbacks, nativeVideo) {
+        if (nativeVideo == null) webViewCallbacks else object : WebViewCallbacks by webViewCallbacks {
+            override fun onPageStarted(url: String?) {
+                nativeVideo.closeInline()
+                webViewCallbacks.onPageStarted(url)
+            }
+        }
+    }
     DisposableEffect(nativeVideo) {
         onDispose { nativeVideo?.close() }
     }
@@ -234,7 +242,7 @@ fun HtmlFrontendShellMode(
                 config = config,
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
-                webViewCallbacks = webViewCallbacks,
+                webViewCallbacks = callbacks,
                 webViewManager = webViewManager,
                 targetUrl = route.url,
                 enableJavaScript = config.htmlConfig.enableJavaScript,
