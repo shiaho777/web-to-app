@@ -84,7 +84,8 @@ android {
             signingConfig = if (isFdroidBuild) null else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
+                "../app/src/godot/godot-proguard.pro"
             )
         }
     }
@@ -95,6 +96,7 @@ android {
 
             java.srcDirs(
                 "src/main/java-overrides",
+                "../app/src/godot/java",
                 "build/generated/shellRuntimeSrc",
                 "build/generated/shellStrings",
             )
@@ -181,6 +183,7 @@ android {
             excludes += "**/libstatic_exec.so"
 
             excludes += "**/libc++_shared.so"
+            excludes += "**/libgodot_android.so"
 
             excludes += "**/libcronet*.so"
         }
@@ -576,4 +579,5 @@ dependencies {
     implementation("org.chromium.net:cronet-embedded:143.7445.0")
 
     implementation("androidx.media:media:1.7.0")
+    implementation("org.godotengine:godot:4.7.1.stable")
 }

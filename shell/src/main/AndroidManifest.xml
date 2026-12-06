@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-sdk tools:overrideLibrary="org.godotengine.godot" />
+
     
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -210,6 +212,13 @@
         </activity-alias>
 
         <activity
+            android:name="com.webtoapp.ui.shell.GodotShellActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:theme="@style/Theme.WebToApp.Shell" />
+
+        <activity
             android:name=".ui.shell.DownloadSaveActivity"
             android:exported="false"
             android:excludeFromRecents="true"
@@ -343,6 +352,7 @@
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
+                tools:replace="android:resource"
                 android:resource="@xml/file_paths" />
         </provider>
     </application>

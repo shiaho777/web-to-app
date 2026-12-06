@@ -203,10 +203,10 @@ private fun BuildApkContent(
     }
 
     var selectedEngineType by remember(webApp.id) {
-        mutableStateOf(
-            com.webtoapp.core.engine.EngineType.fromString(webApp.apkExportConfig?.engineType.orEmpty())
-                .availableForDistribution().name
-        )
+        val savedEngine = webApp.apkExportConfig?.engineType.orEmpty()
+        mutableStateOf(if (webApp.appType == AppType.FRONTEND &&
+            savedEngine == com.webtoapp.core.shell.GodotAndroidRuntime.engineType
+        ) savedEngine else com.webtoapp.core.engine.EngineType.fromString(savedEngine).availableForDistribution().name)
     }
 
     var perAppSigningEnabled by remember(webApp.id) {
@@ -268,6 +268,7 @@ private fun BuildApkContent(
     }
     val engineFileManager = remember { com.webtoapp.core.engine.download.EngineFileManager(context) }
     var isGeckoDownloaded by remember { mutableStateOf(false) }
+    var hasGodotPack by remember(webApp.id) { mutableStateOf(false) }
     LaunchedEffect(selectedEngineType, uiReady) {
         if (!uiReady) return@LaunchedEffect
         isGeckoDownloaded = withContext(Dispatchers.IO) {
@@ -275,6 +276,14 @@ private fun BuildApkContent(
                 com.webtoapp.core.engine.EngineType.GECKOVIEW,
                 com.webtoapp.core.engine.download.GeckoEngineDownloader.DEFAULT_VERSION
             )
+        }
+    }
+    LaunchedEffect(webApp.htmlConfig, uiReady) {
+        if (webApp.appType == AppType.FRONTEND && uiReady) {
+            hasGodotPack = withContext(Dispatchers.IO) {
+                com.webtoapp.core.apkbuilder.GodotAndroidExport.findPack(context, webApp.htmlConfig)
+                    ?.let(com.webtoapp.core.apkbuilder.GodotAndroidExport::packMatchesRuntime) == true
+            }
         }
     }
 
@@ -769,7 +778,7 @@ private fun BuildApkContent(
                 )
             }
 
-            if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
+            if (webApp.appType == AppType.FRONTEND || com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
                 (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB ||
                     webApp.appType == AppType.HTML)
             ) {
@@ -778,6 +787,8 @@ private fun BuildApkContent(
                         EngineSelectionCard(
                             selectedEngine = selectedEngineType,
                             isGeckoDownloaded = isGeckoDownloaded,
+                            showGodot = webApp.appType == AppType.FRONTEND,
+                            hasGodotPack = hasGodotPack,
                             onEngineSelected = { selectedEngineType = it }
                         )
                     }
@@ -1410,8 +1421,16 @@ private fun openApkWithChooser(context: android.content.Context, apkFile: java.i
 fun EngineSelectionCard(
     selectedEngine: String,
     isGeckoDownloaded: Boolean,
+    showGodot: Boolean = false,
+    hasGodotPack: Boolean = false,
     onEngineSelected: (String) -> Unit
 ) {
+    val showGecko = com.webtoapp.core.engine.EngineType.GECKOVIEW.supported
+    val choices = buildList {
+        add("SYSTEM_WEBVIEW" to Strings.engineSystemWebView)
+        if (showGecko) add("GECKOVIEW" to Strings.engineGeckoView)
+        if (showGodot) add(com.webtoapp.core.shell.GodotAndroidRuntime.engineType to Strings.godotNativeEngine)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -1430,11 +1449,11 @@ fun EngineSelectionCard(
             }
             Spacer(Modifier.width(10.dp))
             Text(
-                Strings.engineSelectTitle,
+                if (showGodot) Strings.apkRuntimeTitle else Strings.engineSelectTitle,
                 style = MaterialTheme.typography.titleSmall
             )
         }
-        if (LocalShowDescriptions.current) {
+        if (!showGodot && LocalShowDescriptions.current) {
             Text(
                 Strings.engineSelectDesc,
                 style = MaterialTheme.typography.bodySmall,
@@ -1443,13 +1462,12 @@ fun EngineSelectionCard(
         }
 
         WtaSegmentedRow(
-            options = listOf(Strings.engineSystemWebView, Strings.engineGeckoView),
-            selectedIndex = if (selectedEngine == "GECKOVIEW") 1 else 0,
+            options = choices.map { it.second },
+            selectedIndex = choices.indexOfFirst { it.first == selectedEngine }.coerceAtLeast(0),
             onSelect = { index ->
-                if (index == 0) {
-                    onEngineSelected("SYSTEM_WEBVIEW")
-                } else if (isGeckoDownloaded) {
-                    onEngineSelected("GECKOVIEW")
+                val engine = choices[index].first
+                if (engine != "GECKOVIEW" || isGeckoDownloaded) {
+                    onEngineSelected(engine)
                 }
             }
         )
@@ -1462,13 +1480,19 @@ fun EngineSelectionCard(
                 )
             }
         }
-        if (!isGeckoDownloaded) {
+        if (selectedEngine == com.webtoapp.core.shell.GodotAndroidRuntime.engineType) {
+            Text(
+                if (hasGodotPack) Strings.godotNativeEngineDesc else Strings.godotNativeProjectRequired,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (hasGodotPack) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+            )
+        } else if (showGecko && !isGeckoDownloaded) {
             Text(
                 Strings.engineGeckoNotDownloaded,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
-        } else {
+        } else if (showGecko) {
             Text(
                 Strings.engineApkSizeWarning.replace("%s", com.webtoapp.core.engine.EngineType.GECKOVIEW.estimatedSizeMb.toString()),
                 style = MaterialTheme.typography.bodySmall,

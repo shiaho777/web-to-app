@@ -2601,6 +2601,12 @@ object Strings {
     val embeddedEngineTitle: String get() = StringsD.embeddedEngineTitle
     val embeddedEngineDesc: String get() = StringsD.embeddedEngineDesc
     val engineSystemWebView: String get() = StringsD.engineSystemWebView
+    val godotNativeEngine: String get() = StringsD.godotNativeEngine
+    val apkRuntimeTitle: String get() = StringsD.apkRuntimeTitle
+    val godotNativeEngineDesc: String get() = StringsD.godotNativeEngineDesc
+    val godotNativeProjectRequired: String get() = StringsD.godotNativeProjectRequired
+    val godotNativeProtectionUnavailable: String get() = StringsD.godotNativeProtectionUnavailable
+    val godotNativePreparing: String get() = StringsD.godotNativePreparing
     val engineSystemWebViewDesc: String get() = StringsD.engineSystemWebViewDesc
     val engineGeckoView: String get() = StringsD.engineGeckoView
     val engineGeckoViewDesc: String get() = StringsD.engineGeckoViewDesc

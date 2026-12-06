@@ -505,6 +505,12 @@ class ShellActivity : AppCompatActivity() {
             return
         }
 
+        if (config.engineType == com.webtoapp.core.shell.GodotAndroidRuntime.engineType && BuildConfig.SHELL_RUNTIME_ONLY) {
+            startActivity(Intent().setClassName(packageName, com.webtoapp.core.shell.GodotAndroidRuntime.activityName))
+            finish()
+            return
+        }
+
         com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "配置加载成功: ${config.appName}")
         shellConfig = config
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch

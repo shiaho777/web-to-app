@@ -3819,6 +3819,78 @@ object StringsD {
         AppLanguage.JAPANESE -> "システム WebView"
         AppLanguage.KOREAN -> "시스템 WebView"
     }
+    val godotNativeEngine: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Godot 原生"
+        AppLanguage.ENGLISH -> "Native Godot"
+        AppLanguage.ARABIC -> "Godot الأصلي"
+        AppLanguage.PORTUGUESE -> "Godot nativo"
+        AppLanguage.SPANISH -> "Godot nativo"
+        AppLanguage.FRENCH -> "Godot natif"
+        AppLanguage.GERMAN -> "Natives Godot"
+        AppLanguage.RUSSIAN -> "Нативный Godot"
+        AppLanguage.JAPANESE -> "ネイティブ Godot"
+        AppLanguage.KOREAN -> "네이티브 Godot"
+    }
+    val apkRuntimeTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "APK 运行引擎"
+        AppLanguage.ENGLISH -> "APK Runtime"
+        AppLanguage.ARABIC -> "بيئة تشغيل APK"
+        AppLanguage.PORTUGUESE -> "Ambiente de execução do APK"
+        AppLanguage.SPANISH -> "Entorno de ejecución del APK"
+        AppLanguage.FRENCH -> "Moteur d’exécution de l’APK"
+        AppLanguage.GERMAN -> "APK-Laufzeit"
+        AppLanguage.RUSSIAN -> "Среда выполнения APK"
+        AppLanguage.JAPANESE -> "APK ランタイム"
+        AppLanguage.KOREAN -> "APK 런타임"
+    }
+    val godotNativeEngineDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用 Godot Android 运行时，首次构建会下载引擎。需要 Android 7.0 或更新版本的 ARM64 设备。"
+        AppLanguage.ENGLISH -> "Uses the Godot Android runtime. The first build downloads the engine. Requires ARM64 and Android 7.0 or later."
+        AppLanguage.ARABIC -> "يستخدم بيئة تشغيل Godot لنظام Android. يتم تنزيل المحرك عند أول بناء. يتطلب ARM64 وAndroid 7.0 أو أحدث."
+        AppLanguage.PORTUGUESE -> "Usa o runtime Android do Godot. A primeira compilação baixa o motor. Requer ARM64 e Android 7.0 ou posterior."
+        AppLanguage.SPANISH -> "Usa el entorno de Godot para Android. La primera compilación descarga el motor. Requiere ARM64 y Android 7.0 o posterior."
+        AppLanguage.FRENCH -> "Utilise le moteur Godot pour Android. Le premier build télécharge le moteur. Nécessite ARM64 et Android 7.0 ou version ultérieure."
+        AppLanguage.GERMAN -> "Verwendet die Godot-Laufzeit für Android. Beim ersten Build wird die Engine geladen. Erfordert ARM64 und Android ab 7.0."
+        AppLanguage.RUSSIAN -> "Использует среду Godot для Android. При первой сборке скачивается движок. Требуется ARM64 и Android 7.0 или новее."
+        AppLanguage.JAPANESE -> "Godot の Android ランタイムを使用します。初回ビルド時にエンジンをダウンロードします。ARM64 と Android 7.0 以降が必要です。"
+        AppLanguage.KOREAN -> "Godot Android 런타임을 사용합니다. 첫 빌드 때 엔진을 다운로드합니다. ARM64와 Android 7.0 이상이 필요합니다."
+    }
+    val godotNativeProjectRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请在前端项目根目录放入 Godot 4.7.0 或 4.7.1 的 Android 导出包 game.android.pck。"
+        AppLanguage.ENGLISH -> "Place the Android export pack game.android.pck from Godot 4.7.0 or 4.7.1 in the frontend project root."
+        AppLanguage.ARABIC -> "ضع حزمة تصدير Android المسماة game.android.pck من Godot 4.7.0 أو 4.7.1 في جذر مشروع الواجهة الأمامية."
+        AppLanguage.PORTUGUESE -> "Coloque o pacote Android game.android.pck do Godot 4.7.0 ou 4.7.1 na raiz do projeto frontend."
+        AppLanguage.SPANISH -> "Coloca el paquete Android game.android.pck de Godot 4.7.0 o 4.7.1 en la raíz del proyecto frontend."
+        AppLanguage.FRENCH -> "Placez le paquet Android game.android.pck de Godot 4.7.0 ou 4.7.1 à la racine du projet frontend."
+        AppLanguage.GERMAN -> "Lege das Android-Exportpaket game.android.pck von Godot 4.7.0 oder 4.7.1 im Stammverzeichnis des Frontend-Projekts ab."
+        AppLanguage.RUSSIAN -> "Поместите пакет Android game.android.pck из Godot 4.7.0 или 4.7.1 в корень фронтенд-проекта."
+        AppLanguage.JAPANESE -> "Godot 4.7.0 または 4.7.1 の Android エクスポートパック game.android.pck をフロントエンドプロジェクトのルートに配置してください。"
+        AppLanguage.KOREAN -> "Godot 4.7.0 또는 4.7.1의 Android 내보내기 팩 game.android.pck를 프런트엔드 프로젝트 루트에 넣으세요."
+    }
+    val godotNativeProtectionUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Godot 原生导出暂不支持资源加密、激活码和 SAEP。"
+        AppLanguage.ENGLISH -> "Native Godot export currently requires resource encryption, activation codes, and SAEP to be disabled."
+        AppLanguage.ARABIC -> "يتطلب تصدير Godot الأصلي حاليًا تعطيل تشفير الموارد ورموز التفعيل وSAEP."
+        AppLanguage.PORTUGUESE -> "A exportação nativa do Godot requer desativar a criptografia de recursos, os códigos de ativação e o SAEP."
+        AppLanguage.SPANISH -> "La exportación nativa de Godot requiere desactivar el cifrado de recursos, los códigos de activación y SAEP."
+        AppLanguage.FRENCH -> "L’export Godot natif nécessite de désactiver le chiffrement des ressources, les codes d’activation et SAEP."
+        AppLanguage.GERMAN -> "Der native Godot-Export erfordert deaktivierte Ressourcenverschlüsselung, Aktivierungscodes und SAEP."
+        AppLanguage.RUSSIAN -> "Для нативного экспорта Godot отключите шифрование ресурсов, коды активации и SAEP."
+        AppLanguage.JAPANESE -> "ネイティブ Godot のエクスポートには、リソース暗号化、アクティベーションコード、SAEP を無効にする必要があります。"
+        AppLanguage.KOREAN -> "네이티브 Godot 내보내기를 사용하려면 리소스 암호화, 활성화 코드 및 SAEP를 끄세요."
+    }
+    val godotNativePreparing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在准备 Godot Android 运行时"
+        AppLanguage.ENGLISH -> "Preparing the Godot Android runtime"
+        AppLanguage.ARABIC -> "جارٍ تجهيز بيئة تشغيل Godot لنظام Android"
+        AppLanguage.PORTUGUESE -> "Preparando o runtime Android do Godot"
+        AppLanguage.SPANISH -> "Preparando el entorno de Godot para Android"
+        AppLanguage.FRENCH -> "Préparation du moteur Godot pour Android"
+        AppLanguage.GERMAN -> "Godot-Laufzeit für Android wird vorbereitet"
+        AppLanguage.RUSSIAN -> "Подготовка среды Godot для Android"
+        AppLanguage.JAPANESE -> "Godot の Android ランタイムを準備しています"
+        AppLanguage.KOREAN -> "Godot Android 런타임을 준비하는 중"
+    }
     val engineSystemWebViewDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "使用设备内置的 Android WebView，零额外体积"
         AppLanguage.ENGLISH -> "Uses built-in Android WebView, zero extra size"

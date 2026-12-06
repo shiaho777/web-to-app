@@ -19,6 +19,7 @@ object RuntimeAssetEmbedder {
         val fileHook: ((zipOut: ZipOutputStream, assetPath: String, file: File) -> Boolean)? = null,
         val webEntry: String? = null,
         val encryptWebAssets: Boolean = false,
+        val excludedRootFiles: Set<String> = emptySet(),
     )
 
     fun embedProjectFiles(
@@ -38,6 +39,7 @@ object RuntimeAssetEmbedder {
                 if (file.isDirectory && file.name in config.excludeDirs) {
                     return@forEach
                 }
+                if (basePath.isEmpty() && file.isFile && file.name in config.excludedRootFiles) return@forEach
                 val relativePath = "$basePath/${file.name}"
                 if (file.isDirectory) {
                     addDirRecursive(file, relativePath)
@@ -120,7 +122,8 @@ object RuntimeAssetEmbedder {
         runtimeName = "frontend",
         assetPrefix = "assets/frontend_app",
         excludeDirs = com.webtoapp.util.ZipProjectImporter.WEB_CONTENT_EXCLUDED_DIRS,
-        runtimeType = "nodejs"
+        runtimeType = "nodejs",
+        excludedRootFiles = setOf(com.webtoapp.core.shell.GodotAndroidRuntime.packName)
     )
 
     fun multiWebConfig(): EmbedConfig = EmbedConfig(
