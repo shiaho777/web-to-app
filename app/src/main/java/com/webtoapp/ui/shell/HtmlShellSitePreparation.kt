@@ -14,7 +14,8 @@ internal data class PreparedHtmlShellSite(
     val usesFileScheme: Boolean,
     val isolateOrigins: Boolean,
     val packaged: PackagedWebSite? = null,
-    val nativeVideos: Map<String, String> = emptyMap()
+    val nativeVideos: Map<String, String> = emptyMap(),
+    val nativeDocuments: Map<String, String> = emptyMap()
 )
 
 private val htmlExtractionLock = Any()
@@ -38,8 +39,10 @@ internal fun prepareHtmlShellSite(context: Context, config: ShellConfig): Prepar
             }
             val nativeVideos = if (packaged.encrypted) emptyMap()
                 else PackagedNativeVideoCatalog.read(context.assets, root)
+            val nativeDocuments = if (packaged.encrypted) emptyMap()
+                else PackagedAssetCatalog.read(context.assets, root, "wta-native-pdf.json", ".pdf")
             return PreparedHtmlShellSite(
-                siteDir, packaged.entry, false, isolation || packaged.isolation, packaged, nativeVideos
+                siteDir, packaged.entry, false, isolation || packaged.isolation, packaged, nativeVideos, nativeDocuments
             )
         }
 

@@ -99,6 +99,18 @@ window.WebToAppNativeVideo?.postMessage(JSON.stringify({
 
 Send `pauseInline`, `resumeInline`, or `closeInline` to control playback. The session closes when the page changes or the app goes into the background. An out-of-bounds rectangle returns `invalid`, and the page can continue with `<video>`.
 
+## Render batches of thumbnails from a packaged PDF
+
+Use System WebView with JavaScript enabled and export an unencrypted HTML or frontend app in local HTTP mode. Declare each packaged PDF in `wta-native-pdf.json` at the project root, for example `{"guide":"docs/guide.pdf"}`. The main document can send requests to `window.WebToAppNativePdf`.
+
+```js
+window.WebToAppNativePdf?.postMessage(JSON.stringify({
+  id: 1, document: "guide", pages: [0, 1, 2], edge: 360
+}))
+```
+
+A batch accepts up to 16 zero-based pages, a thumbnail long edge of 96 to 480 pixels, and a PDF up to 64 MiB. The message handler receives PNG bytes after an eight-byte header containing the request ID and page number as little-endian 32-bit integers. JSON events report `completed`, `invalid`, `unavailable`, `busy`, `error`, or `cancelled`. Send `{"id":1,"cancel":true}` to cancel a batch. The page can keep using PDF.js when the bridge is unavailable.
+
 ## Prerender a same-origin HTTPS route
 
 Export a web app using System WebView. A main document on the start URL's HTTPS origin can request prerendering for one likely read-only route.
