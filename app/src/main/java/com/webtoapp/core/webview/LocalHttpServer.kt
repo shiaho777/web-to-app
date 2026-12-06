@@ -78,12 +78,22 @@ class LocalHttpServer(
     ) {
         class MemoryEntry(
             val length: Long,
+            val etag: String? = null,
+            val immutable: Boolean = false,
+            val openAt: ((Long) -> InputStream)? = null,
             val openStream: () -> InputStream,
         )
 
         fun open(path: String): MemoryEntry? = openFile(path)
         fun isDirectory(path: String): Boolean = path.isEmpty() || containsDirectory(path)
     }
+
+    private data class ClientRequest(
+        val headOnly: Boolean,
+        val ifNoneMatch: String?,
+        val range: String?,
+        val ifRange: String?
+    )
 
     private var serverSocket: ServerSocket? = null
     private var clientSockets: Set<Socket> = emptySet()
@@ -299,6 +309,9 @@ class LocalHttpServer(
 
                 var keepAlive = parts.getOrNull(2) == "HTTP/1.1" && index < MAX_REQUESTS_PER_CONNECTION
                 var headerLength = 0
+                var ifNoneMatch: String? = null
+                var range: String? = null
+                var ifRange: String? = null
                 while (true) {
                     val line = input.readLine() ?: return
                     if (line.isEmpty()) break
@@ -308,23 +321,26 @@ class LocalHttpServer(
                     if (colon <= 0) return
                     val name = line.substring(0, colon)
                     if (name.any(Char::isWhitespace)) return
-                    if (name.equals("Connection", ignoreCase = true)) {
-                        if (line.substring(colon + 1).split(',').any { it.trim().equals("close", ignoreCase = true) }) {
+                    val value = line.substring(colon + 1).trim()
+                    when (name.lowercase()) {
+                        "connection" -> if (value.split(',').any { it.trim().equals("close", ignoreCase = true) }) {
                             keepAlive = false
                         }
-                    } else if (name.equals("Transfer-Encoding", ignoreCase = true) ||
-                        (name.equals("Content-Length", ignoreCase = true) && line.substring(colon + 1).trim() != "0")
-                    ) {
-                        keepAlive = false
+                        "transfer-encoding" -> keepAlive = false
+                        "content-length" -> if (value != "0") keepAlive = false
+                        "if-none-match" -> ifNoneMatch = ifNoneMatch?.let { "$it,$value" } ?: value
+                        "range" -> range = range?.let { "$it,$value" } ?: value
+                        "if-range" -> ifRange = ifRange?.let { "$it,$value" } ?: value
                     }
                 }
 
-                if (parts[0] != "GET") {
+                if (parts[0] != "GET" && parts[0] != "HEAD") {
                     sendError(output, 405, "Method Not Allowed", keepAlive = false)
                     return
                 }
                 val path = URLDecoder.decode(parts[1].substringBefore('?'), "UTF-8").ifEmpty { "/" }
-                val response = ClientResponse(output, commonHeaders, buffer, keepAlive)
+                val request = ClientRequest(parts[0] == "HEAD", ifNoneMatch, range, ifRange)
+                val response = ClientResponse(output, commonHeaders, buffer, keepAlive, request)
                 serve(path, response)
                 if (!response.keepAlive) return
                 socket.soTimeout = KEEP_ALIVE_IDLE_MS
@@ -420,28 +436,85 @@ class LocalHttpServer(
         private val output: BufferedOutputStream,
         private val commonHeaders: String,
         private val buffer: ByteArray,
-        var keepAlive: Boolean
+        var keepAlive: Boolean,
+        private val request: ClientRequest
     ) {
         fun sendEntry(path: String, entry: MemorySite.MemoryEntry, cacheControl: String) {
+            val cache = if (entry.immutable) "public, max-age=31536000, immutable" else cacheControl
+            val mimeType = getMimeType(path)
+            val headers = buildString {
+                entry.etag?.let { append("ETag: $it\r\n") }
+                append(if (entry.openAt == null) "Accept-Ranges: none\r\n" else "Accept-Ranges: bytes\r\n")
+            }
+            val validator = entry.etag
+            if (validator != null && request.ifNoneMatch?.split(',')?.any {
+                    val candidate = it.trim()
+                    candidate == "*" || candidate.removePrefix("W/") == validator
+                } == true
+            ) {
+                writeHead(304, "Not Modified", null, -1, cache, headers)
+                output.flush()
+                return
+            }
+
+            val openAt = entry.openAt
+            val rangeHeader = request.range
+            if (!request.headOnly && openAt != null && rangeHeader != null &&
+                rangeHeader.startsWith("bytes=", ignoreCase = true) && ',' !in rangeHeader &&
+                (request.ifRange == null || request.ifRange == validator)
+            ) {
+                val range = DirectoryFileResponse.parseRange(rangeHeader, entry.length)
+                if (range == null) {
+                    writeHead(416, "Range Not Satisfiable", null, 0, cache, headers + "Content-Range: bytes */${entry.length}\r\n")
+                    output.flush()
+                    return
+                }
+                val rangeHeaders = headers + "Content-Range: bytes ${range.start}-${range.end}/${entry.length}\r\n"
+                openAt(range.start).use { input ->
+                    writeHead(206, "Partial Content", mimeType, range.length, cache, rangeHeaders)
+                    sendBody(input, range.length, verifyEnd = false)
+                }
+                return
+            }
+
+            if (entry.length < 0 && !request.headOnly) keepAlive = false
+            if (request.headOnly && entry.etag != null) {
+                writeHead(200, "OK", mimeType, entry.length, cache, headers)
+                output.flush()
+                return
+            }
             entry.openStream().use { input ->
-                send(getMimeType(path), entry.length, cacheControl, input, declareNoRanges = true)
+                writeHead(200, "OK", mimeType, entry.length, cache, headers)
+                sendBody(input, entry.length, verifyEnd = true)
             }
         }
 
         fun send(mimeType: String, length: Long, cacheControl: String, input: InputStream, declareNoRanges: Boolean) {
-            if (length < 0) keepAlive = false
+            if (length < 0 && !request.headOnly) keepAlive = false
+            writeHead(200, "OK", mimeType, length, cacheControl, if (declareNoRanges) "Accept-Ranges: none\r\n" else "")
+            sendBody(input, length, verifyEnd = declareNoRanges)
+        }
+
+        private fun writeHead(code: Int, reason: String, mimeType: String?, length: Long, cache: String, extra: String) {
             val headers = buildString {
-                append("HTTP/1.1 200 OK\r\n")
-                append("Content-Type: $mimeType\r\n")
+                append("HTTP/1.1 $code $reason\r\n")
+                if (mimeType != null) append("Content-Type: $mimeType\r\n")
                 if (length >= 0) append("Content-Length: $length\r\n")
-                if (declareNoRanges) append("Accept-Ranges: none\r\n")
                 append(commonHeaders)
-                append("Cache-Control: $cacheControl\r\n")
+                append("Cache-Control: $cache\r\n")
+                append(extra)
                 if (!keepAlive) append("Connection: close\r\n")
                 append("\r\n")
             }
             output.write(headers.toByteArray())
-            if (declareNoRanges && length == 0L) requireStreamEnd(input)
+        }
+
+        private fun sendBody(input: InputStream, length: Long, verifyEnd: Boolean) {
+            if (request.headOnly) {
+                output.flush()
+                return
+            }
+            if (verifyEnd && length == 0L) requireStreamEnd(input)
             var remaining = if (length < 0) Long.MAX_VALUE else length
             while (remaining > 0) {
                 val read = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
@@ -450,20 +523,20 @@ class LocalHttpServer(
                     break
                 }
                 remaining -= read
-                if (declareNoRanges && remaining == 0L) requireStreamEnd(input)
+                if (verifyEnd && remaining == 0L) requireStreamEnd(input)
                 output.write(buffer, 0, read)
             }
             output.flush()
         }
 
-        fun error(code: Int, message: String) = sendError(output, code, message, keepAlive)
+        fun error(code: Int, message: String) = sendError(output, code, message, keepAlive, request.headOnly)
 
         private fun requireStreamEnd(input: InputStream) {
             if (input.read() >= 0) throw IOException("Packaged asset exceeded its declared length")
         }
     }
 
-    private fun sendError(output: OutputStream, code: Int, message: String, keepAlive: Boolean) {
+    private fun sendError(output: OutputStream, code: Int, message: String, keepAlive: Boolean, headOnly: Boolean = false) {
         val body = "<html><body><h1>$code $message</h1></body></html>".toByteArray(Charsets.UTF_8)
         val headers = buildString {
             append("HTTP/1.1 $code $message\r\n")
@@ -474,7 +547,7 @@ class LocalHttpServer(
         }
 
         output.write(headers.toByteArray())
-        output.write(body)
+        if (!headOnly) output.write(body)
         output.flush()
     }
 
@@ -488,29 +561,31 @@ class LocalHttpServer(
         val origin = buildLoopbackBaseUrl(actualPort)
         if (pageUrl?.startsWith("$origin/") != true) return null
         val headers = request.requestHeaders.orEmpty()
-        if (headers.keys.any { it.equals("Range", true) || it.equals("If-Range", true) } ||
+        if (headers.keys.any { it.equals("Range", true) || it.equals("If-Range", true) || it.equals("If-None-Match", true) } ||
             headers.entries.any { it.key.equals("Origin", true) && it.value != origin }
         ) return null
         val path = url.encodedPath?.let { URLDecoder.decode(it, "UTF-8") } ?: return null
         val relative = safeSiteRelativePath(path) ?: return null
         if (relative.substringAfterLast('.').lowercase() !in directResourceExtensions) return null
         val asset = site.open(relative) ?: return null
+        if (asset.immutable) return null
         val mime = getMimeType(relative)
         return android.webkit.WebResourceResponse(
             mime.substringBefore(';'),
             if (mime.contains("charset=utf-8")) "UTF-8" else null,
             200,
             "OK",
-            mapOf(
-                "Cache-Control" to site.cacheControl,
-                "Content-Length" to asset.length.toString(),
-                "Accept-Ranges" to "none",
-                "Access-Control-Allow-Origin" to origin,
-                "Access-Control-Allow-Methods" to "GET, HEAD, OPTIONS",
-                "Access-Control-Allow-Headers" to "*",
-                "Vary" to "Origin",
-                "X-Content-Type-Options" to "nosniff"
-            ),
+            buildMap {
+                asset.etag?.let { put("ETag", it) }
+                put("Cache-Control", site.cacheControl)
+                put("Content-Length", asset.length.toString())
+                put("Accept-Ranges", "none")
+                put("Access-Control-Allow-Origin", origin)
+                put("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+                put("Access-Control-Allow-Headers", "*")
+                put("Vary", "Origin")
+                put("X-Content-Type-Options", "nosniff")
+            },
             asset.openStream()
         )
     }
