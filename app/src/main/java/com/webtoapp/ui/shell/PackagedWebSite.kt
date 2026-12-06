@@ -1,14 +1,17 @@
 package com.webtoapp.ui.shell
 
 import android.content.Context
+import android.content.res.AssetManager
 import com.webtoapp.core.crypto.AssetDecryptor
 import com.webtoapp.core.crypto.CryptoConstants
+import com.webtoapp.core.shell.StartupAssetIndex
 import com.webtoapp.core.webview.LocalHttpServer
 import com.webtoapp.core.webview.PackagedWebEntryScan
 import com.webtoapp.core.webview.PackagedWebMetadata
 import com.webtoapp.core.webview.normalizePackagedWebEntry
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.ZipFile
 
 internal class PackagedWebSite private constructor(
@@ -74,24 +77,58 @@ internal class PackagedWebSite private constructor(
             val assets = context.assets
             val decryptor by lazy { AssetDecryptor(context) }
             val suffix = CryptoConstants.ENCRYPTED_EXTENSION
+            val index by lazy {
+                if (encrypted) emptyMap() else try {
+                    assets.open(StartupAssetIndex.path(root)).use(StartupAssetIndex::read).associateBy { it.path }
+                } catch (_: IOException) {
+                    emptyMap()
+                } catch (_: IllegalArgumentException) {
+                    emptyMap()
+                }
+            }
             return LocalHttpServer.MemorySite(
                 openFile = { path ->
                     val assetPath = "$root/$path"
+                    val indexed = index[path]
                     val encryptedAsset = if (encrypted) decryptor.openEncryptedAsset(assetPath + suffix, logMissing = false) else null
-                    if (encryptedAsset != null) {
-                        LocalHttpServer.MemorySite.MemoryEntry(encryptedAsset.length) { encryptedAsset.stream }
-                    } else {
-                        val stream = try {
-                            assets.open(assetPath)
-                        } catch (_: FileNotFoundException) {
-                            null
+                    when {
+                        encryptedAsset != null -> LocalHttpServer.MemorySite.MemoryEntry(encryptedAsset.length) { encryptedAsset.stream }
+                        indexed != null && indexed.sha256 != null -> LocalHttpServer.MemorySite.MemoryEntry(
+                            indexed.size,
+                            etag = "\"sha256-${indexed.sha256}\"",
+                            immutable = hasContentHashInFileName(path, indexed.sha256),
+                            openAt = if (indexed.seekable) { offset -> openStoredAsset(assets, assetPath, offset) } else null
+                        ) { assets.open(assetPath, AssetManager.ACCESS_STREAMING) }
+                        else -> {
+                            val stream = try {
+                                assets.open(assetPath)
+                            } catch (_: FileNotFoundException) {
+                                null
+                            }
+                            stream?.let { LocalHttpServer.MemorySite.MemoryEntry(it.available().toLong()) { it } }
                         }
-                        stream?.let { LocalHttpServer.MemorySite.MemoryEntry(it.available().toLong()) { it } }
                     }
                 },
                 containsDirectory = containsDirectory,
                 cacheControl = if (encrypted) "no-store" else "no-cache",
             )
+        }
+
+        private val fileHash = Regex("[a-f0-9]{16,64}")
+
+        private fun hasContentHashInFileName(path: String, hash: String): Boolean =
+            path.substringAfterLast('/').substringBeforeLast('.').split('.', '-', '_').any {
+                fileHash.matches(it) && hash.startsWith(it)
+            }
+
+        private fun openStoredAsset(assets: AssetManager, path: String, offset: Long): InputStream {
+            val descriptor = assets.openFd(path)
+            return try {
+                descriptor.createInputStream().apply { channel.position(descriptor.startOffset + offset) }
+            } catch (error: IOException) {
+                descriptor.close()
+                throw error
+            }
         }
     }
 }

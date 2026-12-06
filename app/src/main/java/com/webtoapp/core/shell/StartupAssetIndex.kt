@@ -5,12 +5,23 @@ import java.io.DataOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 
-internal data class StartupAsset(val path: String, val size: Long, val crc: Long)
+internal data class StartupAsset(
+    val path: String,
+    val size: Long,
+    val crc: Long,
+    val sha256: String? = null,
+    val seekable: Boolean = false
+)
 
 internal object StartupAssetIndex {
-    private const val VERSION = 1
+    private const val VERSION = 2
+    private const val FLAG_HASH = 1
+    private const val FLAG_SEEKABLE = 2
     private const val MAX_ENTRIES = 200_000
+    private val sha256Pattern = Regex("[a-f0-9]{64}")
     private val projectRoots = setOf("html", "frontend_app", "wordpress", "nodejs_app", "php_app", "python_app", "go_app")
+
+    fun isWebRoot(root: String): Boolean = root.substringAfterLast('/') in setOf("html", "frontend_app")
 
     fun rootFor(apkPath: String): String? {
         if (!apkPath.startsWith("assets/") || apkPath.endsWith('/')) return null
@@ -39,13 +50,20 @@ internal object StartupAssetIndex {
                 writeUTF(entry.path)
                 writeLong(entry.size)
                 writeInt(entry.crc.toInt())
+                val hash = entry.sha256
+                writeByte((if (hash != null) FLAG_HASH else 0) or (if (entry.seekable) FLAG_SEEKABLE else 0))
+                if (hash != null) {
+                    require(sha256Pattern.matches(hash))
+                    writeUTF(hash)
+                }
             }
         }
     }
 
     fun read(input: InputStream): List<StartupAsset> {
         val source = DataInputStream(input.buffered())
-        require(source.readUnsignedByte() == VERSION)
+        val version = source.readUnsignedByte()
+        require(version in 1..VERSION)
         val count = source.readInt()
         require(count in 1..MAX_ENTRIES)
         val entries = List(count) {
@@ -53,7 +71,10 @@ internal object StartupAssetIndex {
             require(validPath(path))
             val size = source.readLong()
             require(size >= 0)
-            StartupAsset(path, size, source.readInt().toLong() and 0xffffffff)
+            val crc = source.readInt().toLong() and 0xffffffff
+            val flags = if (version >= 2) source.readUnsignedByte() else 0
+            val hash = if (flags and FLAG_HASH != 0) source.readUTF().also { require(sha256Pattern.matches(it)) } else null
+            StartupAsset(path, size, crc, hash, flags and FLAG_SEEKABLE != 0)
         }
         require(source.read() == -1)
         require(entries.map { it.path }.toSet().size == entries.size)
