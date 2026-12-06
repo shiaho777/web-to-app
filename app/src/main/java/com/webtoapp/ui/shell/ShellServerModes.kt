@@ -209,174 +209,46 @@ fun HtmlFrontendShellMode(
     onRefresh: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var phase by remember { mutableStateOf("extracting") }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-    var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
-    var targetUrl by remember { mutableStateOf<String?>(null) }
-    var encryptedSite by remember { mutableStateOf(false) }
-    val portOwner = remember(config.packageName, config.siteId) {
-        if (config.siteId.isNotBlank()) "${config.packageName}_${config.siteId}" else config.packageName
+    val scope = rememberCoroutineScope()
+    val activity = context as? ShellActivity
+    val startup = remember(context, config) {
+        activity?.htmlSiteStartup(config) ?: HtmlShellStartup(context, config)
     }
-    val preferredHttpPort = remember(portOwner, config.htmlConfig.port) {
-        if (config.htmlConfig.port > 0) {
-            config.htmlConfig.port
-        } else {
-            com.webtoapp.core.webview.LocalHttpServer.stablePortForPackageName(portOwner)
-        }
+    DisposableEffect(startup) {
+        startup.start(scope)
+        onDispose { startup.close() }
     }
-    val portConflictPolicy = remember(config.htmlConfig.portConflictMode) {
-        PortManager.ConflictPolicy.fromName(config.htmlConfig.portConflictMode)
-    }
-    val httpServer = remember(preferredHttpPort) {
-        com.webtoapp.core.webview.LocalHttpServer(context, preferredHttpPort)
-    }
-
-    DisposableEffect(httpServer) {
-        onDispose { httpServer.stop() }
-    }
-
-    val effectiveEntryFile = config.htmlConfig.getValidEntryFile()
-
-    LaunchedEffect(
-        config.versionCode,
-        effectiveEntryFile,
-        config.webViewConfig.enableCrossOriginIsolation,
-        preferredHttpPort,
-        portConflictPolicy
-    ) {
-        withContext(Dispatchers.IO) {
-            try {
-                val siteDir = File(context.filesDir, config.siteDirName.ifBlank { "html_shell_site" })
-                val marker = File(siteDir, ".html_extracted")
-                val configuredEntryFile = config.htmlConfig.getValidEntryFile()
-                val extractionToken = buildExtractionToken(
-                    context = context,
-                    scope = config.siteId.ifBlank { "html" },
-                    configVersionCode = config.versionCode,
-                    extra = "${config.appType}|$configuredEntryFile|coi=${config.webViewConfig.enableCrossOriginIsolation}"
-                )
-
-                val assetBase = config.siteAssetBase.ifBlank { "html" }
-                val embeddedAssetRoot = if (config.siteId.isNotBlank()) "multiweb_sites/${config.siteId}/$assetBase" else assetBase
-                val usesFileScheme = config.htmlUsesFileScheme
-                val packaged = if (!usesFileScheme || com.webtoapp.WebToAppApplication.shellMode.hasEncryptedConfig()) {
-                    PackagedWebSite.open(context, embeddedAssetRoot, effectiveEntryFile)
-                } else {
-                    null
-                }
-                if (packaged != null && (packaged.encrypted || !usesFileScheme)) {
-                    if (packaged.encrypted && siteDir.exists()) siteDir.deleteRecursively()
-                    encryptedSite = packaged.encrypted
-                    phase = "starting"
-                    val resolvedEntry = packaged.entry
-                    val shouldEnableIsolation = config.webViewConfig.enableCrossOriginIsolation || packaged.isolation
-                    if (usesFileScheme && packaged.encrypted) {
-                        AppLogger.i("HtmlShell", "Encrypted site ignores file:// and is decrypted per request")
-                    }
-                    val baseUrl = httpServer.start(
-                        rootDir = siteDir,
-                        enableCrossOriginIsolation = shouldEnableIsolation,
-                        owner = portOwner,
-                        conflictPolicy = portConflictPolicy,
-                        preferredPort = preferredHttpPort,
-                        memorySite = packaged.source,
-                    )
-                    targetUrl = buildLocalHttpTargetUrl(baseUrl, resolvedEntry)
-                    AppLogger.i(
-                        "HtmlShell",
-                        "HTML Shell ready from packaged assets: url=$targetUrl, entry=$resolvedEntry, port=${httpServer.actualPort}"
-                    )
-                    phase = "ready"
-                    return@withContext
-                }
-
-                if (shouldReextractAssets(marker, extractionToken) &&
-                    !context.assets.list(embeddedAssetRoot).isNullOrEmpty()
-                ) {
-                    AppLogger.i("HtmlShell", "Extracting HTML assets to ${siteDir.absolutePath}")
-                    siteDir.deleteRecursively()
-                    extractAssetsRecursive(context, embeddedAssetRoot, siteDir)
-                    writeExtractionMarker(marker, extractionToken)
-                }
-
-                phase = "starting"
-                val resolvedEntry = resolveExtractedHtmlEntry(siteDir, effectiveEntryFile)
-
-                val requiresHttpServer = !config.htmlUsesFileScheme
-
-                if (requiresHttpServer) {
-
-                    val shouldEnableIsolation = config.webViewConfig.enableCrossOriginIsolation ||
-                        com.webtoapp.core.webview.LocalHttpServer.shouldEnableCrossOriginIsolation(siteDir)
-                    val baseUrl = httpServer.start(
-                        rootDir = siteDir,
-                        enableCrossOriginIsolation = shouldEnableIsolation,
-                        owner = portOwner,
-                        conflictPolicy = portConflictPolicy,
-                        preferredPort = preferredHttpPort
-                    )
-                    targetUrl = buildLocalHttpTargetUrl(baseUrl, resolvedEntry)
-                    AppLogger.i(
-                        "HtmlShell",
-                        "HTML Shell ready (HTTP server): url=$targetUrl, entry=$resolvedEntry, port=${httpServer.actualPort}, crossOriginIsolation=$shouldEnableIsolation"
-                    )
-                } else {
-
-                    httpServer.stop()
-                    val normalizedEntry = resolvedEntry.removePrefix("/").ifBlank { "index.html" }
-                    val entryFileObj = File(siteDir, normalizedEntry)
-                    targetUrl = android.net.Uri.fromFile(entryFileObj).toString()
-                    AppLogger.i(
-                        "HtmlShell",
-                        "HTML Shell ready (file:// compatibility mode): url=$targetUrl, entry=$resolvedEntry"
-                    )
-                }
-                phase = "ready"
-            } catch (e: Exception) {
-                AppLogger.e("HtmlShell", "HTML Shell Launch failed", e)
-                phase = "error"
-                errorMsg = when (e) {
-                    is PortConflictException -> "${Strings.portConflictTitle}: ${e.port}"
-                    else -> e.message ?: Strings.serverStartFailed
-                }
-                errorThrowable = e
-            }
-        }
-    }
+    val currentRoute = startup.route
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (phase) {
-            "ready" -> {
-                val url = targetUrl ?: return@Box
-                ShellLocalFileWebView(
-                    config = config,
-                    webViewRecreationKey = webViewRecreationKey,
-                    webViewConfig = webViewConfig,
-                    webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager,
-                    targetUrl = url,
-                    enableJavaScript = config.htmlConfig.enableJavaScript,
-                    enableLocalStorage = config.htmlConfig.enableLocalStorage,
-                    disableDiskCache = encryptedSite,
-                    swipeRefreshEnabled = swipeRefreshEnabled,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onWebViewCreated = { view ->
-                        if (config.appType == "FRONTEND" && !encryptedSite &&
-                            !webViewConfig.pwaOfflineEnabled && webViewConfig.proxyMode == "NONE" &&
-                            webViewConfig.dnsMode == "SYSTEM" && !webViewConfig.enablePrivateNetworkBridge
-                        ) webViewManager.attachLocalResourceServer(view, httpServer)
-                        onWebViewCreated(view)
-                    },
-                    onWebViewRefUpdated = onWebViewRefUpdated,
-                    onBrowserSurfaceCreated = onBrowserSurfaceCreated
-                )
-            }
+        when (val route = currentRoute) {
+            is HtmlShellRoute.Ready -> ShellLocalFileWebView(
+                config = config,
+                webViewRecreationKey = webViewRecreationKey,
+                webViewConfig = webViewConfig,
+                webViewCallbacks = webViewCallbacks,
+                webViewManager = webViewManager,
+                targetUrl = route.url,
+                enableJavaScript = config.htmlConfig.enableJavaScript,
+                enableLocalStorage = config.htmlConfig.enableLocalStorage,
+                disableDiskCache = route.encrypted,
+                swipeRefreshEnabled = swipeRefreshEnabled,
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                onWebViewCreated = { view ->
+                    if (config.appType == "FRONTEND" && !route.encrypted &&
+                        !webViewConfig.pwaOfflineEnabled && webViewConfig.proxyMode == "NONE" &&
+                        webViewConfig.dnsMode == "SYSTEM" && !webViewConfig.enablePrivateNetworkBridge
+                    ) webViewManager.attachLocalResourceServer(view, startup.server)
+                    onWebViewCreated(view)
+                },
+                onWebViewRefUpdated = onWebViewRefUpdated,
+                onBrowserSurfaceCreated = onBrowserSurfaceCreated
+            )
 
-            "extracting", "starting" -> {
-
-                var showLoadingUi by remember { mutableStateOf(false) }
-                LaunchedEffect(phase) {
+            HtmlShellRoute.Loading -> {
+                var showLoadingUi by remember(startup) { mutableStateOf(false) }
+                LaunchedEffect(startup) {
                     delay(600)
                     showLoadingUi = true
                 }
@@ -388,39 +260,20 @@ fun HtmlFrontendShellMode(
                         WtaLoadingIndicator()
                     }
                 }
-
             }
 
-            "error" -> {
+            is HtmlShellRoute.Failed -> {
+                val error = route.error
                 ShellErrorScreen(
                     config = config,
                     mode = "HTML",
-                    message = errorMsg ?: Strings.serverStartFailed,
-                    throwable = errorThrowable
+                    message = if (error is PortConflictException) "${Strings.portConflictTitle}: ${error.port}"
+                        else error.message ?: Strings.serverStartFailed,
+                    throwable = error
                 )
             }
         }
     }
-}
-
-private fun resolveExtractedHtmlEntry(siteDir: File, configuredEntry: String): String {
-    val normalizedConfiguredEntry = configuredEntry.removePrefix("/")
-    if (normalizedConfiguredEntry.isNotBlank() && File(siteDir, normalizedConfiguredEntry).exists()) {
-        return normalizedConfiguredEntry
-    }
-
-    val preferredFallbacks = listOf("index.html", "index.htm", "main.html")
-    preferredFallbacks.firstOrNull { File(siteDir, it).exists() }?.let { return it }
-
-    return siteDir.walkTopDown()
-        .filter { it.isFile }
-        .firstOrNull {
-            it.extension.equals("html", ignoreCase = true) ||
-                it.extension.equals("htm", ignoreCase = true)
-        }
-        ?.relativeTo(siteDir)
-        ?.invariantSeparatorsPath
-        ?: normalizedConfiguredEntry.ifBlank { "index.html" }
 }
 
 private fun resolveStaticDocRoot(siteDir: File): File {
@@ -560,7 +413,7 @@ fun NodeJsStaticShellMode(
     }
 }
 
-private fun buildLocalHttpTargetUrl(baseUrl: String, relativePath: String): String {
+internal fun buildLocalHttpTargetUrl(baseUrl: String, relativePath: String): String {
     val normalizedPath = relativePath.removePrefix("/").ifBlank { "index.html" }
     return "$baseUrl/${Uri.encode(normalizedPath, "/")}"
 }
