@@ -17,6 +17,7 @@
     { "name": "Jetpack Compose UI Graphics", "version": "BOM 2026.06.01", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/compose-ui" },
     { "name": "Material 3", "version": "1.5.0-alpha17", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3" },
     { "name": "Material Icons Extended", "version": "1.7.8", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/compose-material" },
+    { "name": "Material Symbols Rounded", "version": "10ecc14", "spdx": "Apache-2.0", "spdxNote": "Copyright Google. WebToApp packages a static instance trimmed to the symbol codepoints.", "url": "https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont" },
     { "name": "AndroidX Navigation Compose", "version": "2.7.5", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/navigation" },
     { "name": "AndroidX Room", "version": "2.7.2", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/room" },
     { "name": "kotlinx.coroutines", "version": "1.7.3", "spdx": "Apache-2.0", "url": "https://github.com/Kotlin/kotlinx.coroutines" },

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,9 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaIdleFloat
 import com.webtoapp.ui.design.WtaKawaiiBox
+import com.webtoapp.ui.design.WtaSectionDivider
+import com.webtoapp.ui.design.WtaSettingRow
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.IconLibraryItem
 import com.webtoapp.util.IconLibraryStorage
 import kotlinx.coroutines.launch
@@ -43,6 +47,7 @@ fun IconLibraryDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val icons by IconLibraryStorage.iconsFlow.collectAsState(initial = emptyList())
+    var showEditor by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         IconLibraryStorage.initialize(context)
@@ -61,6 +66,14 @@ fun IconLibraryDialog(
                 }
             }
         }
+    }
+
+    if (showEditor) {
+        MaterialIconEditorDialog(
+            onBack = { showEditor = false },
+            onIconSaved = onSelectIcon
+        )
+        return
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -105,42 +118,27 @@ fun IconLibraryDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 OutlinedCard(
-                    onClick = {
-                        uploadImageLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    WtaSettingRow(
+                        title = Strings.createLibraryIcon,
+                        icon = Icons.Outlined.Brush,
+                        onClick = { showEditor = true }
                     ) {
-                        Icon(
-                            Icons.Outlined.AddPhotoAlternate,
-                            null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                            Text(
-                                Strings.uploadToLibrary,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                Strings.uploadToLibraryDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    WtaSectionDivider()
+                    WtaSettingRow(
+                        title = Strings.uploadToLibrary,
+                        subtitle = Strings.uploadToLibraryDesc.ifDescriptionsShown(),
+                        icon = Icons.Outlined.AddPhotoAlternate,
+                        onClick = {
+                            uploadImageLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         }
-                        Icon(
-                            Icons.Default.ChevronRight,
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    ) {
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -186,7 +184,7 @@ fun IconLibraryDialog(
                                 onClick = { onSelectIcon(icon.path) },
                                 onDelete = {
                                     scope.launch {
-                                        IconLibraryStorage.delete(context, icon)
+                                        IconLibraryStorage.delete(icon)
                                     }
                                 },
                                 modifier = Modifier.animateItem(),
