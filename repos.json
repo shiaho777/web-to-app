@@ -5,7 +5,7 @@
     "stargazers_count": 208,
     "forks_count": 48,
     "language": "Python",
-    "pushed_at": "2026-12-05T16:48:13Z",
+    "pushed_at": "2026-12-06T12:30:35Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
@@ -56,7 +56,7 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 15,
+    "stargazers_count": 16,
     "forks_count": 22,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
@@ -153,6 +153,15 @@
     "html_url": "https://github.com/shiaho777/echomind"
   },
   {
+    "name": "repo-maintenance",
+    "description": "Agent skill for maintaining living App and AI repos. One claim per chat, so concurrent harnesses do not work the same project.",
+    "stargazers_count": 3,
+    "forks_count": 1,
+    "language": "Shell",
+    "pushed_at": "2026-12-04T13:31:34Z",
+    "html_url": "https://github.com/shiaho777/repo-maintenance"
+  },
+  {
     "name": "clipshelf",
     "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
     "stargazers_count": 3,
@@ -178,15 +187,6 @@
     "language": "Python",
     "pushed_at": "2026-12-05T21:17:51Z",
     "html_url": "https://github.com/shiaho777/pyj-j"
-  },
-  {
-    "name": "repo-maintenance",
-    "description": "Agent skill for maintaining living App and AI repos. One claim per chat, so concurrent harnesses do not work the same project.",
-    "stargazers_count": 2,
-    "forks_count": 1,
-    "language": "Shell",
-    "pushed_at": "2026-12-04T13:31:34Z",
-    "html_url": "https://github.com/shiaho777/repo-maintenance"
   },
   {
     "name": "my-skill",
