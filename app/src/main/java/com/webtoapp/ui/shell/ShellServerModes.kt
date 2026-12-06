@@ -219,6 +219,14 @@ fun HtmlFrontendShellMode(
         onDispose { startup.close() }
     }
     val currentRoute = startup.route
+    val nativeVideo = remember(activity, currentRoute, config.htmlConfig.enableJavaScript) {
+        if (activity != null && currentRoute is HtmlShellRoute.Ready &&
+            currentRoute.nativeVideos.isNotEmpty() && config.htmlConfig.enableJavaScript
+        ) PackagedNativeVideoHost(activity, currentRoute.url, currentRoute.nativeVideos) else null
+    }
+    DisposableEffect(nativeVideo) {
+        onDispose { nativeVideo?.close() }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         when (val route = currentRoute) {
@@ -236,6 +244,7 @@ fun HtmlFrontendShellMode(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 onWebViewCreated = { view ->
+                    nativeVideo?.attach(view)
                     if (config.appType == "FRONTEND" && !route.encrypted &&
                         !webViewConfig.pwaOfflineEnabled && webViewConfig.proxyMode == "NONE" &&
                         webViewConfig.dnsMode == "SYSTEM" && !webViewConfig.enablePrivateNetworkBridge

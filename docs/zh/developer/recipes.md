@@ -74,6 +74,16 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 用前端应用类型导入准备好的目录。脚本会保留原始项目，根据内容生成 WASM 文件名，让浏览器缓存该版本，并把网络响应交给流式编译器。若导出入口名称不同，传入 `--entry` 和不带扩展名的文件名。
 
+## 在打包网页中使用原生全屏视频
+
+使用系统 WebView、开启 JavaScript，并以本地 HTTP 模式导出未加密的 HTML 或前端应用。在项目根目录放置 `wta-native-video.json`，将视频 ID 映射到包内的相对 MP4 路径。
+
+```json
+{"trailer":"media/trailer.mp4"}
+```
+
+在主页面的播放按钮里调用 `window.WebToAppNativeVideo.postMessage('trailer')`。当桥接对象不可用时，页面可以继续用 HTML `<video>` 播放。通过对象的 `onmessage` 可以接收 JSON 事件。首次渲染对应 `playing`，结束对应 `completed`，用户关闭对应 `closed`。错误对应 `error`，未声明的 ID 对应 `unavailable`，已有播放会话对应 `busy`。终止事件会带上系统提供的解码器名、帧数和掉帧数，Android 10 及以上还可以报告该解码器的硬件加速属性。
+
 ## 预渲染同源 HTTPS 路由
 
 使用系统 WebView 导出网页应用。在起始网址同源的 HTTPS 主页面中，页面可以按需请求预渲染一条高概率的只读路由。

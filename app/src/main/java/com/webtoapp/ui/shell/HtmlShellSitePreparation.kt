@@ -13,7 +13,8 @@ internal data class PreparedHtmlShellSite(
     val entry: String,
     val usesFileScheme: Boolean,
     val isolateOrigins: Boolean,
-    val packaged: PackagedWebSite? = null
+    val packaged: PackagedWebSite? = null,
+    val nativeVideos: Map<String, String> = emptyMap()
 )
 
 private val htmlExtractionLock = Any()
@@ -35,7 +36,11 @@ internal fun prepareHtmlShellSite(context: Context, config: ShellConfig): Prepar
             if (packaged.encrypted) synchronized(htmlExtractionLock) {
                 if (siteDir.exists()) siteDir.deleteRecursively()
             }
-            return PreparedHtmlShellSite(siteDir, packaged.entry, false, isolation || packaged.isolation, packaged)
+            val nativeVideos = if (packaged.encrypted) emptyMap()
+                else PackagedNativeVideoCatalog.read(context.assets, root)
+            return PreparedHtmlShellSite(
+                siteDir, packaged.entry, false, isolation || packaged.isolation, packaged, nativeVideos
+            )
         }
 
         return synchronized(htmlExtractionLock) {
