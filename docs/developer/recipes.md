@@ -84,6 +84,21 @@ Use System WebView with JavaScript enabled, and export an unencrypted HTML or fr
 
 Call `window.WebToAppNativeVideo.postMessage('trailer')` from a play button in the main document. The page can use HTML `<video>` when the bridge is unavailable. Its `onmessage` handler receives JSON events. The `playing` event marks the first rendered frame, `completed` marks the end, and `closed` marks dismissal. Playback failures emit `error`, undeclared IDs emit `unavailable`, and overlapping requests emit `busy`. The final event includes decoder name, frame count and dropped frames when reported by Android, plus the decoder's hardware acceleration flag where available on Android 10 and later.
 
+### Play inline
+
+On Android 7.0 and later, reserve a fixed rectangular area fully inside the viewport of the main page. Put the playback controls outside the rectangle. Send `showInline` with coordinates in CSS pixels and Android creates a native video surface in that area. Send the same coordinate fields with `resizeInline` when the layout changes.
+
+```js
+const slot = document.querySelector('#video-slot')
+const { x, y, width, height } = slot.getBoundingClientRect()
+window.WebToAppNativeVideo?.postMessage(JSON.stringify({
+  action: 'showInline', id: 'trailer', muted: false,
+  x, y, width, height, viewportWidth: innerWidth, viewportHeight: innerHeight
+}))
+```
+
+Send `pauseInline`, `resumeInline`, or `closeInline` to control playback. The session closes when the page changes or the app goes into the background. An out-of-bounds rectangle returns `invalid`, and the page can continue with `<video>`.
+
 ## Prerender a same-origin HTTPS route
 
 Export a web app using System WebView. A main document on the start URL's HTTPS origin can request prerendering for one likely read-only route.
