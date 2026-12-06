@@ -64,6 +64,16 @@ See [Config Field Drift](/developer/config-drift).
 2. **Go:** ensure `injectGoExecLoaderNativeLib` embeds `libgo_exec_loader.so`.
 3. `NodeService` runs in a dedicated `:nodejs` OS process so V8 lifecycle is isolated from the host.
 
+## Export a Godot web game
+
+Prepare a test copy of a compatible single-threaded Godot Web export with PWA disabled. Use Python 3.9 or later.
+
+```bash
+python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-export
+```
+
+Import the prepared directory as a frontend app. The script preserves the source project, gives the WASM file a content-based name so the browser can cache that version, and passes the network response to the streaming compiler. For a custom entry name, pass `--entry` with the file name without its extension.
+
 ## Verify commands
 
 ```bash

@@ -64,6 +64,16 @@
 2. **Go:** 确保 `injectGoExecLoaderNativeLib` 嵌入 `libgo_exec_loader.so`。
 3. `NodeService` 运行在独立的 `:nodejs` 操作系统进程中,使 V8 生命周期与宿主隔离。
 
+## 导出 Godot Web 游戏
+
+对关闭 PWA 的兼容 Godot 单线程 Web 导出，可以在导入前生成一份供测试的副本。需要 Python 3.9 或更高版本。
+
+```bash
+python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-export
+```
+
+用前端应用类型导入准备好的目录。脚本会保留原始项目，根据内容生成 WASM 文件名，让浏览器缓存该版本，并把网络响应交给流式编译器。若导出入口名称不同，传入 `--entry` 和不带扩展名的文件名。
+
 ## 验证命令
 
 ```bash
