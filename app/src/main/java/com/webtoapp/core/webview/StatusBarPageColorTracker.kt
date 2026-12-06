@@ -126,11 +126,11 @@ object StatusBarPageColorSampler {
         })();
     """.trimIndent()
 
-    fun sample(webView: WebView, onColors: (PageEdgeColors) -> Unit) {
+    fun sample(webView: WebView, sampleRenderedTop: Boolean, onColors: (PageEdgeColors) -> Unit) {
         try {
             webView.evaluateJavascript(sampleScript) { result ->
                 val colors = decodePageEdgeColors(result)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && usesWebViewDarkening(webView)) {
+                if (sampleRenderedTop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && usesWebViewDarkening(webView)) {
                     sampleRenderedTop(webView) { renderedTop ->
                         onColors(if (renderedTop == null) colors else colors.copy(top = renderedTop))
                     }
@@ -271,7 +271,8 @@ class StatusBarPageColorTracker(
     private val webView: WebView,
     private val shouldSample: () -> Boolean,
     private val onColors: (PageEdgeColors) -> Unit,
-    private val onScroll: ((Int) -> Unit)? = null
+    private val onScroll: ((Int) -> Unit)? = null,
+    private val shouldSampleRenderedTop: () -> Boolean = { true }
 ) {
     private val gate = PageColorSampleGate()
     private val pending = ArrayList<Runnable>(3)
@@ -317,7 +318,7 @@ class StatusBarPageColorTracker(
                     if (gate.accept(burst, sampleId)) onColors(PageEdgeColors(null, null))
                     return@Runnable
                 }
-                StatusBarPageColorSampler.sample(webView) { colors ->
+                StatusBarPageColorSampler.sample(webView, shouldSampleRenderedTop()) { colors ->
                     if (gate.accept(burst, sampleId)) onColors(colors)
                 }
             }
