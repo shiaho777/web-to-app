@@ -569,12 +569,18 @@ fun ShellScreen(
     }
 
     val pageScrollCallback = androidx.compose.runtime.rememberUpdatedState(onPageScroll)
+    val sampleRenderedTop = rememberUpdatedState(
+        usesPageEdgeColor() && (!hideToolbar || showToolbar || statusConfig.showStatusBarInFullscreen ||
+            statusConfig.showNavigationBarInFullscreen || statusConfig.fullscreenPadTop > 0 ||
+            statusConfig.fullscreenPadBottom > 0 || statusConfig.fullscreenPadStart > 0 || statusConfig.fullscreenPadEnd > 0)
+    )
     val handleWebViewCreated: (WebView) -> Unit = remember(onWebViewCreated, config) {
         { webView ->
             statusBarColorTracker?.detach()
             val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
                 webView = webView,
                 shouldSample = { true },
+                shouldSampleRenderedTop = { sampleRenderedTop.value },
                 onScroll = { y -> pageScrollCallback.value?.invoke(y) },
                 onColors = { colors ->
                     com.webtoapp.ui.shared.WindowHelper.setImeGapColor(colors.page)
