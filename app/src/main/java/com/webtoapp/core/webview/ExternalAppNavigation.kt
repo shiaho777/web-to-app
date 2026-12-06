@@ -34,7 +34,8 @@ internal object ExternalAppNavigation {
         paymentSchemesEnabled: Boolean,
         allowLocalFileNavigation: Boolean = false,
         onLaunch: () -> Unit,
-        onFallback: (String) -> Unit
+        onFallback: (String) -> Unit,
+        onPaymentLinkHandled: () -> Unit = {}
     ): Boolean {
         val uri = Uri.parse(url).normalizeScheme()
         val scheme = uri.scheme ?: return false
@@ -68,14 +69,15 @@ internal object ExternalAppNavigation {
             context.startActivity(intent)
         } catch (error: ActivityNotFoundException) {
             AppLogger.w(TAG, "No activity handles external link scheme: $targetScheme")
-            handleUnavailable(context, isPayment, fallbackUrl, onFallback)
+            handleUnavailable(context, isPayment, fallbackUrl, onFallback, onPaymentLinkHandled)
             return true
         } catch (error: SecurityException) {
             AppLogger.w(TAG, "External activity denied the link scheme: $targetScheme")
-            handleUnavailable(context, isPayment, fallbackUrl, onFallback)
+            handleUnavailable(context, isPayment, fallbackUrl, onFallback, onPaymentLinkHandled)
             return true
         }
         if (scheme == "intent" || isPayment) onLaunch()
+        if (isPayment) onPaymentLinkHandled()
         return true
     }
 
@@ -89,12 +91,14 @@ internal object ExternalAppNavigation {
         context: Context,
         isPayment: Boolean,
         fallbackUrl: String?,
-        onFallback: (String) -> Unit
+        onFallback: (String) -> Unit,
+        onPaymentLinkHandled: () -> Unit
     ) {
         if (fallbackUrl != null) {
             onFallback(fallbackUrl)
         } else if (isPayment) {
             Toast.makeText(context, Strings.cannotOpenLink, Toast.LENGTH_SHORT).show()
+            onPaymentLinkHandled()
         }
     }
 }

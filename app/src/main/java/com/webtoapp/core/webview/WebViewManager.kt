@@ -3797,7 +3797,12 @@ class WebViewManager(
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         popup.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-                handlePopupAppLink(request, opener, callbacks, popup)
+                handlePopupAppLink(request, opener, callbacks, popup) {
+                    val currentUrl = popup.url
+                    if ((currentUrl.isNullOrBlank() || currentUrl == "about:blank") && !popup.canGoBack()) {
+                        com.webtoapp.core.engine.ScriptPopupHost.dismiss(popup)
+                    }
+                }
         }
         popup.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView?) {
@@ -3880,18 +3885,20 @@ class WebViewManager(
         request: WebResourceRequest?,
         opener: WebView,
         callbacks: WebViewCallbacks,
-        fallbackView: WebView = opener
+        fallbackView: WebView = opener,
+        onPaymentLinkHandled: () -> Unit = {}
     ): Boolean {
         val url = request?.url?.toString() ?: return false
         if (!ExternalAppNavigation.isAppLink(url)) return false
-        return !request.isForMainFrame || handleSpecialUrl(url, opener, callbacks, fallbackView)
+        return !request.isForMainFrame || handleSpecialUrl(url, opener, callbacks, fallbackView, onPaymentLinkHandled)
     }
 
     private fun handleSpecialUrl(
         url: String,
         sourceView: WebView?,
         callbacks: WebViewCallbacks,
-        fallbackView: WebView? = sourceView
+        fallbackView: WebView? = sourceView,
+        onPaymentLinkHandled: () -> Unit = {}
     ): Boolean = ExternalAppNavigation.dispatch(
         context = context,
         url = url,
@@ -3900,7 +3907,8 @@ class WebViewManager(
         onLaunch = { callbacks.onExternalAppLaunch(url, sourceView?.url ?: currentMainFrameUrl) },
         onFallback = { fallback ->
             (fallbackView ?: managedWebViews.keys.firstOrNull())?.loadUrl(normalizeHttpUrlForSecurity(fallback))
-        }
+        },
+        onPaymentLinkHandled = onPaymentLinkHandled
     )
 
     fun destroyWebView(webView: WebView) {

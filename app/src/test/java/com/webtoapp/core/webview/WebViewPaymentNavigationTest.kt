@@ -1,6 +1,8 @@
 package com.webtoapp.core.webview
 
+import android.app.Activity
 import android.app.Application
+import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
@@ -22,8 +24,10 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebViewConfig
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
@@ -124,9 +128,79 @@ class WebViewPaymentNavigationTest {
         }
     }
 
-    private fun withWebView(config: WebViewConfig = WebViewConfig(), check: (WebView) -> Unit) {
-        val manager = WebViewManager(context, AdBlocker())
-        val webView = WebView(context)
+    @Test
+    fun `script popup closes after sending payment to Android`() {
+        withScriptPopup { opener, popup, dialog, activityContext ->
+            val url = "super://pay?pa=example%40bank"
+            assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request(url))).isTrue()
+            assertThat(activityContext.started.single().dataString).isEqualTo(url)
+            assertThat(dialog.isShowing).isFalse()
+            assertThat(opener.url).isEqualTo(checkoutUrl)
+            assertThat(reportedLaunches).containsExactly(url to checkoutUrl)
+        }
+    }
+
+    @Test
+    fun `script popup closes with an error when no payment app is available`() {
+        withScriptPopup { opener, popup, dialog, activityContext ->
+            activityContext.hasHandler = false
+            assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request("upi://pay"))).isTrue()
+            assertThat(dialog.isShowing).isFalse()
+            assertThat(opener.url).isEqualTo(checkoutUrl)
+            assertThat(reportedLaunches).isEmpty()
+            assertThat(ShadowToast.getTextOfLatestToast()).isEqualTo(Strings.cannotOpenLink)
+        }
+    }
+
+    @Test
+    fun `script popup keeps its loaded page when launching a payment app`() {
+        withScriptPopup { _, popup, dialog, activityContext ->
+            popup.loadUrl(checkoutUrl)
+            val url = "upi://pay"
+            assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request(url))).isTrue()
+            assertThat(activityContext.started.single().dataString).isEqualTo(url)
+            assertThat(dialog.isShowing).isTrue()
+            assertThat(popup.url).isEqualTo(checkoutUrl)
+        }
+    }
+
+    @Test
+    fun `script popup stays open for the web fallback`() {
+        withScriptPopup { _, popup, dialog, activityContext ->
+            activityContext.hasHandler = false
+            val url = "intent://pay#Intent;scheme=super;S.browser_fallback_url=https%3A%2F%2Fexample.test%2Ffallback;end"
+            assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request(url))).isTrue()
+            assertThat(dialog.isShowing).isTrue()
+            assertThat(popup.url).isEqualTo("https://example.test/fallback")
+        }
+    }
+
+    private fun withScriptPopup(check: (WebView, WebView, Dialog, RecordingContext) -> Unit) {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activityContext = RecordingContext(controller.get())
+        try {
+            withWebView(webViewContext = activityContext) { opener ->
+                val popup = openNewWindow(opener)
+                val dialog = checkNotNull(ShadowDialog.getLatestDialog())
+                try {
+                    assertThat(dialog.isShowing).isTrue()
+                    check(opener, popup, dialog, activityContext)
+                } finally {
+                    dialog.dismiss()
+                }
+            }
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    private fun withWebView(
+        config: WebViewConfig = WebViewConfig(),
+        webViewContext: Context = context,
+        check: (WebView) -> Unit
+    ) {
+        val manager = WebViewManager(webViewContext, AdBlocker())
+        val webView = WebView(webViewContext)
         manager.configureWebView(webView, config, callbacks, pluginsEnabled = false)
         webView.loadUrl(checkoutUrl)
         try {
