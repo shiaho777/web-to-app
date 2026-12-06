@@ -74,6 +74,19 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 用前端应用类型导入准备好的目录。脚本会保留原始项目，根据内容生成 WASM 文件名，让浏览器缓存该版本，并把网络响应交给流式编译器。若导出入口名称不同，传入 `--entry` 和不带扩展名的文件名。
 
+## 导出 Godot 原生 Android APK
+
+使用 Godot 4.7.0 或 4.7.1 的 GDScript 工程。先导出 Web 版本到一个目录，再使用该工程的 Android 导出预设，把项目包命名为 `game.android.pck` 并放在同一个目录。下面的 `Web` 和 `Android` 是导出预设名称。
+
+```bash
+godot --headless --path /path/to/project --export-release Web /path/to/web-export/index.html
+godot --headless --path /path/to/project --export-pack Android /path/to/web-export/game.android.pck
+```
+
+将目录作为前端应用导入。在构建 APK 时选择「APK 运行引擎」中的「Godot 原生」。首次构建下载并校验官方 Godot Android 运行时，生成的 APK 包含 Android 项目包并直接启动原生引擎。当前实验支持 ARM64、Android 7.0 及以上、项目内的 GDScript 和 Godot 资源。构建需要关闭资源加密、激活码和 SAEP。
+
+使用同一个已导入项目，选择「系统 WebView」即可构建 Web 版本做性能对照。
+
 ## 在打包网页中使用原生全屏视频
 
 使用系统 WebView、开启 JavaScript，并以本地 HTTP 模式导出未加密的 HTML 或前端应用。在项目根目录放置 `wta-native-video.json`，将视频 ID 映射到包内的相对 MP4 路径。

@@ -74,6 +74,19 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 Import the prepared directory as a frontend app. The script preserves the source project, gives the WASM file a content-based name so the browser can cache that version, and passes the network response to the streaming compiler. For a custom entry name, pass `--entry` with the file name without its extension.
 
+## Export a native Godot Android APK
+
+Use a Godot 4.7.0 or 4.7.1 project with GDScript. Export the Web build to a directory. Then use the same project's Android export preset to write `game.android.pck` to that directory. The commands below assume presets named `Web` and `Android`.
+
+```bash
+godot --headless --path /path/to/project --export-release Web /path/to/web-export/index.html
+godot --headless --path /path/to/project --export-pack Android /path/to/web-export/game.android.pck
+```
+
+Import the directory as a frontend app. Select **Native Godot** under **APK Runtime** when building the APK. The first build downloads and verifies the official Godot Android runtime. The APK embeds the Android project pack and launches the native engine. This experiment supports ARM64 devices on Android 7.0 or later, with GDScript and Godot resources in the project pack. Disable resource encryption, activation codes, and SAEP for the build.
+
+Select **System WebView** for the same imported project to build the Web version for comparison.
+
 ## Play fullscreen native video from a packaged page
 
 Use System WebView with JavaScript enabled, and export an unencrypted HTML or frontend app in local HTTP mode. Place `wta-native-video.json` at the project root and map video IDs to relative MP4 paths within the package.

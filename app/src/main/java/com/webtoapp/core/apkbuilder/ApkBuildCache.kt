@@ -298,6 +298,7 @@ class ApkBuildCache(private val context: Context) {
     }
 
     fun isContentReplaceableEntry(entryName: String): Boolean {
+        if (entryName == GodotAndroidExport.packEntry) return true
         if (entryName.startsWith("assets/wta_startup/")) return true
         if (entryName == ApkTemplate.CONFIG_PATH) return true
         if (entryName == "${ApkTemplate.CONFIG_PATH}.enc") return true

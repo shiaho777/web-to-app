@@ -41,6 +41,7 @@
     { "name": "Kotlin Standard Library", "version": "2.x", "spdx": "Apache-2.0", "url": "https://kotlinlang.org/" }
   ],
   "runtimes": [
+    { "name": "Godot Engine Android", "version": "4.7.1", "spdx": "MIT", "spdxNote": "Downloaded for native Godot export. Bundled third-party licenses are included in godot_android/NOTICE.txt.", "url": "https://godotengine.org/license/" },
     { "name": "Node.js (nodejs-mobile)", "version": "18.20", "spdx": "MIT", "spdxNote": "Node.js is MIT; bundled components (V8, OpenSSL, npm and its dependencies) keep their own licenses.", "url": "https://github.com/nodejs-mobile/nodejs-mobile" },
     { "name": "PHP", "version": "8.4", "spdx": "PHP-3.01", "spdxNote": "The PHP License 3.01; bundled extensions and libraries keep their own licenses.", "url": "https://www.php.net/license/" },
     { "name": "Composer", "version": "2.10", "spdx": "MIT", "url": "https://github.com/composer/composer" },

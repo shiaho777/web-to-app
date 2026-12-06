@@ -5,35 +5,10 @@ import org.junit.Test
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/**
- * Manifest component parity gate (incident: BridgeAlarmReceiver).
- *
- * Generated APKs run the shell template's manifest. A component class that is part
- * of the shell-synced runtime source set but missing from
- * `shell/src/main/AndroidManifest.xml` is dead at runtime — e.g. an explicit
- * PendingIntent broadcast to an undeclared receiver is silently dropped by the
- * system, which is how scheduled Web notifications broke in every exported app
- * while the host preview kept working (the host manifest declared it).
- *
- * Three legs:
- * 1. Every component class (Activity/Service/BroadcastReceiver subclass) found in the
- *    synced sources + shell java-overrides must be declared in the shell manifest.
- * 2. Every `com.webtoapp` component declared in the shell manifest must exist in the
- *    synced/override sources (no dead declarations).
- * 3. Every host-manifest component whose class is part of the shell source set must
- *    also be declared in the shell manifest (catches indirect supertypes leg 1's
- *    framework-base list may not know).
- *
- * If a synced component is intentionally NOT declared in the shell manifest (e.g. a
- * receiver that is only ever registered dynamically at runtime), add it to
- * [SHELL_DECLARATION_ALLOW] with a reason.
- */
 class ShellManifestComponentParityTest {
 
     private companion object {
 
-        // Framework/library component base classes recognized directly. Supertypes
-        // that are themselves synced classes are resolved transitively via superMap.
         val COMPONENT_BASES = setOf(
             "BroadcastReceiver",
             "Service",
@@ -46,7 +21,6 @@ class ShellManifestComponentParityTest {
             "FragmentActivity"
         )
 
-        /** Fully qualified component name -> reason it needs no shell manifest entry. */
         val SHELL_DECLARATION_ALLOW = mapOf<String, String>()
 
         val COMPONENT_TAGS = listOf("activity", "service", "receiver")
@@ -111,7 +85,7 @@ class ShellManifestComponentParityTest {
 
         assertWithMessage(
             "Shell manifest declares components whose classes are not part of the " +
-                "shell-synced sources or java-overrides (dead declarations, or a class " +
+                "shell runtime source sets (dead declarations, or a class " +
                 "was dropped from syncShellRuntimeSources): $dead"
         ).that(dead).isEmpty()
     }
@@ -146,8 +120,6 @@ class ShellManifestComponentParityTest {
         val missing = parseManifestComponents(hostManifestFile())
             .map { it.fqcn }
             .filter { it.startsWith(PACKAGE_PREFIX) }
-            // Only classes that ship inside the shell template are the shell's problem;
-            // host-only components (editor activities, apkbuilder services…) are skipped.
             .filter { it in shellClassFqcns }
             .filter { it !in shellDeclared && it !in SHELL_DECLARATION_ALLOW }
             .distinct()
@@ -159,20 +131,11 @@ class ShellManifestComponentParityTest {
         ).that(missing).isEmpty()
     }
 
-    // ------------------------------------------------------------------
-    // Source-set assembly
-    // ------------------------------------------------------------------
-
     private data class ManifestComponent(val tag: String, val fqcn: String)
 
-    /** Relative path -> sanitized source text (app synced files + shell java-overrides). */
     private fun collectShellSources(): Map<String, String> {
         val appJava = resolveExistingDir("app/src/main/java", "src/main/java")
-        // Play Services / Firebase sources are synced for the default template.
-        // The F-Droid no-op twins are a different Gradle invocation and are not
-        // part of this manifest.
         val googleJava = resolveExistingDir("app/src/google/java", "src/google/java")
-        val shellMain = resolveExistingDir("shell/src/main", "../shell/src/main")
         val shellBuild = resolveExistingFile("shell/build.gradle.kts", "../shell/build.gradle.kts")
 
         val (includes, excludes) = parseSyncPatterns(shellBuild)
@@ -198,13 +161,19 @@ class ShellManifestComponentParityTest {
         addTree(appJava)
         addTree(googleJava)
 
-        val overrides = File(shellMain, "java-overrides")
-        if (overrides.isDirectory) {
-            overrides.walkTopDown()
+        val directSourceDirs = extractQuotedPatterns(shellBuild.readText(), """java\.srcDirs""")
+            .filterNot { it.startsWith("build/") }
+            .map(shellBuild.parentFile::resolve)
+        assertWithMessage("Parsed direct Java source directories from shell/build.gradle.kts")
+            .that(directSourceDirs).isNotEmpty()
+        for ((index, dir) in directSourceDirs.withIndex()) {
+            assertWithMessage("Missing shell source directory: \${dir.path}")
+                .that(dir.isDirectory).isTrue()
+            dir.walkTopDown()
                 .filter { it.isFile && it.extension == "kt" }
                 .forEach { file ->
-                    val relative = file.relativeTo(shellMain).path.replace(File.separatorChar, '/')
-                    result["overrides/$relative"] = stripCodeNoise(file.readText())
+                    val relative = file.relativeTo(dir).invariantSeparatorsPath
+                    result["direct$index/$relative"] = stripCodeNoise(file.readText())
                 }
         }
         return result
@@ -252,10 +221,6 @@ class ShellManifestComponentParityTest {
         return Regex("^$sb$")
     }
 
-    // ------------------------------------------------------------------
-    // Manifest parsing
-    // ------------------------------------------------------------------
-
     private fun hostManifestFile() =
         resolveExistingFile("app/src/main/AndroidManifest.xml", "src/main/AndroidManifest.xml")
 
@@ -279,10 +244,6 @@ class ShellManifestComponentParityTest {
         else -> "$PACKAGE_PREFIX.$manifestName"
     }
 
-    // ------------------------------------------------------------------
-    // Kotlin class scanning
-    // ------------------------------------------------------------------
-
     private val CLASS_DECL = Regex("""\bclass\s+(\w+)""")
 
     private fun classNamesIn(sources: Map<String, String>): Set<String> =
@@ -290,7 +251,6 @@ class ShellManifestComponentParityTest {
             CLASS_DECL.findAll(source).map { it.groupValues[1] }
         }.toSet()
 
-    /** FQCNs of every class declared in the shell source set, derived from file paths. */
     private fun allClassFqcns(sources: Map<String, String>): Set<String> {
         val result = mutableSetOf<String>()
         for ((key, source) in sources) {
@@ -312,22 +272,12 @@ class ShellManifestComponentParityTest {
         return result
     }
 
-    /**
-     * Package prefix derived from the file path: `app/com/webtoapp/core/notification/X.kt`
-     * declaring `class Y` -> `com.webtoapp.core.notification.Y`. Kotlin allows package/path
-     * mismatch but this repo never uses it.
-     */
     private fun fqcnFromPath(key: String, className: String): String {
-        val relative = when {
-            key.startsWith("app/") -> key.removePrefix("app/")
-            key.startsWith("overrides/java-overrides/") -> key.removePrefix("overrides/java-overrides/")
-            else -> key.substringAfter("java-overrides/")
-        }
+        val relative = key.substringAfter('/')
         val packagePath = relative.substringBeforeLast('/')
         return packagePath.replace('/', '.') + "." + className
     }
 
-    /** className -> direct supertype simple names, across the whole shell source set. */
     private fun buildSuperMap(sources: Map<String, String>): Map<String, Set<String>> {
         val map = mutableMapOf<String, MutableSet<String>>()
         for (source in sources.values) {
@@ -338,7 +288,6 @@ class ShellManifestComponentParityTest {
         return map
     }
 
-    /** Component classes declared in one sanitized source, resolved transitively. */
     private fun componentClassesIn(
         source: String,
         superMap: Map<String, Set<String>>
@@ -362,12 +311,6 @@ class ShellManifestComponentParityTest {
         return (superMap[name] ?: emptySet()).any { reachesComponentBase(it, superMap, seen) }
     }
 
-    /**
-     * Invokes [onClass] for every `class X : Supers` declaration. Supertype parsing skips
-     * the (possibly parenthesized) primary constructor so constructor parameter types like
-     * `class ShellPermissionDelegate(private val activity: AppCompatActivity)` are never
-     * mistaken for a supertype.
-     */
     private fun scanClassDeclarations(source: String, onClass: (name: String, isAbstract: Boolean, supers: Set<String>) -> Unit) {
         for (match in CLASS_DECL.findAll(source)) {
             val name = match.groupValues[1]
@@ -410,15 +353,6 @@ class ShellManifestComponentParityTest {
         return null
     }
 
-    /**
-     * Linear char-scan sanitizer: replaces string/char literals and comments with
-     * short placeholders so declaration scanning never sees code-like text inside
-     * literals. Deliberately regex-free — java.util.regex recurses per repetition
-     * on lazy/DOT_MATCHES_ALL quantifiers, and the synced set contains multi-MB
-     * sources (core/i18n/StringsA.kt … StringsE.kt), which blew the CI test
-     * worker stack (StackOverflowError in StringUTF16 via Pattern) with the
-     * regex version.
-     */
     private fun stripCodeNoise(source: String): String {
         val out = StringBuilder(source.length)
         val n = source.length
