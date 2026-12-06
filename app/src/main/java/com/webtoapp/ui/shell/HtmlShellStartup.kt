@@ -22,7 +22,8 @@ internal sealed interface HtmlShellRoute {
     data object Loading : HtmlShellRoute
     data class Ready(
         val url: String,
-        val encrypted: Boolean
+        val encrypted: Boolean,
+        val nativeVideos: Map<String, String>
     ) : HtmlShellRoute
     data class Failed(val error: Exception) : HtmlShellRoute
 }
@@ -89,6 +90,6 @@ internal class HtmlShellStartup(context: Context, private val config: ShellConfi
             buildLocalHttpTargetUrl(baseUrl, site.entry)
         }
         AppLogger.i("HtmlShell", "HTML ready: url=$url, packaged=${site.packaged != null}")
-        return HtmlShellRoute.Ready(url, site.packaged?.encrypted == true)
+        return HtmlShellRoute.Ready(url, site.packaged?.encrypted == true, site.nativeVideos)
     }
 }

@@ -74,6 +74,16 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 Import the prepared directory as a frontend app. The script preserves the source project, gives the WASM file a content-based name so the browser can cache that version, and passes the network response to the streaming compiler. For a custom entry name, pass `--entry` with the file name without its extension.
 
+## Play fullscreen native video from a packaged page
+
+Use System WebView with JavaScript enabled, and export an unencrypted HTML or frontend app in local HTTP mode. Place `wta-native-video.json` at the project root and map video IDs to relative MP4 paths within the package.
+
+```json
+{"trailer":"media/trailer.mp4"}
+```
+
+Call `window.WebToAppNativeVideo.postMessage('trailer')` from a play button in the main document. The page can use HTML `<video>` when the bridge is unavailable. Its `onmessage` handler receives JSON events. The `playing` event marks the first rendered frame, `completed` marks the end, and `closed` marks dismissal. Playback failures emit `error`, undeclared IDs emit `unavailable`, and overlapping requests emit `busy`. The final event includes decoder name, frame count and dropped frames when reported by Android, plus the decoder's hardware acceleration flag where available on Android 10 and later.
+
 ## Prerender a same-origin HTTPS route
 
 Export a web app using System WebView. A main document on the start URL's HTTPS origin can request prerendering for one likely read-only route.
