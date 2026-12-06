@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28])
+@Config(sdk = [28], application = android.app.Application::class)
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 class ThemeManagerHomeViewModeTest {
 
