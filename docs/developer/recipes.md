@@ -74,6 +74,33 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 Import the prepared directory as a frontend app. The script preserves the source project, gives the WASM file a content-based name so the browser can cache that version, and passes the network response to the streaming compiler. For a custom entry name, pass `--entry` with the file name without its extension.
 
+## Prerender a same-origin HTTPS route
+
+Export a web app using System WebView. A main document on the start URL's HTTPS origin can request prerendering for one likely read-only route.
+
+```js
+const next = document.querySelector('a[href="/articles/next"]')
+const bridge = window.WebToAppPrerender
+let requested = false
+if (bridge && next) {
+  bridge.addEventListener('message', ({ data }) => {
+    const { event } = JSON.parse(data)
+    if (event === 'requested') requested = true
+    if (['failed', 'unsupported', 'cancelled'].includes(event)) requested = false
+    if (event === 'navigateNormally') location.assign(next.href)
+  })
+  next.addEventListener('click', (click) => {
+    if (!requested || !click.isTrusted || click.defaultPrevented ||
+        click.altKey || click.ctrlKey || click.metaKey || click.shiftKey) return
+    click.preventDefault()
+    bridge.postMessage(`navigate ${next.href}`)
+  })
+  bridge.postMessage(next.href)
+}
+```
+
+After receiving `requested`, send `navigate <URL>` when the user taps the link. System WebView initiates the navigation and attempts to activate the candidate. On `navigateNormally`, the page can continue with a regular navigation. The bridge is unavailable when tapped links are configured to open in an external browser. Each WebView keeps one candidate at a time. Send `cancel` to cancel it. Activation depends on the device's `PRERENDER_WITH_URL` capability. Check `PerformanceNavigationTiming.activationStart` in the destination document to confirm activation.
+
 ## Verify commands
 
 ```bash
