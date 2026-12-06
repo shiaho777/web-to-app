@@ -458,6 +458,7 @@ class ShellActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
 
         ShellActivityInit.initLogger(this)
+        ShellWebViewStartup.schedule(this)
 
         try {
             enableEdgeToEdge()

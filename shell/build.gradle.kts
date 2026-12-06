@@ -564,7 +564,7 @@ dependencies {
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.78.1")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.78.1")
 
-    implementation("androidx.webkit:webkit:1.9.0")
+    implementation("androidx.webkit:webkit:1.15.0")
 
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 

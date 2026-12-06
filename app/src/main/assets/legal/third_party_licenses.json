@@ -28,7 +28,7 @@
     { "name": "Firebase Cloud Messaging (standard builds only)", "version": "BOM 33.7.0", "spdx": "Apache-2.0", "spdxNote": "SDK code is Apache-2.0; the Firebase service itself is governed by Google's terms of service.", "url": "https://firebase.google.com/docs/cloud-messaging" },
     { "name": "Bouncy Castle (bcprov / bcpkix)", "version": "1.78.1", "spdx": "MIT", "url": "https://www.bouncycastle.org/" },
     { "name": "Koin", "version": "3.5.3", "spdx": "Apache-2.0", "url": "https://github.com/InsertKoinIO/koin" },
-    { "name": "AndroidX WebKit", "version": "1.9.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/webkit" },
+    { "name": "AndroidX WebKit", "version": "1.15.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/webkit" },
     { "name": "AndroidX DataStore Preferences", "version": "1.2.1", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/datastore" },
     { "name": "Apache Commons Compress", "version": "1.26.0", "spdx": "Apache-2.0", "url": "https://commons.apache.org/proper/commons-compress/" },
     { "name": "XZ for Java", "version": "1.9", "spdx": "Unlicense", "spdxNote": "Public domain dedication.", "url": "https://tukaani.org/xz/java.html" },
