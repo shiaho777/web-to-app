@@ -3205,12 +3205,7 @@ builtins.__import__ = _w2a_import
                 count++
                 return@forEach
             }
-            val bytes = sourceFile.readBytes()
-            if (isTextFile(htmlFile.name)) {
-                writeEntryDeflated(zipOut, assetPath, bytes)
-            } else {
-                writeEntryStoredSimple(zipOut, assetPath, bytes)
-            }
+            writePackagedWebFile(zipOut, assetPath, sourceFile, isTextFile(htmlFile.name))
             count++
         }
         return count
@@ -3511,8 +3506,12 @@ builtins.__import__ = _w2a_import
                         )
                         AppLogger.d("ApkBuilder", "Other file encrypted and embedded: ${assetPath}.enc ($written bytes)")
                     } else {
-                        ZipUtils.writeEntryDeflatedStreaming(zipOut, assetPath, sourceFile)
-                        AppLogger.d("ApkBuilder", "Other file embedded: $assetPath (${sourceFile.length()} bytes)")
+                        if (sourceFile.length() > 2L * 1024 * 1024 && !isTextFile(otherFile.name)) {
+                            ZipUtils.writeEntryStoredStreaming(zipOut, assetPath, sourceFile)
+                        } else {
+                            ZipUtils.writeEntryDeflatedStreaming(zipOut, assetPath, sourceFile)
+                        }
+                        AppLogger.d("ApkBuilder", "Other file embedded: $assetPath $assetPath (${sourceFile.length()} bytes)")
                     }
                     successCount++
                 }
@@ -3616,8 +3615,7 @@ builtins.__import__ = _w2a_import
                     return@forEach
                 }
 
-                val fileBytes = sourceFile.readBytes()
-                if (fileBytes.isEmpty()) {
+                if (sourceFile.length() == 0L) {
                     AppLogger.w("ApkBuilder", "File is empty: ${htmlFile.path}")
                     return@forEach
                 }
@@ -3636,6 +3634,13 @@ builtins.__import__ = _w2a_import
                              htmlFile.name.endsWith(".map", ignoreCase = true) ||
                              htmlFile.name.endsWith(".txt", ignoreCase = true)
 
+                val shouldEncrypt = encryptionConfig.enabled && encryptor != null
+                if (!isHtml && !shouldEncrypt) {
+                    writePackagedWebFile(zipOut, assetPath, sourceFile, isText)
+                    successCount++
+                    return@forEach
+                }
+
                 val finalBytes = if (isHtml) {
                     val encoding = detectFileEncoding(sourceFile)
                     var content = com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(sourceFile, encoding)
@@ -3652,26 +3657,16 @@ builtins.__import__ = _w2a_import
                     }
                     content.toByteArray(Charsets.UTF_8)
                 } else {
-                    fileBytes
-                }
-
-                val shouldEncrypt = when {
-                    isHtml && encryptionConfig.enabled && encryptor != null -> true
-                    !isHtml && encryptionConfig.enabled && encryptor != null -> true
-                    else -> false
+                    sourceFile.readBytes()
                 }
 
                 if (shouldEncrypt && encryptor != null) {
                     val encryptedData = encryptor.encrypt(finalBytes, assetName)
                     writeEntryDeflated(zipOut, "${assetPath}.enc", encryptedData)
                     AppLogger.d("ApkBuilder", "File encrypted: ${assetPath}.enc (${encryptedData.size} bytes)")
-                } else if (isText) {
+                } else {
                     writeEntryDeflated(zipOut, assetPath, finalBytes)
                     AppLogger.d("ApkBuilder", "Text file preserved: $assetPath (${finalBytes.size} bytes)")
-                } else {
-
-                    writeEntryStored(zipOut, assetPath, finalBytes)
-                    AppLogger.d("ApkBuilder", "Binary file preserved: $assetPath (${finalBytes.size} bytes)")
                 }
 
                 successCount++
