@@ -47,15 +47,18 @@ class FirstFiveMinutesGateTest {
 
     @Test
     fun `startup permissions ask with rationale before launching`() {
-        val main = source("ui/MainActivity.kt")
-        assertWithMessage("Permission collection must show the rationale dialog instead of launching directly")
-            .that(main)
-            .contains("showStartupPermissionRationale = true")
-        assertWithMessage("Denied permissions must surface the degradation dialog")
-            .that(main)
-            .contains("showPermissionDeniedDialog = true")
+        val guide = source("ui/components/HostStartupPermissionGuide.kt")
+        assertWithMessage("Permission guidance must present both choices before launching the request")
+            .that(guide)
+            .contains("WtaAlertDialog(")
+        assertWithMessage("The Android request must be a consequence of choosing Continue")
+            .that(guide.substringAfter("fun finishGuide").substringBefore("WtaAlertDialog("))
+            .contains("if (requestPermission)")
+        assertWithMessage("The startup guide directs users to the About permissions section")
+            .that(guide)
+            .contains("Strings.startupPermissionManageLater")
         assertWithMessage("The unconsumed READ_MEDIA_IMAGES request must stay removed")
-            .that(main)
+            .that(source("core/host/HostPermission.kt"))
             .doesNotContain("Manifest.permission.READ_MEDIA_IMAGES")
     }
 
@@ -69,14 +72,12 @@ class FirstFiveMinutesGateTest {
         assertWithMessage("A startup dialog must not interrupt language selection or the tour")
             .that(main)
             .contains("val startupReady = hasSelectedLanguage == true && onboardingCompleted == true")
-        listOf("requestNecessaryPermissions()", "checkShortcutPermission()").forEach { check ->
-            assertWithMessage("$check must run inside the startup gate")
-                .that(main.substringAfter("LaunchedEffect(startupReady)").substringBefore("CompositionLocalProvider("))
-                .contains(check)
-            assertWithMessage("$check must not run before composition")
-                .that(beforeContent)
-                .doesNotContain(check)
-        }
+        assertWithMessage("The permission guide must be gated on startup readiness")
+            .that(main)
+            .contains("if (startupReady) HostStartupPermissionGuide(onboardingPrefs)")
+        assertWithMessage("The permission guide must not run before composition")
+            .that(beforeContent)
+            .doesNotContain("HostStartupPermissionGuide(")
     }
 
     @Test

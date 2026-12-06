@@ -3937,29 +3937,42 @@ object StringsE {
     }
 
     val startupPermissionNotificationsMessage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "通知用于显示构建进度和运行时下载状态。不授权也不影响任何功能，只是看不到进度通知。"
-        AppLanguage.ENGLISH -> "Notifications show build progress and runtime download status. Declining breaks nothing — you just won't see progress notifications."
-        AppLanguage.ARABIC -> "تعرض الإشعارات تقدم البناء وحالة تنزيل بيئات التشغيل. الرفض لا يعطل أي وظيفة، لكنك لن ترى إشعارات التقدم."
-        AppLanguage.PORTUGUESE -> "As notificações mostram o progresso da compilação e o status dos downloads de runtime. Recusar não quebra nada — você apenas não verá notificações de progresso."
-        AppLanguage.SPANISH -> "Las notificaciones muestran el progreso de compilación y el estado de las descargas de runtimes. Rechazar no rompe nada: solo no verás notificaciones de progreso."
-        AppLanguage.FRENCH -> "Les notifications affichent la progression des builds et l'état des téléchargements de runtimes. Refuser ne casse rien — vous ne verrez simplement pas les notifications de progression."
-        AppLanguage.GERMAN -> "Benachrichtigungen zeigen Build-Fortschritt und Download-Status von Laufzeiten. Eine Ablehnung schränkt keine Funktion ein — du siehst nur keine Fortschrittsbenachrichtigungen."
-        AppLanguage.RUSSIAN -> "Уведомления показывают ход сборки и статус загрузки сред выполнения. Отказ ничего не ломает — просто не будет уведомлений о прогрессе."
-        AppLanguage.JAPANESE -> "通知はビルドの進捗とランタイムのダウンロード状況を表示します。拒否しても機能は損なわれず、進捗通知が見えなくなるだけです。"
-        AppLanguage.KOREAN -> "알림은 빌드 진행 상황과 런타임 다운로드 상태를 표시합니다. 거부해도 기능에는 영향이 없으며, 진행 알림만 보이지 않습니다."
+        AppLanguage.CHINESE -> "通知用于显示构建进度和运行时下载状态。"
+        AppLanguage.ENGLISH -> "Notifications show build progress and runtime download status."
+        AppLanguage.ARABIC -> "تعرض الإشعارات تقدّم البناء وحالة تنزيل بيئات التشغيل."
+        AppLanguage.PORTUGUESE -> "As notificações mostram o progresso da compilação e dos downloads de ambientes de execução."
+        AppLanguage.SPANISH -> "Las notificaciones muestran el progreso de la compilación y de las descargas de entornos de ejecución."
+        AppLanguage.FRENCH -> "Les notifications indiquent la progression de la compilation et des téléchargements des environnements d’exécution."
+        AppLanguage.GERMAN -> "Benachrichtigungen zeigen den Fortschritt beim Erstellen von Apps und beim Herunterladen von Laufzeitumgebungen."
+        AppLanguage.RUSSIAN -> "Уведомления показывают ход сборки и загрузки сред выполнения."
+        AppLanguage.JAPANESE -> "通知には、ビルドの進捗とランタイムのダウンロード状況が表示されます。"
+        AppLanguage.KOREAN -> "알림은 빌드 진행 상황과 런타임 다운로드 상태를 표시합니다."
     }
 
     val startupPermissionStorageMessage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "存储权限用于在旧版 Android 上把导出的 APK 和下载的文件保存到公共目录。不授权时，应用内功能仍可正常使用。"
-        AppLanguage.ENGLISH -> "Storage permission lets older Android versions save exported APKs and downloaded files to public folders. Without it, in-app features still work."
-        AppLanguage.ARABIC -> "يتيح إذن التخزين لإصدارات Android القديمة حفظ ملفات APK المصدّرة والملفات المنزّلة في المجلدات العامة. بدونه تظل ميزات التطبيق تعمل."
-        AppLanguage.PORTUGUESE -> "A permissão de armazenamento permite que versões antigas do Android salvem APKs exportados e arquivos baixados em pastas públicas. Sem ela, os recursos do app continuam funcionando."
-        AppLanguage.SPANISH -> "El permiso de almacenamiento permite que versiones antiguas de Android guarden APKs exportados y archivos descargados en carpetas públicas. Sin él, las funciones de la app siguen funcionando."
-        AppLanguage.FRENCH -> "L'autorisation de stockage permet aux anciennes versions d'Android d'enregistrer les APK exportés et les fichiers téléchargés dans des dossiers publics. Sans elle, les fonctions de l'application restent opérationnelles."
-        AppLanguage.GERMAN -> "Die Speicherberechtigung erlaubt älteren Android-Versionen, exportierte APKs und heruntergeladene Dateien in öffentlichen Ordnern zu speichern. Ohne sie funktionieren die App-Funktionen weiterhin."
-        AppLanguage.RUSSIAN -> "Разрешение на хранилище позволяет старым версиям Android сохранять экспортированные APK и загруженные файлы в общие папки. Без него функции приложения продолжают работать."
-        AppLanguage.JAPANESE -> "ストレージ権限は、古い Android でエクスポートした APK やダウンロードファイルを公開フォルダに保存するために使います。拒否してもアプリ内機能は使えます。"
-        AppLanguage.KOREAN -> "저장소 권한은 이전 Android 버전에서 내보낸 APK와 다운로드 파일을 공용 폴더에 저장하는 데 사용됩니다. 거부해도 앱 내 기능은 계속 사용할 수 있습니다."
+        AppLanguage.CHINESE -> "存储权限用于在旧版 Android 上访问共享文件和保存下载。"
+        AppLanguage.ENGLISH -> "Storage access lets WebToApp access shared files and save downloads on older Android versions."
+        AppLanguage.ARABIC -> "يتيح إذن التخزين لـ WebToApp الوصول إلى الملفات المشتركة وحفظ التنزيلات على إصدارات Android القديمة."
+        AppLanguage.PORTUGUESE -> "O acesso ao armazenamento permite ao WebToApp abrir arquivos compartilhados e salvar downloads em versões antigas do Android."
+        AppLanguage.SPANISH -> "El acceso al almacenamiento permite a WebToApp abrir archivos compartidos y guardar descargas en versiones anteriores de Android."
+        AppLanguage.FRENCH -> "L’accès au stockage permet à WebToApp d’ouvrir les fichiers partagés et d’enregistrer les téléchargements sur les anciennes versions d’Android."
+        AppLanguage.GERMAN -> "Der Speicherzugriff erlaubt WebToApp auf älteren Android-Versionen, freigegebene Dateien zu öffnen und Downloads zu speichern."
+        AppLanguage.RUSSIAN -> "Доступ к хранилищу позволяет WebToApp открывать общие файлы и сохранять загрузки на старых версиях Android."
+        AppLanguage.JAPANESE -> "ストレージへのアクセスは、古いバージョンの Android で共有ファイルを開いたり、ダウンロードを保存したりするために使われます。"
+        AppLanguage.KOREAN -> "저장소 접근 권한은 이전 버전의 Android에서 공유 파일을 열고 다운로드를 저장하는 데 사용됩니다."
+    }
+
+    val startupPermissionManageLater: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可以稍后在「${Strings.about} → $hostPermissionsTitle」中管理。"
+        AppLanguage.ENGLISH -> "You can manage this permission later in ${Strings.about} → $hostPermissionsTitle."
+        AppLanguage.ARABIC -> "يمكنك إدارة هذا الإذن لاحقًا من «${Strings.about} ← $hostPermissionsTitle»."
+        AppLanguage.PORTUGUESE -> "Você pode gerenciar esta permissão mais tarde em ${Strings.about} → $hostPermissionsTitle."
+        AppLanguage.SPANISH -> "Puedes gestionar este permiso más adelante en ${Strings.about} → $hostPermissionsTitle."
+        AppLanguage.FRENCH -> "Vous pourrez gérer cette autorisation plus tard dans ${Strings.about} → $hostPermissionsTitle."
+        AppLanguage.GERMAN -> "Du kannst diese Berechtigung später unter ${Strings.about} → $hostPermissionsTitle verwalten."
+        AppLanguage.RUSSIAN -> "Управлять этим разрешением можно позже в разделе «${Strings.about} → $hostPermissionsTitle»."
+        AppLanguage.JAPANESE -> "後から「${Strings.about} → $hostPermissionsTitle」で変更できます。"
+        AppLanguage.KOREAN -> "나중에 「${Strings.about} → $hostPermissionsTitle」에서 이 권한을 관리할 수 있습니다."
     }
 
     val startupPermissionContinue: String get() = when (Strings.lang) {
@@ -3975,30 +3988,69 @@ object StringsE {
         AppLanguage.KOREAN -> "계속"
     }
 
-    val permissionDeniedTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "权限未授予"
-        AppLanguage.ENGLISH -> "Permission not granted"
-        AppLanguage.ARABIC -> "لم يُمنح الإذن"
-        AppLanguage.PORTUGUESE -> "Permissão não concedida"
-        AppLanguage.SPANISH -> "Permiso no concedido"
-        AppLanguage.FRENCH -> "Autorisation non accordée"
-        AppLanguage.GERMAN -> "Berechtigung nicht erteilt"
-        AppLanguage.RUSSIAN -> "Разрешение не предоставлено"
-        AppLanguage.JAPANESE -> "権限が許可されていません"
-        AppLanguage.KOREAN -> "권한이 허용되지 않았습니다"
+    val hostPermissionsTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用权限"
+        AppLanguage.ENGLISH -> "App permissions"
+        AppLanguage.ARABIC -> "أذونات التطبيق"
+        AppLanguage.PORTUGUESE -> "Permissões do app"
+        AppLanguage.SPANISH -> "Permisos de la app"
+        AppLanguage.FRENCH -> "Autorisations de l’application"
+        AppLanguage.GERMAN -> "App-Berechtigungen"
+        AppLanguage.RUSSIAN -> "Разрешения приложения"
+        AppLanguage.JAPANESE -> "アプリの権限"
+        AppLanguage.KOREAN -> "앱 권한"
     }
 
-    val permissionDeniedMessage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "没关系，所有功能仍可正常使用，只是少了进度通知或公共目录保存。随时可以在系统设置中重新授权。"
-        AppLanguage.ENGLISH -> "That's fine — everything still works, just without progress notifications or saving to public folders. You can grant the permission anytime in system settings."
-        AppLanguage.ARABIC -> "لا بأس — كل شيء يعمل، فقط بدون إشعارات التقدم أو الحفظ في المجلدات العامة. يمكنك منح الإذن في أي وقت من إعدادات النظام."
-        AppLanguage.PORTUGUESE -> "Tudo bem — tudo continua funcionando, apenas sem notificações de progresso ou salvamento em pastas públicas. Você pode conceder a permissão a qualquer momento nas configurações do sistema."
-        AppLanguage.SPANISH -> "No pasa nada: todo sigue funcionando, solo sin notificaciones de progreso ni guardado en carpetas públicas. Puedes conceder el permiso en cualquier momento en los ajustes del sistema."
-        AppLanguage.FRENCH -> "Pas de souci — tout fonctionne toujours, simplement sans notifications de progression ni enregistrement dans les dossiers publics. Vous pouvez accorder l'autorisation à tout moment dans les réglages système."
-        AppLanguage.GERMAN -> "Kein Problem — alles funktioniert weiter, nur ohne Fortschrittsbenachrichtigungen oder Speichern in öffentlichen Ordnern. Du kannst die Berechtigung jederzeit in den Systemeinstellungen erteilen."
-        AppLanguage.RUSSIAN -> "Ничего страшного — всё продолжает работать, просто без уведомлений о прогрессе и сохранения в общие папки. Разрешение можно выдать в любой момент в системных настройках."
-        AppLanguage.JAPANESE -> "問題ありません。進捗通知や公開フォルダへの保存が使えないだけで、すべての機能はそのまま使えます。システム設定からいつでも許可できます。"
-        AppLanguage.KOREAN -> "괜찮습니다. 진행 알림이나 공용 폴더 저장만 없을 뿐 모든 기능은 그대로 사용할 수 있습니다. 시스템 설정에서 언제든지 권한을 허용할 수 있습니다."
+    val hostPermissionNotifications: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "通知权限"
+        AppLanguage.ENGLISH -> "Notifications"
+        AppLanguage.ARABIC -> "الإشعارات"
+        AppLanguage.PORTUGUESE -> "Notificações"
+        AppLanguage.SPANISH -> "Notificaciones"
+        AppLanguage.FRENCH -> "Notifications"
+        AppLanguage.GERMAN -> "Benachrichtigungen"
+        AppLanguage.RUSSIAN -> "Уведомления"
+        AppLanguage.JAPANESE -> "通知"
+        AppLanguage.KOREAN -> "알림"
+    }
+
+    val hostPermissionStorage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "存储权限"
+        AppLanguage.ENGLISH -> "Storage"
+        AppLanguage.ARABIC -> "التخزين"
+        AppLanguage.PORTUGUESE -> "Armazenamento"
+        AppLanguage.SPANISH -> "Almacenamiento"
+        AppLanguage.FRENCH -> "Stockage"
+        AppLanguage.GERMAN -> "Speicher"
+        AppLanguage.RUSSIAN -> "Хранилище"
+        AppLanguage.JAPANESE -> "ストレージ"
+        AppLanguage.KOREAN -> "저장소"
+    }
+
+    val hostPermissionNotGranted: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未授权"
+        AppLanguage.ENGLISH -> "Not granted"
+        AppLanguage.ARABIC -> "غير ممنوح"
+        AppLanguage.PORTUGUESE -> "Não concedido"
+        AppLanguage.SPANISH -> "No concedido"
+        AppLanguage.FRENCH -> "Non accordée"
+        AppLanguage.GERMAN -> "Nicht gewährt"
+        AppLanguage.RUSSIAN -> "Не предоставлено"
+        AppLanguage.JAPANESE -> "未許可"
+        AppLanguage.KOREAN -> "허용 안 됨"
+    }
+
+    val hostPermissionSettingsUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法打开应用的系统设置。"
+        AppLanguage.ENGLISH -> "Could not open Android settings for WebToApp."
+        AppLanguage.ARABIC -> "تعذّر فتح إعدادات Android لتطبيق WebToApp."
+        AppLanguage.PORTUGUESE -> "Não foi possível abrir as configurações do Android para o WebToApp."
+        AppLanguage.SPANISH -> "No se pudieron abrir los ajustes de Android para WebToApp."
+        AppLanguage.FRENCH -> "Impossible d’ouvrir les réglages Android de WebToApp."
+        AppLanguage.GERMAN -> "Die Android-Einstellungen für WebToApp konnten nicht geöffnet werden."
+        AppLanguage.RUSSIAN -> "Не удалось открыть настройки Android для WebToApp."
+        AppLanguage.JAPANESE -> "WebToApp の Android 設定を開けませんでした。"
+        AppLanguage.KOREAN -> "WebToApp의 Android 설정을 열 수 없습니다."
     }
 
     val emptyStateHint: String get() = when (Strings.lang) {
@@ -4170,19 +4222,6 @@ object StringsE {
         AppLanguage.KOREAN -> "Shiaho가 사랑을 담아 제작"
     }
 
-    val shortcutPermissionTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "需要快捷方式权限"
-        AppLanguage.ENGLISH -> "Shortcut Permission Required"
-        AppLanguage.ARABIC -> "مطلوب إذن الاختصار"
-        AppLanguage.PORTUGUESE -> "Permissão de Atalho Necessária"
-        AppLanguage.SPANISH -> "Se Requiere Permiso de Acceso Directo"
-        AppLanguage.FRENCH -> "Autorisation de Raccourci Requise"
-        AppLanguage.GERMAN -> "Verknüpfungsberechtigung erforderlich"
-        AppLanguage.RUSSIAN -> "Требуется разрешение на ярлык"
-        AppLanguage.JAPANESE -> "ショートカット権限が必要です"
-        AppLanguage.KOREAN -> "바로가기 권한 필요"
-    }
-
     val shortcutPermissionGoToSettings: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "去设置"
         AppLanguage.ENGLISH -> "Go to Settings"
@@ -4196,7 +4235,7 @@ object StringsE {
         AppLanguage.KOREAN -> "설정으로 이동"
     }
 
-    val shortcutPermissionLater: String get() = when (Strings.lang) {
+    val startupPermissionLater: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "稍后再说"
         AppLanguage.ENGLISH -> "Later"
         AppLanguage.ARABIC -> "لاحقاً"
@@ -4208,27 +4247,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "後で"
         AppLanguage.KOREAN -> "나중에"
     }
-
-    val shortcutPermissionXiaomi: String
-        get() = "Detected Xiaomi/Redmi phone. You need to enable 'Desktop Shortcut' permission to create app shortcuts.\n\nGo to: Settings > App Settings > App Management > WebToApp > Permission Management > Desktop Shortcut"
-
-    val shortcutPermissionHuawei: String
-        get() = "Detected Huawei/Honor phone. You need to enable 'Create Desktop Shortcut' permission.\n\nGo to: Settings > Apps > App Management > WebToApp > Permissions > Create Desktop Shortcut"
-
-    val shortcutPermissionOppo: String
-        get() = "Detected OPPO phone. You need to enable 'Desktop Shortcut' permission.\n\nGo to: Settings > App Management > WebToApp > Permissions > Desktop Shortcut"
-
-    val shortcutPermissionVivo: String
-        get() = "Detected vivo phone. You need to enable 'Desktop Shortcut' permission.\n\nGo to: i Manager > App Management > Permission Management > WebToApp > Desktop Shortcut"
-
-    val shortcutPermissionMeizu: String
-        get() = "Detected Meizu phone. You need to enable 'Desktop Shortcut' permission.\n\nGo to: Phone Manager > Permission Management > WebToApp > Desktop Shortcut"
-
-    val shortcutPermissionSamsung: String
-        get() = "Detected Samsung phone. Please ensure the home screen is unlocked for editing.\n\nYou can also long-press the app icon and select 'Add to Home Screen' to create a shortcut."
-
-    val shortcutPermissionGeneric: String
-        get() = "The current launcher may not support creating shortcuts. Please check home screen settings or app permissions.\n\nClick 'Go to Settings' to open the app details page and check for relevant permission options."
 
     val errorUiSectionTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "错误提示"

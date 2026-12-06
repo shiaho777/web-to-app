@@ -48,12 +48,14 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterNone
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tune
@@ -109,6 +111,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.webtoapp.R
 import com.webtoapp.core.agent.mcp.HostMcpController
+import com.webtoapp.core.host.HostPermission
 import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
@@ -135,6 +138,8 @@ import com.webtoapp.ui.theme.LocalAnimationSettings
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.theme.ThemeManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -193,6 +198,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     versionCode = version.code
                 )
             }
+            item(key = "permissions") { AboutHostPermissions() }
             item(key = "preferences") { AboutPreferences() }
             item(key = "contact") { ContactGrid() }
             item(key = "trust") { TrustAndLicensesCard() }
@@ -206,6 +212,46 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
             }
             item(key = "footer") { MadeWithLoveFooter() }
+        }
+    }
+}
+
+@Composable
+private fun AboutHostPermissions() {
+    val context = LocalContext.current
+    val permissions = remember { HostPermission.manageable() }
+    var granted by remember(context) { mutableStateOf(permissions.associateWith { it.isGranted(context) }) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        granted = permissions.associateWith { it.isGranted(context) }
+    }
+
+    WtaSection(title = Strings.hostPermissionsTitle, headerStyle = WtaSectionHeaderStyle.Quiet) {
+        WtaSettingCard {
+            permissions.forEachIndexed { index, permission ->
+                if (index > 0) WtaSectionDivider()
+                val (title, icon) = when (permission) {
+                    HostPermission.NOTIFICATIONS -> Strings.hostPermissionNotifications to Icons.Rounded.Notifications
+                    HostPermission.LEGACY_STORAGE -> Strings.hostPermissionStorage to Icons.Rounded.Folder
+                }
+                WtaSettingRow(
+                    title = title,
+                    subtitle = if (granted[permission] == true) Strings.granted else Strings.hostPermissionNotGranted,
+                    icon = icon,
+                    onClick = {
+                        if (!permission.openSettings(context)) {
+                            Toast.makeText(context, Strings.hostPermissionSettingsUnavailable, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Icon(
+                        Icons.Rounded.NorthEast,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(WtaSize.IconSmall)
+                    )
+                }
+            }
         }
     }
 }
