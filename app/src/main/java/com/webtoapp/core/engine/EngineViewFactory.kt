@@ -195,6 +195,9 @@ fun WebViewCallbacks.toBrowserEngineCallback(): BrowserEngineCallback {
         override fun onError(errorCode: Int, description: String) = source.onError(errorCode, description)
         override fun onSslError(error: String) = source.onSslError(error)
         override fun onExternalLink(url: String) = source.onExternalLink(url)
+        override fun onExternalAppLaunch(url: String, sourceUrl: String?) =
+            source.onExternalAppLaunch(url, sourceUrl)
+
         override fun onShowCustomView(view: android.view.View?, callback: Any?) {
             @Suppress("UNCHECKED_CAST")
             val chromeCb = callback as? android.webkit.WebChromeClient.CustomViewCallback

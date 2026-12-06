@@ -36,6 +36,8 @@ class SystemWebViewEngine(
             override fun onError(errorCode: Int, description: String) = callback.onError(errorCode, description)
             override fun onSslError(error: String) = callback.onSslError(error)
             override fun onExternalLink(url: String) = callback.onExternalLink(url)
+            override fun onExternalAppLaunch(url: String, sourceUrl: String?) =
+                callback.onExternalAppLaunch(url, sourceUrl)
 
             override fun onShowCustomView(view: View?, cb: WebChromeClient.CustomViewCallback?) {
                 callback.onShowCustomView(view, cb)
