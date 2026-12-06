@@ -129,8 +129,64 @@ class LocalHttpServerConnectionTest {
         assertThat(response.data.use { it.readBytes().decodeToString() }).isEqualTo(content)
         assertThat(server.openDirectResource(request("entry.mjs"), "https://other.example/")).isNull()
         assertThat(server.openDirectResource(request("entry.mjs", mapOf("Range" to "bytes=0-1")), "$origin/")).isNull()
+        assertThat(server.openDirectResource(request("entry.mjs", mapOf("If-None-Match" to "*")), "$origin/")).isNull()
         assertThat(server.openDirectResource(request("entry.mjs", main = true), "$origin/")).isNull()
     }
+
+    @Test
+    fun indexedResourcesSupportConditionalRequestsAndSeekWithoutOpeningWholeAsset() {
+        val payload = "0123456789".toByteArray()
+        var fullOpens = 0
+        val seeks = mutableListOf<Long>()
+        val site = LocalHttpServer.MemorySite(
+            openFile = {
+                LocalHttpServer.MemorySite.MemoryEntry(payload.size.toLong(), etag = "\"sha256-test\"", openAt = { offset ->
+                    seeks.add(offset)
+                    ByteArrayInputStream(payload.copyOfRange(offset.toInt(), payload.size))
+                }) {
+                    fullOpens++
+                    ByteArrayInputStream(payload)
+                }
+            },
+            containsDirectory = { false },
+            cacheControl = "no-cache"
+        )
+        server.start(temporaryFolder.newFolder(), memorySite = site)
+
+        Socket("127.0.0.1", server.actualPort).use { socket ->
+            socket.soTimeout = 5_000
+            val input = socket.getInputStream().bufferedReader()
+            fun request(method: String, headers: String) {
+                socket.getOutputStream().write("$method /index.wasm HTTP/1.1\r\nHost: localhost\r\n$headers\r\n".toByteArray())
+            }
+
+            request("HEAD", "Range: bytes=2-4\r\n")
+            val head = readHeaders(input)
+            assertThat(head).startsWith("HTTP/1.1 200")
+            assertThat(head).contains("Content-Length: 10")
+            assertThat(head).contains("Accept-Ranges: bytes")
+
+            request("GET", "If-None-Match: W/\"sha256-test\"\r\n")
+            assertThat(readHeaders(input)).startsWith("HTTP/1.1 304")
+
+            request("GET", "Range: bytes=2-4\r\nIf-Range: \"sha256-test\"\r\n")
+            val (rangeHeaders, rangeBody) = readResponse(input)
+            assertThat(rangeHeaders).contains("Content-Range: bytes 2-4/10")
+            assertThat(rangeHeaders).contains("Content-Type: application/wasm")
+            assertThat(rangeBody).isEqualTo("234")
+
+            request("GET", "Range: bytes=20-\r\n")
+            assertThat(readResponse(input).first).contains("Content-Range: bytes */10")
+
+            request("GET", "Range: bytes=2-4\r\nIf-Range: \"different\"\r\nConnection: close\r\n")
+            assertThat(readResponse(input).second).isEqualTo("0123456789")
+        }
+        assertThat(fullOpens).isEqualTo(1)
+        assertThat(seeks).containsExactly(2L)
+    }
+
+    private fun readHeaders(input: BufferedReader): String =
+        generateSequence { input.readLine()?.takeUnless(String::isEmpty) }.joinToString("\n")
 
     private fun readResponse(input: BufferedReader): Pair<String, String> {
         val headers = generateSequence { input.readLine()?.takeUnless(String::isEmpty) }.toList()
