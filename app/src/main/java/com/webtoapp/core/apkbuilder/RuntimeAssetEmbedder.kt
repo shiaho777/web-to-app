@@ -47,8 +47,10 @@ object RuntimeAssetEmbedder {
 
                         val handled = config.fileHook?.invoke(zipOut, assetPath, file) ?: false
                         if (!handled) {
-
-                            if (TextFileClassifier.isTextFile(file.name, config.runtimeType)) {
+                            val text = TextFileClassifier.isTextFile(file.name, config.runtimeType)
+                            if (webScan != null) {
+                                writePackagedWebFile(zipOut, assetPath, file, text)
+                            } else if (text) {
                                 ZipUtils.writeEntryDeflated(zipOut, assetPath, file.readBytes())
                             } else {
                                 ZipUtils.writeEntryStoredSimple(zipOut, assetPath, file.readBytes())
@@ -165,5 +167,16 @@ object RuntimeAssetEmbedder {
         logger.logKeyValue("pythonRuntimeFiles", fileCount)
         logger.logKeyValue("pythonRuntimeSize", "${totalSize / 1024} KB")
         return fileCount to totalSize
+    }
+}
+
+internal fun writePackagedWebFile(zip: ZipOutputStream, path: String, file: File, text: Boolean) {
+    if (file.length() > 2L * 1024 * 1024) {
+        if (text) ZipUtils.writeEntryDeflatedStreaming(zip, path, file)
+        else ZipUtils.writeEntryStoredStreaming(zip, path, file)
+    } else if (text) {
+        ZipUtils.writeEntryDeflated(zip, path, file.readBytes())
+    } else {
+        ZipUtils.writeEntryStoredSimple(zip, path, file.readBytes())
     }
 }
