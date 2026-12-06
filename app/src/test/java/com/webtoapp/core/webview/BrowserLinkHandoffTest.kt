@@ -1,9 +1,17 @@
 package com.webtoapp.core.webview
 
+import android.app.Application
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.ResolveInfo
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class BrowserLinkHandoffTest {
@@ -30,5 +38,30 @@ class BrowserLinkHandoffTest {
         assertThat(BrowserLinkHandoff.canOpen("https://nas.example/dash", null)).isFalse()
         assertThat(BrowserLinkHandoff.canOpen("https://accounts.google.com/o/oauth2/auth", "https://nas.example/")).isFalse()
         assertThat(BrowserLinkHandoff.canOpen("intent://nas.example/", "https://nas.example/")).isFalse()
+    }
+
+    @Test
+    fun `a browser with a generic view filter receives the tapped web URL`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val browserPackage = "org.example.browser"
+        val browserQuery = Intent(Intent.ACTION_VIEW, Uri.parse("https:")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val browser = ResolveInfo().apply {
+            isDefault = true
+            activityInfo = ActivityInfo().apply {
+                name = "$browserPackage.BrowserActivity"
+                packageName = browserPackage
+                exported = true
+                applicationInfo = ApplicationInfo().apply { packageName = browserPackage }
+            }
+        }
+        shadowOf(context.packageManager).addResolveInfoForIntent(browserQuery, browser)
+
+        assertThat(BrowserLinkHandoff.open(context, "https://nas.example/service")).isTrue()
+
+        val launched = shadowOf(context).nextStartedActivity
+        assertThat(launched.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(launched.dataString).isEqualTo("https://nas.example/service")
+        assertThat(launched.`package`).isEqualTo(browserPackage)
+        assertThat(launched.selector).isNull()
     }
 }
