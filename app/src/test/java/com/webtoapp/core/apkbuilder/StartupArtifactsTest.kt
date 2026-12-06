@@ -59,7 +59,12 @@ class StartupArtifactsTest {
             assertEquals("index.html", index.single().path)
             assertEquals(bytes.size.toLong(), index.single().size)
             assertEquals(CRC32().apply { update(bytes) }.value, index.single().crc)
-            assertTrue(zip.getEntry("assets/${StartupAssetIndex.path("multiweb_sites/site1/frontend_app")}") != null)
+            assertEquals(java.security.MessageDigest.getInstance("SHA-256").digest(bytes).toHexString(), index.single().sha256)
+            val nested = zip.getEntry("assets/${StartupAssetIndex.path("multiweb_sites/site1/frontend_app")}")
+            assertEquals(
+                java.security.MessageDigest.getInstance("SHA-256").digest(byteArrayOf(17)).toHexString(),
+                zip.getInputStream(nested).use(StartupAssetIndex::read).single().sha256
+            )
         }
     }
 
