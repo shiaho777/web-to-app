@@ -2801,19 +2801,6 @@ object StringsB {
         AppLanguage.KOREAN -> "광고 팝업을 차단합니다. 사이트 버튼/메뉴/검색이 작동하지 않으면 이 옵션을 비활성화하세요"
     }
 
-    val aiIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "AI图标"
-        AppLanguage.ENGLISH -> "AI Icon"
-        AppLanguage.ARABIC -> "أيقونة AI"
-        AppLanguage.PORTUGUESE -> "Ícone de IA"
-        AppLanguage.SPANISH -> "Icono de IA"
-        AppLanguage.FRENCH -> "Icône IA"
-        AppLanguage.GERMAN -> "KI-Icon"
-        AppLanguage.RUSSIAN -> "Иконка ИИ"
-        AppLanguage.JAPANESE -> "AIアイコン"
-        AppLanguage.KOREAN -> "AI 아이콘"
-    }
-
     val icon: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "图标"
         AppLanguage.ENGLISH -> "Icon"
@@ -4148,19 +4135,6 @@ object StringsB {
         AppLanguage.KOREAN -> "생성된 LRC 효과를 미리보고 확인 후 저장"
     }
 
-    val featureIconGeneration: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "图标生成"
-        AppLanguage.ENGLISH -> "Icon Generation"
-        AppLanguage.ARABIC -> "إنشاء الأيقونات"
-        AppLanguage.PORTUGUESE -> "Geração de Ícones"
-        AppLanguage.SPANISH -> "Generación de Iconos"
-        AppLanguage.FRENCH -> "Génération d'Icônes"
-        AppLanguage.GERMAN -> "Icon-Generierung"
-        AppLanguage.RUSSIAN -> "Генерация иконок"
-        AppLanguage.JAPANESE -> "アイコン生成"
-        AppLanguage.KOREAN -> "아이콘 생성"
-    }
-
     val featureModuleDevelopment: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "模块开发"
         AppLanguage.ENGLISH -> "Module Development"
@@ -4250,19 +4224,6 @@ object StringsB {
         AppLanguage.RUSSIAN -> "Создавайте, просматривайте и итерируйте изображения во время сессий Agent"
         AppLanguage.JAPANESE -> "Agentセッション中に画像を生成、表示、反復"
         AppLanguage.KOREAN -> "Agent 세션 중 이미지 생성, 보기, 반복"
-    }
-
-    val iconGenerationDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用 AI 生成应用图标"
-        AppLanguage.ENGLISH -> "Generate app icons using AI"
-        AppLanguage.ARABIC -> "إنشاء أيقونات التطبيق باستخدام الذكاء الاصطناعي"
-        AppLanguage.PORTUGUESE -> "Gerar ícones de app usando IA"
-        AppLanguage.SPANISH -> "Generar iconos de app con IA"
-        AppLanguage.FRENCH -> "Générer des icônes d'app avec l'IA"
-        AppLanguage.GERMAN -> "App-Icons mit KI generieren"
-        AppLanguage.RUSSIAN -> "Генерация иконок приложения с помощью ИИ"
-        AppLanguage.JAPANESE -> "AIでアプリアイコンを生成"
-        AppLanguage.KOREAN -> "AI로 앱 아이콘 생성"
     }
 
     val moduleDevelopmentDesc: String get() = when (Strings.lang) {

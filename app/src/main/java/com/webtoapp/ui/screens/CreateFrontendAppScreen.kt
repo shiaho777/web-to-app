@@ -88,7 +88,7 @@ fun CreateFrontendAppScreen(
                 .first()
             existingApp?.let { app ->
                 projectName = app.name
-                app.iconPath?.let { path -> appIcon = Uri.parse(path) }
+                app.iconPath?.let { path -> appIcon = Uri.fromFile(File(path)) }
 
                 app.htmlConfig?.files?.firstOrNull()?.path?.let { firstFilePath ->
                     val projectDir = File(firstFilePath).parentFile?.absolutePath
@@ -136,10 +136,6 @@ fun CreateFrontendAppScreen(
     LaunchedEffect(Unit) {
         linuxEnv.checkEnvironment()
     }
-
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -477,23 +473,10 @@ fun CreateFrontendAppScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        Strings.labelIcon,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Spacer(modifier = Modifier.weight(weight = 1f, fill = true))
-                                    IconPickerWithLibrary(
-                                        iconUri = appIcon,
-                                        onSelectFromGallery = { iconPickerLauncher.launch("image/*") },
-                                        onSelectFromLibrary = { path ->
-                                            appIcon = Uri.parse(path)
-                                        }
-                                    )
-                                }
+                                IconPickerWithLibrary(
+                                    iconUri = appIcon,
+                                    onSelectFromLibrary = { appIcon = Uri.fromFile(File(it)) }
+                                )
                             }
                         }
                     }

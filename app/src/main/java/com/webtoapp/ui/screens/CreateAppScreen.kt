@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.design.WtaSwitch
 
 import android.net.Uri
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -222,14 +223,6 @@ fun CreateAppScreen(
         showDiscardDialog = true
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            viewModel.handleIconSelected(it)
-        }
-    }
-
     val splashImagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -338,9 +331,8 @@ fun CreateAppScreen(
                         editState = editState,
                         onNameChange = { viewModel.updateEditState { copy(name = it) } },
                         onUrlChange = { viewModel.updateEditState { copy(url = it) } },
-                        onSelectIcon = { imagePickerLauncher.launch("image/*") },
                         onSelectIconFromLibrary = { path ->
-                            viewModel.updateEditState { copy(savedIconPath = path, iconUri = null) }
+                            viewModel.handleIconSelected(Uri.fromFile(File(path)))
                         },
                         onIconBackgroundColorChange = { color ->
                             viewModel.updateEditState {
@@ -937,7 +929,6 @@ fun BasicInfoCard(
     editState: EditState,
     onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
-    onSelectIcon: () -> Unit,
     onSelectIconFromLibrary: (String) -> Unit = {},
     onIconBackgroundColorChange: (String?) -> Unit = {},
     onPreserveIconShapeChange: (Boolean) -> Unit = {}
@@ -963,7 +954,6 @@ fun BasicInfoCard(
                     onIconBackgroundColorChange = onIconBackgroundColorChange,
                     preserveIconShape = editState.apkExportConfig.preserveIconShape,
                     onPreserveIconShapeChange = onPreserveIconShapeChange,
-                    onSelectFromGallery = onSelectIcon,
                     onSelectFromLibrary = onSelectIconFromLibrary
                 )
 

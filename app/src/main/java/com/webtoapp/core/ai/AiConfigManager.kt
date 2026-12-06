@@ -324,7 +324,8 @@ class AiConfigManager(private val context: Context) {
                 apiKeyId = saved.apiKeyId,
                 alias = saved.alias,
                 capabilities = saved.capabilities ?: listOf(ModelCapability.TEXT),
-                featureMappings = saved.featureMappings ?: emptyMap(),
+                featureMappings = saved.featureMappings.orEmpty()
+                    .mapValues { (_, features) -> features.filterNotNull().toSet() },
                 isDefault = saved.isDefault,
                 userContextLength = saved.userContextLength,
                 createdAt = saved.createdAt

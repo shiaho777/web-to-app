@@ -69,6 +69,33 @@ class AiConfigManagerTest {
     }
 
     @Test
+    fun `test parseSavedModels removes legacy icon generation mappings`() {
+        val encoded = """
+            [
+              {
+                "id": "mixed",
+                "model": {"id": "image-model", "name": "Image Model", "provider": "OPENAI"},
+                "apiKeyId": "key-1",
+                "capabilities": ["IMAGE_GENERATION"],
+                "featureMappings": {"IMAGE_GENERATION": ["AI_CODING_IMAGE", "ICON_GENERATION"]}
+              },
+              {
+                "id": "icon-only",
+                "model": {"id": "image-model", "name": "Image Model", "provider": "OPENAI"},
+                "apiKeyId": "key-1",
+                "capabilities": ["IMAGE_GENERATION"],
+                "featureMappings": {"IMAGE_GENERATION": ["ICON_GENERATION"]}
+              }
+            ]
+        """.trimIndent()
+
+        val decoded = requireNotNull(createManager().parseSavedModels(encoded))
+        assertEquals(listOf("mixed", "icon-only"), decoded.map { it.id })
+        assertEquals(setOf(AiFeature.AGENT_IMAGE), decoded[0].getSupportedFeatures())
+        assertTrue(decoded[1].getSupportedFeatures().isEmpty())
+    }
+
+    @Test
     fun `test parseApiKeyConfigs skips malformed items`() {
         val encoded = """
             [
@@ -167,9 +194,6 @@ class AiConfigManagerTest {
             customModelsEndpoint = "/api/models", customChatEndpoint = "/api/chat"
         )
 
-        // Robolectric has no AndroidKeyStore, so encrypt() cannot run — the
-        // manager must FAIL CLOSED: saves are rejected and no plaintext key
-        // material ever reaches DataStore.
         assertFalse("save must fail without AndroidKeyStore", manager.addApiKey(key1))
         assertFalse(manager.addApiKey(key2))
         assertFalse(manager.addApiKey(key3))

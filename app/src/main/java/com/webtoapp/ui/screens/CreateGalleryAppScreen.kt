@@ -44,7 +44,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
-import com.webtoapp.ui.icons.WtaAppTypeIcon
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
@@ -97,7 +96,6 @@ fun CreateGalleryAppScreenV2(
     }
 
     var appName by draft.name
-    var appIcon by draft.icon
     var appIconPath by draft.iconPath
     var galleryItems by draft.items
     var folders by draft.folders
@@ -166,10 +164,6 @@ fun CreateGalleryAppScreenV2(
             }
         }
     }
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
-
     val canCreate = !draft.isSaving && !isLoadingMedia && (existingAppId == null || existingApp != null) &&
         (useDeviceFolder || galleryItems.isNotEmpty())
     val moveSelected: (String?) -> Unit = { destination ->
@@ -220,7 +214,7 @@ fun CreateGalleryAppScreenV2(
                 }
                 TextButton(
                     onClick = {
-                        val finalIconUri = appIconPath?.let { Uri.parse("file://$it") } ?: appIcon
+                        val finalIconUri = appIconPath?.let { Uri.fromFile(File(it)) }
                         val config = (existingApp?.galleryConfig ?: GalleryConfig()).copy(
                             items = galleryItems,
                             categories = folders,
@@ -263,26 +257,11 @@ fun CreateGalleryAppScreenV2(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).clickable { iconPickerLauncher.launch("image/*") },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val iconToShow = appIconPath ?: appIcon?.toString()
-                            if (iconToShow != null) {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context).data(if (appIconPath != null) File(appIconPath!!) else appIcon).crossfade(true).build(),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                WtaAppTypeIcon(
-                                    type = AppType.GALLERY,
-                                    modifier = Modifier.size(32.dp),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
+                        IconLibraryButton(
+                            iconPath = appIconPath,
+                            modifier = Modifier.size(64.dp),
+                            onIconSelected = { appIconPath = it }
+                        )
                         PremiumTextField(
                             value = appName,
                             onValueChange = { appName = it },
@@ -621,7 +600,6 @@ internal class GalleryEditorDraft : ViewModel() {
     var existingApp by mutableStateOf<WebApp?>(null)
         private set
     val name = mutableStateOf("")
-    val icon = mutableStateOf<Uri?>(null)
     val iconPath = mutableStateOf<String?>(null)
     val items = mutableStateOf<List<GalleryItem>>(emptyList())
     val folders = mutableStateOf<List<GalleryCategory>>(emptyList())

@@ -262,8 +262,6 @@ object StringsC {
         AppLanguage.KOREAN -> "URL을 저장하고 어떤 앱에서든 전환, 페이지 영역을 차지하지 않음"
     }
 
-    // Qualify through the facade so generateShellStrings follows the closure
-    // into each name/desc property (bare identifiers in this object are not scanned).
     fun builtinPluginName(id: String, fallback: String): String = when (id) {
         "builtin-media-downloader" -> Strings.builtinMediaDownloader
         "builtin-video-enhancer" -> Strings.builtinVideoEnhancer
@@ -436,30 +434,6 @@ object StringsC {
         AppLanguage.RUSSIAN -> "Создание, просмотр и итерация изображений во время сессий Agent"
         AppLanguage.JAPANESE -> "Agentセッション中に画像を生成、表示、反復"
         AppLanguage.KOREAN -> "Agent 세션 중 이미지 생성, 보기 및 반복"
-    }
-    val featureIconGen: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "图标生成"
-        AppLanguage.ENGLISH -> "Icon Generation"
-        AppLanguage.ARABIC -> "إنشاء الأيقونات"
-        AppLanguage.PORTUGUESE -> "Geração de Ícones"
-        AppLanguage.SPANISH -> "Generación de Iconos"
-        AppLanguage.FRENCH -> "Génération d'Icônes"
-        AppLanguage.GERMAN -> "Symbolgenerierung"
-        AppLanguage.RUSSIAN -> "Генерация иконок"
-        AppLanguage.JAPANESE -> "アイコン生成"
-        AppLanguage.KOREAN -> "아이콘 생성"
-    }
-    val featureIconGenDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用 AI 生成应用图标"
-        AppLanguage.ENGLISH -> "Generate app icons using AI"
-        AppLanguage.ARABIC -> "إنشاء أيقونات التطبيق باستخدام الذكاء الاصطناعي"
-        AppLanguage.PORTUGUESE -> "Gerar ícones de app usando IA"
-        AppLanguage.SPANISH -> "Generar iconos de app usando IA"
-        AppLanguage.FRENCH -> "Générer des icônes d'application avec l'IA"
-        AppLanguage.GERMAN -> "App-Symbole mit KI generieren"
-        AppLanguage.RUSSIAN -> "Создавать иконки приложения с помощью ИИ"
-        AppLanguage.JAPANESE -> "AIを使用してアプリアイコンを生成"
-        AppLanguage.KOREAN -> "AI를 사용하여 앱 아이콘 생성"
     }
     val featureModuleDev: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "模块开发"
@@ -2537,19 +2511,6 @@ object StringsC {
         AppLanguage.RUSSIAN -> "Подробности"
         AppLanguage.JAPANESE -> "詳細"
         AppLanguage.KOREAN -> "세부 정보"
-    }
-
-    val clickToSelectOrUseButton: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "点击选择或使用下方按钮"
-        AppLanguage.ENGLISH -> "Click to select or use button below"
-        AppLanguage.ARABIC -> "انقر للاختيار أو استخدم الزر أدناه"
-        AppLanguage.PORTUGUESE -> "Clique para selecionar ou use o botão abaixo"
-        AppLanguage.SPANISH -> "Haga clic para seleccionar o use el botón de abajo"
-        AppLanguage.FRENCH -> "Cliquez pour sélectionner ou utilisez le bouton ci-dessous"
-        AppLanguage.GERMAN -> "Klicken Sie zum Auswählen oder verwenden Sie die Schaltfläche unten"
-        AppLanguage.RUSSIAN -> "Нажмите для выбора или используйте кнопку ниже"
-        AppLanguage.JAPANESE -> "クリックして選択または下のボタンを使用"
-        AppLanguage.KOREAN -> "클릭하여 선택하거나 아래 버튼 사용"
     }
 
     val aiSettings: String get() = when (Strings.lang) {
