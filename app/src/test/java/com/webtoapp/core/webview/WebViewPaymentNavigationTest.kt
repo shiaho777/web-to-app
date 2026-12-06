@@ -132,6 +132,7 @@ class WebViewPaymentNavigationTest {
     fun `script popup closes after sending payment to Android`() {
         withScriptPopup { opener, popup, dialog, activityContext ->
             val url = "super://pay?pa=example%40bank"
+            popup.loadUrl(url)
             assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request(url))).isTrue()
             assertThat(activityContext.started.single().dataString).isEqualTo(url)
             assertThat(dialog.isShowing).isFalse()
@@ -156,6 +157,7 @@ class WebViewPaymentNavigationTest {
     fun `script popup keeps its loaded page when launching a payment app`() {
         withScriptPopup { _, popup, dialog, activityContext ->
             popup.loadUrl(checkoutUrl)
+            popup.webViewClient.onPageCommitVisible(popup, checkoutUrl)
             val url = "upi://pay"
             assertThat(popup.webViewClient.shouldOverrideUrlLoading(popup, request(url))).isTrue()
             assertThat(activityContext.started.single().dataString).isEqualTo(url)

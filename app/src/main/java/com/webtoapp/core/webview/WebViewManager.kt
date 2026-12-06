@@ -3795,13 +3795,15 @@ class WebViewManager(
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
+        var pageCommitted = false
         popup.webViewClient = object : WebViewClient() {
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                if (!url.isNullOrBlank() && url != "about:blank") pageCommitted = true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
                 handlePopupAppLink(request, opener, callbacks, popup) {
-                    val currentUrl = popup.url
-                    if ((currentUrl.isNullOrBlank() || currentUrl == "about:blank") && !popup.canGoBack()) {
-                        com.webtoapp.core.engine.ScriptPopupHost.dismiss(popup)
-                    }
+                    if (!pageCommitted) com.webtoapp.core.engine.ScriptPopupHost.dismiss(popup)
                 }
         }
         popup.webChromeClient = object : WebChromeClient() {
