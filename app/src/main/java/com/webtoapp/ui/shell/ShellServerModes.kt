@@ -224,16 +224,25 @@ fun HtmlFrontendShellMode(
             currentRoute.nativeVideos.isNotEmpty() && config.htmlConfig.enableJavaScript
         ) PackagedNativeVideoHost(activity, currentRoute.url, currentRoute.nativeVideos) else null
     }
-    val callbacks = remember(webViewCallbacks, nativeVideo) {
-        if (nativeVideo == null) webViewCallbacks else object : WebViewCallbacks by webViewCallbacks {
+    val nativePdf = remember(context, currentRoute, config.htmlConfig.enableJavaScript) {
+        if (currentRoute is HtmlShellRoute.Ready && currentRoute.nativeDocuments.isNotEmpty() &&
+            config.htmlConfig.enableJavaScript
+        ) PackagedNativePdfHost(context, currentRoute.url, currentRoute.nativeDocuments) else null
+    }
+    val callbacks = remember(webViewCallbacks, nativePdf, nativeVideo) {
+        if (nativePdf == null && nativeVideo == null) webViewCallbacks else object : WebViewCallbacks by webViewCallbacks {
             override fun onPageStarted(url: String?) {
-                nativeVideo.closeInline()
+                nativePdf?.cancelBatch()
+                nativeVideo?.closeInline()
                 webViewCallbacks.onPageStarted(url)
             }
         }
     }
-    DisposableEffect(nativeVideo) {
-        onDispose { nativeVideo?.close() }
+    DisposableEffect(nativeVideo, nativePdf) {
+        onDispose {
+            nativePdf?.close()
+            nativeVideo?.close()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -253,6 +262,7 @@ fun HtmlFrontendShellMode(
                 onRefresh = onRefresh,
                 onWebViewCreated = { view ->
                     nativeVideo?.attach(view)
+                    nativePdf?.attach(view)
                     if (config.appType == "FRONTEND" && !route.encrypted &&
                         !webViewConfig.pwaOfflineEnabled && webViewConfig.proxyMode == "NONE" &&
                         webViewConfig.dnsMode == "SYSTEM" && !webViewConfig.enablePrivateNetworkBridge

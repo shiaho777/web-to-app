@@ -99,6 +99,18 @@ window.WebToAppNativeVideo?.postMessage(JSON.stringify({
 
 使用 `pauseInline`、`resumeInline`、`closeInline` 控制播放器。离开页面或应用进入后台时会关闭该会话。坐标超出视口时会收到 `invalid`，页面可继续使用 `<video>`。
 
+## 批量渲染打包 PDF 的缩略图
+
+使用系统 WebView，以本地 HTTP 模式导出未加密的 HTML 或前端应用。在项目根目录的 `wta-native-pdf.json` 里声明 PDF，例如 `{"guide":"docs/guide.pdf"}`。启用 JavaScript 后，主页面可向 `window.WebToAppNativePdf` 发消息。
+
+```js
+window.WebToAppNativePdf?.postMessage(JSON.stringify({
+  id: 1, document: "guide", pages: [0, 1, 2], edge: 360
+}))
+```
+
+页码从 0 开始。一次请求最多 16 页，缩略图长边为 96 至 480 像素，PDF 上限为 64 MiB。回调接收二进制 PNG 消息，前 8 字节依次为小端 32 位请求 ID 和页码。JSON 事件报告 `completed`、`invalid`、`unavailable`、`busy`、`error` 或 `cancelled`。发送 `{"id":1,"cancel":true}` 可取消批次。桥接对象不可用时可继续使用 PDF.js。
+
 ## 预渲染同源 HTTPS 路由
 
 使用系统 WebView 导出网页应用。在起始网址同源的 HTTPS 主页面中，页面可以按需请求预渲染一条高概率的只读路由。
