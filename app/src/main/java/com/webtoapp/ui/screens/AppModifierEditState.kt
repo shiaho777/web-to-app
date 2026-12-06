@@ -13,7 +13,6 @@ import com.webtoapp.data.model.SplashConfig
 data class AppModifierEditState(
     val newAppName: String = "",
     val newPackageName: String = "",
-    val newIconUri: Uri? = null,
     val newIconPath: String? = null,
 
     val splashEnabled: Boolean = false,
@@ -35,7 +34,7 @@ data class AppModifierEditState(
             originalApp = originalApp,
             newAppName = newAppName,
             newPackageName = newPackageName.trim().takeIf { it.isNotBlank() },
-            newIconPath = newIconPath ?: newIconUri?.toString(),
+            newIconPath = newIconPath,
             splashEnabled = splashEnabled && !splashConfig.mediaPath.isNullOrBlank(),
             splashConfig = splashConfig,
             activationEnabled = activationEnabled,

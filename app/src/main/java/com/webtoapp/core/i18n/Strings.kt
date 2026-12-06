@@ -804,13 +804,7 @@ object Strings {
     val searchFailed: String get() = StringsA.searchFailed
     val results: String get() = StringsA.results
     val selectModel: String get() = StringsA.selectModel
-    val describeIcon: String get() = StringsA.describeIcon
-    val iconDescriptionExample: String get() = StringsA.iconDescriptionExample
-    val generationResult: String get() = StringsA.generationResult
-    val useThisIcon: String get() = StringsA.useThisIcon
     val saving: String get() = StringsA.saving
-    val generateIcon: String get() = StringsA.generateIcon
-    val regenerate: String get() = StringsA.regenerate
     val backgroundType: String get() = StringsA.backgroundType
     val solidColor: String get() = StringsA.solidColor
     val cropStatusBarBg: String get() = StringsA.cropStatusBarBg
@@ -822,12 +816,6 @@ object Strings {
     val saveLrc: String get() = StringsA.saveLrc
     val seconds: String get() = StringsA.seconds
     val downloadFailed: String get() = StringsA.downloadFailed
-    val aiGenerateIcon: String get() = StringsA.aiGenerateIcon
-    val noImageGenModel: String get() = StringsA.noImageGenModel
-    val addImageGenModelHint: String get() = StringsA.addImageGenModelHint
-    val referenceImages: String get() = StringsA.referenceImages
-    val addImage: String get() = StringsA.addImage
-    val generatedIcon: String get() = StringsA.generatedIcon
     val presetColors: String get() = StringsA.presetColors
     val customColor: String get() = StringsA.customColor
     val currentSelection: String get() = StringsA.currentSelection
@@ -999,10 +987,7 @@ object Strings {
     val times: String get() = StringsA.times
     val cloneInstallWarning: String get() = StringsA.cloneInstallWarning
     val iconLibrary: String get() = StringsA.iconLibrary
-    val selectIconOrGenerate: String get() = StringsA.selectIconOrGenerate
-    val useAiToGenerateIcon: String get() = StringsA.useAiToGenerateIcon
     val iconLibraryEmpty: String get() = StringsA.iconLibraryEmpty
-    val iconLibraryEmptyHint: String get() = StringsA.iconLibraryEmptyHint
     val savedIcons: String get() = StringsA.savedIcons
     val uploadToLibrary: String get() = StringsA.uploadToLibrary
     val uploadToLibraryDesc: String get() = StringsA.uploadToLibraryDesc
@@ -1318,7 +1303,6 @@ object Strings {
     val popupBlockerSetting: String get() = StringsB.popupBlockerSetting
     val popupBlockerSettingHint: String get() = StringsB.popupBlockerSettingHint
 
-    val aiIcon: String get() = StringsB.aiIcon
     val icon: String get() = StringsB.icon
     val availableFor: String get() = StringsB.availableFor
 
@@ -1457,7 +1441,6 @@ object Strings {
     val optionalLabel: String get() = StringsB.optionalLabel
 
     val previewLrcHint: String get() = StringsB.previewLrcHint
-    val featureIconGeneration: String get() = StringsB.featureIconGeneration
     val featureModuleDevelopment: String get() = StringsB.featureModuleDevelopment
     val featureLrcGeneration: String get() = StringsB.featureLrcGeneration
     val featureTranslation: String get() = StringsB.featureTranslation
@@ -1465,7 +1448,6 @@ object Strings {
     val coding: String get() = StringsB.coding
     val agentDesc: String get() = StringsB.agentDesc
     val agentImageDesc: String get() = StringsB.agentImageDesc
-    val iconGenerationDesc: String get() = StringsB.iconGenerationDesc
     val moduleDevelopmentDesc: String get() = StringsB.moduleDevelopmentDesc
     val agentTitle: String get() = StringsB.agentTitle
     val agentNewSession: String get() = StringsB.agentNewSession
@@ -1730,8 +1712,6 @@ object Strings {
     val featureAgentDesc: String get() = StringsC.featureAgentDesc
     val featureAgentImage: String get() = StringsC.featureAgentImage
     val featureAgentImageDesc: String get() = StringsC.featureAgentImageDesc
-    val featureIconGen: String get() = StringsC.featureIconGen
-    val featureIconGenDesc: String get() = StringsC.featureIconGenDesc
     val featureModuleDev: String get() = StringsC.featureModuleDev
     val featureModuleDevDesc: String get() = StringsC.featureModuleDevDesc
     val featureLrcGen: String get() = StringsC.featureLrcGen
@@ -1900,7 +1880,6 @@ object Strings {
     val langJapanese: String get() = StringsC.langJapanese
     val langArabic: String get() = StringsC.langArabic
     val details: String get() = StringsC.details
-    val clickToSelectOrUseButton: String get() = StringsC.clickToSelectOrUseButton
     val aiSettings: String get() = StringsC.aiSettings
     val apiKeys: String get() = StringsC.apiKeys
     val noApiKeysHint: String get() = StringsC.noApiKeysHint
@@ -3611,7 +3590,6 @@ object Strings {
     val aiModelListEmpty: String get() = StringsE.aiModelListEmpty
     val aiGetModelListError: String get() = StringsE.aiGetModelListError
     val aiGetModelListFailed: String get() = StringsE.aiGetModelListFailed
-    val aiGenerateFailed: String get() = StringsE.aiGenerateFailed
     val aiImageGenerationFailed: String get() = StringsE.aiImageGenerationFailed
     val aiImageDownloadFailed: String get() = StringsE.aiImageDownloadFailed
     val aiCannotParseResponse: String get() = StringsE.aiCannotParseResponse
@@ -4115,7 +4093,6 @@ object Strings {
     val agentFileDeleteConfirmTitle: String get() = StringsE.agentFileDeleteConfirmTitle
     val agentFileDeleteConfirmMessage: String get() = StringsE.agentFileDeleteConfirmMessage
 
-    val aiIconFallbackName: String get() = StringsE.aiIconFallbackName
     val lrcEmptyLine: String get() = StringsE.lrcEmptyLine
     fun videoTrimSeconds(seconds: Int, tenths: Int): String = StringsE.videoTrimSeconds(seconds, tenths)
     val copySuffix: String get() = StringsE.copySuffix

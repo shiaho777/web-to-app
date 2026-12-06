@@ -126,10 +126,6 @@ fun CreatePythonAppScreen(
         }
     }
 
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
-
     val folderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
@@ -461,7 +457,7 @@ fun CreatePythonAppScreen(
 
             RuntimeIconPickerCard(
                 appIcon = appIcon,
-                onSelectIcon = { iconPickerLauncher.launch("image/*") }
+                onIconSelected = { appIcon = it }
             )
             }
 

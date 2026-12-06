@@ -2,9 +2,7 @@ package com.webtoapp.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import android.util.Base64
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.i18n.Strings
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +17,6 @@ data class IconLibraryItem(
     val id: String = UUID.randomUUID().toString(),
     val path: String,
     val name: String,
-    val isAiGenerated: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -41,7 +38,6 @@ object IconLibraryStorage {
                         id = file.nameWithoutExtension,
                         path = file.absolutePath,
                         name = file.nameWithoutExtension,
-                        isAiGenerated = file.name.startsWith("ai_"),
                         createdAt = file.lastModified()
                     )
                 )
@@ -51,49 +47,15 @@ object IconLibraryStorage {
         _iconsFlow.value = icons.sortedByDescending { it.createdAt }
     }
 
-    suspend fun saveFromBase64(
-        context: Context,
-        base64Data: String,
-        name: String = Strings.aiIcon
-    ): IconLibraryItem? = withContext(Dispatchers.IO) {
-        try {
-            val bytes = Base64.decode(base64Data, Base64.DEFAULT)
-            val bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(bytes)
-                ?: return@withContext null
-
-            val id = "ai_${UUID.randomUUID().toString().take(8)}"
-            val file = File(getLibraryDir(context), "$id.png")
-
-            FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
-
-            val item = IconLibraryItem(
-                id = id,
-                path = file.absolutePath,
-                name = name,
-                isAiGenerated = true
-            )
-
-            _iconsFlow.value = listOf(item) + _iconsFlow.value
-            item
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Operation failed", e)
-            null
-        }
-    }
-
     suspend fun saveFromUri(
         context: Context,
         uri: Uri,
         name: String = Strings.icon
     ): IconLibraryItem? = withContext(Dispatchers.IO) {
         try {
-            val inputStream = context.contentResolver.openInputStream(uri) ?: return@withContext null
-            // Library icons render tiny; never store hostile full-res originals (#779).
-            val bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapStream(inputStream)
-                ?: return@withContext null
-            inputStream.close()
+            val bitmap = context.contentResolver.openInputStream(uri)?.use {
+                BoundedBitmaps.decodeBoundedBitmapStream(it)
+            } ?: return@withContext null
 
             val id = "lib_${UUID.randomUUID().toString().take(8)}"
             val file = File(getLibraryDir(context), "$id.png")
@@ -105,8 +67,7 @@ object IconLibraryStorage {
             val item = IconLibraryItem(
                 id = id,
                 path = file.absolutePath,
-                name = name,
-                isAiGenerated = false
+                name = name
             )
 
             _iconsFlow.value = listOf(item) + _iconsFlow.value

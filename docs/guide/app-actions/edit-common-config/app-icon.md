@@ -6,8 +6,7 @@ The icon shown for your app in the app list and, after export, on the device lau
 
 ## Options
 
-- **Pick an image** — choose an image from your device (`image/*`). The selected image becomes the app icon.
-- **Choose from icon library** — pick a previously saved icon (`savedIconPath`). The library supports manual **Upload image**: pick from the gallery and it is saved to the library and auto-selected.
+- **Choose an icon** — tap the app icon to open the icon library. Choose a saved icon or tap **Upload image** to select a photo from your device. The uploaded image is saved to the library and selected as the app icon.
 - **Default** — if you set no icon, a type-specific default icon is used.
 - **Icon background** — the plate behind an adaptive icon. A transparent image defaults to white. Pick a solid color when the mark needs a dark plate, or transparent to leave the plate empty. An opaque image keeps the color of its own edges.
 

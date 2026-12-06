@@ -82,7 +82,7 @@ import com.webtoapp.ui.design.WtaSpacing
 private data class HtmlEditorStateSnapshot(
     val appName: String = "",
     val manualFiles: List<HtmlFile> = emptyList(),
-    val appIcon: Uri? = null,
+    val appIconPath: String? = null,
     val enableJavaScript: Boolean = true,
     val enableLocalStorage: Boolean = true,
     val loadMode: HtmlLoadMode = HtmlLoadMode.AUTO
@@ -133,7 +133,6 @@ fun CreateHtmlAppScreen(
         }
     }
     var appName by remember { mutableStateOf(importProjectName ?: "") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
     var appIconPath by remember { mutableStateOf<String?>(null) }
 
     var zipAnalysis by remember { mutableStateOf<ZipProjectImporter.ZipProjectAnalysis?>(null) }
@@ -341,10 +340,6 @@ fun CreateHtmlAppScreen(
         it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) || it.name.endsWith(".htm", ignoreCase = true)
     }?.name?.takeIf { it.isNotBlank() && it.substringBeforeLast(".").isNotBlank() } ?: "index.html"
 
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
-
     var baselineSnapshot by remember { mutableStateOf(HtmlEditorStateSnapshot(appName = importProjectName ?: "")) }
 
     LaunchedEffect(existingApp) {
@@ -354,7 +349,7 @@ fun CreateHtmlAppScreen(
             baselineSnapshot = HtmlEditorStateSnapshot(
                 appName = appName,
                 manualFiles = manualFiles,
-                appIcon = appIcon,
+                appIconPath = appIconPath,
                 enableJavaScript = enableJavaScript,
                 enableLocalStorage = enableLocalStorage,
                 loadMode = loadMode
@@ -368,7 +363,7 @@ fun CreateHtmlAppScreen(
             baselineSnapshot = HtmlEditorStateSnapshot(
                 appName = appName,
                 manualFiles = manualFiles,
-                appIcon = appIcon,
+                appIconPath = appIconPath,
                 enableJavaScript = enableJavaScript,
                 enableLocalStorage = enableLocalStorage,
                 loadMode = loadMode
@@ -376,10 +371,10 @@ fun CreateHtmlAppScreen(
         }
     }
 
-    val hasUnsavedChanges = remember(appName, manualFiles, appIcon, enableJavaScript, enableLocalStorage, loadMode, serverPort, portConflictMode, baselineSnapshot) {
+    val hasUnsavedChanges = remember(appName, manualFiles, appIconPath, enableJavaScript, enableLocalStorage, loadMode, serverPort, portConflictMode, baselineSnapshot) {
         appName != baselineSnapshot.appName ||
         manualFiles != baselineSnapshot.manualFiles ||
-        appIcon != baselineSnapshot.appIcon ||
+        appIconPath != baselineSnapshot.appIconPath ||
         enableJavaScript != baselineSnapshot.enableJavaScript ||
         enableLocalStorage != baselineSnapshot.enableLocalStorage ||
         loadMode != baselineSnapshot.loadMode
@@ -484,7 +479,7 @@ fun CreateHtmlAppScreen(
         actions = {
             TextButton(
                 onClick = {
-                    val finalIconUri = appIconPath?.let { Uri.parse("file://$it") } ?: appIcon
+                    val finalIconUri = appIconPath?.let { Uri.fromFile(File(it)) }
 
                     when (selectedTabIndex) {
                         0 -> {
@@ -891,13 +886,8 @@ fun CreateHtmlAppScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     IconPickerWithLibrary(
-                        iconUri = appIcon,
                         iconPath = appIconPath,
-                        onSelectFromGallery = { iconPickerLauncher.launch("image/*") },
-                        onSelectFromLibrary = { path ->
-                            appIconPath = path
-                            appIcon = null
-                        }
+                        onSelectFromLibrary = { appIconPath = it }
                     )
                 }
             }
@@ -1539,18 +1529,8 @@ private fun getFileType(fileName: String): HtmlFileType {
     }
 }
 
-// Files up to this size are fine on disk, but rendering them whole in one Compose
-// text field is where the freeze/OOM actually happens, so the editor only opens
-// files under this bound.
 private const val CODE_EDITOR_RENDER_LIMIT_CHARS = 256 * 1024
 
-/**
- * Guards the in-app code editor. Binary files (images, fonts, …) and oversized text
- * files would render the whole content into one composable tree and freeze / OOM the
- * app, so they are refused with a toast before the editor opens. The size guard uses
- * the render limit — admitting files that the dialog then silently empties would let
- * a save wipe the file.
- */
 private fun isFileEditableInCodeEditor(context: android.content.Context, file: File?): Boolean {
     if (file == null) return true
     if (file.length() > CODE_EDITOR_RENDER_LIMIT_CHARS) {

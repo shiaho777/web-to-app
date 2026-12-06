@@ -2,8 +2,6 @@ package com.webtoapp.ui.screens
 
 import android.net.Uri
 import android.view.HapticFeedbackConstants
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -180,10 +178,6 @@ fun CreateMultiWebAppScreen(
         }
     }
 
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
-
     val canCreate = sites.isNotEmpty() && draftReady
     val accentColor = MaterialTheme.colorScheme.onSurface
 
@@ -241,7 +235,7 @@ fun CreateMultiWebAppScreen(
                         ) {
                             RuntimeIconPickerCard(
                                 appIcon = appIcon,
-                                onSelectIcon = { iconPickerLauncher.launch("image/*") },
+                                onIconSelected = { appIcon = it },
                                 preserveIconShape = preserveIconShape,
                                 onPreserveIconShapeChange = { preserveIconShape = it }
                             )

@@ -10046,58 +10046,6 @@ object StringsA {
         AppLanguage.KOREAN -> "모델 선택"
     }
 
-    val describeIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "描述你想要的图标"
-        AppLanguage.ENGLISH -> "Describe the icon you want"
-        AppLanguage.ARABIC -> "صف الأيقونة التي تريدها"
-        AppLanguage.PORTUGUESE -> "Descreva o ícone que você quer"
-        AppLanguage.SPANISH -> "Describe el icono que quieres"
-        AppLanguage.FRENCH -> "Décrivez l'icône que vous voulez"
-        AppLanguage.GERMAN -> "Beschreiben Sie das Symbol, das Sie möchten"
-        AppLanguage.RUSSIAN -> "Опишите иконку, которую хотите"
-        AppLanguage.JAPANESE -> "欲しいアイコンを説明してください"
-        AppLanguage.KOREAN -> "원하는 아이콘을 설명하세요"
-    }
-
-    val iconDescriptionExample: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "例如：一个蓝色渐变的音乐播放器图标"
-        AppLanguage.ENGLISH -> "e.g.: A blue gradient music player icon"
-        AppLanguage.ARABIC -> "مثال: أيقونة مشغل موسيقى بتدرج أزرق"
-        AppLanguage.PORTUGUESE -> "ex.: Um ícone de player de música com gradiente azul"
-        AppLanguage.SPANISH -> "ej.: Un icono de reproductor de música con degradado azul"
-        AppLanguage.FRENCH -> "ex. : Une icône de lecteur de musique avec dégradé bleu"
-        AppLanguage.GERMAN -> "z. B.: Ein Musikplayer-Symbol mit blauem Verlauf"
-        AppLanguage.RUSSIAN -> "напр.: Иконка музыкального плеера с синим градиентом"
-        AppLanguage.JAPANESE -> "例: 青いグラデーションの音楽プレーヤーアイコン"
-        AppLanguage.KOREAN -> "예: 파란색 그라데이션 음악 플레이어 아이콘"
-    }
-
-    val generationResult: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "生成结果"
-        AppLanguage.ENGLISH -> "Generation Result"
-        AppLanguage.ARABIC -> "نتيجة التوليد"
-        AppLanguage.PORTUGUESE -> "Resultado da Geração"
-        AppLanguage.SPANISH -> "Resultado de Generación"
-        AppLanguage.FRENCH -> "Résultat de Génération"
-        AppLanguage.GERMAN -> "Generierungsergebnis"
-        AppLanguage.RUSSIAN -> "Результат генерации"
-        AppLanguage.JAPANESE -> "生成結果"
-        AppLanguage.KOREAN -> "생성 결과"
-    }
-
-    val useThisIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用此图标"
-        AppLanguage.ENGLISH -> "Use This Icon"
-        AppLanguage.ARABIC -> "استخدام هذه الأيقونة"
-        AppLanguage.PORTUGUESE -> "Usar Este Ícone"
-        AppLanguage.SPANISH -> "Usar Este Icono"
-        AppLanguage.FRENCH -> "Utiliser cet icône"
-        AppLanguage.GERMAN -> "Dieses Symbol verwenden"
-        AppLanguage.RUSSIAN -> "Использовать эту иконку"
-        AppLanguage.JAPANESE -> "このアイコンを使用"
-        AppLanguage.KOREAN -> "이 아이콘 사용"
-    }
-
     val saving: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "保存中..."
         AppLanguage.ENGLISH -> "Saving..."
@@ -10109,32 +10057,6 @@ object StringsA {
         AppLanguage.RUSSIAN -> "Сохранение..."
         AppLanguage.JAPANESE -> "保存中..."
         AppLanguage.KOREAN -> "저장 중..."
-    }
-
-    val generateIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "生成图标"
-        AppLanguage.ENGLISH -> "Generate Icon"
-        AppLanguage.ARABIC -> "توليد الأيقونة"
-        AppLanguage.PORTUGUESE -> "Gerar Ícone"
-        AppLanguage.SPANISH -> "Generar Icono"
-        AppLanguage.FRENCH -> "Générer l'icône"
-        AppLanguage.GERMAN -> "Symbol generieren"
-        AppLanguage.RUSSIAN -> "Сгенерировать иконку"
-        AppLanguage.JAPANESE -> "アイコンを生成"
-        AppLanguage.KOREAN -> "아이콘 생성"
-    }
-
-    val regenerate: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "重新生成"
-        AppLanguage.ENGLISH -> "Regenerate"
-        AppLanguage.ARABIC -> "إعادة التوليد"
-        AppLanguage.PORTUGUESE -> "Regenerar"
-        AppLanguage.SPANISH -> "Regenerar"
-        AppLanguage.FRENCH -> "Régénérer"
-        AppLanguage.GERMAN -> "Neu generieren"
-        AppLanguage.RUSSIAN -> "Перегенерировать"
-        AppLanguage.JAPANESE -> "再生成"
-        AppLanguage.KOREAN -> "다시 생성"
     }
 
     val backgroundType: String get() = when (Strings.lang) {
@@ -10278,84 +10200,6 @@ object StringsA {
         AppLanguage.RUSSIAN -> "Ошибка загрузки, попробуйте снова"
         AppLanguage.JAPANESE -> "ダウンロード失敗、再試行してください"
         AppLanguage.KOREAN -> "다운로드 실패, 다시 시도하세요"
-    }
-
-    val aiGenerateIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "AI 生成图标"
-        AppLanguage.ENGLISH -> "AI Generate Icon"
-        AppLanguage.ARABIC -> "توليد أيقونة AI"
-        AppLanguage.PORTUGUESE -> "Gerar Ícone por IA"
-        AppLanguage.SPANISH -> "Generar Icono con IA"
-        AppLanguage.FRENCH -> "Générer l'icône par IA"
-        AppLanguage.GERMAN -> "KI-Symbol generieren"
-        AppLanguage.RUSSIAN -> "Сгенерировать иконку ИИ"
-        AppLanguage.JAPANESE -> "AIでアイコン生成"
-        AppLanguage.KOREAN -> "AI 아이콘 생성"
-    }
-
-    val noImageGenModel: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "未找到支持图像生成的模型"
-        AppLanguage.ENGLISH -> "No image generation model found"
-        AppLanguage.ARABIC -> "لم يتم العثور على نموذج توليد الصور"
-        AppLanguage.PORTUGUESE -> "Nenhum modelo de geração de imagem encontrado"
-        AppLanguage.SPANISH -> "No se encontró modelo de generación de imágenes"
-        AppLanguage.FRENCH -> "Aucun modèle de génération d'images trouvé"
-        AppLanguage.GERMAN -> "Kein Bildgenerierungsmodell gefunden"
-        AppLanguage.RUSSIAN -> "Модель генерации изображений не найдена"
-        AppLanguage.JAPANESE -> "画像生成モデルが見つかりません"
-        AppLanguage.KOREAN -> "이미지 생성 모델을 찾을 수 없습니다"
-    }
-
-    val addImageGenModelHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "请在「AI设置」中添加模型并标记「图像生成」能力"
-        AppLanguage.ENGLISH -> "Please add a model in 'AI Settings' and mark 'Image Generation' capability"
-        AppLanguage.ARABIC -> "يرجى إضافة نموذج في 'إعدادات AI' وتحديد قدرة 'توليد الصور'"
-        AppLanguage.PORTUGUESE -> "Adicione um modelo em 'Configurações de IA' e marque a capacidade 'Geração de Imagem'"
-        AppLanguage.SPANISH -> "Agregue un modelo en 'Ajustes de IA' y marque la capacidad 'Generación de Imágenes'"
-        AppLanguage.FRENCH -> "Ajoutez un modèle dans « Paramètres IA » et marquez la capacité « Génération d'images »"
-        AppLanguage.GERMAN -> "Bitte Modell in 'KI-Einstellungen' hinzufügen und 'Bildgenerierung'-Fähigkeit markieren"
-        AppLanguage.RUSSIAN -> "Добавьте модель в «Настройки ИИ» и отметьте способность «Генерация изображений»"
-        AppLanguage.JAPANESE -> "「AI設定」でモデルを追加し、「画像生成」機能をマークしてください"
-        AppLanguage.KOREAN -> "'AI 설정'에서 모델을 추가하고 '이미지 생성' 기능을 표시하세요"
-    }
-
-    val referenceImages: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "参考图片（可选，最多3张）"
-        AppLanguage.ENGLISH -> "Reference images (optional, max 3)"
-        AppLanguage.ARABIC -> "صور مرجعية (اختياري، بحد أقصى 3)"
-        AppLanguage.PORTUGUESE -> "Imagens de referência (opcional, máx. 3)"
-        AppLanguage.SPANISH -> "Imágenes de referencia (opcional, máx. 3)"
-        AppLanguage.FRENCH -> "Images de référence (facultatif, max 3)"
-        AppLanguage.GERMAN -> "Referenzbilder (optional, max. 3)"
-        AppLanguage.RUSSIAN -> "Референсные изображения (необязательно, макс. 3)"
-        AppLanguage.JAPANESE -> "参照画像(任意、最大3枚)"
-        AppLanguage.KOREAN -> "참조 이미지(선택, 최대 3장)"
-    }
-
-    val addImage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Add image"
-        AppLanguage.ENGLISH -> "Add Image"
-        AppLanguage.ARABIC -> "إضافة صورة"
-        AppLanguage.PORTUGUESE -> "Adicionar Imagem"
-        AppLanguage.SPANISH -> "Añadir Imagen"
-        AppLanguage.FRENCH -> "Ajouter une image"
-        AppLanguage.GERMAN -> "Bild hinzufügen"
-        AppLanguage.RUSSIAN -> "Добавить изображение"
-        AppLanguage.JAPANESE -> "画像を追加"
-        AppLanguage.KOREAN -> "이미지 추가"
-    }
-
-    val generatedIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "生成的图标"
-        AppLanguage.ENGLISH -> "Generated Icon"
-        AppLanguage.ARABIC -> "الأيقونة المولدة"
-        AppLanguage.PORTUGUESE -> "Ícone Gerado"
-        AppLanguage.SPANISH -> "Icono Generado"
-        AppLanguage.FRENCH -> "Icône générée"
-        AppLanguage.GERMAN -> "Generiertes Symbol"
-        AppLanguage.RUSSIAN -> "Сгенерированная иконка"
-        AppLanguage.JAPANESE -> "生成されたアイコン"
-        AppLanguage.KOREAN -> "생성된 아이콘"
     }
 
     val presetColors: String get() = when (Strings.lang) {
@@ -12427,32 +12271,6 @@ object StringsA {
         AppLanguage.KOREAN -> "아이콘 라이브러리"
     }
 
-    val selectIconOrGenerate: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "选择图标或使用AI生成新图标"
-        AppLanguage.ENGLISH -> "Select icon or generate new one with AI"
-        AppLanguage.ARABIC -> "اختر أيقونة أو أنشئ واحدة جديدة بالذكاء الاصطناعي"
-        AppLanguage.PORTUGUESE -> "Selecione um ícone ou gere um novo com IA"
-        AppLanguage.SPANISH -> "Seleccione un icono o genere uno nuevo con IA"
-        AppLanguage.FRENCH -> "Sélectionnez une icône ou générez-en une nouvelle avec l'IA"
-        AppLanguage.GERMAN -> "Symbol auswählen oder neues mit KI generieren"
-        AppLanguage.RUSSIAN -> "Выберите иконку или создайте новую с помощью ИИ"
-        AppLanguage.JAPANESE -> "アイコンを選択またはAIで新規生成"
-        AppLanguage.KOREAN -> "아이콘을 선택하거나 AI로 새로 생성"
-    }
-
-    val useAiToGenerateIcon: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用AI模型生成自定义图标"
-        AppLanguage.ENGLISH -> "Use AI model to generate custom icon"
-        AppLanguage.ARABIC -> "استخدم نموذج الذكاء الاصطناعي لإنشاء أيقونة مخصصة"
-        AppLanguage.PORTUGUESE -> "Use modelo de IA para gerar ícone personalizado"
-        AppLanguage.SPANISH -> "Use modelo de IA para generar icono personalizado"
-        AppLanguage.FRENCH -> "Utilisez un modèle d'IA pour générer une icône personnalisée"
-        AppLanguage.GERMAN -> "KI-Modell verwenden, um benutzerdefiniertes Symbol zu generieren"
-        AppLanguage.RUSSIAN -> "Используйте модель ИИ для создания пользовательской иконки"
-        AppLanguage.JAPANESE -> "AIモデルを使用してカスタムアイコンを生成"
-        AppLanguage.KOREAN -> "AI 모델을 사용하여 맞춤 아이콘 생성"
-    }
-
     val iconLibraryEmpty: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "图标库为空"
         AppLanguage.ENGLISH -> "Icon library is empty"
@@ -12464,19 +12282,6 @@ object StringsA {
         AppLanguage.RUSSIAN -> "Библиотека иконок пуста"
         AppLanguage.JAPANESE -> "アイコンライブラリが空です"
         AppLanguage.KOREAN -> "아이콘 라이브러리가 비어 있습니다"
-    }
-
-    val iconLibraryEmptyHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用AI生成图标后会自动保存到这里"
-        AppLanguage.ENGLISH -> "Icons generated by AI will be saved here automatically"
-        AppLanguage.ARABIC -> "سيتم حفظ الأيقونات المُنشأة بالذكاء الاصطناعي هنا تلقائيًا"
-        AppLanguage.PORTUGUESE -> "Ícones gerados por IA serão salvos aqui automaticamente"
-        AppLanguage.SPANISH -> "Los iconos generados por IA se guardarán aquí automáticamente"
-        AppLanguage.FRENCH -> "Les icônes générées par l'IA seront enregistrées ici automatiquement"
-        AppLanguage.GERMAN -> "Von der KI generierte Symbole werden automatisch hier gespeichert"
-        AppLanguage.RUSSIAN -> "Иконки, созданные ИИ, будут автоматически сохранены здесь"
-        AppLanguage.JAPANESE -> "AIで生成されたアイコンは自動的にここに保存されます"
-        AppLanguage.KOREAN -> "AI로 생성된 아이콘은 자동으로 여기에 저장됩니다"
     }
 
     val savedIcons: String get() = when (Strings.lang) {

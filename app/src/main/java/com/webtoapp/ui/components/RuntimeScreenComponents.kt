@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import java.io.File
 
 @Composable
 private fun runtimeAccentColor(): Color = MaterialTheme.colorScheme.onSurface
@@ -224,49 +225,18 @@ fun RuntimeBrandedErrorCard(
 @Composable
 fun RuntimeIconPickerCard(
     appIcon: Uri?,
-    onSelectIcon: () -> Unit,
-    placeholderIcon: ImageVector = Icons.Default.Code,
+    onIconSelected: (Uri) -> Unit,
     preserveIconShape: Boolean = false,
     onPreserveIconShapeChange: ((Boolean) -> Unit)? = null
 ) {
     EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Image,
-                title = Strings.labelIcon
+        Box(modifier = Modifier.padding(16.dp)) {
+            IconPickerWithLibrary(
+                iconUri = appIcon,
+                preserveIconShape = preserveIconShape,
+                onPreserveIconShapeChange = onPreserveIconShapeChange,
+                onSelectFromLibrary = { onIconSelected(Uri.fromFile(File(it))) }
             )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (appIcon != null) {
-                    AppIconImage(
-                        model = appIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        crossfade = true
-                    )
-                } else {
-                    Surface(
-                        modifier = Modifier.size(64.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(placeholderIcon, null, modifier = Modifier.size(32.dp))
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                PremiumOutlinedButton(onClick = onSelectIcon) {
-                    Icon(Icons.Default.Image, null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(Strings.labelIcon)
-                }
-            }
-            if (appIcon != null && onPreserveIconShapeChange != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                AppIconStyleSelector(preserveIconShape, onPreserveIconShapeChange)
-            }
         }
     }
 }

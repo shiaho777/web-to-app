@@ -660,11 +660,6 @@ private fun AppModifyContent(
         editState = editState.transform()
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let { update { copy(newIconUri = it, newIconPath = null) } }
-    }
     val splashImagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -750,7 +745,7 @@ private fun AppModifyContent(
         }
     }
 
-    val hasCustomIcon = editState.newIconUri != null || editState.newIconPath != null
+    val hasCustomIcon = editState.newIconPath != null
     val cloneBlockedReason = when {
         app.hasSplitApks -> Strings.appModifierSplitApkUnsupported
         hasCustomIcon -> Strings.appModifierCloneNeedsOriginalIcon
@@ -813,12 +808,11 @@ private fun AppModifyContent(
                 packageNameError = packageNameError,
                 onNameChange = { update { copy(newAppName = it) } },
                 onPackageNameChange = { update { copy(newPackageName = it) } },
-                onPickFromGallery = { imagePickerLauncher.launch("image/*") },
                 onPickFromLibrary = { path ->
-                    update { copy(newIconPath = path, newIconUri = null) }
+                    update { copy(newIconPath = path) }
                 },
                 onResetIcon = {
-                    update { copy(newIconUri = null, newIconPath = null) }
+                    update { copy(newIconPath = null) }
                 }
             )
         }
@@ -1138,20 +1132,17 @@ private fun BasicInfoCard(
     packageNameError: String?,
     onNameChange: (String) -> Unit,
     onPackageNameChange: (String) -> Unit,
-    onPickFromGallery: () -> Unit,
     onPickFromLibrary: (String) -> Unit,
     onResetIcon: () -> Unit
 ) {
     WtaCard(tone = WtaCardTone.Surface, contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             IconPickerWithLibrary(
-                iconUri = editState.newIconUri,
                 iconPath = editState.newIconPath,
-                onSelectFromGallery = onPickFromGallery,
                 onSelectFromLibrary = onPickFromLibrary
             )
 
-            if (editState.newIconUri != null || editState.newIconPath != null) {
+            if (editState.newIconPath != null) {
                 TextButton(
                     onClick = onResetIcon,
                     contentPadding = PaddingValues(0.dp)

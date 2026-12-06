@@ -125,11 +125,6 @@ enum class AiProvider(
     );
 
     companion object {
-        /**
-         * Base URLs of providers removed in the catalog trim. Persisted ApiKeyConfigs
-         * referencing a removed provider migrate to CUSTOM with this base URL so the
-         * user's endpoint/key setup keeps working (see AiConfigManager).
-         */
         val REMOVED_PROVIDER_BASE_URLS: Map<String, String> = mapOf(
             "MISTRAL" to "https://api.mistral.ai",
             "COHERE" to "https://api.cohere.com",
@@ -224,7 +219,6 @@ enum class AiFeature(
     AGENT("Code", listOf(ModelCapability.TEXT, ModelCapability.MULTIMODAL)),
     @SerializedName("AI_CODING_IMAGE")
     AGENT_IMAGE("Image", listOf(ModelCapability.IMAGE_GENERATION)),
-    ICON_GENERATION("AutoAwesome", listOf(ModelCapability.IMAGE_GENERATION)),
     MODULE_DEVELOPMENT("Extension", listOf(ModelCapability.TEXT, ModelCapability.MULTIMODAL)),
     LRC_GENERATION("MusicNote", listOf(ModelCapability.TEXT, ModelCapability.MULTIMODAL)),
     TRANSLATION("Translate", listOf(ModelCapability.TEXT, ModelCapability.MULTIMODAL)),
@@ -233,7 +227,6 @@ enum class AiFeature(
     val displayName: String get() = when (this) {
         AGENT -> Strings.featureAgent
         AGENT_IMAGE -> Strings.featureAgentImage
-        ICON_GENERATION -> Strings.featureIconGen
         MODULE_DEVELOPMENT -> Strings.featureModuleDev
         LRC_GENERATION -> Strings.featureLrcGen
         TRANSLATION -> Strings.featureTranslate
@@ -243,7 +236,6 @@ enum class AiFeature(
     val description: String get() = when (this) {
         AGENT -> Strings.featureAgentDesc
         AGENT_IMAGE -> Strings.featureAgentImageDesc
-        ICON_GENERATION -> Strings.featureIconGenDesc
         MODULE_DEVELOPMENT -> Strings.featureModuleDevDesc
         LRC_GENERATION -> Strings.featureLrcGenDesc
         TRANSLATION -> Strings.featureTranslateDesc
@@ -352,8 +344,6 @@ data class ApiKeyConfig(
             AiProvider.ANTHROPIC -> "/v1/messages"
             AiProvider.GOOGLE -> "/v1beta/models"
             AiProvider.OLLAMA -> "/api/chat"
-            // Zhipu publishes Chat Completions under /api/paas/v4, the same version as
-            // modelsEndpoint. /v1/chat/completions is a different API and 404s (#1320).
             AiProvider.GLM -> "/v4/chat/completions"
             AiProvider.CUSTOM -> when (apiFormat) {
                 ApiFormat.ANTHROPIC -> "/v1/messages"
@@ -512,7 +502,6 @@ fun AiFeature.getLocalizedDisplayName(): String {
     return when (this) {
         AiFeature.AGENT -> "HTML ${com.webtoapp.core.i18n.Strings.coding}"
         AiFeature.AGENT_IMAGE -> "HTML ${com.webtoapp.core.i18n.Strings.coding} (${com.webtoapp.core.i18n.Strings.image})"
-        AiFeature.ICON_GENERATION -> com.webtoapp.core.i18n.Strings.featureIconGeneration
         AiFeature.MODULE_DEVELOPMENT -> com.webtoapp.core.i18n.Strings.featureModuleDevelopment
         AiFeature.LRC_GENERATION -> com.webtoapp.core.i18n.Strings.featureLrcGeneration
         AiFeature.TRANSLATION -> com.webtoapp.core.i18n.Strings.featureTranslation
@@ -524,7 +513,6 @@ fun AiFeature.getLocalizedDescription(): String {
     return when (this) {
         AiFeature.AGENT -> Strings.agentDesc
         AiFeature.AGENT_IMAGE -> Strings.agentImageDesc
-        AiFeature.ICON_GENERATION -> Strings.iconGenerationDesc
         AiFeature.MODULE_DEVELOPMENT -> Strings.moduleDevelopmentDesc
         AiFeature.LRC_GENERATION -> Strings.lrcGenerationDesc
         AiFeature.TRANSLATION -> Strings.translationDesc

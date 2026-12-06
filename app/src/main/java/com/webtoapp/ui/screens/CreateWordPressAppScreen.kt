@@ -32,8 +32,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
@@ -104,10 +102,6 @@ fun CreateWordPressAppScreen(
     val downloadState by WordPressDependencyManager.downloadState.collectAsStateWithLifecycle()
     var showDownloadDialog by remember { mutableStateOf(false) }
     var downloadCancelled by remember { mutableStateOf(false) }
-
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
 
     val zipPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -354,40 +348,10 @@ fun CreateWordPressAppScreen(
                 }
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    RuntimeSectionHeader(
-                        icon = Icons.Outlined.Image,
-                        title = Strings.labelIcon,
-                        brandColor = accentColor
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(WtaRadius.Control))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                        ) {
-                            if (appIcon != null) {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context).data(appIcon).crossfade(true).build(),
-                                    contentDescription = null, modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Language, null, tint = accentColor)
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        PremiumOutlinedButton(onClick = { iconPickerLauncher.launch("image/*") }) {
-                            Text(Strings.selectIcon)
-                        }
-                    }
-                }
-            }
+            RuntimeIconPickerCard(
+                appIcon = appIcon,
+                onIconSelected = { appIcon = it }
+            )
 
             EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {

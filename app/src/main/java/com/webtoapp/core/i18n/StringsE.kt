@@ -8336,18 +8336,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "モデルリストの取得に失敗しました: %s - %s"
         AppLanguage.KOREAN -> "모델 목록을 가져오지 못했습니다: %s - %s"
     }
-    val aiGenerateFailed: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "生成失败: %s"
-        AppLanguage.ENGLISH -> "Generation failed: %s"
-        AppLanguage.ARABIC -> "فشل التوليد: %s"
-        AppLanguage.PORTUGUESE -> "Falha na geração: %s"
-        AppLanguage.SPANISH -> "Error en la generación: %s"
-        AppLanguage.FRENCH -> "Échec de la génération : %s"
-        AppLanguage.GERMAN -> "Generierung fehlgeschlagen: %s"
-        AppLanguage.RUSSIAN -> "Ошибка генерации: %s"
-        AppLanguage.JAPANESE -> "生成に失敗しました: %s"
-        AppLanguage.KOREAN -> "생성 실패: %s"
-    }
     val aiImageGenerationFailed: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "图像生成失败: %s - %s"
         AppLanguage.ENGLISH -> "Image generation failed: %s - %s"
@@ -13434,19 +13422,6 @@ object StringsE {
         AppLanguage.KOREAN -> "파일 %s이(가) 영구적으로 삭제되며 되돌릴 수 없습니다."
     }
 
-
-    val aiIconFallbackName: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "AI图标"
-        AppLanguage.ENGLISH -> "AI icon"
-        AppLanguage.ARABIC -> "أيقونة AI"
-        AppLanguage.PORTUGUESE -> "Ícone de IA"
-        AppLanguage.SPANISH -> "Icono de IA"
-        AppLanguage.FRENCH -> "Icône IA"
-        AppLanguage.GERMAN -> "KI-Symbol"
-        AppLanguage.RUSSIAN -> "Значок ИИ"
-        AppLanguage.JAPANESE -> "AIアイコン"
-        AppLanguage.KOREAN -> "AI 아이콘"
-    }
 
     val lrcEmptyLine: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "(空行)"

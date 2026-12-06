@@ -70,7 +70,6 @@ fun CreateMediaAppScreen(
     }
 
     var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
     var appIconPath by remember { mutableStateOf<String?>(null) }
 
     var mediaType by remember { mutableStateOf(AppType.IMAGE) }
@@ -157,10 +156,6 @@ fun CreateMediaAppScreen(
         ActivityResultContracts.GetContent()
     ) { uri -> uri?.let { mediaUri = it; readFileMetadata(it) } }
 
-    val iconPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri -> uri?.let { appIcon = it } }
-
     val canCreate = mediaUri != null
 
     WtaCreateFlowScaffold(
@@ -169,7 +164,7 @@ fun CreateMediaAppScreen(
         actions = {
             TextButton(
                 onClick = {
-                    val finalIconUri = appIconPath?.let { Uri.parse("file://$it") } ?: appIcon
+                    val finalIconUri = appIconPath?.let { Uri.fromFile(java.io.File(it)) }
                     mediaUri?.let { uri ->
                         onCreated(
                             appName.ifBlank { Strings.createMediaApp },
@@ -390,13 +385,8 @@ fun CreateMediaAppScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     IconPickerWithLibrary(
-                        iconUri = appIcon,
                         iconPath = appIconPath,
-                        onSelectFromGallery = { iconPickerLauncher.launch("image/*") },
-                        onSelectFromLibrary = { path ->
-                            appIconPath = path
-                            appIcon = null
-                        }
+                        onSelectFromLibrary = { appIconPath = it }
                     )
                 }
             }
