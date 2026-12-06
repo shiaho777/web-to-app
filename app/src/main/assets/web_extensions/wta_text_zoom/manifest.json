@@ -1,0 +1,29 @@
+{
+  "manifest_version": 2,
+  "name": "WTA Text Zoom",
+  "version": "1.0",
+  "browser_specific_settings": {
+    "gecko": { "id": "wta-text-zoom@webtoapp" }
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "run_at": "document_start",
+      "js": ["content.js"]
+    }
+  ],
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "experiment_apis": {
+    "wtaTextZoom": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["wtaTextZoom"]],
+        "script": "api.js"
+      }
+    }
+  }
+}

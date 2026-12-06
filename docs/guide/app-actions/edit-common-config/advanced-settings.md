@@ -10,6 +10,7 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 - **Desktop mode** — request the desktop site (`desktopMode`). The switch sits on the same block.
 - **Zoom** — enable pinch zoom (`zoomEnabled`).
 - **Page zoom** — set an initial whole-page scale per app using a preset (50%–150%) or a custom percentage. System WebView applies the setting before loading the page, even with JavaScript disabled. At a custom scale, WebView sizes the viewport to the app window and the configured zoom takes precedence over custom viewport modes. GeckoView applies the setting through the page's viewport meta tag. Legacy values of `0` use the default of 100%.
+- **Webpage text size** — choose a text scale for each app. The setting works in System WebView and GeckoView and can be combined with initial page zoom. Use **Reset** to return to the engine's default text sizing.
 - **Viewport mode** — default or a custom viewport width (`viewportMode`, `customViewportWidth`).
 
 ## Navigation & refresh

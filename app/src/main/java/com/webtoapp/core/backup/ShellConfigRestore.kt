@@ -389,6 +389,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             popupBlockerEnabled = wv.popupBlockerEnabled,
             initialScale = wv.initialScale,
             pageZoomPercent = wv.pageZoomPercent,
+            textZoomPercent = wv.textZoomPercent,
             viewportMode = enumOrDefault(wv.viewportMode, ViewportMode.DEFAULT),
             customViewportWidth = wv.customViewportWidth,
             newWindowBehavior = enumOrDefault(wv.newWindowBehavior, NewWindowBehavior.SAME_WINDOW),

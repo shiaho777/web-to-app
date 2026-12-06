@@ -1050,6 +1050,8 @@ object Strings {
     val console: String get() = StringsA.console
     val pageZoomLabel: String get() = StringsA.pageZoomLabel
     val pageZoomReset: String get() = StringsA.pageZoomReset
+    val webTextSize: String get() = StringsA.webTextSize
+    val webTextSizeHint: String get() = StringsA.webTextSizeHint
     val pageZoomSettingLabel: String get() = StringsA.pageZoomSettingLabel
     val pageZoomSettingHint: String get() = StringsA.pageZoomSettingHint
     val noConsoleMessages: String get() = StringsA.noConsoleMessages

@@ -55,11 +55,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Reverse-direction sentinel for legacy source bundle import (#1538): every
- * value the export projection carries must survive
- * WebApp -> app_config.json -> ShellConfig -> WebApp.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class)
 class ShellConfigRestoreTest {
@@ -105,6 +100,7 @@ class ShellConfigRestoreTest {
                 longPressMenuEnabled = true,
                 longPressMenuStyle = LongPressMenuStyle.FULL,
                 pageZoomPercent = 80,
+                textZoomPercent = 130,
                 viewportMode = ViewportMode.CUSTOM,
                 customViewportWidth = 1280,
                 initialScale = 90,
@@ -166,6 +162,7 @@ class ShellConfigRestoreTest {
         assertThat(restored.downloadLocationMode).isEqualTo(DownloadLocationMode.APP_PRIVATE)
         assertThat(restored.longPressMenuStyle).isEqualTo(LongPressMenuStyle.FULL)
         assertThat(restored.pageZoomPercent).isEqualTo(80)
+        assertThat(restored.textZoomPercent).isEqualTo(130)
         assertThat(restored.viewportMode).isEqualTo(ViewportMode.CUSTOM)
         assertThat(restored.customViewportWidth).isEqualTo(1280)
         assertThat(restored.initialScale).isEqualTo(90)

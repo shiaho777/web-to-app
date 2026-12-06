@@ -669,6 +669,8 @@ class GeckoViewEngine(
 
     private var nativeBridgeReady = false
     private var tappedLinksReady = true
+    private var textZoomReady = true
+    private val navigationReady get() = nativeBridgeReady && tappedLinksReady && textZoomReady
     private var pendingLoadUrl: String? = null
     private var pluginsEnabled = false
     private var pluginPayloads: List<com.webtoapp.core.plugin.PluginSession.Resolved> = emptyList()
@@ -1836,7 +1838,21 @@ class GeckoViewEngine(
         }
         liveSessions.add(popupSession)
         AppLogger.d(TAG, "Script popup session created for $uri")
-        return GeckoResult.fromValue(popupSession)
+        val percent = com.webtoapp.core.webview.supportedTextZoom(lastConfig?.textZoomPercent)
+            ?: return GeckoResult.fromValue(popupSession)
+        val prepared = GeckoResult<GeckoSession>()
+        GeckoTextZoomExtension.prepare(getRuntime(context), popupSession, percent) { !closed }
+            .accept(
+                { applied ->
+                    if (applied != true) AppLogger.w(TAG, "Unable to prepare popup text zoom")
+                    prepared.complete(popupSession)
+                },
+                { error ->
+                    AppLogger.w(TAG, "Unable to initialize popup text zoom: ${error?.message}")
+                    prepared.complete(popupSession)
+                }
+            )
+        return prepared
     }
 
     private fun isLoopbackHost(host: String): Boolean {
@@ -2062,7 +2078,7 @@ class GeckoViewEngine(
     }
 
     override fun loadUrl(url: String) {
-        if (!nativeBridgeReady || !tappedLinksReady) {
+        if (!navigationReady) {
             pendingLoadUrl = url
             return
         }
@@ -2074,6 +2090,8 @@ class GeckoViewEngine(
         nativeBridgeReady = nativeBridge == null
         val config = lastConfig
         tappedLinksReady = config?.openTappedLinksInBrowser != true
+        val textZoom = com.webtoapp.core.webview.supportedTextZoom(config?.textZoomPercent)
+        textZoomReady = textZoom == null
         nativeBridge?.let {
             bindNativeBridge(target, it)
             whenNativeBridgeReady(target) {
@@ -2098,10 +2116,28 @@ class GeckoViewEngine(
                     }
                 )
         }
+        if (textZoom != null) {
+            fun ready() {
+                if (session !== target) return
+                textZoomReady = true
+                loadPendingUrl(target)
+            }
+            GeckoTextZoomExtension.prepare(runtime, target, textZoom) { session === target }
+                .accept(
+                    { applied ->
+                        if (applied != true) AppLogger.w(TAG, "Unable to prepare session text zoom")
+                        ready()
+                    },
+                    { error ->
+                        AppLogger.w(TAG, "Unable to initialize session text zoom: ${error?.message}")
+                        ready()
+                    }
+                )
+        }
     }
 
     private fun loadPendingUrl(target: GeckoSession) {
-        if (!nativeBridgeReady || !tappedLinksReady) return
+        if (!navigationReady) return
         val url = pendingLoadUrl
         pendingLoadUrl = null
         if (!url.isNullOrEmpty()) target.loadUri(url)

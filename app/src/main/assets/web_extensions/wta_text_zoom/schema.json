@@ -1,0 +1,16 @@
+[
+  {
+    "namespace": "wtaTextZoom",
+    "functions": [
+      {
+        "name": "set",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          { "name": "percent", "type": "integer", "minimum": 50, "maximum": 200 }
+        ]
+      }
+    ]
+  }
+]
