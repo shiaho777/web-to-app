@@ -74,6 +74,33 @@ python3 scripts/prepare_godot_wasm.py /path/to/godot-export /path/to/prepared-ex
 
 用前端应用类型导入准备好的目录。脚本会保留原始项目，根据内容生成 WASM 文件名，让浏览器缓存该版本，并把网络响应交给流式编译器。若导出入口名称不同，传入 `--entry` 和不带扩展名的文件名。
 
+## 预渲染同源 HTTPS 路由
+
+使用系统 WebView 导出网页应用。在起始网址同源的 HTTPS 主页面中，页面可以按需请求预渲染一条高概率的只读路由。
+
+```js
+const next = document.querySelector('a[href="/articles/next"]')
+const bridge = window.WebToAppPrerender
+let requested = false
+if (bridge && next) {
+  bridge.addEventListener('message', ({ data }) => {
+    const { event } = JSON.parse(data)
+    if (event === 'requested') requested = true
+    if (['failed', 'unsupported', 'cancelled'].includes(event)) requested = false
+    if (event === 'navigateNormally') location.assign(next.href)
+  })
+  next.addEventListener('click', (click) => {
+    if (!requested || !click.isTrusted || click.defaultPrevented ||
+        click.altKey || click.ctrlKey || click.metaKey || click.shiftKey) return
+    click.preventDefault()
+    bridge.postMessage(`navigate ${next.href}`)
+  })
+  bridge.postMessage(next.href)
+}
+```
+
+收到 `requested` 后，网页可在用户点按时发送 `navigate <URL>`，由系统 WebView 发起导航并尝试激活候选页。遇到 `navigateNormally` 时，页面可以继续普通导航。开启点按链接交给外部浏览器时，桥接不可用。每个 WebView 同时保留一个候选，发送 `cancel` 可取消请求。实际激活依赖设备 WebView 的 `PRERENDER_WITH_URL` 能力，可以用目标页面的 `PerformanceNavigationTiming.activationStart` 核对。
+
 ## 验证命令
 
 ```bash
