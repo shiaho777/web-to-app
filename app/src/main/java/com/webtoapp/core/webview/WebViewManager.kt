@@ -224,13 +224,6 @@ class WebViewManager(
             return h == "127.0.0.1" || h == "localhost" || h == "[::1]" || h == "::1"
         }
 
-        @JvmStatic
-        fun hardenIntentSchemeIntent(intent: android.content.Intent) {
-            intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
-            intent.component = null
-            intent.selector = null
-        }
-
         fun beginFreshBrowsingSession() {
             browsingDataClearGeneration++
         }
@@ -371,7 +364,6 @@ class WebViewManager(
             "co.jp", "co.kr", "co.in", "com.br", "com.mx"
         )
 
-        private val BLOCKED_SPECIAL_SCHEMES = setOf("javascript", "data", "file", "content", "about")
 
         private val PLUGIN_EXTERNAL_SCHEMES = setOf("http", "https")
 
@@ -712,24 +704,6 @@ class WebViewManager(
             } catch(e) {}
         })();
         """
-
-        private val PAYMENT_SCHEMES = setOf(
-            "alipay", "alipays",
-            "weixin", "wechat",
-            "mqq", "mqqapi", "mqqwpa",
-            "taobao",
-            "tmall",
-            "jd", "openapp.jdmobile",
-            "pinduoduo",
-            "meituan", "imeituan",
-            "eleme",
-            "dianping",
-            "sinaweibo", "weibo",
-            "bilibili",
-            "douyin",
-            "snssdk",
-            "bytedance"
-        )
 
         private const val CLIPBOARD_POLYFILL_JS = """
             (function() {
@@ -2159,12 +2133,9 @@ class WebViewManager(
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
                 val isUserGesture = request.hasGesture()
+                if (handleSpecialUrl(url, view, callbacks)) return true
                 if (request.isForMainFrame) {
                     AppLogger.d("WebViewManager", "Main-frame navigation request: $url")
-                }
-
-                if (handleSpecialUrl(url, isUserGesture, view, callbacks)) {
-                    return true
                 }
 
                 if (currentConfig?.decodeBase64DeepLinks == true) {
@@ -2176,7 +2147,7 @@ class WebViewManager(
                     }
                     if (shouldTry) {
                         val decoded = tryDecodeBase64DeepLink(url)
-                        if (decoded != null && handleSpecialUrl(decoded, true, view, callbacks)) {
+                        if (decoded != null && handleSpecialUrl(decoded, view, callbacks)) {
                             return true
                         }
                     }
@@ -3690,7 +3661,7 @@ class WebViewManager(
 
                 val href = view.hitTestResult.extra
 
-                AppLogger.d("WebViewManager", "onCreateWindow: href=$href, behavior=${config.newWindowBehavior}")
+                AppLogger.d("WebViewManager", "onCreateWindow: behavior=${config.newWindowBehavior}")
 
                 if (config.openTappedLinksInBrowser && config.newWindowBehavior == NewWindowBehavior.BLOCK) {
                     return false
@@ -3709,11 +3680,13 @@ class WebViewManager(
                             override fun shouldOverrideUrlLoading(tempView: WebView?, request: WebResourceRequest?): Boolean {
                                 val url = request?.url?.toString()
                                 if (url != null) {
-                                    val handedOff = openTappedLink &&
-                                        BrowserLinkHandoff.isTappedNavigation(request, hasGesture = true) &&
-                                        BrowserLinkHandoff.canOpen(url, originalWebView.url) &&
-                                        BrowserLinkHandoff.open(context, url)
-                                    if (!handedOff) originalWebView.loadUrl(normalizeHttpUrlForSecurity(url))
+                                    if (!handlePopupAppLink(request, originalWebView, callbacks)) {
+                                        val handedOff = openTappedLink &&
+                                            BrowserLinkHandoff.isTappedNavigation(request, hasGesture = true) &&
+                                            BrowserLinkHandoff.canOpen(url, originalWebView.url) &&
+                                            BrowserLinkHandoff.open(context, url)
+                                        if (!handedOff) originalWebView.loadUrl(normalizeHttpUrlForSecurity(url))
+                                    }
                                     tempView?.destroy()
                                 }
                                 return true
@@ -3736,7 +3709,7 @@ class WebViewManager(
                 if (ScriptWindowPolicy.keepRealPopup(href, config.newWindowBehavior) &&
                     com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
                 ) {
-                    return openRealScriptPopup(view, resultMsg, config.textZoomPercent)
+                    return openRealScriptPopup(view, resultMsg, config.textZoomPercent, callbacks)
                 }
 
                 if (href != null && isOAuthServiceRequest(href)) {
@@ -3755,13 +3728,15 @@ class WebViewManager(
                                 override fun shouldOverrideUrlLoading(tempView: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString()
                                     if (url != null) {
-                                        try {
-                                            val safeUrl = normalizeHttpUrlForSecurity(url)
-                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(safeUrl))
-                                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            context.startActivity(intent)
-                                        } catch (e: Exception) {
-                                            AppLogger.e("WebViewManager", "Cannot open external browser: $url", e)
+                                        if (!handlePopupAppLink(request, originalWebView, callbacks)) {
+                                            try {
+                                                val safeUrl = normalizeHttpUrlForSecurity(url)
+                                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(safeUrl))
+                                                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                AppLogger.e("WebViewManager", "Cannot open external browser", e)
+                                            }
                                         }
                                         tempView?.destroy()
                                     }
@@ -3799,7 +3774,13 @@ class WebViewManager(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun openRealScriptPopup(parent: WebView, resultMsg: android.os.Message?, textZoomPercent: Int?): Boolean {
+    private fun openRealScriptPopup(
+        parent: WebView,
+        resultMsg: android.os.Message?,
+        textZoomPercent: Int?,
+        callbacks: WebViewCallbacks,
+        opener: WebView = parent
+    ): Boolean {
         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
         val popup = WebView(context)
         popup.applyConfiguredTextZoom(textZoomPercent)
@@ -3814,7 +3795,10 @@ class WebViewManager(
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
-        popup.webViewClient = WebViewClient()
+        popup.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
+                handlePopupAppLink(request, opener, callbacks, popup)
+        }
         popup.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView?) {
                 com.webtoapp.core.engine.ScriptPopupHost.dismiss(popup)
@@ -3827,7 +3811,7 @@ class WebViewManager(
                 nested: android.os.Message?
             ): Boolean {
                 val childParent = view ?: return false
-                return openRealScriptPopup(childParent, nested, textZoomPercent)
+                return openRealScriptPopup(childParent, nested, textZoomPercent, callbacks, opener)
             }
         }
         var destroyed = false
@@ -3886,166 +3870,38 @@ class WebViewManager(
                 String(android.util.Base64.decode(url, android.util.Base64.URL_SAFE), Charsets.UTF_8)
             }
 
-            val schemeEnd = decoded.indexOf("://")
-            if (schemeEnd <= 0) return null
-            val scheme = decoded.substring(0, schemeEnd).lowercase()
-
-            if (scheme in BLOCKED_SPECIAL_SCHEMES) return null
-            if (scheme == "http" || scheme == "https") return null
-            AppLogger.d("WebViewManager", "Decoded base64 deep link: $decoded (from: ${url.take(30)}...)")
-            decoded
+            decoded.takeIf { it.contains("://") && ExternalAppNavigation.isAppLink(it) }
         } catch (_: Exception) {
             null
         }
     }
 
+    private fun handlePopupAppLink(
+        request: WebResourceRequest?,
+        opener: WebView,
+        callbacks: WebViewCallbacks,
+        fallbackView: WebView = opener
+    ): Boolean {
+        val url = request?.url?.toString() ?: return false
+        if (!ExternalAppNavigation.isAppLink(url)) return false
+        return !request.isForMainFrame || handleSpecialUrl(url, opener, callbacks, fallbackView)
+    }
+
     private fun handleSpecialUrl(
         url: String,
-        isUserGesture: Boolean,
-        webView: WebView? = null,
-        callbacks: WebViewCallbacks? = null
-    ): Boolean {
-        val uri = Uri.parse(url)
-        val scheme = uri.scheme?.lowercase() ?: return false
-
-        if (scheme == "http" || scheme == "https") {
-            return false
+        sourceView: WebView?,
+        callbacks: WebViewCallbacks,
+        fallbackView: WebView? = sourceView
+    ): Boolean = ExternalAppNavigation.dispatch(
+        context = context,
+        url = url,
+        paymentSchemesEnabled = currentConfig?.enablePaymentSchemes ?: true,
+        allowLocalFileNavigation = url.startsWith("file:", ignoreCase = true) && isLocalAppUrl(currentMainFrameUrl),
+        onLaunch = { callbacks.onExternalAppLaunch(url, sourceView?.url ?: currentMainFrameUrl) },
+        onFallback = { fallback ->
+            (fallbackView ?: managedWebViews.keys.firstOrNull())?.loadUrl(normalizeHttpUrlForSecurity(fallback))
         }
-
-        if (scheme == "file") {
-            val currentUrl = currentMainFrameUrl
-            if (currentUrl != null && isLocalAppUrl(currentUrl)) {
-                AppLogger.d("WebViewManager", "Allowing file:// navigation from local app content: $url")
-                return false
-            }
-        }
-
-        if (scheme in BLOCKED_SPECIAL_SCHEMES) {
-            AppLogger.w("WebViewManager", "Blocked dangerous scheme navigation: $scheme")
-            return true
-        }
-
-        val paymentSchemesEnabled = currentConfig?.enablePaymentSchemes ?: true
-        if (!paymentSchemesEnabled && scheme in PAYMENT_SCHEMES) {
-            AppLogger.w("WebViewManager", "Payment scheme blocked by config: $scheme")
-            return true
-        }
-
-        AppLogger.d("WebViewManager", "Handling special URL: $url (scheme=$scheme)")
-
-        return try {
-            val intent = when (scheme) {
-                "intent" -> {
-
-                    try {
-                        val parsedIntent = android.content.Intent.parseUri(url, android.content.Intent.URI_INTENT_SCHEME)
-                        val targetScheme = parsedIntent.data?.scheme?.lowercase()
-                        if (targetScheme in BLOCKED_SPECIAL_SCHEMES) {
-                            AppLogger.w("WebViewManager", "Blocked dangerous target scheme in intent:// URL: $targetScheme")
-                            null
-                        } else if (!paymentSchemesEnabled && targetScheme in PAYMENT_SCHEMES) {
-                            AppLogger.w("WebViewManager", "Payment target scheme blocked by config in intent:// URL: $targetScheme")
-                            null
-                        } else {
-                            parsedIntent.apply {
-                                dataString?.let { original ->
-                                    val safeUrl = normalizeHttpUrlForSecurity(original)
-                                    if (safeUrl != original) {
-                                        data = Uri.parse(safeUrl)
-                                    }
-                                }
-                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                hardenIntentSchemeIntent(this)
-                            }
-                        }
-                    } catch (e: java.net.URISyntaxException) {
-                        AppLogger.e("WebViewManager", "Invalid intent URI: $url", e)
-                        null
-                    }
-                }
-                else -> {
-
-                    android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
-                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                }
-            }
-
-            if (intent != null) {
-
-                val fallbackUrl = if (scheme == "intent") {
-                    sanitizeFallbackUrl(intent.getStringExtra("browser_fallback_url"))
-                } else null
-
-                try {
-
-                    val resolveInfo = context.packageManager.resolveActivity(
-                        intent,
-                        android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
-                    )
-
-                    if (resolveInfo != null) {
-                        AppLogger.d("WebViewManager", "Resolved activity: ${resolveInfo.activityInfo?.packageName}")
-                        context.startActivity(intent)
-                        notifyExternalAppLaunch(scheme, url, webView, callbacks)
-                        return true
-                    }
-
-                    AppLogger.d("WebViewManager", "resolveActivity returned null, trying direct launch")
-                    context.startActivity(intent)
-                    notifyExternalAppLaunch(scheme, url, webView, callbacks)
-                    return true
-
-                } catch (e: android.content.ActivityNotFoundException) {
-                    AppLogger.w("WebViewManager", "No activity found for intent", e)
-
-                    if (!fallbackUrl.isNullOrEmpty()) {
-                        AppLogger.d("WebViewManager", "Using fallback URL: $fallbackUrl")
-                        webView?.loadUrl(fallbackUrl) ?: managedWebViews.keys.firstOrNull()?.loadUrl(fallbackUrl)
-                        return true
-                    }
-
-                    return true
-                } catch (e: SecurityException) {
-                    AppLogger.e("WebViewManager", "Security exception launching intent", e)
-
-                    if (!fallbackUrl.isNullOrEmpty()) {
-                        AppLogger.d("WebViewManager", "Using fallback URL after security error: $fallbackUrl")
-                        webView?.loadUrl(fallbackUrl) ?: managedWebViews.keys.firstOrNull()?.loadUrl(fallbackUrl)
-                        return true
-                    }
-                    return true
-                }
-            }
-            true
-        } catch (e: Exception) {
-
-            AppLogger.w("WebViewManager", "Error handling special URL: $scheme", e)
-            true
-        }
-    }
-
-    private fun notifyExternalAppLaunch(
-        scheme: String,
-        url: String,
-        webView: WebView?,
-        callbacks: WebViewCallbacks?
-    ) {
-        if (callbacks == null) return
-        if (scheme != "intent" && scheme !in PAYMENT_SCHEMES) return
-        callbacks.onExternalAppLaunch(url, webView?.url ?: currentMainFrameUrl)
-    }
-
-    private fun sanitizeFallbackUrl(rawUrl: String?): String? {
-        val trimmed = rawUrl?.trim().orEmpty()
-        if (trimmed.isEmpty()) return null
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)) {
-            AppLogger.w("WebViewManager", "Ignoring non-http(s) fallback URL in intent:// payload")
-            return null
-        }
-        return normalizeHttpUrlForSecurity(trimmed)
-    }
+    )
 
     fun destroyWebView(webView: WebView) {
         WebViewStreamRoutes.destroy(webView)

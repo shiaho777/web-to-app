@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.security.KeyChain
 import androidx.core.content.ContextCompat
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.webview.ExternalAppNavigation
 import com.webtoapp.core.webview.addHttpAuthPasswordField
 import android.view.View
 import com.webtoapp.data.model.UserAgentMode
@@ -1721,7 +1722,8 @@ class GeckoViewEngine(
             ): GeckoResult<AllowOrDeny>? {
                 val uri = request.uri
 
-                if (uri.startsWith("tel:") || uri.startsWith("mailto:") || uri.startsWith("intent:")) {
+                if (handleExternalAppLink(session, uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
+                if (uri.startsWith("tel:") || uri.startsWith("mailto:")) {
                     callback.onExternalLink(uri)
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
@@ -1757,12 +1759,25 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 uri: String
             ): GeckoResult<GeckoSession>? {
-                return openScriptPopup(uri)
+                if (handleExternalAppLink(session, uri, callback)) return null
+                return openScriptPopup(uri, callback)
             }
         }
     }
 
-    private fun openScriptPopup(uri: String): GeckoResult<GeckoSession>? {
+    private fun handleExternalAppLink(
+        session: GeckoSession,
+        uri: String,
+        callback: BrowserEngineCallback
+    ): Boolean = ExternalAppNavigation.isPaymentOrIntentLink(uri) && ExternalAppNavigation.dispatch(
+        context = context,
+        url = uri,
+        paymentSchemesEnabled = lastConfig?.enablePaymentSchemes ?: true,
+        onLaunch = { callback.onExternalAppLaunch(uri, currentUrl) },
+        onFallback = { session.loadUri(it) }
+    )
+
+    private fun openScriptPopup(uri: String, callback: BrowserEngineCallback): GeckoResult<GeckoSession>? {
         if (!ScriptPopupHost.canShow(context)) {
             if (uri.isNotBlank() && uri != "about:blank") loadUrl(uri)
             return null
@@ -1824,11 +1839,20 @@ class GeckoViewEngine(
                 canGoBack = value
             }
 
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest
+            ): GeckoResult<AllowOrDeny>? {
+                if (handleExternalAppLink(session, request.uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
+                return null
+            }
+
             override fun onNewSession(
                 session: GeckoSession,
                 nextUri: String
             ): GeckoResult<GeckoSession>? {
-                return openScriptPopup(nextUri)
+                if (handleExternalAppLink(session, nextUri, callback)) return null
+                return openScriptPopup(nextUri, callback)
             }
         }
         popupSession.progressDelegate = object : GeckoSession.ProgressDelegate {

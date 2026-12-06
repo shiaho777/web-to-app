@@ -21,6 +21,8 @@ interface BrowserEngineCallback {
 
     fun onExternalLink(url: String)
 
+    fun onExternalAppLaunch(url: String, sourceUrl: String?) {}
+
     fun onShowCustomView(view: View?, callback: Any?)
 
     fun onHideCustomView()

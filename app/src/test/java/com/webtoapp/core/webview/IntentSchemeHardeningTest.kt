@@ -7,11 +7,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Pins the `intent://` hardening contract: page-supplied intents lose their
- * explicit component/selector (direct addressing of other apps' exported
- * activities) while keeping data, package targeting, and extras.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class IntentSchemeHardeningTest {
@@ -24,7 +19,7 @@ class IntentSchemeHardeningTest {
         )
         assertThat(intent.component).isNotNull()
 
-        WebViewManager.hardenIntentSchemeIntent(intent)
+        ExternalAppNavigation.hardenIntentSchemeIntent(intent)
 
         assertThat(intent.component).isNull()
         assertThat(intent.`package`).isEqualTo("com.foo")
@@ -33,14 +28,12 @@ class IntentSchemeHardeningTest {
 
     @Test
     fun `selector is stripped`() {
-        // SEL. extras are not accepted by this platform's Intent.parseUri, so
-        // attach a selector directly — the hardening contract is the same.
         val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://x/")).apply {
             selector = Intent(Intent.ACTION_VIEW).setType("text/plain")
         }
         assertThat(intent.selector).isNotNull()
 
-        WebViewManager.hardenIntentSchemeIntent(intent)
+        ExternalAppNavigation.hardenIntentSchemeIntent(intent)
 
         assertThat(intent.selector).isNull()
     }
@@ -53,7 +46,7 @@ class IntentSchemeHardeningTest {
             Intent.URI_INTENT_SCHEME
         )
 
-        WebViewManager.hardenIntentSchemeIntent(intent)
+        ExternalAppNavigation.hardenIntentSchemeIntent(intent)
 
         assertThat(intent.component).isNull()
         assertThat(intent.selector).isNull()
