@@ -1654,6 +1654,8 @@ class WebViewManager(
                 setInitialScale(0)
             }
 
+            applyConfiguredTextZoom(config.textZoomPercent)
+
             val scriptWindowsAllowed = config.javaScriptCanOpenWindows &&
                 config.jsOpenWindowsPolicy != com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK &&
                 config.newWindowBehavior != NewWindowBehavior.BLOCK
@@ -3734,7 +3736,7 @@ class WebViewManager(
                 if (ScriptWindowPolicy.keepRealPopup(href, config.newWindowBehavior) &&
                     com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
                 ) {
-                    return openRealScriptPopup(view, resultMsg)
+                    return openRealScriptPopup(view, resultMsg, config.textZoomPercent)
                 }
 
                 if (href != null && isOAuthServiceRequest(href)) {
@@ -3797,9 +3799,10 @@ class WebViewManager(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun openRealScriptPopup(parent: WebView, resultMsg: android.os.Message?): Boolean {
+    private fun openRealScriptPopup(parent: WebView, resultMsg: android.os.Message?, textZoomPercent: Int?): Boolean {
         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
         val popup = WebView(context)
+        popup.applyConfiguredTextZoom(textZoomPercent)
         popup.settings.javaScriptEnabled = parent.settings.javaScriptEnabled
         popup.settings.javaScriptCanOpenWindowsAutomatically = true
         popup.settings.setSupportMultipleWindows(true)
@@ -3824,7 +3827,7 @@ class WebViewManager(
                 nested: android.os.Message?
             ): Boolean {
                 val childParent = view ?: return false
-                return openRealScriptPopup(childParent, nested)
+                return openRealScriptPopup(childParent, nested, textZoomPercent)
             }
         }
         var destroyed = false

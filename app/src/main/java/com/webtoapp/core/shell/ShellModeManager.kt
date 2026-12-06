@@ -1259,6 +1259,9 @@ data class WebViewShellConfig(
     @SerializedName("pageZoomPercent")
     val pageZoomPercent: Int = 100,
 
+    @SerializedName("textZoomPercent")
+    val textZoomPercent: Int? = null,
+
     @SerializedName("viewportMode")
     val viewportMode: String = "DEFAULT",
 

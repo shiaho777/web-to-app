@@ -333,6 +333,7 @@ data class WebViewConfig(
 
     val initialScale: Int = 0,
     val pageZoomPercent: Int = 100,
+    val textZoomPercent: Int? = null,
     val viewportMode: ViewportMode = ViewportMode.DEFAULT,
     val customViewportWidth: Int = 0,
     val newWindowBehavior: NewWindowBehavior = NewWindowBehavior.SAME_WINDOW,

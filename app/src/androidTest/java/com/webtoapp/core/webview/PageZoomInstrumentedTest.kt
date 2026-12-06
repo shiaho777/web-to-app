@@ -42,6 +42,13 @@ class PageZoomInstrumentedTest {
     }
 
     @Test
+    fun textZoomIsIndependentOfWholePageZoom() {
+        loadPage(70, textZoomPercent = 150)
+        instrumentation.runOnMainSync { assertEquals(150, webView.settings.textZoom) }
+        assertSettledScale(0.7)
+    }
+
+    @Test
     fun zoomInPersistsAcrossNativeNavigationAndReload() {
         loadPage(150)
         assertSettledScale(1.5)
@@ -63,12 +70,13 @@ class PageZoomInstrumentedTest {
         assertSettledScale(1.5)
     }
 
-    private fun loadPage(zoomPercent: Int) {
+    private fun loadPage(zoomPercent: Int, textZoomPercent: Int? = null) {
         instrumentation.runOnMainSync {
             webView = WebView(instrumentation.targetContext).apply {
                 settings.javaScriptEnabled = true
                 settings.useWideViewPort = true
                 applySystemPageZoom(zoomPercent)
+                applyConfiguredTextZoom(textZoomPercent)
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(
                         view: WebView,

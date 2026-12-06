@@ -1016,13 +1016,31 @@ fun BrowserAdvancedConfigCard(
                             )
                             if (pageZoomDialogOpen) {
                                 com.webtoapp.ui.components.ZoomPresetsDialog(
-                                    currentZoom = config.pageZoomPercent,
+                                    currentZoom = config.pageZoomPercent.takeIf { it > 0 } ?: 100,
                                     onSelect = { percent ->
                                         onConfigChange(config.copy(
-                                            pageZoomPercent = if (percent > 0) percent else 100
+                                            pageZoomPercent = percent ?: 100
                                         ))
                                     },
                                     onDismiss = { pageZoomDialogOpen = false }
+                                )
+                            }
+                            WtaSectionDivider()
+                            val textZoom = com.webtoapp.core.webview.supportedTextZoom(config.textZoomPercent)
+                            var textZoomDialogOpen by remember { mutableStateOf(false) }
+                            WtaChoiceRow(
+                                title = Strings.webTextSize,
+                                subtitle = Strings.webTextSizeHint.ifDescriptionsShown(),
+                                value = textZoom?.let { "$it%" } ?: Strings.previewValueDefault,
+                                onClick = { textZoomDialogOpen = true }
+                            )
+                            if (textZoomDialogOpen) {
+                                com.webtoapp.ui.components.ZoomPresetsDialog(
+                                    currentZoom = textZoom,
+                                    onSelect = { onConfigChange(config.copy(textZoomPercent = it)) },
+                                    onDismiss = { textZoomDialogOpen = false },
+                                    title = Strings.webTextSize,
+                                    presets = listOf(85, 100, 115, 130, 150, 200)
                                 )
                             }
                             WtaSectionDivider()

@@ -13077,6 +13077,32 @@ object StringsA {
         AppLanguage.KOREAN -> "재설정"
     }
 
+    val webTextSize: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页字体大小"
+        AppLanguage.ENGLISH -> "Webpage Text Size"
+        AppLanguage.ARABIC -> "حجم نص صفحة الويب"
+        AppLanguage.PORTUGUESE -> "Tamanho do texto da página"
+        AppLanguage.SPANISH -> "Tamaño del texto de la página"
+        AppLanguage.FRENCH -> "Taille du texte de la page"
+        AppLanguage.GERMAN -> "Textgröße der Webseite"
+        AppLanguage.RUSSIAN -> "Размер текста веб-страницы"
+        AppLanguage.JAPANESE -> "ウェブページの文字サイズ"
+        AppLanguage.KOREAN -> "웹페이지 글자 크기"
+    }
+
+    val webTextSizeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可与初始页面缩放同时使用"
+        AppLanguage.ENGLISH -> "Works together with initial page zoom"
+        AppLanguage.ARABIC -> "يعمل مع التكبير المبدئي للصفحة"
+        AppLanguage.PORTUGUESE -> "Funciona junto com o zoom inicial da página"
+        AppLanguage.SPANISH -> "Funciona junto con el zoom inicial de la página"
+        AppLanguage.FRENCH -> "Se combine au zoom initial de la page"
+        AppLanguage.GERMAN -> "Mit dem anfänglichen Seitenzoom kombinierbar"
+        AppLanguage.RUSSIAN -> "Можно использовать вместе с начальным масштабом страницы"
+        AppLanguage.JAPANESE -> "初期ページズームと併用できます"
+        AppLanguage.KOREAN -> "초기 페이지 확대와 함께 적용됩니다"
+    }
+
     val pageZoomSettingLabel: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "初始页面缩放"
         AppLanguage.ENGLISH -> "Initial Page Zoom"
