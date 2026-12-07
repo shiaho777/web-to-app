@@ -1,0 +1,317 @@
+package com.webtoapp.ui.screens
+
+import com.webtoapp.core.i18n.Strings
+import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.ExportPermissionCatalog
+
+internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): List<EditorSetting> = buildList {
+    val s = Strings
+    fun card(id: EditorConfigCard, title: String, vararg aliases: String, content: SettingGroup.() -> Unit = {}) {
+        if (!id.isVisible(appType)) return
+        add(EditorSetting(id, listOf(title), aliases.toList()))
+        SettingGroup(id, listOf(title), this).content()
+    }
+
+    card(EditorConfigCard.BASIC_INFO, s.labelAppName) {
+        group(s.labelIcon, s.iconLibrary) {
+            if (appType == AppType.WEB) row(s.fetchWebsiteIcon)
+            row(s.iconBackground)
+            row(s.appIconStyle, s.adaptiveAppIcon, s.preserveAppIcon)
+        }
+        if (appType == AppType.WEB) row(s.labelUrl, "URL")
+    }
+    card(EditorConfigCard.PWA, s.pwaAnalyzeButton, "PWA") {
+        rows(s.pwaName, s.pwaIcon, s.pwaDisplayMode, s.pwaOrientation, s.pwaStartUrl, s.pwaApplyAll)
+    }
+    card(EditorConfigCard.BROWSER_TOOLBAR, s.browserToolbarLabel, "toolbar") {
+        rows(
+            s.toolbarShowTitleLabel, s.toolbarShowUrlLabel, s.toolbarShowBackLabel,
+            s.toolbarShowForwardLabel, s.toolbarShowRefreshLabel, s.toolbarShowConsoleLabel, s.toolbarShowFindLabel
+        )
+    }
+    card(EditorConfigCard.FULLSCREEN, s.fullscreenMode, "fullscreen") {
+        group(s.showStatusBar) {
+            group(s.statusBarCustomizeLabel) { rows(s.statusBarLightModeLabel, s.statusBarDarkModeLabel) }
+        }
+        row(s.showNavigationBar)
+        group(s.fullscreenContentPadding) {
+            group(s.fullscreenPaddingPerSide) {
+                rows(s.paddingSideTop, s.paddingSideBottom, s.paddingSideLeft, s.paddingSideRight)
+            }
+        }
+        group(s.receiveShare) {
+            rows(s.receiveShareImages, s.receiveShareText, s.receiveSharePromptBeforeUse, s.receiveShareShowToast)
+            row(s.receiveShareDeliveryMode)
+        }
+        row(s.openWithTitle)
+    }
+    card(EditorConfigCard.ORIENTATION, s.orientationModeLabel, "orientation", "landscape") {
+        group(s.orientationAdvancedLabel) {
+            rows(s.orientationReversePortrait, s.orientationReverseLandscape, s.orientationSensorPortrait, s.orientationSensorLandscape)
+        }
+    }
+    card(EditorConfigCard.KEEP_SCREEN_ON, s.keepScreenOnLabel, "awake", "screen on") {
+        group(s.screenAwakeModeLabel, s.screenAwakeOff, s.screenAwakeAlways, s.screenAwakeTimed) {
+            row(s.screenAwakeTimeoutLabel)
+        }
+        row(s.screenBrightnessLabel, s.screenBrightnessAuto, s.screenBrightnessManual)
+    }
+    card(EditorConfigCard.FLOATING_WINDOW, s.floatingWindowTitle, "floating") {
+        group(s.fwSectionSize) {
+            rows(s.fwWidthLabel, s.fwHeightLabel)
+            group(s.fwAspectRatio, s.fwAspectScreen, s.fwAspectFree, s.fwAspectCustom) { rows(s.fwAspectWidth, s.fwAspectHeight) }
+        }
+        group(s.fwSectionAppearance) {
+            rows(
+                s.floatingWindowOpacity, s.fwCornerRadius, s.fwMinimizedIconSize, s.fwMinimizedIconEdgeDocking
+            )
+            row(s.fwBorderStyle, s.fwBorderNone, s.fwBorderSubtle, s.fwBorderGlow, s.fwBorderAccent)
+            group(s.fwMinimizedIcon) { rows(s.fwSelectMinimizedIcon, s.fwClearMinimizedIcon) }
+        }
+        group(s.fwSectionBehavior) {
+            group(s.floatingWindowShowTitleBar) { row(s.fwAutoHideTitleBar) }
+            rows(s.fwEdgeSnapping, s.fwResizeHandle)
+            group(s.showAdvanced) { rows(s.floatingWindowStartMinimized, s.floatingWindowRememberPosition, s.fwLockPosition) }
+        }
+    }
+    card(EditorConfigCard.LONG_PRESS_MENU, s.longPressMenuSettings, "long press") {
+        row(s.longPressHapticOnActionOnly)
+    }
+    card(EditorConfigCard.SPLASH, s.splashScreen, "splash") {
+        rows(
+            s.selectImage, s.selectVideo, s.displayDuration, s.allowSkip, s.splashShowCountdownLabel,
+            s.landscapeDisplay, s.fillScreen, s.enableAudio
+        )
+    }
+    card(EditorConfigCard.MUSIC, s.bgmTitle, "BGM", "music") {
+        row(s.bgmLibraryTitle, s.selectMusic)
+        row(s.playMode, s.loopMode, s.sequentialMode, s.shuffleMode)
+        rows(s.volume, s.autoPlay, s.bgmFloatingPlayer, s.bgmNotificationPlayer, s.showLyrics)
+    }
+    card(EditorConfigCard.ANNOUNCEMENT, s.popupAnnouncement, "announcement") {
+        group(s.announcementShowIcon) { row(s.announcementCustomIcon) }
+        rows(s.announcementTitle, s.announcementContent, s.announcementContentHtml, s.previewAnnouncementEffect)
+        group(s.linkUrl) { row(s.linkButtonText) }
+        group(s.announcementTriggerSettings) {
+            rows(s.announcementTriggerOnLaunch, s.announcementTriggerOnNoNetwork)
+            group(s.announcementTriggerInterval) { row(s.announcementTriggerIntervalIncludeLaunch) }
+            rows(s.showOnce, s.everyLaunch)
+        }
+        group(s.announcementAdvancedOptions) {
+            rows(s.announcementRequireConfirmLabel, s.announcementAllowNeverShowLabel)
+        }
+    }
+    card(EditorConfigCard.TRANSLATION, s.autoTranslate, "translate") {
+        rows(s.translateTargetLanguage, s.translateEngine, s.showTranslateButton, s.autoTranslateOnLoad)
+    }
+    card(EditorConfigCard.PLUGINS, s.pluginsTitle, "plugin") {
+        row(s.pluginAdd, s.pluginSelectTitle)
+    }
+    card(EditorConfigCard.AD_BLOCK, s.adBlocking, "adblock", "广告拦截") {
+        row(s.adBlockSelectSubscriptions, s.adBlockAddMoreSources, s.adBlockEnabledSourcesLabel)
+        row(s.customBlockRules)
+    }
+    card(EditorConfigCard.ACTIVATION, s.activationCodeVerify, "activation", "激活码") {
+        group(s.activationModeLabel, s.activationModeLocal, s.activationModeRemote) {
+            group(s.activationSectionCodes) {
+                rows(s.addActivationCode, s.batchGenerate, s.batchImport, s.copyAllCodes, s.deleteAllCodes)
+            }
+            rows(s.remoteActivationUrlLabel, s.remoteActivationPublicKeyLabel)
+            group(s.remoteActivationTrustTitle, s.remoteActivationTrustSystem, s.remoteActivationTrustPinned) {
+                rows(s.remoteActivationPinnedCertLabel, s.remoteActivationFetchCert)
+            }
+            row(s.remoteActivationOfflineLabel, s.remoteActivationOfflineAllowCached, s.remoteActivationOfflineDeny, s.remoteActivationOfflineAllow)
+            group(s.remoteActivationDeliverUrlTitle) {
+                row(s.remoteActivationDeviceBoundTitle)
+                group(s.remoteActivationEncryptUrlTitle) { row(s.remoteActivationAesKeyLabel) }
+            }
+            row(s.remoteActivationGuideButton)
+        }
+        row(s.requireEveryLaunch)
+        group(s.customDialogText) { rows(s.dialogTitle, s.dialogSubtitle, s.dialogInputLabel, s.dialogButtonText) }
+    }
+    card(EditorConfigCard.DNS, s.dnsConfigTitle, "DNS", "DoH", "域名") {
+        rows(s.dnsProviderLabel, s.dnsCustomDohUrl)
+        group(s.advancedOptions) {
+            row(s.dohModeLabel, s.dohModeAutomatic, s.dohModeStrict)
+            row(s.dnsBypassSystemDns)
+            row(s.dnsEchLabel, "ECH")
+        }
+    }
+    card(EditorConfigCard.DEVICE_DISGUISE, s.deviceDisguiseTitle, "device spoof") {
+        row(s.deviceDesktopViewport)
+        group(s.deviceCustomDevice) {
+            rows(s.deviceCustomName, s.deviceCustomModelId, s.deviceCustomWidth, s.deviceCustomHeight, s.deviceCustomDensity)
+        }
+        row(s.deviceCustomUA, "UA", "User-Agent")
+    }
+    card(EditorConfigCard.AUTO_START, s.autoStartSettings, "autostart", "boot") {
+        group(s.bootAutoStart) { row(s.bootDelay) }
+        group(s.scheduledAutoStart) { rows(s.launchTime, s.launchDate, s.scheduledRepeat) }
+    }
+    card(EditorConfigCard.BROWSER_ADVANCED, s.advancedSettings, "advanced") {
+        group(s.sectionBrowserIdentity) {
+            group(s.userAgentMode, "UA", "User-Agent") {
+                rows(s.mobileVersion, s.desktopVersion, s.userAgentCustom, s.desktopModeLabel, s.currentUserAgent)
+            }
+        }
+        group(s.sectionWebEngine) {
+            row("JavaScript", s.enableJavaScript, "JS")
+            rows(s.domStorageSetting, s.crossOriginIsolationSetting, s.zoomSetting, s.pageZoomSettingLabel, s.fullscreenVideoSetting)
+            row(s.webTextSize, "font size", "text zoom", "字体")
+            group(s.viewportModeTitle, "viewport") { row(s.viewportCustomWidth) }
+        }
+        group(s.sectionNavigation) {
+            group(s.swipeRefreshSetting) { row(s.swipeRefreshZoneLabel, s.swipeRefreshZoneTopEdge, s.swipeRefreshZoneAnywhere) }
+            rows(s.overscrollEffectSetting, s.externalLinksSetting, s.openTappedLinksInBrowser, s.popupBlockerSetting, s.showFloatingBackButtonLabel)
+            row(s.backButtonBehaviorLabel, s.backButtonGoBack, s.backButtonExitAtRoot, s.backButtonExitApp, s.backButtonRunJs)
+            group(s.forwardVolumeKeysLabel) { row(s.consumeVolumeKeysLabel) }
+            group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
+            row(s.downloadLocationAsk)
+        }
+        group(s.sectionOfflineCache) {
+            row(s.freshSessionModeTitle)
+            group(s.pwaOfflineTitle, "PWA") {
+                row(s.pwaOfflineStrategyLabel, s.pwaStrategyNetworkFirst, s.pwaStrategyCacheFirst, s.pwaStrategyStaleWhileRevalidate)
+            }
+            group(s.staticAssetPackTitle) { rows(s.staticAssetPackIncludeImagesTitle, s.staticAssetPackIncludeCdnTitle) }
+            group(s.errorPageTitle) { rows(s.errorPageStyleLabel, s.errorPageMiniGameLabel, s.errorPageAutoRetryLabel) }
+        }
+        group(s.sectionNetworkAccess) {
+            group(s.proxyModeLabel, s.proxyModeNone, s.proxyModeStatic, s.proxyModePac, "proxy", "PAC") {
+                group(s.proxyTypeLabel, "HTTP", "HTTPS", "SOCKS5") {
+                    rows(s.proxyHostLabel, s.proxyPortLabel)
+                    group(s.proxyAuthLabel) { rows(s.proxyUsernameLabel, s.proxyPasswordLabel) }
+                }
+                rows(s.proxyBypassLabel, s.pacUrlLabel)
+            }
+            group(s.hostsMappingTitle, "hosts") { row(s.hostsMappingDescription) }
+            group(s.tlsFingerprintTitle, "TLS", "JA3", "JA4") {
+                group(s.tlsFingerprintTemplateLabel) { row(s.tlsFingerprintCustomCiphersLabel) }
+                row(s.forceHttp3Title, "QUIC", "HTTP/3")
+            }
+        }
+        group(s.sectionDeveloper) {
+            row(s.keyboardAdjustModeLabel, s.keyboardAdjustResize, s.keyboardAdjustNothing)
+            group(s.userScripts, "userscript") { row(s.addScript, s.scriptName, s.scriptRunAt, s.scriptEnabled, s.scriptCode) }
+        }
+    }
+    card(EditorConfigCard.SPECIAL, s.specialSettingsTitle, "special") {
+        group(s.specialBrowsingSectionTitle) {
+            rows(s.imageRepairTitle, s.scrollMemoryTitle, s.backStatePreservationTitle)
+            if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
+            rows(s.followSystemDarkModeTitle, s.cookiePersistenceTitle, s.databaseStorageTitle, s.antiCaptureTitle)
+            group(s.thirdPartyCookiesTitle) {
+                row(s.thirdPartyCookieModeLabel, s.thirdPartyCookieModeNone, s.thirdPartyCookieModeSameSite, s.thirdPartyCookieModeAll)
+            }
+        }
+        group(s.specialMediaSectionTitle) {
+            rows(s.mediaAutoplayTitle, s.enableMediaSessionTitle, s.backgroundMediaPlaybackTitle)
+            if (hasAudioMixing) row(s.audioMixingTitle, "audio focus", "音频焦点")
+            group(s.fullscreenVideoOrientationTitle) {
+                rows(s.fullscreenVideoOrientationModeLabel, s.hideStatusBarInVideoFullscreenTitle)
+            }
+            group(s.primeUserActivationTitle) { rows(s.primeActivationModeLabel, s.primeActivationTimingLabel) }
+        }
+        group(s.specialSystemBridgeSectionTitle) {
+            rows(s.clipboardPolyfillTitle, s.notificationPolyfillTitle, s.orientationPolyfillTitle, s.compatPolyfillsTitle)
+            group(s.nativeBridgeTitle, "NativeBridge") {
+                rows(
+                    s.nativeBridgeCapsClipboard, s.nativeBridgeCapsVibration, s.nativeBridgeCapsGeolocation,
+                    s.nativeBridgeCapsBrightness, s.nativeBridgeCapsNotification, s.nativeBridgeCapsNotificationScheduled,
+                    s.nativeBridgeCapsNotificationPersistent, s.nativeBridgeCapsDownload, s.nativeBridgeCapsPrivateNetwork,
+                    s.nativeBridgeCapsScreenWake, s.nativeBridgeCapsOpenExternal, s.nativeBridgeCapsDeviceInfo,
+                    s.nativeBridgeCapsSecurityInfo, s.nativeBridgeCapsNetworkInfo, s.nativeBridgeCapsToast,
+                    s.nativeBridgeCapsLogging, s.nativeBridgeCapsFindInPage, s.nativeBridgeCapsOrientation,
+                    s.nativeBridgeCapsFullscreen, s.nativeBridgeCapsPrint, s.nativeBridgeCapsDirectory
+                )
+                group(s.nativeBridgeCapsGoogleSignIn) { row(s.googleSignInClientIdLabel, "OAuth") }
+            }
+            rows(s.enablePrintBridgeTitle, s.cameraAccessTitle, s.microphoneAccessTitle)
+            group(s.geolocationTitle) { rows(s.geolocationAccuracyLabel, s.geolocationPolicyLabel) }
+        }
+        group(s.specialLinksSectionTitle) {
+            group(s.appReturnTitle) { row(s.appReturnCustomSchemesLabel) }
+            row(s.outboundShareTitle)
+            group(s.decodeBase64DeepLinksTitle) { row(s.base64ModeLabel) }
+            group(s.jsCanOpenWindowsTitle, "window.open") {
+                row(s.jsOpenPolicyLabel, s.jsOpenPolicyAllow, s.jsOpenPolicyBlock, s.jsOpenPolicyPrompt)
+            }
+            group(s.blobDownloadTitle) {
+                group(s.downloadLocationLabel, s.downloadLocationSystem, s.downloadLocationAppPrivate, s.downloadLocationCustom) {
+                    rows(s.mediaAlbumNameLabel, s.downloadLocationCustomPick)
+                }
+                rows(s.blobInterceptScopeLabel, s.blobInterceptThresholdLabel)
+            }
+        }
+        group(s.specialSiteCompatSectionTitle) {
+            group(s.kernelDisguiseTitle) { row(s.kernelDisguiseLevelLabel) }
+            group(s.cloudflareCompatTitle) { row(s.cloudflareCompatModeLabel) }
+            group(s.mixedContentTitle) { row(s.mixedContentModeLabel) }
+            group(s.privateNetworkBridgeTitle) { row(s.privateNetworkScopeLabel) }
+            row(s.corsBypassTitle, "CORS")
+            group(s.failoverTitle) {
+                rows(
+                    s.failoverUrlsLabel, s.failoverTriggersLabel, s.failoverTriggerNetworkError,
+                    s.failoverTriggerHttp5xx, s.failoverTriggerHttp4xx, s.failoverTriggerTimeout, s.failoverTimeoutSecondsLabel
+                )
+            }
+        }
+        group(s.errorUiSectionTitle) {
+            rows(
+                s.showHttp4xxErrorUiTitle, s.showHttp5xxErrorUiTitle, s.showNetworkErrorUiTitle,
+                s.showSslErrorUiTitle, s.ignoreSslErrorsTitle, s.showRenderCrashErrorUiTitle
+            )
+        }
+    }
+    card(EditorConfigCard.EXPORT, s.apkExportConfig, "export", "APK") {
+        group(s.apkIdentityBuildSection) {
+            rows(s.customPackageName, s.versionName, s.versionCode, s.autoVersionBump, s.apkArchitecture, s.minSdkOverrideTitle)
+            if (!appType.requiresProcessExec) row(s.targetSdkOverrideTitle, "target SDK")
+            group(s.deepLinkSetting, "deep link") { row(s.deepLinkCustomHostsLabel) }
+        }
+        group(s.apkBuildOptionsSection) {
+            rows(s.apkLoggingTitle, s.saepPolicyTitle)
+            if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(nativeLaunchSceneTitle())
+            group(s.performanceOptimization) {
+                rows(s.perfCompressImages, s.perfConvertWebP, s.perfMinifyCode, s.perfRemoveUnused)
+            }
+        }
+        group(s.networkTrustTitle, "CA", "certificate") {
+            rows(s.trustSystemCa, s.trustUserCa, s.clientCertificateAuthTitle, s.cleartextTrafficAllowed, s.importCustomCa, s.saveNetworkPreset)
+        }
+        group(s.signingSectionTitle) {
+            rows(s.createKeystore, s.importKeystore, s.exportKeystore, s.viewFingerprints, s.removeCustomKeystore)
+            group(s.signingSchemeV1Title, "V1", "JAR") { row(s.v1SignerNameLabel) }
+            row(s.signingSchemeV2Title, "V2")
+            row(s.signingSchemeV3Title, "V3")
+            row(s.signingSchemeAutoFallbackTitle)
+        }
+        group(s.capabilityPermissions, "permission") {
+            ExportPermissionCatalog.entries.groupBy { it.group }.forEach { (permissionGroup, permissions) ->
+                group(exportPermGroupTitle(permissionGroup)) {
+                    permissions.forEach { row(exportPermissionTitle(it.key), it.key, it.manifest) }
+                }
+            }
+        }
+    }
+}
+
+private class SettingGroup(
+    private val card: EditorConfigCard,
+    private val path: List<String>,
+    private val entries: MutableList<EditorSetting>
+) {
+    fun row(title: String, vararg aliases: String) {
+        entries += EditorSetting(card, path + title, aliases.toList())
+    }
+
+    fun rows(vararg titles: String) {
+        titles.forEach { row(it) }
+    }
+
+    fun group(title: String, vararg aliases: String, content: SettingGroup.() -> Unit) {
+        row(title, *aliases)
+        SettingGroup(card, path + title, entries).content()
+    }
+}

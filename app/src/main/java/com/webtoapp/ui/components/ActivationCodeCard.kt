@@ -1,5 +1,8 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.rememberWtaSettingExpansion
+import com.webtoapp.ui.design.wtaSettingChildrenVisible
+import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.compose.animation.AnimatedVisibility
 import com.webtoapp.core.activation.ActivationCertPin
 import com.webtoapp.ui.design.WtaAlertDialog
@@ -103,8 +106,8 @@ fun ActivationCodeCard(
     var showBatchImportDialog by remember { mutableStateOf(false) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showRemoteGuideDialog by remember { mutableStateOf(false) }
-    var showCustomTextSection by remember { mutableStateOf(false) }
-    var showCodesSection by remember { mutableStateOf(false) }
+    var showCustomTextSection by rememberWtaSettingExpansion(Strings.customDialogText)
+    var showCodesSection by rememberWtaSettingExpansion(Strings.activationSectionCodes)
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
@@ -126,17 +129,13 @@ fun ActivationCodeCard(
             )
 
             androidx.compose.animation.AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.activationCodeVerify, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
                 Column {
                     WtaSectionDivider()
 
-                    // Verification mode: exactly one scheme is active at a time; runtime
-                    // treats remoteConfig.enabled as "online verification wins", so these
-                    // radios write that single flag and gate the scheme blocks below.
-                    // Same radio-group pattern as the PWA offline strategy selector.
                     Column(
                         modifier = Modifier.padding(
                             horizontal = WtaSpacing.RowHorizontal,
@@ -147,7 +146,7 @@ fun ActivationCodeCard(
                             text = Strings.activationModeLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.activationModeLabel)
                         )
                         WtaSegmentedRow(
                             options = listOf(Strings.activationModeLocal, Strings.activationModeRemote),
@@ -198,7 +197,7 @@ fun ActivationCodeCard(
                                     ) {
                                         Icon(Icons.Default.Add, null, modifier = Modifier.size(WtaSize.IconSmall))
                                         Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                        Text(Strings.addActivationCode, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(Strings.addActivationCode, modifier = Modifier.wtaSettingAnchor(Strings.addActivationCode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     WtaButton(
                                         onClick = { showBatchDialog = true },
@@ -206,7 +205,7 @@ fun ActivationCodeCard(
                                     ) {
                                         Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(WtaSize.IconSmall))
                                         Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                        Text(Strings.batchGenerate, maxLines = 1)
+                                        Text(Strings.batchGenerate, modifier = Modifier.wtaSettingAnchor(Strings.batchGenerate), maxLines = 1)
                                     }
                                 }
                                 WtaButton(
@@ -216,7 +215,7 @@ fun ActivationCodeCard(
                                 ) {
                                     Icon(Icons.Outlined.PostAdd, null, modifier = Modifier.size(WtaSize.IconSmall))
                                     Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                    Text(Strings.batchImport, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(Strings.batchImport, modifier = Modifier.wtaSettingAnchor(Strings.batchImport), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 if (activationCodes.isNotEmpty()) {
                                     Row(
@@ -234,7 +233,7 @@ fun ActivationCodeCard(
                                         ) {
                                             Icon(Icons.Outlined.CopyAll, null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text(Strings.copyAllCodes, style = MaterialTheme.typography.labelSmall)
+                                            Text(Strings.copyAllCodes, modifier = Modifier.wtaSettingAnchor(Strings.copyAllCodes), style = MaterialTheme.typography.labelSmall)
                                         }
                                         TextButton(
                                             onClick = { showDeleteAllDialog = true },
@@ -244,7 +243,7 @@ fun ActivationCodeCard(
                                             )
                                         ) {
                                             Icon(Icons.Outlined.DeleteSweep, null, modifier = Modifier.size(16.dp))
-                                            Text(Strings.deleteAllCodes, style = MaterialTheme.typography.labelSmall)
+                                            Text(Strings.deleteAllCodes, modifier = Modifier.wtaSettingAnchor(Strings.deleteAllCodes), style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -311,7 +310,7 @@ fun ActivationCodeCard(
                             PremiumTextField(
                                 value = dialogConfig.title,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(title = it)) },
-                                label = { Text(Strings.dialogTitle) },
+                                label = { Text(Strings.dialogTitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogTitle)) },
                                 placeholder = { Text(Strings.dialogTitleHint) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -319,7 +318,7 @@ fun ActivationCodeCard(
                             PremiumTextField(
                                 value = dialogConfig.subtitle,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(subtitle = it)) },
-                                label = { Text(Strings.dialogSubtitle) },
+                                label = { Text(Strings.dialogSubtitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogSubtitle)) },
                                 placeholder = { Text(Strings.dialogSubtitleHint) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -327,7 +326,7 @@ fun ActivationCodeCard(
                             PremiumTextField(
                                 value = dialogConfig.inputLabel,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(inputLabel = it)) },
-                                label = { Text(Strings.dialogInputLabel) },
+                                label = { Text(Strings.dialogInputLabel, modifier = Modifier.wtaSettingAnchor(Strings.dialogInputLabel)) },
                                 placeholder = { Text(Strings.dialogInputLabelHint) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -335,7 +334,7 @@ fun ActivationCodeCard(
                             PremiumTextField(
                                 value = dialogConfig.buttonText,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(buttonText = it)) },
-                                label = { Text(Strings.dialogButtonText) },
+                                label = { Text(Strings.dialogButtonText, modifier = Modifier.wtaSettingAnchor(Strings.dialogButtonText)) },
                                 placeholder = { Text(Strings.dialogButtonTextHint) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -444,7 +443,7 @@ private fun RemoteActivationSection(
                 certificateFetchError = null
                 onRemoteConfigChange(remoteConfig.copy(verifyUrl = it.trim()))
             },
-            label = { Text(Strings.remoteActivationUrlLabel) },
+            label = { Text(Strings.remoteActivationUrlLabel, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationUrlLabel)) },
             placeholder = { Text("https://") },
             supportingText = { Text(Strings.remoteActivationUrlSupporting) },
             singleLine = true,
@@ -455,13 +454,14 @@ private fun RemoteActivationSection(
         PremiumTextField(
             value = remoteConfig.publicKeyBase64,
             onValueChange = { onRemoteConfigChange(remoteConfig.copy(publicKeyBase64 = it.trim())) },
-            label = { Text(Strings.remoteActivationPublicKeyLabel) },
+            label = { Text(Strings.remoteActivationPublicKeyLabel, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationPublicKeyLabel)) },
             supportingText = { Text(Strings.remoteActivationPublicKeySupporting) },
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
             text = Strings.remoteActivationTrustTitle,
+            modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationTrustTitle),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -528,7 +528,7 @@ private fun RemoteActivationSection(
                             )
                         )
                     },
-                    label = { Text(Strings.remoteActivationPinnedCertLabel) },
+                    label = { Text(Strings.remoteActivationPinnedCertLabel, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationPinnedCertLabel)) },
                     placeholder = { Text(Strings.remoteActivationPinnedCertPlaceholder) },
                     supportingText = if (!pinValid) {
                         { Text(Strings.remoteActivationPinnedCertInvalid) }
@@ -585,6 +585,7 @@ private fun RemoteActivationSection(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         Strings.remoteActivationFetchCert,
+                        modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationFetchCert),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -601,6 +602,7 @@ private fun RemoteActivationSection(
 
         Text(
             text = Strings.remoteActivationOfflineLabel,
+            modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationOfflineLabel),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -653,7 +655,7 @@ private fun RemoteActivationSection(
                         onValueChange = {
                             onRemoteConfigChange(remoteConfig.copy(aesKeyBase64 = it.trim()))
                         },
-                        label = { Text(Strings.remoteActivationAesKeyLabel) },
+                        label = { Text(Strings.remoteActivationAesKeyLabel, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationAesKeyLabel)) },
                         placeholder = { Text("openssl rand -base64 32") },
                         supportingText = if (LocalShowDescriptions.current) {
                             { Text(Strings.remoteActivationAesKeyHint) }
@@ -674,7 +676,7 @@ private fun RemoteActivationSection(
         ) {
             Icon(Icons.Outlined.IntegrationInstructions, null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(Strings.remoteActivationGuideButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Strings.remoteActivationGuideButton, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationGuideButton), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 
         Text(
@@ -876,7 +878,6 @@ private fun RemoteActivationGuideDialog(
     )
 }
 
-/** The full server-integration guide as Markdown — used by "copy all" and "save as document". */
 private fun buildRemoteGuideMarkdown(): String = buildString {
     appendLine("# ${Strings.remoteActivationGuideTitle}")
     appendLine()
@@ -1532,8 +1533,6 @@ private fun AddActivationCodeDialog(
                         else -> null
                     }
 
-                    // Counted from generation, not from first activation, so the
-                    // deadline survives a data wipe on the user's device.
                     val expiresAt = expiryDays.toLongOrNull()
                         ?.takeIf { it > 0 }
                         ?.let { System.currentTimeMillis() + TimeUnit.DAYS.toMillis(it) }
@@ -1762,7 +1761,7 @@ private fun BatchGenerateDialog(
             ) {
                 Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(Strings.batchGenerate, fontWeight = FontWeight.SemiBold)
+                Text(Strings.batchGenerate, modifier = Modifier.wtaSettingAnchor(Strings.batchGenerate), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -1875,7 +1874,7 @@ private fun BatchImportDialog(
             ) {
                 Icon(Icons.Outlined.PostAdd, null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(Strings.batchImport, fontWeight = FontWeight.SemiBold)
+                Text(Strings.batchImport, modifier = Modifier.wtaSettingAnchor(Strings.batchImport), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {

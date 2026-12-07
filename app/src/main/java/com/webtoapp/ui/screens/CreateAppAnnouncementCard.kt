@@ -97,7 +97,7 @@ fun AnnouncementCard(
         )
 
         AnimatedVisibility(
-            visible = enabled,
+            visible = wtaSettingChildrenVisible(Strings.popupAnnouncement, enabled),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -172,7 +172,7 @@ fun AnnouncementCard(
                                 onClick = { iconPickerLauncher.launch("image/*") },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(Strings.announcementCustomIcon)
+                                Text(Strings.announcementCustomIcon, modifier = Modifier.wtaSettingAnchor(Strings.announcementCustomIcon))
                             }
                             androidx.compose.material3.TextButton(
                                 onClick = {
@@ -191,7 +191,7 @@ fun AnnouncementCard(
                             ) {
                                 Icon(Icons.Outlined.AddPhotoAlternate, null, Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(Strings.announcementCustomIcon)
+                                Text(Strings.announcementCustomIcon, modifier = Modifier.wtaSettingAnchor(Strings.announcementCustomIcon))
                             }
                         }
                     }
@@ -207,7 +207,7 @@ fun AnnouncementCard(
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(title = it))
                         },
-                        label = { Text(Strings.announcementTitle) },
+                        label = { Text(Strings.announcementTitle, modifier = Modifier.wtaSettingAnchor(Strings.announcementTitle)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -217,7 +217,7 @@ fun AnnouncementCard(
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(content = it))
                         },
-                        label = { Text(Strings.announcementContent) },
+                        label = { Text(Strings.announcementContent, modifier = Modifier.wtaSettingAnchor(Strings.announcementContent)) },
                         supportingText = {
                             if (!announcement.contentIsHtml) {
                                 Text(
@@ -254,7 +254,7 @@ fun AnnouncementCard(
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(linkUrl = it.ifBlank { null }))
                         },
-                        label = { Text(Strings.linkUrl) },
+                        label = { Text(Strings.linkUrl, modifier = Modifier.wtaSettingAnchor(Strings.linkUrl)) },
                         placeholder = { Text("https://...") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -268,7 +268,7 @@ fun AnnouncementCard(
                             onValueChange = {
                                 onAnnouncementChange(announcement.copy(linkText = it.ifBlank { null }))
                             },
-                            label = { Text(Strings.linkButtonText) },
+                            label = { Text(Strings.linkButtonText, modifier = Modifier.wtaSettingAnchor(Strings.linkButtonText)) },
                             placeholder = { Text(Strings.viewDetails) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -282,7 +282,7 @@ fun AnnouncementCard(
                     ) {
                         Icon(Icons.Outlined.Preview, null, Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.previewAnnouncementEffect)
+                        Text(Strings.previewAnnouncementEffect, modifier = Modifier.wtaSettingAnchor(Strings.previewAnnouncementEffect))
                     }
 
                     Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
@@ -314,7 +314,7 @@ private fun AnnouncementTriggerSection(
     announcement: Announcement,
     onAnnouncementChange: (Announcement) -> Unit
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberWtaSettingExpansion(Strings.announcementTriggerSettings)
 
     WtaChoiceRow(
         title = Strings.announcementTriggerSettings,
@@ -466,7 +466,7 @@ private fun AnnouncementAdvancedSection(
     announcement: Announcement,
     onAnnouncementChange: (Announcement) -> Unit
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberWtaSettingExpansion(Strings.announcementAdvancedOptions)
 
     WtaChoiceRow(
         title = Strings.announcementAdvancedOptions,

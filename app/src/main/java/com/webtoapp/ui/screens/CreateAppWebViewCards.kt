@@ -99,7 +99,7 @@ fun LongPressMenuCard(
             )
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.longPressMenuSettings, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -500,6 +500,7 @@ fun AdBlockCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Strings.adBlocking,
+                            modifier = Modifier.wtaSettingAnchor(Strings.adBlocking),
                             style = MaterialTheme.typography.titleMedium
                         )
                         if (enabled && validSubscriptions.isNotEmpty()) {
@@ -520,7 +521,7 @@ fun AdBlockCard(
             }
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.adBlocking, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -571,6 +572,7 @@ fun AdBlockCard(
                         ) {
                             Text(
                                 text = Strings.adBlockEnabledSourcesLabel,
+                                modifier = Modifier.wtaSettingAnchor(Strings.adBlockEnabledSourcesLabel),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -699,7 +701,7 @@ fun AdBlockSubscriptionSelectorDialog(
         ) {
             Column {
                 TopAppBar(
-                    title = { Text(Strings.adBlockSelectSubscriptions) },
+                    title = { Text(Strings.adBlockSelectSubscriptions, modifier = Modifier.wtaSettingAnchor(Strings.adBlockSelectSubscriptions)) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.Default.Close, Strings.btnCancel)
@@ -859,6 +861,7 @@ private fun CustomRulesSection(
         ) {
             Text(
                 text = Strings.customBlockRules,
+                modifier = Modifier.wtaSettingAnchor(Strings.customBlockRules),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -939,7 +942,7 @@ fun BrowserAdvancedConfigCard(
     config: WebViewConfig,
     onConfigChange: (WebViewConfig) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberWtaSettingExpansion(Strings.advancedSettings)
 
     WtaSettingCard {
         Column {
@@ -1067,7 +1070,7 @@ fun BrowserAdvancedConfigCard(
                             )
 
                             androidx.compose.animation.AnimatedVisibility(
-                                visible = config.swipeRefreshEnabled,
+                                visible = wtaSettingChildrenVisible(Strings.swipeRefreshSetting, config.swipeRefreshEnabled),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1081,7 +1084,7 @@ fun BrowserAdvancedConfigCard(
                                         text = Strings.swipeRefreshZoneLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp)
+                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.swipeRefreshZoneLabel)
                                     )
                                     WtaSegmentedRow(
                                         options = listOf(
@@ -1151,7 +1154,7 @@ fun BrowserAdvancedConfigCard(
                                 modifier = Modifier.padding(
                                     horizontal = WtaSpacing.RowHorizontal,
                                     vertical = WtaSpacing.ContentGap
-                                )
+                                ).wtaSettingAnchor(Strings.backButtonBehaviorLabel)
                             )
                             AnimatedVisibility(
                                 visible = LocalShowDescriptions.current,
@@ -1208,7 +1211,7 @@ fun BrowserAdvancedConfigCard(
                                 onCheckedChange = { onConfigChange(config.copy(forwardVolumeKeys = it)) }
                             )
                             AnimatedVisibility(
-                                visible = config.forwardVolumeKeys,
+                                visible = wtaSettingChildrenVisible(Strings.forwardVolumeKeysLabel, config.forwardVolumeKeys),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1230,7 +1233,7 @@ fun BrowserAdvancedConfigCard(
                             )
 
                             AnimatedVisibility(
-                                visible = config.autoRefreshEnabled,
+                                visible = wtaSettingChildrenVisible(Strings.autoRefreshSettingLabel, config.autoRefreshEnabled),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1328,7 +1331,7 @@ fun BrowserAdvancedConfigCard(
                             )
 
                             AnimatedVisibility(
-                                visible = config.pwaOfflineEnabled,
+                                visible = wtaSettingChildrenVisible(Strings.pwaOfflineTitle, config.pwaOfflineEnabled),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1342,7 +1345,7 @@ fun BrowserAdvancedConfigCard(
                                         text = Strings.pwaOfflineStrategyLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp)
+                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.pwaOfflineStrategyLabel)
                                     )
 
                                     val strategies = listOf(
@@ -1370,7 +1373,7 @@ fun BrowserAdvancedConfigCard(
                             )
 
                             AnimatedVisibility(
-                                visible = config.staticAssetPackEnabled,
+                                visible = wtaSettingChildrenVisible(Strings.staticAssetPackTitle, config.staticAssetPackEnabled),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1436,7 +1439,7 @@ fun BrowserAdvancedConfigCard(
                                     text = Strings.proxyModeLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(bottom = 4.dp)
+                                    modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.proxyModeLabel)
                                 )
 
                                 @OptIn(ExperimentalLayoutApi::class)
@@ -1460,7 +1463,8 @@ fun BrowserAdvancedConfigCard(
                             }
 
                         AnimatedVisibility(
-                            visible = config.proxyMode == "STATIC",
+                            visible = config.proxyMode == "STATIC" || wtaSettingRequested(Strings.proxyTypeLabel) ||
+                                (config.proxyMode == "NONE" && wtaSettingRequested(Strings.proxyBypassLabel)),
                             enter = CardExpandTransition,
                             exit = CardCollapseTransition
                         ) {
@@ -1475,6 +1479,7 @@ fun BrowserAdvancedConfigCard(
                             ) {
                                     Text(
                                         text = Strings.proxyTypeLabel,
+                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyTypeLabel),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -1500,7 +1505,7 @@ fun BrowserAdvancedConfigCard(
                                             value = config.proxyHost,
                                             onValueChange = { onConfigChange(config.copy(proxyHost = it.trim())) },
                                             modifier = Modifier.weight(1f),
-                                            label = { Text(Strings.proxyHostLabel) },
+                                            label = { Text(Strings.proxyHostLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyHostLabel)) },
                                             placeholder = { Text(Strings.proxyHostHint) },
                                             singleLine = true,
                                             textStyle = MaterialTheme.typography.bodySmall
@@ -1512,7 +1517,7 @@ fun BrowserAdvancedConfigCard(
                                                 onConfigChange(config.copy(proxyPort = port))
                                             },
                                             modifier = Modifier.width(100.dp),
-                                            label = { Text(Strings.proxyPortLabel) },
+                                            label = { Text(Strings.proxyPortLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyPortLabel)) },
                                             placeholder = { Text(Strings.proxyPortHint) },
                                             singleLine = true,
                                             textStyle = MaterialTheme.typography.bodySmall
@@ -1520,13 +1525,15 @@ fun BrowserAdvancedConfigCard(
                                     }
 
                                     AnimatedVisibility(
-                                        visible = config.proxyType == "SOCKS5" || config.proxyType == "HTTPS",
+                                        visible = config.proxyType == "SOCKS5" || config.proxyType == "HTTPS" ||
+                                            wtaSettingRequested(Strings.proxyAuthLabel),
                                         enter = CardExpandTransition,
                                         exit = CardCollapseTransition
                                     ) {
                                         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                                             Text(
                                                 text = Strings.proxyAuthLabel,
+                                                modifier = Modifier.wtaSettingAnchor(Strings.proxyAuthLabel),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -1538,7 +1545,7 @@ fun BrowserAdvancedConfigCard(
                                                     value = config.proxyUsername,
                                                     onValueChange = { onConfigChange(config.copy(proxyUsername = it.trim())) },
                                                     modifier = Modifier.weight(1f),
-                                                    label = { Text(Strings.proxyUsernameLabel) },
+                                                    label = { Text(Strings.proxyUsernameLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyUsernameLabel)) },
                                                     singleLine = true,
                                                     textStyle = MaterialTheme.typography.bodySmall
                                                 )
@@ -1546,7 +1553,7 @@ fun BrowserAdvancedConfigCard(
                                                     value = config.proxyPassword,
                                                     onValueChange = { onConfigChange(config.copy(proxyPassword = it)) },
                                                     modifier = Modifier.weight(1f),
-                                                    label = { Text(Strings.proxyPasswordLabel) },
+                                                    label = { Text(Strings.proxyPasswordLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyPasswordLabel)) },
                                                     singleLine = true,
                                                     textStyle = MaterialTheme.typography.bodySmall
                                                 )
@@ -1559,6 +1566,7 @@ fun BrowserAdvancedConfigCard(
                                     }
                                     Text(
                                         text = Strings.proxyBypassLabel,
+                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyBypassLabel),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -1586,7 +1594,7 @@ fun BrowserAdvancedConfigCard(
                         }
 
                         AnimatedVisibility(
-                            visible = config.proxyMode == "PAC",
+                            visible = config.proxyMode == "PAC" || wtaSettingRequested(Strings.pacUrlLabel),
                             enter = CardExpandTransition,
                             exit = CardCollapseTransition
                         ) {
@@ -1603,7 +1611,7 @@ fun BrowserAdvancedConfigCard(
                                         value = config.pacUrl,
                                         onValueChange = { onConfigChange(config.copy(pacUrl = it.trim())) },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(Strings.pacUrlLabel) },
+                                        label = { Text(Strings.pacUrlLabel, modifier = Modifier.wtaSettingAnchor(Strings.pacUrlLabel)) },
                                         placeholder = { Text(Strings.pacUrlHint) },
                                         singleLine = true,
                                         textStyle = MaterialTheme.typography.bodySmall
@@ -1614,6 +1622,7 @@ fun BrowserAdvancedConfigCard(
                                     }
                                     Text(
                                         text = Strings.proxyBypassLabel,
+                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyBypassLabel),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -1679,6 +1688,7 @@ fun BrowserAdvancedConfigCard(
                                 ) {
                                     Text(
                                         text = Strings.hostsMappingDescription,
+                                        modifier = Modifier.wtaSettingAnchor(Strings.hostsMappingDescription),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1717,7 +1727,7 @@ fun BrowserAdvancedConfigCard(
                             )
 
                             AnimatedVisibility(
-                                visible = config.tlsFingerprintEnabled,
+                                visible = wtaSettingChildrenVisible(Strings.tlsFingerprintTitle, config.tlsFingerprintEnabled),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1729,6 +1739,7 @@ fun BrowserAdvancedConfigCard(
 
                                     Text(
                                         text = Strings.tlsFingerprintTemplateLabel,
+                                        modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintTemplateLabel),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -1753,7 +1764,8 @@ fun BrowserAdvancedConfigCard(
                                     }
 
                                     AnimatedVisibility(
-                                        visible = config.tlsFingerprintTemplate == "CUSTOM",
+                                        visible = config.tlsFingerprintTemplate == "CUSTOM" ||
+                                            wtaSettingRequested(Strings.tlsFingerprintCustomCiphersLabel),
                                         enter = CardExpandTransition,
                                         exit = CardCollapseTransition
                                     ) {
@@ -1763,6 +1775,7 @@ fun BrowserAdvancedConfigCard(
                                         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                                             Text(
                                                 text = Strings.tlsFingerprintCustomCiphersLabel,
+                                                modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintCustomCiphersLabel),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -1922,6 +1935,7 @@ private fun ViewportModeSelector(
     ) {
         Text(
             text = Strings.viewportModeTitle,
+            modifier = Modifier.wtaSettingAnchor(Strings.viewportModeTitle),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -1963,7 +1977,7 @@ private fun ViewportModeSelector(
             }
 
             AnimatedVisibility(
-                visible = config.viewportMode == ViewportMode.CUSTOM,
+                visible = config.viewportMode == ViewportMode.CUSTOM || wtaSettingRequested(Strings.viewportCustomWidth),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -2016,7 +2030,7 @@ private fun ViewportModeSelector(
                             val clamped = width.coerceIn(0, 3840)
                             onConfigChange(config.copy(customViewportWidth = clamped))
                         },
-                        label = { Text(Strings.viewportCustomWidth) },
+                        label = { Text(Strings.viewportCustomWidth, modifier = Modifier.wtaSettingAnchor(Strings.viewportCustomWidth)) },
                         placeholder = { Text("320-3840") },
                         suffix = { Text("px") },
                         singleLine = true,
@@ -2076,6 +2090,7 @@ private fun UserAgentControls(
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
         Text(
             text = Strings.userAgentMode,
+            modifier = Modifier.wtaSettingAnchor(Strings.userAgentMode),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -2094,6 +2109,7 @@ private fun UserAgentControls(
         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             Text(
                 text = Strings.mobileVersion,
+                modifier = Modifier.wtaSettingAnchor(Strings.mobileVersion),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -2124,6 +2140,7 @@ private fun UserAgentControls(
         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             Text(
                 text = Strings.desktopVersion,
+                modifier = Modifier.wtaSettingAnchor(Strings.desktopVersion),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -2218,7 +2235,7 @@ fun BrowserToolbarCard(
         )
 
         AnimatedVisibility(
-            visible = enabled,
+            visible = wtaSettingChildrenVisible(Strings.browserToolbarLabel, enabled),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -2297,8 +2314,8 @@ fun FullscreenModeCard(
     onShowNavigationBarChange: (Boolean) -> Unit = {},
     onWebViewConfigChange: (WebViewConfig) -> Unit = {}
 ) {
-    var statusBarConfigExpanded by remember { mutableStateOf(false) }
-    var perSidePaddingExpanded by remember { mutableStateOf(false) }
+    var statusBarConfigExpanded by rememberWtaSettingExpansion(Strings.statusBarCustomizeLabel)
+    var perSidePaddingExpanded by rememberWtaSettingExpansion(Strings.fullscreenPaddingPerSide)
     var statusBarModeTab by remember { mutableStateOf(0) }
 
     WtaSettingCard {
@@ -2310,7 +2327,7 @@ fun FullscreenModeCard(
         )
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.fullscreenMode, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -2438,7 +2455,7 @@ fun FullscreenModeCard(
                 }
 
                 AnimatedVisibility(
-                    visible = showStatusBar,
+                    visible = wtaSettingChildrenVisible(Strings.showStatusBar, showStatusBar),
                     enter = CardExpandTransition,
                     exit = CardCollapseTransition
                 ) {
@@ -2529,7 +2546,7 @@ private fun ShareReceiveRows(
     webViewConfig: WebViewConfig,
     onWebViewConfigChange: (WebViewConfig) -> Unit
 ) {
-    var deliveryModeExpanded by remember { mutableStateOf(false) }
+    var deliveryModeExpanded by rememberWtaSettingExpansion(Strings.receiveShareDeliveryMode)
 
     val receiveImages = webViewConfig.receiveShareImages
     val receiveText = webViewConfig.receiveShareText
@@ -2553,7 +2570,7 @@ private fun ShareReceiveRows(
         )
 
         AnimatedVisibility(
-            visible = enabled,
+            visible = wtaSettingChildrenVisible(Strings.receiveShare, enabled),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -2605,6 +2622,7 @@ private fun ShareReceiveRows(
                     ) {
                         Text(
                             text = Strings.receiveShareDeliveryMode,
+                            modifier = Modifier.wtaSettingAnchor(Strings.receiveShareDeliveryMode),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -2705,7 +2723,7 @@ fun LandscapeModeCard(
     }
 ) {
     val isCustomOrientation = orientationMode != com.webtoapp.data.model.OrientationMode.PORTRAIT
-    var advancedExpanded by remember { mutableStateOf(
+    var advancedExpanded by rememberWtaSettingExpansion(Strings.orientationAdvancedLabel,
 
         orientationMode in listOf(
             com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT,
@@ -2713,7 +2731,7 @@ fun LandscapeModeCard(
             com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT,
             com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE
         )
-    ) }
+    )
 
     WtaSettingCard {
         WtaToggleRow(
@@ -2744,7 +2762,7 @@ fun LandscapeModeCard(
                             start = WtaSpacing.RowHorizontal,
                             top = WtaSpacing.ContentGap,
                             bottom = WtaSpacing.ContentGap
-                        )
+                        ).wtaSettingAnchor(Strings.screenAwakeModeLabel)
                     )
 
                     val basicModes = listOf(
@@ -2952,7 +2970,7 @@ fun KeepScreenOnCard(
         )
 
             AnimatedVisibility(
-                visible = isEnabled,
+                visible = wtaSettingChildrenVisible(Strings.keepScreenOnLabel, isEnabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -2994,7 +3012,8 @@ fun KeepScreenOnCard(
                     }
 
                     AnimatedVisibility(
-                        visible = screenAwakeMode == com.webtoapp.data.model.ScreenAwakeMode.TIMED,
+                        visible = screenAwakeMode == com.webtoapp.data.model.ScreenAwakeMode.TIMED ||
+                            wtaSettingRequested(Strings.screenAwakeTimeoutLabel),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
@@ -3147,6 +3166,7 @@ fun KeyboardAdjustModeCard(
             Column {
                 Text(
                     text = Strings.keyboardAdjustModeLabel,
+                    modifier = Modifier.wtaSettingAnchor(Strings.keyboardAdjustModeLabel),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -3203,7 +3223,7 @@ fun ErrorPageConfigCard(
         )
 
         AnimatedVisibility(
-            visible = isCustomized,
+            visible = wtaSettingChildrenVisible(Strings.errorPageTitle, isCustomized),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -3249,6 +3269,7 @@ fun ErrorPageConfigCard(
                         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                             Text(
                                 text = Strings.errorPageStyleLabel,
+                                modifier = Modifier.wtaSettingAnchor(Strings.errorPageStyleLabel),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -3387,7 +3408,7 @@ fun SpecialSettingsCard(
     onAudioMixingEngineSelected: (com.webtoapp.core.engine.EngineType) -> Unit,
     onOpenBrowserKernel: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberWtaSettingExpansion(Strings.specialSettingsTitle)
     val context = LocalContext.current
     val downloadFolderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -3882,7 +3903,7 @@ fun SpecialSettingsCard(
                                         PremiumTextField(
                                             value = caps.googleSignInClientId,
                                             onValueChange = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(googleSignInClientId = it))) },
-                                            label = { Text(Strings.googleSignInClientIdLabel) },
+                                            label = { Text(Strings.googleSignInClientIdLabel, modifier = Modifier.wtaSettingAnchor(Strings.googleSignInClientIdLabel)) },
                                             placeholder = { Text(Strings.googleSignInClientIdPlaceholder) },
                                             modifier = Modifier.fillMaxWidth(),
                                             singleLine = true
@@ -3971,7 +3992,7 @@ fun SpecialSettingsCard(
                             )
 
                             AnimatedVisibility(
-                                visible = config.enableAppReturn,
+                                visible = wtaSettingChildrenVisible(Strings.appReturnTitle, config.enableAppReturn),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -3988,7 +4009,7 @@ fun SpecialSettingsCard(
                                         text = Strings.appReturnCustomSchemesLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp)
+                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.appReturnCustomSchemesLabel)
                                     )
                                     AnimatedVisibility(
                                         visible = LocalShowDescriptions.current,
@@ -4096,7 +4117,7 @@ fun SpecialSettingsCard(
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text(Strings.mediaAlbumNameLabel) },
+                                    label = { Text(Strings.mediaAlbumNameLabel, modifier = Modifier.wtaSettingAnchor(Strings.mediaAlbumNameLabel)) },
                                     placeholder = { Text("WebToApp") },
                                     supportingText = if (LocalShowDescriptions.current) {
                                         { Text(Strings.mediaAlbumNameHint) }
@@ -4123,7 +4144,7 @@ fun SpecialSettingsCard(
                                     OutlinedButton(
                                         onClick = { downloadFolderPickerLauncher.launch(null) }
                                     ) {
-                                        Text(Strings.downloadLocationCustomPick)
+                                        Text(Strings.downloadLocationCustomPick, modifier = Modifier.wtaSettingAnchor(Strings.downloadLocationCustomPick))
                                     }
                                 }
                             }
@@ -4331,7 +4352,7 @@ private fun SpecialAdvancedRow(
             onCheckedChange = onCheckedChange
         )
         AnimatedVisibility(
-            visible = checked,
+            visible = wtaSettingChildrenVisible(title, checked),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -4419,6 +4440,7 @@ private fun FailoverAdvancedRow(
     ) {
         Text(
             text = Strings.failoverUrlsLabel,
+            modifier = Modifier.wtaSettingAnchor(Strings.failoverUrlsLabel),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -4433,6 +4455,7 @@ private fun FailoverAdvancedRow(
 
         Text(
             text = Strings.failoverTriggersLabel,
+            modifier = Modifier.wtaSettingAnchor(Strings.failoverTriggersLabel),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -4477,7 +4500,7 @@ private fun FailoverAdvancedRow(
         }
 
         AnimatedVisibility(
-            visible = config.failoverTriggers.timeout,
+            visible = config.failoverTriggers.timeout || wtaSettingRequested(Strings.failoverTimeoutSecondsLabel),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {

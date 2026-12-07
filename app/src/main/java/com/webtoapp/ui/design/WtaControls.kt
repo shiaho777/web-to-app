@@ -333,6 +333,7 @@ fun WtaSelectableRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .wtaSettingAnchor(title)
             .clip(RoundedCornerShape(WtaRadius.Control))
             .clickable(enabled = enabled, onClick = hapticClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),

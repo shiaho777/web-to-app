@@ -57,6 +57,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +87,7 @@ import com.webtoapp.ui.components.IconSwitchCard
 import com.webtoapp.ui.components.PremiumButton
 import com.webtoapp.ui.components.PremiumTextField
 import com.webtoapp.ui.design.WtaBackground
+import com.webtoapp.ui.design.LocalWtaSettingReveal
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaSettingCard
@@ -93,17 +96,13 @@ import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaStatusBanner
 import com.webtoapp.ui.design.WtaStatusTone
+import com.webtoapp.ui.design.rememberWtaSettingExpansion
+import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.PermissionPresetStorage
 import com.webtoapp.util.SavedPermissionPreset
 
-/**
- * Checkbox approximation of what export will treat as already required.
- * Export itself uses [com.webtoapp.core.apkbuilder] network detection, so a
- * file HTML page that still loads the network can differ until build time.
- * An explicit off on the local-network row still wins at export.
- */
 fun permissionFeatureDefaults(
     appType: AppType,
     htmlLoadMode: HtmlLoadMode?,
@@ -272,6 +271,10 @@ fun PermissionConfigPanel(
     val context = LocalContext.current
     var schemeName by remember { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
+    val reveal = LocalWtaSettingReveal.current
+    if (reveal?.revealsChildren(Strings.capabilityPermissions) == true) {
+        LaunchedEffect(reveal) { query = "" }
+    }
     var savedPresets by remember { mutableStateOf(PermissionPresetStorage.load(context)) }
     val enabledCount = countEnabledPermissions(permissions, featureDefaults)
     val conflicts = detectConflicts(permissions, featureDefaults)
@@ -580,7 +583,9 @@ private fun PermissionGroupCard(
 ) {
     val enabledInGroup = items.count { permissions.exportGranted(it, featureDefaults) }
     val hasRestricted = items.any { it.playRestricted && permissions.exportGranted(it, featureDefaults) }
-    var expanded by rememberSaveable(group) { mutableStateOf(enabledInGroup > 0) }
+    val title = exportPermGroupTitle(group)
+    val reveal = LocalWtaSettingReveal.current
+    var expanded by rememberWtaSettingExpansion(title, enabledInGroup > 0)
     val shown = forceExpand || expanded
 
     Surface(
@@ -592,6 +597,7 @@ private fun PermissionGroupCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .wtaSettingAnchor(title)
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { expanded = !expanded }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -607,7 +613,7 @@ private fun PermissionGroupCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = exportPermGroupTitle(group),
+                        text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -654,18 +660,20 @@ private fun PermissionGroupCard(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items.forEach { perm ->
-                        val reasons = perm.reasonKeys.flatMap { featureReasons[it].orEmpty() }.distinct()
-                        PermissionSwitch(
-                            perm = perm,
-                            checked = permissions.exportGranted(perm, featureDefaults),
-                            featureReasonLabels = reasons.map { it.displayLabel() },
-                            onCheckedChange = { checked ->
-                                onPermissionsTransform { current ->
-                                    current.withExportGrant(perm.key, checked, featureDefaults)
+                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal?.takeIf { it.contains(title) }) {
+                        items.forEach { perm ->
+                            val reasons = perm.reasonKeys.flatMap { featureReasons[it].orEmpty() }.distinct()
+                            PermissionSwitch(
+                                perm = perm,
+                                checked = permissions.exportGranted(perm, featureDefaults),
+                                featureReasonLabels = reasons.map { it.displayLabel() },
+                                onCheckedChange = { checked ->
+                                    onPermissionsTransform { current ->
+                                        current.withExportGrant(perm.key, checked, featureDefaults)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -694,8 +702,10 @@ private fun PermissionSwitch(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val title = exportPermissionTitle(perm.key)
         IconSwitchCard(
-            title = exportPermissionTitle(perm.key),
+            title = title,
+            modifier = Modifier.wtaSettingAnchor(title),
             subtitle = subtitle,
             icon = groupIcon(perm.group),
             checked = checked,

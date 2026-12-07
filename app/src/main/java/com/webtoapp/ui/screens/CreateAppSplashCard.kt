@@ -122,7 +122,7 @@ fun SplashScreenCard(
             )
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.splashScreen, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -245,7 +245,7 @@ fun SplashScreenCard(
                     ) {
                         Icon(Icons.Outlined.Image, null, modifier = Modifier.size(WtaSize.IconSmall))
                         Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                        Text(Strings.selectImage)
+                        Text(Strings.selectImage, modifier = Modifier.wtaSettingAnchor(Strings.selectImage))
                     }
                     WtaButton(
                         onClick = onSelectVideo,
@@ -254,7 +254,7 @@ fun SplashScreenCard(
                     ) {
                         Icon(Icons.Outlined.VideoFile, null, modifier = Modifier.size(WtaSize.IconSmall))
                         Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                        Text(Strings.selectVideo)
+                        Text(Strings.selectVideo, modifier = Modifier.wtaSettingAnchor(Strings.selectVideo))
                     }
                 }
 

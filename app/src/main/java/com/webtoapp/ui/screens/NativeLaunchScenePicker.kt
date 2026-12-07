@@ -21,6 +21,7 @@ import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.NativeLaunchScenes
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.wtaSettingAnchor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,18 +48,7 @@ internal fun NativeLaunchScenePicker(document: String?, onChange: (String?) -> U
     Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)) {
         Row {
             TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
-                Text(when (Strings.lang) {
-                    AppLanguage.CHINESE -> "导入公开原生首屏"
-                    AppLanguage.ENGLISH -> "Import public native launch content"
-                    AppLanguage.ARABIC -> "استيراد محتوى بدء أصلي عام"
-                    AppLanguage.PORTUGUESE -> "Importar conteúdo público da tela inicial nativa"
-                    AppLanguage.SPANISH -> "Importar contenido público de inicio nativo"
-                    AppLanguage.FRENCH -> "Importer le contenu public de lancement natif"
-                    AppLanguage.GERMAN -> "Öffentliche native Startinhalte importieren"
-                    AppLanguage.RUSSIAN -> "Импорт открытого содержимого нативного экрана"
-                    AppLanguage.JAPANESE -> "公開用ネイティブ起動画面を読み込む"
-                    AppLanguage.KOREAN -> "공개 네이티브 시작 콘텐츠 가져오기"
-                })
+                Text(nativeLaunchSceneTitle(), modifier = Modifier.wtaSettingAnchor(nativeLaunchSceneTitle()))
             }
             if (document != null) TextButton(onClick = { invalid = false; update(null) }) {
                 Text(Strings.remove)
@@ -79,4 +69,17 @@ internal fun NativeLaunchScenePicker(document: String?, onChange: (String?) -> U
             }, color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+internal fun nativeLaunchSceneTitle(): String = when (Strings.lang) {
+    AppLanguage.CHINESE -> "导入公开原生首屏"
+    AppLanguage.ENGLISH -> "Import public native launch content"
+    AppLanguage.ARABIC -> "استيراد محتوى بدء أصلي عام"
+    AppLanguage.PORTUGUESE -> "Importar conteúdo público da tela inicial nativa"
+    AppLanguage.SPANISH -> "Importar contenido público de inicio nativo"
+    AppLanguage.FRENCH -> "Importer le contenu public de lancement natif"
+    AppLanguage.GERMAN -> "Öffentliche native Startinhalte importieren"
+    AppLanguage.RUSSIAN -> "Импорт открытого содержимого нативного экрана"
+    AppLanguage.JAPANESE -> "公開用ネイティブ起動画面を読み込む"
+    AppLanguage.KOREAN -> "공개 네이티브 시작 콘텐츠 가져오기"
 }

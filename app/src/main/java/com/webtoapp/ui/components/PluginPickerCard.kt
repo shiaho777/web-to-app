@@ -87,6 +87,7 @@ fun PluginPickerCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Strings.pluginsTitle,
+                            modifier = Modifier.wtaSettingAnchor(Strings.pluginsTitle),
                             style = MaterialTheme.typography.titleMedium
                         )
                         if (enabled) {
@@ -112,7 +113,7 @@ fun PluginPickerCard(
             }
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.pluginsTitle, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -157,7 +158,7 @@ fun PluginPickerCard(
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(Strings.pluginAdd)
+                        Text(Strings.pluginAdd, modifier = Modifier.wtaSettingAnchor(Strings.pluginAdd))
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.wtaSettingChildrenVisible
+import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -65,9 +67,6 @@ fun DnsConfigCard(
             onDnsConfigChange(dnsConfig.copy(echEnabled = false))
             return
         }
-        // ECH works on both engines now: GeckoView via TRR + its own ECH prefs, the
-        // system engine via the MITM bridge's Cronet upstream (Chromium fetches HTTPS
-        // records and encrypts the ClientHello SNI itself). DoH is still preferred.
         if (dnsMode == "SYSTEM") onDnsModeChange("DOH")
         onDnsConfigChange(dnsConfig.copy(echEnabled = true))
     }
@@ -84,7 +83,7 @@ fun DnsConfigCard(
             )
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.dnsConfigTitle, enabled),
                 enter = expandVertically(animationSpec = WtaMotion.settleSpring()),
                 exit = shrinkVertically(animationSpec = WtaMotion.snapSpring())
             ) {
@@ -119,7 +118,7 @@ fun DnsConfigCard(
                         text = Strings.advancedOptions,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = WtaSpacing.Tiny)
+                        modifier = Modifier.padding(horizontal = WtaSpacing.Tiny).wtaSettingAnchor(Strings.advancedOptions)
                     )
 
                     WtaSettingRow(
@@ -208,6 +207,7 @@ private fun DnsHeader(
             Spacer(Modifier.width(WtaSpacing.IconTextGap))
             Text(
                 text = Strings.dnsConfigTitle,
+                modifier = Modifier.wtaSettingAnchor(Strings.dnsConfigTitle),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -228,6 +228,7 @@ private fun DnsProviderSection(
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Text(
             text = Strings.dnsProviderLabel,
+            modifier = Modifier.wtaSettingAnchor(Strings.dnsProviderLabel),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -261,6 +262,7 @@ private fun DohModeSection(
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Text(
             text = Strings.dohModeLabel,
+            modifier = Modifier.wtaSettingAnchor(Strings.dohModeLabel),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )

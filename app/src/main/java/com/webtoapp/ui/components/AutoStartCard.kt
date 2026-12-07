@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.wtaSettingChildrenVisible
+import com.webtoapp.ui.design.wtaSettingAnchor
 import android.content.Intent
 import com.webtoapp.ui.design.WtaSwitch
 import android.net.Uri
@@ -131,7 +133,7 @@ fun AutoStartCard(
             }
         )
 
-        AnimatedVisibility(visible = isEnabled) {
+        AnimatedVisibility(visible = wtaSettingChildrenVisible(Strings.autoStartSettings, isEnabled)) {
             Column {
                 WtaSectionDivider()
 
@@ -146,7 +148,7 @@ fun AutoStartCard(
                         Text(
                             Strings.bootAutoStart,
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(weight = 1f, fill = true)
+                            modifier = Modifier.weight(weight = 1f, fill = true).wtaSettingAnchor(Strings.bootAutoStart)
                         )
                         WtaSwitch(
                             checked = bootStartEnabled,
@@ -166,6 +168,7 @@ fun AutoStartCard(
                             ) {
                                 Text(
                                     Strings.bootDelay,
+                                    modifier = Modifier.wtaSettingAnchor(Strings.bootDelay),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -198,7 +201,7 @@ fun AutoStartCard(
                         Text(
                             Strings.scheduledAutoStart,
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(weight = 1f, fill = true)
+                            modifier = Modifier.weight(weight = 1f, fill = true).wtaSettingAnchor(Strings.scheduledAutoStart)
                         )
                         WtaSwitch(
                             checked = scheduledStartEnabled,
@@ -231,7 +234,7 @@ fun AutoStartCard(
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Text(Strings.launchTime)
+                                        Text(Strings.launchTime, modifier = Modifier.wtaSettingAnchor(Strings.launchTime))
                                     }
                                     Text(
                                         scheduledTime,
@@ -246,7 +249,7 @@ fun AutoStartCard(
                             Text(
                                 Strings.launchDate,
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                                modifier = Modifier.padding(bottom = 8.dp).wtaSettingAnchor(Strings.launchDate)
                             )
 
                             FlowRow(
@@ -285,7 +288,7 @@ fun AutoStartCard(
                                 Text(
                                     Strings.scheduledRepeat,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(weight = 1f, fill = true)
+                                    modifier = Modifier.weight(weight = 1f, fill = true).wtaSettingAnchor(Strings.scheduledRepeat)
                                 )
                                 WtaSwitch(
                                     checked = scheduledRepeat,
