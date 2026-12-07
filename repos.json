@@ -5,13 +5,13 @@
     "stargazers_count": 208,
     "forks_count": 48,
     "language": "Python",
-    "pushed_at": "2026-12-06T12:30:35Z",
+    "pushed_at": "2026-12-06T17:21:02Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 41,
+    "stargazers_count": 43,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-05T06:10:55Z",
@@ -32,7 +32,7 @@
     "stargazers_count": 32,
     "forks_count": 1,
     "language": "Go",
-    "pushed_at": "2026-11-18T13:19:17Z",
+    "pushed_at": "2026-12-06T14:02:06Z",
     "html_url": "https://github.com/shiaho777/jseek"
   },
   {
@@ -56,7 +56,7 @@
   {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 16,
+    "stargazers_count": 17,
     "forks_count": 22,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
@@ -68,7 +68,7 @@
     "stargazers_count": 14,
     "forks_count": 3,
     "language": "Kotlin",
-    "pushed_at": "2026-11-20T01:24:57Z",
+    "pushed_at": "2026-12-06T14:27:48Z",
     "html_url": "https://github.com/shiaho777/WebViewIDE"
   },
   {
