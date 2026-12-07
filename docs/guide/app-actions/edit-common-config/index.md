@@ -4,6 +4,8 @@
 
 This section documents **every card**, one page each, in the order they appear in the editor.
 
+Use **Search settings** at the top to find individual controls such as **Webpage Text Size**, **Proxy Password**, or the APK's **Camera** permission. Results show the section path. Tap a result to open the matching groups and move to the setting. Search leaves the settings values as they were.
+
 ## Basic info
 
 - [App Icon](/guide/app-actions/edit-common-config/app-icon)

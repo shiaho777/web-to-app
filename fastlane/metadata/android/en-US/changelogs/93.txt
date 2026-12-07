@@ -1,0 +1,5 @@
+- Search nested settings and APK permissions, and jump to the matching control.
+- Build HTML apps with GeckoView and set webpage text size per app.
+- Create icons offline with Material Symbols.
+- Improve packaged web startup, multimedia playback and Godot exports.
+- Open UPI and super.money payment links and manage host permissions from About.
