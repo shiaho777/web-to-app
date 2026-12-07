@@ -83,6 +83,7 @@ fun BgmCard(
                     Column {
                         Text(
                             text = Strings.bgmTitle,
+                            modifier = Modifier.wtaSettingAnchor(Strings.bgmTitle),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -107,7 +108,7 @@ fun BgmCard(
             }
 
             AnimatedVisibility(
-                visible = enabled,
+                visible = wtaSettingChildrenVisible(Strings.bgmTitle, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -134,7 +135,6 @@ fun BgmCard(
                         }
                     )
 
-                    // 播放控制块：模式 chips + 音量滑杆
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(WtaRadius.Card),
@@ -150,6 +150,7 @@ fun BgmCard(
                             ) {
                                 Text(
                                     text = Strings.playMode,
+                                    modifier = Modifier.wtaSettingAnchor(Strings.playMode),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = primary
                                 )
@@ -203,6 +204,7 @@ fun BgmCard(
                                     onValueChange = { onConfigChange(config.copy(volume = it)) },
                                     modifier = Modifier
                                         .weight(1f)
+                                        .wtaSettingAnchor(Strings.volume)
                                         .padding(horizontal = 10.dp)
                                 )
                                 Text(

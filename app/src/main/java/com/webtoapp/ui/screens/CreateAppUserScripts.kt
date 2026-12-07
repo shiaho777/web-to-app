@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.wtaSettingAnchor
 import android.net.Uri
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaSwitch
@@ -221,7 +222,7 @@ fun UserScriptEditorDialog(
                         name = it
                         nameError = false
                     },
-                    label = { Text(Strings.scriptName) },
+                    label = { Text(Strings.scriptName, modifier = Modifier.wtaSettingAnchor(Strings.scriptName)) },
                     placeholder = { Text(Strings.scriptNamePlaceholder) },
                     singleLine = true,
                     isError = nameError,
@@ -243,7 +244,7 @@ fun UserScriptEditorDialog(
                         },
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text(Strings.scriptRunAt) },
+                        label = { Text(Strings.scriptRunAt, modifier = Modifier.wtaSettingAnchor(Strings.scriptRunAt)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = runAtExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -297,7 +298,7 @@ fun UserScriptEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(Strings.scriptEnabled, style = MaterialTheme.typography.bodyMedium)
+                    Text(Strings.scriptEnabled, modifier = Modifier.wtaSettingAnchor(Strings.scriptEnabled), style = MaterialTheme.typography.bodyMedium)
                     WtaSwitch(
                         checked = enabled,
                         onCheckedChange = { enabled = it }
@@ -405,7 +406,7 @@ fun UserScriptEditorDialog(
                             code = it
                             codeError = false
                         },
-                        label = { Text(Strings.scriptCode) },
+                        label = { Text(Strings.scriptCode, modifier = Modifier.wtaSettingAnchor(Strings.scriptCode)) },
                         placeholder = { Text(Strings.scriptCodePlaceholder) },
                         minLines = 6,
                         maxLines = 12,

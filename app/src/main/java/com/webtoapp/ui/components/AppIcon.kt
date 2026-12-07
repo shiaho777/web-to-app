@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +79,7 @@ fun AppIconStyleSelector(
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
         Text(
             text = Strings.appIconStyle,
+            modifier = Modifier.wtaSettingAnchor(Strings.appIconStyle),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )

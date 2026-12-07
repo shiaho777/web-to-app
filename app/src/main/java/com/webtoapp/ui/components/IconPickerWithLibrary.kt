@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.wtaSettingAnchor
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -83,6 +84,7 @@ fun IconPickerWithLibrary(
             Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
                 Text(
                     text = Strings.labelIcon,
+                    modifier = Modifier.wtaSettingAnchor(Strings.labelIcon),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 if (canFetchFavicon) {
@@ -133,6 +135,7 @@ fun IconPickerWithLibrary(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = Strings.iconBackground,
+                    modifier = Modifier.wtaSettingAnchor(Strings.iconBackground),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

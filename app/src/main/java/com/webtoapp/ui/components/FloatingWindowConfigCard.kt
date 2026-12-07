@@ -1,5 +1,9 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.wtaSettingChildrenVisible
+import com.webtoapp.ui.design.rememberWtaSettingExpansion
+import com.webtoapp.ui.design.wtaSettingRequested
+import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -48,7 +52,7 @@ fun FloatingWindowConfigCard(
     onConfigChange: (FloatingWindowConfig) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showAdvanced by remember { mutableStateOf(false) }
+    var showAdvanced by rememberWtaSettingExpansion(Strings.showAdvanced)
     val context = LocalContext.current
     val primary = MaterialTheme.colorScheme.primary
     val aspectRatioMode = if (!config.lockAspectRatio && config.aspectRatioMode == FloatingWindowAspectRatioMode.SCREEN) {
@@ -89,7 +93,7 @@ fun FloatingWindowConfigCard(
         )
 
         AnimatedVisibility(
-            visible = config.enabled,
+            visible = wtaSettingChildrenVisible(Strings.floatingWindowTitle, config.enabled),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -116,7 +120,7 @@ fun FloatingWindowConfigCard(
                     )
 
                     AnimatedVisibility(
-                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.FREE,
+                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.FREE || wtaSettingRequested(Strings.fwHeightLabel),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
@@ -136,7 +140,7 @@ fun FloatingWindowConfigCard(
                         text = Strings.fwAspectRatio,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = WtaSpacing.Tiny)
+                        modifier = Modifier.padding(bottom = WtaSpacing.Tiny).wtaSettingAnchor(Strings.fwAspectRatio)
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
@@ -170,7 +174,8 @@ fun FloatingWindowConfigCard(
                     }
 
                     AnimatedVisibility(
-                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.CUSTOM,
+                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.CUSTOM ||
+                            wtaSettingRequested(Strings.fwAspectWidth) || wtaSettingRequested(Strings.fwAspectHeight),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
@@ -236,7 +241,7 @@ fun FloatingWindowConfigCard(
                         text = Strings.fwBorderStyle,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = WtaSpacing.Tiny)
+                        modifier = Modifier.padding(bottom = WtaSpacing.Tiny).wtaSettingAnchor(Strings.fwBorderStyle)
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
@@ -310,7 +315,7 @@ fun FloatingWindowConfigCard(
                     )
 
                     AnimatedVisibility(
-                        visible = config.showTitleBar,
+                        visible = wtaSettingChildrenVisible(Strings.floatingWindowShowTitleBar, config.showTitleBar),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
@@ -354,6 +359,7 @@ fun FloatingWindowConfigCard(
                         ) {
                             Text(
                                 text = if (showAdvanced) Strings.hideAdvanced else Strings.showAdvanced,
+                                modifier = Modifier.wtaSettingAnchor(Strings.showAdvanced),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = primary
                             )
@@ -455,6 +461,7 @@ private fun FloatingWindowMinimizedIconPicker(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = Strings.fwMinimizedIcon,
+                modifier = Modifier.wtaSettingAnchor(Strings.fwMinimizedIcon),
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(1.dp))
@@ -476,7 +483,7 @@ private fun FloatingWindowMinimizedIconPicker(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(Strings.fwSelectMinimizedIcon, style = MaterialTheme.typography.labelMedium)
+                    Text(Strings.fwSelectMinimizedIcon, modifier = Modifier.wtaSettingAnchor(Strings.fwSelectMinimizedIcon), style = MaterialTheme.typography.labelMedium)
                 }
                 AnimatedVisibility(
                     visible = hasIcon,
@@ -494,7 +501,11 @@ private fun FloatingWindowMinimizedIconPicker(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(Strings.fwClearMinimizedIcon, style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            Strings.fwClearMinimizedIcon,
+                            modifier = Modifier.wtaSettingAnchor(Strings.fwClearMinimizedIcon),
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }
@@ -513,7 +524,7 @@ private fun SliderWithLabel(
 ) {
     val primary = MaterialTheme.colorScheme.primary
 
-    Column(modifier = Modifier.padding(bottom = 4.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().wtaSettingAnchor(label).padding(bottom = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -556,7 +567,7 @@ private fun ToggleRow(
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxWidth().wtaSettingAnchor(title)
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -590,7 +601,7 @@ private fun SectionHeader(
     val primary = MaterialTheme.colorScheme.primary
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(bottom = 8.dp)
+        modifier = Modifier.fillMaxWidth().wtaSettingAnchor(title).padding(bottom = 8.dp)
     ) {
         Icon(
             icon,

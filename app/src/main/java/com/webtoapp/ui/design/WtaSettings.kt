@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,7 +82,12 @@ fun WtaSection(
     trailing: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    var internalExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    val reveal = LocalWtaSettingReveal.current
+    val requested = reveal?.contains(title) == true
+    var internalExpanded by rememberSaveable { mutableStateOf(initiallyExpanded || requested) }
+    if (collapsible && expanded == null && requested) {
+        LaunchedEffect(reveal, title) { internalExpanded = true }
+    }
     val isExpanded = expanded ?: internalExpanded
     val canToggle = collapsible
     val setExpanded: (Boolean) -> Unit = { newValue ->
@@ -133,7 +139,13 @@ fun WtaSection(
                 if (hasHeader) {
                     Spacer(modifier = Modifier.height(sectionGap))
                 }
-                content()
+                if (reveal == null) {
+                    content()
+                } else {
+                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal.takeIf { it.revealsChildren(title) }) {
+                        content()
+                    }
+                }
             }
         }
     }
@@ -155,6 +167,7 @@ private fun WtaSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .wtaSettingAnchor(title, groupHeader = true)
             .clip(RoundedCornerShape(WtaRadius.Control))
             .then(
                 if (canToggle) {
@@ -355,6 +368,7 @@ fun WtaSettingRow(
     }
     val rowModifier = modifier
         .fillMaxWidth()
+        .wtaSettingAnchor(title)
         .then(
             if (onClick != null) {
                 Modifier
@@ -520,6 +534,7 @@ fun WtaTextFieldRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .wtaSettingAnchor(title)
             .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.RowVertical),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
     ) {
@@ -563,6 +578,7 @@ fun WtaSliderRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .wtaSettingAnchor(title)
             .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.RowVertical)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -797,11 +813,6 @@ fun WtaBadge(
     }
 }
 
-/**
- * Text clipped to [collapsedMaxLines] with an ellipsis. When the content
- * actually overflows, an inline expand/collapse affordance reveals the rest,
- * so long descriptions stay reachable without loosening dense row layouts.
- */
 @Composable
 fun WtaExpandableText(
     text: String,

@@ -115,7 +115,7 @@ fun ApkExportSection(
                         onValueChange = {
                             onConfigChange(config.copy(customPackageName = it.ifBlank { null }))
                         },
-                        label = { Text(Strings.customPackageName) },
+                        label = { Text(Strings.customPackageName, modifier = Modifier.wtaSettingAnchor(Strings.customPackageName)) },
                         placeholder = { Text(Strings.apkPackageNamePlaceholder) },
                         singleLine = true,
                         modifier = Modifier
@@ -150,7 +150,7 @@ fun ApkExportSection(
                             onValueChange = {
                                 onConfigChange(config.copy(customVersionName = it.ifBlank { null }))
                             },
-                            label = { Text(Strings.versionName) },
+                            label = { Text(Strings.versionName, modifier = Modifier.wtaSettingAnchor(Strings.versionName)) },
                             placeholder = { Text(Strings.apkVersionNamePlaceholder) },
                             singleLine = true,
                             modifier = Modifier
@@ -171,7 +171,7 @@ fun ApkExportSection(
                                 val code = input.filter { it.isDigit() }.toIntOrNull()
                                 onConfigChange(config.copy(customVersionCode = code))
                             },
-                            label = { Text(Strings.versionCode) },
+                            label = { Text(Strings.versionCode, modifier = Modifier.wtaSettingAnchor(Strings.versionCode)) },
                             placeholder = { Text(Strings.apkVersionCodePlaceholder) },
                             singleLine = true,
                             modifier = Modifier
@@ -206,6 +206,7 @@ fun ApkExportSection(
                 ) {
                     Text(
                         text = Strings.apkArchitecture,
+                        modifier = Modifier.wtaSettingAnchor(Strings.apkArchitecture),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -256,7 +257,7 @@ fun ApkExportSection(
                             text = Strings.deepLinkCustomHostsLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.deepLinkCustomHostsLabel)
                         )
                         if (LocalShowDescriptions.current) {
                             Text(
@@ -395,7 +396,7 @@ private fun PerformanceOptimizationSection(
     }
 
         AnimatedVisibility(
-            visible = config.performanceOptimization,
+            visible = wtaSettingChildrenVisible(Strings.performanceOptimization, config.performanceOptimization),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
@@ -1152,7 +1153,7 @@ fun SigningSchemeSection() {
 
                             v1NameInput = input.take(32)
                         },
-                        label = { Text(Strings.v1SignerNameLabel) },
+                        label = { Text(Strings.v1SignerNameLabel, modifier = Modifier.wtaSettingAnchor(Strings.v1SignerNameLabel)) },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Outlined.Badge, null) },
                         trailingIcon = {

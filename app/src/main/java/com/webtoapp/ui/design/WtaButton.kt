@@ -40,7 +40,7 @@ fun WtaButton(
 ) {
     WtaButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.wtaSettingAnchor(text),
         variant = variant,
         size = size,
         enabled = enabled,
