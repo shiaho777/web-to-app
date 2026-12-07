@@ -124,6 +124,7 @@ fun LongPressMenuCard(
                                     selected = isSelected,
                                     onClick = { onStyleChange(option.style) },
                                     label = option.name,
+                                    modifier = Modifier.wtaSettingAnchor(option.name),
                                     leadingIcon = option.icon,
                                     showSelectedCheck = false
                                 )
@@ -2748,7 +2749,7 @@ fun LandscapeModeCard(
         )
 
             AnimatedVisibility(
-                visible = isCustomOrientation,
+                visible = wtaSettingChildrenVisible(Strings.orientationModeLabel, isCustomOrientation),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
@@ -2762,7 +2763,7 @@ fun LandscapeModeCard(
                             start = WtaSpacing.RowHorizontal,
                             top = WtaSpacing.ContentGap,
                             bottom = WtaSpacing.ContentGap
-                        ).wtaSettingAnchor(Strings.screenAwakeModeLabel)
+                        ).wtaSettingAnchor(Strings.orientationBasicLabel)
                     )
 
                     val basicModes = listOf(
@@ -2809,7 +2810,7 @@ fun LandscapeModeCard(
                                     start = WtaSpacing.RowHorizontal,
                                     top = WtaSpacing.ContentGap,
                                     bottom = WtaSpacing.ContentGap
-                                )
+                                ).wtaSettingAnchor(Strings.orientationReversedLabel)
                             )
 
                             OrientationModeItem(
@@ -2837,7 +2838,7 @@ fun LandscapeModeCard(
                                     start = WtaSpacing.RowHorizontal,
                                     top = WtaSpacing.ContentGap,
                                     bottom = WtaSpacing.ContentGap
-                                )
+                                ).wtaSettingAnchor(Strings.orientationSensorLabel)
                             )
 
                             OrientationModeItem(
@@ -2984,7 +2985,7 @@ fun KeepScreenOnCard(
                             start = WtaSpacing.RowHorizontal,
                             top = WtaSpacing.ContentGap,
                             bottom = WtaSpacing.ContentGap
-                        )
+                        ).wtaSettingAnchor(Strings.screenAwakeModeLabel)
                     )
 
                     Column {

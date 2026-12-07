@@ -142,7 +142,7 @@ fun WtaSection(
                 if (reveal == null) {
                     content()
                 } else {
-                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal.takeIf { requested }) {
+                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal.takeIf { it.revealsChildren(title) }) {
                         content()
                     }
                 }
@@ -167,7 +167,7 @@ private fun WtaSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .wtaSettingAnchor(title)
+            .wtaSettingAnchor(title, groupHeader = true)
             .clip(RoundedCornerShape(WtaRadius.Control))
             .then(
                 if (canToggle) {

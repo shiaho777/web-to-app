@@ -5,6 +5,7 @@ import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ExportPermissionCatalog
+import com.webtoapp.ui.design.WtaSettingReveal
 import org.junit.After
 import org.junit.Test
 
@@ -88,6 +89,14 @@ class EditorSettingsSearchTest {
             )
             assertThat(index.find(permission.manifest).map { it.path }).contains(expected)
         }
+    }
+
+    @Test
+    fun `a permission row takes priority over a group with the same name`() {
+        val reveal = WtaSettingReveal(listOf("Export", "Permissions", "Camera", "Camera"))
+
+        assertThat(reveal.rank("Camera", groupHeader = true)).isEqualTo(2)
+        assertThat(reveal.rank("Camera", groupHeader = false)).isEqualTo(3)
     }
 
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))

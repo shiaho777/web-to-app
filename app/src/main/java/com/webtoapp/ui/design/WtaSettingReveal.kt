@@ -28,7 +28,8 @@ internal class WtaSettingReveal(private val path: List<String>) {
 
     fun contains(title: String): Boolean = title in path
 
-    fun rank(title: String): Int = path.lastIndexOf(title)
+    fun rank(title: String, groupHeader: Boolean): Int =
+        if (groupHeader) path.indexOf(title) else path.lastIndexOf(title)
 
     fun register(requester: BringIntoViewRequester, rank: Int) {
         if (anchors[requester] != rank) anchors[requester] = rank
@@ -57,9 +58,9 @@ internal class WtaSettingReveal(private val path: List<String>) {
 internal val LocalWtaSettingReveal = staticCompositionLocalOf<WtaSettingReveal?> { null }
 
 @Composable
-internal fun Modifier.wtaSettingAnchor(title: String): Modifier {
+internal fun Modifier.wtaSettingAnchor(title: String, groupHeader: Boolean = false): Modifier {
     val reveal = LocalWtaSettingReveal.current ?: return this
-    val rank = reveal.rank(title)
+    val rank = reveal.rank(title, groupHeader)
     if (rank < 0) return this
     val requester = remember(reveal, title) { BringIntoViewRequester() }
     DisposableEffect(reveal, requester) {
@@ -82,7 +83,7 @@ internal fun Modifier.wtaSettingAnchor(title: String): Modifier {
 internal fun rememberWtaSettingExpansion(title: String, initial: Boolean = false): MutableState<Boolean> {
     val reveal = LocalWtaSettingReveal.current
     val requested = reveal?.contains(title) == true
-    val expanded = rememberSaveable { mutableStateOf(initial || requested) }
+    val expanded = rememberSaveable(title) { mutableStateOf(initial || requested) }
     if (requested) {
         LaunchedEffect(reveal, title) { expanded.value = true }
     }

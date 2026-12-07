@@ -180,6 +180,8 @@ private val PERMISSION_PRESETS = listOf(
     )
 )
 
+internal fun permissionPresetTitles(): List<String> = PERMISSION_PRESETS.map { it.label() }
+
 private fun groupIcon(group: ExportPermGroup): ImageVector = when (group) {
     ExportPermGroup.CALENDAR -> Icons.Outlined.CalendarMonth
     ExportPermGroup.CAMERA -> Icons.Outlined.PhotoCamera
@@ -321,10 +323,12 @@ fun PermissionConfigPanel(
         ) {
             PERMISSION_PRESETS.forEach { preset ->
                 val selected = preset.match(permissions)
+                val label = preset.label()
                 WtaChip(
                     selected = selected,
                     onClick = { onPermissionsTransform { preset.apply(it) } },
-                    label = preset.label(),
+                    label = label,
+                    modifier = Modifier.wtaSettingAnchor(label),
                     leadingIcon = preset.icon,
                     showSelectedCheck = false
                 )
@@ -510,6 +514,7 @@ private fun PermissionSchemeCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = Strings.saveAsSchemeTitle,
+                    modifier = Modifier.wtaSettingAnchor(Strings.saveAsSchemeTitle),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -526,7 +531,7 @@ private fun PermissionSchemeCard(
                     label = { Text(Strings.schemeName) },
                     placeholder = { Text(Strings.inputSchemeName) },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.schemeName)
                 )
                 PremiumButton(
                     onClick = onSaveScheme,
@@ -597,7 +602,7 @@ private fun PermissionGroupCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .wtaSettingAnchor(title)
+                    .wtaSettingAnchor(title, groupHeader = true)
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { expanded = !expanded }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -660,7 +665,7 @@ private fun PermissionGroupCard(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal?.takeIf { it.contains(title) }) {
+                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal?.takeIf { it.revealsChildren(title) }) {
                         items.forEach { perm ->
                             val reasons = perm.reasonKeys.flatMap { featureReasons[it].orEmpty() }.distinct()
                             PermissionSwitch(

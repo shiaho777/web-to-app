@@ -46,8 +46,10 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
         row(s.openWithTitle)
     }
     card(EditorConfigCard.ORIENTATION, s.orientationModeLabel, "orientation", "landscape") {
+        group(s.orientationBasicLabel) { rows(s.orientationLandscape, s.orientationAuto) }
         group(s.orientationAdvancedLabel) {
-            rows(s.orientationReversePortrait, s.orientationReverseLandscape, s.orientationSensorPortrait, s.orientationSensorLandscape)
+            group(s.orientationReversedLabel) { rows(s.orientationReversePortrait, s.orientationReverseLandscape) }
+            group(s.orientationSensorLabel) { rows(s.orientationSensorPortrait, s.orientationSensorLandscape) }
         }
     }
     card(EditorConfigCard.KEEP_SCREEN_ON, s.keepScreenOnLabel, "awake", "screen on") {
@@ -75,7 +77,10 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
         }
     }
     card(EditorConfigCard.LONG_PRESS_MENU, s.longPressMenuSettings, "long press") {
-        row(s.longPressHapticOnActionOnly)
+        rows(
+            s.longPressMenuStyleFull, s.longPressMenuStyleSimple, s.longPressMenuStyleIos,
+            s.longPressMenuStyleFloating, s.longPressMenuStyleContext, s.longPressHapticOnActionOnly
+        )
     }
     card(EditorConfigCard.SPLASH, s.splashScreen, "splash") {
         rows(
@@ -139,6 +144,8 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
         }
     }
     card(EditorConfigCard.DEVICE_DISGUISE, s.deviceDisguiseTitle, "device spoof") {
+        row(s.deviceQuickSelect, s.deviceTypePhone, s.deviceTypeTablet, s.deviceTypeDesktop, s.deviceTypeLaptop, s.deviceTypeWatch)
+        row(s.devicePopularPresets)
         row(s.deviceDesktopViewport)
         group(s.deviceCustomDevice) {
             rows(s.deviceCustomName, s.deviceCustomModelId, s.deviceCustomWidth, s.deviceCustomHeight, s.deviceCustomDensity)
@@ -288,6 +295,8 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
             row(s.signingSchemeAutoFallbackTitle)
         }
         group(s.capabilityPermissions, "permission") {
+            permissionPresetTitles().forEach { row(it) }
+            group(s.saveAsSchemeTitle) { row(s.schemeName) }
             ExportPermissionCatalog.entries.groupBy { it.group }.forEach { (permissionGroup, permissions) ->
                 group(exportPermGroupTitle(permissionGroup)) {
                     permissions.forEach { row(exportPermissionTitle(it.key), it.key, it.manifest) }

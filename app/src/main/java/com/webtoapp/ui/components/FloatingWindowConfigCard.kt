@@ -2,6 +2,7 @@ package com.webtoapp.ui.components
 
 import com.webtoapp.ui.design.wtaSettingChildrenVisible
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
+import com.webtoapp.ui.design.wtaSettingRequested
 import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -119,7 +120,7 @@ fun FloatingWindowConfigCard(
                     )
 
                     AnimatedVisibility(
-                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.FREE,
+                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.FREE || wtaSettingRequested(Strings.fwHeightLabel),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {
@@ -173,7 +174,8 @@ fun FloatingWindowConfigCard(
                     }
 
                     AnimatedVisibility(
-                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.CUSTOM,
+                        visible = aspectRatioMode == FloatingWindowAspectRatioMode.CUSTOM ||
+                            wtaSettingRequested(Strings.fwAspectWidth) || wtaSettingRequested(Strings.fwAspectHeight),
                         enter = CardExpandTransition,
                         exit = CardCollapseTransition
                     ) {

@@ -67,7 +67,7 @@ fun DeviceDisguiseCard(
                         start = WtaSpacing.RowHorizontal,
                         top = WtaSpacing.ContentGap,
                         bottom = WtaSpacing.ContentGap
-                    )
+                    ).wtaSettingAnchor(Strings.deviceQuickSelect)
                 )
 
                 val deviceTypes = listOf(
@@ -113,7 +113,7 @@ fun DeviceDisguiseCard(
                         start = WtaSpacing.RowHorizontal,
                         top = WtaSpacing.ContentGap,
                         bottom = WtaSpacing.ContentGap
-                    )
+                    ).wtaSettingAnchor(Strings.devicePopularPresets)
                 )
 
                 val presets = DevicePresets.getPresetsForType(config.deviceType)
@@ -175,7 +175,7 @@ fun DeviceDisguiseCard(
                 )
 
                 AnimatedVisibility(
-                    visible = showCustomDevice || config.isCustomDevice,
+                    visible = wtaSettingChildrenVisible(Strings.deviceCustomDevice, showCustomDevice || config.isCustomDevice),
                     enter = CardExpandTransition,
                     exit = CardCollapseTransition
                 ) {

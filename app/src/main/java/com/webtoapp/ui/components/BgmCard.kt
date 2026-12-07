@@ -204,6 +204,7 @@ fun BgmCard(
                                     onValueChange = { onConfigChange(config.copy(volume = it)) },
                                     modifier = Modifier
                                         .weight(1f)
+                                        .wtaSettingAnchor(Strings.volume)
                                         .padding(horizontal = 10.dp)
                                 )
                                 Text(
