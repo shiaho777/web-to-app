@@ -81,6 +81,12 @@ Android 7.0(API 24)或更高。
 
 使用 WebToApp 2.9.8 或更高版本，在 Android 中安装 CA，并在项目的 APK 导出设置中开启「信任用户安装 CA」。用系统 WebView 打开项目时即可沿用原来的 HTTPS 地址。其他项目仍使用各自的信任设置，站点证书也必须在有效期内并与主机名匹配。[网络信任设置](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)
 
+### 为什么导出的 APK 无法打开自建 HTTPS 站点？
+
+使用**系统 WebView**时，在「APK 导出 → 网络信任 → 导入自定义 CA」中导入签发站点证书的根 CA，然后重新构建 APK。服务器应发送站点证书和所需的中间证书。访问的地址必须写进站点证书的 SAN（主题备用名称）。例如访问 `https://192.168.1.20` 时，SAN 需要包含类型为 IP 地址的 `192.168.1.20`。同时核对证书有效期和手机时间。[网络信任设置](/zh/guide/app-actions/edit-common-config/apk-export#网络信任)
+
+使用 **GeckoView** 时，先在 Android 中安装根 CA，并在项目中开启「信任用户安装 CA」，再重新构建。[浏览器内核支持](/zh/guide/more-features/browser-kernel)
+
 ## 运行时
 
 ### 为什么我的 Node/PHP/Python/Go 应用首次使用要下载东西?

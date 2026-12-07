@@ -151,7 +151,8 @@ fun createShellWebViewCallbacks(
 
         override fun onSslError(error: String) {
             (context as? ShellActivity)?.pageResume?.onPageFailed()
-            updateError(Strings.sslError)
+            updateError(error)
+            updateLoading(false)
             com.webtoapp.core.shell.ShellLogger.logWebView("SSL错误", currentUrlProvider(), error)
         }
 
