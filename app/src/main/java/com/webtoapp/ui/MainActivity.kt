@@ -1,43 +1,32 @@
 package com.webtoapp.ui
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.view.WindowCompat
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.agent.mcp.HostMcpController
 import com.webtoapp.core.agent.permission.ChoiceRequest
 import com.webtoapp.core.agent.permission.PermissionRequest
 import com.webtoapp.core.i18n.InitializeLanguage
-import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.onboarding.OnboardingPrefs
 import com.webtoapp.ui.agent.components.ChoiceBottomSheet
 import com.webtoapp.ui.agent.components.PermissionDialog
 import com.webtoapp.ui.components.FirstLaunchLanguageScreen
-import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.components.HostStartupPermissionGuide
 import com.webtoapp.ui.navigation.AppNavigation
 import com.webtoapp.ui.shell.ShellActivity
 import com.webtoapp.ui.theme.CircularRevealOverlay
@@ -49,24 +38,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-
-    private var showShortcutPermissionDialog by mutableStateOf(false)
-
-    private var showStartupPermissionRationale by mutableStateOf(false)
-    private var requestingStartupPermissions by mutableStateOf(false)
-    private var showPermissionDeniedDialog by mutableStateOf(false)
-    private var pendingStartupPermissions: List<String> = emptyList()
-
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        requestingStartupPermissions = false
-        val denied = results.filterValues { !it }.keys
-        if (denied.isNotEmpty()) {
-            AppLogger.i("MainActivity", "Startup permissions denied: ${denied.joinToString()}")
-            showPermissionDeniedDialog = true
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -159,13 +130,6 @@ class MainActivity : ComponentActivity() {
                 val onboardingScope = rememberCoroutineScope()
                 val startupReady = hasSelectedLanguage == true && onboardingCompleted == true
 
-                LaunchedEffect(startupReady) {
-                    if (startupReady) {
-                        requestNecessaryPermissions()
-                        checkShortcutPermission()
-                    }
-                }
-
                 CompositionLocalProvider(
                     LocalThemeRevealState provides themeRevealState
                 ) {
@@ -215,162 +179,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (startupReady && showStartupPermissionRationale) {
-                    WtaAlertDialog(
-                        onDismissRequest = { showStartupPermissionRationale = false },
-                        title = Strings.startupPermissionTitle,
-                        text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Strings.startupPermissionNotificationsMessage
-                        } else {
-                            Strings.startupPermissionStorageMessage
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showStartupPermissionRationale = false
-                                launchPendingStartupPermissions()
-                            }) {
-                                Text(Strings.startupPermissionContinue)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showStartupPermissionRationale = false }) {
-                                Text(Strings.shortcutPermissionLater)
-                            }
-                        }
-                    )
-                }
-
-                if (startupReady && showPermissionDeniedDialog) {
-                    WtaAlertDialog(
-                        onDismissRequest = { showPermissionDeniedDialog = false },
-                        title = Strings.permissionDeniedTitle,
-                        text = Strings.permissionDeniedMessage,
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showPermissionDeniedDialog = false
-                                openAppSettings()
-                            }) {
-                                Text(Strings.shortcutPermissionGoToSettings)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showPermissionDeniedDialog = false }) {
-                                Text(Strings.close)
-                            }
-                        }
-                    )
-                }
-
-                if (startupReady && showShortcutPermissionDialog &&
-                    !showStartupPermissionRationale && !requestingStartupPermissions && !showPermissionDeniedDialog
-                ) {
-                    WtaAlertDialog(
-                        onDismissRequest = { showShortcutPermissionDialog = false },
-                        title = Strings.shortcutPermissionTitle,
-                        text = buildShortcutPermissionMessage(),
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    showShortcutPermissionDialog = false
-                                    openAppSettings()
-                                }
-                            ) {
-                                Text(Strings.shortcutPermissionGoToSettings)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(
-                                onClick = { showShortcutPermissionDialog = false }
-                            ) {
-                                Text(Strings.shortcutPermissionLater)
-                            }
-                        }
-                    )
-                }
+                if (startupReady) HostStartupPermissionGuide(onboardingPrefs)
             }
-        }
-    }
-
-    private fun checkShortcutPermission() {
-        showShortcutPermissionDialog = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !ShortcutManagerCompat.isRequestPinShortcutSupported(this)
-    }
-
-    private fun buildShortcutPermissionMessage(): String {
-        val manufacturer = Build.MANUFACTURER.lowercase()
-
-        return when {
-            manufacturer.contains("xiaomi") || manufacturer.contains("redmi") -> {
-                Strings.shortcutPermissionXiaomi
-            }
-            manufacturer.contains("huawei") || manufacturer.contains("honor") -> {
-                Strings.shortcutPermissionHuawei
-            }
-            manufacturer.contains("oppo") -> {
-                Strings.shortcutPermissionOppo
-            }
-            manufacturer.contains("vivo") -> {
-                Strings.shortcutPermissionVivo
-            }
-            manufacturer.contains("meizu") -> {
-                Strings.shortcutPermissionMeizu
-            }
-            manufacturer.contains("samsung") -> {
-                Strings.shortcutPermissionSamsung
-            }
-            else -> {
-                Strings.shortcutPermissionGeneric
-            }
-        }
-    }
-
-    private fun openAppSettings() {
-        try {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:$packageName")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
-
-            try {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            } catch (e2: Exception) {
-
-            }
-        }
-    }
-
-    private fun requestNecessaryPermissions() {
-        val permissions = mutableListOf<String>()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
-                permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-        }
-
-        val needRequest = permissions.filter { perm ->
-            ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
-        }
-
-        if (needRequest.isNotEmpty()) {
-            pendingStartupPermissions = needRequest
-            showStartupPermissionRationale = true
-        }
-    }
-
-    private fun launchPendingStartupPermissions() {
-        val needRequest = pendingStartupPermissions.filter { perm ->
-            ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
-        }
-        if (needRequest.isNotEmpty()) {
-            AppLogger.d("MainActivity", "Requesting permissions: ${needRequest.joinToString()}")
-            requestingStartupPermissions = true
-            permissionLauncher.launch(needRequest.toTypedArray())
         }
     }
 
