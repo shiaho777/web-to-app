@@ -5,7 +5,13 @@ internal class OfflineNavigationRetry(
 ) {
     private val retried = LinkedHashSet<String>()
 
-    fun shouldSilentRetry(url: String?, errorCode: Int, description: String?): Boolean {
+    fun shouldSilentRetry(
+        url: String?,
+        errorCode: Int,
+        description: String?,
+        hasUsableNetwork: Boolean
+    ): Boolean {
+        if (!hasUsableNetwork) return false
         if (url.isNullOrBlank() || url == "about:blank") return false
         if (!url.startsWith("http://") && !url.startsWith("https://")) return false
         if (!isOfflineNavigationError(errorCode, description)) return false
