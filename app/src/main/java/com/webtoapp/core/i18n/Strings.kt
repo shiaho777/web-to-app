@@ -324,6 +324,8 @@ object Strings {
     val appIconStyle: String get() = StringsA.appIconStyle
     val adaptiveAppIcon: String get() = StringsA.adaptiveAppIcon
     val preserveAppIcon: String get() = StringsA.preserveAppIcon
+    val appIconStyleHint: String get() = StringsA.appIconStyleHint
+    val originalAppIconUnavailable: String get() = StringsA.originalAppIconUnavailable
     val iconBackgroundDesc: String get() = StringsA.iconBackgroundDesc
     val labelBasicInfo: String get() = StringsA.labelBasicInfo
     val labelAdvancedConfig: String get() = StringsA.labelAdvancedConfig
@@ -334,7 +336,11 @@ object Strings {
 
     fun moduleImportFailed(message: String): String = StringsA.moduleImportFailed(message)
     val languageSettings: String get() = StringsA.languageSettings
-    val sslError: String get() = StringsA.sslError
+    val tlsHostnameMismatch: String get() = StringsA.tlsHostnameMismatch
+    val tlsCertificateDateInvalid: String get() = StringsA.tlsCertificateDateInvalid
+    val tlsCertificateUntrusted: String get() = StringsA.tlsCertificateUntrusted
+    val tlsCertificateInvalid: String get() = StringsA.tlsCertificateInvalid
+    val tlsHandshakeFailed: String get() = StringsA.tlsHandshakeFailed
     val msgCopied: String get() = StringsA.msgCopied
     val menuRuntimeDeps: String get() = StringsA.menuRuntimeDeps
     val menuPortManager: String get() = StringsA.menuPortManager

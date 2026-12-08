@@ -4020,6 +4020,30 @@ object StringsA {
         AppLanguage.JAPANESE -> "元の画像"
         AppLanguage.KOREAN -> "원본 유지"
     }
+    val appIconStyleHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "想保留图片的形状和透明边缘，请选「保留原图」。手机桌面仍可能添加底板。"
+        AppLanguage.ENGLISH -> "Choose Original to keep the image shape and transparent edges. The launcher may still add a background."
+        AppLanguage.ARABIC -> "اختر الأصلي للحفاظ على شكل الصورة وحوافها الشفافة. قد يضيف مشغّل التطبيقات خلفية."
+        AppLanguage.PORTUGUESE -> "Escolha Original para manter a forma e as bordas transparentes da imagem. O iniciador ainda pode adicionar um fundo."
+        AppLanguage.SPANISH -> "Elige Original para conservar la forma y los bordes transparentes de la imagen. El lanzador aún puede añadir un fondo."
+        AppLanguage.FRENCH -> "Choisissez Original pour conserver la forme et les bords transparents de l’image. Le lanceur peut ajouter un fond."
+        AppLanguage.GERMAN -> "Wähle Original, um Form und transparente Ränder zu erhalten. Der Launcher kann weiterhin einen Hintergrund hinzufügen."
+        AppLanguage.RUSSIAN -> "Выберите «Оригинал», чтобы сохранить форму и прозрачные края изображения. Лаунчер может добавить фон."
+        AppLanguage.JAPANESE -> "画像の形と透明な縁を保つには「元の画像」を選択してください。ランチャーが背景を追加する場合があります。"
+        AppLanguage.KOREAN -> "이미지 모양과 투명한 가장자리를 유지하려면 ‘원본 유지’를 선택하세요. 런처에서 배경을 추가할 수 있습니다."
+    }
+    val originalAppIconUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取原图标。请在编辑器重新选择图标，再构建 APK。"
+        AppLanguage.ENGLISH -> "The original icon could not be read. Choose the icon again in the editor and rebuild the APK."
+        AppLanguage.ARABIC -> "تعذّرت قراءة الأيقونة الأصلية. اختر الأيقونة مجددًا في المحرّر ثم أعد إنشاء ملف APK."
+        AppLanguage.PORTUGUESE -> "Não foi possível ler o ícone original. Selecione-o novamente no editor e gere o APK de novo."
+        AppLanguage.SPANISH -> "No se pudo leer el icono original. Vuelve a elegirlo en el editor y genera el APK de nuevo."
+        AppLanguage.FRENCH -> "L’icône d’origine est illisible. Sélectionnez-la de nouveau dans l’éditeur et reconstruisez l’APK."
+        AppLanguage.GERMAN -> "Das Originalsymbol konnte nicht gelesen werden. Wähle es erneut im Editor aus und erstelle die APK neu."
+        AppLanguage.RUSSIAN -> "Не удалось прочитать исходный значок. Выберите его заново в редакторе и пересоберите APK."
+        AppLanguage.JAPANESE -> "元のアイコンを読み込めません。エディターでアイコンを選び直し、APK を再ビルドしてください。"
+        AppLanguage.KOREAN -> "원본 아이콘을 읽을 수 없습니다. 편집기에서 아이콘을 다시 선택하고 APK를 빌드하세요."
+    }
     val iconBackground: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "图标背景"
         AppLanguage.ENGLISH -> "Icon background"
@@ -4150,17 +4174,69 @@ object StringsA {
         AppLanguage.KOREAN -> "언어"
     }
 
-    val sslError: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "SSL 安全错误"
-        AppLanguage.ENGLISH -> "SSL Security Error"
-        AppLanguage.ARABIC -> "خطأ أمان SSL"
-        AppLanguage.PORTUGUESE -> "Erro de segurança SSL"
-        AppLanguage.SPANISH -> "Error de seguridad SSL"
-        AppLanguage.FRENCH -> "Erreur de sécurité SSL"
-        AppLanguage.GERMAN -> "SSL-Sicherheitsfehler"
-        AppLanguage.RUSSIAN -> "Ошибка безопасности SSL"
-        AppLanguage.JAPANESE -> "SSLセキュリティエラー"
-        AppLanguage.KOREAN -> "SSL 보안 오류"
+    val tlsHostnameMismatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "HTTPS 证书与访问地址不匹配。请使用证书 SAN 中的域名或 IP，或给当前地址重新签发证书。"
+        AppLanguage.ENGLISH -> "The HTTPS certificate does not match the site address. Use a domain or IP listed in the certificate’s SAN, or reissue it for this address."
+        AppLanguage.ARABIC -> "شهادة HTTPS لا تطابق عنوان الموقع. استخدم نطاقًا أو عنوان IP مدرجًا في SAN للشهادة، أو أعد إصدارها لهذا العنوان."
+        AppLanguage.PORTUGUESE -> "O certificado HTTPS não corresponde ao endereço do site. Use um domínio ou IP no campo SAN do certificado ou reemita-o para este endereço."
+        AppLanguage.SPANISH -> "El certificado HTTPS no coincide con la dirección del sitio. Usa un dominio o IP del campo SAN del certificado o vuelve a emitirlo para esta dirección."
+        AppLanguage.FRENCH -> "Le certificat HTTPS ne correspond pas à l’adresse du site. Utilisez un domaine ou une IP figurant dans son champ SAN, ou émettez un certificat pour cette adresse."
+        AppLanguage.GERMAN -> "Das HTTPS-Zertifikat passt nicht zur Website-Adresse. Verwende eine Domain oder IP aus dem SAN-Feld oder stelle das Zertifikat für diese Adresse neu aus."
+        AppLanguage.RUSSIAN -> "Сертификат HTTPS не соответствует адресу сайта. Используйте домен или IP из поля SAN либо перевыпустите сертификат для этого адреса."
+        AppLanguage.JAPANESE -> "HTTPS 証明書がサイトのアドレスと一致しません。証明書の SAN にあるドメインや IP を使うか、このアドレス用の証明書を再発行してください。"
+        AppLanguage.KOREAN -> "HTTPS 인증서가 사이트 주소와 일치하지 않습니다. 인증서 SAN에 있는 도메인이나 IP를 사용하거나 이 주소로 인증서를 다시 발급하세요."
+    }
+
+    val tlsCertificateDateInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "HTTPS 证书已过期或尚未生效。请核对设备时间与证书有效期。"
+        AppLanguage.ENGLISH -> "The HTTPS certificate has expired or is not yet valid. Check the device time and the certificate’s validity period."
+        AppLanguage.ARABIC -> "انتهت صلاحية شهادة HTTPS أو لم تبدأ بعد. تحقّق من وقت الجهاز وفترة صلاحية الشهادة."
+        AppLanguage.PORTUGUESE -> "O certificado HTTPS expirou ou ainda não é válido. Verifique a hora do dispositivo e a validade do certificado."
+        AppLanguage.SPANISH -> "El certificado HTTPS ha caducado o aún no es válido. Comprueba la hora del dispositivo y la vigencia del certificado."
+        AppLanguage.FRENCH -> "Le certificat HTTPS a expiré ou n’est pas encore valide. Vérifiez l’heure de l’appareil et sa période de validité."
+        AppLanguage.GERMAN -> "Das HTTPS-Zertifikat ist abgelaufen oder noch nicht gültig. Prüfe die Gerätezeit und den Gültigkeitszeitraum."
+        AppLanguage.RUSSIAN -> "Срок действия сертификата HTTPS истёк или ещё не начался. Проверьте время устройства и срок действия сертификата."
+        AppLanguage.JAPANESE -> "HTTPS 証明書の有効期限が切れているか、まだ有効ではありません。端末の時刻と証明書の有効期間を確認してください。"
+        AppLanguage.KOREAN -> "HTTPS 인증서가 만료되었거나 아직 유효하지 않습니다. 기기 시간과 인증서 유효 기간을 확인하세요."
+    }
+
+    val tlsCertificateUntrusted: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "HTTPS 证书的签发机构不受信任。私有站点可在项目的「APK 导出 → 网络信任」导入根 CA，再重新构建。也请检查服务器是否提供了完整的证书链。"
+        AppLanguage.ENGLISH -> "The HTTPS certificate’s issuer is not trusted. For a private site, import its root CA under APK Export → Network Trust and rebuild. Check that the server supplies the full certificate chain."
+        AppLanguage.ARABIC -> "جهة إصدار شهادة HTTPS غير موثوقة. للمواقع الخاصة، استورد شهادة CA الجذرية من تصدير APK ← الثقة بالشبكة ثم أعد الإنشاء. تحقّق من أن الخادم يقدّم سلسلة الشهادات كاملة."
+        AppLanguage.PORTUGUESE -> "O emissor do certificado HTTPS não é confiável. Para sites privados, importe a CA raiz em Exportar APK → Confiança de rede e gere o APK novamente. Verifique a cadeia de certificados do servidor."
+        AppLanguage.SPANISH -> "El emisor del certificado HTTPS no es de confianza. Si el sitio es privado, importa su CA raíz en Exportar APK → Confianza de red y vuelve a generar el APK. Comprueba la cadena de certificados del servidor."
+        AppLanguage.FRENCH -> "L’émetteur du certificat HTTPS n’est pas approuvé. Pour un site privé, importez son autorité racine dans Export APK → Confiance réseau et reconstruisez l’APK. Vérifiez la chaîne de certificats du serveur."
+        AppLanguage.GERMAN -> "Der Aussteller des HTTPS-Zertifikats ist nicht vertrauenswürdig. Importiere für private Websites die Stamm-CA unter APK-Export → Netzwerkvertrauen und erstelle die APK neu. Prüfe die Zertifikatskette des Servers."
+        AppLanguage.RUSSIAN -> "Издатель сертификата HTTPS не является доверенным. Для частного сайта импортируйте корневой сертификат в разделе «Экспорт APK → Доверие сети» и пересоберите APK. Проверьте цепочку сертификатов сервера."
+        AppLanguage.JAPANESE -> "HTTPS 証明書の発行元が信頼されていません。プライベートサイトの場合は「APK エクスポート → ネットワークの信頼」でルート CA をインポートして再ビルドしてください。サーバーの証明書チェーンも確認してください。"
+        AppLanguage.KOREAN -> "HTTPS 인증서 발급자를 신뢰할 수 없습니다. 비공개 사이트의 경우 APK 내보내기 → 네트워크 신뢰에서 루트 CA를 가져온 뒤 다시 빌드하세요. 서버 인증서 체인도 확인하세요."
+    }
+
+    val tlsCertificateInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法验证 HTTPS 证书。请核对访问地址、证书有效期和服务器提供的证书链。"
+        AppLanguage.ENGLISH -> "The HTTPS certificate could not be verified. Check the site address, certificate validity, and the chain supplied by the server."
+        AppLanguage.ARABIC -> "تعذّر التحقق من شهادة HTTPS. تحقّق من عنوان الموقع وصلاحية الشهادة والسلسلة التي يقدّمها الخادم."
+        AppLanguage.PORTUGUESE -> "Não foi possível validar o certificado HTTPS. Verifique o endereço do site, a validade e a cadeia de certificados fornecida pelo servidor."
+        AppLanguage.SPANISH -> "No se pudo verificar el certificado HTTPS. Comprueba la dirección, la vigencia y la cadena de certificados que proporciona el servidor."
+        AppLanguage.FRENCH -> "Le certificat HTTPS n’a pas pu être vérifié. Vérifiez l’adresse du site, la validité du certificat et la chaîne fournie par le serveur."
+        AppLanguage.GERMAN -> "Das HTTPS-Zertifikat konnte nicht überprüft werden. Prüfe die Website-Adresse, die Gültigkeit und die Zertifikatskette des Servers."
+        AppLanguage.RUSSIAN -> "Не удалось проверить сертификат HTTPS. Проверьте адрес сайта, срок действия и цепочку сертификатов сервера."
+        AppLanguage.JAPANESE -> "HTTPS 証明書を検証できません。サイトのアドレス、証明書の有効期間、サーバーが提供するチェーンを確認してください。"
+        AppLanguage.KOREAN -> "HTTPS 인증서를 확인할 수 없습니다. 사이트 주소, 인증서 유효 기간, 서버가 제공하는 인증서 체인을 확인하세요."
+    }
+
+    val tlsHandshakeFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法建立 HTTPS 连接。请检查服务器和代理的 TLS 配置。"
+        AppLanguage.ENGLISH -> "The HTTPS connection could not be established. Check the server and proxy TLS settings."
+        AppLanguage.ARABIC -> "تعذّر إنشاء اتصال HTTPS. تحقّق من إعدادات TLS للخادم والوكيل."
+        AppLanguage.PORTUGUESE -> "Não foi possível estabelecer a conexão HTTPS. Verifique as configurações TLS do servidor e do proxy."
+        AppLanguage.SPANISH -> "No se pudo establecer la conexión HTTPS. Comprueba la configuración TLS del servidor y del proxy."
+        AppLanguage.FRENCH -> "Impossible d’établir la connexion HTTPS. Vérifiez les réglages TLS du serveur et du proxy."
+        AppLanguage.GERMAN -> "Die HTTPS-Verbindung konnte nicht hergestellt werden. Prüfe die TLS-Einstellungen von Server und Proxy."
+        AppLanguage.RUSSIAN -> "Не удалось установить соединение HTTPS. Проверьте настройки TLS сервера и прокси."
+        AppLanguage.JAPANESE -> "HTTPS 接続を確立できません。サーバーとプロキシの TLS 設定を確認してください。"
+        AppLanguage.KOREAN -> "HTTPS 연결을 설정할 수 없습니다. 서버와 프록시의 TLS 설정을 확인하세요."
     }
 
     val msgCopied: String get() = when (Strings.lang) {

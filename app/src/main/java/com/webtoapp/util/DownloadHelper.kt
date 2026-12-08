@@ -1,7 +1,6 @@
 package com.webtoapp.util
 
 import android.app.DownloadManager
-import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -10,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import android.webkit.CookieManager
 import android.webkit.URLUtil
@@ -279,8 +277,6 @@ object DownloadHelper {
         val mimeType: String
     )
 
-    private data class SavedDownload(val name: String, val path: String, val uri: Uri? = null)
-
     private fun downloadInApp(
         context: Context,
         download: HttpDownload,
@@ -312,7 +308,7 @@ object DownloadHelper {
                     }
                     if (gallery) {
                         when (val result = MediaSaver.saveFromStream(context, source, download.fileName, mime, albumName)) {
-                            is MediaSaver.SaveResult.Success -> SavedDownload(download.fileName, result.path, result.uri)
+                            is MediaSaver.SaveResult.Success -> DownloadArtifact.fromUri(context, result.uri, download.fileName)
                             is MediaSaver.SaveResult.Error -> throw IOException(result.message)
                         }
                     } else {
@@ -369,12 +365,12 @@ object DownloadHelper {
         customDir: String,
         chosenUri: Uri?,
         write: (OutputStream) -> Unit
-    ): SavedDownload {
+    ): DownloadArtifact {
         val resolver = context.contentResolver
         if (chosenUri != null) {
             val output = resolver.openOutputStream(chosenUri, "wt") ?: throw IOException(Strings.cannotWriteFile)
             output.use(write)
-            return SavedDownload(fileName, chosenUri.toString(), chosenUri)
+            return DownloadArtifact.fromUri(context, chosenUri, fileName)
         }
 
         if (mode == DownloadLocationMode.CUSTOM && customDir.startsWith("content://")) {
@@ -383,7 +379,7 @@ object DownloadHelper {
             try {
                 val output = resolver.openOutputStream(target.uri) ?: throw IOException(Strings.cannotWriteFile)
                 output.use(write)
-                return SavedDownload(target.name ?: fileName, target.uri.toString(), target.uri)
+                return DownloadArtifact.fromUri(context, target.uri, fileName)
             } catch (e: Exception) {
                 target.delete()
                 throw e
@@ -391,30 +387,7 @@ object DownloadHelper {
         }
 
         if (mode == DownloadLocationMode.SYSTEM_DOWNLOAD && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException(Strings.cannotWriteFile)
-            try {
-                val output = resolver.openOutputStream(uri) ?: throw IOException(Strings.cannotWriteFile)
-                output.use(write)
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                if (resolver.update(uri, values, null, null) != 1) throw IOException(Strings.cannotWriteFile)
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-            val actualName = runCatching {
-                resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
-                }
-            }.getOrNull() ?: fileName
-            return SavedDownload(actualName, uri.toString(), uri)
+            return DownloadArtifact.saveToDownloads(context, fileName, mime, write)
         }
 
         val directory = when (mode) {
@@ -438,7 +411,7 @@ object DownloadHelper {
             throw e
         }
         if (mode == DownloadLocationMode.CUSTOM) MediaSaver.scanIntoGallery(context, target, mime)
-        return SavedDownload(target.name, target.absolutePath)
+        return DownloadArtifact.fromFile(target)
     }
 
     fun openInBrowser(context: Context, url: String) {

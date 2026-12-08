@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.security.KeyChain
 import androidx.core.content.ContextCompat
+import com.webtoapp.core.errorpage.TlsFailure
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.ExternalAppNavigation
 import com.webtoapp.core.webview.addHttpAuthPasswordField
@@ -1709,7 +1710,14 @@ class GeckoViewEngine(
                 val description = describeWebRequestError(error)
                 AppLogger.w(TAG, "Main-frame load error: uri=$uri category=${error.category} code=${error.code}")
                 if (error.category == WebRequestError.ERROR_CATEGORY_SECURITY) {
-                    callback.onSslError(description)
+                    if (lastConfig?.errorPageConfig?.showSslErrorUi != false) {
+                        val failure = if (error.code == WebRequestError.ERROR_SECURITY_SSL) {
+                            TlsFailure.HANDSHAKE
+                        } else {
+                            TlsFailure.INVALID_CERTIFICATE
+                        }
+                        callback.onSslError(failure.message())
+                    }
                 } else {
                     callback.onError(error.code, description)
                 }

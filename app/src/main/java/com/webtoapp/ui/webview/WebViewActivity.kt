@@ -3118,7 +3118,9 @@ fun WebViewScreen(
 
             override fun onSslError(error: String) {
                 (context as? WebViewActivity)?.pageResume?.onPageFailed()
-                errorMessage = Strings.sslError
+                errorMessage = error
+                isLoading = false
+                isRefreshing = false
             }
 
             override fun onExternalAppLaunch(url: String, sourceUrl: String?) {

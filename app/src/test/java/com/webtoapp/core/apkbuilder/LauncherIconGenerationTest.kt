@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.playstore.aab.arsc.ArscReader
 import com.webtoapp.core.playstore.aab.arsc.ArscToProtoTable
 import java.io.File
@@ -325,6 +326,35 @@ class LauncherIconGenerationTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `original icon export reports an unreadable source rather than replacing it`() {
+        val templateApk = temp.newFile("icon-template.apk")
+        val outputApk = temp.newFile("missing-original-icon.apk")
+        val missingIcon = File(temp.root, "removed-icon.png")
+        val config = ApkConfig(meta = MetaBlock(
+            appName = "Original Icon",
+            packageName = "com.example.originalicon",
+            targetUrl = "https://example.com",
+            appType = "WEB"
+        ))
+
+        val failure = runCatching {
+            runBlocking {
+                ApkBuilder(context).modifyApk(
+                    sourceApk = templateApk,
+                    outputApk = outputApk,
+                    config = config,
+                    iconPath = missingIcon.absolutePath,
+                    preserveIconShape = true,
+                    splashMediaPath = null
+                ) { _, _ -> }
+            }
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(IllegalStateException::class.java)
+        assertThat(failure).hasMessageThat().isEqualTo(Strings.originalAppIconUnavailable)
     }
 
     private fun transparentLogo(subjectColor: Int): Bitmap {

@@ -1454,6 +1454,9 @@ class ApkBuilder(private val context: Context) {
                 "abiFilter=${abiFilters.ifEmpty { "all" }}, source=${sourceApk.name}"
         )
         val customIcon = iconPath?.let(template::loadBitmap)
+        check(!preserveIconShape || iconPath.isNullOrBlank() || customIcon != null) {
+            Strings.originalAppIconUnavailable
+        }
         val useOriginalIcon = preserveIconShape && customIcon != null
         val iconBitmap = customIcon ?: generateDefaultIcon(config.appName, config.themeType, logger)
         var hasConfigFile = false

@@ -30,6 +30,7 @@ import com.webtoapp.core.engine.ProxyConfig
 import com.webtoapp.util.isAllowedUrlScheme
 import com.webtoapp.util.normalizeExternalIntentUrl
 import com.webtoapp.core.errorpage.ErrorPageManager
+import com.webtoapp.core.errorpage.TlsFailure
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -2677,6 +2678,12 @@ class WebViewManager(
                         }
                     }
 
+                    val tlsFailure = TlsFailure.fromLoadError(errorCode, rawDescription)
+                    if (tlsFailure != null) {
+                        if (config.errorPageConfig.showSslErrorUi) callbacks.onSslError(tlsFailure.message())
+                        return
+                    }
+
                     if (!config.errorPageConfig.showNetworkErrorUi) {
                         AppLogger.d("WebViewManager", "Network error UI suppressed by config: code=$errorCode")
                         return
@@ -2871,7 +2878,9 @@ class WebViewManager(
 
                 handler?.cancel()
                 if (config.errorPageConfig.showSslErrorUi) {
-                    callbacks.onSslError(error?.toString() ?: "SSL Error")
+                    val failure = TlsFailure.fromCertificateError(error)
+                    AppLogger.d("WebViewManager", "TLS certificate error: $failure, primaryError=${error?.primaryError}")
+                    callbacks.onSslError(failure.message())
                 } else {
                     AppLogger.d("WebViewManager", "SSL error UI suppressed by config: $errorUrl")
                 }

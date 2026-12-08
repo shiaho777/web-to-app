@@ -23,6 +23,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.icons.WtaAppTypeIcon
+import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
 fun WtaAppIcon(
@@ -89,5 +90,12 @@ fun AppIconStyleSelector(
             onSelect = { onChange(it == 1) },
             enabled = enabled
         )
+        Strings.appIconStyleHint.ifDescriptionsShown()?.let { hint ->
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
