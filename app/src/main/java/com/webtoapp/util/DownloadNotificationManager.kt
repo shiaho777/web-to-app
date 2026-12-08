@@ -141,7 +141,8 @@ class DownloadNotificationManager(private val context: Context) {
         val bytes: Long,
         val total: Long,
         val uri: String?,
-        val mime: String?
+        val mime: String?,
+        val name: String?
     )
 
     private fun queryProgress(ids: List<Long>): Map<Long, DownloadRow>? {
@@ -159,9 +160,14 @@ class DownloadNotificationManager(private val context: Context) {
                     val uri = it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)
                     val mime = it.getColumnIndexOrThrow(DownloadManager.COLUMN_MEDIA_TYPE)
                     while (it.moveToNext()) {
+                        val downloadStatus = it.getInt(status)
+                        val localUri = it.getString(uri)
+                        val name = if (downloadStatus == DownloadManager.STATUS_SUCCESSFUL && localUri != null) {
+                            DownloadArtifact.displayName(context, Uri.parse(localUri))
+                        } else null
                         rows[it.getLong(id)] = DownloadRow(
-                            it.getInt(status), it.getInt(reason), it.getLong(bytes), it.getLong(total),
-                            it.getString(uri), it.getString(mime)
+                            downloadStatus, it.getInt(reason), it.getLong(bytes), it.getLong(total),
+                            localUri, it.getString(mime), name
                         )
                     }
                 }
@@ -193,7 +199,7 @@ class DownloadNotificationManager(private val context: Context) {
                 if (row.bytes == 0L && DownloadArtifact.isApk(info.fileName, mime)) {
                     showDownloadFailedNotification(info.id, info.fileName, Strings.notifDownloadEmptyResponse)
                 } else {
-                    showDownloadCompleteNotification(info.id, info.fileName, row.uri, mime)
+                    showDownloadCompleteNotification(info.id, row.name ?: info.fileName, row.uri, mime)
                 }
             }
             DownloadManager.STATUS_FAILED -> {
