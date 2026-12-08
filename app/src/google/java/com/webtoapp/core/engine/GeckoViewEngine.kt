@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.security.KeyChain
+import android.webkit.WebViewClient
 import androidx.core.content.ContextCompat
+import com.webtoapp.core.errorpage.ErrorPageFile
+import com.webtoapp.core.errorpage.ErrorPageManager
 import com.webtoapp.core.errorpage.TlsFailure
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.ExternalAppNavigation
@@ -1709,6 +1712,10 @@ class GeckoViewEngine(
             ): GeckoResult<String>? {
                 val description = describeWebRequestError(error)
                 AppLogger.w(TAG, "Main-frame load error: uri=$uri category=${error.category} code=${error.code}")
+                if (ErrorPageFile.isOwnPage(uri, context.cacheDir)) {
+                    AppLogger.w(TAG, "Error page itself failed to load, aborting: $uri")
+                    return GeckoResult.fromValue(null)
+                }
                 if (error.category == WebRequestError.ERROR_CATEGORY_SECURITY) {
                     if (lastConfig?.errorPageConfig?.showSslErrorUi != false) {
                         val failure = if (error.code == WebRequestError.ERROR_SECURITY_SSL) {
@@ -1718,10 +1725,32 @@ class GeckoViewEngine(
                         }
                         callback.onSslError(failure.message())
                     }
-                } else {
-                    callback.onError(error.code, description)
+                    return GeckoResult.fromValue(null)
                 }
-                return GeckoResult.fromValue(null)
+
+                val errorCode = webViewErrorCode(error)
+                val errorPageConfig = lastConfig?.errorPageConfig
+                if (errorPageConfig != null && !errorPageConfig.showNetworkErrorUi) {
+                    AppLogger.d(TAG, "Network error UI suppressed by config: code=${error.code}")
+                    return GeckoResult.fromValue(null)
+                }
+
+                val errorHtml = errorPageConfig?.let { config ->
+                    ErrorPageManager(
+                        config.copy(language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name)
+                    ).generateErrorPage(errorCode, description, description, uri)
+                }
+                val errorPageUri = errorHtml
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { ErrorPageFile.write(context.cacheDir, it) }
+                if (errorPageUri == null) {
+                    callback.onError(errorCode, description)
+                    return GeckoResult.fromValue(null)
+                }
+
+                AppLogger.d(TAG, "Custom error page loaded for: $uri")
+                callback.onError(errorCode, description)
+                return GeckoResult.fromValue(errorPageUri)
             }
 
             override fun onLoadRequest(
@@ -1911,6 +1940,20 @@ class GeckoViewEngine(
         WebRequestError.ERROR_PROXY_CONNECTION_REFUSED -> "net::ERR_PROXY_CONNECTION_FAILED"
         WebRequestError.ERROR_UNKNOWN_PROXY_HOST -> "net::ERR_PROXY_NAME_NOT_RESOLVED"
         else -> error.message ?: "net::ERR_FAILED"
+    }
+
+    private fun webViewErrorCode(error: WebRequestError): Int = when (error.code) {
+        WebRequestError.ERROR_UNKNOWN_HOST,
+        WebRequestError.ERROR_OFFLINE -> WebViewClient.ERROR_HOST_LOOKUP
+        WebRequestError.ERROR_CONNECTION_REFUSED,
+        WebRequestError.ERROR_NET_INTERRUPT,
+        WebRequestError.ERROR_NET_RESET -> WebViewClient.ERROR_CONNECT
+        WebRequestError.ERROR_NET_TIMEOUT -> WebViewClient.ERROR_TIMEOUT
+        WebRequestError.ERROR_REDIRECT_LOOP -> WebViewClient.ERROR_REDIRECT_LOOP
+        WebRequestError.ERROR_UNKNOWN_PROTOCOL -> WebViewClient.ERROR_UNSUPPORTED_SCHEME
+        WebRequestError.ERROR_FILE_NOT_FOUND -> WebViewClient.ERROR_FILE_NOT_FOUND
+        WebRequestError.ERROR_MALFORMED_URI -> WebViewClient.ERROR_BAD_URL
+        else -> WebViewClient.ERROR_UNKNOWN
     }
 
     private fun injectBackgroundMediaScript(url: String?) {

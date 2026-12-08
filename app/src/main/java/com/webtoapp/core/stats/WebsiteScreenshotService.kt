@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import android.view.View
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
@@ -136,14 +138,17 @@ class WebsiteScreenshotService(private val context: Context) {
                         }
                     }
 
-                    @Suppress("DEPRECATION")
                     override fun onReceivedError(
-                        view: WebView?, errorCode: Int,
-                        description: String?, failingUrl: String?
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: WebResourceError?
                     ) {
-                        super.onReceivedError(view, errorCode, description, failingUrl)
+                        super.onReceivedError(view, request, error)
+                        if (request?.isForMainFrame != true) return
+                        val failingUrl = request.url?.toString()
+                        val description = error?.description?.toString()
                         AppLogger.w(TAG, "页面加载出错: $failingUrl → $description")
-                        val errorMessage = "service page error: appId=$appId, code=$errorCode, failingUrl=$failingUrl, description=$description"
+                        val errorMessage = "service page error: appId=$appId, code=${error?.errorCode}, failingUrl=$failingUrl, description=$description"
                         AppLogger.i("ScreenshotFlow", errorMessage)
                         Log.i("ScreenshotFlow", errorMessage)
                         if (pageLoaded.isActive) {
@@ -164,6 +169,14 @@ class WebsiteScreenshotService(private val context: Context) {
                 val waitMessage = "service wait finished: appId=$appId, pageLoaded=$loadCompleted"
                 AppLogger.i("ScreenshotFlow", waitMessage)
                 Log.i("ScreenshotFlow", waitMessage)
+
+                if (loadCompleted == false) {
+                    val skipMessage = "service capture skipped: appId=$appId, url=$url, reason=main frame load failed"
+                    AppLogger.w("ScreenshotFlow", skipMessage)
+                    Log.w("ScreenshotFlow", skipMessage)
+                    destroyWebView(webView)
+                    return@withContext null
+                }
 
                 val pageUrl = webView.url?.takeIf { it.isNotBlank() } ?: url
                 val styleScript = withContext(Dispatchers.IO) {

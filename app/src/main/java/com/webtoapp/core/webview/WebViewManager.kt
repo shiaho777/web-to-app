@@ -28,6 +28,7 @@ import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.core.engine.GeckoViewEngine
 import com.webtoapp.core.engine.ProxyConfig
 import com.webtoapp.util.isAllowedUrlScheme
+import com.webtoapp.util.isNetworkAvailable
 import com.webtoapp.util.normalizeExternalIntentUrl
 import com.webtoapp.core.errorpage.ErrorPageManager
 import com.webtoapp.core.errorpage.TlsFailure
@@ -2656,13 +2657,19 @@ class WebViewManager(
                     if (view != null &&
                         !isLocalRuntimeUrl(failedUrl) &&
                         !wasRecentlyInterceptedForDownload(failedUrl) &&
-                        offlineNavigationRetry.shouldSilentRetry(failedUrl, errorCode, rawDescription) &&
+                        offlineNavigationRetry.shouldSilentRetry(
+                            failedUrl,
+                            errorCode,
+                            rawDescription,
+                            context.isNetworkAvailable()
+                        ) &&
                         reloadBreaker.noteAutoReload(failedUrl)
                     ) {
                         AppLogger.i(
                             "WebViewManager",
                             "Main-frame network error (code=$errorCode, desc=$rawDescription), retrying once before the error page: $failedUrl"
                         )
+                        view.loadUrl("about:blank")
                         view.postDelayed({
                             val currentUrl = view.url
                             if (currentUrl == null || currentUrl == "about:blank" || currentUrl == failedUrl || currentMainFrameUrl == failedUrl) {
