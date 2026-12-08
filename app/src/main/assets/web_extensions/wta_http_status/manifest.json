@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "WTA HTTP Status",
+  "version": "1.0",
+  "description": "Reports main-frame HTTP error responses to the WebToApp host.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "wta-http-status@webtoapp"
+    }
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_start",
+      "js": ["content_script.js"]
+    }
+  ],
+  "permissions": [
+    "webRequest",
+    "<all_urls>",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons"
+  ]
+}

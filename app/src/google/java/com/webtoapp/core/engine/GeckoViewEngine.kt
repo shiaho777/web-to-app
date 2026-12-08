@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import androidx.core.content.ContextCompat
 import com.webtoapp.core.errorpage.ErrorPageFile
 import com.webtoapp.core.errorpage.ErrorPageManager
+import com.webtoapp.core.errorpage.HttpErrorPolicy
 import com.webtoapp.core.errorpage.TlsFailure
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.ExternalAppNavigation
@@ -57,6 +58,8 @@ class GeckoViewEngine(
         private const val TAG = "GeckoViewEngine"
 
         private const val UPLOAD_CACHE_DIR = "gecko_uploads"
+
+        private const val HTTP_STATUS_READY_TIMEOUT_MS = 8_000L
 
         @Volatile
         private var sharedRuntime: GeckoRuntime? = null
@@ -675,7 +678,8 @@ class GeckoViewEngine(
     private var nativeBridgeReady = false
     private var tappedLinksReady = true
     private var textZoomReady = true
-    private val navigationReady get() = nativeBridgeReady && tappedLinksReady && textZoomReady
+    private var httpStatusReady = true
+    private val navigationReady get() = nativeBridgeReady && tappedLinksReady && textZoomReady && httpStatusReady
     private var pendingLoadUrl: String? = null
     private var pluginsEnabled = false
     private var pluginPayloads: List<com.webtoapp.core.plugin.PluginSession.Resolved> = emptyList()
@@ -1679,6 +1683,46 @@ class GeckoViewEngine(
         return current as? Activity
     }
 
+    private fun handleMainFrameHttpStatus(session: GeckoSession, report: GeckoHttpStatusReport) {
+        onMain { applyMainFrameHttpErrorPage(session, report) }
+    }
+
+    private fun applyMainFrameHttpErrorPage(session: GeckoSession, report: GeckoHttpStatusReport) {
+        if (this.session !== session) return
+        val reason = HttpErrorPolicy.reasonPhrase(report.statusLine)
+        AppLogger.w(
+            TAG,
+            "Main-frame HTTP error: url=${report.url} code=${report.statusCode} reason=${reason ?: "HTTP Error"}"
+        )
+        val errorPageConfig = lastConfig?.errorPageConfig
+        if (errorPageConfig != null && !HttpErrorPolicy.errorUiEnabled(errorPageConfig, report.statusCode)) {
+            AppLogger.d(TAG, "HTTP error UI suppressed by config: code=${report.statusCode}")
+            return
+        }
+        if (HttpErrorPolicy.keepsServerResponse(report.statusCode, report.url, reason, report.headers)) {
+            AppLogger.d(TAG, "Keeping Cloudflare HTTP response visible for: ${report.url}")
+            return
+        }
+
+        val description = HttpErrorPolicy.describe(report.statusCode, reason)
+        val errorHtml = errorPageConfig?.let { config ->
+            ErrorPageManager(
+                config.copy(language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name)
+            ).generateErrorPage(report.statusCode, description, report.url)
+        }
+        val errorPageUri = errorHtml
+            ?.takeIf { it.isNotBlank() }
+            ?.let { ErrorPageFile.write(context.cacheDir, it) }
+        if (errorPageUri == null) {
+            callback?.onError(report.statusCode, description)
+            return
+        }
+
+        AppLogger.d(TAG, "Custom HTTP error page loaded for: ${report.url}")
+        session.loadUri(errorPageUri)
+        callback?.onError(report.statusCode, description)
+    }
+
     private fun setupNavigationDelegate(session: GeckoSession, callback: BrowserEngineCallback) {
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLocationChange(
@@ -2167,6 +2211,35 @@ class GeckoViewEngine(
         tappedLinksReady = config?.openTappedLinksInBrowser != true
         val textZoom = com.webtoapp.core.webview.supportedTextZoom(config?.textZoomPercent)
         textZoomReady = textZoom == null
+        httpStatusReady = false
+        run {
+            fun ready() {
+                if (session !== target) return
+                httpStatusReady = true
+                loadPendingUrl(target)
+            }
+            GeckoHttpStatusExtension.prepare(
+                runtime,
+                target,
+                { session === target },
+                { report -> handleMainFrameHttpStatus(target, report) }
+            ).accept(
+                { applied ->
+                    if (applied != true) AppLogger.w(TAG, "Unable to prepare main-frame HTTP status reporting")
+                    ready()
+                },
+                { error ->
+                    AppLogger.w(TAG, "Unable to initialize main-frame HTTP status reporting: ${error?.message}")
+                    ready()
+                }
+            )
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (session === target && !httpStatusReady) {
+                    AppLogger.w(TAG, "Main-frame HTTP status reporting not ready in time")
+                    ready()
+                }
+            }, HTTP_STATUS_READY_TIMEOUT_MS)
+        }
         nativeBridge?.let {
             bindNativeBridge(target, it)
             whenNativeBridgeReady(target) {

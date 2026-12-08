@@ -31,6 +31,7 @@ import com.webtoapp.util.isAllowedUrlScheme
 import com.webtoapp.util.isNetworkAvailable
 import com.webtoapp.util.normalizeExternalIntentUrl
 import com.webtoapp.core.errorpage.ErrorPageManager
+import com.webtoapp.core.errorpage.HttpErrorPolicy
 import com.webtoapp.core.errorpage.TlsFailure
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
@@ -2729,16 +2730,17 @@ class WebViewManager(
                 super.onReceivedHttpError(view, request, errorResponse)
                 if (request?.isForMainFrame == true) {
                     val statusCode = errorResponse?.statusCode ?: -1
-                    val reason = errorResponse?.reasonPhrase?.takeIf { it.isNotBlank() } ?: "HTTP Error"
+                    val reasonPhrase = errorResponse?.reasonPhrase
+                    val reason = reasonPhrase?.takeIf { it.isNotBlank() } ?: "HTTP Error"
                     val failedUrl = request.url?.toString()
-                    val description = if (statusCode > 0) "HTTP $statusCode $reason" else reason
+                    val description = HttpErrorPolicy.describe(statusCode, reasonPhrase)
                     AppLogger.w("WebViewManager", "Main-frame HTTP error: url=$failedUrl code=$statusCode reason=$reason")
-                    val isCloudflareResponse = statusCode in 400..599 &&
-                        CloudflareCompat.hasCloudflareSignal(
-                            url = failedUrl,
-                            reasonPhrase = reason,
-                            responseHeaders = errorResponse?.responseHeaders
-                        )
+                    val isCloudflareResponse = HttpErrorPolicy.keepsServerResponse(
+                        statusCode = statusCode,
+                        url = failedUrl,
+                        reasonPhrase = reason,
+                        responseHeaders = errorResponse?.responseHeaders
+                    )
 
                     if (view != null && failedUrl != null && failedUrl != "about:blank" && config.failoverEnabled) {
                         val triggers = config.failoverTriggers
@@ -2774,12 +2776,7 @@ class WebViewManager(
                         return
                     }
 
-                    val errorUiEnabled = when {
-                        statusCode in 500..599 -> config.errorPageConfig.showHttp5xxErrorUi
-                        statusCode in 400..499 -> config.errorPageConfig.showHttp4xxErrorUi
-                        else -> true
-                    }
-                    if (!errorUiEnabled) {
+                    if (!HttpErrorPolicy.errorUiEnabled(config.errorPageConfig, statusCode)) {
                         AppLogger.d("WebViewManager", "HTTP error UI suppressed by config: code=$statusCode")
                         return
                     }
