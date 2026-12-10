@@ -1,17 +1,27 @@
 # File Manager
 
-A single place for build outputs and user files. Open it from [⋮ → File Manager](/guide/main-screen/more).
+Open **My Apps → ⋮ → File Manager**. The list shows build outputs, logs, project folders, and the top level of My Files, with the most recently modified items first.
 
-## Features
+## Find and open files
 
-- **Browse** — APK builds, AAB exports, app clones, build logs, and a user-files directory.
-- **Search** — filter files by name.
-- **Actions** — view, open, copy, share, install (APKs), and delete.
-- **Multi-select** — select many files for batch delete/clear.
-- **Clear** — clear a directory (with confirmation).
-- **Build log viewer** — a read-only viewer for build logs (large logs are truncated for display).
+- Tap **All** to choose a category. Search filters names in the current location. Use the sort menu to order by date, name, or size.
+- Tap an APK to launch the system installer. Tap a log or text file to read, copy, or share it. Long files open as a preview. Sharing or saving a copy includes the entire file.
+- Open a project folder to browse its contents. Back goes up one level. The location menu also lists ancestor folders. **Details** shows the path, modification time, and size. Folder sizes are calculated when you open Details.
 
-## Notes
+Use **⋮ → Storage** to see disk usage by category. Tap a category to see its largest files first.
 
-- Install starts the system package installer; failures are reported.
-- Build outputs from [Build APK](/guide/app-actions/build-apk) and [AAB export](/guide/more-features/google-play) land here.
+## Open in another file manager
+
+- Choose **⋮ → Open with…** on a file and select MT Manager or another compatible application. The text preview also offers **Open with…**.
+- Choose **Show containing folder** to browse the file’s directory in Android Files. For folders and the current location, choose **Open in file manager**. Both work directly with the library.
+- To browse from MT Manager, use **Add local storage** in its sidebar. Select WebToApp in the system picker's sidebar and grant access to the folder you want. This gives MT a reusable, read-only view of that folder. MT’s **Locate its location** action can show a temporary copy of a single file. Use the saved local storage entry to see its siblings.
+
+## Organize and export
+
+- Choose **⋮ → Copy to folder** on a file or folder and pick a destination in **My Files**. You can create a folder in the destination picker. Copying a project preserves its directory structure.
+- In **My Files**, use the top-right menu to create folders or import files from your device. Use an item's menu to rename or move your personal copy. A name conflict leaves the existing file in place.
+- To save an APK, log, or other file to Downloads or a cloud provider, choose **Save as…** and pick a destination in the Android document picker.
+
+## Work with several items
+
+Long-press an item or choose **Select** in its menu. **Select all** applies to the current location and search results. You can copy or delete the selection, share files together, or move items within My Files. Deleting project sources can affect preview and future builds. The confirmation identifies selections that include sources. If an operation succeeds for only part of a batch, the result lists the items that failed and why.
