@@ -3,9 +3,7 @@ package com.webtoapp.ui
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.view.WindowCompat
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.agent.mcp.HostMcpController
 import com.webtoapp.core.agent.permission.ChoiceRequest
@@ -28,6 +25,7 @@ import com.webtoapp.ui.agent.components.PermissionDialog
 import com.webtoapp.ui.components.FirstLaunchLanguageScreen
 import com.webtoapp.ui.components.HostStartupPermissionGuide
 import com.webtoapp.ui.navigation.AppNavigation
+import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.ShellActivity
 import com.webtoapp.ui.theme.CircularRevealOverlay
 import com.webtoapp.ui.theme.LocalThemeRevealState
@@ -88,15 +86,9 @@ class MainActivity : ComponentActivity() {
         AppLogger.i("MainActivity", "Normal mode, showing main UI")
 
         try {
-            enableEdgeToEdge()
+            configureEdgeToEdge()
         } catch (e: Exception) {
             AppLogger.w("MainActivity", "enableEdgeToEdge failed", e)
-        }
-
-        try {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-        } catch (e: Exception) {
-            AppLogger.w("MainActivity", "setDecorFitsSystemWindows failed", e)
         }
 
         setContent {
@@ -108,14 +100,8 @@ class MainActivity : ComponentActivity() {
                 val themeColors = MaterialTheme.colorScheme
                 LaunchedEffect(isDarkTheme, themeColors.background) {
                     val bg = themeColors.background.toArgb()
-                    val lightSurface = com.webtoapp.ui.shared.WindowHelper.isColorLight(bg)
-                    val style = if (lightSurface) {
-                        SystemBarStyle.light(bg, bg)
-                    } else {
-                        SystemBarStyle.dark(bg)
-                    }
-                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    configureEdgeToEdge(bg)
+                    if (android.os.Build.VERSION.SDK_INT in 29..34) {
                         window.isStatusBarContrastEnforced = false
                         window.isNavigationBarContrastEnforced = false
                     }

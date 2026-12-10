@@ -16,7 +16,6 @@ import android.view.WindowManager
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.*
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +23,7 @@ import kotlinx.coroutines.launch
 import com.webtoapp.BuildConfig
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.theme.ShellTheme
 import com.webtoapp.core.webview.BackgroundMediaRuntime
 import com.webtoapp.core.webview.WebPageResume
@@ -471,7 +471,7 @@ class ShellActivity : AppCompatActivity() {
         ShellWebViewStartup.schedule(this)
 
         try {
-            enableEdgeToEdge()
+            configureEdgeToEdge()
             com.webtoapp.core.shell.ShellLogger.d("ShellActivity", "enableEdgeToEdge 成功")
         } catch (e: Exception) {
             AppLogger.w("ShellActivity", "enableEdgeToEdge failed", e)

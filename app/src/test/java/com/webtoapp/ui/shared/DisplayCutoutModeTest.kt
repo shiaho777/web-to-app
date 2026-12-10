@@ -14,25 +14,25 @@ class DisplayCutoutModeTest {
 
     @Test
     fun `short edges maps to the platform short edges constant`() {
-        assertThat(cutoutModeFor(DisplayCutoutMode.SHORT_EDGES))
+        assertThat(cutoutModeFor(DisplayCutoutMode.SHORT_EDGES, 35))
             .isEqualTo(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
     }
 
     @Test
     fun `default maps to the platform default constant`() {
-        assertThat(cutoutModeFor(DisplayCutoutMode.DEFAULT))
+        assertThat(cutoutModeFor(DisplayCutoutMode.DEFAULT, 35))
             .isEqualTo(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
     }
 
     @Test
     fun `never maps to the platform never constant`() {
-        assertThat(cutoutModeFor(DisplayCutoutMode.NEVER))
+        assertThat(cutoutModeFor(DisplayCutoutMode.NEVER, 35))
             .isEqualTo(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER)
     }
 
     @Test
     fun `all three modes produce distinct platform constants`() {
-        val mapped = DisplayCutoutMode.entries.map(::cutoutModeFor)
+        val mapped = DisplayCutoutMode.entries.map { cutoutModeFor(it, 35) }
         assertThat(mapped).hasSize(3)
         assertThat(mapped).containsNoDuplicates()
     }

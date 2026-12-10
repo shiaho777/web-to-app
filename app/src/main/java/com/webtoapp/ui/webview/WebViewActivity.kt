@@ -27,7 +27,6 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -61,6 +60,7 @@ import com.webtoapp.core.bgm.BgmMediaNotifier
 import com.webtoapp.core.bgm.BgmPlayer
 import com.webtoapp.core.bgm.BgmTransport
 import com.webtoapp.core.bgm.bgmControlEnabled
+import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.BgmFloatingPlayer
 import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
@@ -965,7 +965,7 @@ open class WebViewActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
 
         try {
-            enableEdgeToEdge()
+            configureEdgeToEdge()
         } catch (e: Exception) {
             AppLogger.w("WebViewActivity", "enableEdgeToEdge failed", e)
         }
