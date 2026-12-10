@@ -565,6 +565,7 @@ internal object ApkConfigJsonFactory {
 
     private fun ApkConfig.multiWebConfigPayload(): Map<String, Any?> = linkedMapOf(
         "sites" to multiWeb.sites,
+        "appearance" to multiWeb.appearance,
         "displayMode" to multiWeb.displayMode,
         "refreshInterval" to multiWeb.refreshInterval,
         "showSiteIcons" to multiWeb.showSiteIcons,

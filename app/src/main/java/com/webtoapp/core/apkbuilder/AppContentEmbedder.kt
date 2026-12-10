@@ -226,6 +226,12 @@ class GoAppContentEmbedder : AppContentEmbedder {
 class MultiWebContentEmbedder : AppContentEmbedder {
     override fun embed(zipOut: ZipOutputStream, ctx: EmbedContext): EmbedResult {
         val sites = ctx.config.multiWeb.sites
+        val artRoot = ctx.secondaryProjectDir
+        ctx.config.multiWeb.pictures().forEach { picture ->
+            val file = picture.file(requireNotNull(artRoot))
+            require(file.isFile && file.length() > 0) { "Missing multi-site image: ${picture.asset}" }
+            ctx.fnAddMediaContent(zipOut, file.absolutePath, false, ctx.encryptor, ctx.encryptionConfig, picture.packagedPath())
+        }
         val embedded = mutableListOf<String>()
         sites.forEach { site ->
             val appType = site.appType.uppercase()
@@ -240,6 +246,7 @@ class MultiWebContentEmbedder : AppContentEmbedder {
                     runtimeName = "multiWebSite_${site.id}",
                     assetPrefix = "assets/multiweb_sites/${site.id}/${site.siteShellConfig?.siteAssetBase?.ifBlank { "html" } ?: "html"}",
                     excludeDirs = com.webtoapp.util.ZipProjectImporter.WEB_CONTENT_EXCLUDED_DIRS,
+                    excludedRootDirs = if (dir == ctx.secondaryProjectDir) setOf(com.webtoapp.data.model.MultiWebPicture.DIRECTORY) else emptySet(),
                     runtimeType = "nodejs",
                     fileHook = ctx.projectFileHook,
                     webEntry = site.siteShellConfig?.htmlConfig?.entryFile,

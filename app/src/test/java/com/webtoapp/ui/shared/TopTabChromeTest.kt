@@ -58,7 +58,8 @@ class TopTabChromeTest {
         assertThat(browser).contains("handler.onMove(")
         val editor = readSource("com/webtoapp/ui/screens/CreateMultiWebAppScreen.kt")
         assertThat(editor).contains("\"TOP_TABS\"")
-        assertThat(editor).contains("displayMode == \"CARDS\" || displayMode == \"TOP_TABS\"")
+        assertThat(editor).contains("WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons")
+        assertThat(editor).contains("WtaToggleRow(Strings.multiWebFollowPage, appearance.followPageColor")
     }
 
     private fun readSource(relativePath: String): String {

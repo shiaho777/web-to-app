@@ -5010,6 +5010,7 @@ private fun WebApp.buildMultiWebBlock(context: android.content.Context?, package
             enabled = site.enabled,
             sourceAppId = site.sourceAppId,
             sourceProjectId = site.sourceProjectId,
+            artwork = site.artwork,
             faviconUrl = site.faviconUrl,
             themeColor = site.themeColor,
             sortIndex = site.sortIndex,
@@ -5040,6 +5041,7 @@ private fun WebApp.buildMultiWebBlock(context: android.content.Context?, package
         projectId = multiWebConfig?.projectId ?: "",
         startTab = multiWebConfig?.startTab ?: "LAST",
         startSiteId = multiWebConfig?.startSiteId ?: "",
+        appearance = multiWebConfig?.appearance,
         independentSessions = multiWebConfig?.independentSessions ?: false
     )
 }

@@ -10104,6 +10104,136 @@ object StringsE {
     val downloadLocationSystem: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "系统下载文件夹"; AppLanguage.ENGLISH -> "System Downloads"; AppLanguage.ARABIC -> "تنزيلات النظام"; AppLanguage.PORTUGUESE -> "Downloads do Sistema"; AppLanguage.SPANISH -> "Descargas del Sistema"; AppLanguage.FRENCH -> "Téléchargements système"; AppLanguage.GERMAN -> "System-Downloads"; AppLanguage.RUSSIAN -> "Системные загрузки"; AppLanguage.JAPANESE -> "システムのダウンロード"; AppLanguage.KOREAN -> "시스템 다운로드"; }
     val downloadLocationAppPrivate: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "应用私有目录"; AppLanguage.ENGLISH -> "App Private Folder"; AppLanguage.ARABIC -> "مجلد التطبيق الخاص"; AppLanguage.PORTUGUESE -> "Pasta Privada do App"; AppLanguage.SPANISH -> "Carpeta Privada de la App"; AppLanguage.FRENCH -> "Dossier privé de l'app"; AppLanguage.GERMAN -> "Privater App-Ordner"; AppLanguage.RUSSIAN -> "Частная папка приложения"; AppLanguage.JAPANESE -> "アプリ非公開フォルダ"; AppLanguage.KOREAN -> "앱 전용 폴더"; }
     val downloadLocationCustom: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "自定义文件夹"; AppLanguage.ENGLISH -> "Custom Folder"; AppLanguage.ARABIC -> "مجلد مخصص"; AppLanguage.PORTUGUESE -> "Pasta Personalizada"; AppLanguage.SPANISH -> "Carpeta Personalizada"; AppLanguage.FRENCH -> "Dossier personnalisé"; AppLanguage.GERMAN -> "Benutzerdefinierter Ordner"; AppLanguage.RUSSIAN -> "Своя папка"; AppLanguage.JAPANESE -> "カスタムフォルダ"; AppLanguage.KOREAN -> "사용자 지정 폴더"; }
+    val multiWebAppearance: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "外观"
+        AppLanguage.ENGLISH -> "Appearance"
+        AppLanguage.ARABIC -> "المظهر"
+        AppLanguage.PORTUGUESE -> "Aparência"
+        AppLanguage.SPANISH -> "Apariencia"
+        AppLanguage.FRENCH -> "Apparence"
+        AppLanguage.GERMAN -> "Darstellung"
+        AppLanguage.RUSSIAN -> "Оформление"
+        AppLanguage.JAPANESE -> "外観"
+        AppLanguage.KOREAN -> "모양"
+    }
+
+    val multiWebBackground: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用背景"
+        AppLanguage.ENGLISH -> "App background"
+        AppLanguage.ARABIC -> "خلفية التطبيق"
+        AppLanguage.PORTUGUESE -> "Fundo do app"
+        AppLanguage.SPANISH -> "Fondo de la aplicación"
+        AppLanguage.FRENCH -> "Arrière-plan de l’application"
+        AppLanguage.GERMAN -> "App-Hintergrund"
+        AppLanguage.RUSSIAN -> "Фон приложения"
+        AppLanguage.JAPANESE -> "アプリの背景"
+        AppLanguage.KOREAN -> "앱 배경"
+    }
+
+    val multiWebCover: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "站点封面"
+        AppLanguage.ENGLISH -> "Site cover"
+        AppLanguage.ARABIC -> "غلاف الموقع"
+        AppLanguage.PORTUGUESE -> "Capa do site"
+        AppLanguage.SPANISH -> "Portada del sitio"
+        AppLanguage.FRENCH -> "Couverture du site"
+        AppLanguage.GERMAN -> "Website-Titelbild"
+        AppLanguage.RUSSIAN -> "Обложка сайта"
+        AppLanguage.JAPANESE -> "サイトのカバー"
+        AppLanguage.KOREAN -> "사이트 커버"
+    }
+
+    val multiWebAccent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "站点强调色"
+        AppLanguage.ENGLISH -> "Site accent color"
+        AppLanguage.ARABIC -> "لون تمييز الموقع"
+        AppLanguage.PORTUGUESE -> "Cor de destaque do site"
+        AppLanguage.SPANISH -> "Color de acento del sitio"
+        AppLanguage.FRENCH -> "Couleur d’accent du site"
+        AppLanguage.GERMAN -> "Akzentfarbe der Website"
+        AppLanguage.RUSSIAN -> "Акцентный цвет сайта"
+        AppLanguage.JAPANESE -> "サイトのアクセントカラー"
+        AppLanguage.KOREAN -> "사이트 강조 색상"
+    }
+
+    val multiWebShowDomains: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示域名"
+        AppLanguage.ENGLISH -> "Show domains"
+        AppLanguage.ARABIC -> "عرض أسماء النطاقات"
+        AppLanguage.PORTUGUESE -> "Mostrar domínios"
+        AppLanguage.SPANISH -> "Mostrar dominios"
+        AppLanguage.FRENCH -> "Afficher les domaines"
+        AppLanguage.GERMAN -> "Domainnamen anzeigen"
+        AppLanguage.RUSSIAN -> "Показывать домены"
+        AppLanguage.JAPANESE -> "ドメインを表示"
+        AppLanguage.KOREAN -> "도메인 표시"
+    }
+
+    val multiWebFollowPage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "标签栏跟随网页颜色"
+        AppLanguage.ENGLISH -> "Match the tab bar to the page color"
+        AppLanguage.ARABIC -> "مطابقة لون شريط التبويب مع الصفحة"
+        AppLanguage.PORTUGUESE -> "Usar a cor da página na barra de abas"
+        AppLanguage.SPANISH -> "Usar el color de la página en las pestañas"
+        AppLanguage.FRENCH -> "Adapter la barre d’onglets à la couleur de la page"
+        AppLanguage.GERMAN -> "Tableiste an die Seitenfarbe anpassen"
+        AppLanguage.RUSSIAN -> "Использовать цвет страницы для панели вкладок"
+        AppLanguage.JAPANESE -> "タブバーをページの色に合わせる"
+        AppLanguage.KOREAN -> "탭 표시줄에 페이지 색상 사용"
+    }
+
+    val multiWebBehavior: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行行为"
+        AppLanguage.ENGLISH -> "Behavior"
+        AppLanguage.ARABIC -> "السلوك"
+        AppLanguage.PORTUGUESE -> "Comportamento"
+        AppLanguage.SPANISH -> "Comportamiento"
+        AppLanguage.FRENCH -> "Comportement"
+        AppLanguage.GERMAN -> "Verhalten"
+        AppLanguage.RUSSIAN -> "Поведение"
+        AppLanguage.JAPANESE -> "動作"
+        AppLanguage.KOREAN -> "동작"
+    }
+
+    val multiWebFocusX: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "水平裁切位置"
+        AppLanguage.ENGLISH -> "Horizontal crop position"
+        AppLanguage.ARABIC -> "موضع القص الأفقي"
+        AppLanguage.PORTUGUESE -> "Posição horizontal do recorte"
+        AppLanguage.SPANISH -> "Posición horizontal del recorte"
+        AppLanguage.FRENCH -> "Position horizontale du recadrage"
+        AppLanguage.GERMAN -> "Horizontaler Bildausschnitt"
+        AppLanguage.RUSSIAN -> "Горизонтальное положение кадра"
+        AppLanguage.JAPANESE -> "切り抜きの水平位置"
+        AppLanguage.KOREAN -> "가로 자르기 위치"
+    }
+
+    val multiWebFocusY: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "垂直裁切位置"
+        AppLanguage.ENGLISH -> "Vertical crop position"
+        AppLanguage.ARABIC -> "موضع القص العمودي"
+        AppLanguage.PORTUGUESE -> "Posição vertical do recorte"
+        AppLanguage.SPANISH -> "Posición vertical del recorte"
+        AppLanguage.FRENCH -> "Position verticale du recadrage"
+        AppLanguage.GERMAN -> "Vertikaler Bildausschnitt"
+        AppLanguage.RUSSIAN -> "Вертикальное положение кадра"
+        AppLanguage.JAPANESE -> "切り抜きの垂直位置"
+        AppLanguage.KOREAN -> "세로 자르기 위치"
+    }
+
+    val multiWebLandscapePreview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "横屏预览"
+        AppLanguage.ENGLISH -> "Landscape preview"
+        AppLanguage.ARABIC -> "معاينة أفقية"
+        AppLanguage.PORTUGUESE -> "Prévia na horizontal"
+        AppLanguage.SPANISH -> "Vista previa horizontal"
+        AppLanguage.FRENCH -> "Aperçu en paysage"
+        AppLanguage.GERMAN -> "Vorschau im Querformat"
+        AppLanguage.RUSSIAN -> "Альбомный предпросмотр"
+        AppLanguage.JAPANESE -> "横画面プレビュー"
+        AppLanguage.KOREAN -> "가로 모드 미리보기"
+    }
+
     val openDownloadedApks: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "下载 APK 后打开安装界面"
         AppLanguage.ENGLISH -> "Open the installer after downloading an APK"

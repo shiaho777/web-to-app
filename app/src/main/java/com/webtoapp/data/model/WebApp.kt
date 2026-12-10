@@ -921,7 +921,8 @@ data class MultiWebConfig(
     val projectId: String = "",
     val startTab: String = "LAST",
     val startSiteId: String = "",
-    val independentSessions: Boolean = false
+    val independentSessions: Boolean = false,
+    val appearance: MultiWebAppearance? = null
 )
 
 data class MultiWebSite(
@@ -951,7 +952,8 @@ data class MultiWebSite(
     val pythonAppConfig: PythonAppConfig? = null,
     val goAppConfig: GoAppConfig? = null,
     val wordpressConfig: WordPressConfig? = null,
-    val siteProjectId: String = ""
+    val siteProjectId: String = "",
+    val artwork: MultiWebSiteArtwork? = null
 ) {
 
     fun getEffectiveUrl(localBaseUrl: String = ""): String {

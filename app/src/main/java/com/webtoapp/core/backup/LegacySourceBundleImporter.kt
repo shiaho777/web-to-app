@@ -14,16 +14,6 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.zip.ZipInputStream
 
-/**
- * Restores source exports made before the zip doubled as a v5 backup (#1522).
- * Those archives carry the runtime configuration (`app_config.json`), the
- * local web content (`assets/www/`) and loose media (`assets/files/`) — enough
- * to rebuild the project record even when the original install is gone.
- *
- * Media recovery follows the packager's deterministic loose-file write order
- * (gallery, splash, BGM, icon, announcement icon, error media); the numeric
- * prefix each entry carries is that order's index.
- */
 internal class LegacySourceBundleImporter(private val context: Context) {
 
     internal data class Restored(
@@ -110,14 +100,11 @@ internal class LegacySourceBundleImporter(private val context: Context) {
             AppType.MULTI_WEB -> {
                 var config = app.multiWebConfig ?: return app
                 val sitesDir = File(wwwDir, "sites")
-                val rootFiles = wwwDir.listFiles().orEmpty().filter { it.isFile }
-                if (rootFiles.isNotEmpty() && config.projectId.isNotBlank()) {
+                val projectFiles = wwwDir.listFiles().orEmpty().filter { it.name != "sites" }
+                if (projectFiles.isNotEmpty() && config.projectId.isNotBlank()) {
                     val projectId = UUID.randomUUID().toString()
                     val target = File(context.filesDir, "html_projects/$projectId").apply { mkdirs() }
-                    rootFiles.forEach { it.copyTo(File(target, it.name), overwrite = true) }
-                    wwwDir.walkTopDown()
-                        .filter { it.isDirectory && it != wwwDir && it.parentFile == wwwDir && it.name != "sites" }
-                        .forEach { it.copyRecursively(File(target, it.name), overwrite = true) }
+                    projectFiles.forEach { it.copyRecursively(File(target, it.name), overwrite = true) }
                     config = config.copy(projectId = projectId)
                 }
                 val sites = config.sites.map { site ->

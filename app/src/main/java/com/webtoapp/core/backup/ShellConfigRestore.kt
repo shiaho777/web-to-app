@@ -235,6 +235,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
                         type = site.type,
                         localFilePath = site.localFilePath,
                         iconEmoji = site.iconEmoji,
+                        artwork = site.artwork,
                         faviconUrl = site.faviconUrl,
                         themeColor = site.themeColor,
                         category = site.category,
@@ -259,6 +260,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
                 projectId = multiWeb.projectId,
                 startTab = multiWeb.startTab,
                 startSiteId = multiWeb.startSiteId,
+                appearance = multiWeb.appearance,
                 independentSessions = multiWeb.independentSessions
             )
         } else null,

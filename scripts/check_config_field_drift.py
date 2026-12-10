@@ -17,6 +17,7 @@ OBJECT_RETURN_PAYLOAD_CLASSES = (
     "BackgroundRunConfig",
     "NotificationConfig",
     "GalleryShellItemConfig",
+    "MultiWebSiteShellConfig",
     "BgmShellItem",
     "LrcShellTheme",
 )

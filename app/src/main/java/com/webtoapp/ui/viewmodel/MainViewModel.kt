@@ -1200,7 +1200,8 @@ class MainViewModel(
     ): MultiWebConfig {
         val context = getApplication<Application>()
         val previousId = config.projectId.ifBlank { previousProjectId.orEmpty() }
-        val needsFiles = config.sites.any { site ->
+        val needsFiles = config.appearance?.background != null || config.sites.any { site ->
+            site.artwork?.icon != null || site.artwork?.cover != null ||
             (site.type == "LOCAL" && (site.localFileUri.isNotBlank() || site.localFilePath.isNotBlank())) ||
                 (site.type == "INLINE_HTML" && site.inlineHtml.isNotBlank()) ||
                 (site.type == "EXISTING" && site.sourceProjectId.isNotBlank() && site.localFilePath.isNotBlank())
@@ -1247,6 +1248,7 @@ class MainViewModel(
         }
         copyExistingMultiWebSiteFiles(context, sites, projectId, previousRoot.takeIf { previousId.isNotBlank() })
         return config.copy(sites = sites, projectId = projectId)
+            .materializeArtwork(context, previousRoot.takeIf { previousId.isNotBlank() }, projectRoot)
     }
 
     private fun buildMultiWebSiteRelativePath(site: MultiWebSite): String {

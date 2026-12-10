@@ -3882,6 +3882,7 @@ fun WebViewScreen(
                                     enabled = site.enabled,
                                     sourceAppId = site.sourceAppId,
                                     sourceProjectId = site.sourceProjectId,
+                                    artwork = site.artwork,
                                     faviconUrl = site.faviconUrl,
                                     themeColor = site.themeColor,
                                     sortIndex = site.sortIndex,
@@ -3910,6 +3911,7 @@ fun WebViewScreen(
                             projectId = multiWebConfig.projectId,
                             startTab = multiWebConfig.startTab,
                             startSiteId = multiWebConfig.startSiteId,
+                            appearance = multiWebConfig.appearance,
                             independentSessions = multiWebConfig.independentSessions
                         ),
                         webViewConfig = com.webtoapp.core.shell.WebViewShellConfig(

@@ -283,6 +283,7 @@ class SaveSessionAsAppUseCase(
         }.orEmpty()
         MultiWebConfig(
             sites = sites,
+            appearance = com.webtoapp.data.model.MultiWebAppearance(),
             displayMode = obj.optString("layout", "TABS").uppercase(),
             refreshInterval = obj.optInt("refreshIntervalMinutes", 30)
         )

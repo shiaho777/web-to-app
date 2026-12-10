@@ -20,6 +20,7 @@ object RuntimeAssetEmbedder {
         val webEntry: String? = null,
         val encryptWebAssets: Boolean = false,
         val excludedRootFiles: Set<String> = emptySet(),
+        val excludedRootDirs: Set<String> = emptySet(),
     )
 
     fun embedProjectFiles(
@@ -36,7 +37,8 @@ object RuntimeAssetEmbedder {
 
         fun addDirRecursive(dir: File, basePath: String) {
             dir.listFiles()?.forEach { file ->
-                if (file.isDirectory && file.name in config.excludeDirs) {
+                if (file.isDirectory && (file.name in config.excludeDirs ||
+                        (basePath.isEmpty() && file.name in config.excludedRootDirs))) {
                     return@forEach
                 }
                 if (basePath.isEmpty() && file.isFile && file.name in config.excludedRootFiles) return@forEach
@@ -130,6 +132,7 @@ object RuntimeAssetEmbedder {
         runtimeName = "multiWeb",
         assetPrefix = "assets/html_projects",
         excludeDirs = com.webtoapp.util.ZipProjectImporter.WEB_CONTENT_EXCLUDED_DIRS,
+        excludedRootDirs = setOf(com.webtoapp.data.model.MultiWebPicture.DIRECTORY),
         runtimeType = "nodejs"
     )
 
