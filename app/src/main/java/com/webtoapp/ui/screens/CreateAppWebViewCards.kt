@@ -1039,12 +1039,10 @@ fun BrowserAdvancedConfigCard(
                                 onClick = { textZoomDialogOpen = true }
                             )
                             if (textZoomDialogOpen) {
-                                com.webtoapp.ui.components.ZoomPresetsDialog(
+                                com.webtoapp.ui.components.WebTextSizeDialog(
                                     currentZoom = textZoom,
                                     onSelect = { onConfigChange(config.copy(textZoomPercent = it)) },
-                                    onDismiss = { textZoomDialogOpen = false },
-                                    title = Strings.webTextSize,
-                                    presets = listOf(85, 100, 115, 130, 150, 200)
+                                    onDismiss = { textZoomDialogOpen = false }
                                 )
                             }
                             WtaSectionDivider()

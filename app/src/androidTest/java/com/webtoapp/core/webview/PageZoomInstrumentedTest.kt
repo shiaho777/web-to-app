@@ -43,8 +43,8 @@ class PageZoomInstrumentedTest {
 
     @Test
     fun textZoomIsIndependentOfWholePageZoom() {
-        loadPage(70, textZoomPercent = 150)
-        instrumentation.runOnMainSync { assertEquals(150, webView.settings.textZoom) }
+        loadPage(70, textZoomPercent = 120)
+        instrumentation.runOnMainSync { assertEquals(120, webView.settings.textZoom) }
         assertSettledScale(0.7)
     }
 
