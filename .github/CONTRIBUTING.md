@@ -6,7 +6,7 @@ rest.
 
 > **English** · [简体中文](#贡献-webtoapp中文)
 
-This guide targets **WebToApp 2.9.9** (`versionCode 93`).
+This guide targets **WebToApp 3.0.0** (`versionCode 94`).
 
 ---
 
@@ -268,7 +268,7 @@ logged and otherwise disregarded.
 非常感谢你愿意花时间。WebToApp 的迭代速度取决于"小而聚焦"的贡献——下面三条路
 里挑一条走，其他的先忽略。
 
-本指南对应 **WebToApp 2.9.9**（`versionCode 93`）。
+本指南对应 **WebToApp 3.0.0**（`versionCode 94`）。
 
 ### 你想做什么？
 
