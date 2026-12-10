@@ -42,6 +42,9 @@ class ExportArtifactFilterTest {
 
     @Test
     fun `gecko web extensions only ship with the gecko engine`() {
+        val popupScript = "assets/${com.webtoapp.core.webview.TappedPopupHandoff.SCRIPT_ASSET}"
+        assertThat(editorOnlyAsset(popupScript, "WEB", "SYSTEM_WEBVIEW")).isFalse()
+        assertThat(editorOnlyAsset(popupScript, "WEB", "GECKOVIEW")).isFalse()
         val entry = "assets/web_extensions/wta_native_bridge/content_script.js"
         assertThat(editorOnlyAsset(entry, "WEB", "GECKOVIEW")).isFalse()
         assertThat(editorOnlyAsset(entry, "WEB", "WEBVIEW")).isTrue()

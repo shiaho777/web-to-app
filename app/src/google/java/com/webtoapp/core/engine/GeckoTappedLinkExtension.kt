@@ -21,6 +21,7 @@ internal object GeckoTappedLinkExtension {
         session: GeckoSession,
         context: Context,
         allowNewWindow: Boolean,
+        allowScriptTabs: Boolean,
         isCurrentSession: () -> Boolean
     ): GeckoResult<Boolean> {
         return runtime.webExtensionController.ensureBuiltIn(LOCATION, ID).map { extension ->
@@ -28,6 +29,7 @@ internal object GeckoTappedLinkExtension {
             val browserContext = context.applicationContext
             val pageConfig = JSONObject()
                 .put("newWindow", allowNewWindow)
+                .put("scriptTabSchemes", JSONArray(if (allowScriptTabs) BrowserLinkHandoff.availableSchemes(browserContext) else emptyList()))
                 .put("oauthHosts", JSONArray(OAuthProviderHosts.HOST_SUFFIXES))
                 .toString()
             val messages = object : WebExtension.MessageDelegate {

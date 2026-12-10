@@ -5,6 +5,18 @@
 
   async function setup() {
     const config = JSON.parse(await browser.runtime.sendNativeMessage(nativeApp, "config"));
+    if (config.scriptTabSchemes.length && typeof exportFunction === "function") {
+      const page = window.wrappedJSObject;
+      const openTab = tappedTabOpen(page.open, (url, fallback) => {
+        if (!config.scriptTabSchemes.includes(new URL(url).protocol.slice(0, -1))) return fallback();
+        browser.runtime.sendNativeMessage(nativeApp, url).then(opened => {
+          if (!opened) fallback();
+        }, fallback);
+        return null;
+      }, config.oauthHosts);
+      exportFunction(openTab, page, { defineAs: "open", allowCrossOriginArguments: true });
+    }
+
     window.addEventListener("click", event => {
       if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
           event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
