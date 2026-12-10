@@ -1,0 +1,7 @@
+- Adjust webpage text size from 50% to 200% in 5% steps.
+- Set icons, covers and backgrounds in multi-site apps.
+- Browse and batch-manage files, or open folders in Files or MT Manager.
+- Offer to install downloaded APKs.
+- Fix same-name downloads and clarify HTTPS and icon export errors.
+- Fix offline and HTTP error pages and dashboard links.
+- Update Android 15 system bars and obfuscate the Google Play build.

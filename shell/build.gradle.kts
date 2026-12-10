@@ -43,8 +43,8 @@ android {
         minSdk = 23
 
         targetSdk = 35
-        versionCode = 93
-        versionName = "2.9.9"
+        versionCode = 94
+        versionName = "3.0.0"
 
         buildConfigField("boolean", "SHELL_RUNTIME_ONLY", "true")
         buildConfigField("boolean", "FDROID", isFdroidBuild.toString())

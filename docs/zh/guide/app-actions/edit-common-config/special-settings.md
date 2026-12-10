@@ -60,7 +60,7 @@
 - **防截屏** —— 阻止屏幕截取(`antiCapture`)。
 - **视频全屏时隐藏状态栏** —— 网页视频进入 HTML5 全屏播放时强制隐藏状态栏,退出全屏后恢复(`hideStatusBarInVideoFullscreen`,默认开启)。视频全屏期间优先于[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)中的"全屏显示状态栏"选项。
 - **文件 URL 的文件访问** —— `allowFileAccessFromFileURLs`、`allowUniversalAccessFromFileURLs`。
-- **错误页** —— 自定义错误页配置(`errorPageConfig`)。
+- **错误页** —— 可自定义主页面加载失败时显示的内容。系统 WebView 和 GeckoView 在离线时都会使用此页，也可分别为 HTTP 4xx 和 5xx 响应启用它。遇到 Cloudflare 验证时会保留原页面，方便用户完成验证。
 - **性能优化** —— `performanceOptimization`。
 - **PWA 离线** —— 离线缓存策略(`pwaOfflineEnabled`、`pwaOfflineStrategy`)。
 - **每次打开都是新会话** —— 在 **网络与离线** 卡片上,与 PWA 离线相邻(`clearBrowsingDataOnLaunch`)。默认关闭。生成的 APK 会在每次冷启动(包括第二次打开)清除 Cookie、站点存储和磁盘上的 WebView 资料。它不能和 PWA 离线同时开启。保持关闭则资料目录保留。
