@@ -171,7 +171,8 @@ object DownloadHelper {
         onBlobDownload: ((blobUrl: String, filename: String) -> Unit)? = null,
         downloadLocationMode: DownloadLocationMode = DownloadLocationMode.SYSTEM_DOWNLOAD,
         customDownloadDirUri: String = "",
-        albumName: String = ""
+        albumName: String = "",
+        openDownloadedApks: Boolean = false
     ) {
         if (url.startsWith("blob:") || url.startsWith("data:")) {
             if (onBlobDownload != null) {
@@ -190,11 +191,12 @@ object DownloadHelper {
         }
 
         val fileName = parseFileName(safeUrl, contentDisposition, mimeType)
-        val initialMime = mimeType.ifBlank {
+        val initialMime = DownloadArtifact.resolvedMimeType(fileName, mimeType.ifBlank {
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(fileName.substringAfterLast('.', "").lowercase())
                 ?: "application/octet-stream"
-        }
-        val download = HttpDownload(safeUrl, userAgent, referrer, fileName, initialMime)
+        })
+        val handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
+        val download = HttpDownload(safeUrl, userAgent, referrer, fileName, initialMime, handoff)
         val appContext = context.applicationContext
         val mode = if (downloadLocationMode == DownloadLocationMode.CUSTOM && customDownloadDirUri.isBlank()) {
             DownloadLocationMode.SYSTEM_DOWNLOAD
@@ -261,7 +263,9 @@ object DownloadHelper {
             return
         }
 
-        if (showEnhancedNotification) DownloadNotificationManager.getInstance(appContext).trackDownload(id, fileName, initialMime)
+        if (showEnhancedNotification || handoff != null) {
+            DownloadNotificationManager.getInstance(appContext).trackDownload(id, fileName, initialMime, handoff)
+        }
         Toast.makeText(context, Strings.startDownload.replace("%s", fileName), Toast.LENGTH_SHORT).show()
     }
 
@@ -274,7 +278,8 @@ object DownloadHelper {
         val userAgent: String,
         val referrer: String?,
         val fileName: String,
-        val mimeType: String
+        val mimeType: String,
+        val handoff: ApkDownloadHandoff?
     )
 
     private fun downloadInApp(
@@ -320,7 +325,7 @@ object DownloadHelper {
 
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, Strings.savedTo.replace("%s", saved.name), Toast.LENGTH_LONG).show()
-                    notifications.showSaveComplete(saved.name, saved.path, mime, notificationId, saved.uri?.toString())
+                    notifications.showSaveComplete(saved.name, saved.path, mime, notificationId, saved.uri?.toString(), download.handoff)
                 }
             } catch (e: Exception) {
                 val reason = e.message ?: Strings.unknownError

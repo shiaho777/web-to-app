@@ -142,6 +142,7 @@ class FloatingWindowService : Service() {
                     if (shellConfig?.webViewConfig?.downloadEnabled != false) {
                         val downloadBridge = DownloadBridge(
                             this, serviceScope, downloadLocationMode, customDownloadDirUri, mediaAlbumName,
+                            openDownloadedApks = shellConfig?.webViewConfig?.openDownloadedApks == true,
                             currentPageUrl = { webView.url }
                         )
                         webView.addJavascriptInterface(downloadBridge, DownloadBridge.JS_INTERFACE_NAME)
@@ -420,7 +421,8 @@ class FloatingWindowService : Service() {
                     },
                     downloadLocationMode = downloadLocationMode,
                     customDownloadDirUri = customDownloadDirUri,
-                    albumName = mediaAlbumName
+                    albumName = mediaAlbumName,
+                    openDownloadedApks = shellConfig.webViewConfig.openDownloadedApks
                 )
             }
 

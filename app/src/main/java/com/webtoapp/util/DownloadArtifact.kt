@@ -24,6 +24,7 @@ internal data class DownloadArtifact(
     val uri: Uri? = null
 ) {
     companion object {
+        const val APK_MIME = "application/vnd.android.package-archive"
         private val mediaStoreSaveLock = Any()
 
         @RequiresApi(Build.VERSION_CODES.Q)
@@ -80,7 +81,10 @@ internal data class DownloadArtifact(
 
         fun isApk(fileName: String, mimeType: String): Boolean =
             fileName.endsWith(".apk", ignoreCase = true) ||
-                mimeType.substringBefore(';').trim().equals("application/vnd.android.package-archive", ignoreCase = true)
+                mimeType.substringBefore(';').trim().equals(APK_MIME, ignoreCase = true)
+
+        fun resolvedMimeType(fileName: String, mimeType: String): String =
+            if (isApk(fileName, mimeType)) APK_MIME else mimeType
 
         fun requireContent(input: InputStream, emptyMessage: String): InputStream {
             val checked = PushbackInputStream(input)

@@ -174,6 +174,7 @@ data class ApkConfig(
     val enableMediaSession: Boolean get() = webViewBehavior.enableMediaSession
     val backgroundMediaPlayback: Boolean get() = webViewBehavior.backgroundMediaPlayback
     val downloadEnabled: Boolean get() = webView.downloadEnabled
+    val openDownloadedApks: Boolean get() = webView.openDownloadedApks
     val downloadLocationMode: String get() = webView.downloadLocationMode
     val customDownloadDirUri: String get() = webView.customDownloadDirUri
     val enableCloudflareCompat: Boolean get() = webViewBehavior.enableCloudflareCompat
@@ -531,6 +532,7 @@ data class WebViewBlock(
     val staticAssetPackMaxTotalSizeMb: Int = 50,
     val keyboardAdjustMode: String = "RESIZE",
     val downloadEnabled: Boolean = true,
+    val openDownloadedApks: Boolean = false,
     val downloadLocationMode: String = "SYSTEM_DOWNLOAD",
     val customDownloadDirUri: String = "",
     val antiCapture: Boolean = false

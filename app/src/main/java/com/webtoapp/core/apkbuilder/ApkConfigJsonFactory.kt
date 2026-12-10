@@ -355,6 +355,7 @@ internal object ApkConfigJsonFactory {
         "consumeVolumeKeys" to webView.consumeVolumeKeys,
         "mediaAlbumName" to webView.mediaAlbumName,
         "downloadEnabled" to webView.downloadEnabled,
+        "openDownloadedApks" to webView.openDownloadedApks,
         "downloadLocationMode" to webView.downloadLocationMode,
         "customDownloadDirUri" to webView.customDownloadDirUri,
         "floatingWindowConfig" to floatingWindowConfigPayload(),

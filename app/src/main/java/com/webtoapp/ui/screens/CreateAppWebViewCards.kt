@@ -1274,6 +1274,13 @@ fun BrowserAdvancedConfigCard(
                             }
                             WtaSectionDivider()
                             WtaToggleRow(
+                                title = Strings.openDownloadedApks,
+                                icon = Icons.Outlined.InstallMobile,
+                                checked = config.openDownloadedApks,
+                                onCheckedChange = { onConfigChange(config.copy(openDownloadedApks = it)) }
+                            )
+                            WtaSectionDivider()
+                            WtaToggleRow(
                                 title = Strings.downloadLocationAsk,
                                 subtitle = Strings.downloadLocationAskHint.ifDescriptionsShown(),
                                 icon = Icons.Outlined.FolderOpen,

@@ -48,14 +48,11 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
         processSpecialQueue()
     }
 
-    fun requestConfiguredPermissions(floatingWindowHandlesOverlay: Boolean = false) {
+    fun requestConfiguredPermissions(floatingWindowHandlesOverlay: Boolean = false, installOnDownload: Boolean = false) {
         val prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getBoolean(KEY_REQUESTED, false)) {
             return
         }
-        // commit() (not apply()): the flag must survive an immediate process
-        // kill after the system permission dialogs appear, otherwise every
-        // cold start would re-request permissions ("dialog won't go away").
         prefs.edit().putBoolean(KEY_REQUESTED, true).commit()
 
         val declared = declaredPermissions()
@@ -63,7 +60,7 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
             return
         }
 
-        buildSpecialQueue(declared, floatingWindowHandlesOverlay)
+        buildSpecialQueue(declared, floatingWindowHandlesOverlay, installOnDownload)
 
         val (batch, separate) = dangerousRequests(declared)
         separateQueue.clear()
@@ -93,12 +90,6 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
         emptySet()
     }
 
-    /**
-     * Dangerous rows from the official table, gated by the API that still
-     * shows a dialog. Background location and background body sensors are
-     * requested one at a time after the first batch: Android rejects them
-     * when they share a prompt with the foreground permission.
-     */
     private fun dangerousRequests(declared: Set<String>): Pair<List<String>, List<String>> {
         val sdk = Build.VERSION.SDK_INT
         val target = runtimeTargetSdk()
@@ -119,13 +110,11 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
     private fun runtimeTargetSdk(): Int = try {
         activity.applicationInfo.targetSdkVersion
     } catch (e: Exception) {
-        // Fall back to the template's own target so permission gating still works
-        // if the package info read unexpectedly fails.
         AppLogger.w(TAG, "读取 targetSdkVersion 失败，按 35 处理", e)
         Build.VERSION_CODES.VANILLA_ICE_CREAM
     }
 
-    private fun buildSpecialQueue(declared: Set<String>, floatingWindowHandlesOverlay: Boolean) {
+    private fun buildSpecialQueue(declared: Set<String>, floatingWindowHandlesOverlay: Boolean, installOnDownload: Boolean) {
         specialQueue.clear()
         val packageUri = Uri.parse("package:${activity.packageName}")
 
@@ -145,7 +134,7 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
             specialQueue += Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri)
         }
 
-        if (has(declared, "REQUEST_INSTALL_PACKAGES") &&
+        if (!installOnDownload && has(declared, "REQUEST_INSTALL_PACKAGES") &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !activity.packageManager.canRequestPackageInstalls()
         ) {
