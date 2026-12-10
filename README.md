@@ -8,10 +8,6 @@
 
 **An on-device APK workshop that goes far beyond URL wrapping — it can fork and exec full server runtimes, ship a hardened anti-censorship network stack, sign bundles for Google Play, and run MV3 browser extensions, all without a PC or a remote build server.**
 
-**WebToApp 3.0.0 for Android**
-
-In 3.0.0 you can give each site in a collection its own icon and cover, browse the project library from Android Files, and let an exported app open the Android installer after an APK download. Webpage text size now adjusts in 5% steps.
-
 **English** · [简体中文](.github/docs/README_CN.md)
 
 <p align="center">
