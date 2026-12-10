@@ -3824,6 +3824,16 @@ object Strings {
     val downloadLocationAppPrivate: String get() = StringsE.downloadLocationAppPrivate
     val downloadLocationCustom: String get() = StringsE.downloadLocationCustom
     val downloadLocationAsk: String get() = StringsE.downloadLocationAsk
+    val multiWebAppearance: String get() = StringsE.multiWebAppearance
+    val multiWebBackground: String get() = StringsE.multiWebBackground
+    val multiWebCover: String get() = StringsE.multiWebCover
+    val multiWebAccent: String get() = StringsE.multiWebAccent
+    val multiWebShowDomains: String get() = StringsE.multiWebShowDomains
+    val multiWebFollowPage: String get() = StringsE.multiWebFollowPage
+    val multiWebBehavior: String get() = StringsE.multiWebBehavior
+    val multiWebFocusX: String get() = StringsE.multiWebFocusX
+    val multiWebFocusY: String get() = StringsE.multiWebFocusY
+    val multiWebLandscapePreview: String get() = StringsE.multiWebLandscapePreview
     val openDownloadedApks: String get() = StringsE.openDownloadedApks
     val downloadLocationAskHint: String get() = StringsE.downloadLocationAskHint
     val downloadLocationCustomPick: String get() = StringsE.downloadLocationCustomPick

@@ -203,14 +203,20 @@ internal object ApkArtifactVerifier {
                         projectDir = request.goAppProjectDir,
                         config = RuntimeAssetEmbedder.goConfig()
                     )
-                    "MULTI_WEB" -> issues.requireMultiWebAssets(
-                        entries = entries,
-                        checkedEntries = checkedEntries,
-                        sites = request.multiWebSites,
-                        projectDir = request.multiWebProjectDir,
-                        siteSourceDirs = request.multiWebSiteSourceDirs,
-                        encrypted = request.encryptionEnabled
-                    )
+                    "MULTI_WEB" -> {
+                        request.config.multiWeb.pictures().forEach { picture ->
+                            issues.requireAsset(entries, checkedEntries, "multiWebArtwork",
+                                "assets/${picture.packagedPath()}", "Multi-site artwork", request.encryptionEnabled)
+                        }
+                        issues.requireMultiWebAssets(
+                            entries = entries,
+                            checkedEntries = checkedEntries,
+                            sites = request.multiWebSites,
+                            projectDir = request.multiWebProjectDir,
+                            siteSourceDirs = request.multiWebSiteSourceDirs,
+                            encrypted = request.encryptionEnabled
+                        )
+                    }
                 }
 
                 if (request.config.bgmEnabled) {
@@ -301,6 +307,7 @@ internal object ApkArtifactVerifier {
             assetPrefix = config.assetPrefix,
             excludeDirs = config.excludeDirs,
             excludedRootFiles = config.excludedRootFiles,
+            excludedRootDirs = config.excludedRootDirs,
             encrypted = encrypted
         )
     }
@@ -315,14 +322,15 @@ internal object ApkArtifactVerifier {
         excludeDirs: Set<String>,
         allowEmptyAssetPaths: Set<String> = emptySet(),
         encrypted: Boolean = false,
-        excludedRootFiles: Set<String> = emptySet()
+        excludedRootFiles: Set<String> = emptySet(),
+        excludedRootDirs: Set<String> = emptySet()
     ) {
         if (projectDir == null) {
             add(ApkArtifactIssue(key, "$label directory was not resolved"))
             return
         }
 
-        val expectedPaths = collectProjectAssetPaths(projectDir, assetPrefix, excludeDirs, excludedRootFiles)
+        val expectedPaths = collectProjectAssetPaths(projectDir, assetPrefix, excludeDirs, excludedRootFiles, excludedRootDirs)
         if (expectedPaths.isEmpty()) {
             add(ApkArtifactIssue(key, "$label has no project files to verify", projectDir.absolutePath))
             return
@@ -347,13 +355,15 @@ internal object ApkArtifactVerifier {
         projectDir: File,
         assetPrefix: String,
         excludeDirs: Set<String>,
-        excludedRootFiles: Set<String> = emptySet()
+        excludedRootFiles: Set<String> = emptySet(),
+        excludedRootDirs: Set<String> = emptySet()
     ): List<String> {
         if (!projectDir.exists() || !projectDir.isDirectory) return emptyList()
 
         val basePrefix = assetPrefix.trimEnd('/')
         return projectDir.walkTopDown()
-            .onEnter { dir -> dir == projectDir || dir.name !in excludeDirs }
+            .onEnter { dir -> dir == projectDir || (dir.name !in excludeDirs &&
+                (dir.parentFile != projectDir || dir.name !in excludedRootDirs)) }
             .filter { it.isFile && (it.parentFile != projectDir || it.name !in excludedRootFiles) }
             .map { file ->
                 val relativePath = file.relativeTo(projectDir).invariantSeparatorsPath

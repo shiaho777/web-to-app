@@ -16,12 +16,18 @@ Each site entry has:
 
 - **Name & URL** — the site's label and address.
 - **Type** — `URL`, `LOCAL`, `INLINE_HTML`, or `EXISTING` (reuse another app/project).
-- **Icon** — an emoji icon or a favicon URL.
-- **Theme color** — a per-site accent color.
+- **Icon and cover** — choose images in the site editor and adjust their crop. A linked app starts with its own icon. Its name and artwork can be edited for this collection.
+- **Accent color** — choose a color for the site card and navigation selection.
 - **Category** — group sites within the app.
 - **Selectors** — a CSS selector (`cssSelector`) and link selector (`linkSelector`) for content extraction.
 - **Enabled & order** — toggle a site and set its sort index.
 - **Per-site config** — a site can carry its own `webViewConfig` or `htmlConfig`. The model also has server-runtime config slots, but a site typed as a server-runtime app is not embeddable — see Notes.
+
+### Appearance
+
+Open **Appearance** to choose a layout and preview it with your enabled sites in portrait or landscape. New projects use Material 3 theme surfaces. Pick a background image or color for the card home, drawer, feed, or tab bar. Top tabs use the page color until you switch off **Match the tab bar to the page color**. Open a site in the app preview to check the actual webpage.
+
+The card home and drawer grid can display site covers. Tabs use compact icons and names. Feed entries use the source site's identity. Backgrounds and covers are saved into the project and embedded in the APK. Existing card collections keep their original colors when reordered. Use **Restore default** in a site's editor to switch its card to the theme surface.
 
 ### Layout & display
 

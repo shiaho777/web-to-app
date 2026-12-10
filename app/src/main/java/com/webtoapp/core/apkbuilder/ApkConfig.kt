@@ -925,8 +925,12 @@ data class MultiWebBlock(
     val projectId: String = "",
     val startTab: String = "LAST",
     val startSiteId: String = "",
-    val independentSessions: Boolean = false
-)
+    val independentSessions: Boolean = false,
+    val appearance: com.webtoapp.data.model.MultiWebAppearance? = null
+) {
+    fun pictures() = (listOfNotNull(appearance?.background) +
+        sites.flatMap { listOfNotNull(it.artwork?.icon, it.artwork?.cover) }).distinctBy { it.asset }
+}
 
 data class BackgroundRunConfig(
     val notificationTitle: String = "",
