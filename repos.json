@@ -5,13 +5,13 @@
     "stargazers_count": 210,
     "forks_count": 47,
     "language": "Python",
-    "pushed_at": "2026-12-09T14:48:18Z",
+    "pushed_at": "2026-12-10T02:41:20Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 44,
+    "stargazers_count": 45,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-05T06:10:55Z",
