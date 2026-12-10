@@ -102,6 +102,7 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("standard") {
+            proguardFile("proguard-standard.pro")
         }
         create("gplay") {
             applicationId = "shiaho.webtoapp"
