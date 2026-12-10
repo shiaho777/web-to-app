@@ -10,7 +10,7 @@
 
 **WebToApp 3.0.0 for Android**
 
-In 3.0.0 you can give each site in a collection its own icon and cover, browse the project library from Android Files, and let an exported app open the Android installer after an APK download. Webpage text size now adjusts in 5% steps. The cross-platform Flutter rewrite remains in development.
+In 3.0.0 you can give each site in a collection its own icon and cover, browse the project library from Android Files, and let an exported app open the Android installer after an APK download. Webpage text size now adjusts in 5% steps.
 
 **English** · [简体中文](.github/docs/README_CN.md)
 
@@ -337,6 +337,8 @@ The official documentation site is published at **[shiaho777.github.io/web-to-ap
 | Privacy | [/privacy](https://shiaho777.github.io/web-to-app/privacy) | Privacy policy for the builder app. Apps you build need their own |
 
 ## Architecture
+
+The cross-platform Flutter rewrite remains in development.
 
 | Path | Role |
 | --- | --- |
