@@ -2,6 +2,7 @@ package com.webtoapp.ui.shared
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -24,11 +25,14 @@ import java.util.WeakHashMap
 internal fun needsPanelImePadding(mode: KeyboardAdjustMode?): Boolean =
     mode != KeyboardAdjustMode.RESIZE
 
-internal fun cutoutModeFor(mode: DisplayCutoutMode): Int = when (mode) {
-    DisplayCutoutMode.SHORT_EDGES -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    DisplayCutoutMode.DEFAULT -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-    DisplayCutoutMode.NEVER -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-}
+internal fun cutoutModeFor(mode: DisplayCutoutMode, targetSdk: Int): Int =
+    if (Build.VERSION.SDK_INT >= 35 && targetSdk >= 35) {
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+    } else when (mode) {
+        DisplayCutoutMode.SHORT_EDGES -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        DisplayCutoutMode.DEFAULT -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+        DisplayCutoutMode.NEVER -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+    }
 
 object WindowHelper {
 
@@ -39,7 +43,7 @@ object WindowHelper {
 
     fun setImeGapColor(hex: String?) {
         val color = hex?.let {
-            runCatching { android.graphics.Color.parseColor(it) }.getOrNull()
+            runCatching { Color.parseColor(it) }.getOrNull()
         }
         imeGapColor = color
         for (view in imeResizeContentViews.toList()) {
@@ -54,12 +58,6 @@ object WindowHelper {
     private val lastImeOcclusionPx =
         Collections.synchronizedMap(WeakHashMap<View, Int>())
 
-    /**
-     * Fires with the content view whose bottom padding was just set to the
-     * keyboard height, and that height in px. 0 means the keyboard padding
-     * was cleared. Listeners re-read their own window; the view argument
-     * stops another activity's keyboard from changing this one.
-     */
     fun addImeOcclusionListener(listener: (View, Int) -> Unit): () -> Unit {
         imeOcclusionListeners.add(listener)
         return { imeOcclusionListeners.remove(listener) }
@@ -74,75 +72,10 @@ object WindowHelper {
         }
     }
 
-    fun applyStatusBarColor(
-        activity: Activity,
-        colorMode: String,
-        customColor: String?,
-        darkIcons: Boolean?,
-        isDarkTheme: Boolean,
-        backgroundAlpha: Float = 1f
-    ) {
-        val controller = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
-        val alpha = backgroundAlpha.coerceIn(0f, 1f)
-        // Android 15 ignores window status-bar color and may lay a light scrim on top.
-        // That scrim stays white when the page or theme goes dark, so the icons vanish.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            activity.window.isStatusBarContrastEnforced = false
-        }
-        // The classic resize window (below API 30, RESIZE mode) does not draw behind the
-        // status bar, so a transparent bar would just show the window background.
-        val colorMode = if (colorMode == "TRANSPARENT" && isClassicKeyboardResizeWindow(activity.window)) {
-            "THEME"
-        } else {
-            colorMode
-        }
-
-        when (colorMode) {
-            "TRANSPARENT" -> {
-                activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
-                val useDarkIcons = darkIcons ?: !isDarkTheme
-                controller.isAppearanceLightStatusBars = useDarkIcons
-            }
-            "CUSTOM" -> {
-                val baseColor = try {
-                    android.graphics.Color.parseColor(customColor ?: "#FFFFFF")
-                } catch (e: Exception) {
-                    android.graphics.Color.WHITE
-                }
-                activity.window.statusBarColor = applyAlpha(baseColor, alpha)
-                val useDarkIcons = darkIcons ?: isColorLight(baseColor)
-                controller.isAppearanceLightStatusBars = useDarkIcons
-            }
-            else -> {
-                if (isDarkTheme) {
-                    val base = android.graphics.Color.parseColor("#1C1B1F")
-                    activity.window.statusBarColor = applyAlpha(base, alpha)
-                    controller.isAppearanceLightStatusBars = false
-                } else {
-                    val base = android.graphics.Color.parseColor("#FFFBFE")
-                    activity.window.statusBarColor = applyAlpha(base, alpha)
-                    controller.isAppearanceLightStatusBars = true
-                }
-            }
-        }
-
-        controller.isAppearanceLightNavigationBars = controller.isAppearanceLightStatusBars
-    }
-
-    private fun applyAlpha(color: Int, alpha: Float): Int {
-        val a = (alpha.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
-        return android.graphics.Color.argb(
-            a,
-            android.graphics.Color.red(color),
-            android.graphics.Color.green(color),
-            android.graphics.Color.blue(color)
-        )
-    }
-
     fun isColorLight(color: Int): Boolean {
-        val red = android.graphics.Color.red(color)
-        val green = android.graphics.Color.green(color)
-        val blue = android.graphics.Color.blue(color)
+        val red = Color.red(color)
+        val green = Color.green(color)
+        val blue = Color.blue(color)
         val luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255
         return luminance > 0.5
     }
@@ -164,197 +97,80 @@ object WindowHelper {
     ) {
         try {
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val attributes = activity.window.attributes
-                val targetCutoutMode = cutoutModeFor(displayCutoutMode)
+                val targetCutoutMode = cutoutModeFor(displayCutoutMode, activity.applicationInfo.targetSdkVersion)
                 if (attributes.layoutInDisplayCutoutMode != targetCutoutMode) {
                     attributes.layoutInDisplayCutoutMode = targetCutoutMode
                     activity.window.attributes = attributes
                 }
             }
 
-            // Below API 30 the platform has no native IME-inset dispatch: with the window laid
-            // out edge-to-edge, the system neither resizes it for the keyboard nor reports IME
-            // insets, leaving RESIZE mode with no working keyboard avoidance at all (issue #613;
-            // the #634 softInputMode-only fix did not help because of these layout flags).
-            // Those devices keep the decor fitting system windows and rely on the classic
-            // SOFT_INPUT_ADJUST_RESIZE path instead. Nothing draws behind the system bars
-            // there, so translucent status-bar styles degrade to solid theme colors.
             val classicKeyboardResize = isClassicKeyboardResize(keyboardAdjustMode)
             val effectiveStatusBarColorMode =
                 if (classicKeyboardResize && statusBarColorMode == "TRANSPARENT") "THEME" else statusBarColorMode
             val effectiveStatusBarBgType =
                 if (classicKeyboardResize && statusBarBgType == "IMAGE") "COLOR" else statusBarBgType
 
-            WindowInsetsControllerCompat(activity.window, activity.window.decorView).let { controller ->
-                var decorFitsSystemWindows = true
+            val window = activity.window
+            val showStatus = !enabled || showStatusBar
+            val showNavigation = !enabled || !hideNavBar
+            val themeColor = Color.parseColor(PageEdgeChrome.themeHex(isDarkTheme))
+            val color = when {
+                !showStatus -> if (classicKeyboardResize) themeColor else Color.TRANSPARENT
+                statusBarAppearance != null -> statusBarAppearance.windowColor
+                effectiveStatusBarBgType == "IMAGE" || effectiveStatusBarColorMode == "TRANSPARENT" ->
+                    Color.TRANSPARENT
+                effectiveStatusBarColorMode == "CUSTOM" ->
+                    runCatching { Color.parseColor(statusBarCustomColor) }
+                        .getOrDefault(Color.BLACK)
+                else -> themeColor
+            }
 
-                // Classic path only: hiding the status bar via the legacy decor flag merely
-                // *requests* a relayout. On some pre-30 ROMs (observed on Android 10 cutout
-                // devices) the flag holds — the bar is gone — yet the decor never relayouts,
-                // leaving the status-bar strip painted as bare window background; the #925
-                // re-assert restores cleared flags but cannot force that layout pass.
-                // FLAG_FULLSCREEN is a window attribute the system cannot clear, and it
-                // resizes the decor to full height through relayoutWindow — the mechanism
-                // fullscreen relied on before edge-to-edge existed. Every other branch
-                // clears it so the window attribute cannot leak across config changes.
-                if (enabled && !showStatusBar && classicKeyboardResize) {
-                    activity.window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                } else {
-                    activity.window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                }
+            if (enabled && !showStatus && classicKeyboardResize) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            }
 
-                if (enabled) {
-                    if (!classicKeyboardResize) {
-                        activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                    }
-                    val shouldShowStatusBar = showStatusBar
+            WindowCompat.setDecorFitsSystemWindows(window, classicKeyboardResize)
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            if (showStatus) {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+                val darkIcons = statusBarAppearance?.darkIcons ?: statusBarDarkIcons
+                    ?: if (color == Color.TRANSPARENT) !isDarkTheme else isColorLight(color)
+                controller.isAppearanceLightStatusBars = darkIcons
+                if (!enabled && statusBarAppearance == null) controller.isAppearanceLightNavigationBars = darkIcons
+            } else {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            }
+            if (showNavigation) {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                controller.hide(WindowInsetsCompat.Type.navigationBars())
+            }
+            controller.systemBarsBehavior = if (showStatus) {
+                WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            } else {
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
 
-                    if (shouldShowStatusBar) {
-                        decorFitsSystemWindows = classicKeyboardResize
-                        WindowCompat.setDecorFitsSystemWindows(activity.window, classicKeyboardResize)
-                        controller.show(WindowInsetsCompat.Type.statusBars())
-
-                        if (statusBarAppearance != null) {
-                            statusBarAppearance.applyTo(activity)
-                        } else if (effectiveStatusBarBgType == "IMAGE") {
-                            activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
-                            val useDarkIcons = statusBarDarkIcons ?: !isDarkTheme
-                            controller.isAppearanceLightStatusBars = useDarkIcons
-                        } else {
-                            when (effectiveStatusBarColorMode) {
-                                "CUSTOM" -> {
-                                    val color = try {
-                                        android.graphics.Color.parseColor(statusBarCustomColor ?: "#000000")
-                                    } catch (e: Exception) {
-                                        android.graphics.Color.BLACK
-                                    }
-                                    activity.window.statusBarColor = color
-                                    val useDarkIcons = statusBarDarkIcons ?: isColorLight(color)
-                                    controller.isAppearanceLightStatusBars = useDarkIcons
-                                }
-                                "TRANSPARENT" -> {
-                                    activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
-                                    val useDarkIcons = statusBarDarkIcons ?: !isDarkTheme
-                                    controller.isAppearanceLightStatusBars = useDarkIcons
-                                }
-                                else -> {
-                                    if (isDarkTheme) {
-                                        activity.window.statusBarColor = android.graphics.Color.parseColor("#1C1B1F")
-                                        controller.isAppearanceLightStatusBars = false
-                                    } else {
-                                        activity.window.statusBarColor = android.graphics.Color.parseColor("#FFFBFE")
-                                        controller.isAppearanceLightStatusBars = true
-                                    }
-                                }
-                            }
+            if (Build.VERSION.SDK_INT in 29..34) window.isStatusBarContrastEnforced = false
+            window.applySystemBarColors(
+                status = color,
+                navigation = if (classicKeyboardResize) color else Color.TRANSPARENT
+            )
+            if (!enabled) window.decorView.post { ViewCompat.requestApplyInsets(window.decorView) }
+            applyKeyboardMode(activity, keyboardAdjustMode, tag, classicKeyboardResize)
+            if (classicKeyboardResize && enabled) {
+                listOf(350L, 900L, 1600L).forEach { delayMs ->
+                    activity.window.decorView.postDelayed({
+                        try {
+                            reAssertImmersiveFlags(activity.window, hideNavBar, !showStatusBar)
+                        } catch (e: Exception) {
+                            AppLogger.w(tag, "re-assert immersive flags failed", e)
                         }
-                    } else {
-                        decorFitsSystemWindows = classicKeyboardResize
-                        WindowCompat.setDecorFitsSystemWindows(activity.window, classicKeyboardResize)
-                        activity.window.statusBarColor = if (classicKeyboardResize) {
-                            // nothing draws behind a hidden bar on the classic path
-                            android.graphics.Color.parseColor(if (isDarkTheme) "#1C1B1F" else "#FFFBFE")
-                        } else {
-                            android.graphics.Color.TRANSPARENT
-                        }
-                        controller.hide(WindowInsetsCompat.Type.statusBars())
-                    }
-
-                    // Issue #771: a shown status bar must stay (BEHAVIOR_DEFAULT).
-                    // Transient bars auto-hide seconds after appearing, which is
-                    // why "show status bar" never stayed until swiped back.
-                    // Hidden paths keep the transient swipe-to-peek behavior.
-                    val barsBehavior = if (shouldShowStatusBar) {
-                        WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-                    } else {
-                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    }
-
-                    if (hideNavBar) {
-                        controller.hide(WindowInsetsCompat.Type.navigationBars())
-                    } else {
-                        controller.show(WindowInsetsCompat.Type.navigationBars())
-                    }
-                    controller.systemBarsBehavior = barsBehavior
-                } else {
-                    decorFitsSystemWindows = classicKeyboardResize
-                    WindowCompat.setDecorFitsSystemWindows(activity.window, classicKeyboardResize)
-                    controller.show(WindowInsetsCompat.Type.systemBars())
-                    // Non-fullscreen bars are permanently shown chrome: default
-                    // behavior, never transient auto-hide (issue #771).
-                    controller.systemBarsBehavior =
-                        WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-                    if (!classicKeyboardResize) {
-                        activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                    }
-
-                    if (statusBarAppearance != null) {
-                        statusBarAppearance.applyTo(activity)
-                    } else if (effectiveStatusBarBgType == "IMAGE") {
-                        activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
-                        val useDarkIcons = statusBarDarkIcons ?: !isDarkTheme
-                        controller.isAppearanceLightStatusBars = useDarkIcons
-                        controller.isAppearanceLightNavigationBars = useDarkIcons
-                    } else {
-                        when (effectiveStatusBarColorMode) {
-                            "CUSTOM" -> {
-                                val color = try {
-                                    android.graphics.Color.parseColor(statusBarCustomColor ?: "#000000")
-                                } catch (e: Exception) {
-                                    android.graphics.Color.BLACK
-                                }
-                                activity.window.statusBarColor = color
-                                val useDarkIcons = statusBarDarkIcons ?: isColorLight(color)
-                                controller.isAppearanceLightStatusBars = useDarkIcons
-                                controller.isAppearanceLightNavigationBars = useDarkIcons
-                            }
-                            "TRANSPARENT" -> {
-                                activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
-                                val useDarkIcons = statusBarDarkIcons ?: !isDarkTheme
-                                controller.isAppearanceLightStatusBars = useDarkIcons
-                                controller.isAppearanceLightNavigationBars = useDarkIcons
-                            }
-                            else -> {
-                                applyStatusBarColor(
-                                    activity,
-                                    effectiveStatusBarColorMode,
-                                    statusBarCustomColor,
-                                    statusBarDarkIcons,
-                                    isDarkTheme
-                                )
-                            }
-                        }
-                    }
-                    activity.window.decorView.post {
-                        ViewCompat.requestApplyInsets(activity.window.decorView)
-                    }
-                }
-                if (classicKeyboardResize) {
-                    // Not edge-to-edge: keep the nav bar in sync with the solid status bar
-                    // instead of leaving a default dark bar under light nav icons.
-                    activity.window.navigationBarColor = activity.window.statusBarColor
-                }
-                applyKeyboardMode(activity, keyboardAdjustMode, tag, decorFitsSystemWindows)
-                if (classicKeyboardResize && enabled) {
-                    // Classic (below API 30, RESIZE) windows have no insets controller: hiding
-                    // a bar sets the legacy SYSTEM_UI_FLAG_* bits, and the system clears the
-                    // fullscreen flag again whenever the hidden bar finishes animating away
-                    // (no ViewCompat.requestApplyInsets pass re-asserts it there). Without
-                    // this re-assert the window background shows through as a white strip
-                    // where the status bar was (2.5.5 fullscreen regression on Android 10).
-                    // One fixed delay is a race — the clear lands whenever the hide
-                    // animation finishes, which varies by device — so re-check a few
-                    // times over ~1.6s. Each pass is a no-op while flags still hold.
-                    listOf(350L, 900L, 1600L).forEach { delayMs ->
-                        activity.window.decorView.postDelayed({
-                            try {
-                                reAssertImmersiveFlags(activity.window, hideNavBar, !showStatusBar)
-                            } catch (e: Exception) {
-                                AppLogger.w(tag, "re-assert immersive flags failed", e)
-                            }
-                        }, delayMs)
-                    }
+                    }, delayMs)
                 }
             }
             activity.window.decorView.post {
@@ -369,11 +185,6 @@ object WindowHelper {
         }
     }
 
-    /**
-     * Re-set the hidden-bar bits the system dropped. [hideNavBar] and [hideStatusBar]
-     * mirror the caller's bar choices so a config that keeps a bar visible is not
-     * force-hidden here.
-     */
     @Suppress("DEPRECATION")
     private fun reAssertImmersiveFlags(window: Window, hideNavBar: Boolean, hideStatusBar: Boolean) {
         val decorView = window.decorView
@@ -385,8 +196,6 @@ object WindowHelper {
                 View.SYSTEM_UI_FLAG_LOW_PROFILE or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         }
-        // The window attribute cannot be cleared by the system, but re-add it
-        // defensively in case an OEM rewrites window flags on a config change.
         if (hideStatusBar &&
             window.attributes.flags and WindowManager.LayoutParams.FLAG_FULLSCREEN == 0) {
             window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -398,21 +207,11 @@ object WindowHelper {
         return (keyboardAdjustMode ?: KeyboardAdjustMode.RESIZE) == KeyboardAdjustMode.RESIZE
     }
 
-    /** True when the window runs the classic (non-edge-to-edge) resize path below API 30. */
     private fun isClassicKeyboardResizeWindow(window: Window): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return false
         return window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE != 0
     }
 
-    /**
-     * Runtime truth for "this window does not draw behind the status bar and
-     * [androidx.compose.foundation.layout.WindowInsets.statusBars] cannot be used to size a
-     * status-bar band": on the classic pre-API-30 resize path the decor fits system windows,
-     * the insets value is 0 whether or not a bar is actually shown, and nothing renders behind
-     * the bar area. Compose callers must not fall back to a made-up 24dp band there (issue
-     * #683: fullscreen + "show status bar" left a blank strip because the content padding and
-     * the overlay each guessed an independent height).
-     */
     fun isClassicSystemBarsWindow(activity: Activity): Boolean =
         isClassicKeyboardResizeWindow(activity.window)
 
@@ -565,11 +364,6 @@ object WindowHelper {
     ): Int {
         val originalOrientation = activity.requestedOrientation
 
-        // Only re-parent the view if it isn't already attached. System WebView hands us a
-        // detached video surface (add it to the decorView); GeckoView fullscreen passes the
-        // already-attached GeckoView itself, which must stay in its current container while we
-        // change orientation and hide the system bars — re-parenting it throws
-        // "The specified child already has a parent" (issue #298).
         if (view.parent == null) {
             val decorView = activity.window.decorView as FrameLayout
             decorView.addView(
@@ -646,9 +440,6 @@ object WindowHelper {
         callback: WebChromeClient.CustomViewCallback?,
         originalOrientation: Int
     ) {
-        // Only remove the view if we were the ones who added it (to the decorView). A GeckoView
-        // fullscreen view stays attached to its original container (see showCustomView), so there
-        // is nothing to remove here.
         val decorView = activity.window.decorView as FrameLayout
         if (view.parent === decorView) {
             decorView.removeView(view)

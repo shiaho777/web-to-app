@@ -16,10 +16,10 @@ data class StatusBarAppearance(
 ) {
     internal fun applyTo(activity: Activity) {
         val window = activity.window
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT in 29..34) {
             window.isStatusBarContrastEnforced = false
         }
-        window.statusBarColor = windowColor
+        window.applySystemBarColors(status = windowColor)
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = darkIcons
     }
 }

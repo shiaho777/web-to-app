@@ -5,12 +5,12 @@
     "url": "https://github.com/shiaho777/web-to-app/blob/main/LICENSE"
   },
   "libraries": [
-    { "name": "AndroidX Core KTX", "version": "1.12.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/core" },
+    { "name": "AndroidX Core KTX", "version": "1.16.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/core" },
     { "name": "AndroidX AppCompat", "version": "1.6.1", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/appcompat" },
     { "name": "AndroidX SwipeRefreshLayout", "version": "1.1.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/swiperefreshlayout" },
     { "name": "AndroidX DocumentFile", "version": "1.0.1", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/documentfile" },
     { "name": "Protocol Buffers (javalite)", "version": "3.25.5", "spdx": "BSD-3-Clause", "url": "https://github.com/protocolbuffers/protobuf" },
-    { "name": "Material Components for Android", "version": "1.10.0", "spdx": "Apache-2.0", "url": "https://github.com/material-components/material-components-android" },
+    { "name": "Material Components for Android", "version": "1.14.0", "spdx": "Apache-2.0", "url": "https://github.com/material-components/material-components-android" },
     { "name": "AndroidX Activity Compose", "version": "1.8.1", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/activity" },
     { "name": "AndroidX Lifecycle", "version": "2.6.2", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/lifecycle" },
     { "name": "Jetpack Compose", "version": "BOM 2026.06.01", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/compose" },
