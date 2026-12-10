@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.util.DownloadArtifact
+import com.webtoapp.util.ApkDownloadHandoff
 import com.webtoapp.util.DownloadNotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ class DownloadBridge(
     private val downloadLocationMode: DownloadLocationMode = DownloadLocationMode.SYSTEM_DOWNLOAD,
     private val customDownloadDirUri: String = "",
     private val mediaAlbumName: String = "",
+    private val openDownloadedApks: Boolean = false,
     private val currentPageUrl: () -> String? = { null }
 ) {
     private val notificationManager = DownloadNotificationManager.getInstance(context)
@@ -36,6 +38,7 @@ class DownloadBridge(
         val outputStream: java.io.OutputStream,
         val file: File,
         val notificationId: Int,
+        val handoff: ApkDownloadHandoff?,
         var receivedChunks: Int = 0,
         var totalChunks: Int = 0
     )
@@ -595,7 +598,8 @@ class DownloadBridge(
                 totalSize = totalSize,
                 outputStream = outputStream,
                 file = tempFile,
-                notificationId = notificationId
+                notificationId = notificationId,
+                handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
             )
 
             AppLogger.d("DownloadBridge", "Starting chunked download: id=$downloadId, file=$safeFilename, size=$totalSize")
@@ -660,8 +664,9 @@ class DownloadBridge(
                 persistDownloadedFile(
                     file = download.file,
                     filename = download.filename,
-                    mimeType = download.mimeType,
-                    notificationId = download.notificationId
+                    mimeType = DownloadArtifact.resolvedMimeType(download.filename, download.mimeType),
+                    notificationId = download.notificationId,
+                    handoff = download.handoff
                 ) {
                     cleanupChunkedDownload(downloadId, true)
                 }
@@ -678,6 +683,7 @@ class DownloadBridge(
 
     fun saveExternalDownload(input: java.io.InputStream, filename: String, mimeType: String) {
         val safeFilename = sanitizeFilename(filename)
+        val handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
         scope.launch(Dispatchers.IO) {
             val notificationId = notificationManager.showIndeterminateProgress(safeFilename)
             val tempFile = File(context.cacheDir, "download_${java.util.UUID.randomUUID()}_$safeFilename")
@@ -688,7 +694,7 @@ class DownloadBridge(
                     }
                 }
                 AppLogger.d("DownloadBridge", "Engine download buffered, saving file: $safeFilename")
-                persistDownloadedFile(tempFile, safeFilename, mimeType, notificationId) {
+                persistDownloadedFile(tempFile, safeFilename, DownloadArtifact.resolvedMimeType(safeFilename, mimeType), notificationId, handoff) {
                     tempFile.delete()
                 }
             } catch (e: Exception) {
@@ -707,13 +713,18 @@ class DownloadBridge(
         filename: String,
         mimeType: String,
         notificationId: Int,
+        handoff: ApkDownloadHandoff?,
         onConsumed: () -> Unit
     ) {
+        if (file.length() == 0L && DownloadArtifact.isApk(filename, mimeType)) {
+            throw java.io.EOFException(Strings.notifDownloadEmptyResponse)
+        }
         if (downloadLocationMode == DownloadLocationMode.ASK) {
             saveViaSystemPicker(
                 filename = filename,
                 mimeType = mimeType,
                 progressNotificationId = notificationId,
+                handoff = handoff,
                 onFinished = onConsumed
             ) { output ->
                 java.io.FileInputStream(file).use { input ->
@@ -763,7 +774,8 @@ class DownloadBridge(
                         filePath = savedFile.path,
                         mimeType = mimeType,
                         progressNotificationId = notificationId,
-                        contentUri = savedFile.uri?.toString()
+                        contentUri = savedFile.uri?.toString(),
+                        handoff = handoff
                     )
                 } else {
                     Toast.makeText(context, Strings.saveFailed, Toast.LENGTH_SHORT).show()
@@ -791,6 +803,7 @@ class DownloadBridge(
 
     @JavascriptInterface
     fun saveBase64File(base64Data: String, filename: String, mimeType: String) {
+        val handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
         scope.launch(Dispatchers.IO) {
 
             val progressNotificationId = notificationManager.showIndeterminateProgress(filename)
@@ -800,9 +813,13 @@ class DownloadBridge(
                 val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
 
                 val safeFilename = sanitizeFilename(filename)
+                val savedMime = DownloadArtifact.resolvedMimeType(safeFilename, mimeType)
+                if (decodedBytes.isEmpty() && savedMime == DownloadArtifact.APK_MIME) {
+                    throw java.io.EOFException(Strings.notifDownloadEmptyResponse)
+                }
 
                 if (downloadLocationMode == DownloadLocationMode.ASK) {
-                    saveViaSystemPicker(safeFilename, mimeType, progressNotificationId) { output ->
+                    saveViaSystemPicker(safeFilename, savedMime, progressNotificationId, handoff) { output ->
                         output.write(decodedBytes)
                     }
                     return@launch
@@ -848,9 +865,10 @@ class DownloadBridge(
                             notificationManager.showSaveComplete(
                                 fileName = savedFile.name,
                                 filePath = savedFile.path,
-                                mimeType = mimeType,
+                                mimeType = savedMime,
                                 progressNotificationId = progressNotificationId,
-                                contentUri = savedFile.uri?.toString()
+                                contentUri = savedFile.uri?.toString(),
+                                handoff = handoff
                             )
                         } else {
                             Toast.makeText(context, Strings.saveFailed, Toast.LENGTH_SHORT).show()
@@ -873,6 +891,7 @@ class DownloadBridge(
         filename: String,
         mimeType: String,
         progressNotificationId: Int,
+        handoff: ApkDownloadHandoff?,
         onFinished: () -> Unit = {},
         write: (java.io.OutputStream) -> Unit
     ) {
@@ -897,7 +916,8 @@ class DownloadBridge(
                             filePath = saved.path,
                             mimeType = mime,
                             progressNotificationId = progressNotificationId,
-                            contentUri = uri.toString()
+                            contentUri = uri.toString(),
+                            handoff = handoff
                         )
                     }
                 } catch (e: Exception) {
@@ -1110,6 +1130,7 @@ class DownloadBridge(
             "csv" -> "text/csv"
             "pdf" -> "application/pdf"
             "zip" -> "application/zip"
+            "apk" -> DownloadArtifact.APK_MIME
             "png" -> "image/png"
             "jpg", "jpeg" -> "image/jpeg"
             "gif" -> "image/gif"
@@ -1153,7 +1174,8 @@ class DownloadBridge(
                 referrer = WebDownloadReferrer.fromPage(url, currentPageUrl(), referrerPolicy),
                 downloadLocationMode = downloadLocationMode,
                 customDownloadDirUri = customDownloadDirUri,
-                albumName = mediaAlbumName
+                albumName = mediaAlbumName,
+                openDownloadedApks = openDownloadedApks
             )
         }
     }

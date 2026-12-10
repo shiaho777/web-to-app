@@ -175,6 +175,7 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
             group(s.forwardVolumeKeysLabel) { row(s.consumeVolumeKeysLabel) }
             group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
             row(s.downloadLocationAsk)
+            row(s.openDownloadedApks)
         }
         group(s.sectionOfflineCache) {
             row(s.freshSessionModeTitle)

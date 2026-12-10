@@ -29,7 +29,10 @@ import java.util.Locale
 
 private const val KEY_PENDING_CAMERA_PHOTO = "wta_pending_camera_photo"
 
-class ShellPermissionDelegate(private val activity: AppCompatActivity) {
+class ShellPermissionDelegate(
+    private val activity: AppCompatActivity,
+    private val openDownloadedApks: () -> Boolean = { false }
+) {
 
     private val capturePermission = com.webtoapp.core.webview.CapturePermissionBridge()
     private var pendingGeolocationOrigin: String? = null
@@ -463,7 +466,8 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                     referrer = download.referrer,
                     downloadLocationMode = mode,
                     customDownloadDirUri = customDir,
-                    albumName = resolveAlbumName()
+                    albumName = resolveAlbumName(),
+                    openDownloadedApks = openDownloadedApks()
                 )
             }
         } else {
@@ -480,7 +484,8 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                     referrer = download.referrer,
                     downloadLocationMode = mode,
                     customDownloadDirUri = customDir,
-                    albumName = resolveAlbumName()
+                    albumName = resolveAlbumName(),
+                    openDownloadedApks = openDownloadedApks()
                 )
             }
         }
@@ -830,7 +835,6 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                                 window.AndroidDownload.saveBase64File(base64Data, filename, mimeType);
                             }
                         } else if (blobUrl.startsWith('blob:')) {
-                            // 先查 DownloadBridge 拦截时缓存的 Blob（页面可能已同步 revoke 了 URL）
                             const cachedBlob = window.__wtaBlobMap && window.__wtaBlobMap.get(blobUrl);
                             function dispatch(blob) {
                                 if (blob.size > LARGE_FILE_THRESHOLD) {
@@ -848,8 +852,6 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                             if (cachedBlob) {
                                 dispatch(cachedBlob);
                             } else if (window.__wtaResolveBlob) {
-                                // Cross-context resolution (sandboxed iframe / worker blobs,
-                                // blob:null opaque origins) — broadcast lookup before fetch.
                                 window.__wtaResolveBlob(blobUrl)
                                     .then(function(blob) {
                                         if (blob) dispatch(blob);
@@ -885,7 +887,8 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                 onBlobDownload = onBlobDownload,
                 downloadLocationMode = downloadLocationMode,
                 customDownloadDirUri = customDownloadDirUri,
-                albumName = resolveAlbumName()
+                albumName = resolveAlbumName(),
+                openDownloadedApks = openDownloadedApks()
             )
             return
         }
@@ -906,7 +909,8 @@ class ShellPermissionDelegate(private val activity: AppCompatActivity) {
                 onBlobDownload = onBlobDownload,
                 downloadLocationMode = downloadLocationMode,
                 customDownloadDirUri = customDownloadDirUri,
-                albumName = resolveAlbumName()
+                albumName = resolveAlbumName(),
+                openDownloadedApks = openDownloadedApks()
             )
         } else {
 

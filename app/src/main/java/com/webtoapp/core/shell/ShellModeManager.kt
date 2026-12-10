@@ -1562,6 +1562,9 @@ data class WebViewShellConfig(
     @SerializedName("downloadEnabled")
     val downloadEnabled: Boolean = true,
 
+    @SerializedName("openDownloadedApks")
+    val openDownloadedApks: Boolean = false,
+
     @SerializedName("downloadLocationMode")
     val downloadLocationMode: String = "SYSTEM_DOWNLOAD",
 

@@ -4437,6 +4437,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: androi
         staticAssetPackMaxTotalSizeMb = staticAssetPackMaxTotalSizeMb,
         keyboardAdjustMode = keyboardAdjustMode.name,
         downloadEnabled = downloadEnabled,
+        openDownloadedApks = openDownloadedApks,
         downloadLocationMode = downloadLocationMode.name,
         customDownloadDirUri = customDownloadDirUri,
         antiCapture = antiCapture

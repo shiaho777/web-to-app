@@ -22,6 +22,13 @@ import org.robolectric.shadows.ShadowContentResolver
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class DownloadArtifactTest {
+
+    @Test
+    fun `APK MIME survives a storage provider renaming a duplicate download`() {
+        val mime = DownloadArtifact.resolvedMimeType("update.apk", "application/octet-stream")
+        assertThat(DownloadArtifact.isApk("update.apk (1)", mime)).isTrue()
+        assertThat(DownloadArtifact.resolvedMimeType("notes.pdf", "application/pdf")).isEqualTo("application/pdf")
+    }
     @Test
     fun `a document without a display name retains its URI and requested name`() {
         val uri = DocumentsContract.buildDocumentUri("unnamed.test.documents", "download:42")

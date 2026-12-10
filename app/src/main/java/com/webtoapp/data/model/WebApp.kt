@@ -283,6 +283,7 @@ data class WebViewConfig(
     val autoRefreshShowCountdown: Boolean = true,
     val fullscreenEnabled: Boolean = true,
     val downloadEnabled: Boolean = true,
+    val openDownloadedApks: Boolean = false,
     val downloadLocationMode: DownloadLocationMode = DownloadLocationMode.SYSTEM_DOWNLOAD,
     val customDownloadDirUri: String = "",
     val openExternalLinks: Boolean = false,

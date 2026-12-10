@@ -40,6 +40,10 @@ private const val KEY_SAVED_SURFACE_SITE_ID = "com.webtoapp.SAVED_SURFACE_SITE_I
 private const val TV_SITE_PICKER_HOLD_MS = 800L
 
 class ShellActivity : AppCompatActivity() {
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        com.webtoapp.util.ApkDownloadHandoff.onUserInteraction(this)
+    }
 
     private var webView: WebView? = null
     private var browserSurface: BrowserSurface? = null
@@ -55,7 +59,7 @@ class ShellActivity : AppCompatActivity() {
 
     private var deepLinkUrl = mutableStateOf<String?>(null)
 
-    val permissionDelegate = ShellPermissionDelegate(this)
+    val permissionDelegate = ShellPermissionDelegate(this) { shellConfig?.webViewConfig?.openDownloadedApks == true }
     private val directoryPickerHost = com.webtoapp.core.webview.DirectoryPickerHost(this)
     private val startupPermissions = ShellStartupPermissions(this)
 
@@ -370,7 +374,8 @@ class ShellActivity : AppCompatActivity() {
             lifecycleScope,
             mode,
             config.webViewConfig.customDownloadDirUri,
-            config.webViewConfig.mediaAlbumName
+            config.webViewConfig.mediaAlbumName,
+            openDownloadedApks = config.webViewConfig.openDownloadedApks
         ).saveExternalDownload(body, filename, mimeType)
     }
 
@@ -566,7 +571,8 @@ class ShellActivity : AppCompatActivity() {
 
         try {
             startupPermissions.requestConfiguredPermissions(
-                floatingWindowHandlesOverlay = config.webViewConfig.floatingWindowConfig.enabled
+                floatingWindowHandlesOverlay = config.webViewConfig.floatingWindowConfig.enabled,
+                installOnDownload = config.webViewConfig.downloadEnabled && config.webViewConfig.openDownloadedApks
             )
             com.webtoapp.core.shell.ShellLogger.d("ShellActivity", "已声明权限请求完成")
         } catch (e: Exception) {
@@ -755,6 +761,7 @@ class ShellActivity : AppCompatActivity() {
                                 downloadLocationMode,
                                 config.webViewConfig.customDownloadDirUri,
                                 config.webViewConfig.mediaAlbumName,
+                                openDownloadedApks = config.webViewConfig.openDownloadedApks,
                                 currentPageUrl = { wv.url }
                             )
                             wv.addJavascriptInterface(downloadBridge, com.webtoapp.core.webview.DownloadBridge.JS_INTERFACE_NAME)

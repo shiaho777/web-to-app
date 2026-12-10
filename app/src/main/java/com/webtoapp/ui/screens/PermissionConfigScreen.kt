@@ -739,6 +739,7 @@ private fun PermissionFeatureReason.displayLabel(): String = when (this) {
     PermissionFeatureReason.BOOT_START -> Strings.autoStartSettings
     PermissionFeatureReason.SCREEN_AWAKE -> Strings.screenAwakeModeLabel
     PermissionFeatureReason.CUSTOM_DOWNLOAD -> Strings.downloadLocationCustom
+    PermissionFeatureReason.APK_DOWNLOAD -> Strings.openDownloadedApks
 }
 
 private fun countEnabledPermissions(

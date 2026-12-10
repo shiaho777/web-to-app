@@ -3824,6 +3824,7 @@ object Strings {
     val downloadLocationAppPrivate: String get() = StringsE.downloadLocationAppPrivate
     val downloadLocationCustom: String get() = StringsE.downloadLocationCustom
     val downloadLocationAsk: String get() = StringsE.downloadLocationAsk
+    val openDownloadedApks: String get() = StringsE.openDownloadedApks
     val downloadLocationAskHint: String get() = StringsE.downloadLocationAskHint
     val downloadLocationCustomPick: String get() = StringsE.downloadLocationCustomPick
     val downloadLocationCustomEmpty: String get() = StringsE.downloadLocationCustomEmpty

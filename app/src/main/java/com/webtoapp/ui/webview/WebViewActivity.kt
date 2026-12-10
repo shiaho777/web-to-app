@@ -160,6 +160,10 @@ private fun scaleRecentsIcon(source: Bitmap): Bitmap {
 }
 
 open class WebViewActivity : AppCompatActivity() {
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        com.webtoapp.util.ApkDownloadHandoff.onUserInteraction(this)
+    }
 
     companion object {
         internal const val STATE_PREVIEW_OWNER = "wta_preview_state_owner"
@@ -1133,6 +1137,7 @@ open class WebViewActivity : AppCompatActivity() {
                             effectiveDownloadConfig?.downloadLocationMode ?: com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD,
                             effectiveDownloadConfig?.customDownloadDirUri ?: "",
                             effectiveDownloadConfig?.mediaAlbumName ?: "",
+                            openDownloadedApks = effectiveDownloadConfig?.openDownloadedApks == true,
                             currentPageUrl = { wv.url }
                         )
                         wv.addJavascriptInterface(downloadBridge, com.webtoapp.core.webview.DownloadBridge.JS_INTERFACE_NAME)
@@ -3206,6 +3211,7 @@ fun WebViewScreen(
                         ?: com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD,
                     customDownloadDirUri = effectiveApp?.webViewConfig?.customDownloadDirUri ?: "",
                     albumName = effectiveApp?.webViewConfig?.mediaAlbumName ?: "",
+                    openDownloadedApks = effectiveApp?.webViewConfig?.openDownloadedApks == true,
                     onBlobDownload = { blobUrl, filename ->
                         val safeBlobUrl = org.json.JSONObject.quote(blobUrl)
                         val safeFilename = org.json.JSONObject.quote(filename)
@@ -3319,7 +3325,8 @@ fun WebViewScreen(
                     scope,
                     effectiveConfig.downloadLocationMode,
                     effectiveConfig.customDownloadDirUri,
-                    effectiveConfig.mediaAlbumName
+                    effectiveConfig.mediaAlbumName,
+                    openDownloadedApks = effectiveConfig.openDownloadedApks
                 ).saveExternalDownload(body, filename, mimeType)
             }
 

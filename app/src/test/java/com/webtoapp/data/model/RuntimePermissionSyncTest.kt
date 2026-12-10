@@ -6,10 +6,22 @@ import org.junit.Test
 class RuntimePermissionSyncTest {
 
     @Test
+    fun `offering APK installation requires its permissions only while downloads are enabled`() {
+        val initial = WebApp(name = "Downloads", url = "https://example.com")
+        val enabled = initial.copy(webViewConfig = initial.webViewConfig.copy(openDownloadedApks = true))
+            .withRuntimePermissionsSyncedFromFeatures()
+        val permissions = requireNotNull(enabled.apkExportConfig).runtimePermissions
+        assertThat(permissions.installPackages).isTrue()
+        assertThat(permissions.notifications).isTrue()
+        assertThat(enabled.featurePermissionReasons()["installPackages"]).contains(PermissionFeatureReason.APK_DOWNLOAD)
+        for (config in listOf(initial.webViewConfig, enabled.webViewConfig.copy(downloadEnabled = false))) {
+            val disabled = enabled.copy(webViewConfig = config).withRuntimePermissionsSyncedFromFeatures()
+            assertThat(requireNotNull(disabled.apkExportConfig).runtimePermissions.installPackages).isFalse()
+        }
+    }
+
+    @Test
     fun `default web app requires media session permissions`() {
-        // enableMediaSession defaults to true: WebMediaPlaybackService is a
-        // mediaPlayback foreground service that acquires a partial wake lock.
-        // Missing WAKE_LOCK crashed generated APKs with SecurityException (#1034).
         val app = WebApp(name = "Plain", url = "https://example.com")
         val required = app.featureRequiredRuntimePermissions()
         assertThat(required).isEqualTo(
@@ -57,8 +69,6 @@ class RuntimePermissionSyncTest {
 
     @Test
     fun `notification feature auto enables wake lock for polling services`() {
-        // NotificationPollingService/WebSocketService hold partial wake locks
-        // while fetching pushes — missing WAKE_LOCK crashes them (#1034).
         val app = WebApp(
             name = "Notify",
             url = "https://example.com",
@@ -206,9 +216,6 @@ class RuntimePermissionSyncTest {
 
     @Test
     fun `floating window auto enables overlay and foreground service permissions`() {
-        // FloatingWindowService is a specialUse foreground service; missing
-        // FOREGROUND_SERVICE made startForeground throw SecurityException and the
-        // exported app crashed on launch.
         val app = WebApp(
             name = "Fw",
             url = "https://example.com",
@@ -256,7 +263,6 @@ class RuntimePermissionSyncTest {
 
     @Test
     fun `disabling a feature clears the permission it had auto-enabled`() {
-        // Sync with the feature ON first, establishing autoEnabledPermissions.
         val withFeature = WebApp(
             name = "Notify",
             url = "https://example.com",
@@ -264,8 +270,6 @@ class RuntimePermissionSyncTest {
         ).withRuntimePermissionsSyncedFromFeatures()
         assertThat(withFeature.apkExportConfig?.runtimePermissions?.notifications).isTrue()
 
-        // Turn the feature OFF and sync again: the auto-enabled permission is cleared
-        // (the old one-way OR latch kept it forever — issue #356).
         val featureOff = withFeature.copy(
             apkExportConfig = withFeature.apkExportConfig!!.copy(notificationEnabled = false)
         ).withRuntimePermissionsSyncedFromFeatures()
@@ -274,7 +278,6 @@ class RuntimePermissionSyncTest {
 
     @Test
     fun `manually added permission survives the enabling feature being turned off`() {
-        // User manually enabled camera while a notification feature was on.
         val withFeature = WebApp(
             name = "Mix",
             url = "https://example.com",
@@ -286,7 +289,6 @@ class RuntimePermissionSyncTest {
         assertThat(withFeature.apkExportConfig?.runtimePermissions?.camera).isTrue()
         assertThat(withFeature.apkExportConfig?.runtimePermissions?.notifications).isTrue()
 
-        // Turn the feature off: auto-enabled notifications cleared, manual camera preserved.
         val featureOff = withFeature.copy(
             apkExportConfig = withFeature.apkExportConfig!!.copy(notificationEnabled = false)
         ).withRuntimePermissionsSyncedFromFeatures()

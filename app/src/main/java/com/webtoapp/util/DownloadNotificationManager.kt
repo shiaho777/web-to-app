@@ -103,12 +103,13 @@ class DownloadNotificationManager(private val context: Context) {
         )
     }
 
-    fun trackDownload(downloadId: Long, fileName: String, mimeType: String) {
+    internal fun trackDownload(downloadId: Long, fileName: String, mimeType: String, handoff: ApkDownloadHandoff? = null) {
         pollingScope.launch {
             activeDownloads[downloadId] = DownloadInfo(
                 id = downloadId,
                 fileName = fileName,
-                mimeType = mimeType
+                mimeType = mimeType,
+                handoff = handoff
             )
             showProgressNotification()
             startProgressPolling()
@@ -192,14 +193,19 @@ class DownloadNotificationManager(private val context: Context) {
         info.downloadedBytes = row.bytes
         info.totalBytes = row.total
         info.progress = if (row.total > 0) (row.bytes.toDouble() * 100 / row.total).toInt().coerceIn(0, 100) else 0
-        val mime = row.mime ?: info.mimeType
+        val mime = DownloadArtifact.resolvedMimeType(info.fileName, row.mime ?: info.mimeType)
         when (row.status) {
             DownloadManager.STATUS_SUCCESSFUL -> {
                 activeDownloads.remove(info.id)
                 if (row.bytes == 0L && DownloadArtifact.isApk(info.fileName, mime)) {
                     showDownloadFailedNotification(info.id, info.fileName, Strings.notifDownloadEmptyResponse)
                 } else {
-                    showDownloadCompleteNotification(info.id, row.name ?: info.fileName, row.uri, mime)
+                    val fileName = row.name ?: info.fileName
+                    val install = info.handoff?.takeIf { DownloadArtifact.isApk(fileName, mime) }
+                    val uri = if (install != null) {
+                        downloadManager.getUriForDownloadedFile(info.id)?.toString() ?: row.uri
+                    } else row.uri
+                    showDownloadCompleteNotification(info.id, fileName, uri, mime, install)
                 }
             }
             DownloadManager.STATUS_FAILED -> {
@@ -263,11 +269,12 @@ class DownloadNotificationManager(private val context: Context) {
         downloadId: Long,
         fileName: String,
         localUri: String?,
-        mimeType: String
+        mimeType: String,
+        install: ApkDownloadHandoff?
     ) {
         val notificationId = (COMPLETE_NOTIFICATION_ID_BASE + downloadId).toInt()
 
-        val openIntent = createOpenFileIntent(localUri, mimeType)
+        val openIntent = createOpenFileIntent(localUri, if (install != null) DownloadArtifact.APK_MIME else mimeType)
         val openPendingIntent = if (openIntent != null) {
             PendingIntent.getActivity(
                 context,
@@ -298,7 +305,7 @@ class DownloadNotificationManager(private val context: Context) {
             builder.setContentIntent(openPendingIntent)
             builder.addAction(
                 android.R.drawable.ic_menu_view,
-                Strings.notifOpen,
+                if (install != null) Strings.install else Strings.notifOpen,
                 openPendingIntent
             )
         }
@@ -312,6 +319,7 @@ class DownloadNotificationManager(private val context: Context) {
         }
 
         notificationManager.notify(notificationId, builder.build())
+        if (openIntent != null) install?.openIfVisible(openIntent)
     }
 
     private fun showDownloadFailedNotification(downloadId: Long, fileName: String, reason: String) {
@@ -452,18 +460,21 @@ class DownloadNotificationManager(private val context: Context) {
         notificationManager.notify(notificationId, notification)
     }
 
-    fun showSaveComplete(
+    internal fun showSaveComplete(
         fileName: String,
         filePath: String,
         mimeType: String,
         progressNotificationId: Int,
-        contentUri: String? = null
+        contentUri: String? = null,
+        handoff: ApkDownloadHandoff? = null
     ) {
         notificationManager.cancel(progressNotificationId)
 
         val notificationId = CUSTOM_NOTIFICATION_ID_BASE + customNotificationIdCounter.incrementAndGet()
 
-        val openIntent = createOpenFileIntent(contentUri ?: "file://$filePath", mimeType)
+        val install = handoff?.takeIf { DownloadArtifact.isApk(fileName, mimeType) }
+        val localUri = contentUri ?: Uri.fromFile(File(filePath)).toString()
+        val openIntent = createOpenFileIntent(localUri, if (install != null) DownloadArtifact.APK_MIME else mimeType)
         val pendingIntent = if (openIntent != null) {
             PendingIntent.getActivity(
                 context, notificationId, openIntent,
@@ -480,9 +491,11 @@ class DownloadNotificationManager(private val context: Context) {
 
         if (pendingIntent != null) {
             builder.setContentIntent(pendingIntent)
+            if (install != null) builder.addAction(android.R.drawable.stat_sys_download_done, Strings.install, pendingIntent)
         }
 
         notificationManager.notify(notificationId, builder.build())
+        if (openIntent != null) install?.openIfVisible(openIntent)
     }
 
     fun showSaveFailed(fileName: String, reason: String, progressNotificationId: Int) {
@@ -520,7 +533,7 @@ class DownloadNotificationManager(private val context: Context) {
         }
     }
 
-    data class DownloadInfo(
+    private data class DownloadInfo(
         val id: Long,
         val fileName: String,
         val mimeType: String,
@@ -528,6 +541,7 @@ class DownloadNotificationManager(private val context: Context) {
         var totalBytes: Long = 0,
         var downloadedBytes: Long = 0,
         var status: Int = DownloadManager.STATUS_PENDING,
-        var reason: Int = 0
+        var reason: Int = 0,
+        val handoff: ApkDownloadHandoff? = null
     )
 }

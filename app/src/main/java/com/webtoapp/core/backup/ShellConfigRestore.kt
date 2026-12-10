@@ -334,6 +334,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             autoRefreshShowCountdown = wv.autoRefreshShowCountdown,
             fullscreenEnabled = wv.fullscreenEnabled,
             downloadEnabled = wv.downloadEnabled,
+            openDownloadedApks = wv.openDownloadedApks,
             downloadLocationMode = enumOrDefault(wv.downloadLocationMode, DownloadLocationMode.SYSTEM_DOWNLOAD),
             customDownloadDirUri = wv.customDownloadDirUri,
             openExternalLinks = wv.openExternalLinks,
