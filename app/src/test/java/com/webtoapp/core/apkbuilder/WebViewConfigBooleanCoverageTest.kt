@@ -181,7 +181,7 @@ class WebViewConfigBooleanCoverageTest {
                 blobInterceptThresholdMb = 10,
                 screenAwakeTimeoutMinutes = 15,
                 pageZoomPercent = 125,
-                textZoomPercent = 150,
+                textZoomPercent = 125,
                 fullscreenContentPaddingDp = 16,
                 fullscreenContentPaddingTopDp = 24,
                 fullscreenContentPaddingBottomDp = 8,
@@ -218,7 +218,7 @@ class WebViewConfigBooleanCoverageTest {
         readShell("blobInterceptThresholdMb", 10)
         readShell("screenAwakeTimeoutMinutes", 15)
         readShell("pageZoomPercent", 125)
-        readShell("textZoomPercent", 150)
+        readShell("textZoomPercent", 125)
         readShell("fullscreenContentPaddingDp", 16)
         readShell("fullscreenContentPaddingTopDp", 24)
         readShell("fullscreenContentPaddingBottomDp", 8)
