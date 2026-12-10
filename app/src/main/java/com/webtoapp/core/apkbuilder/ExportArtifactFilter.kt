@@ -59,6 +59,8 @@ internal fun editorOnlyAsset(
 
     if (entryName.startsWith("assets/nodejs_runtime/") && appType != "NODEJS_APP") return true
 
+    if (entryName == "assets/${com.webtoapp.core.webview.TappedPopupHandoff.SCRIPT_ASSET}") return false
+
     if (entryName.startsWith("assets/web_extensions/") && engineType != "GECKOVIEW") return true
 
     if (entryName.startsWith("res/") && entryName.endsWith(".js") && !browserDisguiseEnabled) return true

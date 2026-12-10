@@ -1859,7 +1859,8 @@ class GeckoViewEngine(
     )
 
     private fun openScriptPopup(uri: String, callback: BrowserEngineCallback): GeckoResult<GeckoSession>? {
-        if (!ScriptPopupHost.canShow(context)) {
+        val popupContext = geckoView?.context
+        if (popupContext == null || !ScriptPopupHost.canShow(popupContext)) {
             if (uri.isNotBlank() && uri != "about:blank") loadUrl(uri)
             return null
         }
@@ -1875,7 +1876,7 @@ class GeckoViewEngine(
             GeckoShareExtension.attach(popupSession)
         }
         lastUserAgentOverride?.let { popupSession.settings.userAgentOverride = it }
-        val popupView = GeckoView(context)
+        val popupView = GeckoView(popupContext)
         var canGoBack = false
         var closed = false
         var attached = false
@@ -1893,7 +1894,7 @@ class GeckoViewEngine(
                 popupView.setSession(popupSession)
                 attached = true
                 ScriptPopupHost.show(
-                    context = context,
+                    context = popupContext,
                     content = popupView,
                     onBack = {
                         if (!canGoBack) return@show false
@@ -2255,7 +2256,10 @@ class GeckoViewEngine(
                 tappedLinksReady = true
                 loadPendingUrl(target)
             }
-            GeckoTappedLinkExtension.prepare(runtime, target, context, allowNewWindow) { session === target }
+            val allowScriptTabs = allowNewWindow && config.javaScriptEnabled && config.javaScriptCanOpenWindows &&
+                config.jsOpenWindowsPolicy != com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK &&
+                !config.popupBlockerEnabled
+            GeckoTappedLinkExtension.prepare(runtime, target, context, allowNewWindow, allowScriptTabs) { session === target }
                 .accept(
                     { ready() },
                     { error ->

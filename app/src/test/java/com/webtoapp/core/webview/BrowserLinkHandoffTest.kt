@@ -8,6 +8,8 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import java.io.File
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,6 +17,19 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class BrowserLinkHandoffTest {
+
+    @Test
+    fun `scripted tabs require a tap and preserve login window arguments and return values`() {
+        val node = System.getenv("NODE_BINARY") ?: System.getenv("PATH").orEmpty().split(File.pathSeparator)
+            .map { File(it, "node") }.firstOrNull { it.isFile && it.canExecute() }?.absolutePath
+        assumeTrue("Node.js is required to execute the popup script", node != null)
+        val source = listOf(File("src"), File("app/src")).first { File(it, "main/assets").isDirectory }
+        val script = File(source, "main/assets/${TappedPopupHandoff.SCRIPT_ASSET}")
+        val cases = File(source, "test/resources/tapped-tab-open.cjs")
+        val process = ProcessBuilder(node!!, cases.absolutePath, script.absolutePath).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        com.google.common.truth.Truth.assertWithMessage(output).that(process.waitFor()).isEqualTo(0)
+    }
 
     @Test
     fun `a dashboard can hand off links on its host and other ports`() {
