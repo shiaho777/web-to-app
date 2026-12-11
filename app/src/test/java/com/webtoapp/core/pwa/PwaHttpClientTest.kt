@@ -3,8 +3,6 @@ package com.webtoapp.core.pwa
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.CustomCaCertificate
 import com.webtoapp.data.model.NetworkTrustConfig
-import com.sun.net.httpserver.HttpsConfigurator
-import com.sun.net.httpserver.HttpsServer
 import okhttp3.Request
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
@@ -18,10 +16,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.math.BigInteger
-import java.net.InetSocketAddress
+import java.net.InetAddress
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.util.Date
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
@@ -68,25 +68,38 @@ class PwaHttpClientTest {
             init(serverKeys, password)
         }
         val tls = SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
-        val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.httpsConfigurator = HttpsConfigurator(tls)
-        server.createContext("/") { exchange ->
-            exchange.sendResponseHeaders(204, -1)
-            exchange.close()
-        }
-        server.start()
-        try {
-            fun fetch(host: String, trustUserCa: Boolean): Int {
-                val client = PwaHttpClient.create(NetworkTrustConfig(trustUserCa = trustUserCa), false, "test") { device }
-                val request = Request.Builder().url("https://$host:${server.address.port}/").build()
-                return client.newCall(request).execute().use { it.code }
+        fun fetch(host: String, trustUserCa: Boolean): Int {
+            val client = PwaHttpClient.create(NetworkTrustConfig(trustUserCa = trustUserCa), false, "test") { device }
+            val loopback = InetAddress.getByName("127.0.0.1")
+            tls.serverSocketFactory.createServerSocket(0, 1, loopback).use { server ->
+                server.soTimeout = 5_000
+                val executor = Executors.newSingleThreadExecutor()
+                try {
+                    val served = executor.submit {
+                        server.accept().use { socket ->
+                            socket.soTimeout = 5_000
+                            val reader = socket.getInputStream().bufferedReader(Charsets.US_ASCII)
+                            while (true) {
+                                val line = reader.readLine() ?: return@submit
+                                if (line.isEmpty()) break
+                            }
+                            socket.getOutputStream().write(
+                                "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)
+                            )
+                        }
+                    }
+                    val request = Request.Builder().url("https://$host:${server.localPort}/").build()
+                    val code = client.newCall(request).execute().use { it.code }
+                    served.get(5, TimeUnit.SECONDS)
+                    return code
+                } finally {
+                    executor.shutdownNow()
+                }
             }
-            assertThat(fetch("localhost", true)).isEqualTo(204)
-            assertThrows(SSLHandshakeException::class.java) { fetch("localhost", false) }
-            assertThrows(SSLPeerUnverifiedException::class.java) { fetch("127.0.0.1", true) }
-        } finally {
-            server.stop(0)
         }
+        assertThat(fetch("localhost", true)).isEqualTo(204)
+        assertThrows(SSLHandshakeException::class.java) { fetch("localhost", false) }
+        assertThrows(SSLPeerUnverifiedException::class.java) { fetch("127.0.0.1", true) }
     }
 
     @Test
