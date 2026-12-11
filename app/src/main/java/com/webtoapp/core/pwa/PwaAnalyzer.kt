@@ -2,9 +2,10 @@ package com.webtoapp.core.pwa
 
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
-import com.webtoapp.core.network.NetworkModule
+import com.webtoapp.data.model.NetworkTrustConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
 import org.json.JSONObject
@@ -14,15 +15,11 @@ import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 
 object PwaAnalyzer {
 
     private const val TAG = "PwaAnalyzer"
-    private const val CONNECT_TIMEOUT_MS = 10_000L
-    private const val READ_TIMEOUT_MS = 15_000L
-    private const val CALL_TIMEOUT_MS = 20_000L
     private const val MAX_HTML_SIZE = 512 * 1024
     private const val MAX_JSON_SIZE = 256 * 1024
     private const val ANALYZER_USER_AGENT =
@@ -46,30 +43,17 @@ object PwaAnalyzer {
         ) : FetchTextResult
     }
 
-    private val client by lazy {
-        NetworkModule.defaultClient.newBuilder()
-            .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .callTimeout(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .addInterceptor { chain ->
-                chain.proceed(
-                    chain.request().newBuilder()
-                        .header("User-Agent", ANALYZER_USER_AGENT)
-                        .header("Accept-Language", ACCEPT_LANGUAGE)
-                        .header("Cache-Control", "no-cache")
-                        .header("Pragma", "no-cache")
-                        .build()
-                )
-            }
-            .build()
-    }
-
-    suspend fun analyze(url: String): PwaAnalysisResult = withContext(Dispatchers.IO) {
+    suspend fun analyze(
+        url: String,
+        trust: NetworkTrustConfig,
+        antiCapture: Boolean
+    ): PwaAnalysisResult = withContext(Dispatchers.IO) {
         try {
+            val client = PwaHttpClient.create(trust, antiCapture, ANALYZER_USER_AGENT)
             val normalizedUrl = normalizeUrl(url)
             AppLogger.i(TAG, "Starting PWA analysis for: $normalizedUrl")
 
-            val htmlResult = when (val response = downloadHtml(normalizedUrl)) {
+            val htmlResult = when (val response = downloadHtml(client, normalizedUrl)) {
                 is FetchTextResult.Success -> response
                 is FetchTextResult.Failure -> {
                     AppLogger.w(TAG, "HTML download failed for $normalizedUrl: ${response.userMessage}")
@@ -86,11 +70,11 @@ object PwaAnalyzer {
             }
 
             val baseUrl = htmlResult.finalUrl
-            val manifestUrl = extractManifestUrl(html, baseUrl)
+            val manifestUrl = extractManifestUrl(client, html, baseUrl)
             AppLogger.d(TAG, "Manifest URL: $manifestUrl")
 
             if (manifestUrl != null) {
-                when (val manifestResponse = downloadJson(manifestUrl)) {
+                when (val manifestResponse = downloadJson(client, manifestUrl)) {
                     is FetchTextResult.Success -> {
                         val manifestJson = manifestResponse.body.trim()
                         if (manifestJson.startsWith("{")) {
@@ -156,8 +140,9 @@ object PwaAnalyzer {
         }
     }
 
-    private fun downloadHtml(url: String): FetchTextResult {
+    private fun downloadHtml(client: OkHttpClient, url: String): FetchTextResult {
         return downloadText(
+            client = client,
             url = url,
             accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             maxBytes = MAX_HTML_SIZE,
@@ -165,8 +150,9 @@ object PwaAnalyzer {
         )
     }
 
-    private fun downloadJson(url: String): FetchTextResult {
+    private fun downloadJson(client: OkHttpClient, url: String): FetchTextResult {
         return downloadText(
+            client = client,
             url = url,
             accept = "application/manifest+json,application/json,text/plain,*/*",
             maxBytes = MAX_JSON_SIZE,
@@ -175,6 +161,7 @@ object PwaAnalyzer {
     }
 
     private fun downloadText(
+        client: OkHttpClient,
         url: String,
         accept: String,
         maxBytes: Int,
@@ -185,6 +172,9 @@ object PwaAnalyzer {
                 .url(url)
                 .get()
                 .header("Accept", accept)
+                .header("Accept-Language", ACCEPT_LANGUAGE)
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
                 .header("Sec-Fetch-Dest", if (kind == RequestKind.DOCUMENT) "document" else "empty")
                 .header("Sec-Fetch-Mode", if (kind == RequestKind.DOCUMENT) "navigate" else "cors")
                 .header("Sec-Fetch-Site", "none")
@@ -243,8 +233,6 @@ object PwaAnalyzer {
     }
 
     private fun buildExceptionMessage(error: Exception, kind: RequestKind, url: String): String {
-        // LAN denials under the Android 16/17 local-network permission surface as silent
-        // TCP timeouts, so a timing-out private address gets a targeted hint.
         val lanHint = com.webtoapp.core.webview.LocalNetworkPermission.isPrivateNetworkUrl(url)
         return when (error) {
             is UnknownHostException -> "无法解析站点地址"
@@ -269,7 +257,7 @@ object PwaAnalyzer {
         }
     }
 
-    private fun extractManifestUrl(html: String, baseUrl: String): String? {
+    private fun extractManifestUrl(client: OkHttpClient, html: String, baseUrl: String): String? {
         val patterns = listOf(
             """<link\s+[^>]*rel\s*=\s*["']manifest["'][^>]*href\s*=\s*["']([^"']+)["'][^>]*/?>""".toRegex(RegexOption.IGNORE_CASE),
             """<link\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*rel\s*=\s*["']manifest["'][^>]*/?>""".toRegex(RegexOption.IGNORE_CASE)
@@ -289,7 +277,7 @@ object PwaAnalyzer {
         )
         for (path in commonPaths) {
             val candidateUrl = resolveUrl(baseUrl, path)
-            val json = downloadJson(candidateUrl)
+            val json = downloadJson(client, candidateUrl)
             if (json is FetchTextResult.Success && json.body.trim().startsWith("{")) {
                 return candidateUrl
             }

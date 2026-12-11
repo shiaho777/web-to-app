@@ -23,6 +23,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.pwa.PwaAnalyzer
 import com.webtoapp.core.pwa.PwaAnalysisResult
 import com.webtoapp.core.pwa.PwaAnalysisState
+import com.webtoapp.core.pwa.PwaHttpClient
 import com.webtoapp.core.pwa.PwaDataSource
 import android.content.Context
 import com.webtoapp.util.HtmlProjectHelper
@@ -35,8 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
+import okhttp3.Request
 
 @OptIn(FlowPreview::class)
 class MainViewModel(
@@ -265,10 +265,15 @@ class MainViewModel(
 
     fun analyzePwa(url: String) {
         if (url.isBlank()) return
+        val project = _editState.value
         viewModelScope.launch {
             _pwaAnalysisState.value = PwaAnalysisState.Analyzing
             try {
-                val result = PwaAnalyzer.analyze(url)
+                val result = PwaAnalyzer.analyze(
+                    url,
+                    project.apkExportConfig.networkTrustConfig,
+                    project.webViewConfig.antiCapture
+                )
                 _pwaAnalysisState.value = if (result.errorMessage != null) {
                     PwaAnalysisState.Error(result.errorMessage)
                 } else {
@@ -284,6 +289,7 @@ class MainViewModel(
     }
 
     fun applyPwaResult(result: PwaAnalysisResult) {
+        val project = _editState.value
         viewModelScope.launch {
 
             result.suggestedName?.let { name ->
@@ -295,7 +301,7 @@ class MainViewModel(
             result.suggestedIconUrl?.let { iconUrl ->
                 try {
                     val savedPath = withContext(Dispatchers.IO) {
-                        downloadAndSaveIcon(iconUrl)
+                        downloadAndSaveIcon(iconUrl, project)
                     }
                     if (savedPath != null) {
                         updateEditState { copy(savedIconPath = savedPath, iconUri = null) }
@@ -381,24 +387,18 @@ class MainViewModel(
         _pwaAnalysisState.value = PwaAnalysisState.Idle
     }
 
-    private fun downloadAndSaveIcon(iconUrl: String): String? {
-        return try {
-            val conn = URL(iconUrl).openConnection() as HttpURLConnection
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 15_000
-            conn.instanceFollowRedirects = true
-            conn.setRequestProperty("User-Agent",
-                "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36")
-            try {
-                if (conn.responseCode !in 200..299) return null
-                val bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapStream(conn.inputStream) ?: return null
-                IconStorage.saveIconFromBitmap(getApplication(), bitmap)
-            } finally {
-                conn.disconnect()
-            }
-        } catch (e: Exception) {
-            AppLogger.e("MainViewModel", "Icon download failed: ${e.message}")
-            null
+    private fun downloadAndSaveIcon(iconUrl: String, project: EditState): String? {
+        val client = PwaHttpClient.create(
+            project.apkExportConfig.networkTrustConfig,
+            project.webViewConfig.antiCapture,
+            "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
+        )
+        val request = Request.Builder().url(iconUrl).build()
+        return client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            val body = response.body ?: return null
+            val bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapStream(body.byteStream()) ?: return null
+            IconStorage.saveIconFromBitmap(getApplication(), bitmap)
         }
     }
 
