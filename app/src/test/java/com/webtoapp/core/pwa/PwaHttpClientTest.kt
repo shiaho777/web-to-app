@@ -3,8 +3,6 @@ package com.webtoapp.core.pwa
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.CustomCaCertificate
 import com.webtoapp.data.model.NetworkTrustConfig
-import okhttp3.Dns
-import okhttp3.Request
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
 import org.bouncycastle.asn1.x509.GeneralName
@@ -18,7 +16,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.math.BigInteger
 import java.net.InetAddress
-import java.net.Proxy
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.util.Date
@@ -27,7 +24,7 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
-import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
@@ -66,48 +63,39 @@ class PwaHttpClientTest {
             load(null, null)
             setKeyEntry("site", keys.private, password, arrayOf(certificate))
         }
-        val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
+        val managers = KeyManagerFactory.getInstance("SunX509", "SunJSSE").apply {
             init(serverKeys, password)
         }
-        val tls = SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
-        fun fetch(host: String, trustUserCa: Boolean): Int {
-            val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        val tls = SSLContext.getInstance("TLS", "SunJSSE").apply { init(managers.keyManagers, null, null) }
+        val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        fun handshake(trustUserCa: Boolean): Boolean {
             val client = PwaHttpClient.create(NetworkTrustConfig(trustUserCa = trustUserCa), false, "test") { device }
-                .newBuilder()
-                .proxy(Proxy.NO_PROXY)
-                .dns(object : Dns {
-                    override fun lookup(hostname: String): List<InetAddress> = listOf(loopback)
-                })
-                .build()
             tls.serverSocketFactory.createServerSocket(0, 1, loopback).use { server ->
                 server.soTimeout = 5_000
                 val executor = Executors.newSingleThreadExecutor()
                 try {
-                    val served = executor.submit {
-                        server.accept().use { socket ->
+                    val peer = executor.submit {
+                        (server.accept() as SSLSocket).use { socket ->
                             socket.soTimeout = 5_000
-                            val reader = socket.getInputStream().bufferedReader(Charsets.US_ASCII)
-                            while (true) {
-                                val line = reader.readLine() ?: return@submit
-                                if (line.isEmpty()) break
-                            }
-                            socket.getOutputStream().write(
-                                "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)
-                            )
+                            socket.startHandshake()
+                            socket.getInputStream().read()
                         }
                     }
-                    val request = Request.Builder().url("https://$host:${server.localPort}/").build()
-                    val code = client.newCall(request).execute().use { it.code }
-                    served.get(5, TimeUnit.SECONDS)
-                    return code
+                    val matches = (client.sslSocketFactory.createSocket(loopback, server.localPort) as SSLSocket).use { socket ->
+                        socket.soTimeout = 5_000
+                        socket.startHandshake()
+                        assertThat(client.hostnameVerifier.verify("other.test", socket.session)).isFalse()
+                        client.hostnameVerifier.verify("project.test", socket.session)
+                    }
+                    peer.get(5, TimeUnit.SECONDS)
+                    return matches
                 } finally {
                     executor.shutdownNow()
                 }
             }
         }
-        assertThat(fetch("project.test", true)).isEqualTo(204)
-        assertThrows(SSLHandshakeException::class.java) { fetch("project.test", false) }
-        assertThrows(SSLPeerUnverifiedException::class.java) { fetch("other.test", true) }
+        assertThat(handshake(true)).isTrue()
+        assertThrows(SSLHandshakeException::class.java) { handshake(false) }
     }
 
     @Test
