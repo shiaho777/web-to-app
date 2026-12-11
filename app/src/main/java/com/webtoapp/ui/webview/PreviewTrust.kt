@@ -11,6 +11,7 @@ import androidx.webkit.WebViewFeature
 import com.webtoapp.BuildConfig
 import com.webtoapp.core.engine.EngineType
 import com.webtoapp.core.engine.EngineViewFactory
+import com.webtoapp.core.host.ProjectCaTrust
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
 import java.security.KeyStore
@@ -83,16 +84,10 @@ internal class PreviewTrustFactory : TrustManagerFactorySpi() {
 
     override fun engineGetTrustManagers() = delegate.trustManagers
 
-    private fun previewAnchors(): KeyStore {
-        val androidStore = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
-        if (policy == PreviewTrust.USER_AND_SYSTEM) return androidStore
-        val prefix = if (policy == PreviewTrust.SYSTEM_ONLY) "system:" else "user:"
-        val selected = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null) }
-        for (alias in androidStore.aliases()) {
-            if (alias.startsWith(prefix)) selected.setCertificateEntry(alias, androidStore.getCertificate(alias))
-        }
-        return selected
-    }
+    private fun previewAnchors(): KeyStore = ProjectCaTrust.anchors(
+        trustSystemCa = policy == PreviewTrust.USER_AND_SYSTEM || policy == PreviewTrust.SYSTEM_ONLY,
+        trustUserCa = policy == PreviewTrust.USER_AND_SYSTEM || policy == PreviewTrust.USER_ONLY
+    )
 
     companion object {
         private const val ALGORITHM = "WebToAppPreview"
