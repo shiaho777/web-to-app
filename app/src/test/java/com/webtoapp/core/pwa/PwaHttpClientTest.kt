@@ -3,6 +3,7 @@ package com.webtoapp.core.pwa
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.CustomCaCertificate
 import com.webtoapp.data.model.NetworkTrustConfig
+import okhttp3.Dns
 import okhttp3.Request
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.math.BigInteger
 import java.net.InetAddress
+import java.net.Proxy
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.util.Date
@@ -49,12 +51,12 @@ class PwaHttpClientTest {
     @Test
     fun `private HTTPS requires the selected anchor and a matching hostname`() {
         val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-        val name = X500Name("CN=localhost")
+        val name = X500Name("CN=project.test")
         val now = System.currentTimeMillis()
         val builder = JcaX509v3CertificateBuilder(
             name, BigInteger.ONE, Date(now - 60_000), Date(now + 3_600_000), name, keys.public
         )
-        builder.addExtension(Extension.subjectAlternativeName, false, GeneralNames(GeneralName(GeneralName.dNSName, "localhost")))
+        builder.addExtension(Extension.subjectAlternativeName, false, GeneralNames(GeneralName(GeneralName.dNSName, "project.test")))
         val certificate = JcaX509CertificateConverter().getCertificate(
             builder.build(JcaContentSignerBuilder("SHA256withRSA").build(keys.private))
         )
@@ -69,8 +71,14 @@ class PwaHttpClientTest {
         }
         val tls = SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
         fun fetch(host: String, trustUserCa: Boolean): Int {
+            val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
             val client = PwaHttpClient.create(NetworkTrustConfig(trustUserCa = trustUserCa), false, "test") { device }
-            val loopback = InetAddress.getByName("127.0.0.1")
+                .newBuilder()
+                .proxy(Proxy.NO_PROXY)
+                .dns(object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> = listOf(loopback)
+                })
+                .build()
             tls.serverSocketFactory.createServerSocket(0, 1, loopback).use { server ->
                 server.soTimeout = 5_000
                 val executor = Executors.newSingleThreadExecutor()
@@ -97,9 +105,9 @@ class PwaHttpClientTest {
                 }
             }
         }
-        assertThat(fetch("localhost", true)).isEqualTo(204)
-        assertThrows(SSLHandshakeException::class.java) { fetch("localhost", false) }
-        assertThrows(SSLPeerUnverifiedException::class.java) { fetch("127.0.0.1", true) }
+        assertThat(fetch("project.test", true)).isEqualTo(204)
+        assertThrows(SSLHandshakeException::class.java) { fetch("project.test", false) }
+        assertThrows(SSLPeerUnverifiedException::class.java) { fetch("other.test", true) }
     }
 
     @Test
