@@ -1,5 +1,6 @@
 package com.webtoapp.core.pwa
 
+import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.CustomCaCertificate
 import com.webtoapp.data.model.NetworkTrustConfig
@@ -14,6 +15,10 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import java.math.BigInteger
 import java.net.InetAddress
 import java.security.KeyPairGenerator
@@ -28,6 +33,9 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class PwaHttpClientTest {
     @get:Rule
     val temp = TemporaryFolder()
