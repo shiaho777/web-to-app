@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 45,
+    "stargazers_count": 46,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-05T06:10:55Z",
@@ -66,9 +66,9 @@
     "name": "WebViewIDE",
     "description": "On-device IDE for HTML, CSS, and JavaScript. Preview in the system WebView and package a signed APK. No root.",
     "stargazers_count": 15,
-    "forks_count": 3,
+    "forks_count": 4,
     "language": "Kotlin",
-    "pushed_at": "2026-12-06T14:27:48Z",
+    "pushed_at": "2026-12-11T01:23:22Z",
     "html_url": "https://github.com/shiaho777/WebViewIDE"
   },
   {
