@@ -81,9 +81,10 @@ internal fun webViewScaffoldInsets(
 }
 
 @Composable
-fun effectiveBottomContentPadding(configured: Dp): Dp {
-    val occlusionPx = rememberImeScreenOcclusionPx()
+fun effectiveBottomContentPadding(configured: Dp, keyboardAdjustMode: KeyboardAdjustMode?): Dp {
     if (configured <= 0.dp) return 0.dp
+    if (keyboardAdjustMode != KeyboardAdjustMode.RESIZE) return configured
+    val occlusionPx = rememberImeScreenOcclusionPx()
     val density = LocalDensity.current
     val configuredPx = with(density) { configured.roundToPx() }
     return with(density) { ScreenEdgePadding.effectiveBottomPx(configuredPx, occlusionPx).toDp() }
