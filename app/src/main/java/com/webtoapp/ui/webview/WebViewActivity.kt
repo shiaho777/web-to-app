@@ -33,8 +33,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -64,6 +62,7 @@ import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.BgmFloatingPlayer
 import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
+import com.webtoapp.ui.shell.BrowserInputPanels
 import com.webtoapp.ui.shell.LocalBrowserChromeHost
 import com.webtoapp.core.webview.HtmlRuntimeLoadInspector
 import com.webtoapp.core.port.PortConflictException
@@ -113,7 +112,6 @@ import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
-import com.webtoapp.ui.shared.needsPanelImePadding
 import com.webtoapp.ui.shared.parseBandColor
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.ui.shell.ConsoleLevel
@@ -3650,12 +3648,6 @@ fun WebViewScreen(
     val previewPluginsEnabled = webApp?.pluginsEnabled == true ||
         (isTestMode && !testModuleIds.isNullOrEmpty())
 
-    val panelImePadding = if (needsPanelImePadding(webApp?.webViewConfig?.keyboardAdjustMode)) {
-        Modifier.imePadding()
-    } else {
-        Modifier
-    }
-
     LaunchedEffect(hideToolbar) {
 
         onFullscreenModeChanged(hideToolbar)
@@ -3681,7 +3673,7 @@ fun WebViewScreen(
     Scaffold(
 
         contentWindowInsets = webViewScaffoldInsets(hideToolbar, toolbarCfg?.keyboardAdjustMode),
-        modifier = (if (hideToolbar) Modifier.fillMaxSize() else Modifier).then(panelImePadding),
+        modifier = if (hideToolbar) Modifier.fillMaxSize() else Modifier,
         topBar = {
             if (shouldShowTopBar) {
                 val testSubtitle = if (isTestMode && !testModuleIds.isNullOrEmpty()) {
@@ -3746,7 +3738,10 @@ fun WebViewScreen(
         val padTop = (webApp?.webViewConfig?.fullscreenPadTop ?: 0).dp
         val padStart = (webApp?.webViewConfig?.fullscreenPadStart ?: 0).dp
         val padEnd = (webApp?.webViewConfig?.fullscreenPadEnd ?: 0).dp
-        val padBottom = effectiveBottomContentPadding((webApp?.webViewConfig?.fullscreenPadBottom ?: 0).dp)
+        val padBottom = effectiveBottomContentPadding(
+            (toolbarCfg?.fullscreenPadBottom ?: 0).dp,
+            toolbarCfg?.keyboardAdjustMode
+        )
         val previewModeName = previewMode?.name ?: "TRANSPARENT"
         val topBand = parseBandColor(PageEdgeChrome.topBandHex(previewModeName, statusBarAutoColor, customBand, previewDark))
         val bottomBand = parseBandColor(
@@ -4017,7 +4012,7 @@ fun WebViewScreen(
                 var isConsoleExpanded by remember { mutableStateOf(false) }
                 val swipeRefreshEnabled = webApp?.webViewConfig?.swipeRefreshEnabled != false
 
-                Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize()) {
 
                     AndroidView(
                         factory = factory@{ ctx ->
@@ -4340,52 +4335,49 @@ fun WebViewScreen(
                                 swipeLayout.removeAllViews()
                             }
                         },
-                        modifier = Modifier.weight(weight = 1f, fill = true)
+                        modifier = Modifier.fillMaxSize()
                     )
 
-                    AnimatedVisibility(
-                        visible = showConsole,
-                        enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                        exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
-                    ) {
-                        ConsolePanel(
-                            consoleMessages = consoleMessages,
-                            isExpanded = isConsoleExpanded,
-                            onExpandToggle = { isConsoleExpanded = !isConsoleExpanded },
-                            onClear = { consoleMessages = emptyList() },
-                            onRunScript = { script ->
-                                val appendResult: (String?) -> Unit = { result ->
-                                    consoleMessages = (consoleMessages + ConsoleLogEntry(
-                                        level = ConsoleLevel.LOG,
-                                        message = "=> $result",
-                                        source = "eval",
-                                        lineNumber = 0,
-                                        timestamp = System.currentTimeMillis()
-                                    )).takeLast(CONSOLE_LOG_CAP)
-                                }
-                                val surface = browserSurfaceRef
-                                if (surface != null) {
-                                    surface.evaluateJavascript(script, appendResult)
-                                } else {
-                                    webViewRef?.evaluateJavascript(script, appendResult)
-                                }
-                            },
-                            onClose = { showConsole = false }
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showFindBar,
-                        enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                        exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
-                    ) {
-                        com.webtoapp.ui.shell.FindInPageBar(
-                            surface = browserSurfaceRef ?: webViewRef?.let {
-                                com.webtoapp.core.engine.BrowserSurface.fromWebView(it)
-                            },
-                            onClose = { showFindBar = false }
-                        )
-                    }
+                    BrowserInputPanels(
+                        keyboardAdjustMode = toolbarCfg?.keyboardAdjustMode,
+                        contentPadding = contentPadding,
+                        showConsole = showConsole,
+                        showFindBar = showFindBar,
+                        console = {
+                            ConsolePanel(
+                                consoleMessages = consoleMessages,
+                                isExpanded = isConsoleExpanded,
+                                onExpandToggle = { isConsoleExpanded = !isConsoleExpanded },
+                                onClear = { consoleMessages = emptyList() },
+                                onRunScript = { script ->
+                                    val appendResult: (String?) -> Unit = { result ->
+                                        consoleMessages = (consoleMessages + ConsoleLogEntry(
+                                            level = ConsoleLevel.LOG,
+                                            message = "=> $result",
+                                            source = "eval",
+                                            lineNumber = 0,
+                                            timestamp = System.currentTimeMillis()
+                                        )).takeLast(CONSOLE_LOG_CAP)
+                                    }
+                                    val surface = browserSurfaceRef
+                                    if (surface != null) {
+                                        surface.evaluateJavascript(script, appendResult)
+                                    } else {
+                                        webViewRef?.evaluateJavascript(script, appendResult)
+                                    }
+                                },
+                                onClose = { showConsole = false }
+                            )
+                        },
+                        findBar = {
+                            com.webtoapp.ui.shell.FindInPageBar(
+                                surface = browserSurfaceRef ?: webViewRef?.let {
+                                    com.webtoapp.core.engine.BrowserSurface.fromWebView(it)
+                                },
+                                onClose = { showFindBar = false }
+                            )
+                        }
+                    )
                 }
                 }
             } else if (webApp == null) {

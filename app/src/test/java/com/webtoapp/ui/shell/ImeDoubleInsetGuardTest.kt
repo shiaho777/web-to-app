@@ -25,6 +25,34 @@ class ImeDoubleInsetGuardTest {
     }
 
     @Test
+    fun `preview and shell reserve keyboard space only inside the browser panels`() {
+        listOf(
+            "com/webtoapp/ui/webview/WebViewActivity.kt",
+            "com/webtoapp/ui/shell/ShellScaffoldLayout.kt"
+        ).forEach { path ->
+            val src = readSanitized(path)
+            assertWithMessage(path).that(src).doesNotContain(".imePadding(")
+            assertWithMessage(path).that(src).contains("BrowserInputPanels(")
+        }
+        val panels = readSanitized("com/webtoapp/ui/shell/BrowserInputPanels.kt")
+        assertWithMessage("The overlay must not participate in WebView height allocation")
+            .that(panels).contains("BoxScope.BrowserInputPanels(")
+        assertWithMessage("Resize mode already moves the panels above the keyboard")
+            .that(panels).containsMatch(
+                """if \(needsPanelImePadding\(keyboardAdjustMode\)\)\s*\{[^}]*\.imePadding\(\)"""
+            )
+    }
+
+    @Test
+    fun `overlay keeps the configured bottom gap independent of keyboard animation`() {
+        val src = readSanitized("com/webtoapp/ui/shared/ScreenEdgePadding.kt")
+        assertWithMessage("Only resize mode should subtract IME occlusion from the page padding")
+            .that(src).containsMatch(
+                """if \(keyboardAdjustMode != KeyboardAdjustMode.RESIZE\) return configured\s+val occlusionPx = rememberImeScreenOcclusionPx\(\)"""
+            )
+    }
+
+    @Test
     fun `WebView scaffold removes the IME overlap from bottom system insets only in edge-to-edge resize`() {
         val src = readSanitized("com/webtoapp/ui/shared/ScreenEdgePadding.kt")
         assertWithMessage("The resize window already accounts for the keyboard height")

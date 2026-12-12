@@ -3,7 +3,6 @@ package com.webtoapp.ui.shell
 import android.webkit.WebView
 import com.webtoapp.ui.components.PremiumButton
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -25,13 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.webtoapp.core.bgm.bgmControlEnabled
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.ShellConfig
-import com.webtoapp.ui.design.WtaFadeIn
-import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
-import com.webtoapp.ui.shared.needsPanelImePadding
 import com.webtoapp.ui.shared.parseBandColor
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.core.webview.WebViewCallbacks
@@ -117,17 +113,10 @@ fun BoxScope.ShellScaffoldLayout(
         toolbarShowFind = toolbarCfg.toolbarShowFind
     )
 
-    val panelImePadding = if (needsPanelImePadding(webViewConfig.keyboardAdjustMode)) {
-        Modifier.imePadding()
-    } else {
-        Modifier
-    }
-
     CompositionLocalProvider(LocalBrowserChromeHost provides if (showToolbar) chromeHost else null) {
     Scaffold(
 
         contentWindowInsets = webViewScaffoldInsets(hideToolbar, webViewConfig.keyboardAdjustMode),
-        modifier = panelImePadding,
         topBar = {
             if (showToolbar) {
                 ShellTopAppBar(
@@ -180,7 +169,10 @@ fun BoxScope.ShellScaffoldLayout(
         val padTop = config.webViewConfig.fullscreenPadTop.dp
         val padStart = config.webViewConfig.fullscreenPadStart.dp
         val padEnd = config.webViewConfig.fullscreenPadEnd.dp
-        val padBottom = effectiveBottomContentPadding(config.webViewConfig.fullscreenPadBottom.dp)
+        val padBottom = effectiveBottomContentPadding(
+            config.webViewConfig.fullscreenPadBottom.dp,
+            webViewConfig.keyboardAdjustMode
+        )
 
         val shellDark = androidx.compose.foundation.isSystemInDarkTheme()
         val shellBgType = if (shellDark) config.webViewConfig.statusBarBackgroundTypeDark else config.webViewConfig.statusBarBackgroundType
@@ -318,33 +310,28 @@ fun BoxScope.ShellScaffoldLayout(
                 onDismiss = onErrorDismiss
             )
 
-            AnimatedVisibility(
-                visible = showConsole,
-                enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) + WtaFadeOut,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                ConsolePanel(
-                    consoleMessages = consoleMessages,
-                    isExpanded = false,
-                    onExpandToggle = onToggleConsole,
-                    onClear = onClearConsole,
-                    onRunScript = onRunScript,
-                    onClose = onToggleConsole
-                )
-            }
-
-            AnimatedVisibility(
-                visible = showFindBar,
-                enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) + WtaFadeOut,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                FindInPageBar(
-                    surface = browserSurface,
-                    onClose = onToggleFindBar
-                )
-            }
+            BrowserInputPanels(
+                keyboardAdjustMode = webViewConfig.keyboardAdjustMode,
+                contentPadding = contentPadding,
+                showConsole = showConsole,
+                showFindBar = showFindBar,
+                console = {
+                    ConsolePanel(
+                        consoleMessages = consoleMessages,
+                        isExpanded = false,
+                        onExpandToggle = onToggleConsole,
+                        onClear = onClearConsole,
+                        onRunScript = onRunScript,
+                        onClose = onToggleConsole
+                    )
+                },
+                findBar = {
+                    FindInPageBar(
+                        surface = browserSurface,
+                        onClose = onToggleFindBar
+                    )
+                }
+            )
 
             if (config.pluginsEnabled && (!config.androidTvMode || config.embeddedPlugins.any { it.hasPanel })) {
                 val pluginContext = LocalContext.current
