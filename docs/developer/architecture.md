@@ -1,48 +1,17 @@
 # Architecture
 
-The single most important mental model in WebToApp: **preview and export are two different execution paths that share the same runtime code.** Most bugs of the form *"works in preview, broken after export"* come from breaking this contract.
+A project starts as a [WebApp](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/data/model/WebApp.kt) with a type, identity, source and feature settings. The builder saves it through `WebAppRepository` and Room. A preview can read that record directly. An installed export has its own copy of the settings and assets.
 
-## The two paths
+## Follow a project
 
-```text
-Editor (Compose screens in app/)
-  ↔ data models (WebApp, configs)
-  ↔ export factory (ApkConfig / ApkConfigJsonFactory)
-  ↔ ApkBuilder / ApkBuildCache  →  signed generated APK
+1. **Edit.** `ui/navigation/AppNavigation.kt` chooses an editor for the app type. The common editor in `CreateAppScreen.kt` binds controls to the project’s draft settings.
+2. **Preview.** The home screen opens `WebViewActivity` for web-based projects, `GalleryPlayerActivity` for galleries and `MediaAppActivity` for images and video.
+3. **Build.** [ApkBuilder](/developer/export-pipeline) converts the project to `ApkConfig`. It writes the configuration and assets into a copy of the release shell template and signs the output.
+4. **Launch.** `ShellActivity` reads the packaged settings through `ShellModeManager`. The shell chooses the appropriate browser, local server or native player. Later edits in the builder take effect after the user installs a new export.
 
-app/ sources
-  → syncShellRuntimeSources  →  shell DEX  →  webview_shell.apk (template)
+## Where to make a change
 
-Generated APK runtime
-  WebToAppApplication → ShellModeManager → load assets JSON config
-  → WebViewManager / runtime servers (Node/PHP/Python/Go/WordPress)
-```
-
-| | Host `:app` (preview) | Generated APK (export) |
-| -- | --------------------- | ---------------------- |
-| DEX | All `app/src` classes | Shell-synced subset (full runtime set) |
-| Config | Editor / in-memory models | Assets JSON via `ShellModeManager` |
-| Template | Not used | `app/src/main/assets/template/webview_shell.apk` |
-
-## The contract
-
-A flag set in the editor is useless at export unless it flows through **all** of:
-
-1. **Model** — `WebApp` / nested config, bound to the editor UI.
-2. **Export mapping** — `ApkBuilder` / `ApkConfig` / `ApkConfigJsonFactory`.
-3. **Shell config types** — `ShellModeManager` / shell config data classes (if the runtime reads it).
-4. **Runtime use site** — in shell-synced code.
-
-Miss any step and you get one of three symptoms: the editor shows a switch that export ignores, export embeds config the runtime never reads, or the runtime reads a field that was never written.
-
-## One shell template
-
-There is exactly **one** shell template: `webview_shell.apk` from `:shell` release. Do not introduce a second template APK. The shell ships `minSdk` 23 / `targetSdk` 35 and the synced runtime is adapted to target 35 (runtime permissions, FGS types, exact-alarm fallback) — keep those paths working if the value moves again. `ApkExportConfig.targetSdk` can pin a different target per app; `ApkExportConfig.minSdk` can raise the floor (never below 23).
-
-## Configuration center
-
-The single source of truth for all feature settings is `WebApp` (`data/model/WebApp.kt`) and its `*Config` classes, carried through a full packaging passthrough chain into the generated APK. At runtime, the generated app reads its config from `app_config.json` in assets via `ShellModeManager`.
-
-## Dependency policy
-
-Avoid new third-party dependencies unless strongly justified (`app/build.gradle.kts` / `shell/build.gradle.kts`). Prefer platform APIs and existing modules. The shell has a thin dependency set — keep it that way.
+- **Builder-only preferences** such as showing descriptions belong in the host theme or screens. Keep editor dependencies outside the [shell source set](/developer/shell-sync).
+- **Shared browser behavior** usually belongs in `core/webview/`. Verify that both entry points supply the correct configuration. [Trace a setting through export](/developer/config-drift) for a worked example.
+- **Gallery and media playback** have separate preview and packaged composables in `ui/gallery/`, `ui/media/` and `ui/shell/`. Update each affected player and check `ShellUiParityTest`.
+- **Editor controls** need matching visibility, search paths and localized titles. Follow [Editor cards and settings search](/developer/editor-ui).

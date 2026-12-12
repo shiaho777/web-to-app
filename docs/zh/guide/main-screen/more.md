@@ -1,31 +1,14 @@
-# 更多菜单(⋮)
+# 更多菜单
 
-[我的应用](/zh/guide/main-screen/my-apps)顶栏最右侧的 ⋮ 按钮打开全局工具下拉菜单。
+点[我的应用](/zh/guide/main-screen/my-apps)顶栏的 **⋮** 打开全局工具。要操作单个项目，请点项目卡片上的 ⋮。
 
-## 菜单项
-
-按分隔符分组,自上而下:
-
-| 项目 | 打开 |
+| 想做什么 | 菜单入口 |
 | --- | --- |
-| **Agent** | [Agent](/zh/guide/more-features/agent) |
-| **AI 设置** | [AI 设置](/zh/guide/more-features/ai-settings) |
-| ── | ── |
-| **管理插件** | [管理插件](/zh/guide/more-features/extension-modules) |
-| **应用修改器** | [应用修改器](/zh/guide/more-features/app-modifier) |
-| **Linux 环境** | [Linux 环境](/zh/guide/more-features/linux-environment) |
-| **运行时管理** | [运行时管理](/zh/guide/more-features/runtime-management) |
-| **端口管理** | [端口管理](/zh/guide/more-features/port-manager) |
-| ── | ── |
-| **浏览器内核** | [浏览器内核](/zh/guide/more-features/browser-kernel) |
-| **Hosts 拦截** | [Hosts 拦截](/zh/guide/more-features/hosts-adblock) |
-| ── | ── |
-| **使用统计** | [使用统计](/zh/guide/more-features/usage-stats) |
-| **Google Play** | [Google Play](/zh/guide/more-features/google-play) |
-| **文件管理** | [文件管理](/zh/guide/more-features/file-manager) |
-| **数据备份** | [数据备份](/zh/guide/more-features/data-backup) |
-| **关于** | [关于](/zh/guide/more-features/about) |
+| 配置模型、使用助手 | [AI 设置](/zh/guide/more-features/ai-settings) · [Agent](/zh/guide/more-features/agent) |
+| 管理插件、修改已安装的应用 | [管理插件](/zh/guide/more-features/extension-modules) · [应用修改器](/zh/guide/more-features/app-modifier) |
+| 切换浏览器内核、管理过滤规则 | [浏览器内核](/zh/guide/more-features/browser-kernel) · [Hosts 拦截](/zh/guide/more-features/hosts-adblock) |
+| 查看使用情况、准备发布 | [使用统计](/zh/guide/more-features/usage-stats) · [Google Play](/zh/guide/more-features/google-play) |
+| 查找已构建的 APK、迁移项目 | [文件管理](/zh/guide/more-features/file-manager) · [数据备份](/zh/guide/more-features/data-backup) |
+| 调整界面、检查更新 | [UI 配置](/zh/guide/main-screen/dark-light) · [关于](/zh/guide/more-features/about) |
 
-每一项都在[更多功能](/zh/guide/more-features/agent)中有详细说明。
-
-Linux 环境、运行时管理和端口管理只在[关于](/zh/guide/more-features/about)页的 **高级功能** 开启时列出。
+打开「关于 → 高级功能」后，菜单还会显示[本地构建环境](/zh/guide/more-features/linux-environment)、[运行时管理](/zh/guide/more-features/runtime-management)和[端口管理](/zh/guide/more-features/port-manager)。

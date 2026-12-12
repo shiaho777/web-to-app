@@ -1,13 +1,14 @@
-# Dark / Light Mode
+# UI Config
 
-The moon/sun button in the [My Apps](/guide/main-screen/my-apps) top bar toggles dark mode for the whole builder UI.
+Open **My Apps → ⋮ → UI Config**. These preferences apply to the WebToApp builder.
 
-## How it works
+| Section | What you can change |
+| --- | --- |
+| Theme color | Choose a palette. Android 12 and later also offer dynamic colors based on your system palette. |
+| Dark mode | **Follow System** is the default. Select **Always Light** or **Always Dark** to keep a fixed appearance. |
+| Interface | Adjust font size and corner style. |
+| Animations | Enable animations, choose the speed and control haptic feedback. |
 
-- Tap to switch between **dark** and **light**. (The underlying setting has a third `SYSTEM` value, but the top-bar button only flips between the two explicit modes.)
-- The switch plays a circular **theme reveal** animation expanding from the button, then applies the new theme.
-- Your choice is **persisted** and restored on next launch.
+To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
 
-## Scope
-
-This controls the **builder's** appearance only. The apps you generate have their own theme settings (light/dark/follow-system) configured per app under [App Configuration](/guide/config/appearance).
+To resize text **inside a website**, open the project’s editor and search for [Webpage Text Size](/guide/app-actions/edit-common-config/advanced-settings). For status bar colors, open [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen).

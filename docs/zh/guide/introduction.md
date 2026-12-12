@@ -42,7 +42,7 @@ PHP、WordPress、Node.js、Python、Go、图片和视频由[关于 → 高级�
 ## 如何阅读这些文档
 
 - **[开始](/zh/guide/getting-started)** —— 构建第一个 APK 并导览主界面。
-- **[开发者文档](/zh/developer/)** —— 代码库布局、导出管线、shell 同步和改动配方。
+- **[开发者文档](/zh/developer/)** —— 代码库布局、导出管线、shell 同步和常见开发任务。
 - **[扩展开发](/zh/extensions/)** —— 编写 JS/CSS 模块、油猴脚本和 MV3 Chrome 扩展。
 
 ::: tip

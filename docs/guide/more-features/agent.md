@@ -25,7 +25,9 @@ Beyond generating web apps, plugins, userscripts, MV3 Chrome extensions, and loc
 
 ## Local MCP
 
-[About → Local MCP](/guide/more-features/about) is off by default. When it is on, an external agent can call the same tools over `127.0.0.1`, with a bearer token. A read-only preview tool opens the page in a document task you can watch. Write tools still ask on the phone. Generated APKs do not ship this server. A computer reaches the port with `adb reverse`.
+Enable **Local MCP** in [About](/guide/more-features/about). The server runs only in the builder and listens on `127.0.0.1`. External clients can use the base tools, including preview. Plan mode and image tools are excluded. Writes still require confirmation on the phone.
+
+For a USB connection, authorize debugging on the phone. On the computer, run `adb forward tcp:<port> tcp:<port>`, replacing both instances of `<port>` with the port shown on the phone. Configure the client with the displayed address and token. Keep the token private. When finished, turn off the server and run `adb forward --remove tcp:<port>`.
 
 ## Configuration
 

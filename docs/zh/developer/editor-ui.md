@@ -1,0 +1,68 @@
+# 编辑器卡片与设置搜索
+
+用户可以逐层展开卡片，也可以通过「搜索设置」直接跳到子项。两种操作都应保留原有配置。比如搜索「状态栏常驻」时，即使全屏模式处于关闭状态，用户也应能看到目标控件，且全屏开关仍然关闭。
+
+下面的示例来自 [CreateAppWebViewCards.kt](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/screens/CreateAppWebViewCards.kt)。其他页面的组件选型见 [UI 组件指南](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/README.md)。
+
+## 先确定点击卡头的行为
+
+- **启用或关闭功能**时，参考 `FullscreenModeCard`。将 `WtaToggleRow` 的 `checked` 绑定到功能开关，由回调更新模型。
+- **展开更多设置**时，参考 `BrowserAdvancedConfigCard`。用 `rememberWtaSettingExpansion(title)` 保存展开状态，传给 `WtaChoiceRow` 的 `isExpanded`。
+
+卡头只放图标、标题和对应的操作控件。把说明放到需要解释的子项旁。条件内容使用 `AnimatedVisibility`，配合 `CardExpandTransition` 和 `CardCollapseTransition`。
+
+下面节选了全屏卡片的第一项。`wtaSettingChildrenVisible` 允许搜索临时显示子项，只有开关回调会修改设置。
+
+```kotlin
+WtaSettingCard {
+    WtaToggleRow(
+        icon = Icons.Outlined.Fullscreen,
+        title = Strings.fullscreenMode,
+        checked = enabled,
+        onCheckedChange = onEnabledChange
+    )
+    AnimatedVisibility(
+        visible = wtaSettingChildrenVisible(
+            Strings.fullscreenMode,
+            enabled
+        ),
+        enter = CardExpandTransition,
+        exit = CardCollapseTransition
+    ) {
+        Column {
+            WtaSectionDivider()
+            WtaToggleRow(
+                title = Strings.showStatusBar,
+                subtitle = Strings.showStatusBarHint
+                    .ifDescriptionsShown(),
+                checked = showStatusBar,
+                onCheckedChange = onShowStatusBarChange
+            )
+        }
+    }
+}
+```
+
+## 对齐卡片内容
+
+- 设置行直接放进 `WtaSettingCard`。行组件已包含两侧的 `WtaSpacing.RowHorizontal`，相邻行之间用 `WtaSectionDivider()` 分隔。
+- 输入框、标签、按钮和选项组放进 `Column`，水平内边距用 `RowHorizontal`，垂直内边距用 `ContentGap`。控件之间用 `ContentGap`，分区之间用 `SectionGap`。嵌在分组里的子开关保留行组件自己的缩进。
+- 选项组标题用主色和 `labelMedium`。两到四个固定短选项用 `WtaSegmentedRow`，长标签或动态列表用 `WtaSelectableRow`。当前选项的说明用 `bodySmall`。
+- 辅助说明用 `ifDescriptionsShown()` 或 `LocalShowDescriptions` 控制。当前值、错误、唯一的状态提示和确认按钮始终可见。「显示说明文字」只影响构建器。
+
+## 让搜索定位到控件
+
+1. 在 `ui/screens/EditorSettingsCatalog.kt` 里按实际层级登记卡片、分组和设置行。复用界面中的[多语言标题](/zh/developer/i18n)，其他常用叫法可以加为搜索别名。
+2. 新增卡片时，确保 `EditorSettingsSearch.kt` 中 `EditorConfigCard` 的顺序与 `CreateAppScreen.kt` 中的 `editorCard` 一致，并核对不同应用类型下的可见性。滚动位置会计入可见卡片、分区标题和错误提示行。
+3. `WtaSettingRow` 会自动向 [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt) 登记标题。自定义控件用 `Modifier.wtaSettingAnchor(title)` 标记目标。上层折叠项用 `rememberWtaSettingExpansion`，受开关控制的子项用 `wtaSettingChildrenVisible`。
+4. 在 `EditorSettingsSearchTest` 中验证嵌套结果的完整路径，并检查会隐藏该设置的应用类型。影响导出应用的功能还要完成[导出检查](/zh/developer/config-drift)。
+
+## 验证改动
+
+在仓库根目录运行搜索测试。
+
+```bash
+./gradlew :app:testStandardDebugUnitTest --tests '*EditorSettingsSearchTest' --no-configuration-cache
+```
+
+将更新后的构建器安装到模拟器。先手动展开卡片，再关闭父开关并搜索子项。检查高亮位置，保存并重新打开，确认父开关仍然关闭。用 `adb shell uiautomator dump` 对比相邻卡片的内容起点和行高，再用截图检查间距和文字截断。关闭说明文字、增大字号、切换到阿拉伯语后分别复查。若改动影响导出行为，还要重建 [Shell 模板](/zh/developer/shell-sync)，导出新 APK 验证。

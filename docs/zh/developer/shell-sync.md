@@ -1,53 +1,26 @@
 # Shell 同步与模板
 
-生成的 APK 运行 **shell** 运行时,其 Kotlin 源码从 `app/` 同步而来。理解这套同步机制至关重要:改错副本,你的改动要么被覆盖,要么悄悄分叉。
+WebToApp 只构建一份 release 模板 `webview_shell.apk`。手机导出时会读取已安装构建器中的模板。在电脑上重新生成模板后，还需要更新手机上的构建器。
 
-## 规则
+## 应该改哪个文件？
 
-> **共享运行时代码在 `app/` 中编写。** 只编辑 `shell/src` 下的文件通常是错的;它会在同步时被覆盖,或与宿主分叉。
+- 共享 Kotlin 源码在 `app/src/main/java/` 中维护。[shell/build.gradle.kts](https://github.com/shiaho777/web-to-app/blob/main/shell/build.gradle.kts) 中的 `syncShellRuntimeSources` 负责选取文件并复制到 `shell/build/generated/shellRuntimeSrc/`。
+- Shell 专属入口（如 `WebToAppApplication.kt`）在 `shell/src/main/java-overrides/` 中维护。Shell 还有独立的清单和 R8 规则。
+- 多语言文案在 `app/` 中维护。[Shell 文案生成任务](/zh/developer/i18n)会提取运行时引用的成员。不要手动编辑生成目录。
 
-## 什么进入 shell
-
-`shell/build.gradle.kts` 定义了一个带 include/exclude 列表的 `syncShellRuntimeSources` 任务,从 `app/` 选出完整的运行时集合(如 `core/shell`、`core/webview`、`core/engine`、`core/extension`、`ui/shell`)。shell 专属的覆盖位于 `shell/src/main/java-overrides/`。
-
-## 构建模板
+## 重建和验证
 
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
+./gradlew :app:installStandardDebug --no-configuration-cache
 ```
 
-这会在 `app/src/main/assets/template/webview_shell.apk` 产出唯一的标准模板。
+第一条命令将 `shell/build/outputs/apk/release/shell-release.apk` 复制到 `app/src/main/assets/template/webview_shell.apk`。这是本地构建产物，无需提交。第二条命令将构建器安装到连接的设备或模拟器。用这个构建器重新导出并安装测试项目。
 
-| 关注点 | 路径 |
-| --- | --- |
-| 什么进入 shell | `shell/build.gradle.kts` → `syncShellRuntimeSources` 的 include/exclude |
-| shell 模板构建 | `:shell:assembleRelease` + `:app:syncShellTemplateApk` |
-| 模板输出 | `app/src/main/assets/template/webview_shell.apk` |
-| 配置 → shell JSON | `app/.../apkbuilder/ApkConfigJsonFactory.kt` |
-| shell 配置类型 | `app/.../core/shell/ShellModeManager.kt` |
-| 运行时 WebView 配置 | `app/.../ui/shell/ShellWebViewConfig.kt` |
+宿主的 `preBuild` 默认会触发同步。CI 编译和单元测试使用 `-PskipShellTemplateSync=true`，跳过了 release 模板打包和 R8 处理。
 
-## shell 运行时入口
+## 跟踪启动过程
 
-运行时,生成的 APK:
+模板启动 `ShellActivity`。`ShellModeManager.getConfig()` 从 assets 读取 `app_config.json`，按需解密，再解析并验证配置。若某个设置未生效，请[检查 JSON 键名和运行时读取位置](/zh/developer/config-drift)。
 
-1. `WebToAppApplication` 启动。
-2. `ShellModeManager.isShellMode()` 检查 assets 中是否有 `app_config.json`。
-3. 若有,`getConfig()` 将其(经 Gson)反序列化为 `ShellConfig` —— 可能先解密。
-4. `ShellServerLauncher` 解析并启动服务端运行时;`ShellRuntimeServices` 初始化运行时栈。
-
-## 约束
-
-- **唯一的 shell 模板。** 不要引入第二个模板 APK。
-- **`targetSdk` 35 / `minSdk` 23。** shell 模板携带这两个级别,同步的运行时已适配 target 35(运行时权限、前台服务类型、精确闹钟兜底)。`ApkExportConfig.targetSdk` 可按应用固定其他 target;`ApkExportConfig.minSdk` 可提高下限(不能低于 23)。
-- **精简依赖集。** 不要把宿主专属依赖拉进 `shell/build.gradle.kts`。
-- **通知失败要软处理。** FGS / 通知渠道创建必须使用 `SafeNotificationChannels`;渠道创建失败不得导致 FGS 启动崩溃。
-- **配置缓存安全。** 自定义 Gradle 任务(`syncCloneHostDex` 等)必须在配置期捕获 `File`/`Provider` 值 —— 不要在任务闭包内引用 `Project`/`android.sdkDirectory`。
-
-## 改动 shell 成员之后
-
-如果你改变了什么进入 shell、或模板如何打包,**重建你所改动的模板。** 陈旧模板是"预览正常、导出失效"最常见的原因之一。
-
-```bash
-./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
-```
+模板的最低 API 为 23，默认目标 API 为 35。`GeneratedSdkLevels` 处理项目覆盖值，并将需要执行子进程的运行时类型固定为目标 API 28。构建器专用依赖应留在宿主中。

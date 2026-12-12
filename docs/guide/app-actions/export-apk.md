@@ -18,12 +18,11 @@ Open the folder in Android Studio to sync and build it.
 - `app/src/main/res/xml/network_security_config.xml` and `res/raw/` are the network-trust settings.
 - `app/src/main/assets/www/` and `assets/files/` hold local HTML, frontend, gallery, splash, and audio. `node_modules` and `.git` are left out.
 
-## What it is not
+## Restore or install
 
-The installable file from WebToApp is still the [built APK](/guide/app-actions/build-apk) or a [Play AAB](/guide/more-features/google-play). This project builds a WebView app from the same name, package, permissions, and local files. It does not include the signing keystore or the full WebToApp shell runtime.
+- Select the complete ZIP in [Data Backup → Import Data](/guide/more-features/data-backup) to restore one project. Current exports include `apps.json` and project resources. Use Export Data to migrate the whole workspace.
+- Use [Build APK](/guide/app-actions/build-apk) for direct installation or [AAB export](/guide/more-features/google-play) for Google Play. The source project builds a basic WebView app and omits the full shell runtime and signing keystore.
 
-The archive can include activation secrets and proxy credentials you configured.
-
-## Moving apps between devices
-
-Use [Data Backup](/guide/more-features/data-backup) to move the whole workspace. The source zip is one app's project, not a restore package.
+::: warning Before sharing
+The archive stores configuration in plain text and can include activation secrets and proxy credentials. If `app/src/main/assets/TRUNCATED.txt` is present, the size limit prevented some files from being exported.
+:::

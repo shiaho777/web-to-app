@@ -1,7 +1,5 @@
 import { defineConfig } from 'vitepress'
 
-// GitHub Pages serves this under /web-to-app/. Override with DOCS_BASE for a
-// custom domain (e.g. DOCS_BASE=/ npm run build).
 const base = process.env.DOCS_BASE || '/web-to-app/'
 
 type Lang = 'en' | 'zh'
@@ -11,17 +9,15 @@ const t = {
     nav: { guide: 'Guide', developer: 'Developer', extensions: 'Plugins', privacy: 'Privacy' },
     cc: {
       title: 'Common Config',
-      basicInfo: 'Basic Info',
-      browserUi: 'Browser & Interface',
-      mediaInteraction: 'Media & Interaction',
+      basicInfo: 'Basic',
+      browserUi: 'Browsing',
+      mediaInteraction: 'Startup & Content',
       extensionsNetwork: 'Extensions & Network',
-      disguise: 'Disguise',
-      launchRuntime: 'Launch & Runtime',
-      advancedExport: 'Advanced & Export',
+      exportSection: 'Export',
       appIcon: 'App Icon',
       appName: 'App Name',
       configTemplates: 'Config Templates',
-      urlWebpage: 'URL / Webpage',
+      urlWebpage: 'Website URL and PWA analysis',
       activation: 'Activation Code',
       browserToolbar: 'Browser Toolbar',
       fullscreen: 'Fullscreen Mode',
@@ -48,13 +44,13 @@ const t = {
       gettingStarted: 'Getting Started',
       mainScreen: 'Main Screen',
       myApps: 'My Apps',
-      darkLight: 'Dark / Light',
+      uiConfig: 'UI Config',
       language: 'Language',
       search: 'Search',
       more: 'More Menu',
       categories: 'Categories',
-      appList: 'App List',
-      createButton: 'Create Button',
+      appList: 'List and grid',
+      createButton: 'Choose a project type',
       create: 'Create App',
       typesOverview: 'Overview',
       web: 'Web',
@@ -75,7 +71,7 @@ const t = {
       createShortcut: 'Create Shortcut',
       buildApk: 'Build APK',
       shareApk: 'Share APK',
-      exportApk: 'Export',
+      exportApk: 'Export source',
       moveToCategory: 'Move to Category',
       delete: 'Delete',
       moreFeatures: 'More Features',
@@ -87,11 +83,11 @@ const t = {
       aiSettings: 'AI Settings',
       extensionModules: 'Plugins',
       appModifier: 'App Modifier',
-      linuxEnvironment: 'Linux Environment',
-      runtimeManagement: 'Runtime Management',
+      linuxEnvironment: 'Local Build Environment',
+      runtimeManagement: 'Runtime Manager',
       portManager: 'Port Manager',
       browserKernel: 'Browser Kernel',
-      hostsAdblock: 'Hosts Ad Blocking',
+      hostsAdblock: 'Hosts Blocking',
       shareReceive: 'Receive Shared Content',
       usageStats: 'Usage Stats',
       googlePlay: 'Google Play',
@@ -112,9 +108,10 @@ const t = {
       architecture: 'Architecture',
       exportPipeline: 'Export Pipeline',
       shellSync: 'Shell Sync & Template',
-      configDrift: 'Config Field Drift',
+      configDrift: 'Config field checks',
+      editorUi: 'Editor cards and settings search',
       i18n: 'Internationalization',
-      recipes: 'Change Recipes',
+      recipes: 'Development tasks',
       fdroid: 'F-Droid',
       contributing: 'Contributing'
     },
@@ -133,18 +130,16 @@ const t = {
     nav: { guide: '使用手册', developer: '开发者', extensions: '插件', privacy: '隐私权政策' },
     cc: {
       title: '通用配置',
-      basicInfo: '基本信息',
-      browserUi: '浏览器与界面',
-      mediaInteraction: '媒体与互动',
-      extensionsNetwork: '扩展与网络',
-      disguise: '伪装',
-      launchRuntime: '启动与运行',
-      advancedExport: '高级与导出',
+      basicInfo: '基本',
+      browserUi: '浏览显示',
+      mediaInteraction: '启动内容',
+      extensionsNetwork: '扩展网络',
+      exportSection: '导出',
       appIcon: '应用图标',
       appName: '应用名称',
       configTemplates: '配置模板',
-      urlWebpage: '网址/网页',
-      activation: '激活码验证',
+      urlWebpage: '网站地址与 PWA 分析',
+      activation: '激活码',
       browserToolbar: '浏览器工具栏',
       fullscreen: '全屏模式',
       orientation: '屏幕方向',
@@ -170,13 +165,13 @@ const t = {
       gettingStarted: '快速开始',
       mainScreen: '主界面',
       myApps: '我的应用',
-      darkLight: '暗亮色',
+      uiConfig: 'UI 配置',
       language: '语言',
       search: '搜索',
       more: '更多菜单',
       categories: '应用分类',
-      appList: '应用列表',
-      createButton: '创建按钮',
+      appList: '列表与网格',
+      createButton: '选择项目类型',
       create: '创建应用',
       typesOverview: '总览',
       web: '网页',
@@ -197,7 +192,7 @@ const t = {
       createShortcut: '创建快捷方式',
       buildApk: '构建 APK',
       shareApk: '分享 APK',
-      exportApk: '导出',
+      exportApk: '导出源码',
       moveToCategory: '移动到分类',
       delete: '删除',
       moreFeatures: '更多功能',
@@ -209,7 +204,7 @@ const t = {
       aiSettings: 'AI 设置',
       extensionModules: '插件',
       appModifier: '应用修改器',
-      linuxEnvironment: 'Linux 环境',
+      linuxEnvironment: '本地构建环境',
       runtimeManagement: '运行时管理',
       portManager: '端口管理',
       browserKernel: '浏览器内核',
@@ -234,9 +229,10 @@ const t = {
       architecture: '架构',
       exportPipeline: '导出管线',
       shellSync: 'Shell 同步与模板',
-      configDrift: '配置字段漂移',
+      configDrift: '配置字段检查',
+      editorUi: '编辑器卡片与设置搜索',
       i18n: '国际化',
-      recipes: '常见改动配方',
+      recipes: '常见开发任务',
       fdroid: 'F-Droid',
       contributing: '贡献指南'
     },
@@ -278,7 +274,7 @@ function sidebar(lang: Lang, prefix: string) {
         text: s.guide.mainScreen,
         items: [
           { text: s.guide.myApps, link: `${prefix}/guide/main-screen/my-apps` },
-          { text: s.guide.darkLight, link: `${prefix}/guide/main-screen/dark-light` },
+          { text: s.guide.uiConfig, link: `${prefix}/guide/main-screen/dark-light` },
           { text: s.guide.language, link: `${prefix}/guide/main-screen/language` },
           { text: s.guide.search, link: `${prefix}/guide/main-screen/search` },
           { text: s.guide.more, link: `${prefix}/guide/main-screen/more` },
@@ -309,7 +305,7 @@ function sidebar(lang: Lang, prefix: string) {
         text: s.guide.appActions,
         items: [
           { text: s.guide.editCore, link: `${prefix}/guide/app-actions/edit-core-config` },
-          { text: s.guide.editCommon, link: `${prefix}/guide/app-actions/edit-common-config` },
+          { text: s.guide.editCommon, link: `${prefix}/guide/app-actions/edit-common-config/` },
           { text: s.guide.createShortcut, link: `${prefix}/guide/app-actions/create-shortcut` },
           { text: s.guide.buildApk, link: `${prefix}/guide/app-actions/build-apk` },
           { text: s.guide.shareApk, link: `${prefix}/guide/app-actions/share-apk` },
@@ -359,29 +355,18 @@ function sidebar(lang: Lang, prefix: string) {
             items: [
               { text: s.cc.extensionModules, link: `${prefix}/guide/app-actions/edit-common-config/extension-modules` },
               { text: s.cc.adBlocking, link: `${prefix}/guide/app-actions/edit-common-config/ad-blocking` },
-              { text: s.cc.customDns, link: `${prefix}/guide/app-actions/edit-common-config/custom-dns` }
-            ]
-          },
-          {
-            text: s.cc.disguise,
-            collapsed: false,
-            items: [
-              { text: s.cc.deviceDisguise, link: `${prefix}/guide/app-actions/edit-common-config/device-disguise` }
-            ]
-          },
-          {
-            text: s.cc.launchRuntime,
-            collapsed: false,
-            items: [
-              { text: s.cc.autoStart, link: `${prefix}/guide/app-actions/edit-common-config/auto-start` }
-            ]
-          },
-          {
-            text: s.cc.advancedExport,
-            collapsed: false,
-            items: [
+              { text: s.cc.activation, link: `${prefix}/guide/app-actions/edit-common-config/activation` },
+              { text: s.cc.customDns, link: `${prefix}/guide/app-actions/edit-common-config/custom-dns` },
+              { text: s.cc.deviceDisguise, link: `${prefix}/guide/app-actions/edit-common-config/device-disguise` },
+              { text: s.cc.autoStart, link: `${prefix}/guide/app-actions/edit-common-config/auto-start` },
               { text: s.cc.advancedSettings, link: `${prefix}/guide/app-actions/edit-common-config/advanced-settings` },
-              { text: s.cc.specialSettings, link: `${prefix}/guide/app-actions/edit-common-config/special-settings` },
+              { text: s.cc.specialSettings, link: `${prefix}/guide/app-actions/edit-common-config/special-settings` }
+            ]
+          },
+          {
+            text: s.cc.exportSection,
+            collapsed: false,
+            items: [
               { text: s.cc.apkExport, link: `${prefix}/guide/app-actions/edit-common-config/apk-export` }
             ]
           }
@@ -455,6 +440,7 @@ function sidebar(lang: Lang, prefix: string) {
           { text: s.dev.exportPipeline, link: `${prefix}/developer/export-pipeline` },
           { text: s.dev.shellSync, link: `${prefix}/developer/shell-sync` },
           { text: s.dev.configDrift, link: `${prefix}/developer/config-drift` },
+          { text: s.dev.editorUi, link: `${prefix}/developer/editor-ui` },
           { text: s.dev.i18n, link: `${prefix}/developer/i18n` },
           { text: s.dev.recipes, link: `${prefix}/developer/recipes` },
           { text: s.dev.fdroid, link: `${prefix}/developer/fdroid` },

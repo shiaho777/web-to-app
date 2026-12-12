@@ -1,90 +1,43 @@
-# Getting Started
+# Getting started
 
-This walkthrough takes you from a fresh install to your first signed APK. At each step it notes what the app is actually doing under the hood, so the flow makes sense in terms of the code.
+Turn a website into an installable APK. You need an Android device running **Android 7.0 (API 24) or later** and a website you can open on that device.
 
-## 1. Install and launch
-
-Install the WebToApp builder on a device running **Android 7.0 (API 24) or newer**.
+## 1. Install WebToApp
 
 <div class="wta-install">
 
-**Download the builder**
-
 <LatestRelease variant="install" />
 
-Get the APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) and install it like any other APK. The button auto-detects the newest version.
+You can also download the builder APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases).
 
 </div>
 
-Open WebToApp using the rounded WA icon on a light gray background in the Android launcher.
+Open WebToApp, confirm the language and follow or skip the tour. If you defer a permission, you can review it later in [About → App permissions](/guide/more-features/about).
 
-`WebToAppApplication` starts in **builder mode** (`SHELL_RUNTIME_ONLY = false`) and initializes the language, the Room database, and the dependency graph. On first launch, confirm a language and complete or skip the tour. WebToApp shows its permission guide once if a startup permission is missing. Tap **Later** to continue, and use [About → App permissions](/guide/more-features/about) whenever you want to change it.
+## 2. Save a web project
 
-## 2. Create an app definition
+1. On **My Apps**, tap **Create App → Web**.
+2. Enter an **App Name** and a **Website URL**, such as `https://example.com`. You can choose an icon or keep the default.
+3. Tap **Save**. Your project appears on **My Apps**.
 
-At the bottom of **My Apps**, tap **Create**. A panel expands with a 3-column grid of [app types](/guide/app-types/).
+Already have local files? The [app type guide](/guide/app-types/) covers HTML, frontend projects and other inputs.
 
-By default that grid is **Web · Multi-Web · HTML · Offline Pack · Frontend · Gallery**. PHP, WordPress, Node.js, Python, Go, and Media appear after you turn on **Advanced features** in [About](/guide/more-features/about). That switch is off by default.
+## 3. Preview and adjust
 
-Tap **Web** for your first app. The Web editor opens.
+Tap the project card to open the website. Check that the page loads and links work. To change a setting, return to **My Apps** and tap **⋮ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
 
-## 3. Fill in the basics
+## 4. Build and install
 
-Fill in the top **Basic info** card:
+1. Tap **⋮ → Build APK** on the project card. You can keep the default options for this example.
+2. Tap **Build**. If a check fails, fix the reported setting and try again.
+3. When the button changes to **Install**, tap it and follow the Android installation prompts.
+4. Open the installed app from the launcher. Check the same page and links you tried in preview.
 
-- **App name**
-- **Target URL** — e.g. `https://example.com`
-- **Icon** — optional; a type-specific default is used otherwise
-
-The rest of the editor is a long list of optional capability cards (fullscreen, splash, ad blocking, DNS, disguise, …). Ignore them for now — defaults are used. Each is covered under [App Configuration](/guide/config/).
-
-Tap **Save**. Under the hood, the editor assembles a `WebApp` object (with `appType = WEB` and a `webViewConfig`) and writes it to the `web_apps` Room table. Your app now appears in the list.
-
-## 4. Preview
-
-On **My Apps**, tap your app's card. The list opens the matching activity directly:
-
-- `IMAGE` / `VIDEO` → the media player activity (only while Advanced features is on)
-- `GALLERY` → the gallery player activity
-- everything else (including `WEB`) → the WebView activity
-
-There is no empty preview page on the back stack. One back returns to the list.
-
-For a Web app, the WebView activity loads your URL with your configured settings — the same code the exported app will run. (Tap the card's ⋮ button instead to open the [action menu](/guide/app-actions/edit-core-config).)
-
-::: warning Preview ≠ export
-Preview runs the **host** path (everything on the builder's classpath). Export runs the **shell** path, reading your config from an embedded JSON. A feature can work in preview yet vanish after export if a config field doesn't survive that trip. See [Config Field Drift](/developer/config-drift).
-:::
-
-## 5. Build the APK
-
-Tap ⋮ on your app's card, then **Build APK**. In the dialog you can:
-
-- pick the **browser engine** (System WebView or GeckoView),
-- optionally enable **resource encryption**, **isolation**, **background run**, and **notifications**,
-- force a **full rebuild** (otherwise an incremental mode is chosen automatically).
-
-Tap build. The `ApkBuilder` takes the shell template APK, patches its package name / icon / permissions, embeds your `WebApp` config as `app_config.json`, and signs the result (V1/V2/V3). See [Build APK](/guide/app-actions/build-apk).
-
-## 6. Install it
-
-Open **⋮ → [File Manager](/guide/more-features/file-manager)** from the top-right of My Apps. Your APK is there — install it or share it. When you launch it, that APK runs in **shell mode** (`SHELL_RUNTIME_ONLY = true`): `ShellModeManager` reads *your* embedded `app_config.json` and drives the runtime, fully independent of the builder.
+The installed app runs independently. After editing the project, build and install a new APK to update it. Find previous builds under **My Apps → ⋮ → [File Manager](/guide/more-features/file-manager)**.
 
 ## Next steps
 
-- Tour the [Main Screen](/guide/main-screen/my-apps).
-- Learn what each [app type](/guide/app-types/) does.
-- Explore the per-app [App Actions](/guide/app-actions/edit-core-config).
-- Open the top-right **⋮** menu — see [More Features](/guide/more-features/agent).
-
-## Build from source
-
-Requirements: Android Studio Hedgehog or newer, JDK 17. The Gradle wrapper pins Gradle 9.4.1.
-
-```bash
-git clone https://github.com/shiaho777/web-to-app.git
-cd web-to-app
-./gradlew assembleDebug
-```
-
-For release builds, configure signing through `local.properties` and `app/build.gradle.kts`.
+- [Build options](/guide/app-actions/build-apk) covers browser engines, signing and rebuilds.
+- [Share an APK](/guide/app-actions/share-apk) to send an installable app.
+- [Export source](/guide/app-actions/export-apk) to move one project, or [back up the workspace](/guide/more-features/data-backup).
+- To build WebToApp itself, see the [contributor guide](https://github.com/shiaho777/web-to-app/blob/main/.github/CONTRIBUTING.md#local-setup).

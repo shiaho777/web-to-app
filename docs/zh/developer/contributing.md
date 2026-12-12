@@ -1,33 +1,29 @@
 # 贡献指南
 
-感谢你为 WebToApp 做贡献。规范的贡献者指南位于仓库中:
+Android 环境搭建、代码规范和评审流程见[仓库贡献指南](https://github.com/shiaho777/web-to-app/blob/main/.github/CONTRIBUTING.md)。GitHub 上的 Issue、PR 和交付评论使用英文。
 
-👉 [`.github/CONTRIBUTING.md`](https://github.com/shiaho777/web-to-app/blob/main/.github/CONTRIBUTING.md)
+| 要做的事 | 从这里开始 |
+| --- | --- |
+| 报告问题或提出建议 | 在 [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) 写明复现步骤、预期和实际结果。运行问题还要注明发生在预览还是导出的 APK 中。 |
+| 新增或调整界面 | [编辑器卡片与设置搜索](/zh/developer/editor-ui)、[界面国际化](/zh/developer/i18n) |
+| 修改导出行为 | [配置字段检查](/zh/developer/config-drift)、[Shell 同步](/zh/developer/shell-sync)、[验证命令](/zh/developer/recipes#验证命令) |
+| 发布插件 | [插件投稿指南](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md) |
 
-## 贡献通道
+## 修改文档
 
-| 通道 | 你做什么 | 指南 |
-| --- | --- | --- |
-| `modules/` | 把一个社区模块发布到应用内市场 | [modules/README.md](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md) |
-| Issues | 报告 bug 或请求功能 | [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) |
-| 代码 | 在 Android 客户端修复 bug 或构建功能 | [CONTRIBUTING.md](https://github.com/shiaho777/web-to-app/blob/main/.github/CONTRIBUTING.md) |
-| 文档 | 改进本文档站点 | 在 `docs/` 下编辑并开 PR |
+同步维护 `docs/` 下的英文页面和 `docs/zh/` 下的对应中文页面。新增页面时，在 `docs/.vitepress/config.ts` 中补齐两种语言的侧栏名称和共用导航。菜单改名时尽量保留原网址。
 
-## 基本规则
+从仓库根目录执行以下命令。前两条 npm 命令与文档构建工作流一致。
 
-- **做对的事,而非最小的 diff。** 如果一个修复需要重构、重命名或触及多个文件,就去做。匹配周围代码已有的模式与约定。
-- **不要添加版权或许可证头**,除非被要求。
-- **代码里不写注释。** 不要给源码添加行注释、块注释、KDoc、Javadoc、XML 注释或其他解释性注释。用清晰的命名和小函数表达意图;原因写在 commit message、PR 描述或文档里。这条规则适用于所有源码语言。工具必需的机器可读指令(油猴脚本元数据块、shebang、编译器 pragma)不算解释性注释,保留。已有注释属于历史债务:修改到该文件时顺手删除,不要新增。
-- **不要提交密钥**、`local.properties`、密钥库或 IDE/缓存垃圾。
-- **优先用 pull request**,而非直接推送到 `main`。
-- **GitHub Issues 和 PR 必须用英文撰写** —— 标题、正文和交付评论。本地聊天可用任何语言。
+```bash
+cd docs
+npm ci
+npm run build
+npm run preview
+```
 
-## 交付循环
+打开 VitePress 打印的本地地址，在两种语言下分别检查侧栏入口和指向章节的链接。
 
-交付改动时,端到端走 Issue → 分支 → PR → CI → 合并循环。在 PR 合并且 CI 变绿之前,不要关闭 Issue。`main` 受分支保护,需要 PR 加上通过的 `check` 状态。
+## 提交改动
 
-## 开 PR 之前
-
-- 改动了 shell 成员、导出打包或配置字段?运行[验证命令](/zh/developer/recipes#验证命令)。
-- 新增宿主 UI 字符串?补全[全部 10 种语言](/zh/developer/i18n)。
-- 新增影响导出的编辑器设置?走完[整条链路](/zh/developer/config-drift#添加一个影响生成-apk-的设置)。
+外部贡献者通过 PR 提交。维护者工作区中的编码助手按 [AGENTS.md](https://github.com/shiaho777/web-to-app/blob/main/AGENTS.md) 处理纯文档交付。同时涉及代码、构建配置或版本元数据时，按常规评审流程处理，除非维护者明确要求直接推送。

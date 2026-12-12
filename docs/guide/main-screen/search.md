@@ -1,11 +1,7 @@
-# Search
+# Search projects
 
-The magnifier button in the [My Apps](/guide/main-screen/my-apps) top bar toggles an inline search field.
+Tap the magnifying glass on [My Apps](/guide/main-screen/my-apps). Enter part of a name or URL in the search box below the top bar. Results update as you type and ignore letter case.
 
-## How it works
+Search applies within the selected [category](/guide/main-screen/categories). Choose **All** to search every project. Tap **×** to clear the query and close search.
 
-- Tap 🔍 to replace the title bar with a search field.
-- Type to **filter the app list** by app name or URL — the list updates as you type.
-- Tap ✕ to clear the query and close search.
-
-Search only filters the visible list; it doesn't modify your apps. It works within the currently selected [category](/guide/main-screen/categories).
+Looking for a setting such as **Webpage Text Size**? Use [Search settings in the editor](/guide/app-actions/edit-common-config/) instead.

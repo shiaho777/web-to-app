@@ -11,7 +11,7 @@
 - **版本** —— PHP 8.4(基于 `pmmp/PHP-Binaries` 构建,去除 `pmmpthread`),首次使用从[运行时仓库](https://github.com/shiaho777/web-to-app-runtimes/releases)下载。PHP 应用使用原生内置 HTTP 服务器，支持 PHP 文件上传。
 - **Composer** —— 提供 2.10.x 用于依赖管理。
 - **扩展** —— 支持自定义原生扩展(`zend_extension`、`.so`)。
-- 在 [Linux 环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
+- 在 [本地构建环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
 
 ## 核心配置
 

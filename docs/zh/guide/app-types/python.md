@@ -12,7 +12,7 @@ Flask、Django、FastAPI、Tornado 应用,或内置 HTTP 服务器。
 - **框架** —— Flask、Django、FastAPI(uvicorn)、Tornado、内置 HTTP 服务器。
 - **依赖** —— pip 解析进 `.pypackages`;支持自定义原生扩展。
 - **版本化** —— 二进制名带版本号,未来升级不会写死路径。
-- 在 [Linux 环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
+- 在 [本地构建环境](/zh/guide/more-features/linux-environment)和[运行时管理](/zh/guide/more-features/runtime-management)界面管理。
 
 ## 核心配置
 

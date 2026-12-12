@@ -42,7 +42,7 @@ This is why "works in preview but not after export" is a real failure mode: prev
 ## How to read these docs
 
 - **[Start](/guide/getting-started)** — build your first APK and tour the main screen.
-- **[Developer Docs](/developer/)** — the codebase layout, the export pipeline, shell sync, and change recipes.
+- **[Developer Docs](/developer/)** — the codebase layout, the export pipeline, shell sync, and development tasks.
 - **[Extension Authoring](/extensions/)** — write JS/CSS modules, userscripts, and MV3 Chrome extensions.
 
 ::: tip

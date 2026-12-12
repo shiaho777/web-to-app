@@ -10,7 +10,7 @@ Portable sites, theme/plugin demos, and content packages you want to ship as an 
 
 - **Stack** — WordPress 7.x over the on-device [PHP](/guide/app-types/php) runtime, with SQLite via `sqlite-database-integration` (no MySQL server needed).
 - **Import** — theme and plugin import supported.
-- Managed in the [Linux Environment](/guide/more-features/linux-environment) and [Runtime Management](/guide/more-features/runtime-management) screens.
+- Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 
 ## Core config
 

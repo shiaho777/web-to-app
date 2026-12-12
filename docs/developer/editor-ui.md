@@ -1,0 +1,68 @@
+# Editor cards and settings search
+
+A setting needs to work in two ways. A user can open the card by hand or jump straight to a nested control from **Search settings**. Both routes must preserve the saved values until the user changes them.
+
+The examples below live in [CreateAppWebViewCards.kt](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/screens/CreateAppWebViewCards.kt). See the [component guide](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/README.md) for other screens.
+
+## Choose the header
+
+- **Toggle a feature** as in `FullscreenModeCard`. Bind `checked` on `WtaToggleRow` to the feature. Its callback updates the model.
+- **Reveal more settings** as in `BrowserAdvancedConfigCard`. Use `rememberWtaSettingExpansion(title)` for local state and pass it to `isExpanded` on `WtaChoiceRow`.
+
+Use a title and icon in the header. Put explanations beside the controls that need them. Use `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition` for dependent controls.
+
+For example, this excerpt lets search reveal **Always show status bar** while fullscreen is off. Only the switch callbacks write values.
+
+```kotlin
+WtaSettingCard {
+    WtaToggleRow(
+        icon = Icons.Outlined.Fullscreen,
+        title = Strings.fullscreenMode,
+        checked = enabled,
+        onCheckedChange = onEnabledChange
+    )
+    AnimatedVisibility(
+        visible = wtaSettingChildrenVisible(
+            Strings.fullscreenMode,
+            enabled
+        ),
+        enter = CardExpandTransition,
+        exit = CardCollapseTransition
+    ) {
+        Column {
+            WtaSectionDivider()
+            WtaToggleRow(
+                title = Strings.showStatusBar,
+                subtitle = Strings.showStatusBarHint
+                    .ifDescriptionsShown(),
+                checked = showStatusBar,
+                onCheckedChange = onShowStatusBarChange
+            )
+        }
+    }
+}
+```
+
+## Align the contents
+
+- Put full-width rows directly in `WtaSettingCard`. Each row already has `WtaSpacing.RowHorizontal` on both sides. Separate adjacent rows with `WtaSectionDivider()`.
+- Wrap inputs, labels, buttons and option groups in a `Column` with horizontal `RowHorizontal` and vertical `ContentGap` padding. Use `ContentGap` between controls and `SectionGap` between sections. Rows nested in a padded group keep their own inset.
+- Use `labelMedium` in the primary color for an option group. Pick `WtaSegmentedRow` for two to four short choices and `WtaSelectableRow` for long or dynamic lists. Keep a selected option’s explanation in `bodySmall`.
+- Gate helper text with `ifDescriptionsShown()` or `LocalShowDescriptions`. Keep current values, validation errors, essential status and confirmation actions visible. This preference belongs to the builder.
+
+## Make the setting searchable
+
+1. In `ui/screens/EditorSettingsCatalog.kt`, register the row under its real card and groups. Reuse the same [localized titles](/developer/i18n) as the UI. Use aliases for alternative search terms.
+2. For a new card, keep `EditorConfigCard` in `EditorSettingsSearch.kt` in the same order as the `editorCard` items in `CreateAppScreen.kt`. Check visibility by app type. The scroll index counts visible cards, section headers and any error row.
+3. `WtaSettingRow` already registers its title with [WtaSettingReveal](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/WtaSettingReveal.kt). For custom content, attach `Modifier.wtaSettingAnchor(title)` to the target. Use `rememberWtaSettingExpansion` for collapsible ancestors and `wtaSettingChildrenVisible` for controls behind a switch.
+4. Extend `EditorSettingsSearchTest`. Assert the full path for a nested result and check an app type that hides the setting. For a runtime feature, also follow the [export checklist](/developer/config-drift).
+
+## Verify the change
+
+Run the focused test from the repository root.
+
+```bash
+./gradlew :app:testStandardDebugUnitTest --tests '*EditorSettingsSearchTest' --no-configuration-cache
+```
+
+Install the updated builder on an emulator. Open the card manually, then find a nested setting with its parent switched off. Check the highlight and confirm the switch stays off after saving and reopening. Compare row bounds with adjacent cards using `adb shell uiautomator dump` and inspect a screenshot for spacing and clipping. Repeat with descriptions hidden, a larger font and Arabic layout. For exported behavior, rebuild the [shell template](/developer/shell-sync) and test a newly exported APK.

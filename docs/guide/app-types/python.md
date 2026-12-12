@@ -12,7 +12,7 @@ Flask, Django, FastAPI, Tornado apps, or the built-in HTTP server.
 - **Frameworks** — Flask, Django, FastAPI (uvicorn), Tornado, built-in HTTP server.
 - **Dependencies** — pip resolves into `.pypackages`; custom native extensions supported.
 - **Versioning** — binary names are versioned so future bumps don't hard-code paths.
-- Managed in the [Linux Environment](/guide/more-features/linux-environment) and [Runtime Management](/guide/more-features/runtime-management) screens.
+- Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 
 ## Core config
 

@@ -12,7 +12,7 @@ WebToApp 在设备端运行真实的服务运行时,并打包成可安装的 APK
 | **Go** | 1.26.10 | 官方 Linux arm64 工具链(国内用 USTC 镜像)。设备端 `go build` / `go mod` / `go run`、`vendor/` 离线构建、通过 `go_exec_loader` 提供静态服务。已解压的更旧目录会重新下载。 |
 | **WordPress** | 7.x | 基于本地 PHP + SQLite(`sqlite-database-integration`)。主题与插件导入。 |
 
-**Linux 环境** 界面管理 Node、PHP、Python 和 Go 的工具链与依赖。
+**本地构建环境** 界面管理 Node、PHP、Python 和 Go 的工具链与依赖。
 
 ## 运行时如何协调
 

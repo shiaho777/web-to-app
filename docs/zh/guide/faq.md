@@ -91,7 +91,7 @@ Android 7.0(API 24)或更高。
 
 ### 为什么我的 Node/PHP/Python/Go 应用首次使用要下载东西?
 
-为了让基础应用保持小巧,运行时二进制不打包进去;它们在首次使用时下载一次并缓存。在[运行时管理](/zh/guide/more-features/runtime-management)和 [Linux 环境](/zh/guide/more-features/linux-environment)中管理。
+为了让基础应用保持小巧,运行时二进制不打包进去;它们在首次使用时下载一次并缓存。在[运行时管理](/zh/guide/more-features/runtime-management)和 [本地构建环境](/zh/guide/more-features/linux-environment)中管理。
 
 ### 我的 Node.js 应用报 `loadNode` / `loadJniBridge` 错误,为什么?
 

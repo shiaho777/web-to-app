@@ -1,6 +1,6 @@
 # 创建应用
 
-在[我的应用](/zh/guide/main-screen/create-app)点击 **创建**,打开应用类型选择器。选择与你的输入相匹配的类型;每种都打开自己的创建流程,然后共享同一套[应用配置](/zh/guide/config/)选项。
+在[我的应用](/zh/guide/main-screen/create-app)点**创建应用**，打开应用类型选择器。选择与你的输入相匹配的类型;每种都打开自己的创建流程,然后共享同一套[应用配置](/zh/guide/config/)选项。
 
 ## 12 种类型
 
@@ -27,7 +27,7 @@ PHP、WordPress、Node.js、Python、Go 和媒体(图片与视频)的代码仍�
 
 每种类型都遵循相同的形态:
 
-1. **类型专属表单** —— 例如网页要求填 URL;Node.js 要求填项目和启动命令;画廊要求填媒体和布局。运行时类型会链接到 [Linux 环境](/zh/guide/more-features/linux-environment)做工具链安装。
+1. **类型专属表单** —— 例如网页要求填 URL;Node.js 要求填项目和启动命令;画廊要求填媒体和布局。运行时类型会链接到 [本地构建环境](/zh/guide/more-features/linux-environment)做工具链安装。
 2. **基本信息** —— 名称和图标。图标可以来自网站 favicon 抓取、**图标库**(AI 生成的图标,或你自己上传的图片——上传需经过裁剪步骤,支持方形/自由/圆形三种模式,类似微信头像设置),也可以直接从相册选择。
 3. **保存** —— 应用被创建并出现在[我的应用](/zh/guide/main-screen/my-apps)上。
 

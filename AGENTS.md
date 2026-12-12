@@ -305,31 +305,20 @@ Key paths:
 
 ### 12. Change editor config-card UI (Compose)
 
-The editor screens are built from `WtaSettingCard`s that share one visual grammar. The activation-card series (issue #567: PRs #568 → #571 → #573 → #574) took four attempts because each round invented layout instead of copying the neighbours, and each round was only compile-checked. A short prompt like "改一下 XX 卡的 UI" still means: follow these rules.
+Use the [component guide](app/src/main/java/com/webtoapp/ui/design/README.md) and [editor walkthrough](docs/developer/editor-ui.md) ([中文](docs/zh/developer/editor-ui.md)). Open the matching implementation in `CreateAppWebViewCards.kt` before changing a card.
 
-**Copy, don't invent.** Before writing any card, open the reference implementation on the same screen and mirror it element by element:
+| Interaction | Reference | State |
+| --- | --- | --- |
+| Enable a feature | `FullscreenModeCard` | `WtaSettingCard` → `WtaToggleRow` → `AnimatedVisibility`. Bind the switch to the feature. Use `wtaSettingChildrenVisible(title, enabled)` to reveal searchable children. |
+| Expand a panel | `BrowserAdvancedConfigCard` | `WtaSettingCard` → `Column` → `WtaChoiceRow` → `AnimatedVisibility`. Use `rememberWtaSettingExpansion(title)` independently of the feature. |
+| Choose an option | PWA offline strategy, `ActivationCodeCard` offline policy | `WtaSegmentedRow` for 2–4 short static options, `WtaSelectableRow` for long or dynamic lists. No `RadioButton`. |
+| Show dependent inputs | Proxy MANUAL/PAC controls | `PremiumTextField` and `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition`. |
+| Manage a list | `AdBlockSubscriptionSelectorDialog` | `Dialog` + `WtaCard` + embedded `TopAppBar`. |
 
-| You are writing… | Copy from (`CreateAppWebViewCards.kt`) |
-|------------------|----------------------------------------|
-| Toggle-headed feature card | `FullscreenModeCard` |
-| Collapsible card with `WtaChoiceRow` header | `BrowserAdvancedConfigCard` |
-| Radio group (single-choice) | PWA offline-strategy selector in `sectionOfflinePerformance` |
-| Sub-toggles / fields inside an expanded zone | `staticAssetPack` block, proxy block |
-| Nested conditional content | proxy MANUAL/PAC `AnimatedVisibility` swap |
-
-Inputs and dialogs follow the same grammar: text inputs are `PremiumTextField`, list-manager dialogs are `Dialog` + `WtaCard` + embedded `TopAppBar` (see `AdBlockSubscriptionSelectorDialog`), and `ActivationCodeCard`'s offline-policy rows are another canonical radio reference.
-
-Hard rules learned the hard way:
-
-1. **Two sanctioned card shapes.** Toggle header: `WtaSettingCard { WtaToggleRow(header); AnimatedVisibility(enabled, CardExpandTransition/CardCollapseTransition) { Column { WtaSectionDivider(); full-bleed rows separated by more dividers } } }`. Collapse header: `WtaSettingCard { Column { WtaChoiceRow(header); AnimatedVisibility(expanded) { Column(padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap), spacedBy(WtaSpacing.ContentGap)) { … } } } }`.
-2. **Alignment grid.** `WtaToggleRow` / `WtaChoiceRow` are full-bleed rows carrying their own 16dp padding. Anything that is *not* a row — text fields, radios, group labels, buttons, notes — must sit inside a `Column(padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap))` zone. Sub-toggles inside a zone double-indent (16dp zone + 16dp row); that matches the reference, do not "fix" it. Group labels are `Text(style = labelMedium, color = primary)`, not `WtaSection`.
-3. **Option groups never use `RadioButton`.** Static 2–4 short-label groups use `WtaSegmentedRow(options, selectedIndex, onSelect)` (Material 3 Expressive); dynamic lists and long-label groups use `WtaSelectableRow(title, selected, onClick, subtitle, accent, leading)` (selection-list row with trailing check). Keep the group label `Text(labelMedium, primary)` above either; show the selected option's description below as `bodySmall` (gate helper copy with `ifDescriptionsShown()`). Never wrap either in `WtaSection`.
-4. **Card headers carry title + icon only.** No subtitle on the header row, no free-floating description text next to it. Subtitles belong on child rows that genuinely need one (e.g. 显示状态栏).
-5. **Expansion state ≠ feature state.** Never bind a section's `isExpanded` / `AnimatedVisibility(visible=…)` to the feature's `enabled` flag — expanding a panel must never switch the feature on. Section collapse state is its own `remember { mutableStateOf }`.
-6. **Conditional sub-blocks** (mode swaps, dependent fields) use `AnimatedVisibility` with `CardExpandTransition` / `CardCollapseTransition`, never bare `if` inside the card body.
-7. **Compile ≠ verified.** After any card UI change, build + install on the emulator and check the rendered card: `uiautomator dump` element bounds, compare left edges / row heights of the changed card against its neighbours on the same screen (they must share the same content columns), plus a screenshot pass. Content a few dp off the grid is invisible in code review and obvious on screen.
-8. **If a UI rework PR gets "this doesn't match the other cards" feedback**, the fix is realignment to these patterns, not further invention.
-9. **Description text follows the About switch.** After the card change, apply the host-UI description rule below to every new subtitle or hint on the card.
+1. **Layout.** Keep the header to icon, title and control. Use full-width rows separated by `WtaSectionDivider()`. Rows own their insets. Put other content in a `Column` with horizontal `WtaSpacing.RowHorizontal` and vertical `WtaSpacing.ContentGap` padding. Space controls by `ContentGap` and sections by `SectionGap`. Nested rows retain their own padding.
+2. **Groups.** Use primary `labelMedium` for option labels and `bodySmall` for the selected description. Reserve `WtaSection` for sections. Apply the host description rule below to all new helper copy.
+3. **Search.** Update `EditorSettingsCatalog.kt` with matching localized titles and paths. Keep `EditorConfigCard` order and visibility aligned with `CreateAppScreen.kt`. Cover nested results in `EditorSettingsSearchTest`. Search and disclosure must never enable a feature or overwrite a value.
+4. **Verification.** Build and install on an emulator. Compare row heights and content edges with adjacent cards using `uiautomator dump` and screenshots. Exercise manual expansion and search with the parent switched off. Check hidden descriptions and RTL.
 
 ### Host UI descriptions (About → 显示说明文字)
 

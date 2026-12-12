@@ -1,6 +1,6 @@
-# Linux Environment
+# Local Build Environment
 
-Manages the on-device toolchains and dependencies used by the server-runtime app types ([Node.js](/guide/app-types/nodejs), [PHP](/guide/app-types/php), [Python](/guide/app-types/python)) and [Frontend](/guide/app-types/frontend) builds. Open it from [⋮ → Linux Environment](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
+Manages the on-device toolchains and dependencies used by the server-runtime app types ([Node.js](/guide/app-types/nodejs), [PHP](/guide/app-types/php), [Python](/guide/app-types/python)) and [Frontend](/guide/app-types/frontend) builds. Open it from [⋮ → Local Build Environment](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
 
 ## Features
 
@@ -13,4 +13,4 @@ Manages the on-device toolchains and dependencies used by the server-runtime app
 ## Notes
 
 - Runtime-type creation screens link here automatically when setup is needed.
-- For the runtime *binaries* themselves (downloads, mirrors), see [Runtime Management](/guide/more-features/runtime-management).
+- For the runtime *binaries* themselves (downloads, mirrors), see [Runtime Manager](/guide/more-features/runtime-management).

@@ -1,53 +1,26 @@
-# Shell Sync & Template
+# Shell sync and template
 
-Generated APKs run the **shell** runtime, whose Kotlin sources are synced from `app/`. Understanding this sync is essential: edit the wrong copy and your change either gets overwritten or silently diverges.
+WebToApp builds one release template, `webview_shell.apk`. A newly exported APK uses the template embedded in the installed builder. Rebuilding the template on your computer alone leaves that installed copy unchanged.
 
-## The rule
+## Which source should I edit?
 
-> **Shared runtime sources are authored in `app/`.** Editing only a file under `shell/src` is usually wrong; it will be overwritten on sync or diverge from host.
+- Edit shared Kotlin in `app/src/main/java/`. In [shell/build.gradle.kts](https://github.com/shiaho777/web-to-app/blob/main/shell/build.gradle.kts), `syncShellRuntimeSources` selects the files and copies them to `shell/build/generated/shellRuntimeSrc/`.
+- Edit shell-specific entry points such as `WebToAppApplication.kt` in `shell/src/main/java-overrides/`. The shell also has its own manifest and R8 rules.
+- Edit localized text in `app/`. [Shell string generation](/developer/i18n) selects members used by the synced runtime. Keep generated directories free of hand edits.
 
-## What enters the shell
-
-`shell/build.gradle.kts` defines a `syncShellRuntimeSources` task with an include/exclude list that selects the full runtime set from `app/` (e.g. `core/shell`, `core/webview`, `core/engine`, `core/extension`, `ui/shell`). Shell-specific overrides live in `shell/src/main/java-overrides/`.
-
-## Building the template
+## Rebuild and verify
 
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
+./gradlew :app:installStandardDebug --no-configuration-cache
 ```
 
-This produces the single canonical template at `app/src/main/assets/template/webview_shell.apk`.
+The first command copies `shell/build/outputs/apk/release/shell-release.apk` to `app/src/main/assets/template/webview_shell.apk`. This local build output stays out of Git. The second command installs the builder on a connected device or emulator. Export and install a test project from that builder.
 
-| Concern | Path |
-| --- | --- |
-| What enters shell | `shell/build.gradle.kts` → `syncShellRuntimeSources` include/exclude |
-| Shell template build | `:shell:assembleRelease` + `:app:syncShellTemplateApk` |
-| Template output | `app/src/main/assets/template/webview_shell.apk` |
-| Config → shell JSON | `app/.../apkbuilder/ApkConfigJsonFactory.kt` |
-| Shell config types | `app/.../core/shell/ShellModeManager.kt` |
-| Runtime WebView config | `app/.../ui/shell/ShellWebViewConfig.kt` |
+The host’s `preBuild` normally triggers sync. CI uses `-PskipShellTemplateSync=true` for compile and unit checks. Those checks skip the release packaging and R8 steps.
 
-## The shell runtime entry
+## Trace startup
 
-At runtime, a generated APK:
+The template starts `ShellActivity`. `ShellModeManager.getConfig()` reads `app_config.json` from assets, decrypting it when required, then parses and validates the configuration. If a feature is missing, [check its JSON key and runtime use](/developer/config-drift).
 
-1. `WebToAppApplication` starts.
-2. `ShellModeManager.isShellMode()` checks for `app_config.json` in assets.
-3. If present, `getConfig()` deserializes it (via Gson) into `ShellConfig` — possibly decrypting it first.
-4. `ShellServerLauncher` resolves and launches server-backed runtimes; `ShellRuntimeServices` initializes the runtime stack.
-
-## Constraints
-
-- **One shell template.** Do not introduce a second template APK.
-- **`targetSdk` 35 / `minSdk` 23.** The shell template ships those levels and the synced runtime is adapted to target 35 (runtime permissions, FGS types, exact-alarm fallback). `ApkExportConfig.targetSdk` can pin a different target per app; `ApkExportConfig.minSdk` can raise the floor (never below 23).
-- **Thin dependency set.** Do not pull host-only deps into `shell/build.gradle.kts`.
-- **Fail-soft notifications.** FGS / notification channel creation must use `SafeNotificationChannels`; channel creation failures must not crash FGS startup.
-- **Configuration-cache safety.** Custom Gradle tasks (`syncCloneHostDex`, etc.) must capture `File`/`Provider` values at configuration time — do not reference `Project`/`android.sdkDirectory` inside task closures.
-
-## After changing shell membership
-
-If you change what enters the shell or how the template is packaged, **rebuild the template you touched.** A stale template is one of the most frequent causes of "works in preview, broken after export."
-
-```bash
-./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
-```
+The template has `minSdk 23` and `targetSdk 35`. `GeneratedSdkLevels` handles per-project overrides and pins process-based runtimes to target 28. Keep host-only dependencies out of the template.

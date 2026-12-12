@@ -144,7 +144,7 @@ fork+exec Node.js、PHP、Python、Go 原生二进制,在本地端口提供服�
 
 <div class="wta-tile">
 
-[**Linux 环境**](/zh/guide/more-features/linux-environment)
+[**本地构建环境**](/zh/guide/more-features/linux-environment)
 
 Termux 风格的设备端环境,带有构建和运行项目所需的真实工具链。
 

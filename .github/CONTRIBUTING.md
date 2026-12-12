@@ -73,7 +73,7 @@ python3 .github/scripts/ci/validate_modules.py
 
 You'll need:
 
-- Android Studio Hedgehog or newer
+- Android Studio with support for the repository’s Android Gradle Plugin
 - JDK 17
 - The Gradle wrapper pins Gradle 9.4.1 — no system Gradle install required
 
@@ -83,12 +83,9 @@ cd web-to-app
 ./gradlew assembleDebug
 ```
 
-The repo has three Gradle modules: **`app`** (the full builder and host),
-**`shell`** (the runtime template embedded in generated APKs), and
-**`clone-host`** (the host code used by app cloning). Shared runtime code is
-authored **only** under `app/` and synchronized into `shell/` at build time
-(`shell/build/generated/` — never edit `shell/src` by hand; it is
-regenerated and partly git-ignored).
+Write shared runtime code in `app/`. Gradle selects sources for `shell/build/generated/`.
+Edit the originals when changing shared behavior. The shell manifest and the
+overrides in `shell/src/main/java-overrides/` are maintained separately.
 
 Run the checks before submitting:
 
@@ -123,9 +120,9 @@ template you touched:
 | Compose UI screens & design system | `app/src/main/java/com/webtoapp/ui/` |
 | DI graph (source of truth) | `app/src/main/java/com/webtoapp/di/AppModule.kt` |
 
-### Preview ≠ export: the rule behind most rejections
+### Verify preview and export
 
-The host app (preview) and generated APKs (export) run **different code**:
+Preview and export share runtime code but load configuration and enter the UI differently.
 
 | | Preview (`:app`) | Exported APK |
 | --- | --- | --- |
@@ -136,7 +133,7 @@ A feature is done only when it works on **both** paths. Concretely, an editor
 setting that must affect generated APKs has to flow through the full chain —
 model → `ApkConfig` JSON → shell config → shell-synced runtime — and a
 player-screen behavior has to be implemented in **both** the preview and the
-shell composable. Three gates enforce this; run them, don't argue with them:
+shell composable. Run these checks.
 
 - `checkConfigFieldDrift` — model/JSON/shell field names must match
   (Gson silently drops mismatches).
@@ -152,38 +149,14 @@ WebToApp leans on the Kotlin and Jetpack Compose patterns already in the
 codebase. A few rules worth calling out:
 
 - **No comments in code.** Do not add line, block, KDoc, Javadoc, XML, or other explanatory comments to source files. Clear names and small functions carry the intent; put the reasoning in the commit message, PR description, or docs. This applies to every source language. Machine-readable directives a tool requires (a userscript metadata block, a shebang, a compiler pragma) are not explanatory comments and stay. Existing comments are legacy debt: remove them when you touch the file; do not add new ones.
-- **Build new UI on the Wta design system.** Everything renders through
-  `com.webtoapp.ui.design`. The older `Premium*` / `Enhanced*` / `Settings*`
-  components are retained as permanent alias layers over the Wta internals —
-  don't add new ones, and you don't need to rip them out. A build-time audit
-  (`.github/scripts/audit_ui_design_system.py`, wired into `build.gradle.kts`) tracks
-  legacy UI debt against `.github/scripts/ui_design_allowlist.txt`.
-- **Reuse the design tokens** in `ui/design/WtaTokens.kt` for spacing, radius,
-  alpha, and elevation. Don't hard-code numbers. Editor config cards share one
-  layout grammar (see `AGENTS.md` recipe 12) — copy the neighbouring cards,
-  don't invent your own, and verify on the emulator, not just by compiling.
-- **Strings must cover all 10 supported languages.** UI copy lives in
-  `core/i18n/` (facade `object Strings` in `Strings.kt` + `StringsA`…`StringsE`,
-  one file per split object; split only for the JVM constant pool). Supported:
-  Chinese, English, Arabic,
-  Portuguese, Spanish, French, German, Russian, Japanese, Korean.
-  Every new or changed user-visible `when (Strings.lang)` block **must** have
-  real translations for **all 10** branches with no `else ->` — do not leave
-  pt/es/fr/de/ru/ja/ko as English placeholders. Brand names and pure format
-  tokens may match English. If you truly cannot translate one language, use
-  English there and flag it in the PR.
-- **Never load user-visible text from `R.string`.** Resource files only cover
-  zh/en/ar, so lookups silently fall back to Chinese for the other 7 locales.
-  `R.string` is reserved for non-localised resources.
+- Choose components from the [Compose guide](../app/src/main/java/com/webtoapp/ui/design/README.md). Reuse `WtaTokens` and the neighboring layout. For [editor cards](../docs/developer/editor-ui.md), register search paths, check visibility by app type and compare rendered rows on an emulator. Run `./gradlew checkUiDesignSystem` to check the existing audit baseline.
+- Follow the [localization guide](../docs/developer/i18n.md). Write all ten translations in `when (Strings.lang)` without `else`. Use `Strings` for interface text. Reserve `R.string` for nonlocalized resources. Hide helper copy when **About → Show descriptions** is off. Keep values and errors visible.
 - **No new top-level singletons** unless you discuss it first. The DI graph in
   `di/AppModule.kt` is the source of truth.
 - **The Native Bridge is capability-gated.** Any method exposed to web content
   via `@JavascriptInterface` must be guarded by the per-capability allow-list
   (`NativeBridgeCapabilities`). Never expose a native capability to arbitrary
   pages without a gate. PRs that bypass this will be rejected.
-- **Preview and packaged runtime are two paths.** See *Preview ≠ export*
-  above. Shared runtime sources are authored only under `app/` and synced into
-  `shell/` at build time — do not hand-edit anything under `shell/src`.
 - **Avoid catching `Exception` to silence errors.** If recovery is impossible,
   log via `AppLogger` and re-throw or return a failed `Result`.
 
@@ -320,7 +293,7 @@ python3 .github/scripts/ci/validate_modules.py
 
 **本地环境**
 
-- Android Studio Hedgehog 或更新版本
+- 支持本仓库 Android Gradle 插件版本的 Android Studio
 - JDK 17
 - Gradle wrapper 已锁定 Gradle 9.4.1，无需系统安装 Gradle
 
@@ -330,10 +303,8 @@ cd web-to-app
 ./gradlew assembleDebug
 ```
 
-仓库有三个 Gradle 模块：**`app`**（完整构建器和宿主）、**`shell`**（嵌入生
-成 APK 的运行时模板）和 **`clone-host`**（应用克隆使用的宿主代码）。共享运
-行时代码以 `app/` 为唯一事实来源，构建时同步到 `shell/`（`shell/build/` 下，
-不要手改 `shell/src`——它是再生成的产物，部分被 git 忽略）。
+共享运行时代码在 `app/` 中维护，Gradle 会把选中的源码同步到 `shell/build/generated/`。
+修改共享行为时请编辑原文件。Shell 清单和 `shell/src/main/java-overrides/` 下的专用实现单独维护。
 
 提交前请跑通：
 
@@ -367,9 +338,9 @@ cd web-to-app
 | Compose UI 与设计系统 | `app/src/main/java/com/webtoapp/ui/` |
 | DI 依赖图（单一事实来源） | `app/src/main/java/com/webtoapp/di/AppModule.kt` |
 
-**预览 ≠ 导出：大多数打回的原因**
+**验证预览和导出**
 
-宿主应用（预览）和生成的 APK（导出）跑的是**两套代码**：
+宿主预览和导出的 APK 共享运行时代码，但配置来源和界面入口不同。
 
 | | 预览（`:app`） | 导出的 APK |
 | --- | --- | --- |
@@ -378,8 +349,7 @@ cd web-to-app
 
 一个功能只有两边都通才算做完。编辑器开关要影响生成 APK，必须走完整条
 链——模型 → `ApkConfig` JSON → shell 配置 → shell 同步的运行时代码；而播放
-器界面的行为要在预览和壳两套 composable 里各实现一遍。三道门禁负责兜底，
-跑过它们，别跟它们争：
+器界面的行为要在预览和壳两套 composable 里各实现一遍。请运行以下检查。
 
 - `checkConfigFieldDrift`——模型 / JSON / shell 字段名必须一致（Gson 会静默
   丢掉对不上的字段）。
@@ -391,28 +361,12 @@ cd web-to-app
 **代码风格**
 
 - **代码里不写注释。** 不要给源码添加行注释、块注释、KDoc、Javadoc、XML 注释或其他解释性注释。用清晰的命名和小函数表达意图；原因写在 commit message、PR 描述或文档里。这条规则适用于所有源码语言。工具必需的机器可读指令（油猴脚本元数据块、shebang、编译器 pragma）不算解释性注释，保留。已有注释属于历史债务：修改到该文件时顺手删除，不要新增。
-- **新 UI 一律构建在 Wta 设计系统之上**——所有界面通过 `com.webtoapp.ui.design`
-  渲染。旧的 `Premium*` / `Enhanced*` / `Settings*` 组件作为 Wta 内部实现的
-  永久别名层保留——不要再新增，也无需强行替换。构建期有一个审计脚本
-  （`.github/scripts/audit_ui_design_system.py`，接进 `build.gradle.kts`）按
-  `.github/scripts/ui_design_allowlist.txt` 跟踪历史 UI 债务。
-- 复用 `ui/design/WtaTokens.kt` 里的设计 token（间距、圆角、透明度、高度），
-  别硬编码数字。编辑器配置卡片共用一套排版语法（见 `AGENTS.md` recipe 12）——
-  照抄相邻卡片，不要自创，跑模拟器验效果，不要只编译。
-- **字符串必须覆盖全部 10 种已支持语言**：文案在 `core/i18n/`
-  （facade `object Strings` 在 `Strings.kt` + `StringsA`…`StringsE`，每个拆分对象一个文件，拆分只为常量池）。
-  已支持：中 / 英 / 阿 / 葡 / 西 / 法 / 德 / 俄 / 日 / 韩。
-  新增或修改面向用户的 `when (Strings.lang)` **必须**为 10 个分支写真实翻译，
-  且不许写 `else ->`；禁止把 pt/es/fr/de/ru/ja/ko 继续当英文占位。品牌名、
-  纯格式符可与英文相同。某语实在不会翻可暂填英文并在 PR 标明。
-- **面向用户的文案绝不用 `R.string`。** 资源文件只有 zh/en/ar 三套，其他 7
-  语会静默回落到中文。`R.string` 只保留给无需本地化的资源。
+- 从 [Compose 组件指南](../app/src/main/java/com/webtoapp/ui/design/README.md) 选择组件，复用 `WtaTokens` 和相邻页面的布局。修改[编辑器卡片](../docs/zh/developer/editor-ui.md)时登记搜索路径，检查不同应用类型的可见性，在模拟器上对比相邻行的布局。运行 `./gradlew checkUiDesignSystem` 检查是否超出现有审计基线。
+- 按照[国际化指南](../docs/zh/developer/i18n.md)在 `when (Strings.lang)` 中写全十种翻译，不写 `else`。界面文案统一使用 `Strings`，`R.string` 只保留给无需本地化的资源。关闭「关于 → 显示说明文字」时隐藏辅助说明，保留当前值和错误提示。
 - 引入新的全局单例前请先讨论；`di/AppModule.kt` 是单一事实来源
 - **原生桥是按能力门禁的**：任何通过 `@JavascriptInterface` 暴露给网页的方法，
   都必须经过逐能力白名单（`NativeBridgeCapabilities`）。绝不要在没有门禁的
   情况下把原生能力暴露给任意页面。绕过门禁的 PR 会被拒
-- **预览和打包运行时是两条路径**：见上文《预览 ≠ 导出》。共享运行时代码只改
-  `app/`，构建时同步进 `shell/`；不要手改 `shell/src` 下的任何东西
 - 不要 catch 然后吞掉异常；用 `AppLogger` 记录后重新抛出或返回失败的 `Result`
 
 **安全**

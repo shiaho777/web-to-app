@@ -1,31 +1,14 @@
-# More Menu (⋮)
+# More menu
 
-The ⋮ button at the far right of the [My Apps](/guide/main-screen/my-apps) top bar opens a dropdown of global tools.
+Open **⋮** in the top bar of [My Apps](/guide/main-screen/my-apps). For a single project’s actions, use the ⋮ on its card.
 
-## The menu items
-
-Grouped with dividers, top to bottom:
-
-| Item | Opens |
+| Task | Menu items |
 | --- | --- |
-| **Agent** | [Agent](/guide/more-features/agent) |
-| **AI Settings** | [AI Settings](/guide/more-features/ai-settings) |
-| ── | ── |
-| **Manage Plugins** | [Manage Plugins](/guide/more-features/extension-modules) |
-| **App Modifier** | [App Modifier](/guide/more-features/app-modifier) |
-| **Linux Environment** | [Linux Environment](/guide/more-features/linux-environment) |
-| **Runtime Management** | [Runtime Management](/guide/more-features/runtime-management) |
-| **Port Manager** | [Port Manager](/guide/more-features/port-manager) |
-| ── | ── |
-| **Browser Kernel** | [Browser Kernel](/guide/more-features/browser-kernel) |
-| **Hosts Ad Blocking** | [Hosts Ad Blocking](/guide/more-features/hosts-adblock) |
-| ── | ── |
-| **Usage Stats** | [Usage Stats](/guide/more-features/usage-stats) |
-| **Google Play** | [Google Play](/guide/more-features/google-play) |
-| **File Manager** | [File Manager](/guide/more-features/file-manager) |
-| **Data Backup** | [Data Backup](/guide/more-features/data-backup) |
-| **About** | [About](/guide/more-features/about) |
+| Set up an AI provider or work with the assistant | [AI Settings](/guide/more-features/ai-settings) · [Agent](/guide/more-features/agent) |
+| Manage plugins or customize installed apps | [Manage Plugins](/guide/more-features/extension-modules) · [App Modifier](/guide/more-features/app-modifier) |
+| Choose a browser engine or manage filters | [Browser Kernel](/guide/more-features/browser-kernel) · [Hosts Blocking](/guide/more-features/hosts-adblock) |
+| Review usage or prepare a release | [Usage Stats](/guide/more-features/usage-stats) · [Google Play](/guide/more-features/google-play) |
+| Find a built APK or migrate projects | [File Manager](/guide/more-features/file-manager) · [Data Backup](/guide/more-features/data-backup) |
+| Change the interface or check for updates | [UI Config](/guide/main-screen/dark-light) · [About](/guide/more-features/about) |
 
-Each is covered in detail under [More Features](/guide/more-features/agent).
-
-Linux Environment, Runtime Management, and Port Manager are listed only while **Advanced features** is on in [About](/guide/more-features/about).
+Enable **About → Advanced features** to show [Local Build Environment](/guide/more-features/linux-environment), [Runtime Manager](/guide/more-features/runtime-management) and [Port Manager](/guide/more-features/port-manager).

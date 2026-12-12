@@ -14,7 +14,7 @@ Express/Fastify/Koa apps, APIs, and server-side demos.
 - **Entry modules** — CommonJS and ESM entries both work: `.mjs` files and `.js` under a `"type": "module"` `package.json` load through dynamic `import()`. The working directory is set to the project root before the entry runs, so relative `fs` reads and `dotenv` defaults resolve against the project.
 - **Port** — the app must listen on `process.env.PORT` (bound to `127.0.0.1` via `HOST`). Hardcoded ports escape the Port Manager and the readiness probe will time out.
 - **Upstream limits** — the embedded engine is nodejs-mobile: `child_process` and `cluster` are not supported, and there is no stdin. Apps that spawn subprocesses or fork workers need a different design (in-process logic or a server-runtime app type).
-- Managed in the [Linux Environment](/guide/more-features/linux-environment) and [Runtime Management](/guide/more-features/runtime-management) screens.
+- Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 
 ## Export requirements
 

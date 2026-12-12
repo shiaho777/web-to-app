@@ -18,12 +18,11 @@
 - `app/src/main/res/xml/network_security_config.xml` 和 `res/raw/` 是网络信任设置。
 - `app/src/main/assets/www/` 和 `assets/files/` 是本地 HTML、前端、画廊、启动画面和音频。不含 `node_modules` 和 `.git`。
 
-## 它不是什么
+## 还原项目和安装应用
 
-在 WebToApp 里直接安装的仍然是[构建出的 APK](/zh/guide/app-actions/build-apk)或 [Play AAB](/zh/guide/more-features/google-play)。这份工程用同样的名称、包名、权限和本地文件编出一个 WebView 应用。它不含签名密钥库，也不包含 WebToApp 壳的全部运行时。
+- 将完整的 ZIP 交给[数据备份 → 导入数据](/zh/guide/more-features/data-backup)即可恢复单个项目。当前导出的压缩包包含 `apps.json` 和项目资源。要迁移整个工作区，请使用「导出数据」。
+- 直接安装请用[构建 APK](/zh/guide/app-actions/build-apk)。发布到 Google Play 请使用 [AAB](/zh/guide/more-features/google-play)。源码工程提供基础 WebView 应用，不含完整的 Shell 运行时或签名密钥库。
 
-压缩包里可能有你配置的激活密钥和代理凭据。
-
-## 在设备之间迁移
-
-整份工作区用[数据备份](/zh/guide/more-features/data-backup)。源码压缩包是单个应用的工程，不是恢复包。
+::: warning 分享前检查
+源码包里的配置为明文，可能含有激活密钥和代理凭据。若包内存在 `app/src/main/assets/TRUNCATED.txt`，说明部分文件因大小限制未能导出。
+:::

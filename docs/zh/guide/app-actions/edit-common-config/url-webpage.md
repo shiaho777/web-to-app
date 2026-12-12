@@ -1,18 +1,10 @@
-# 网址/网页
+# 网站地址与 PWA 分析
 
-WebView 加载的目标。这是网页类应用类型的主要字段。
+在「我的应用」中找到网页项目，点卡片上的 **⋮ → 编辑**。在「基本」分区填写**网站地址**，例如 `https://example.com`。保存后点项目卡片，确认页面能正常加载。
 
-**位置:**[编辑通用配置](/zh/guide/app-actions/edit-common-config/)编辑器顶部的 **基本信息** 卡片。
+## 从网站读取信息
 
-## 选项
+点「分析网站」查看网站提供的应用名称、图标、起始地址等信息。点「一键应用」前先核对起始地址，网站声明的入口可能与填写的网址不同。
 
-- **目标 URL** —— 要加载的网站(例如 `https://example.com`)。
-
-## PWA 分析(网页类型)
-
-对于 `WEB` 应用,**PWA 分析** 区可以检查目标并检测渐进式 Web 应用 / 离线缓存提示,帮助你决定离线策略。
-
-## 说明
-
-- 对于非网页类型,"目标"改为类型专属的来源(本地文件夹、项目、媒体等)—— 在[编辑核心配置](/zh/guide/app-actions/edit-core-config)中配置。
-- 故障转移镜像 URL(目标不可达时自动回退)在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中配置。
+- 要在主站无法访问时切换到备用地址，请在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中配置故障转移。
+- 要更换本地文件、媒体或服务器项目，请打开[编辑核心配置](/zh/guide/app-actions/edit-core-config)。

@@ -1,13 +1,13 @@
 # Create App
 
-Tap [Create](/guide/main-screen/create-app) on My Apps to open the app-type picker. Choose the type that matches your input; each opens its own creation flow, then shares the same [app configuration](/guide/config/) options.
+Tap [Create App](/guide/main-screen/create-app) on My Apps to open the app-type picker. Choose the type that matches your input; each opens its own creation flow, then shares the same [app configuration](/guide/config/) options.
 
 ## The 12 types
 
 | Type | Input | Output | Good for |
 | --- | --- | --- | --- |
 | [Web](/guide/app-types/web) | A URL | WebView APK | Landing pages, tools, dashboards, docs |
-| [Multi-Web](/guide/app-types/multi-web) | Several URLs | Tab/card/feed/drawer APK | Link hubs, portals |
+| [Multi-Site](/guide/app-types/multi-web) | Several URLs | Tab/card/feed/drawer APK | Link hubs, portals |
 | [HTML](/guide/app-types/html) | Local HTML / zip | File-protocol APK (localhost optional) | Static builds, offline web apps |
 | [Offline Pack](/guide/app-types/offline-pack) | A URL (scraped) | Self-contained offline APK | Archiving a site |
 | [Frontend](/guide/app-types/frontend) | Built front-end project | File-protocol APK (localhost optional) | React, Vue, Vite builds |
@@ -27,7 +27,7 @@ PHP, WordPress, Node.js, Python, Go, and Media (image and video) stay in the app
 
 Every type follows the same shape:
 
-1. **Type-specific form** — e.g. Web asks for a URL; Node.js asks for the project and start command; Gallery asks for media and layout. Runtime types link to the [Linux Environment](/guide/more-features/linux-environment) for toolchain setup.
+1. **Type-specific form** — e.g. Web asks for a URL; Node.js asks for the project and start command; Gallery asks for media and layout. Runtime types link to the [Local Build Environment](/guide/more-features/linux-environment) for toolchain setup.
 2. **Basic info** — name and icon. The icon can be fetched from the website's favicon, picked from the **Icon Library** (AI-generated or your own uploaded images — uploads go through a crop step with square / free / circle modes, WeChat-avatar style), or selected directly from the gallery.
 3. **Save** — the app is created and appears on [My Apps](/guide/main-screen/my-apps).
 

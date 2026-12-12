@@ -1,53 +1,27 @@
 # Edit Common Config
 
-**Edit Common Config** is the heart of WebToApp. It opens the shared editor that every app has — a scroll of capability cards covering appearance, behavior, networking, privacy, extensions, and packaging. Tap ⋮ on an app card, then **Edit Common Config** (for Web apps this entry is simply called **Edit**).
+On **My Apps**, tap **⋮** on a project. Choose **Edit** for a Web project or **Edit Common Config** for other types. To change project files, media or server settings, open [Edit Core Config](/guide/app-actions/edit-core-config).
 
-This section documents **every card**, one page each, in the order they appear in the editor.
+Use **Search settings** at the top to find a control such as **Webpage Text Size**, **Proxy Password** or the **Camera** permission. Tap a result to reveal it without changing the parent switches. [Config Templates](/guide/app-actions/edit-common-config/config-templates) in the top bar lets you reuse browser settings.
 
-Use **Search settings** at the top to find individual controls such as **Webpage Text Size**, **Proxy Password**, or the APK's **Camera** permission. Results show the section path. Tap a result to open the matching groups and move to the setting. Search leaves the settings values as they were.
+## Basic
 
-## Basic info
+[App Icon](./app-icon) · [App Name](./app-name) · [Website URL and PWA analysis](./url-webpage) for Web projects
 
-- [App Icon](/guide/app-actions/edit-common-config/app-icon)
-- [App Name](/guide/app-actions/edit-common-config/app-name)
-- [URL / Webpage](/guide/app-actions/edit-common-config/url-webpage)
+## Browsing
 
-## Browser & interface
+[Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Keep Screen On](./keep-screen-on) · [Floating Window](./floating-window) · [Long-press Menu](./long-press-menu)
 
-- [Browser Toolbar](/guide/app-actions/edit-common-config/browser-toolbar)
-- [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen)
-- [Screen Orientation](/guide/app-actions/edit-common-config/orientation)
-- [Keep Screen On](/guide/app-actions/edit-common-config/keep-screen-on)
-- [Floating Window](/guide/app-actions/edit-common-config/floating-window)
-- [Long-press Menu](/guide/app-actions/edit-common-config/long-press-menu)
+## Startup & Content
 
-## Media & interaction
+[Splash Animation](./splash) · [Background Music](./bgm) · [Announcement](./announcement) · [Translation](./translate)
 
-- [Splash Animation](/guide/app-actions/edit-common-config/splash)
-- [Background Music](/guide/app-actions/edit-common-config/bgm)
-- [Popup Announcement](/guide/app-actions/edit-common-config/announcement)
-- [Webpage Auto Translation](/guide/app-actions/edit-common-config/translate)
+## Extensions & Network
 
-## Extensions & network
+[Plugins](./extension-modules) · [Ad Blocking](./ad-blocking) · [Activation Code](./activation) · [Custom DNS](./custom-dns) · [Device Disguise](./device-disguise) · [Auto-start](./auto-start) · [Advanced Settings](./advanced-settings) · [Special Settings](./special-settings)
 
-- [Extension Modules](/guide/app-actions/edit-common-config/extension-modules)
-- [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking)
-- [Custom DNS](/guide/app-actions/edit-common-config/custom-dns)
+## Export
 
-## Disguise
+[APK Export Config](./apk-export)
 
-- [Device Disguise](/guide/app-actions/edit-common-config/device-disguise)
-
-## Launch & runtime
-
-- [Auto-start](/guide/app-actions/edit-common-config/auto-start)
-
-## Advanced & export
-
-- [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings)
-- [Special Settings](/guide/app-actions/edit-common-config/special-settings)
-- [APK Export Config](/guide/app-actions/edit-common-config/apk-export)
-
-::: tip
-These are the *shared* options. For the type-specific source/runtime settings, see [Edit Core Config](/guide/app-actions/edit-core-config).
-:::
+Save your changes before previewing. To update an installed app, [rebuild the APK](/guide/app-actions/build-apk) and install the new version.

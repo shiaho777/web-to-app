@@ -6,7 +6,7 @@
 
 ### Build Android APKs from web projects, directly on your phone.
 
-**An on-device APK workshop that goes far beyond URL wrapping — it can fork and exec full server runtimes, ship a hardened anti-censorship network stack, sign bundles for Google Play, and run MV3 browser extensions, all without a PC or a remote build server.**
+Start with a URL, local files or a server project. Preview it on your phone and build a signed APK. WebToApp also supports plugins, on-device runtimes and Google Play bundles for eligible projects.
 
 **English** · [简体中文](.github/docs/README_CN.md)
 
@@ -50,7 +50,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#full-feature-map">Feature map</a> ·
   <a href="#agent">Agent</a> ·
-  <a href="#module-market">Module market</a> ·
+  <a href="#plugin-market">Plugin market</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#build-from-source">Build</a>
@@ -91,13 +91,10 @@
 
 ## What makes WebToApp different
 
-Most "website to app" tools stop at wrapping a URL in a WebView. WebToApp is closer to a pocket-sized APK workshop, and the hard parts are exactly where it diverges:
-
-- **It runs real server runtimes on-device.** Node.js, PHP, Python, Go, and WordPress are fork+exec'd as native binaries straight from app storage — like Termux, packaged into an installable APK. URL-wrapper tools cannot do this at all.
-- **It ships a hardened, anti-censorship network stack.** DNS-over-HTTPS, TLS fingerprint spoofing (Chrome / Firefox / Safari JA3 templates) with a local MITM bridge, Encrypted Client Hello (ECH) on both engines to encrypt the SNI, per-app proxies, and CORS bypass for locked-down SPAs.
-- **The whole build is self-contained.** Binary AXML/ARSC patching, permission pruning, V1/V2/V3 signing, and Google Play-ready AAB export all happen inside the app via `apksig` — no remote build queue, no PC.
-- **It stays extensible after shipping.** Add JS/CSS modules, Tampermonkey-style userscripts, or MV3 Chrome extensions (live-searched and installed from the Chrome Web Store) without rebuilding the host.
-- **The host UI speaks 10 languages out of the box.** Chinese, English, Arabic (RTL), Portuguese, Spanish, French, German, Russian, Japanese, and Korean — switch anytime in Settings; new in-app copy is maintained for all ten.
+- **Build on your phone.** Import a project, preview it, choose permissions, sign the APK and install it without a remote build server.
+- **Package a runtime.** Projects that need a local server can use Node.js, PHP, Python, Go or WordPress. The builder downloads the required components on demand.
+- **Configure each website.** Choose its browser engine, DNS, proxy, filters and plugins. Userscripts and compatible Chrome MV3 extensions are supported.
+- **Choose an output.** [Build an APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk) to install, [export source](https://shiaho777.github.io/web-to-app/guide/app-actions/export-apk) to develop or restore a single project, or [back up your workspace](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup) to migrate devices.
 
 ---
 
@@ -137,15 +134,12 @@ Node.js, PHP, Python, Go, WordPress, image, and video stay in the app. Turn them
 
 ## Quick start
 
-From a fresh install to your first signed APK in about a minute:
+1. Download the builder from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) and install it on **Android 7.0 (API 24) or newer**.
+2. On **My Apps**, tap **Create App → Web**, enter an app name and website URL, then tap **Save**.
+3. Tap the project card to preview it. To adjust it, tap **⋮ → Edit** on the card and use **Search settings**.
+4. Tap **⋮ → Build APK → Build** on the project card. When the build finishes, tap **Install** and test the standalone app.
 
-1. **Install the builder** — get the APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) onto a device running Android 7.0 (API 24) or newer. In the launcher, look for the rounded WA icon on a light gray background.
-2. **Create an app** — on **My Apps**, tap **Create** to open a bottom sheet of app-type tiles: Web, Multi-Site, HTML, Offline Pack, Frontend, and Gallery. PHP, WordPress, Node.js, Python, Go, and Media appear in the sheet once **About → Advanced features** is on.
-3. **Fill in the basics** — app name, target URL (or your project files), and an optional icon, then **Save**. Every other editor card is optional configuration.
-4. **Preview** — tap the app's card to run it in the same runtime code the export will use.
-5. **Build** — tap **⋮ → Build APK**, pick the engine and options, and get a signed APK ready to install or share. Shipping to Google Play? Use **⋮ → Google Play** instead — it builds the APK, converts it to a Play-ready signed AAB with `targetSdk` rewritten, and generates the Play metadata — all on-device.
-
-The full walkthrough — with the per-type notes and what happens under the hood — lives in the [Getting Started guide](https://shiaho777.github.io/web-to-app/guide/getting-started).
+[Getting started](https://shiaho777.github.io/web-to-app/guide/getting-started) · [Choose an app type](https://shiaho777.github.io/web-to-app/guide/app-types/) · [Customize the builder](https://shiaho777.github.io/web-to-app/guide/main-screen/dark-light) · [Export an AAB](https://shiaho777.github.io/web-to-app/guide/more-features/google-play)
 
 ---
 
@@ -196,7 +190,7 @@ WebToApp has a large number of switches. The sections below group them by use ca
 - **Python 3.14** — Flask, Django, FastAPI via uvicorn, Tornado, the built-in HTTP server; pip dependencies resolved into `.pypackages`, custom native extensions supported; binary names are versioned so future bumps do not hard-code paths.
 - **Go 1.26** — official Linux arm64 toolchain (`.tar.gz` from `dl.google.com`, USTC mirror for CN), on-device `go build` / `go mod` / `go run`, `vendor/` offline builds, static serving, and the native `go_exec_loader` wrapper; DNS and CA trust go through the same local JVM bridge used by PHP.
 - **WordPress 7.x** over local PHP + SQLite (`sqlite-database-integration`), with theme and plugin import.
-- **Linux Environment** screen manages toolchains and dependencies for Node, PHP, and Python.
+- **Local Build Environment** screen manages toolchains and dependencies for Node, PHP, and Python.
 - **Port Manager** coordinates runtime ports across generated apps via broadcast receivers.
 - A **local DNS bridge proxy** (HTTP CONNECT in the Android JVM) gives runtimes working DNS resolution and outbound HTTP where the musl/packed binary can't reach the system resolver.
 
@@ -346,39 +340,26 @@ The cross-platform Flutter rewrite remains in development.
 | `scripts/` | Build helpers and CI gates (config drift, shell strings, bundles) |
 | `sample-bundles/` | Heavy sample dependency packs fetched on demand |
 
-- The repository has **three Gradle modules**: `app` (the full builder and host), `shell` (the runtime host embedded into generated APKs), and `clone-host` (host code for app cloning — compiled to a `classes.jar`, converted to DEX via d8, and bundled as an asset for `AppCloner`).
-- Runtime code is authored in `app` and synchronized into `shell`, so shared WebView/runtime behavior has one source of truth (`core/shell`, `core/webview`, `core/engine`, `core/extension`, `ui/shell`, etc.).
-- The APK builder patches template APKs at the binary AXML/ARSC level, injects config/resources, prunes permissions, and signs with `apksig`. A separate encrypted build path (`EncryptedApkBuilder`) offers resource encryption, shelling, and integrity checks.
-- Generated APKs inherit the shell template's `targetSdk = 35` / `minSdk 23`. The five server-runtime types (Node.js, PHP, Python, Go, WordPress) are pinned back to `targetSdk = 28` at export — that pin is what lets them fork+exec native runtimes from app storage, a capability URL-wrapper tools lack. The host app itself targets 36 (antivirus engines flag low-targetSdk builds as legacy malware); SELinux W^X at that level blocks host-side preview of the exec-based runtimes, which degrade with an explicit message — Node.js preview (JNI) and every exported app are unaffected. **This does not limit Play distribution.** For Play the AAB exporter separately rewrites `targetSdk` to the Play-required level (currently 36), so every app type publishes normally except the five server-runtime ones and any build with resource encryption enabled — only the server-runtime types are tied to APK distribution, because the required target level would break their fork+exec runtimes. WebView-only app types (Web/HTML/Frontend/Gallery/Media/MultiWeb) can also pin the standalone APK's `targetSdk` (28/31/33/34/35/36) from the APK export section.
-- Server runtimes and the optional GeckoView native libraries (`.so` + `omni.ja`) are downloaded on first use rather than bundled into the base APK; the GeckoView API classes come from a gradle dependency, while the heavy native artifacts are fetched on demand.
-- The configuration center is `WebApp` (`data/model/WebApp.kt`) and its `*Config` classes — the single source of truth for all feature settings, carried through a full packaging passthrough chain into the generated APK.
+Gradle selects shared runtime sources from `app/` to build the `shell/` template. On the phone, `ApkBuilder` embeds project settings and assets, patches the manifest and resource table, then signs the APK. The `clone-host` DEX asset task is currently disabled.
+
+| Output | Android compatibility |
+| --- | --- |
+| WebToApp builder | Requires API 24 and targets API 36 |
+| Standard APK export | Defaults to minimum API 23 and target API 35, configurable per project |
+| Node.js, PHP, Python, Go and WordPress APKs | Target API 28 to run bundled binaries. These projects support APK distribution only. |
+| Google Play AAB | Export sets the target to API 36. See the [Google Play guide](https://shiaho777.github.io/web-to-app/guide/more-features/google-play) for eligibility. |
 
 ## Tech stack
 
-- Kotlin, Jetpack Compose, Material 3
-- Koin for dependency injection
-- Room 2.7.2 + KSP for persistence
-- OkHttp 4.12.0 + `okhttp-dnsoverhttps`
-- `com.android.tools.build:apksig` 8.3.0 for APK signing
-- BouncyCastle 1.78.1 for crypto and signing
-- `protobuf-javalite` 3.25.5 for AAB metadata
-- Firebase Cloud Messaging (BYO Firebase config) for push notifications
-- GeckoView as an optional browser engine (native libs downloaded on first use)
-- Coil for image/video/GIF loading
-- Haze for blur/glassmorphism UI
-- Gson for JSON serialization (shell config pipeline)
-- AndroidX Security Crypto + DataStore for stored secrets
-- Vico Compose-M3 for charts
-- ZXing for QR sharing
-- Apache Commons Compress + xz for project import and website scraping
-- Native C++ via JNI for `node_launcher` and `go_exec_loader`
-- Robolectric for unit tests
+- **Interface and storage** use Kotlin, Jetpack Compose, Material 3, Koin, Room and DataStore. See [Editor cards and settings search](docs/developer/editor-ui.md).
+- **Browsing and runtimes** use System WebView, optional GeckoView, OkHttp, JNI and native C++.
+- **Packaging and verification** use Gson, apksig, Bouncy Castle, Protobuf and Robolectric.
 
-See [app/build.gradle.kts](app/build.gradle.kts) for the complete dependency list.
+See [app/build.gradle.kts](app/build.gradle.kts) and [shell/build.gradle.kts](shell/build.gradle.kts) for dependencies and versions.
 
 ## Build from source
 
-Requirements: Android Studio Hedgehog or newer, JDK 17. The Gradle wrapper pins Gradle 9.4.1.
+Use JDK 17 and the included Gradle wrapper. See [local setup](.github/CONTRIBUTING.md#local-setup) for Android SDK, NDK and CMake requirements.
 
 Windows builds use Git for Windows for the musl build's shell, tar, and patch commands. Add Git's `cmd` directory to `PATH`. The Android NDK supplies Clang and GNU Make.
 
@@ -396,10 +377,9 @@ Two distribution flavors exist, sharing all code and build rules:
 | `gplay` | `shiaho.webtoapp` | Google Play (`com.webtoapp` is already registered there by another party) |
 
 ```bash
-./gradlew assembleStandardRelease   # signed release APK
-./gradlew bundleGplayRelease        # Play-ready signed AAB
+./gradlew assembleStandardRelease
+./gradlew bundleGplayRelease
 ./gradlew :app:assembleStandardRelease -Pfdroid=true
-# unsigned F-Droid APK (no Firebase or Google Sign-In)
 ```
 
 For signed GitHub/Play releases, configure signing through `local.properties` and `app/build.gradle.kts`. The F-Droid flavor leaves the APK unsigned. See [F-Droid](https://shiaho777.github.io/web-to-app/developer/fdroid).

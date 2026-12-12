@@ -6,7 +6,7 @@
 
 ### 在手机上把 Web 项目打包成可安装的 Android APK。
 
-**一个运行在设备端的 APK 工作台,远不只是套个 WebView —— 它能在手机上 fork+exec 完整的服务端运行时,内置硬核反审查网络栈,能在设备内签名上架 Google Play 的 AAB,还能跑 MV3 浏览器扩展,全程不需要电脑或远程构建服务器。**
+导入网址、本地文件或服务端项目，在设备上预览、签名和安装。支持插件和本地运行时，符合条件的项目还可以导出 Google Play 所需的 AAB。
 
 [English](../../README.md) · **简体中文**
 
@@ -50,7 +50,7 @@
   <a href="#快速上手">快速上手</a> ·
   <a href="#完整能力地图">完整能力地图</a> ·
   <a href="#agent">Agent</a> ·
-  <a href="#模块市场">模块市场</a> ·
+  <a href="#插件市场">插件市场</a> ·
   <a href="#文档站点">文档站点</a> ·
   <a href="#架构说明">架构说明</a> ·
   <a href="#从源码构建">构建</a>
@@ -91,13 +91,10 @@
 
 ## WebToApp 有什么不同
 
-绝大多数「网站转 App」工具到「套一个 WebView」就结束了。WebToApp 更像一个放在手机里的 APK 工作台,而真正难的地方,正是它和那些工具的分界线:
-
-- **在设备上跑真实的服务端运行时。** Node.js、PHP、Python、Go、WordPress 以原生二进制的形式直接从 app 存储 fork+exec —— 像 Termux 那样,但被打进一个可安装的 APK。URL 套壳工具根本做不到。
-- **内置硬核、反审查的网络栈。** DNS-over-HTTPS、TLS 指纹伪装(Chrome / Firefox / Safari 的 JA3 模板,经本地 MITM 桥接)、双引擎 ECH(加密 SNI)、每应用代理、以及针对受限 SPA 的 CORS 绕过。
-- **整个构建自包含。** 二进制 AXML/ARSC 修补、权限裁剪、V1/V2/V3 签名、可直接上架 Google Play 的 AAB 导出,全部在 app 内通过 `apksig` 完成 —— 不排远程队列、不需要电脑。
-- **发布后仍可扩展。** 通过 JS/CSS 模块、Tampermonkey 风格油猴脚本,或 MV3 Chrome 扩展(可在应用内实时搜索 Chrome 网上应用店并安装)给应用补能力,不必重新发布宿主。
-- **宿主 UI 原生支持 10 种语言。** 中文、English、العربية(RTL)、Português、Español、Français、Deutsch、Русский、日本語、한국어 —— 设置里随时切换;新增界面文案按 10 语维护。
+- **在手机上完成构建。** 导入项目后可以直接预览、配置权限、签名和安装。构建过程无需远程服务器。
+- **把运行时带进 APK。** 需要在设备上运行服务的项目可使用 Node.js、PHP、Python、Go 或 WordPress。所需组件按需下载。
+- **按项目配置浏览器。** 为不同站点选择内核、DNS、代理、广告过滤和插件。支持用户脚本和兼容的 Chrome MV3 扩展。
+- **按用途选择产物。** [构建 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk) 用于安装，[导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk) 用于继续开发或恢复单个项目，[数据备份](https://shiaho777.github.io/web-to-app/zh/guide/more-features/data-backup) 用于迁移工作区。
 
 ---
 
@@ -137,15 +134,12 @@ Node.js、PHP、Python、Go、WordPress、图片和视频的代码仍在应用�
 
 ## 快速上手
 
-从全新安装到第一个签名 APK,大约一分钟:
+1. 从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载构建器，安装到 Android 7.0（API 24）或更高版本的设备。
+2. 在「我的应用」点**创建应用 → 网页**，填写应用名称和网站地址，点**保存**。
+3. 点项目卡片预览。需要调整时，点卡片上的 **⋮ → 编辑**，用「搜索设置」定位选项。
+4. 点卡片上的 **⋮ → 构建 APK → 构建**。完成后点**安装**，在独立应用中验证效果。
 
-1. **安装打包器** —— 从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载 APK，安装到 Android 7.0（API 24）或更新的设备上。在桌面找到浅灰白底、圆角 WA 标志的 WebToApp 图标并打开。
-2. **创建应用** —— 在「我的应用」点 **创建**。默认网格是网页、多站点、HTML、离线包、前端和画廊。PHP、WordPress、Node.js、Python、Go 和媒体要打开 **关于 → 高级功能** 后才出现。
-3. **填基本信息** —— 应用名、目标 URL(或项目文件)和可选图标,然后 **Save**。编辑器里其余卡片都是可选配置。
-4. **预览** —— 点应用卡片,运行在与导出产物相同的运行时代码里。
-5. **构建** —— 点 **⋮ → Build APK**,选引擎和选项,得到一个可直接安装/分享的签名 APK。要上 Google Play?改用 **⋮ → Google Play** —— 它会自动构建 APK、转换成 Play 可用的签名 AAB(自动改写 `targetSdk`),并在设备端生成 Play 元数据。
-
-带逐类型说明和底层原理的完整教程见[快速上手指南](https://shiaho777.github.io/web-to-app/zh/guide/getting-started)。
+[快速开始](https://shiaho777.github.io/web-to-app/zh/guide/getting-started) · [选择应用类型](https://shiaho777.github.io/web-to-app/zh/guide/app-types/) · [调整构建器外观](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/dark-light) · [导出 AAB](https://shiaho777.github.io/web-to-app/zh/guide/more-features/google-play)
 
 ---
 
@@ -196,7 +190,7 @@ WebToApp 的开关非常多。下面按使用场景分组,并用可折叠区段�
 - **Python 3.14** —— Flask、Django、FastAPI/uvicorn、Tornado、内置 HTTP server;pip 依赖解析到 `.pypackages`,支持自定义原生扩展;二进制名按版本生成,后续升级不必硬编码路径。
 - **Go 1.26** —— 官方 Linux arm64 工具链(`.tar.gz` 来自 `dl.google.com`,国内走 USTC 镜像),设备端 `go build` / `go mod` / `go run`、`vendor/` 离线构建、静态文件服务和原生 `go_exec_loader` 包装层;DNS 与 CA 信任走与 PHP 相同的本机 JVM 桥接。
 - **WordPress 7.x** 跑在本地 PHP 之上,用 `sqlite-database-integration` 接 SQLite,支持主题和插件导入。
-- **Linux Environment** 页面管理 Node、PHP、Python 的工具链和依赖。
+- **本地构建环境** 页面管理 Node、PHP、Python 的工具链和依赖。
 - **Port Manager** 通过广播 receiver 协调不同生成应用之间的运行时端口。
 - **本地 DNS 桥接代理**(运行在 Android JVM 的 HTTP CONNECT)在 musl/打包二进制无法访问系统 DNS 时,为运行时提供可用的 DNS 解析和出站 HTTP。
 
@@ -288,7 +282,7 @@ WebToApp 内置了一个 AI Agent(从 **⋮ → Agent** 打开),可以通过自�
 | 配置模板 | 列出、保存、套用、删除、导出和导入通用配置 JSON |
 | 应用生命周期 | 构建 APK/AAB、导出、分享、创建快捷方式、复制、删除、移动分类 |
 | 端口与引擎 | 扫描/终止端口,查看/切换/删除浏览器引擎(WebView、GeckoView) |
-| 运行时 | Node.js、PHP、Python、Go、WordPress、Linux 环境的状态查看、安装和缓存清理 |
+| 运行时 | Node.js、PHP、Python、Go、WordPress、本地构建环境的状态查看、安装和缓存清理 |
 | 广告拦截 | 规则数量统计,导入/删除/启用/停用 hosts 订阅 |
 | 统计与健康 | 使用统计、URL 健康检查 |
 | 应用修改器 | 列出已安装应用、克隆/换壳、批量导入、导出模板 |
@@ -327,7 +321,7 @@ App 会同时拉取 `registry.json` 和 `submissions.json`,只展示两边都存
 | 板块 | 地址 | 内容 |
 | --- | --- | --- |
 | 使用指南 | [/zh/guide/introduction](https://shiaho777.github.io/web-to-app/zh/guide/introduction) | 快速上手、主界面、应用类型、单应用操作与通用配置、FAQ |
-| 开发者文档 | [/zh/developer/](https://shiaho777.github.io/web-to-app/zh/developer/) | 架构、导出管线、shell 同步、配置漂移、i18n、常见改动配方 |
+| 开发者文档 | [/zh/developer/](https://shiaho777.github.io/web-to-app/zh/developer/) | 架构、导出管线、shell 同步、配置漂移、i18n、常见开发任务 |
 | 扩展开发 | [/zh/extensions/](https://shiaho777.github.io/web-to-app/zh/extensions/) | JS/CSS 模块、油猴脚本、Chrome MV3、API 参考、发布流程 |
 | English | [/](https://shiaho777.github.io/web-to-app/) | 上述全部页面的英文原版 |
 | 隐私政策 | [/zh/privacy](https://shiaho777.github.io/web-to-app/zh/privacy) | 构建器本身的隐私政策。用它打包出去的应用需要自己的政策 |
@@ -346,39 +340,26 @@ App 会同时拉取 `registry.json` 和 `submissions.json`,只展示两边都存
 | `scripts/` | 构建辅助与 CI 门禁(配置漂移、shell 字符串、样例包) |
 | `sample-bundles/` | 按需下载的重量级样例依赖包 |
 
-- 仓库有**三个 Gradle 模块**:`app`(完整构建器和宿主)、`shell`(嵌入生成 APK 的运行时宿主)、`clone-host`(应用克隆的宿主代码 —— 编译提取 `classes.jar`,经 d8 转 DEX,作为 asset 供 `AppCloner` 使用)。
-- 运行时代码以 `app` 为唯一事实来源,再同步到 `shell`,所以共享 WebView/运行时行为只维护一份(`core/shell`、`core/webview`、`core/engine`、`core/extension`、`ui/shell` 等)。
-- APK 构建器在二进制 AXML/ARSC 层修补模板 APK,注入配置与资源,裁剪权限,并用 `apksig` 签名。另有独立的加密构建路径(`EncryptedApkBuilder`)提供资源加密、加壳和完整性校验。
-- 生成的 APK 继承 shell 模板的 `targetSdk = 35` / `minSdk 23`。五类服务端运行时(Node.js、PHP、Python、Go、WordPress)在导出时回钉到 `targetSdk` 28 —— 这个钉住的值才是让它们能从 app 存储 `fork`、`exec` 原生运行时的关键,网址转 APK 类工具做不到这点。宿主应用自身以 36 为目标(杀毒引擎会把低 targetSdk 构建误判为旧木马);该级别的 SELinux W^X 会拦截宿主侧基于 exec 的运行时预览,它们会以明确提示优雅降级 —— Node.js 预览(JNI)和所有导出的应用均不受影响。**这不影响上架 Google Play**:导出的 AAB 会把 `targetSdk` 改写到 Play 要求的级别(当前 36),因此除五类服务端运行时应用和开启资源加密的构建外,所有应用类型都能正常上架;只有服务端运行时类型被限定为 APK 分发,因为 Play 要求的目标级别会破坏它们的 fork+exec 运行时。纯 WebView 应用类型(Web/HTML/Frontend/Gallery/Media/MultiWeb)还可在 APK 导出面板固定独立 APK 的 `targetSdk`(28/31/33/34/35/36)。
-- 服务端运行时和可选 GeckoView 原生库(`.so` + `omni.ja`)不会打进基础 APK,而是在首次使用时下载;GeckoView 的 API 类来自 gradle 依赖,而体积大的原生制品按需拉取。
-- 配置中心是 `WebApp`(`data/model/WebApp.kt`)及其各 `*Config` 类 —— 所有功能配置的单一事实来源,经一条完整的打包透传链带进生成的 APK。
+共享运行时代码在 `app/` 中维护。构建时 Gradle 将所需源码同步到 `shell/` 并生成模板。手机端导出时，`ApkBuilder` 把项目配置和资源写入模板，修改清单和资源表，再为 APK 签名。`clone-host` 的 DEX 资源生成任务当前已停用。
+
+| 产物 | Android 版本与限制 |
+| --- | --- |
+| WebToApp 构建器 | 最低 API 24，目标 API 36 |
+| 常规导出 APK | 默认最低 API 23，目标 API 35，可按项目调整 |
+| Node.js、PHP、Python、Go、WordPress APK | 目标 API 固定为 28，以便执行打包的运行时。这些类型仅支持 APK 分发。 |
+| Google Play AAB | 导出时将目标 API 改为 36。支持范围见 [Google Play 指南](https://shiaho777.github.io/web-to-app/zh/guide/more-features/google-play)。 |
 
 ## 技术栈
 
-- Kotlin、Jetpack Compose、Material 3
-- Koin 依赖注入
-- Room 2.7.2 + KSP 数据持久化
-- OkHttp 4.12.0 + `okhttp-dnsoverhttps`
-- `com.android.tools.build:apksig` 8.3.0 用于 APK 签名
-- BouncyCastle 1.78.1 用于加密与签名
-- `protobuf-javalite` 3.25.5 用于 AAB 元数据
-- Firebase Cloud Messaging(需自行配置 Firebase)用于推送通知
-- GeckoView 作为可选浏览器引擎(原生库在首次使用时下载)
-- Coil 负责图片、视频、GIF 加载
-- Haze 用于毛玻璃 / 玻璃拟态 UI
-- Gson 用于 JSON 序列化(shell 配置链路)
-- AndroidX Security Crypto + DataStore 存储密钥
-- Vico Compose-M3 绘制图表
-- ZXing 用于二维码分享
-- Apache Commons Compress + xz 用于项目导入和网站爬虫
-- JNI 原生 C++ 目标:`node_launcher` 和 `go_exec_loader`
-- Robolectric 单元测试
+- **界面与数据**。Kotlin、Jetpack Compose、Material 3、Koin、Room、DataStore。参见[编辑器卡片与设置搜索](../../docs/zh/developer/editor-ui.md)。
+- **浏览与运行时**。系统 WebView、可选 GeckoView、OkHttp、JNI 和原生 C++。
+- **打包与验证**。Gson、apksig、Bouncy Castle、Protobuf 和 Robolectric。
 
-完整依赖见 [app/build.gradle.kts](../../app/build.gradle.kts)。
+具体依赖和版本见 [app/build.gradle.kts](../../app/build.gradle.kts) 和 [shell/build.gradle.kts](../../shell/build.gradle.kts)。
 
 ## 从源码构建
 
-要求:Android Studio Hedgehog 或更新版本,JDK 17。Gradle wrapper 已锁定 Gradle 9.4.1。
+使用 JDK 17 和仓库自带的 Gradle wrapper。Android SDK、NDK 和 CMake 环境要求见[贡献指南](../CONTRIBUTING.md#贡献-webtoapp中文)。
 
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
@@ -394,10 +375,9 @@ cd web-to-app
 | `gplay` | `shiaho.webtoapp` | Google Play(`com.webtoapp` 已被他方注册) |
 
 ```bash
-./gradlew assembleStandardRelease   # 签名 release APK
-./gradlew bundleGplayRelease        # 可上架 Play 的签名 AAB
+./gradlew assembleStandardRelease
+./gradlew bundleGplayRelease
 ./gradlew :app:assembleStandardRelease -Pfdroid=true
-# 未签名的 F-Droid APK（不含 Firebase 和 Google 登录）
 ```
 
 GitHub/Play 的签名 release 通过 `local.properties` 和 `app/build.gradle.kts` 配置。F-Droid 变体保持未签名。见 [F-Droid](https://shiaho777.github.io/web-to-app/zh/developer/fdroid)。

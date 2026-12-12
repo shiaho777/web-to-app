@@ -1,49 +1,29 @@
-# 配置字段漂移
+# 配置字段检查
 
-WebToApp 中最常见的静默失败:某功能预览正常,却在导出的 APK 中被悄悄跳过,原因是配置字段名在导出工厂和 shell 配置类之间发生了漂移。
-
-## 为什么会发生
-
-shell 用 **Gson** 读取配置,而 Gson 会**静默丢弃**未知或缺失的字段 —— 没有异常,没有日志。因此,如果导出工厂写入的 JSON 键与 shell 配置字段上的 `@SerializedName` 不完全匹配,该功能就是……不运行,且毫无报错。
-
-必须保持对齐的三样东西:
-
-1. `ApkConfigJsonFactory.kt` 中的 payload 键(`"key" to value` 对)。
-2. `ShellModeManager.kt` 的 shell 配置类中的 `@SerializedName("key")` 注解。
-3. 它们所映射的 `ApkConfig` 字段。
-
-## 门禁
-
-有一个 CI 门禁自动检查这一点:
-
-```bash
-./gradlew :app:checkConfigFieldDrift --no-configuration-cache
-# 或直接:
-python3 scripts/check_config_field_drift.py
-```
-
-它从 `ApkConfigJsonFactory.kt` 解析出 payload 键,从 `ShellModeManager.kt` 解析出 `@SerializedName` 注解,然后报告任何不匹配(受 `scripts/config_field_drift_allowlist.json` 中的允许清单约束)。
-
-**只要你改了配置字段就运行它。** 它是 Android CI `check` 任务的一部分。
-
-## 诊断清单
-
-当某功能"预览正常、导出失效"时,按此顺序检查:
-
-1. shell 配置 JSON 在运行时真的包含该字段吗?
-2. `ApkConfig` JSON 中的字段名与 shell 配置中的 `@SerializedName` 匹配吗?运行 `checkConfigFieldDrift`。
-3. 运行时使用点是 shell 同步的(而非宿主专属)吗?
-4. 特别针对去广告:确认 `adBlockEnabled` 映射、从缓存订阅重建宿主过滤器,以及导出规则编译时没有清掉宿主状态。
-5. 同步改动后重建模板(陈旧模板是常见疏漏)。
+如果预览生效，安装导出的 APK 后却恢复默认值，可以沿导出路径逐步检查。Gson 会忽略不认识的键。即使字段名只差一个字母，构建也可能成功，运行时却读不到期望的值。
 
 ## 添加一个影响生成 APK 的设置
 
-追踪并更新**全部**:
+以「网页字体大小」为例，在 `app/src/main/java/com/webtoapp/` 下搜索 `textZoomPercent`。
 
-1. 模型(`WebApp` / 嵌套配置)与编辑器 UI 绑定。
-2. 导出映射(`ApkBuilder` / `ApkConfig` / `ApkConfigJsonFactory`)。
-3. shell 配置类型(`ShellModeManager` / shell 配置数据类),如果运行时读取它们。
-4. shell 同步代码中的运行时使用点。
-5. 当开关变化时,为导出接线编写单元测试。
+1. `ui/screens/CreateAppWebViewCards.kt` 更新 `data/model/WebApp.kt` 中定义的 `WebViewConfig`。保存并重新打开项目，确认设置已保留。
+2. `core/apkbuilder/ApkBuilder.kt` 将值映射到 `ApkConfig.kt` 的导出模型，`ApkConfigJsonFactory.kt` 写入 JSON 键 `textZoomPercent`。
+3. `core/shell/ShellModeManager.kt` 通过 `@SerializedName("textZoomPercent")` 读入 `WebViewShellConfig`，`ui/shell/ShellWebViewConfig.kt` 再将值传入运行时配置。
+4. 使用系统 WebView 时，`core/webview/WebViewManager.kt` 调用 `applyConfiguredTextZoom` 应用字号。其他受支持的内核需要分别验证。
 
-漏掉任何一步,通常会导致:编辑器显示开关、导出忽略它,或导出嵌入了运行时从不读取的配置。
+## 运行检查
+
+```bash
+./gradlew :app:checkConfigFieldDrift --no-configuration-cache
+./gradlew :app:testStandardDebugUnitTest --no-configuration-cache \
+  --tests '*WebViewConfigBooleanCoverageTest' \
+  --tests '*ShellUiParityTest'
+```
+
+第一条命令运行 `python3 scripts/check_config_field_drift.py`，比较导出键名与 Shell 注解，并考虑 `scripts/config_field_drift_allowlist.json` 中的例外。键名一致时，检查仍无法发现写入了错误的值，或运行时根本没有读取字段。
+
+`WebViewConfig` 每新增一个布尔字段，都要更新 `flipAllBooleans()`。其他类型的字段在往返测试中增加样例。新增一对预览和导出播放器时，更新 `ShellUiParityTest` 中的配对列表。
+
+## 验证安装后的效果
+
+[重建模板](/zh/developer/shell-sync)并安装更新后的构建器。选择容易辨认的值，例如 125%，预览后再导出并安装。使用相同内核打开同一页面，对比文字大小。最后重置设置，重新构建并检查默认值能否恢复。

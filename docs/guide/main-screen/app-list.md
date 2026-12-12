@@ -1,36 +1,18 @@
-# App List
+# List and grid
 
-The main area of [My Apps](/guide/main-screen/my-apps) is a scrollable list of app cards (filtered by the selected [category](/guide/main-screen/categories) and [search](/guide/main-screen/search)).
+Use the view button in the [My Apps](/guide/main-screen/my-apps) top bar to switch layouts. Tap a card in either view to preview it. Tap its **⋮** to edit, [build an APK](/guide/app-actions/build-apk), [export source](/guide/app-actions/export-apk) or [delete the project](/guide/app-actions/delete).
 
-## Anatomy of a card
-
-Each card shows:
-
-- **Icon** — your chosen icon, or a type-specific default.
-- **Name** and **URL** (or media path / entry file for non-web types).
-- **Type chip** — Web, Multi-Web, HTML, Frontend, PHP, WordPress, Node.js, Python, Go, Image, Video, or Gallery.
-- **Feature chips** — quick indicators such as activation gating, ad blocking, or announcement (one shown at a time).
-- **Health dot** — a small status dot on the icon from URL health monitoring: green (online), amber (slow), red (offline).
-- **Preview thumbnail** — a captured screenshot of the site; tap it to re-capture.
-
-## Interactions
-
-| Gesture | Result |
+| View | Best for |
 | --- | --- |
-| **Tap the card** | Open the preview activity directly (WebView, gallery player, or media player). One back returns to the list. |
-| **Tap ⋮ on the card** | Open the [action menu](/guide/app-actions/edit-core-config) |
-| **⋮ → Open in browser** | Web and Multi-Web apps open their http(s) URL in the system browser chooser |
-| **Swipe the card left** | Quick [delete](/guide/app-actions/delete) (with confirmation) |
+| List | Read the URL or file path and feature labels. Tap a refreshable thumbnail to capture a new preview. Long-press and drag to reorder, or swipe toward the start edge to request deletion. |
+| Grid | Browse more projects by icon and name. Switch back to the list to drag or swipe. |
 
-[About → Separate WebApp tasks](/guide/more-features/about) is off by default. When it is on, each home preview gets its own recents entry. Opening the same preview again brings that card forward. Desktop shortcuts always have their own entry, and Back returns to the launcher.
+When health data is available, the dot on the icon shows online (green), slow (yellow) or offline (red). Web and Multi-Site projects with an HTTP or HTTPS address also offer **Open in browser**.
 
-## Sort
+## Sort projects
 
-**Sort** on My Apps chooses the order. The default is **Recently updated**.
+Use **Sort** at the end of the category row. Choose **Recently updated** (default), **Recently created**, **By name** or **Custom**.
 
-- **Recently updated** — newest edit first.
-- **Recently created**.
-- **By name**.
-- **Custom** — the order saved by dragging. A swipe to the left still deletes. Drag is off while the search box has text. A category filter reorders only the apps you can see; the others keep their places. New and duplicated apps go to the top. Dragging does not change the updated time, so switching back to recently updated still follows real edits.
+To save a custom order, clear the search, switch to list view and drag a card up or down. The first drag switches to **Custom**. With a category selected, only visible projects change position. Dragging preserves edit timestamps, so you can switch back to **Recently updated** at any time.
 
-Long-press a card in any of these sorts, then drag. The first drag from Recently updated, Recently created, or By name saves the list you see as Custom, so the rows stay where you drop them.
+See [About](/guide/more-features/about) to open previews in separate Android tasks.

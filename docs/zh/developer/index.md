@@ -1,39 +1,26 @@
 # 开发者文档
 
-本节面向参与 WebToApp 本身开发的人 —— 贡献者、深度定制者和 AI 编码代理。它解释代码库如何组织,以及两个最容易让人栽跟头的机制实际如何工作:**导出管线**和 **shell 同步**。
+先根据你要改的行为选择入口。下列包路径相对于 `app/src/main/java/com/webtoapp/`。
 
-::: tip 权威参考
-仓库根目录的 [`AGENTS.md`](https://github.com/shiaho777/web-to-app/blob/main/AGENTS.md) 是面向 AI 代理和深度贡献者的权威指南。这些页面在其基础上提供更多背景。
-:::
+- **调整界面、添加设置**<br>
+  `ui/design/`、`ui/screens/`、`core/i18n/`<br>
+  [编辑器卡片与设置搜索](/zh/developer/editor-ui) · [国际化](/zh/developer/i18n)
+- **追踪项目保存和预览**<br>
+  `data/model/WebApp.kt`、`data/repository/`、`ui/navigation/`<br>
+  [架构](/zh/developer/architecture)
+- **排查预览正常、导出失效**<br>
+  `core/apkbuilder/`、`core/shell/`、`ui/shell/`<br>
+  [导出管线](/zh/developer/export-pipeline) · [配置字段检查](/zh/developer/config-drift)
+- **修改共享运行时或打包规则**<br>
+  `core/webview/`、仓库根目录下的 `shell/build.gradle.kts`<br>
+  [Shell 同步与模板](/zh/developer/shell-sync) · [F-Droid](/zh/developer/fdroid)
 
-## 仓库布局
+## 仓库结构
 
-| 路径 | 角色 |
-| --- | --- |
-| `app/` | 完整构建器宿主:编辑器 UI、导出管线、运行时、预览。主应用模块。 |
-| `shell/` | 运行时模板。通过 `:shell:assembleRelease` + `:app:syncShellTemplateApk` 构建为 `app/src/main/assets/template/webview_shell.apk`。 |
-| `clone-host/` | 宿主侧 APK 克隆 / 身份重塑支持库(编译为 DEX 资源)。 |
-| `modules/` | 模块市场目录(`registry.json` + 各模块文件夹)。 |
-| `scripts/` | 构建辅助与门禁(`check_config_field_drift.py`)。 |
-| `docs/` | 本文档站点。 |
-
-运行时 Kotlin 在 `app/` 下编写,由 `syncShellRuntimeSources` 同步进 `shell/`。**只在 `app/` 源码处编辑一次;不要在 `shell/` 下永久分叉副本。**
-
-## 三个 Gradle 模块
-
-- **`:app`** —— 构建器。`applicationId = com.webtoapp`,`compileSdk = 36`,`minSdk = 24`,`targetSdk = 36`,`buildConfigField SHELL_RUNTIME_ONLY = false`。Play 自动防护会拒绝低于 24 的宿主包。
-- **`:shell`** —— 嵌入生成 APK 的运行时模板。`compileSdk = 36`,`minSdk = 23`,`targetSdk = 35`(导出可经 `ApkExportConfig.targetSdk` 固定其他 target,经 `ApkExportConfig.minSdk` 提高 minSdk),且 `SHELL_RUNTIME_ONLY = true`。其源码从 `app/` 同步。生成的应用仍是 minSdk 23;只有构建器升到 24。
-- **`:clone-host`** —— 一个极简的 `com.android.library`(命名空间 `com.webtoapp.clone`),无依赖,编译为供 `AppCloner` 使用的 DEX 资源。
-
-## 包结构(`app/src/main/java/com/webtoapp`)
-
-- **`core/*`** —— 约 53 个业务/运行时逻辑子包:`apkbuilder`、`shell`、`webview`、`engine`、`extension`、`crypto`、`nodejs`、`php`、`python`、`golang`、`wordpress`、`linux`、`port`、`dns`、`network`、`adblock`、`agent` 等。
-- **`data/*`** —— 持久化:Room DAO、数据库、类型转换器,以及 `WebApp` 模型 + 嵌套的 `*Config` 类。
-- **`ui/*`** —— Jetpack Compose 界面、组件、设计系统和 shell UI。
-- **`di/`** —— Koin 依赖注入。
-- **`util/`** —— 辅助工具与常量。
-
-原生 C++ 位于 `app/src/main/cpp/`(加密、完整性、反调试、`node_bridge`、`node_launcher`、`go_exec_loader`)。
+- `:app` 是构建器，使用 Compose、Room 和 Koin。最低 API 24，目标 API 36。
+- `:shell` 提供导出模板，最低 API 23，默认目标 API 35。共享运行时代码在 `app/` 维护，构建时按需同步。
+- `:clone-host` 提供应用克隆辅助代码。当前构建禁用了 `syncCloneHostDex`，不会自动生成该 DEX 资源。
+- `modules/` 保存插件目录，`sample-bundles/` 存放按需下载的样例依赖，`scripts/` 提供构建和检查工具。
 
 ## 通过 USB 检查 WebView
 
@@ -51,10 +38,6 @@ release 应用开启检查。这是构建时能力，不是编辑器设置项。
 
 详细说明见 [Chrome WebView 调试文档](https://developer.chrome.com/docs/devtools/remote-debugging/webviews)。
 
-## 接下来读什么
+## 开始贡献
 
-- [架构](/zh/developer/architecture) —— 预览 vs 导出的心智模型。
-- [导出管线](/zh/developer/export-pipeline) —— `WebApp` 如何变成已签名的 APK。
-- [Shell 同步与模板](/zh/developer/shell-sync) —— 运行时代码如何抵达生成的应用。
-- [配置字段漂移](/zh/developer/config-drift) —— 最常见的静默失败。
-- [F-Droid](/zh/developer/fdroid) —— `-Pfdroid=true` 变体、商店文案、fdroiddata 配方。
+查看[贡献指南](/zh/developer/contributing)和[常见开发任务](/zh/developer/recipes)。仓库中的 [AGENTS.md](https://github.com/shiaho777/web-to-app/blob/main/AGENTS.md) 记录了编码助手的操作与验证要求。

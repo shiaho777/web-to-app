@@ -1,6 +1,6 @@
-# Hosts Ad Blocking
+# Hosts Blocking
 
-A hosts-rule ad blocker with cosmetic filtering. Open it from [⋮ → Hosts Ad Blocking](/guide/main-screen/more).
+A hosts-rule ad blocker with cosmetic filtering. Open it from [⋮ → Hosts Blocking](/guide/main-screen/more).
 
 ## Features
 

@@ -15,7 +15,7 @@ You have a framework project and want to ship its build output as an app.
 
 ### Toolchain
 
-- When a build step is needed on-device, the screen links to the [Linux Environment](/guide/more-features/linux-environment) to set up Node and build tools.
+- When a build step is needed on-device, the screen links to the [Local Build Environment](/guide/more-features/linux-environment) to set up Node and build tools.
 
 ## APK runtime
 

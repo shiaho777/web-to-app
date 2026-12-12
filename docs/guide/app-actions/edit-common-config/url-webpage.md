@@ -1,18 +1,10 @@
-# URL / Webpage
+# Website URL and PWA analysis
 
-The target the WebView loads. This is the primary field for web-oriented app types.
+On **My Apps**, open **⋮ → Edit** on a Web project. Enter a **Website URL** such as `https://example.com` in the **Basic** section. Save and tap the project card to check that the page loads.
 
-**Where:** the **Basic info** card at the top of the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+## Read settings from the website
 
-## Options
+Tap **Analyze Site** to check the name, icon and start URL supplied by the site. Review the start URL before tapping **Apply All**. A site can declare an entry point different from the address you entered.
 
-- **Target URL** — the website to load (e.g. `https://example.com`).
-
-## PWA analysis (Web type)
-
-For `WEB` apps, a **PWA analysis** section can inspect the target and detect Progressive Web App / offline-cache hints, helping you decide on offline strategies.
-
-## Notes
-
-- For non-web types, the "target" is the type-specific source instead (a local folder, a project, media, etc.) — configured in [Edit Core Config](/guide/app-actions/edit-core-config).
-- Failover mirror URLs (automatic fallback when the target is unreachable) are configured under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).
+- To switch to a backup address if the main site is unavailable, configure failover under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).
+- To replace local files, media or a server project, open [Edit Core Config](/guide/app-actions/edit-core-config).

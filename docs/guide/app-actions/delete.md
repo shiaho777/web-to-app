@@ -1,15 +1,7 @@
-# Delete
+# Delete a project
 
-Removes an app. There are two ways:
+Open the project’s **⋮ → Delete** menu in either view. In [list view](/guide/main-screen/app-list), you can also swipe the card toward the start edge. Both actions ask for confirmation.
 
-- **Action menu** — tap ⋮ on the app card, then **Delete**.
-- **Swipe** — swipe the card left to reveal the delete affordance.
+Confirming removes the project from **My Apps**. Previously built APKs remain in [File Manager](/guide/more-features/file-manager). If you may need to edit the project later, [back it up](/guide/more-features/data-backup) first.
 
-## How it works
-
-Either path asks for **confirmation** before deleting. Confirm to remove the app permanently from [My Apps](/guide/main-screen/my-apps).
-
-## Notes
-
-- Deleting removes the app's definition from the builder. APKs you already built remain in the [File Manager](/guide/more-features/file-manager) until you clear them.
-- To organize without deleting, use [Move to Category](/guide/app-actions/move-to-category).
+To reorganize the list, use [Move to Category](/guide/app-actions/move-to-category).

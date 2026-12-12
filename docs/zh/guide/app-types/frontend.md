@@ -15,7 +15,7 @@
 
 ### 工具链
 
-- 当需要设备端构建步骤时,界面会链接到 [Linux 环境](/zh/guide/more-features/linux-environment)安装 Node 和构建工具。
+- 当需要设备端构建步骤时,界面会链接到 [本地构建环境](/zh/guide/more-features/linux-environment)安装 Node 和构建工具。
 
 ## APK 运行引擎
 

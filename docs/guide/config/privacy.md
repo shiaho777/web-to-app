@@ -8,7 +8,7 @@ A thematic index of the privacy, disguise, and hardening capabilities. Each is c
 
 ## Ad blocking
 
-- [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking) — hosts rules and subscriptions (manage lists in [Hosts Ad Blocking](/guide/more-features/hosts-adblock)).
+- [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking) — hosts rules and subscriptions (manage lists in [Hosts Blocking](/guide/more-features/hosts-adblock)).
 
 ## Disguise
 

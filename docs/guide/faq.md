@@ -91,7 +91,7 @@ For **GeckoView**, install the root CA in Android and enable **Trust User-instal
 
 ### Why does my Node/PHP/Python/Go app download something on first use?
 
-The runtime binaries aren't bundled into the base app to keep it small; they're downloaded once on first use and cached. Manage them in [Runtime Management](/guide/more-features/runtime-management) and the [Linux Environment](/guide/more-features/linux-environment).
+The runtime binaries aren't bundled into the base app to keep it small; they're downloaded once on first use and cached. Manage them in [Runtime Manager](/guide/more-features/runtime-management) and the [Local Build Environment](/guide/more-features/linux-environment).
 
 ### My Node.js app fails with a `loadNode` / `loadJniBridge` error. Why?
 
@@ -113,7 +113,7 @@ Use [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) — it c
 
 ### How does ad blocking work in exported apps?
 
-The host ad blocker serves preview, and the compiled rule set ships inside the exported APK. Configure rules/subscriptions per app under [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking); manage lists in [Hosts Ad Blocking](/guide/more-features/hosts-adblock).
+The host ad blocker serves preview, and the compiled rule set ships inside the exported APK. Configure rules/subscriptions per app under [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking); manage lists in [Hosts Blocking](/guide/more-features/hosts-adblock).
 
 ### How do I use a custom DNS or DNS-over-HTTPS?
 

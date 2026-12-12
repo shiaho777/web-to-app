@@ -1,16 +1,10 @@
-# App Categories
+# Categories
 
-The tab row beneath the top bar on [My Apps](/guide/main-screen/my-apps) organizes your apps into categories.
+Use the category row on [My Apps](/guide/main-screen/my-apps) to filter your projects. **All** clears the category filter. **Uncategorized** shows projects without a category.
 
-## Using categories
+- Tap **+** to choose a name and icon for a new category.
+- Long-press a category you created to move, edit or delete it.
+- Open **Manage Categories** and turn on **Remember last category** to reuse your selection on the next launch.
+- To move a project, open its **⋮ → [Move to Category](/guide/app-actions/move-to-category)** menu.
 
-- **Select** a tab to filter the [app list](/guide/main-screen/app-list) to that category.
-- **Add** a category with the ＋ action — give it a **name** and an **icon**.
-- **Edit** an existing category (rename or change its icon).
-- **Delete** a category you no longer need.
-
-## Moving apps between categories
-
-An app's category is changed from its action menu: tap ⋮ on the app card, then **Move to Category**, and pick the destination. See [Move to Category](/guide/app-actions/move-to-category).
-
-Categories are purely organizational — they don't affect how an app builds or runs.
+Changing a category leaves the exported app unchanged.

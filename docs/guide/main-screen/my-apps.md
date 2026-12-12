@@ -1,37 +1,17 @@
 # My Apps
 
-**My Apps** is the home screen of WebToApp — the hub where every app you create lives. From here you preview, configure, build, and organize your apps.
+**My Apps** is your project library. Tap a project to preview it. Use the **⋮ on the project** to edit, build or share it. The **⋮ in the top bar** opens [tools and builder settings](/guide/main-screen/more).
 
-## Layout
+## Find a project
 
-The screen has four regions:
+- Switch between **list and grid** in the top bar. The builder remembers your choice. [List view](/guide/main-screen/app-list) shows more detail and supports drag to reorder.
+- Pick a [category](/guide/main-screen/categories) or change the sort order at the end of the category row.
+- Use [Search](/guide/main-screen/search) to filter by name or URL. If a project seems to be missing, clear the search and select **All**.
 
-```
-┌─────────────────────────────────┐
-│ My Apps      🌙 🌐 🔍 ⋮          │  ← top bar
-├─────────────────────────────────┤
-│ All │ Work │ Demo │ ＋           │  ← category tabs
-├─────────────────────────────────┤
-│ ┌─────────────────────────────┐ │
-│ │ 🟢 Example   https://…      │ │  ← app list
-│ │    [Web] [AdBlock]    ⋮     │ │
-│ └─────────────────────────────┘ │
-│            …                    │
-├─────────────────────────────────┤
-│            ＋ Create            │  ← create button
-└─────────────────────────────────┘
-```
+## Start a project
 
-## The top bar
+Tap [Create App](/guide/main-screen/create-app) and choose the type that matches your files or website. For a first project, follow [Getting Started](/guide/getting-started).
 
-From left to right: the title (**My Apps**), then [Dark / Light](/guide/main-screen/dark-light), [Language](/guide/main-screen/language), [Search](/guide/main-screen/search), and [More (⋮)](/guide/main-screen/more).
+## Customize the builder
 
-## The body
-
-- [Category tabs](/guide/main-screen/categories) filter the list.
-- The [app list](/guide/main-screen/app-list) shows one card per app.
-- The [Create button](/guide/main-screen/create-app) opens the app-type picker.
-
-## Empty state
-
-With no apps yet, select **Create App** in the bottom-right corner to choose an app type.
+Use the [language button](/guide/main-screen/language) in the top bar to switch languages. Open [⋮ → UI Config](/guide/main-screen/dark-light) for dark mode, colors and font size.

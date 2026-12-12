@@ -1,39 +1,26 @@
-# Developer Docs
+# Developer guide
 
-This section is for people working on WebToApp itself — contributors, deep customizers, and AI coding agents. It explains how the codebase is organized and how the two things that trip everyone up actually work: the **export pipeline** and **shell sync**.
+Choose a starting point by the behavior you want to change. Package paths are relative to `app/src/main/java/com/webtoapp/`.
 
-::: tip Authoritative reference
-[`AGENTS.md`](https://github.com/shiaho777/web-to-app/blob/main/AGENTS.md) at the repo root is the authoritative guide for AI agents and deep contributors. These pages expand on it with more context.
-:::
+- **Change a screen or add a setting**<br>
+  `ui/design/`, `ui/screens/`, `core/i18n/`<br>
+  [Editor cards and settings search](/developer/editor-ui) · [Localization](/developer/i18n)
+- **Trace project storage and preview**<br>
+  `data/model/WebApp.kt`, `data/repository/`, `ui/navigation/`<br>
+  [Architecture](/developer/architecture)
+- **Diagnose behavior missing from an export**<br>
+  `core/apkbuilder/`, `core/shell/`, `ui/shell/`<br>
+  [Export pipeline](/developer/export-pipeline) · [Config field checks](/developer/config-drift)
+- **Change shared runtime or packaging rules**<br>
+  `core/webview/` and the root project’s `shell/build.gradle.kts`<br>
+  [Shell sync and template](/developer/shell-sync) · [F-Droid](/developer/fdroid)
 
 ## Repository layout
 
-| Path | Role |
-| --- | --- |
-| `app/` | Full builder host: editor UI, export pipeline, runtimes, preview. The main application module. |
-| `shell/` | Runtime template. Built to `app/src/main/assets/template/webview_shell.apk` via `:shell:assembleRelease` + `:app:syncShellTemplateApk`. |
-| `clone-host/` | Host-side APK clone / identity reshape support library (compiled to a DEX asset). |
-| `modules/` | Module Market catalog (`registry.json` + per-module folders). |
-| `scripts/` | Build helpers and gates (`check_config_field_drift.py`). |
-| `docs/` | This documentation site. |
-
-Runtime Kotlin is authored under `app/` and synced into `shell/` by `syncShellRuntimeSources`. **Edit the `app/` source once; do not permanently fork copies under `shell/`.**
-
-## The three Gradle modules
-
-- **`:app`** — the builder. `applicationId = com.webtoapp`, `compileSdk = 36`, `minSdk = 24`, `targetSdk = 36`, `buildConfigField SHELL_RUNTIME_ONLY = false`. Play automatic protection rejects a host bundle below 24.
-- **`:shell`** — the runtime template embedded into generated APKs. `compileSdk = 36`, `minSdk = 23`, `targetSdk = 35` (export can pin a different target via `ApkExportConfig.targetSdk`, and raise `minSdk` via `ApkExportConfig.minSdk`) and `SHELL_RUNTIME_ONLY = true`. Its sources are synced from `app/`. Generated apps stay on minSdk 23; only the builder moved to 24.
-- **`:clone-host`** — a minimal `com.android.library` (namespace `com.webtoapp.clone`) with no dependencies, compiled to a DEX asset for `AppCloner`.
-
-## Package structure (`app/src/main/java/com/webtoapp`)
-
-- **`core/*`** — ~53 sub-packages of business/runtime logic: `apkbuilder`, `shell`, `webview`, `engine`, `extension`, `crypto`, `nodejs`, `php`, `python`, `golang`, `wordpress`, `linux`, `port`, `dns`, `network`, `adblock`, `agent`, and more.
-- **`data/*`** — persistence: Room DAOs, database, type converters, and the `WebApp` model + nested `*Config` classes.
-- **`ui/*`** — Jetpack Compose screens, components, design system, and the shell UI.
-- **`di/`** — Koin dependency injection.
-- **`util/`** — helpers and constants.
-
-Native C++ lives under `app/src/main/cpp/` (crypto, integrity, anti-debug, `node_bridge`, `node_launcher`, `go_exec_loader`).
+- `:app` is the builder. It uses Compose, Room and Koin, requires API 24 and targets API 36.
+- `:shell` supplies the export template. It requires API 23 and targets API 35 by default. Shared runtime sources live in `app/` and are selected at build time.
+- `:clone-host` contains app cloning support. The build disables `syncCloneHostDex`, so it does not automatically generate the DEX asset.
+- `modules/` holds the plugin catalog, `sample-bundles/` contains on-demand sample dependencies and `scripts/` provides build and verification tools.
 
 ## Inspect a WebView over USB
 
@@ -53,10 +40,6 @@ build-time capability, not an editor setting.
 
 For a full setup guide, see [Chrome's WebView debugging documentation](https://developer.chrome.com/docs/devtools/remote-debugging/webviews).
 
-## Where to read next
+## Start contributing
 
-- [Architecture](/developer/architecture) — the preview-vs-export mental model.
-- [Export Pipeline](/developer/export-pipeline) — how a `WebApp` becomes a signed APK.
-- [Shell Sync & Template](/developer/shell-sync) — how runtime code reaches generated apps.
-- [Config Field Drift](/developer/config-drift) — the most common silent failure.
-- [F-Droid](/developer/fdroid) — `-Pfdroid=true` flavor, listing copy, fdroiddata recipe.
+See [Contributing](/developer/contributing) and [Development tasks](/developer/recipes). [AGENTS.md](https://github.com/shiaho777/web-to-app/blob/main/AGENTS.md) records the workflow and verification requirements for coding agents.

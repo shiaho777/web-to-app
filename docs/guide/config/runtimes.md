@@ -12,7 +12,7 @@ WebToApp runs real server runtimes on-device and packages them into an installab
 | **Go** | 1.26.10 | Official Linux arm64 toolchain (USTC mirror for CN). On-device `go build` / `go mod` / `go run`, `vendor/` offline builds, static serving via `go_exec_loader`. An older extracted tree is downloaded again. |
 | **WordPress** | 7.x | Over local PHP + SQLite (`sqlite-database-integration`). Theme and plugin import. |
 
-A **Linux Environment** screen manages toolchains and dependencies for Node, PHP, Python, and Go.
+A **Local Build Environment** screen manages toolchains and dependencies for Node, PHP, Python, and Go.
 
 ## How runtimes are coordinated
 

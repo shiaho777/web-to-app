@@ -23,4 +23,4 @@
 
 - 大型下载使用延长超时的下载客户端。
 - 运行时在首次使用时下载,并缓存以供多个应用复用。
-- 工具链和构建依赖见 [Linux 环境](/zh/guide/more-features/linux-environment)。
+- 工具链和构建依赖见 [本地构建环境](/zh/guide/more-features/linux-environment)。

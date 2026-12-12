@@ -1,6 +1,6 @@
-# Runtime Management
+# Runtime Manager
 
-Downloads and manages the runtime binaries used by server-runtime apps. Open it from [⋮ → Runtime Management](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
+Downloads and manages the runtime binaries used by server-runtime apps. Open it from [⋮ → Runtime Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
 
 ## Runtimes managed
 
@@ -23,4 +23,4 @@ Downloads and manages the runtime binaries used by server-runtime apps. Open it 
 
 - Large downloads use an extended-timeout download client.
 - Runtimes are downloaded on first use and cached for reuse across apps.
-- For toolchains and build dependencies, see [Linux Environment](/guide/more-features/linux-environment).
+- For toolchains and build dependencies, see [Local Build Environment](/guide/more-features/linux-environment).

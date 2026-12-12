@@ -1,17 +1,13 @@
 # Fullscreen Mode
 
-Runs the app immersive, hiding the system bars and (optionally) working together with the browser-toolbar setting.
-
-**Where:** the **Fullscreen mode** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+Open **Browsing → Fullscreen Mode** in [Edit Common Config](/guide/app-actions/edit-common-config/). Enable fullscreen to control the system bars and the space between the page and the edges of the screen.
 
 ## Options
 
-- **Fullscreen** — enable immersive fullscreen (`hideToolbar`).
-- **Always show status bar in fullscreen** — keep the top status bar persistently visible (`showStatusBarInFullscreen`). Persistent mode never auto-hides.
-- **Show navigation bar in fullscreen** — keep the bottom navigation bar visible (`showNavigationBarInFullscreen`).
-- **Display cutout** — choose whether fullscreen content extends into the notch / punch-hole area (`displayCutoutMode`): *Extend into cutout* (`SHORT_EDGES`, the default and previous behavior), *Use system default* (`DEFAULT`), or *Avoid cutout area* (`NEVER`). Applies to WebView-based app types on Android 9 (API 28) and newer; earlier devices have no cutout to avoid.
-- **Fullscreen content padding** — inset content by a number of dp (`fullscreenContentPaddingDp`).
-- **Customize status bar** — an expandable sub-panel (`statusBarCustomizeLabel`) with light/dark tabs: color mode (`THEME`/`PAGE_TOP`/`TRANSPARENT`/`CUSTOM`), custom color, dark icons, and background (color/image) for each mode. `TRANSPARENT`/image bars overlay content instead of reserving space.
+- **Always show status bar** keeps the top bar visible. Enable it and expand **Customize status bar** to set colors, icons and backgrounds separately for light and dark modes. Choose theme, page color, transparent or custom color. Transparent and image backgrounds overlay the page.
+- **Show Navigation Bar** keeps the bottom system bar visible.
+- **Display cutout** applies to web-based apps on Android 9 and later. The default is **Extend into cutout**. If a notch covers buttons, try **Avoid cutout area** or **Use system default**.
+- **Content Padding** sets the inset in dp. Use one value for all sides or adjust the top, bottom, left and right independently.
 
 ## Interaction with the browser toolbar
 
