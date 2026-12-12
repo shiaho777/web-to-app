@@ -183,7 +183,7 @@ one.
 ## Local validation
 
 ```bash
-python3 .github/scripts/ci/validate_modules.py
+python3 scripts/modules/validate_modules.py
 ```
 
 ## Reviewer checklist
@@ -279,7 +279,7 @@ modules/
 1. Fork 仓库，在 `modules/` 下建 kebab-case 文件夹。
 2. 至少提供 `plugin.json` 和 `plugin.html`。
 3. 在 `registry.json` 加对应条目，保持 `id`/`name`/`version` 一致。
-4. 提 PR；本地可先跑 `python3 .github/scripts/ci/validate_modules.py` 自检。
+4. 提 PR；本地可先跑 `python3 scripts/modules/validate_modules.py` 自检。
 5. 合入即发布，客户端下次刷新即可看到。
 
 ### 兼容性说明

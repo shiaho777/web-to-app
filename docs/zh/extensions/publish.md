@@ -59,7 +59,7 @@ App 同时拉取 `registry.json` 和 `submissions.json`，**只展示两边都�
 
 ## CI 校验什么
 
-`python3 .github/scripts/ci/validate_modules.py` 检查：
+`python3 scripts/modules/validate_modules.py` 检查：
 
 - JSON 合法性与必填字段（`plugin.json`、`registry.json`）
 - 枚举取值（`runAt`、`permissions`、registry 枚举）

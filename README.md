@@ -52,6 +52,7 @@ Start with a URL, local files or a server project. Preview it on your phone and 
   <a href="#agent">Agent</a> ·
   <a href="#plugin-market">Plugin market</a> ·
   <a href="#documentation">Docs</a> ·
+  <a href="#repository-layout">Repository layout</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#build-from-source">Build</a>
 </p>
@@ -326,21 +327,27 @@ The official documentation site is published at **[shiaho777.github.io/web-to-ap
 | 简体中文 | [/zh/](https://shiaho777.github.io/web-to-app/zh/) | Full Chinese mirror of every page above |
 | Privacy | [/privacy](https://shiaho777.github.io/web-to-app/privacy) | Privacy policy for the builder app. Apps you build need their own |
 
+## Repository layout
+
+| Directory | What you’ll find |
+| --- | --- |
+| [`app/`](app/) | Android builder, editor, preview and export. Start with the [source map](app/README.md). |
+| [`shell/`](shell/) | Runtime template embedded in the builder |
+| [`modules/`](modules/) | Plugin catalog and submission guide |
+| [`sample-bundles/`](sample-bundles/) | Sample dependencies downloaded on demand |
+| [`examples/`](examples/) | [Remote activation worker](examples/remote-activation-worker/) and protocol tests |
+| [`docs/`](docs/) | Documentation site in English and Chinese |
+| [`scripts/`](scripts/) | Build tools, local checks and device tests |
+| [`gradle/`](gradle/) | Gradle wrapper and repository settings |
+| [`fastlane/`](fastlane/) | Store listings and release notes by language |
+| [`metadata/`](metadata/) | [F-Droid build recipe](metadata/com.webtoapp.yml) |
+| [`.github/`](.github/) | [Contributing](.github/CONTRIBUTING.md), [security policy](.github/SECURITY.md) and [workflows](.github/workflows/) |
+
 ## Architecture
 
+Gradle selects shared runtime sources from `app/` to build the `shell/` template. On the phone, `ApkBuilder` embeds project settings and assets, patches the manifest and resource table, then signs the APK. The [cloning library](app/clone-host/) belongs to the builder. Its DEX asset task is disabled.
+
 The cross-platform Flutter rewrite remains in development.
-
-| Path | Role |
-| --- | --- |
-| `app/` | Full builder host: editor UI, export pipeline, runtimes, preview |
-| `shell/` | Runtime template — code synced from `app/`, built into `webview_shell.apk` |
-| `clone-host/` | Host-side APK clone / identity-reshape support library |
-| `modules/` | Module Market catalog (`registry.json` + per-module folders) |
-| `docs/` | VitePress documentation site source (EN + ZH) |
-| `scripts/` | Build helpers and CI gates (config drift, shell strings, bundles) |
-| `sample-bundles/` | Heavy sample dependency packs fetched on demand |
-
-Gradle selects shared runtime sources from `app/` to build the `shell/` template. On the phone, `ApkBuilder` embeds project settings and assets, patches the manifest and resource table, then signs the APK. The `clone-host` DEX asset task is currently disabled.
 
 | Output | Android compatibility |
 | --- | --- |
@@ -363,10 +370,12 @@ Use JDK 17 and the included Gradle wrapper. See [local setup](.github/CONTRIBUTI
 
 Windows builds use Git for Windows for the musl build's shell, tar, and patch commands. Add Git's `cmd` directory to `PATH`. The Android NDK supplies Clang and GNU Make.
 
+For a local build without release credentials, use the test signing option below. Keep debug-signed builds local.
+
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
 cd web-to-app
-./gradlew assembleDebug
+./gradlew -PallowDebugSignedRelease=true :app:assembleStandardDebug
 ```
 
 Two distribution flavors exist, sharing all code and build rules:

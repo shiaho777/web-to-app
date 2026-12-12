@@ -1,45 +1,4 @@
 #!/usr/bin/env python3
-"""
-Generate `modules/submissions.json` for the WebToApp Module Market.
-
-Why: the in-app market only renders modules that have a corresponding
-submission entry in this file. The repository contract is that an entry
-is published only when the module has actually landed on `main`, either
-by a merged PR (the normal path) or by a maintainer direct push (rare,
-used for seeding the initial example modules).
-
-This script is what enforces the "merged PRs only" promise. It walks
-every module folder under `modules/`, asks `git log` for the commit that
-introduced or last touched it, then queries the GitHub REST API for the
-PR associated with that commit. If the PR is found and merged, we record
-PR number, merge timestamp, and the merger's GitHub identity. If no PR
-is found, the commit is taken as a direct push and we record the
-commit's author timestamp and resolved GitHub login — any human author
-is recorded (modules only reach `main` through review or a maintainer
-push; hiding non-maintainer authors made real contributor modules
-disappear from the in-app market). Only bot identities
-(github-actions[bot], web-flow, dependabot[bot]) are excluded, with the
-repo owner as the fallback when a commit email maps to no GitHub
-account. An orphan folder added without a commit ends up unrecorded,
-and the in-app market hides it.
-
-Run locally (no network access — uses cache only):
-
-    python3 .github/scripts/ci/generate_submissions.py --offline
-
-Run in CI:
-
-    python3 .github/scripts/ci/generate_submissions.py \\
-        --owner shiaho777 --repo web-to-app \\
-        --maintainers shiaho777 \\
-        --token "$GITHUB_TOKEN"
-
-Exit codes:
-    0 = file was generated successfully (may have committed nothing if
-        nothing changed)
-    1 = a fatal error occurred
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -57,16 +16,13 @@ from pathlib import Path
 from typing import Any
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULES_DIR = REPO_ROOT / "modules"
 SUBMISSIONS_PATH = MODULES_DIR / "submissions.json"
 REGISTRY_PATH = MODULES_DIR / "registry.json"
 
 
-# ───────────────────────── git helpers ─────────────────────────────────
-
 def _git(*args: str) -> str:
-    """Run a git command relative to the repo root and return stdout."""
     result = subprocess.run(
         ["git", *args],
         cwd=str(REPO_ROOT),
@@ -78,7 +34,6 @@ def _git(*args: str) -> str:
 
 
 def _last_commit_for(path: Path) -> str | None:
-    """Return the SHA of the most recent commit that touched `path`."""
     try:
         out = _git("log", "-n", "1", "--format=%H", "--", str(path.relative_to(REPO_ROOT)))
         sha = out.strip()
@@ -88,10 +43,6 @@ def _last_commit_for(path: Path) -> str | None:
 
 
 def _commit_metadata(sha: str) -> dict[str, str]:
-    """
-    Fetch author name, email, ISO timestamp, and subject for a commit.
-    Used as a fallback when the GitHub API can't tell us about a PR.
-    """
     out = _git("show", "-s", "--format=%an%n%ae%n%aI%n%s", sha)
     parts = out.splitlines()
     return {
@@ -102,13 +53,10 @@ def _commit_metadata(sha: str) -> dict[str, str]:
     }
 
 
-
-
 _PR_REF_RE = re.compile(r"(?:\(|\s)#(\d+)(?:\)|\b)")
 
 
 def _pr_numbers_from_text(*texts: str) -> list[int]:
-    """Extract GitHub PR numbers mentioned in commit subjects / bodies."""
     found: list[int] = []
     seen: set[int] = set()
     for text in texts:
@@ -123,7 +71,6 @@ def _pr_numbers_from_text(*texts: str) -> list[int]:
 
 
 def _all_commits_for(path: Path) -> list[str]:
-    """Return every commit SHA that touched `path`, newest first."""
     try:
         out = _git("log", "--format=%H", "--", str(path.relative_to(REPO_ROOT)))
         return [line.strip() for line in out.splitlines() if line.strip()]
@@ -131,11 +78,8 @@ def _all_commits_for(path: Path) -> list[str]:
         return []
 
 
-# ───────────────────────── GitHub API helpers ──────────────────────────
-
 @dataclass
 class GitHubClient:
-    """Tiny GitHub REST client that uses urllib so we stay stdlib-only."""
 
     owner: str
     repo: str
@@ -155,7 +99,6 @@ class GitHubClient:
             return json.loads(resp.read().decode("utf-8"))
 
     def pulls_for_commit(self, sha: str) -> list[dict[str, Any]]:
-        """Return PRs associated with the given commit SHA."""
         url = (
             f"https://api.github.com/repos/{self.owner}/{self.repo}"
             f"/commits/{sha}/pulls"
@@ -163,9 +106,6 @@ class GitHubClient:
         try:
             return self._request(url) or []
         except urllib.error.HTTPError as e:
-            # 404 just means no PR was associated with this commit, which
-            # is the normal case for a maintainer direct-push. Anything
-            # else is worth a note in the log.
             if e.code == 404:
                 return []
             print(f"⚠️  GitHub API error for commit {sha[:7]}: {e}", file=sys.stderr)
@@ -175,7 +115,6 @@ class GitHubClient:
             return []
 
     def user(self, login: str) -> dict[str, Any] | None:
-        """Resolve a GitHub login to its display name / avatar URL."""
         url = f"https://api.github.com/users/{urllib.parse.quote(login)}"
         try:
             return self._request(url)
@@ -185,7 +124,6 @@ class GitHubClient:
             return None
 
     def commit_author_login(self, sha: str) -> str:
-        """Resolve the GitHub login of a commit's author via the commit API."""
         url = f"https://api.github.com/repos/{self.owner}/{self.repo}/commits/{sha}"
         try:
             commit_info = self._request(url)
@@ -195,7 +133,6 @@ class GitHubClient:
             return ""
 
     def get_pull(self, number: int) -> dict[str, Any] | None:
-        """Fetch a single pull request by number."""
         url = (
             f"https://api.github.com/repos/{self.owner}/{self.repo}"
             f"/pulls/{int(number)}"
@@ -211,11 +148,8 @@ class GitHubClient:
             return None
 
 
-# ───────────────────────── core logic ──────────────────────────────────
-
 @dataclass
 class Contributor:
-    """A secondary contributor to a module (everyone except the original submitter)."""
 
     login: str = ""
     name: str = ""
@@ -237,7 +171,6 @@ class Contributor:
 
 @dataclass
 class Submission:
-    """In-memory representation of a single `submissions.json` entry."""
 
     pr_number: int | None = None
     pr_url: str | None = None
@@ -276,7 +209,6 @@ class Submission:
 
 
 def _read_existing_submissions() -> dict[str, Any]:
-    """Read the previous run's output so unchanged modules don't re-fetch."""
     if not SUBMISSIONS_PATH.is_file():
         return {}
     try:
@@ -287,7 +219,6 @@ def _read_existing_submissions() -> dict[str, Any]:
 
 
 def _read_registry() -> list[dict[str, Any]]:
-    """Read the registry to know which `id` ↔ `path` pairs to attribute."""
     if not REGISTRY_PATH.is_file():
         return []
     try:
@@ -306,15 +237,11 @@ def _resolve_for_path(
     maintainers: set[str],
     cache: dict[str, Any],
 ) -> Submission | None:
-    """Build a Submission for the module folder at `module_path`."""
 
     sha = _last_commit_for(module_path)
     if sha is None:
         return None
 
-    # We attribute to the *introducing* commit when possible — that's the
-    # one that landed the module on main. The simplest proxy in `git log`
-    # is the oldest commit that touched the folder.
     introducing_sha: str | None = None
     try:
         out = _git(
@@ -331,13 +258,9 @@ def _resolve_for_path(
         pass
     target_sha = introducing_sha or sha
 
-    # In offline mode, fall back to git metadata only.
     if client is None:
         meta = _commit_metadata(target_sha)
-        # We still gate maintainer direct-pushes by the configured allowlist,
-        # so a stranger committing directly without a PR isn't silently
-        # promoted into the catalog.
-        login = ""  # unknown without GitHub API
+        login = ""
         if not login and not maintainers:
             return None
         return Submission(
@@ -350,9 +273,6 @@ def _resolve_for_path(
     meta = _commit_metadata(target_sha)
     pulls = client.pulls_for_commit(target_sha)
 
-    # Squash / rebase merges often leave commits/{sha}/pulls empty even though
-    # the subject carries "(#123)". Fall back to parsing PR refs from git
-    # metadata and fetching those PRs directly.
     if not pulls:
         for pr_number in _pr_numbers_from_text(meta.get("subject", "")):
             pr_payload = client.get_pull(pr_number)
@@ -368,9 +288,6 @@ def _resolve_for_path(
         merged_pulls = merged_on_main
 
     if merged_pulls:
-        # Prefer the earliest-merged PR — that is the one that introduced
-        # the module to main. Subsequent updates also produce PRs but they
-        # are version bumps, not the original submission.
         pr = sorted(merged_pulls, key=lambda p: p.get("merged_at", ""))[0]
         author = pr.get("user") or {}
         login = author.get("login") or ""
@@ -379,8 +296,6 @@ def _resolve_for_path(
             f"https://github.com/{login}" if login else ""
         )
 
-        # The PR payload doesn't always carry the user's display name; fetch
-        # it lazily and cache so we don't repeat the call for the same login.
         display_name = ""
         if login:
             cached = cache.setdefault("users", {}).get(login)
@@ -405,16 +320,7 @@ def _resolve_for_path(
             submitter_profile=profile,
         )
 
-    # No merged PR was found. This is a direct push to main. The main branch
-    # is branch-protected, so a direct push has already been authorised by a
-    # maintainer (or admin) — we trust that gate rather than re-checking the
-    # GitHub login, which is unreliable for commits whose author email isn't
-    # linked to a GitHub account (the API returns `author: null` and we'd
-    # silently hide legitimate maintainer pushes).
     meta = _commit_metadata(target_sha)
-    # Try to resolve the GitHub login from the commit's email when possible.
-    # `git log` doesn't carry the GitHub login, so we look it up by querying
-    # the commit endpoint, which embeds the GH author when GitHub knows them.
     login = ""
     try:
         url = f"https://api.github.com/repos/{client.owner}/{client.repo}/commits/{target_sha}"
@@ -425,15 +331,8 @@ def _resolve_for_path(
         pass
 
     if not login:
-        # Commit email isn't linked to a GitHub account, so the API can't
-        # tell us who authored it. The push already cleared branch
-        # protection, so attribute it to the repo owner as a fallback.
         login = client.owner
 
-    # Prefer PR attribution above. For true direct pushes we still record
-    # any resolved GitHub author — modules only land on main after review
-    # or maintainer push, so hiding non-maintainer authors made real
-    # contributor modules disappear from the in-app market.
     if (
         maintainers
         and login
@@ -475,15 +374,6 @@ def _resolve_contributors(
     client: GitHubClient | None,
     cache: dict[str, Any],
 ) -> list[Contributor]:
-    """
-    Collect secondary contributors for a module folder.
-
-    Walks every commit that touched the folder, resolves each distinct
-    author's GitHub login via the commit API, and returns everyone except
-    the original submitter (and bots/github-actions). Offline mode and
-    unresolvable logins yield an empty list — contributors are a
-    best-effort enrichment, never a hard requirement.
-    """
     if client is None:
         return []
 
@@ -522,10 +412,8 @@ def _resolve_contributors(
     return contributors
 
 
-# ───────────────────────── CLI entry ───────────────────────────────────
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    parser = argparse.ArgumentParser(description="Generate modules/submissions.json for the WebToApp Module Market.")
     parser.add_argument("--owner", default=os.environ.get("REPO_OWNER", "shiaho777"))
     parser.add_argument("--repo", default=os.environ.get("REPO_NAME", "web-to-app"))
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN"))
@@ -572,7 +460,6 @@ def main() -> int:
         client = GitHubClient(owner=args.owner, repo=args.repo, token=args.token)
 
     registry = _read_registry()
-    # Map registry path → id so we attribute each folder to its catalog id.
     path_to_id: dict[str, str] = {}
     for entry in registry:
         p = entry.get("path")
@@ -580,7 +467,6 @@ def main() -> int:
         if isinstance(p, str) and isinstance(i, str):
             path_to_id[p] = i
 
-    # Walk every kebab-case folder; the validator already ensures the layout.
     folders = sorted(
         p for p in MODULES_DIR.iterdir()
         if p.is_dir() and not p.name.startswith(".")
@@ -592,15 +478,10 @@ def main() -> int:
     for folder in folders:
         module_id = path_to_id.get(folder.name)
         if not module_id:
-            # Folder without a registry entry — the validator will already
-            # be screaming about this; we just skip it.
             skipped.append(folder.name)
             continue
         submission = _resolve_for_path(folder, client, maintainers, cache)
         if submission is None:
-            # Hidden by design: no merged PR and not a maintainer direct
-            # push. Surface this in the log so reviewers can tell what's
-            # going on.
             skipped.append(folder.name)
             continue
         submission.contributors = _resolve_contributors(
@@ -635,9 +516,6 @@ def main() -> int:
     serialised = json.dumps(ordered, indent=2, ensure_ascii=False) + "\n"
 
     if args.check:
-        # Diff against the committed file. We tolerate a missing file by
-        # treating it as empty. `generatedAt` is excluded from the diff
-        # so check mode is deterministic.
         existing_text = SUBMISSIONS_PATH.read_text(encoding="utf-8") if SUBMISSIONS_PATH.is_file() else ""
         try:
             existing_obj = json.loads(existing_text) if existing_text else {}

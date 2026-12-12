@@ -10,6 +10,8 @@ WebToApp 只构建一份 release 模板 `webview_shell.apk`。手机导出时会
 
 ## 重建和验证
 
+本地没有发行签名时，给下方常规 Gradle 命令加上 `-PallowDebugSignedRelease=true`。调试签名仅供本地验证，不能用于发布。
+
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ./gradlew :app:installStandardDebug --no-configuration-cache

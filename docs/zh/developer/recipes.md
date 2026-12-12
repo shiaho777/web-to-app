@@ -135,6 +135,8 @@ if (bridge && next) {
 
 ## 验证命令
 
+本地没有发行签名时，给下方常规 Gradle 命令加上 `-PallowDebugSignedRelease=true`。调试签名仅供本地验证，不能用于发布。
+
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ./gradlew :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache

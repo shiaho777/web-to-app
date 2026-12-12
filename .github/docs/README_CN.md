@@ -52,6 +52,7 @@
   <a href="#agent">Agent</a> ·
   <a href="#插件市场">插件市场</a> ·
   <a href="#文档站点">文档站点</a> ·
+  <a href="#仓库目录">仓库目录</a> ·
   <a href="#架构说明">架构说明</a> ·
   <a href="#从源码构建">构建</a>
 </p>
@@ -326,21 +327,27 @@ App 会同时拉取 `registry.json` 和 `submissions.json`,只展示两边都存
 | English | [/](https://shiaho777.github.io/web-to-app/) | 上述全部页面的英文原版 |
 | 隐私政策 | [/zh/privacy](https://shiaho777.github.io/web-to-app/zh/privacy) | 构建器本身的隐私政策。用它打包出去的应用需要自己的政策 |
 
+## 仓库目录
+
+| 目录 | 内容 |
+| --- | --- |
+| [`app/`](../../app/) | Android 构建器，包含编辑器、预览和导出。可从[源码导航](../../app/README.md)入手。 |
+| [`shell/`](../../shell/) | 生成应用使用的运行时模板 |
+| [`modules/`](../../modules/) | 插件目录和投稿指南 |
+| [`sample-bundles/`](../../sample-bundles/) | 按需下载的样例依赖包 |
+| [`examples/`](../../examples/) | [远程激活服务示例](../../examples/remote-activation-worker/)和协议测试 |
+| [`docs/`](../../docs/) | 中英文文档站源码 |
+| [`scripts/`](../../scripts/) | 构建工具、本地检查和设备测试 |
+| [`gradle/`](../../gradle/) | Gradle Wrapper 和依赖仓库配置 |
+| [`fastlane/`](../../fastlane/) | 各语言的商店介绍和更新日志 |
+| [`metadata/`](../../metadata/) | [F-Droid 构建配置](../../metadata/com.webtoapp.yml) |
+| [`.github/`](../../.github/) | [贡献指南](../../.github/CONTRIBUTING.md)、[安全政策](../../.github/SECURITY.md)和[自动化工作流](../../.github/workflows/) |
+
 ## 架构说明
 
+共享运行时代码在 `app/` 中维护。构建时 Gradle 将所需源码同步到 `shell/` 并生成模板。手机端导出时，`ApkBuilder` 把项目配置和资源写入模板，修改清单和资源表，再为 APK 签名。[克隆支持库](../../app/clone-host/)仅供构建器使用，其 DEX 资源生成任务已停用。
+
 面向更多平台的 Flutter 重构仍在开发中。
-
-| 路径 | 作用 |
-| --- | --- |
-| `app/` | 完整构建器宿主:编辑器 UI、导出管线、运行时、预览 |
-| `shell/` | 运行时模板 —— 代码从 `app/` 同步,构建出 `webview_shell.apk` |
-| `clone-host/` | 宿主侧 APK 克隆 / 身份重塑支持库 |
-| `modules/` | 模块市场目录(`registry.json` + 各模块文件夹) |
-| `docs/` | VitePress 文档站源码(中英双语) |
-| `scripts/` | 构建辅助与 CI 门禁(配置漂移、shell 字符串、样例包) |
-| `sample-bundles/` | 按需下载的重量级样例依赖包 |
-
-共享运行时代码在 `app/` 中维护。构建时 Gradle 将所需源码同步到 `shell/` 并生成模板。手机端导出时，`ApkBuilder` 把项目配置和资源写入模板，修改清单和资源表，再为 APK 签名。`clone-host` 的 DEX 资源生成任务当前已停用。
 
 | 产物 | Android 版本与限制 |
 | --- | --- |
@@ -361,10 +368,12 @@ App 会同时拉取 `registry.json` 和 `submissions.json`,只展示两边都存
 
 使用 JDK 17 和仓库自带的 Gradle wrapper。Android SDK、NDK 和 CMake 环境要求见[贡献指南](../CONTRIBUTING.md#贡献-webtoapp中文)。
 
+本地开发没有发行签名时，可使用下方的测试签名选项。请勿分发使用调试签名的构建产物。
+
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
 cd web-to-app
-./gradlew assembleDebug
+./gradlew -PallowDebugSignedRelease=true :app:assembleStandardDebug
 ```
 
 项目有两个分发 flavor,共享全部代码与构建规则:

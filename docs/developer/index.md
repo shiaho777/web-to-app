@@ -17,9 +17,11 @@ Choose a starting point by the behavior you want to change. Package paths are re
 
 ## Repository layout
 
+[Builder source map](https://github.com/shiaho777/web-to-app/tree/main/app) · [Developer tools](https://github.com/shiaho777/web-to-app/tree/main/scripts)
+
 - `:app` is the builder. It uses Compose, Room and Koin, requires API 24 and targets API 36.
 - `:shell` supplies the export template. It requires API 23 and targets API 35 by default. Shared runtime sources live in `app/` and are selected at build time.
-- `:clone-host` contains app cloning support. The build disables `syncCloneHostDex`, so it does not automatically generate the DEX asset.
+- `app/clone-host/` (`:clone-host`) contains app cloning support. The build disables `syncCloneHostDex`, so it does not automatically generate the DEX asset.
 - `modules/` holds the plugin catalog, `sample-bundles/` contains on-demand sample dependencies and `scripts/` provides build and verification tools.
 
 ## Inspect a WebView over USB

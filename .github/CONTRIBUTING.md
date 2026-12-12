@@ -18,8 +18,7 @@ This guide targets **WebToApp 3.0.0** (`versionCode 94`).
 | File a bug, request a feature, or ask a question | [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) | minutes |
 | Fix a bug or build a feature in the Android client | This guide ↓ | days |
 
-If you're not sure which lane fits, open an issue or a discussion first. There
-is no need to write code before there's agreement on the shape of the change.
+Report vulnerabilities privately using the [security policy](SECURITY.md). For other changes, start with the [source map](../app/README.md) or [local checks](../scripts/README.md).
 
 ---
 
@@ -39,10 +38,10 @@ version here is only meant to help you pick the right contribution lane:
 
 The market has **no backend**. Clients read `registry.json` and
 `submissions.json`, and only merged modules show up in the catalog. Module
-changes are validated in CI by `.github/scripts/ci/validate_modules.py`:
+changes are validated in CI by `scripts/modules/validate_modules.py`:
 
 ```bash
-python3 .github/scripts/ci/validate_modules.py
+python3 scripts/modules/validate_modules.py
 ```
 
 ---
@@ -77,10 +76,12 @@ You'll need:
 - JDK 17
 - The Gradle wrapper pins Gradle 9.4.1 — no system Gradle install required
 
+For a local build without release credentials, use the test signing option below. Keep debug-signed builds local.
+
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
 cd web-to-app
-./gradlew assembleDebug
+./gradlew -PallowDebugSignedRelease=true :app:assembleStandardDebug
 ```
 
 Write shared runtime code in `app/`. Gradle selects sources for `shell/build/generated/`.
@@ -90,16 +91,16 @@ overrides in `shell/src/main/java-overrides/` are maintained separately.
 Run the checks before submitting:
 
 ```bash
-./gradlew :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache
-./gradlew :app:testStandardDebugUnitTest --no-configuration-cache -PskipShellTemplateSync=true
-./gradlew :app:checkConfigFieldDrift --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :app:testStandardDebugUnitTest --no-configuration-cache -PskipShellTemplateSync=true
+./gradlew -PallowDebugSignedRelease=true :app:checkConfigFieldDrift --no-configuration-cache
 ```
 
 If you touched shell-synced runtime code or export packaging, also rebuild the
 template you touched:
 
 ```bash
-./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ```
 
 > Native code (`node_launcher`, `go_exec_loader`, the APK optimizer) builds
@@ -108,17 +109,7 @@ template you touched:
 
 ### Where things live
 
-| Area | Path |
-| --- | --- |
-| App types & central config (`AppType`, `WebApp`) | `app/src/main/java/com/webtoapp/data/model/` |
-| On-device APK builder / signer | `app/src/main/java/com/webtoapp/core/apkbuilder/` |
-| Server runtimes (Node / PHP / Python / Go / WordPress) | `app/src/main/java/com/webtoapp/core/{nodejs,php,python,golang,wordpress}/` |
-| WebView engine, native bridge, fingerprint disguise | `app/src/main/java/com/webtoapp/core/{webview,engine,appearance}/` |
-| Shell config + generated-APK entry points | `app/src/main/java/com/webtoapp/core/shell/` |
-| Preview players (`ui/gallery/`, `ui/media/`) vs packaged players (`ui/shell/`) | `app/src/main/java/com/webtoapp/ui/` |
-| Extension modules, Module Market, Agent | `app/src/main/java/com/webtoapp/core/{extension,market,agent}/` |
-| Compose UI screens & design system | `app/src/main/java/com/webtoapp/ui/` |
-| DI graph (source of truth) | `app/src/main/java/com/webtoapp/di/AppModule.kt` |
+The [builder source map](../app/) links to the editor, runtimes, export pipeline and tests. Use the [shell guide](../shell/) for template changes and the [tools index](../scripts/) for checks.
 
 ### Verify preview and export
 
@@ -251,8 +242,7 @@ logged and otherwise disregarded.
 | 报 Bug、提 Feature、问问题 | [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) | 几分钟 |
 | 修 Bug 或在 Android 客户端里做新功能 | 见下方代码贡献小节 | 几天 |
 
-不确定走哪条，先开 issue 或 discussion——动手前对齐方向，比写完再返工便宜
-得多。
+请按[安全政策](SECURITY.md)私下报告漏洞。其他改动可以从[源码导航](../app/README.md)或[本地检查](../scripts/README.md)入手。
 
 ### 模块市场贡献
 
@@ -268,10 +258,10 @@ CI 校验细节的主文档是 [`modules/README.md`](../modules/README.md)。这
 
 市场**没有后端**。客户端读取 `registry.json` 和 `submissions.json`，只有已合
 并的插件才会在市场出现。插件改动会经过 CI 的
-`.github/scripts/ci/validate_modules.py` 校验，提 PR 前建议先本地跑：
+`scripts/modules/validate_modules.py` 校验，提 PR 前建议先本地跑：
 
 ```bash
-python3 .github/scripts/ci/validate_modules.py
+python3 scripts/modules/validate_modules.py
 ```
 
 ### 代码贡献
@@ -297,10 +287,12 @@ python3 .github/scripts/ci/validate_modules.py
 - JDK 17
 - Gradle wrapper 已锁定 Gradle 9.4.1，无需系统安装 Gradle
 
+本地开发没有发行签名时，可使用下方的测试签名选项。请勿分发使用调试签名的构建产物。
+
 ```bash
 git clone https://github.com/shiaho777/web-to-app.git
 cd web-to-app
-./gradlew assembleDebug
+./gradlew -PallowDebugSignedRelease=true :app:assembleStandardDebug
 ```
 
 共享运行时代码在 `app/` 中维护，Gradle 会把选中的源码同步到 `shell/build/generated/`。
@@ -309,34 +301,24 @@ cd web-to-app
 提交前请跑通：
 
 ```bash
-./gradlew :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache
-./gradlew :app:testStandardDebugUnitTest --no-configuration-cache -PskipShellTemplateSync=true
-./gradlew :app:checkConfigFieldDrift --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :app:testStandardDebugUnitTest --no-configuration-cache -PskipShellTemplateSync=true
+./gradlew -PallowDebugSignedRelease=true :app:checkConfigFieldDrift --no-configuration-cache
 ```
 
 动到 shell 同步的运行时代码或导出打包，还要重建你碰过的模板：
 
 ```bash
-./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
+./gradlew -PallowDebugSignedRelease=true :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ```
 
 > 原生代码（`node_launcher`、`go_exec_loader`、APK 优化器）按 ABI 经 CMake
 > 编译，需要通过 SDK Manager 安装 Android NDK + CMake。CI 安装的是
 > `cmake;3.22.1` 与 `ndk;28.2.13676358`。
 
-**代码大致位置**
+**源码导航**
 
-| 区域 | 路径 |
-| --- | --- |
-| 应用类型与核心配置（`AppType`、`WebApp`） | `app/src/main/java/com/webtoapp/data/model/` |
-| 设备端 APK 打包 / 签名 | `app/src/main/java/com/webtoapp/core/apkbuilder/` |
-| 服务端运行时（Node / PHP / Python / Go / WordPress） | `app/src/main/java/com/webtoapp/core/{nodejs,php,python,golang,wordpress}/` |
-| WebView 引擎、原生桥、指纹伪装 | `app/src/main/java/com/webtoapp/core/{webview,engine,appearance}/` |
-| Shell 配置与生成 APK 入口 | `app/src/main/java/com/webtoapp/core/shell/` |
-| 预览播放器（`ui/gallery/`、`ui/media/`）vs 打包播放器（`ui/shell/`） | `app/src/main/java/com/webtoapp/ui/` |
-| 扩展模块、模块市场、Agent | `app/src/main/java/com/webtoapp/core/{extension,market,agent}/` |
-| Compose UI 与设计系统 | `app/src/main/java/com/webtoapp/ui/` |
-| DI 依赖图（单一事实来源） | `app/src/main/java/com/webtoapp/di/AppModule.kt` |
+[构建器目录](../app/)列出了编辑器、运行时、导出和测试入口。修改模板请看 [Shell 指南](../shell/)，运行检查请看[工具索引](../scripts/)。
 
 **验证预览和导出**
 

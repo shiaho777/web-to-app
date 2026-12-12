@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-"""
-Validate the WebToApp Module Market catalog at `modules/`.
-
-This is the source of truth for what `modules/README.md` claims gets
-checked at CI time. Every rule here corresponds to a real failure mode
-that would either reject a module at install time or quietly waste space
-on disk.
-
-The validator is intentionally written with only Python's standard
-library — no pip install step, no extra container — so the CI job stays
-fast and deterministic.
-
-Run locally:
-
-    python3 .github/scripts/ci/validate_modules.py
-
-Exit codes:
-    0 = catalog is valid
-    1 = at least one error was found (CI fails)
-"""
-
 from __future__ import annotations
 
 import json
@@ -31,9 +10,6 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-# ───────────────────────── enum values (must mirror the Kotlin source) ─
-
-# `ModuleCategory` enum in `core/extension/ExtensionModule.kt`.
 ALLOWED_CATEGORIES: set[str] = {
     "CONTENT_FILTER", "CONTENT_ENHANCE", "STYLE_MODIFIER", "THEME",
     "FUNCTION_ENHANCE", "AUTOMATION", "NAVIGATION", "DATA_EXTRACT",
@@ -42,13 +18,11 @@ ALLOWED_CATEGORIES: set[str] = {
     "READING", "TRANSLATE", "DEVELOPER", "OTHER",
 }
 
-# `ModuleRunTime` enum.
 ALLOWED_RUN_AT: set[str] = {
     "DOCUMENT_START", "DOCUMENT_END", "DOCUMENT_IDLE",
     "CONTEXT_MENU", "BEFORE_UNLOAD",
 }
 
-# `ModulePermission` enum.
 ALLOWED_PERMISSIONS: set[str] = {
     "DOM_ACCESS", "DOM_OBSERVE", "CSS_INJECT", "STORAGE", "COOKIE",
     "INDEXED_DB", "CACHE", "NETWORK", "WEBSOCKET", "FETCH_INTERCEPT",
@@ -63,37 +37,26 @@ ALLOWED_SOURCE_TYPES: set[str] = {"CUSTOM", "CHROME_EXTENSION"}
 STORE_ID_RE = re.compile(r"^[a-p]{32}$")
 
 
-# ───────────────────────── regex helpers ───────────────────────────────
-
 KEBAB_CASE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SEMVER_RE = re.compile(r"^\d+(?:\.\d+){0,3}(?:[-+][\w.-]+)?$")
 
-# Files we let people drop in besides the ones the runtime actually
-# downloads (plugin.json, plugin.html; legacy main.js/style.css/panel.html).
 ALLOWED_EXTRA_FILES: set[str] = {
-    "README.md",       # nice for module pages on GitHub
+    "README.md",
     "CHANGELOG.md",
     "LICENSE",
     "LICENSE.md",
     ".gitkeep",
 }
 
-# Image files contributors may drop next to `plugin.html` for use as the
-# module icon. The CI generator does not download these — they are served
-# via the same GitHub raw / jsDelivr fallback the runtime already uses.
 ALLOWED_ICON_FILES: set[str] = {
     "icon.png", "icon.svg", "icon.webp", "icon.jpg", "icon.jpeg",
 }
 
-# Maximum size for an inlined icon. Larger icons should be hosted off-repo
-# and referenced via an absolute `iconUrl`. 256 KB is a forgiving limit:
-# a 256x256 PNG with reasonable compression sits comfortably below it.
 MAX_ICON_BYTES = 256 * 1024
 
 
 @dataclass
 class Report:
-    """Accumulates diagnostics and pretty-prints them at the end."""
 
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -119,8 +82,6 @@ class Report:
             lines.append("\nAll module checks passed.")
         return "\n".join(lines)
 
-
-# ───────────────────────── primitive checks ────────────────────────────
 
 def _is_str(value: Any) -> bool:
     return isinstance(value, str)
@@ -178,8 +139,6 @@ def _validate_author(report: Report, where: str, author: Any) -> None:
         if opt_key in author and author[opt_key] is not None and not _is_str(author[opt_key]):
             report.error(where, f"`author.{opt_key}` must be a string")
 
-
-# ───────────────────────── registry checks ─────────────────────────────
 
 def _validate_registry_entry(
     report: Report, entry: dict[str, Any], index: int
@@ -271,15 +230,12 @@ def _validate_registry(report: Report, registry: dict[str, Any]) -> list[dict[st
     return [m for m in modules if isinstance(m, dict)]
 
 
-# ───────────────────────── cross-file consistency ─────────────────────
-
 def _validate_plugin_registry_consistency(
     report: Report,
     entry: dict[str, Any],
     plugin: dict[str, Any],
     folder: Path,
 ) -> None:
-    """`plugin.json` and `registry.json` must agree on the shared fields."""
 
     where = f"modules/{folder.name}"
 
@@ -303,10 +259,7 @@ def _validate_plugin_registry_consistency(
         )
 
 
-# ───────────────────────── per-folder structural checks ───────────────
-
 def _validate_folder_layout(report: Report, folder: Path) -> None:
-    """Each module folder must look like the schema says it does."""
 
     where = f"modules/{folder.name}"
 
@@ -331,13 +284,11 @@ def _validate_folder_layout(report: Report, folder: Path) -> None:
             "`module.json` is the retired extension-module manifest — remove it; the catalog is plugin.json-only",
         )
 
-    # Flag stray files. The runtime ignores them, so they only bloat the repo.
     expected = {"plugin.json", "plugin.html", "main.js", "style.css", "panel.html"}
     for child in folder.iterdir():
         if child.name in expected or child.name in ALLOWED_EXTRA_FILES:
             continue
         if child.name in ALLOWED_ICON_FILES:
-            # Icons are size-checked separately further below.
             continue
         if child.is_dir():
             report.warning(
@@ -354,20 +305,6 @@ def _validate_folder_layout(report: Report, folder: Path) -> None:
 def _validate_icon_coherence(
     report: Report, folder: Path, entry: dict[str, Any] | None
 ) -> None:
-    """
-    Cross-check the contributor-supplied icon against the registry.
-
-    The contract:
-
-    - If `iconUrl` is missing/empty, the app falls back to the first letter
-      of the module name. No icon file is needed.
-    - If `iconUrl` looks like a relative path, the corresponding file must
-      actually exist next to `main.js` and stay within the size budget.
-    - If `iconUrl` is absolute (starts with `http://` or `https://`), we
-      defer to the contributor's hosting and do not check the file system.
-    - The file name must come from `ALLOWED_ICON_FILES` so we don't end up
-      shipping random binaries through the catalog.
-    """
     where = f"modules/{folder.name}"
     icon_url = (entry or {}).get("iconUrl")
 
@@ -375,8 +312,6 @@ def _validate_icon_coherence(
         f for f in ALLOWED_ICON_FILES if (folder / f).is_file()
     )
 
-    # Warn about extra random icon files when the registry doesn't reference
-    # them — the runtime won't fetch a `logo.png` it has no way to know about.
     if not icon_url and icon_files_present:
         report.warning(
             where,
@@ -393,8 +328,6 @@ def _validate_icon_coherence(
             report.warning(where, "`iconUrl` uses http://; prefer https for catalog assets")
         return
 
-    # Relative path case. Reject path traversal and force the file to live
-    # inside the module folder with a known extension.
     normalised = icon_url.lstrip("./")
     if normalised.startswith("/") or ".." in normalised.split("/"):
         report.error(where, f"`iconUrl` must be a path inside the module folder, got {icon_url!r}")
@@ -421,8 +354,6 @@ def _validate_icon_coherence(
 
 
 def _page_script_sources(report: Report, folder: Path) -> list[tuple[str, str]]:
-    """Page-side JS sources: the hcj/page block(s) in plugin.html, plus any
-    legacy main.js. Returns (where, content) pairs."""
     out: list[tuple[str, str]] = []
     plugin_html = folder / "plugin.html"
     if plugin_html.is_file():
@@ -452,7 +383,6 @@ def _page_script_sources(report: Report, folder: Path) -> list[tuple[str, str]]:
 
 
 def _validate_main_js(report: Report, folder: Path) -> None:
-    """Cheap heuristics on the page-side script (hcj/page block / main.js)."""
 
     sources = _page_script_sources(report, folder)
     if not sources:
@@ -470,12 +400,9 @@ def _check_page_js(report: Report, folder: Path, where: str, content: str) -> No
     if len(content) > 512 * 1024:
         report.warning(where, f"is large ({len(content) // 1024} KB) — consider trimming")
 
-    # No top-level `return` — the IIFE wrapper turns this into a syntax error.
     for lineno, line in enumerate(content.splitlines(), start=1):
         stripped = line.strip()
         if stripped.startswith("return ") or stripped == "return;" or stripped == "return":
-            # Could still be inside a function literal at line 1; we can't
-            # parse JS exactly, but this is a strong smell.
             indent = len(line) - len(line.lstrip())
             if indent == 0:
                 report.error(
@@ -484,9 +411,6 @@ def _check_page_js(report: Report, folder: Path, where: str, content: str) -> No
                 )
                 break
 
-    # Legacy globals (`getConfig`/`__MODULE_*`) only work when the plugin
-    # manifest opts into `legacyCompat` — flag code that assumes them
-    # unconditionally.
     if ("getConfig(" in content or "__MODULE_" in content):
         try:
             plugin = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
@@ -504,7 +428,6 @@ def _validate_plugin_json(
     folder: Path,
     plugin: dict[str, Any],
 ) -> None:
-    """Validate a per-module `plugin.json` (the HCJ package manifest)."""
     where = f"modules/{folder.name}/plugin.json"
 
     for required in ("id", "name"):
@@ -535,8 +458,6 @@ def _validate_plugin_json(
                     report.warning(where, f"unknown permission {p!r} (allowed: {sorted(allowed)})")
 
 
-# ───────────────────────── entry point ─────────────────────────────────
-
 def _load_json(report: Report, path: Path, where: str) -> dict[str, Any] | None:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -557,13 +478,11 @@ def main(repo_root: Path) -> int:
 
     report = Report()
 
-    # 1. Parse + validate the registry.
     registry = _load_json(report, modules_dir / "registry.json", "registry.json")
     registry_entries: list[dict[str, Any]] = []
     if isinstance(registry, dict):
         registry_entries = _validate_registry(report, registry)
 
-    # 2. Walk module folders.
     folders = sorted(
         p for p in modules_dir.iterdir()
         if p.is_dir() and not p.name.startswith(".")
@@ -573,14 +492,11 @@ def main(repo_root: Path) -> int:
     registry_paths = {e["path"] for e in registry_entries if _is_str(e.get("path"))}
     custom_paths = {e["path"] for e in registry_entries if _is_str(e.get("path")) and e.get("sourceType", "CUSTOM") != "CHROME_EXTENSION"}
 
-    # Folders missing a registry entry.
     for orphan in folder_paths - registry_paths:
         report.error(f"modules/{orphan}", "module folder has no entry in registry.json")
-    # Registry entries pointing at non-existent folders (CHROME_EXTENSION entries don't need folders).
     for ghost in custom_paths - folder_paths:
         report.error("registry.json", f"entry refers to missing folder modules/{ghost}/")
 
-    # 3. Per-folder validation + registry consistency.
     entries_by_path = {e["path"]: e for e in registry_entries if _is_str(e.get("path")) and e.get("sourceType", "CUSTOM") != "CHROME_EXTENSION"}
     for folder in folders:
         _validate_folder_layout(report, folder)
@@ -600,5 +516,5 @@ def main(repo_root: Path) -> int:
 
 
 if __name__ == "__main__":
-    repo = Path(__file__).resolve().parents[3]
+    repo = Path(__file__).resolve().parents[2]
     sys.exit(main(repo))

@@ -17,9 +17,11 @@
 
 ## 仓库结构
 
+[构建器源码导航](https://github.com/shiaho777/web-to-app/tree/main/app) · [开发工具](https://github.com/shiaho777/web-to-app/tree/main/scripts)
+
 - `:app` 是构建器，使用 Compose、Room 和 Koin。最低 API 24，目标 API 36。
 - `:shell` 提供导出模板，最低 API 23，默认目标 API 35。共享运行时代码在 `app/` 维护，构建时按需同步。
-- `:clone-host` 提供应用克隆辅助代码。当前构建禁用了 `syncCloneHostDex`，不会自动生成该 DEX 资源。
+- `app/clone-host/`（`:clone-host`）提供应用克隆辅助代码。当前构建禁用了 `syncCloneHostDex`，不会自动生成该 DEX 资源。
 - `modules/` 保存插件目录，`sample-bundles/` 存放按需下载的样例依赖，`scripts/` 提供构建和检查工具。
 
 ## 通过 USB 检查 WebView

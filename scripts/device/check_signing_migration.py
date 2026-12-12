@@ -9,7 +9,7 @@ import threading
 import time
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PORT = 18742
 FIXTURE = b"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Signing migration</title></head><body>

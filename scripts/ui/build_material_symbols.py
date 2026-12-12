@@ -11,7 +11,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 REVISION = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 SOURCE = "MaterialSymbolsRounded[FILL,GRAD,opsz,wght]"
-OUTPUT = Path(__file__).resolve().parents[1] / "app/src/main/assets/material_symbols"
+OUTPUT = Path(__file__).resolve().parents[2] / "app/src/main/assets/material_symbols"
 
 
 def download(extension):

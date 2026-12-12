@@ -135,6 +135,8 @@ After receiving `requested`, send `navigate <URL>` when the user taps the link. 
 
 ## Verify commands
 
+Without release credentials, add `-PallowDebugSignedRelease=true` to the standard Gradle commands below for local testing. Keep debug-signed builds local.
+
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ./gradlew :app:compileStandardDebugKotlin -x syncCloneHostDex --no-configuration-cache

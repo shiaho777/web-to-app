@@ -1,6 +1,3 @@
-/* Android NDK's compiler-rt drops the x86_80 soft routines, so the linker
- * misses __mulxc3 (complex long double multiply lowered by clang as a
- * libcall). Equivalent of compiler-rt lib/builtins/mulxc3.c. */
 #include <math.h>
 
 long double _Complex __mulxc3(long double a, long double b,

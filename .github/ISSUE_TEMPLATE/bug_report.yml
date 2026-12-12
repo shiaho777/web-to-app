@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for taking the time to report a bug.
 
-        - **Security vulnerability?** Do not file it here. Use [private vulnerability reporting](https://github.com/shiaho777/web-to-app/security/advisories/new) instead (see SECURITY.md).
+        - **Security vulnerability?** Do not file it here. Use [private vulnerability reporting](https://github.com/shiaho777/web-to-app/security/advisories/new) instead. Read the [security policy](https://github.com/shiaho777/web-to-app/security/policy).
         - **Question or idea?** Start a discussion or search existing issues first to avoid duplicates.
   - type: input
     id: version

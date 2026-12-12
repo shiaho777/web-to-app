@@ -10,6 +10,8 @@ WebToApp builds one release template, `webview_shell.apk`. A newly exported APK 
 
 ## Rebuild and verify
 
+Without release credentials, add `-PallowDebugSignedRelease=true` to the standard Gradle commands below for local testing. Keep debug-signed builds local.
+
 ```bash
 ./gradlew :shell:assembleRelease :app:syncShellTemplateApk --no-configuration-cache
 ./gradlew :app:installStandardDebug --no-configuration-cache

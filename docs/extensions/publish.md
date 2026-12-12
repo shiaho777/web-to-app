@@ -59,7 +59,7 @@ The app fetches both `registry.json` and `submissions.json` and **only shows plu
 
 ## What CI validates
 
-`python3 .github/scripts/ci/validate_modules.py` checks:
+`python3 scripts/modules/validate_modules.py` checks:
 
 - JSON validity and required fields (`plugin.json`, `registry.json`)
 - Allowed values (`runAt`, `permissions`, registry enums)

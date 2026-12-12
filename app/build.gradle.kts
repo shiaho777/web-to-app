@@ -274,7 +274,7 @@ tasks.matching { it.name == "preBuild" }.configureEach {
     }
 }
 
-val cloneHostAar = rootProject.layout.projectDirectory.file("clone-host/build/outputs/aar/clone-host-release.aar")
+val cloneHostAar = project(":clone-host").layout.buildDirectory.file("outputs/aar/clone-host-release.aar")
 val androidSdkDir = android.sdkDirectory
 
 tasks.register<Copy>("syncCloneHostDex") {
@@ -557,8 +557,8 @@ val muslBridgeTask = tasks.register<BuildMuslBridgeTask>("buildMuslBridge") {
     description = "Builds the patched musl dynamic linker (libmusl-linker.so) with the W^X exec bridge into generated jniLibs."
     muslVersion.set("1.2.5")
     muslSha256.set("a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4")
-    patches.from(rootProject.file("scripts/patches/musl-1.2.5-wta-exec-bridge.patch"))
-    x80ShimFile.set(rootProject.file("scripts/musl-bridge/wta_mulxc3.c"))
+    patches.from(file("src/main/cpp/musl/musl-1.2.5-wta-exec-bridge.patch"))
+    x80ShimFile.set(file("src/main/cpp/musl/wta_mulxc3.c"))
     val hostTag = when {
         File.separatorChar == '\\' -> "windows-x86_64"
         System.getProperty("os.name").lowercase().contains("mac") -> "darwin-x86_64"
@@ -566,7 +566,7 @@ val muslBridgeTask = tasks.register<BuildMuslBridgeTask>("buildMuslBridge") {
     }
     if (hostTag == "windows-x86_64") {
         windowsMake.set(File(android.ndkDirectory, "prebuilt/$hostTag/bin/make.exe"))
-        patches.from(rootProject.file("scripts/patches/musl-1.2.5-windows-link.patch"))
+        patches.from(file("src/main/cpp/musl/musl-1.2.5-windows-link.patch"))
     }
     ndkToolchainDir.set(File(android.ndkDirectory, "toolchains/llvm/prebuilt/$hostTag"))
     workDir.set(layout.buildDirectory.dir("musl-bridge"))

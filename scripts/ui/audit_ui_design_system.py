@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Audit Compose UI files for design-system migration debt.
-
-This script is intentionally non-failing by default. It reports legacy patterns
-so migrations can reduce the count over time without blocking unrelated work.
-Use --enforce-baseline with .github/scripts/ui_design_allowlist.txt to block new debt
-while allowing documented historical debt to remain during migration.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -21,7 +13,7 @@ DEFAULT_TARGETS = (
     REPO_ROOT / "app/src/main/java/com/webtoapp/ui/screens",
     REPO_ROOT / "app/src/main/java/com/webtoapp/ui/components",
 )
-DEFAULT_ALLOWLIST = REPO_ROOT / ".github/scripts/ui_design_allowlist.txt"
+DEFAULT_ALLOWLIST = Path(__file__).with_name("ui_design_allowlist.txt")
 
 
 @dataclass(frozen=True)
@@ -167,7 +159,7 @@ def find_baseline_violations(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Audit Compose UI files against the design system baseline.")
     parser.add_argument(
         "targets",
         nargs="*",
