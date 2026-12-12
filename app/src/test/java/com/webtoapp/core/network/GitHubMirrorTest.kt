@@ -46,12 +46,6 @@ class GitHubMirrorTest {
     }
 
     @Test
-    fun `proxiedCn passes non-github urls through untouched`() {
-        assertThat(GitHubMirror.proxiedCn("https://wordpress.org/latest.tar.gz"))
-            .containsExactly("https://wordpress.org/latest.tar.gz")
-    }
-
-    @Test
     fun `api and raw hosts expand like release assets do`() {
         listOf(
             "https://api.github.com/repos/shiaho777/web-to-app/releases/latest",
@@ -68,12 +62,6 @@ class GitHubMirrorTest {
     fun `cdn hosts are not treated as github hosts`() {
         val url = "https://cdn.jsdelivr.net/gh/shiaho777/web-to-app@main/modules/registry.json"
         assertThat(GitHubMirror.proxiedCnGitHubHost(url)).containsExactly(url)
-    }
-
-    @Test
-    fun `release downloads keep using the untouched proxiedCn path`() {
-        val api = "https://api.github.com/repos/shiaho777/web-to-app/releases/latest"
-        assertThat(GitHubMirror.proxiedCn(api)).containsExactly(api)
     }
 
     @Test

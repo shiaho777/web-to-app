@@ -27,11 +27,6 @@ object GitHubMirror {
     const val NPM_REGISTRY = "https://registry.npmjs.org"
     const val NPM_MIRROR_REGISTRY = "https://registry.npmmirror.com"
 
-    fun proxiedCn(url: String): List<String> {
-        if (!url.startsWith("https://github.com/")) return listOf(url)
-        return (CnMirrorProbe.orderedChannels().map { it.rewrite(url) } + url).distinct()
-    }
-
     internal fun dependencyReleaseUrls(url: String): List<String> {
         if (!url.startsWith("https://github.com/")) return listOf(url)
         return RELEASE_PROXIES.map { it.rewrite(url) } + url
