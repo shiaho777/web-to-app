@@ -84,6 +84,58 @@ object StringsA {
         AppLanguage.KOREAN -> "뒤로"
     }
 
+    val homeToolbox: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "工具箱"
+        AppLanguage.ENGLISH -> "Toolbox"
+        AppLanguage.ARABIC -> "صندوق الأدوات"
+        AppLanguage.PORTUGUESE -> "Caixa de ferramentas"
+        AppLanguage.SPANISH -> "Caja de herramientas"
+        AppLanguage.FRENCH -> "Boîte à outils"
+        AppLanguage.GERMAN -> "Werkzeuge"
+        AppLanguage.RUSSIAN -> "Инструменты"
+        AppLanguage.JAPANESE -> "ツールボックス"
+        AppLanguage.KOREAN -> "도구 모음"
+    }
+
+    val homeAppsPublishing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用与发布"
+        AppLanguage.ENGLISH -> "Apps & publishing"
+        AppLanguage.ARABIC -> "التطبيقات والنشر"
+        AppLanguage.PORTUGUESE -> "Apps e publicação"
+        AppLanguage.SPANISH -> "Aplicaciones y publicación"
+        AppLanguage.FRENCH -> "Applications et publication"
+        AppLanguage.GERMAN -> "Apps und Veröffentlichung"
+        AppLanguage.RUSSIAN -> "Приложения и публикация"
+        AppLanguage.JAPANESE -> "アプリと公開"
+        AppLanguage.KOREAN -> "앱 및 게시"
+    }
+
+    val homeBrowserRuntime: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器与运行环境"
+        AppLanguage.ENGLISH -> "Browser & runtime"
+        AppLanguage.ARABIC -> "المتصفح وبيئة التشغيل"
+        AppLanguage.PORTUGUESE -> "Navegador e ambiente de execução"
+        AppLanguage.SPANISH -> "Navegador y entorno de ejecución"
+        AppLanguage.FRENCH -> "Navigateur et environnement d’exécution"
+        AppLanguage.GERMAN -> "Browser und Laufzeitumgebung"
+        AppLanguage.RUSSIAN -> "Браузер и среда выполнения"
+        AppLanguage.JAPANESE -> "ブラウザと実行環境"
+        AppLanguage.KOREAN -> "브라우저 및 실행 환경"
+    }
+
+    val homeDataSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "数据与设置"
+        AppLanguage.ENGLISH -> "Data & settings"
+        AppLanguage.ARABIC -> "البيانات والإعدادات"
+        AppLanguage.PORTUGUESE -> "Dados e configurações"
+        AppLanguage.SPANISH -> "Datos y ajustes"
+        AppLanguage.FRENCH -> "Données et paramètres"
+        AppLanguage.GERMAN -> "Daten und Einstellungen"
+        AppLanguage.RUSSIAN -> "Данные и настройки"
+        AppLanguage.JAPANESE -> "データと設定"
+        AppLanguage.KOREAN -> "데이터 및 설정"
+    }
+
     val menuAgent: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "Agent"
         AppLanguage.ENGLISH -> "Agent"

@@ -54,6 +54,10 @@ object Strings {
     val search: String get() = StringsA.search
     val more: String get() = StringsA.more
     val back: String get() = StringsA.back
+    val homeToolbox: String get() = StringsA.homeToolbox
+    val homeAppsPublishing: String get() = StringsA.homeAppsPublishing
+    val homeBrowserRuntime: String get() = StringsA.homeBrowserRuntime
+    val homeDataSettings: String get() = StringsA.homeDataSettings
     val menuAgent: String get() = StringsA.menuAgent
     val menuAiSettings: String get() = StringsA.menuAiSettings
     val menuAppModifier: String get() = StringsA.menuAppModifier
