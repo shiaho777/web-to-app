@@ -68,6 +68,8 @@ import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.AppListSort
 import com.webtoapp.data.home.HomeProjects
 import com.webtoapp.data.home.HomeSelection
+import com.webtoapp.data.home.ProjectFilter
+import com.webtoapp.data.home.inCategory
 import com.webtoapp.data.home.sortedForHome
 import com.webtoapp.data.home.toggleVisible
 import com.webtoapp.ui.design.WtaButton
@@ -155,12 +157,17 @@ fun HomeScreen(
     val selectedCategoryId by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val sorted = remember(summaries, appListSort) { summaries.sortedForHome(appListSort) }
-    val projects = remember(sorted, searchQuery) { HomeProjects(sorted, searchQuery) }
-    val hasCriteria = searchQuery.isNotBlank()
+    var filter by rememberSaveable { mutableStateOf(ProjectFilter()) }
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var reviewSelection by rememberSaveable { mutableStateOf(false) }
+    val index = rememberProjectIndex(sorted, categories)
+    val matches = remember(index, searchQuery) { index.search(searchQuery) }
+    val projects = remember(matches, filter) { HomeProjects(matches, filter) }
+    val hasCriteria = searchQuery.isNotBlank() || filter.active
     val homeList = rememberLazyListState()
     val homeGrid = rememberLazyGridState()
-    val listState = if (!hasCriteria) homeList else key(searchQuery, selectedCategoryId) { rememberLazyListState() }
-    val gridState = if (!hasCriteria) homeGrid else key(searchQuery, selectedCategoryId) { rememberLazyGridState() }
+    val listState = if (!hasCriteria) homeList else key(searchQuery, filter, selectedCategoryId) { rememberLazyListState() }
+    val gridState = if (!hasCriteria) homeGrid else key(searchQuery, filter, selectedCategoryId) { rememberLazyGridState() }
     val apps = remember(projects, selectedCategoryId) { projects.visible(selectedCategoryId) }
     var selection by rememberSaveable { mutableStateOf<LongArray?>(null) }
     val selecting = selection != null
@@ -179,6 +186,7 @@ fun HomeScreen(
     var isSearchActive by rememberSaveable { mutableStateOf(searchQuery.isNotEmpty()) }
     val resetSearch = {
         searchQuery = ""
+        filter = ProjectFilter()
     }
     val closeSearch = {
         isSearchActive = false
@@ -239,7 +247,9 @@ fun HomeScreen(
                 HomeSearchField(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    onClose = closeSearch
+                    onClose = closeSearch,
+                    filtered = filter.active,
+                    onFilter = { showFilters = true }
                 )
             } else {
                 HomeTitle()
@@ -398,9 +408,13 @@ fun HomeScreen(
                 }
             )
 
+            if (filter.active) HomeActiveFilters(filter) { filter = it }
+
             if (selecting) {
                 HomeSelectionBar(
                     count = picked.apps.size,
+                    outside = picked.outside.size,
+                    onReview = { reviewSelection = true },
                     visible = apps.size,
                     allSelected = picked.allVisibleSelected,
                     moving = moving,
@@ -422,7 +436,7 @@ fun HomeScreen(
                         icon = if (hasCriteria) Icons.Outlined.SearchOff else Icons.Outlined.FolderOpen,
                         action = {
                             WtaButton(
-                                text = if (expandCategory) Strings.allApps else Strings.clearText,
+                                text = if (expandCategory) Strings.allApps else Strings.projectResetSearch,
                                 onClick = { if (expandCategory) viewModel.selectCategory(null) else resetSearch() },
                                 variant = WtaButtonVariant.Tonal
                             )
@@ -1060,6 +1074,31 @@ fun HomeScreen(
         )
     }
 
+    if (showFilters) {
+        HomeFilterSheet(
+            apps = sorted,
+            candidates = remember(matches, selectedCategoryId) { matches.inCategory(selectedCategoryId) },
+            filter = filter,
+            onDismiss = { showFilters = false },
+            onApply = {
+                filter = it
+                showFilters = false
+            }
+        )
+    }
+
+    if (reviewSelection && selecting) {
+        HomeSelectionSheet(
+            selection = picked,
+            categories = categories,
+            onDismiss = { reviewSelection = false },
+            onApply = {
+                selection = it
+                reviewSelection = false
+            }
+        )
+    }
+
     moveIds?.let { ids ->
         val pending = remember(sorted, ids) {
             val targets = ids.toSet()
@@ -1094,6 +1133,8 @@ fun HomeScreen(
 @Composable
 private fun HomeSelectionBar(
     count: Int,
+    outside: Int,
+    onReview: () -> Unit,
     visible: Int,
     allSelected: Boolean,
     moving: Boolean,
@@ -1106,7 +1147,15 @@ private fun HomeSelectionBar(
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        Text(Strings.selectedCount2.format(count))
+        WtaButton(
+            text = Strings.selectedCount2.format(count),
+            trailingIcon = Icons.Outlined.ExpandMore,
+            onClick = onReview,
+            enabled = count > 0 && !moving,
+            variant = WtaButtonVariant.Tonal,
+            size = WtaButtonSize.Small,
+            contentPadding = PaddingValues(horizontal = WtaSpacing.Small)
+        )
         WtaButton(
             text = when {
                 !allSelected -> "${Strings.selectAll} ($visible)"
@@ -1120,13 +1169,21 @@ private fun HomeSelectionBar(
             variant = WtaButtonVariant.Text
         )
         WtaButton(
-            text = Strings.moveToCategory,
+            text = Strings.projectMoveShort,
             leadingIcon = Icons.AutoMirrored.Outlined.DriveFileMove,
             onClick = onMove,
             contentPadding = PaddingValues(horizontal = WtaSpacing.Small),
             enabled = count > 0 && !moving,
             size = WtaButtonSize.Small
         )
+        if (outside > 0) {
+            Text(
+                text = Strings.projectOutsideResults.format(outside),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().padding(vertical = WtaSpacing.Tiny)
+            )
+        }
     }
 }
 
@@ -1203,7 +1260,9 @@ private fun HomeTitle() {
 private fun HomeSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    filtered: Boolean,
+    onFilter: () -> Unit
 ) {
     val focus = remember { FocusRequester() }
     var autoFocus by rememberSaveable { mutableStateOf(true) }
@@ -1213,7 +1272,7 @@ private fun HomeSearchField(
     val padding = with(LocalDensity.current) { 32.dp.roundToPx() }
     var width by remember { mutableIntStateOf(0) }
     val hint = remember(width, padding, style, measure, Strings.lang) {
-        listOf(Strings.searchApps).firstOrNull {
+        listOf(Strings.projectSearchHint, Strings.searchApps).firstOrNull {
             measure.measure(it, style, maxLines = 1).size.width + padding <= width
         } ?: Strings.search
     }
@@ -1244,6 +1303,15 @@ private fun HomeSearchField(
                     )
                 }
             }
+        )
+        WtaIconButton(
+            onClick = {
+                keyboard?.hide()
+                onFilter()
+            },
+            icon = Icons.Outlined.FilterList,
+            contentDescription = Strings.projectFilters,
+            tonal = filtered
         )
     }
     LaunchedEffect(focus) {

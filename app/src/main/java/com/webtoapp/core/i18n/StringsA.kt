@@ -188,6 +188,175 @@ object StringsA {
         AppLanguage.KOREAN -> "저장한 설정과 프로젝트 파일을 새 패키지 이름으로 복제합니다. 외부 링크와 라이브러리 자료는 공유됩니다."
     }
 
+    val projectFilters: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "筛选应用"
+        AppLanguage.ENGLISH -> "Filter apps"
+        AppLanguage.ARABIC -> "تصفية التطبيقات"
+        AppLanguage.PORTUGUESE -> "Filtrar apps"
+        AppLanguage.SPANISH -> "Filtrar aplicaciones"
+        AppLanguage.FRENCH -> "Filtrer les applis"
+        AppLanguage.GERMAN -> "Apps filtern"
+        AppLanguage.RUSSIAN -> "Фильтр приложений"
+        AppLanguage.JAPANESE -> "アプリを絞り込む"
+        AppLanguage.KOREAN -> "앱 필터"
+    }
+
+    val projectFilterTypes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用类型（任一）"
+        AppLanguage.ENGLISH -> "App type (any)"
+        AppLanguage.ARABIC -> "نوع التطبيق (أيّ منها)"
+        AppLanguage.PORTUGUESE -> "Tipo de app (qualquer um)"
+        AppLanguage.SPANISH -> "Tipo de aplicación (cualquiera)"
+        AppLanguage.FRENCH -> "Type d’appli (au choix)"
+        AppLanguage.GERMAN -> "App-Typ (mindestens einer)"
+        AppLanguage.RUSSIAN -> "Тип приложения (любой)"
+        AppLanguage.JAPANESE -> "アプリの種類（いずれか）"
+        AppLanguage.KOREAN -> "앱 유형 중 하나"
+    }
+
+    val projectFilterFeatures: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已启用的功能（全部满足）"
+        AppLanguage.ENGLISH -> "Enabled features (match all)"
+        AppLanguage.ARABIC -> "الميزات المفعّلة (مطابقة الكل)"
+        AppLanguage.PORTUGUESE -> "Recursos ativados (todos)"
+        AppLanguage.SPANISH -> "Funciones activadas (todas)"
+        AppLanguage.FRENCH -> "Fonctions activées (toutes)"
+        AppLanguage.GERMAN -> "Aktivierte Funktionen (alle)"
+        AppLanguage.RUSSIAN -> "Включённые функции (все)"
+        AppLanguage.JAPANESE -> "有効な機能（すべて一致）"
+        AppLanguage.KOREAN -> "활성화된 기능 모두 일치"
+    }
+
+    val projectFilterResults: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "查看结果（%d）"
+        AppLanguage.ENGLISH -> "Show results (%d)"
+        AppLanguage.ARABIC -> "عرض النتائج (%d)"
+        AppLanguage.PORTUGUESE -> "Ver resultados (%d)"
+        AppLanguage.SPANISH -> "Ver resultados (%d)"
+        AppLanguage.FRENCH -> "Voir les résultats (%d)"
+        AppLanguage.GERMAN -> "Ergebnisse anzeigen (%d)"
+        AppLanguage.RUSSIAN -> "Показать результаты (%d)"
+        AppLanguage.JAPANESE -> "結果を表示（%d）"
+        AppLanguage.KOREAN -> "결과 보기 (%d)"
+    }
+
+    val projectResetSearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "清除搜索和筛选"
+        AppLanguage.ENGLISH -> "Clear search and filters"
+        AppLanguage.ARABIC -> "مسح البحث والفلاتر"
+        AppLanguage.PORTUGUESE -> "Limpar pesquisa e filtros"
+        AppLanguage.SPANISH -> "Borrar búsqueda y filtros"
+        AppLanguage.FRENCH -> "Effacer la recherche et les filtres"
+        AppLanguage.GERMAN -> "Suche und Filter löschen"
+        AppLanguage.RUSSIAN -> "Сбросить поиск и фильтры"
+        AppLanguage.JAPANESE -> "検索と絞り込みを解除"
+        AppLanguage.KOREAN -> "검색 및 필터 지우기"
+    }
+
+    val projectSearchHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "名称、网址、分类或类型"
+        AppLanguage.ENGLISH -> "Name, URL, category or type"
+        AppLanguage.ARABIC -> "الاسم أو الرابط أو الفئة أو النوع"
+        AppLanguage.PORTUGUESE -> "Nome, URL, categoria ou tipo"
+        AppLanguage.SPANISH -> "Nombre, URL, categoría o tipo"
+        AppLanguage.FRENCH -> "Nom, URL, catégorie ou type"
+        AppLanguage.GERMAN -> "Name, URL, Kategorie oder Typ"
+        AppLanguage.RUSSIAN -> "Имя, URL, категория или тип"
+        AppLanguage.JAPANESE -> "名前、URL、カテゴリ、種類"
+        AppLanguage.KOREAN -> "이름, URL, 카테고리 또는 유형"
+    }
+
+    val projectOutsideResults: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "有 %d 个已选应用不在当前结果中"
+        AppLanguage.ENGLISH -> "%d selected outside these results"
+        AppLanguage.ARABIC -> "تم تحديد %d من خارج هذه النتائج"
+        AppLanguage.PORTUGUESE -> "%d selecionados fora destes resultados"
+        AppLanguage.SPANISH -> "%d seleccionadas fuera de estos resultados"
+        AppLanguage.FRENCH -> "%d sélections hors de ces résultats"
+        AppLanguage.GERMAN -> "%d außerhalb dieser Treffer ausgewählt"
+        AppLanguage.RUSSIAN -> "Выбрано вне текущих результатов: %d"
+        AppLanguage.JAPANESE -> "現在の結果に含まれない選択済みアプリが %d 件あります"
+        AppLanguage.KOREAN -> "현재 결과에 없는 앱 %d개 선택됨"
+    }
+
+    val projectReviewSelection: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "核对已选应用"
+        AppLanguage.ENGLISH -> "Review selection"
+        AppLanguage.ARABIC -> "مراجعة التحديد"
+        AppLanguage.PORTUGUESE -> "Revisar seleção"
+        AppLanguage.SPANISH -> "Revisar selección"
+        AppLanguage.FRENCH -> "Vérifier la sélection"
+        AppLanguage.GERMAN -> "Auswahl prüfen"
+        AppLanguage.RUSSIAN -> "Проверить выбор"
+        AppLanguage.JAPANESE -> "選択したアプリを確認"
+        AppLanguage.KOREAN -> "선택한 앱 확인"
+    }
+
+    val projectCurrentResults: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前结果"
+        AppLanguage.ENGLISH -> "Current results"
+        AppLanguage.ARABIC -> "النتائج الحالية"
+        AppLanguage.PORTUGUESE -> "Resultados atuais"
+        AppLanguage.SPANISH -> "Resultados actuales"
+        AppLanguage.FRENCH -> "Résultats actuels"
+        AppLanguage.GERMAN -> "Aktuelle Treffer"
+        AppLanguage.RUSSIAN -> "Текущие результаты"
+        AppLanguage.JAPANESE -> "現在の結果"
+        AppLanguage.KOREAN -> "현재 결과"
+    }
+
+    val projectOtherResults: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不在当前结果中"
+        AppLanguage.ENGLISH -> "Outside current results"
+        AppLanguage.ARABIC -> "خارج النتائج الحالية"
+        AppLanguage.PORTUGUESE -> "Fora dos resultados atuais"
+        AppLanguage.SPANISH -> "Fuera de los resultados actuales"
+        AppLanguage.FRENCH -> "Hors des résultats actuels"
+        AppLanguage.GERMAN -> "Außerhalb der aktuellen Treffer"
+        AppLanguage.RUSSIAN -> "Вне текущих результатов"
+        AppLanguage.JAPANESE -> "現在の結果に含まれないアプリ"
+        AppLanguage.KOREAN -> "현재 결과에 없는 앱"
+    }
+
+    val projectSelectGroup: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选中此组"
+        AppLanguage.ENGLISH -> "Select group"
+        AppLanguage.ARABIC -> "تحديد المجموعة"
+        AppLanguage.PORTUGUESE -> "Selecionar grupo"
+        AppLanguage.SPANISH -> "Elegir grupo"
+        AppLanguage.FRENCH -> "Sélectionner le groupe"
+        AppLanguage.GERMAN -> "Gruppe wählen"
+        AppLanguage.RUSSIAN -> "Выбрать группу"
+        AppLanguage.JAPANESE -> "グループを選択"
+        AppLanguage.KOREAN -> "그룹 선택"
+    }
+
+    val projectDeselectGroup: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "取消此组"
+        AppLanguage.ENGLISH -> "Deselect group"
+        AppLanguage.ARABIC -> "إلغاء تحديد المجموعة"
+        AppLanguage.PORTUGUESE -> "Desmarcar grupo"
+        AppLanguage.SPANISH -> "Desmarcar grupo"
+        AppLanguage.FRENCH -> "Désélectionner le groupe"
+        AppLanguage.GERMAN -> "Gruppe abwählen"
+        AppLanguage.RUSSIAN -> "Снять выбор группы"
+        AppLanguage.JAPANESE -> "グループを解除"
+        AppLanguage.KOREAN -> "그룹 선택 해제"
+    }
+
+    val projectMoveShort: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "移动"
+        AppLanguage.ENGLISH -> "Move"
+        AppLanguage.ARABIC -> "نقل"
+        AppLanguage.PORTUGUESE -> "Mover"
+        AppLanguage.SPANISH -> "Mover"
+        AppLanguage.FRENCH -> "Déplacer"
+        AppLanguage.GERMAN -> "Verschieben"
+        AppLanguage.RUSSIAN -> "Переместить"
+        AppLanguage.JAPANESE -> "移動"
+        AppLanguage.KOREAN -> "이동"
+    }
+
     val projectCopySourceUnavailable: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "源项目或文件已变化，或无法读取。请检查后重试。"
         AppLanguage.ENGLISH -> "The source changed or could not be read. Check the project and try again."
