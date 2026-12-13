@@ -21,6 +21,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.webtoapp.ui.design.WtaLoadingState
+import com.webtoapp.ui.design.WtaErrorState
+import com.webtoapp.ui.design.WtaScreen
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -189,6 +196,52 @@ private fun editorSave(navController: NavController, entry: NavBackStackEntry): 
 }
 
 @Composable
+private fun AppEditorDestination(
+    navController: NavController,
+    entry: NavBackStackEntry,
+    initialCategory: Long? = null
+) {
+    val editor: MainViewModel = koinViewModel(viewModelStoreOwner = entry)
+    val category = rememberSaveable { initialCategory ?: 0L }
+    val id = entry.savedStateHandle.get<Long>("savedEditorId") ?: entry.arguments?.getLong("appId")?.takeIf { it > 0 }
+    var ready by remember(editor) { mutableStateOf(editor.currentApp.value != null) }
+    var loadError by remember(editor) { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    val back: () -> Unit = { navController.popBackStackSafely() }
+    LaunchedEffect(editor, attempt) {
+        if (ready) return@LaunchedEffect
+        loadError = null
+        try {
+            ready = editor.openEditor(id, category)
+            if (!ready) loadError = Strings.appNotFound
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            loadError = e.message ?: Strings.loadFailed
+        }
+    }
+    if (!ready) {
+        WtaScreen(title = if (id == null) Strings.createApp else Strings.editApp, onBack = back) {
+            val error = loadError
+            if (error == null) WtaLoadingState()
+            else WtaErrorState(message = error, retryLabel = Strings.retry, onRetry = { attempt++ })
+        }
+        return
+    }
+    CreateAppScreen(
+        viewModel = editor,
+        isEdit = id != null,
+        onBack = back,
+        onSaved = back,
+        onPreview = { context, appId ->
+            entry.savedStateHandle["savedEditorId"] = appId
+            WebViewActivity.start(context, appId)
+        },
+        onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
+    )
+}
+
+@Composable
 fun AppNavigation() {
 
     val navController = rememberNavController()
@@ -214,7 +267,6 @@ fun AppNavigation() {
                 HomeScreen(
                     viewModel = viewModel,
                     onCreateApp = {
-                        viewModel.createNewApp()
                         navController.navigate(Routes.CREATE_APP)
                     },
                     onCreateMediaApp = { navController.navigate(Routes.CREATE_MEDIA_APP) },
@@ -229,13 +281,11 @@ fun AppNavigation() {
                     onCreateMultiWebApp = { navController.navigate(Routes.CREATE_MULTI_WEB_APP) },
                     onCreateOfflinePack = { navController.navigate(Routes.CREATE_OFFLINE_PACK) },
                         onEditApp = { webApp ->
-                            viewModel.editApp(webApp)
                             navController.navigate(Routes.editApp(webApp.id))
                         },
                         onEditAppCore = { webApp ->
                             when (webApp.appType) {
                                 com.webtoapp.data.model.AppType.WEB -> {
-                                    viewModel.editApp(webApp)
                                     navController.navigate(Routes.editWebApp(webApp.id))
                                 }
                                 com.webtoapp.data.model.AppType.IMAGE,
@@ -245,7 +295,6 @@ fun AppNavigation() {
                                 com.webtoapp.data.model.AppType.FRONTEND -> navController.navigate(Routes.editFrontendApp(webApp.id))
                                 com.webtoapp.data.model.AppType.NODEJS_APP -> navController.navigate(Routes.editNodeJsApp(webApp.id))
                                 com.webtoapp.data.model.AppType.WORDPRESS -> {
-                                    viewModel.editApp(webApp)
                                     navController.navigate(Routes.editApp(webApp.id))
                                 }
                                 com.webtoapp.data.model.AppType.PHP_APP -> navController.navigate(Routes.editPhpApp(webApp.id))
@@ -336,14 +385,8 @@ fun AppNavigation() {
                 )
             }
 
-            composable(Routes.CREATE_APP) {
-                CreateAppScreen(
-                    viewModel = viewModel,
-                    isEdit = false,
-                    onBack = { navController.popBackStackSafely() },
-                    onSaved = { navController.popBackStackSafely() },
-                    onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
-                )
+            composable(Routes.CREATE_APP) { entry ->
+                AppEditorDestination(navController, entry, viewModel.selectedCategoryId.value)
             }
 
             composable(Routes.CREATE_MEDIA_APP) { backStackEntry ->
@@ -630,30 +673,13 @@ fun AppNavigation() {
                 LinuxEnvironmentScreen(onBack = { navController.popBackStackSafely() })
             }
 
-            composable(
-                route = Routes.EDIT_APP,
-                arguments = listOf(navArgument("appId") { type = NavType.LongType })
-            ) {
-                CreateAppScreen(
-                    viewModel = viewModel,
-                    isEdit = true,
-                    onBack = { navController.popBackStackSafely() },
-                    onSaved = { navController.popBackStackSafely() },
-                    onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
-                )
-            }
-
-            composable(
-                route = Routes.EDIT_WEB_APP,
-                arguments = listOf(navArgument("appId") { type = NavType.LongType })
-            ) {
-                CreateAppScreen(
-                    viewModel = viewModel,
-                    isEdit = true,
-                    onBack = { navController.popBackStackSafely() },
-                    onSaved = { navController.popBackStackSafely() },
-                    onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
-                )
+            for (route in listOf(Routes.EDIT_APP, Routes.EDIT_WEB_APP)) {
+                composable(
+                    route = route,
+                    arguments = listOf(navArgument("appId") { type = NavType.LongType })
+                ) { entry ->
+                    AppEditorDestination(navController, entry)
+                }
             }
 
             composable(

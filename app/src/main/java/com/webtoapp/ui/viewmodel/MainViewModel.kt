@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.webtoapp.core.home.AppListSortStore
+import com.webtoapp.core.host.files.EditorScriptFiles
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.AppListSort
 import com.webtoapp.data.home.mergeVisibleOrder
@@ -27,9 +28,9 @@ import com.webtoapp.core.pwa.PwaHttpClient
 import com.webtoapp.core.pwa.PwaDataSource
 import android.content.Context
 import com.webtoapp.util.HtmlProjectHelper
-import com.webtoapp.util.ensureWebUrlScheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
+import com.webtoapp.core.script.UserScriptStorage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -38,7 +39,7 @@ import kotlinx.coroutines.flow.first
 import java.io.File
 import okhttp3.Request
 
-@OptIn(FlowPreview::class)
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class MainViewModel(
     application: Application,
     private val repository: WebAppRepository,
@@ -78,11 +79,14 @@ class MainViewModel(
     private val _currentApp = MutableStateFlow<WebApp?>(null)
     val currentApp: StateFlow<WebApp?> = _currentApp.asStateFlow()
 
-    private val _editState = MutableStateFlow(EditState())
-    val editState: StateFlow<EditState> = _editState.asStateFlow()
-
-    private val _hasUnsavedChanges = MutableStateFlow(false)
-    val hasUnsavedChanges: StateFlow<Boolean> = _hasUnsavedChanges.asStateFlow()
+    private val history = EditorHistory()
+    val editState = history.state
+    internal val editControls = history.controls
+    private val _preparingEdit = MutableStateFlow(false)
+    val preparingEdit = _preparingEdit.asStateFlow()
+    private val _previewId = MutableStateFlow<Long?>(null)
+    val previewId = _previewId.asStateFlow()
+    private var creationCategoryId: Long? = null
 
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -128,10 +132,7 @@ class MainViewModel(
     override fun onCleared() {
         super.onCleared()
 
-        _editState.value.iconBitmap?.recycle()
-
-        _editState.value = EditState()
-        _currentApp.value = null
+        editState.value.iconBitmap?.recycle()
     }
 
     val filteredApps: StateFlow<List<WebApp>> = combine(
@@ -215,41 +216,67 @@ class MainViewModel(
         }
     }
 
-    fun createNewApp() {
-        _editState.value = EditState()
-        _currentApp.value = null
-        _uiState.value = UiState.Idle
-        _hasUnsavedChanges.value = false
-        _pwaAnalysisState.value = PwaAnalysisState.Idle
+    suspend fun openEditor(id: Long?, categoryId: Long?): Boolean {
+        if (_currentApp.value?.id == id) {
+            if (id == null) creationCategoryId = categoryId?.takeIf { it > 0L }
+            return true
+        }
+        val app = id?.let { repository.getWebApp(it) } ?: return false
+        editApp(app)
+        return true
     }
 
-    fun editApp(webApp: WebApp) {
+    suspend fun editApp(webApp: WebApp) {
+        val state = webApp.toEditState()
+        val scripts = state.webViewConfig.injectScripts
+        val ready = if (scripts.any { UserScriptStorage.isFileReference(it.code) }) {
+            val resolved = withContext(Dispatchers.IO) {
+                UserScriptStorage.internalizeScripts(getApplication(), scripts)
+            }
+            if (resolved.indices.any { UserScriptStorage.isFileReference(scripts[it].code) && resolved[it].code.isEmpty() }) {
+                throw EditorSaveException(Strings.loadFailed)
+            }
+            state.copy(webViewConfig = state.webViewConfig.copy(injectScripts = resolved))
+        } else state
+        history.reset(ready)
         _currentApp.value = webApp
         _uiState.value = UiState.Idle
-        _editState.value = webApp.toEditState()
-        _hasUnsavedChanges.value = false
         _pwaAnalysisState.value = PwaAnalysisState.Idle
-
-        if (webApp.webViewConfig.injectScripts.any {
-            com.webtoapp.core.script.UserScriptStorage.isFileReference(it.code)
-        }) {
-            viewModelScope.launch {
-                val resolvedScripts = withContext(Dispatchers.IO) {
-                    com.webtoapp.core.script.UserScriptStorage.internalizeScripts(
-                        getApplication(), webApp.webViewConfig.injectScripts
-                    )
-                }
-                val currentState = _editState.value
-                _editState.value = currentState.copy(
-                    webViewConfig = currentState.webViewConfig.copy(injectScripts = resolvedScripts)
-                )
-            }
-        }
     }
 
     fun updateEditState(update: EditState.() -> EditState) {
-        _editState.value = _editState.value.update().withRuntimePermissionsSyncedFromFeatures()
-        _hasUnsavedChanges.value = true
+        if (_uiState.value == UiState.Loading) return
+        val before = editState.value
+        history.update(before.update(), android.os.SystemClock.elapsedRealtime())
+        afterEdit(before)
+    }
+
+    fun restoreEdit(redo: Boolean) {
+        if (_uiState.value == UiState.Loading || preparingEdit.value) return
+        val before = editState.value
+        if (redo) history.redo() else history.undo()
+        afterEdit(before)
+    }
+
+    private fun afterEdit(before: EditState) {
+        if (editState.value == before) return
+        if (_uiState.value is UiState.Error) resetUiState()
+        if (before.url != editState.value.url) resetPwaState()
+    }
+
+    private fun prepareEdit(block: suspend () -> Unit) {
+        if (_uiState.value == UiState.Loading || !_preparingEdit.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = UiState.Error(e.message ?: Strings.loadFailed)
+            } finally {
+                _preparingEdit.value = false
+            }
+        }
     }
 
     fun updateRuntimePermissions(transform: (ApkRuntimePermissions) -> ApkRuntimePermissions) {
@@ -265,7 +292,7 @@ class MainViewModel(
 
     fun analyzePwa(url: String) {
         if (url.isBlank()) return
-        val project = _editState.value
+        val project = editState.value
         viewModelScope.launch {
             _pwaAnalysisState.value = PwaAnalysisState.Analyzing
             try {
@@ -274,12 +301,16 @@ class MainViewModel(
                     project.apkExportConfig.networkTrustConfig,
                     project.webViewConfig.antiCapture
                 )
+                if (editState.value.url != project.url) return@launch
                 _pwaAnalysisState.value = if (result.errorMessage != null) {
                     PwaAnalysisState.Error(result.errorMessage)
                 } else {
                     PwaAnalysisState.Success(result)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                if (editState.value.url != project.url) return@launch
                 AppLogger.e("MainViewModel", "PWA analysis error", e)
                 _pwaAnalysisState.value = PwaAnalysisState.Error(
                     e.message ?: Strings.pwaAnalysisFailed
@@ -289,31 +320,23 @@ class MainViewModel(
     }
 
     fun applyPwaResult(result: PwaAnalysisResult) {
-        val project = _editState.value
-        viewModelScope.launch {
-
-            result.suggestedName?.let { name ->
-                if (name.isNotBlank() && _editState.value.name.isBlank()) {
-                    updateEditState { copy(name = name) }
-                }
+        val project = editState.value
+        prepareEdit {
+            val iconPath = result.suggestedIconUrl?.let { iconUrl ->
+                withContext(Dispatchers.IO) { downloadAndSaveIcon(iconUrl, project) }
             }
-
-            result.suggestedIconUrl?.let { iconUrl ->
-                try {
-                    val savedPath = withContext(Dispatchers.IO) {
-                        downloadAndSaveIcon(iconUrl, project)
-                    }
-                    if (savedPath != null) {
-                        updateEditState { copy(savedIconPath = savedPath, iconUri = null) }
-                        AppLogger.i("MainViewModel", "PWA icon downloaded: $savedPath")
-                    }
-                } catch (e: Exception) {
-                    AppLogger.w("MainViewModel", "Failed to download PWA icon: ${e.message}")
-                }
+            var draft = editState.value
+            if (project.url != draft.url) return@prepareEdit
+            fun change(update: EditState.() -> EditState) {
+                draft = draft.update()
             }
+            result.suggestedName?.takeIf { it.isNotBlank() && draft.name.isBlank() }?.let { name ->
+                change { copy(name = name) }
+            }
+            if (iconPath != null) change { copy(savedIconPath = iconPath, iconUri = null) }
 
             result.suggestedThemeColor?.let { color ->
-                updateEditState {
+                change {
                     copy(
                         webViewConfig = webViewConfig.copy(
                             statusBarColorMode = StatusBarColorMode.CUSTOM,
@@ -331,7 +354,7 @@ class MainViewModel(
                     else -> null
                 }
                 mode?.let {
-                    updateEditState {
+                    change {
                         copy(webViewConfig = webViewConfig.copy(orientationMode = it))
                     }
                 }
@@ -339,13 +362,13 @@ class MainViewModel(
 
             result.suggestedDisplay?.let { display ->
                 when (display.lowercase()) {
-                    "fullscreen" -> updateEditState {
+                    "fullscreen" -> change {
                         copy(webViewConfig = webViewConfig.copy(
                             hideToolbar = true,
                             fullscreenEnabled = true
                         ))
                     }
-                    "standalone" -> updateEditState {
+                    "standalone" -> change {
                         copy(webViewConfig = webViewConfig.copy(hideToolbar = true))
                     }
                     "minimal-ui" -> {  }
@@ -354,14 +377,14 @@ class MainViewModel(
             }
 
             if (result.source == PwaDataSource.MANIFEST) {
-                updateEditState {
+                change {
                     copy(webViewConfig = webViewConfig.copy(pwaOfflineEnabled = true))
                 }
             }
 
-            val hosts = PwaAnalyzer.suggestDeepLinkHosts(result, _editState.value.url)
+            val hosts = PwaAnalyzer.suggestDeepLinkHosts(result, draft.url)
             if (hosts.isNotEmpty()) {
-                updateEditState {
+                change {
                     copy(apkExportConfig = apkExportConfig.copy(
                         deepLinkEnabled = true,
                         customDeepLinkHosts = hosts
@@ -370,16 +393,17 @@ class MainViewModel(
             }
 
             result.startUrl?.let { startUrl ->
-                val currentUrl = _editState.value.url.trim()
+                val currentUrl = draft.url.trim()
                 if (startUrl != currentUrl && startUrl.isNotBlank()) {
 
                     val currentHost = PwaAnalyzer.extractHost(currentUrl)
                     val startHost = PwaAnalyzer.extractHost(startUrl)
                     if (currentHost == startHost) {
-                        updateEditState { copy(url = startUrl) }
+                        change { copy(url = startUrl) }
                     }
                 }
             }
+            updateEditState { draft }
         }
     }
 
@@ -403,54 +427,34 @@ class MainViewModel(
     }
 
     fun handleIconSelected(uri: Uri) {
-        viewModelScope.launch {
-            val savedPath = withContext(Dispatchers.IO) {
-                IconStorage.saveIconFromUri(getApplication(), uri)
-            }
-            if (savedPath != null) {
-                _editState.value = _editState.value.copy(
-                    iconUri = Uri.parse(savedPath),
-                    savedIconPath = savedPath
-                )
-            } else {
-                _uiState.value = UiState.Error(Strings.failedSaveIcon)
-            }
+        prepareEdit {
+            val path = withContext(Dispatchers.IO) { IconStorage.saveIconFromUri(getApplication(), uri) }
+                ?: throw EditorSaveException(Strings.failedSaveIcon)
+            updateEditState { copy(iconUri = Uri.parse(path), savedIconPath = path) }
         }
     }
 
     fun handleSplashMediaSelected(uri: Uri, isVideo: Boolean) {
-        viewModelScope.launch {
-            val savedPath = withContext(Dispatchers.IO) {
-                SplashStorage.saveMediaFromUri(getApplication(), uri, isVideo)
-            }
-            if (savedPath != null) {
-                val newType = if (isVideo) SplashType.VIDEO else SplashType.IMAGE
-                _editState.value = _editState.value.copy(
-                    splashMediaUri = Uri.parse(savedPath),
-                    savedSplashPath = savedPath,
-                    splashConfig = _editState.value.splashConfig.copy(type = newType)
+        prepareEdit {
+            val path = withContext(Dispatchers.IO) { SplashStorage.saveMediaFromUri(getApplication(), uri, isVideo) }
+                ?: throw EditorSaveException(Strings.failedSaveSplash)
+            updateEditState {
+                copy(
+                    splashMediaUri = Uri.parse(path),
+                    savedSplashPath = path,
+                    splashConfig = splashConfig.copy(type = if (isVideo) SplashType.VIDEO else SplashType.IMAGE)
                 )
-            } else {
-                _uiState.value = UiState.Error(Strings.failedSaveSplash)
             }
         }
     }
 
     fun clearSplashMedia() {
-        _editState.value = _editState.value.copy(
-            splashMediaUri = null,
-            savedSplashPath = null
-        )
+        updateEditState { copy(splashMediaUri = null, savedSplashPath = null) }
     }
 
     private suspend fun deleteReplacedIconIfUnused(previousPath: String?, currentPath: String?) {
         if (previousPath.isNullOrBlank() || previousPath == currentPath) return
         withContext(Dispatchers.IO) { IconStorage.deleteIcon(previousPath) }
-    }
-
-    private suspend fun deleteReplacedSplashIfUnused(previousPath: String?, currentPath: String?) {
-        if (previousPath.isNullOrBlank() || previousPath == currentPath) return
-        withContext(Dispatchers.IO) { SplashStorage.deleteMedia(previousPath) }
     }
 
     private suspend fun deleteUnusedGalleryFiles(previous: GalleryConfig?, current: GalleryConfig?) {
@@ -473,69 +477,95 @@ class MainViewModel(
     }
 
     fun saveApp() {
+        viewModelScope.launch { commitEditor(preview = false) }
+    }
+
+    fun requestPreview() {
         viewModelScope.launch {
-            var state = _editState.value
-
-            if (!validateInput(state)) return@launch
-
-            state = _editState.value
-
-            _uiState.value = UiState.Loading
-
-            try {
-                val webApp = buildDraftWebApp(
-                    state = state,
-                    iconPath = state.savedIconPath ?: state.iconUri?.toString(),
-                    fallbackName = null,
-                    categoryId = _selectedCategoryId.value?.takeIf { it > 0 },
-                    appIdForExternalization = _currentApp.value?.id ?: 0L,
-                )
-                AppLogger.d("MainViewModel", "saveApp: activationEnabled=${state.activationEnabled}, " +
-                    "activationCodeList.size=${state.activationCodeList.size}")
-
-                val previousIconPath = _currentApp.value?.iconPath
-                val previousSplashPath = _currentApp.value?.splashConfig?.mediaPath
-
-                if (_currentApp.value != null) {
-                    repository.updateWebApp(webApp)
-                    deleteReplacedIconIfUnused(previousIconPath, webApp.iconPath)
-                    deleteReplacedSplashIfUnused(previousSplashPath, webApp.splashConfig?.mediaPath)
-                } else {
-                    val newId = repository.createWebApp(webApp)
-
-                    if (newId > 0 && state.webViewConfig.injectScripts.any { it.code.length > com.webtoapp.core.script.UserScriptStorage.EXTERNAL_STORAGE_THRESHOLD }) {
-                        val reExternalized = state.webViewConfig.copy(
-                            injectScripts = com.webtoapp.core.script.UserScriptStorage.externalizeScripts(
-                                getApplication(), newId, state.webViewConfig.injectScripts
-                            )
-                        )
-                        repository.updateWebApp(webApp.copy(id = newId, webViewConfig = reExternalized))
-                    }
-                }
-
-                _uiState.value = UiState.Success(Strings.appSavedSuccessfully)
-                resetEditState()
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: Strings.saveFailed)
-            }
+            if (_previewId.value == null) _previewId.value = saveAndPreview()
         }
     }
 
-    fun deleteApp(webApp: WebApp) {
-        viewModelScope.launch {
-            try {
-                repository.deleteWebApp(webApp)
+    fun consumePreview(id: Long): Boolean = _previewId.compareAndSet(id, null)
 
-                withContext(Dispatchers.IO) {
-                    com.webtoapp.core.script.UserScriptStorage.deleteScriptsForApp(
-                        getApplication(), webApp.id
-                    )
-                    com.webtoapp.core.app.ProjectDirCleaner.deleteForApp(getApplication(), webApp)
+    suspend fun saveAndPreview(): Long? = commitEditor(preview = true)
+
+    private suspend fun commitEditor(preview: Boolean): Long? {
+        val initial = _uiState.value
+        if (initial == UiState.Loading || initial is UiState.Success || preparingEdit.value) return null
+        val state = editState.value
+        val url = if (state.appType == AppType.WEB && state.url.isNotBlank()) {
+            editorWebUrl(state.url)
+        } else state.url.trim()
+        if (!validateInput(state, url) || url == null || !_uiState.compareAndSet(initial, UiState.Loading)) return null
+        val previous = _currentApp.value
+        val unchanged = previous != null && !editControls.value.changed && previous.url == url
+        try {
+            val saved = if (previous != null && unchanged) {
+                repository.getWebApp(previous.id) ?: throw EditorSaveException(Strings.appNotFound)
+            } else {
+                val draft = buildDraftWebApp(state, url)
+                withContext(NonCancellable + Dispatchers.IO) {
+                    val stored = persistEditorApp(draft, previous)
+                    cleanupAfterSave(previous, stored)
+                    stored
                 }
-                _uiState.value = UiState.Success(Strings.appDeleted)
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: Strings.deleteFailed)
             }
+            _currentApp.value = saved
+            if (!unchanged) {
+                val stored = state.copy(url = url)
+                history.reset(
+                    if (previous?.splashConfig?.mediaPath != null &&
+                        previous.splashConfig.mediaPath == stored.savedSplashPath && saved.splashConfig == null
+                    ) stored.copy(savedSplashPath = null, splashMediaUri = null)
+                    else stored
+                )
+            }
+            _uiState.value = if (preview) UiState.Idle else UiState.Success(Strings.appSavedSuccessfully)
+            return saved.id
+        } catch (e: CancellationException) {
+            _uiState.value = UiState.Idle
+            throw e
+        } catch (e: Exception) {
+            _uiState.value = UiState.Error(e.message ?: Strings.saveFailed)
+            return null
+        }
+    }
+
+    private suspend fun persistEditorApp(draft: WebApp, previous: WebApp?): WebApp {
+        val scripts = EditorScriptFiles(getApplication(), previous)
+        var committed = false
+        try {
+            val saved = when {
+                previous != null -> {
+                    val app = scripts.prepare(draft)
+                    if (!repository.updateWebAppIfPresent(app)) throw EditorSaveException(Strings.appNotFound)
+                    app
+                }
+                draft.webViewConfig.injectScripts.any { it.code.length > UserScriptStorage.EXTERNAL_STORAGE_THRESHOLD } ->
+                    repository.insertEditorApp(draft, scripts::prepare)
+                else -> draft.copy(id = repository.createWebApp(draft))
+            }
+            committed = true
+            return saved
+        } finally {
+            if (!committed) scripts.discard()
+        }
+    }
+
+    private suspend fun cleanupAfterSave(previous: WebApp?, saved: WebApp) {
+        if (previous == null) return
+        val oldIcon = previous.iconPath?.takeUnless { it == saved.iconPath }
+        val oldSplash = previous.splashConfig?.mediaPath?.takeUnless { it == saved.splashConfig?.mediaPath }
+        val oldScripts = EditorScriptFiles.replaced(previous, saved)
+        if (oldIcon == null && oldSplash == null && oldScripts.isEmpty()) return
+        try {
+            val apps = repository.allWebApps.first()
+            if (oldIcon != null && apps.none { it.iconPath == oldIcon }) IconStorage.deleteIcon(oldIcon)
+            if (oldSplash != null && apps.none { it.splashConfig?.mediaPath == oldSplash }) SplashStorage.deleteMedia(oldSplash)
+            EditorScriptFiles.removeUnused(getApplication(), oldScripts, apps)
+        } catch (error: Exception) {
+            AppLogger.w("EditorSave", "Saved project but could not release replaced files", error)
         }
     }
 
@@ -547,47 +577,7 @@ class MainViewModel(
         _uiState.value = UiState.Idle
     }
 
-    private fun resetEditState() {
-        _editState.value = EditState()
-        _currentApp.value = null
-        _hasUnsavedChanges.value = false
-    }
-
-    suspend fun saveAndPreview(): Long? {
-        val state = _editState.value
-
-        if (!validateInput(state)) return null
-
-        return try {
-            val webApp = buildDraftWebApp(
-                state = state,
-                iconPath = state.savedIconPath ?: state.iconUri?.toString(),
-                fallbackName = "Preview",
-                categoryId = _selectedCategoryId.value?.takeIf { it > 0 },
-                appIdForExternalization = _currentApp.value?.id ?: 0L,
-            )
-
-            val savedAppId: Long
-            if (_currentApp.value != null) {
-
-                repository.updateWebApp(webApp)
-                savedAppId = webApp.id
-                _currentApp.value = webApp
-            } else {
-
-                savedAppId = repository.createWebApp(webApp)
-                val savedApp = webApp.copy(id = savedAppId)
-                _currentApp.value = savedApp
-            }
-
-            savedAppId
-        } catch (e: Exception) {
-            AppLogger.e("MainViewModel", "saveAndPreview failed", e)
-            null
-        }
-    }
-
-    private fun validateInput(state: EditState): Boolean {
+    private fun validateInput(state: EditState, url: String?): Boolean {
         return when {
             state.name.isBlank() -> {
                 _uiState.value = UiState.Error(Strings.pleaseEnterAppName)
@@ -601,7 +591,7 @@ class MainViewModel(
                 _uiState.value = UiState.Error(Strings.pleaseEnterWebsiteUrl)
                 false
             }
-            state.appType == AppType.WEB && state.url.isNotBlank() && !isValidUrl(state.url) -> {
+            url == null -> {
                 _uiState.value = UiState.Error(Strings.pleaseEnterValidUrl)
                 false
             }
@@ -626,74 +616,18 @@ class MainViewModel(
         }
     }
 
-    private fun isValidUrl(url: String): Boolean {
-        val trimmed = url.trim()
-        if (trimmed.isBlank()) return false
-        return try {
-
-            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                val uri = Uri.parse(trimmed)
-                !uri.host.isNullOrBlank()
-            } else {
-
-                val host = trimmed.split("/").first()
-                host.isNotBlank() && !host.contains(" ") &&
-                    (host.contains(".") || host == "localhost" || isIpAddress(host))
-            }
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private fun isIpAddress(host: String): Boolean {
-        val parts = host.split(".")
-        if (parts.size != 4) return false
-        return parts.all { part ->
-            part.toIntOrNull()?.let { it in 0..255 } ?: false
-        }
-    }
-
-    private fun normalizeUrl(url: String, appType: AppType): String {
-        val trimmed = url.trim()
-        if (appType != AppType.WEB) return trimmed
-
-        return ensureWebUrlScheme(trimmed)
-    }
-
-    private suspend fun buildDraftWebApp(
-        state: EditState,
-        iconPath: String?,
-        fallbackName: String?,
-        categoryId: Long?,
-        appIdForExternalization: Long,
-    ): WebApp {
-        val currentThemeType = getCurrentThemeType()
-        val externalizedConfig = if (state.webViewConfig.injectScripts.any { it.code.length > com.webtoapp.core.script.UserScriptStorage.EXTERNAL_STORAGE_THRESHOLD }) {
-            withContext(Dispatchers.IO) {
-                state.webViewConfig.copy(
-                    injectScripts = com.webtoapp.core.script.UserScriptStorage.externalizeScripts(
-                        getApplication(), appIdForExternalization, state.webViewConfig.injectScripts
-                    )
-                )
-            }
-        } else {
-            state.webViewConfig
-        }
-
+    private suspend fun buildDraftWebApp(state: EditState, url: String): WebApp {
         val payload = state.toDraftPayload(
-            normalizedUrl = normalizeUrl(state.url, state.appType),
-            iconPath = iconPath,
+            normalizedUrl = url,
+            iconPath = state.savedIconPath ?: state.iconUri?.toString(),
             pluginIds = state.pluginIds,
-            currentThemeType = currentThemeType,
-            externalizedWebViewConfig = externalizedConfig,
+            currentThemeType = getCurrentThemeType(),
+            externalizedWebViewConfig = state.webViewConfig,
         )
         return _currentApp.value.applyDraft(
             editState = state,
             payload = payload,
-            overrides = DraftBuildOverrides(
-                appNameFallback = fallbackName,
-                categoryId = categoryId,
-            ),
+            overrides = DraftBuildOverrides(categoryId = creationCategoryId),
         )
     }
 

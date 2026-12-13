@@ -62,7 +62,17 @@ import com.webtoapp.ui.viewmodel.UiState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.webtoapp.ui.webview.WebViewActivity
+import android.content.Context
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import com.webtoapp.ui.viewmodel.EditControls
+import com.webtoapp.ui.viewmodel.editorWebUrl
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.webtoapp.ui.components.EnhancedElevatedCard
@@ -89,10 +99,11 @@ private fun EditorSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(WtaRadius.Control),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(WtaRadius.Control))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Row(
             modifier = Modifier
@@ -154,12 +165,20 @@ fun CreateAppScreen(
     isEdit: Boolean,
     onBack: () -> Unit,
     onSaved: () -> Unit,
+    onPreview: (Context, Long) -> Unit,
     onOpenBrowserKernel: () -> Unit
 ) {
     val context = LocalContext.current
     val editState by viewModel.editState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val hasUnsavedChanges by viewModel.hasUnsavedChanges.collectAsStateWithLifecycle()
+    val controls by viewModel.editControls.collectAsStateWithLifecycle()
+    val preparing by viewModel.preparingEdit.collectAsStateWithLifecycle()
+    val previewId by viewModel.previewId.collectAsStateWithLifecycle()
+    val current by viewModel.currentApp.collectAsStateWithLifecycle()
+    val saving = uiState == UiState.Loading
+    val busy = saving || preparing || previewId != null
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -176,6 +195,9 @@ fun CreateAppScreen(
     }
     var selection by remember { mutableStateOf<EditorSearchSelection?>(null) }
     val hasError = uiState is UiState.Error
+    val normalizesUrl = remember(appType, editState.url) {
+        appType == AppType.WEB && editorWebUrl(editState.url)?.let { it != editState.url } == true
+    }
 
     fun closeSearch() {
         searchQuery = ""
@@ -185,26 +207,56 @@ fun CreateAppScreen(
 
     LaunchedEffect(selection, searching, appType, hasError) {
         val selected = selection ?: return@LaunchedEffect
-        if (!searching && selected.setting.card.isVisible(appType)) {
+        if (!searching && !hasError && selected.setting.card.isVisible(appType)) {
             listState.scrollToItem(selected.setting.card.listIndex(appType, hasError))
             selected.reveal.followAnchors()
         }
     }
 
-    var showDiscardDialog by remember { mutableStateOf(false) }
-
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    var showProgress by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (busy) delay(350)
+        showProgress = busy
+    }
+    LaunchedEffect(previewId) {
+        val id = previewId ?: return@LaunchedEffect
+        val failure = lifecycle.withResumed {
+            if (viewModel.consumePreview(id)) {
+                try {
+                    onPreview(context, id)
+                    null
+                } catch (e: android.content.ActivityNotFoundException) {
+                    Strings.previewStartupFailedBadge
+                } catch (e: SecurityException) {
+                    Strings.previewStartupFailedBadge
+                }
+            } else null
+        }
+        if (failure != null) snackbarHostState.showSnackbar(failure)
+    }
     LaunchedEffect(uiState) {
-        if (uiState is UiState.Success) {
-            onSaved()
-            viewModel.resetUiState()
+        when (uiState) {
+            is UiState.Success -> lifecycle.withResumed { onSaved() }
+            is UiState.Error -> {
+                selection = null
+                closeSearch()
+                listState.scrollToItem(0)
+            }
+            else -> Unit
         }
     }
 
-    BackHandler(enabled = hasUnsavedChanges) {
-        showDiscardDialog = true
+    fun leaveEditor() {
+        when {
+            busy -> Unit
+            searching -> closeSearch()
+            controls.changed -> showDiscardDialog = true
+            else -> onBack()
+        }
     }
 
-    BackHandler(enabled = searching, onBack = ::closeSearch)
+    BackHandler(onBack = ::leaveEditor)
 
     val splashImagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -222,43 +274,17 @@ fun CreateAppScreen(
         }
     }
 
-    val coroutineScope = rememberCoroutineScope()
-    var isPreviewSaving by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    val canPreview = editState.hasPreviewableContent() &&
-        !isPreviewSaving &&
-        uiState !is UiState.Loading
-
-    fun launchPreview() {
-        if (!canPreview) return
-        isPreviewSaving = true
-        coroutineScope.launch {
-            try {
-                val appId = viewModel.saveAndPreview()
-                if (appId != null && appId > 0) {
-                    WebViewActivity.start(context, appId)
-                } else {
-                    snackbarHostState.showSnackbar(Strings.saveFailed)
-                }
-            } catch (e: Exception) {
-                snackbarHostState.showSnackbar(Strings.saveFailed)
-            } finally {
-                isPreviewSaving = false
-            }
-        }
+    fun save(preview: Boolean) {
+        if (busy) return
+        focusManager.clearFocus()
+        keyboard?.hide()
+        if (preview) viewModel.requestPreview() else viewModel.saveApp()
     }
 
     WtaScreen(
-        title = if (isEdit) Strings.editApp else Strings.createApp,
+        title = if (isEdit || current != null) Strings.editApp else Strings.createApp,
         snackbarHostState = snackbarHostState,
-        onBack = {
-            when {
-                searching -> closeSearch()
-                hasUnsavedChanges -> showDiscardDialog = true
-                else -> onBack()
-            }
-        },
+        onBack = ::leaveEditor,
         actions = {
             ConfigTemplateMenuButton(
                 config = editState.webViewConfig,
@@ -280,11 +306,16 @@ fun CreateAppScreen(
         },
         bottomBar = {
             if (!searching) CreateAppBottomBar(
-                canPreview = canPreview,
-                isPreviewSaving = isPreviewSaving,
-                isSaving = uiState is UiState.Loading,
-                onPreview = ::launchPreview,
-                onSave = { viewModel.saveApp() }
+                controls = controls,
+                busy = busy,
+                canPreview = editState.hasPreviewableContent(),
+                savesBeforePreview = controls.changed || current == null || normalizesUrl,
+                onRestore = {
+                    focusManager.clearFocus()
+                    viewModel.restoreEdit(it)
+                },
+                onPreview = { save(true) },
+                onSave = { save(false) }
             )
         }
     ) { _ ->
@@ -698,33 +729,48 @@ fun CreateAppScreen(
         }
     }
 
-    if (showDiscardDialog) {
+    if (busy && showProgress) {
+        WtaAlertDialog(
+            onDismissRequest = {},
+            title = if (preparing) Strings.loading else Strings.saving,
+            content = { WtaLoadingIndicator() },
+            confirmButton = {}
+        )
+    }
+    if (showDiscardDialog && controls.changed && !busy) {
         WtaAlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            icon = Icons.Outlined.Warning,
+            icon = Icons.Outlined.Save,
             title = Strings.unsavedChangesTitle,
-            text = Strings.unsavedChangesMessage,
+            text = Strings.editorLeavePrompt,
             confirmButton = {
-                TextButton(
+                WtaButton(
+                    text = Strings.btnSave,
+                    size = WtaButtonSize.Small,
                     onClick = {
                         showDiscardDialog = false
-                        onBack()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(Strings.discardChanges)
-                }
+                        save(false)
+                    }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(Strings.btnCancel)
+                FlowRow(horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = {
+                            showDiscardDialog = false
+                            onBack()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(Strings.discardChanges)
+                    }
+                    TextButton(onClick = { showDiscardDialog = false }) {
+                        Text(Strings.keepEditing)
+                    }
                 }
             }
         )
     }
-
 }
 
 private class EditorSearchSelection(val setting: EditorSetting) {
@@ -852,51 +898,61 @@ private fun ExportAndPermissionDrawer(
 
 @Composable
 private fun CreateAppBottomBar(
+    controls: EditControls,
+    busy: Boolean,
     canPreview: Boolean,
-    isPreviewSaving: Boolean,
-    isSaving: Boolean,
+    savesBeforePreview: Boolean,
+    onRestore: (Boolean) -> Unit,
     onPreview: () -> Unit,
     onSave: () -> Unit
 ) {
-    Surface(
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp
+    val compact = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 340f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .navigationBarsPadding()
+            .padding(horizontal = WtaSpacing.Medium, vertical = WtaSpacing.Small),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        WtaIconButton(
+            icon = Icons.AutoMirrored.Outlined.Undo,
+            contentDescription = Strings.undo,
+            enabled = controls.canUndo && !busy,
+            onClick = { onRestore(false) }
+        )
+        WtaIconButton(
+            icon = Icons.AutoMirrored.Outlined.Redo,
+            contentDescription = Strings.redo,
+            enabled = controls.canRedo && !busy,
+            onClick = { onRestore(true) }
+        )
+        Spacer(Modifier.width(WtaSpacing.Small))
+        WtaButton(
+            variant = WtaButtonVariant.Outlined,
+            modifier = Modifier.weight(if (savesBeforePreview) 1.45f else 1f),
+            contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Small),
+            enabled = canPreview && !busy,
+            onClick = onPreview
         ) {
-            OutlinedButton(
-                onClick = onPreview,
-                enabled = canPreview,
-                modifier = Modifier.weight(1f)
-            ) {
-                if (isPreviewSaving) {
-                    WtaLoadingIndicator(size = 18.dp)
-                } else {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.btnPreview)
+            if (!compact) {
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(WtaSize.IconSmall))
+                Spacer(Modifier.width(WtaSpacing.Small))
             }
-
-            Button(
-                onClick = onSave,
-                enabled = !isSaving,
-                modifier = Modifier.weight(1f)
-            ) {
-                if (isSaving) {
-                    WtaLoadingIndicator(size = 18.dp)
-                } else {
-                    Icon(Icons.Outlined.Save, contentDescription = null)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.btnSave)
-            }
+            Text(
+                if (savesBeforePreview) Strings.editorSavePreview else Strings.btnPreview,
+                textAlign = TextAlign.Center
+            )
         }
+        Spacer(Modifier.width(WtaSpacing.Small))
+        WtaButton(
+            text = Strings.btnSave,
+            leadingIcon = if (compact) null else Icons.Outlined.Save,
+            contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Small),
+            modifier = Modifier.weight(1f),
+            enabled = !busy,
+            onClick = onSave
+        )
     }
 }
 
