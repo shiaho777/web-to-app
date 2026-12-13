@@ -19,6 +19,71 @@ object StringsA {
         AppLanguage.KOREAN -> "번역 중"
     }
 
+    val selectProjects: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "多选应用"
+        AppLanguage.ENGLISH -> "Select apps"
+        AppLanguage.ARABIC -> "تحديد التطبيقات"
+        AppLanguage.PORTUGUESE -> "Selecionar apps"
+        AppLanguage.SPANISH -> "Seleccionar aplicaciones"
+        AppLanguage.FRENCH -> "Sélectionner des applications"
+        AppLanguage.GERMAN -> "Apps auswählen"
+        AppLanguage.RUSSIAN -> "Выбрать приложения"
+        AppLanguage.JAPANESE -> "アプリを選択"
+        AppLanguage.KOREAN -> "앱 선택"
+    }
+
+    val categoryMoveConflict: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用或分类已更改，操作未生效。请检查后重试。"
+        AppLanguage.ENGLISH -> "An app or category changed. Nothing was moved. Check your selection and try again."
+        AppLanguage.ARABIC -> "تغيّر تطبيق أو تصنيف. لم يتم نقل أي شيء. راجع اختيارك وحاول مجددًا."
+        AppLanguage.PORTUGUESE -> "Um app ou categoria mudou. Nada foi movido. Confira a seleção e tente novamente."
+        AppLanguage.SPANISH -> "Una aplicación o categoría cambió. No se movió nada. Revisa la selección e inténtalo de nuevo."
+        AppLanguage.FRENCH -> "Une application ou une catégorie a changé. Aucun déplacement effectué. Vérifiez la sélection et réessayez."
+        AppLanguage.GERMAN -> "Eine App oder Kategorie wurde geändert. Nichts wurde verschoben. Bitte Auswahl prüfen und erneut versuchen."
+        AppLanguage.RUSSIAN -> "Приложение или категория изменились. Ничего не перемещено. Проверьте выбор и повторите попытку."
+        AppLanguage.JAPANESE -> "アプリまたはカテゴリが変更されたため、移動できませんでした。選択を確認して再試行してください。"
+        AppLanguage.KOREAN -> "앱이나 카테고리가 변경되어 이동하지 못했습니다. 선택 항목을 확인하고 다시 시도하세요."
+    }
+
+    val categoryMoved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已移动 %d 个应用至「%s」"
+        AppLanguage.ENGLISH -> "Moved %d to “%s”"
+        AppLanguage.ARABIC -> "تم نقل %d إلى «%s»"
+        AppLanguage.PORTUGUESE -> "Itens movidos (%d) para “%s”"
+        AppLanguage.SPANISH -> "Se movieron %d a «%s»"
+        AppLanguage.FRENCH -> "Déplacements (%d) vers «%s»"
+        AppLanguage.GERMAN -> "%d nach „%s“ verschoben"
+        AppLanguage.RUSSIAN -> "Перемещено %d в «%s»"
+        AppLanguage.JAPANESE -> "%d 件を「%s」に移動しました"
+        AppLanguage.KOREAN -> "앱 %d개를 ‘%s’(으)로 이동했습니다"
+    }
+
+    val categoryEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此分类暂无应用"
+        AppLanguage.ENGLISH -> "No apps in this category"
+        AppLanguage.ARABIC -> "لا توجد تطبيقات في هذا التصنيف"
+        AppLanguage.PORTUGUESE -> "Nenhum app nesta categoria"
+        AppLanguage.SPANISH -> "No hay aplicaciones en esta categoría"
+        AppLanguage.FRENCH -> "Aucune application dans cette catégorie"
+        AppLanguage.GERMAN -> "Keine Apps in dieser Kategorie"
+        AppLanguage.RUSSIAN -> "В этой категории нет приложений"
+        AppLanguage.JAPANESE -> "このカテゴリにアプリはありません"
+        AppLanguage.KOREAN -> "이 카테고리에 앱이 없습니다"
+    }
+
+    val deselectVisible: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "取消选择 (%d)"
+        AppLanguage.ENGLISH -> "Deselect (%d)"
+        AppLanguage.ARABIC -> "إلغاء تحديد (%d)"
+        AppLanguage.PORTUGUESE -> "Desmarcar (%d)"
+        AppLanguage.SPANISH -> "Deseleccionar (%d)"
+        AppLanguage.FRENCH -> "Désélectionner (%d)"
+        AppLanguage.GERMAN -> "Abwählen (%d)"
+        AppLanguage.RUSSIAN -> "Снять выбор (%d)"
+        AppLanguage.JAPANESE -> "選択解除 (%d)"
+        AppLanguage.KOREAN -> "선택 해제 (%d)"
+    }
+
     val editorSavePreview: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "保存并预览"
         AppLanguage.ENGLISH -> "Save & preview"

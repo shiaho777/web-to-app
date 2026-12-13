@@ -49,6 +49,11 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val selectProjects: String get() = StringsA.selectProjects
+    val categoryMoveConflict: String get() = StringsA.categoryMoveConflict
+    val categoryMoved: String get() = StringsA.categoryMoved
+    val categoryEmpty: String get() = StringsA.categoryEmpty
+    val deselectVisible: String get() = StringsA.deselectVisible
     val editorSavePreview: String get() = StringsA.editorSavePreview
     val editorLeavePrompt: String get() = StringsA.editorLeavePrompt
     val myApps: String get() = StringsA.myApps
