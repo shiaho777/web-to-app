@@ -54,8 +54,6 @@ import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import com.webtoapp.core.apkbuilder.ApkBuilder
-import com.webtoapp.core.apkbuilder.ExportRuntimeEnsure
-import com.webtoapp.core.apkbuilder.BuildResult
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.components.AppIconImage
 import com.webtoapp.core.logging.AppLogger
@@ -188,7 +186,7 @@ fun HomeScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var selectedApp by remember { mutableStateOf<WebAppSummary?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var shareApkFailureReport by remember { mutableStateOf<BuildFailureReport?>(null) }
+    val shareModel = androidx.lifecycle.viewmodel.compose.viewModel<HomeApkShareViewModel>()
     var showDataBackupDialog by remember { mutableStateOf(false) }
     var showFabMenu by remember { mutableStateOf(false) }
 
@@ -692,57 +690,14 @@ fun HomeScreen(
                         },
                         onShareApk = {
                             scope.launch {
-                                val fullApp = viewModel.getWebApp(app.id) ?: return@launch
-                                shareApkFailureReport = null
-                                snackbarHostState.showSnackbar(Strings.shareApkBuilding)
-                                val apkBuilder = withContext(Dispatchers.IO) { sharedApkBuilder.value }
-                                val result = apkBuilder.buildApk(fullApp) { _, _ -> }
-                                when (result) {
-                                    is BuildResult.Success -> {
-                                        snackbarHostState.showSnackbar(
-                                            Strings.shareApkReadyMode.replace(
-                                                "%s",
-                                                incrementalBuildModeLabel(result.buildMode)
-                                            )
-                                        )
-                                        try {
-                                            val apkUri = androidx.core.content.FileProvider.getUriForFile(
-                                                listContext,
-                                                "${listContext.packageName}.fileprovider",
-                                                result.apkFile
-                                            )
-                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                                type = "application/vnd.android.package-archive"
-                                                putExtra(android.content.Intent.EXTRA_STREAM, apkUri)
-                                                putExtra(android.content.Intent.EXTRA_SUBJECT, Strings.shareApkTitle.replace("%s", fullApp.name))
-                                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                            }
-                                            listContext.startActivity(android.content.Intent.createChooser(shareIntent, Strings.shareApkTitle.replace("%s", fullApp.name)))
-                                        } catch (e: Exception) {
-                                            shareApkFailureReport = buildActionFailureReport(
-                                                title = Strings.apkShareFailed,
-                                                action = BuildFailureAction.SHARE_APK_INTENT,
-                                                webApp = fullApp,
-                                                summary = Strings.shareApkFailed.replace("%s", e.message ?: "Unknown error"),
-                                                logPath = result.logPath,
-                                                throwable = e,
-                                                extraLines = listOf(
-                                                    "apkPath=${result.apkFile.absolutePath}",
-                                                    "apkSize=${result.apkFile.length()}"
-                                                )
-                                            )
-                                        }
-                                    }
-                                    is BuildResult.Error -> {
-                                        shareApkFailureReport = buildActionFailureReport(
-                                            title = Strings.apkShareFailed,
-                                            action = BuildFailureAction.BUILD_APK_FOR_SHARE,
-                                            webApp = fullApp,
-                                            summary = Strings.shareApkFailed.replace("%s", result.message),
-                                            logPath = result.logPath,
-                                            diagnostic = result.diagnostic
-                                        )
-                                    }
+                                val fullApp = viewModel.getWebApp(app.id)
+                                if (fullApp == null) {
+                                    snackbarHostState.showSnackbar(Strings.appNotFound)
+                                    return@launch
+                                }
+                                shareModel.start(fullApp) { progress ->
+                                    val builder = withContext(Dispatchers.IO) { sharedApkBuilder.value }
+                                    builder.buildApk(fullApp, onProgress = progress)
                                 }
                             }
                         },
@@ -1108,12 +1063,7 @@ fun HomeScreen(
         }
     }
 
-    shareApkFailureReport?.let { report ->
-        BuildFailureReportDialog(
-            report = report,
-            onDismiss = { shareApkFailureReport = null }
-        )
-    }
+    HomeApkShareStatus(shareModel, snackbarHostState)
 
     if (showDeleteDialog && selectedApp != null) {
         WtaAlertDialog(
