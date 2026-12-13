@@ -53,6 +53,8 @@ internal class HomeAppActions(
     val onPreview: () -> Unit,
     val onEdit: () -> Unit,
     val onEditCore: () -> Unit,
+    val onDuplicate: () -> Unit,
+    val onRename: () -> Unit,
     val onDelete: () -> Unit,
     val onCreateShortcut: () -> Unit,
     val onExport: () -> Unit,
@@ -402,6 +404,8 @@ internal fun HomeProjectSheet(
                     add(HomeTool(Strings.editCoreConfig, Icons.Outlined.Tune, actions.onEditCore))
                     add(HomeTool(Strings.editCommonConfig, Icons.Outlined.Settings, actions.onEdit))
                 }
+                add(HomeTool(Strings.duplicateProject, Icons.Outlined.FileCopy, actions.onDuplicate))
+                add(HomeTool(Strings.renameProject, Icons.Outlined.DriveFileRenameOutline, actions.onRename))
                 add(HomeTool(Strings.shareApk, Icons.Outlined.Share, actions.onShareApk))
                 add(HomeTool(Strings.exportAppSource, Icons.Outlined.Code, actions.onExport))
                 add(HomeTool(Strings.btnShortcut, Icons.Outlined.AppShortcut, actions.onCreateShortcut))
