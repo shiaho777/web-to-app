@@ -13,10 +13,9 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.security.KeyFactory
 import java.security.SecureRandom
+import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.security.interfaces.RSAPrivateCrtKey
-import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -87,6 +86,7 @@ internal object PerAppSigningBackup {
     private fun decode(clear: ByteArray): Map<String, JarSigner.SigningIdentity> {
         val keyFactory = KeyFactory.getInstance("RSA")
         val certificateFactory = CertificateFactory.getInstance("X.509")
+        val challenge = ByteArray(32).also(SecureRandom()::nextBytes)
         val input = DataInputStream(ByteArrayInputStream(clear))
         val count = input.readInt()
         require(count in 1..MAX_IDENTITIES)
@@ -96,13 +96,18 @@ internal object PerAppSigningBackup {
             require(AppConstants.PACKAGE_NAME_REGEX.matches(packageName))
             val encodedKey = input.readBlob()
             val privateKey = try {
-                keyFactory.generatePrivate(PKCS8EncodedKeySpec(encodedKey)) as RSAPrivateCrtKey
+                keyFactory.generatePrivate(PKCS8EncodedKeySpec(encodedKey))
             } finally {
                 encodedKey.fill(0)
             }
             val certificate = certificateFactory.generateCertificate(input.readBlob().inputStream()) as X509Certificate
-            val publicKey = certificate.publicKey as RSAPublicKey
-            require(privateKey.modulus == publicKey.modulus && privateKey.publicExponent == publicKey.publicExponent)
+            val signature = Signature.getInstance("SHA256withRSA")
+            signature.initSign(privateKey)
+            signature.update(challenge)
+            val proof = signature.sign()
+            signature.initVerify(certificate.publicKey)
+            signature.update(challenge)
+            require(signature.verify(proof))
             require(identities.put(packageName, JarSigner.SigningIdentity(privateKey, certificate)) == null)
         }
         require(input.read() == -1)

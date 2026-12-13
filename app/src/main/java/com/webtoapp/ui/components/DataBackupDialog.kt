@@ -8,14 +8,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import com.webtoapp.ui.design.WtaSpacing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
@@ -39,19 +42,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.webtoapp.WebToAppApplication
+import com.webtoapp.data.repository.WebAppRepository
+import org.koin.java.KoinJavaComponent
 import com.webtoapp.core.backup.DataBackupManager
 import com.webtoapp.core.backup.PerAppSigningBackup
-import com.webtoapp.core.backup.SigningBackupPasswordRequired
-import com.webtoapp.core.backup.SigningBackupUnreadable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webtoapp.ui.viewmodel.BackupImport
+import com.webtoapp.ui.viewmodel.ImportState
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
 import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaStatusBanner
 import com.webtoapp.ui.design.WtaStatusTone
@@ -60,42 +63,47 @@ import com.webtoapp.ui.theme.ifDescriptionsShown
 import kotlinx.coroutines.launch
 
 @Composable
-fun DataBackupDialog(onDismiss: () -> Unit) {
+internal fun DataBackupDialog(model: BackupImport, onDismiss: () -> Unit) {
+    val state by model.state.collectAsStateWithLifecycle()
     WtaAlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (state == null) onDismiss() },
         icon = Icons.Outlined.Inventory2,
         title = Strings.dataBackupTitle,
         confirmButton = {
             WtaButton(
                 onClick = onDismiss,
+                enabled = state == null,
                 text = Strings.close,
                 variant = WtaButtonVariant.Text,
                 size = WtaButtonSize.Medium
             )
         },
         content = {
-            Strings.dataBackupDesc.ifDescriptionsShown()?.let { desc ->
-                Text(
-                    text = desc,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Strings.selectedBackupHelp.ifDescriptionsShown()?.let { desc ->
+                    Text(
+                        text = desc,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                DataBackupControls(model, state)
             }
-            DataBackupControls()
         }
     )
 }
 
 @Composable
-private fun ColumnScope.DataBackupControls() {
+private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportState?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backupManager = remember { DataBackupManager(context) }
-    val repository = remember { WebToAppApplication.repository }
+    val repository = remember { KoinJavaComponent.get<WebAppRepository>(WebAppRepository::class.java) }
 
     var isExporting by remember { mutableStateOf(false) }
-    var isImporting by remember { mutableStateOf(false) }
     var progressMessage by remember { mutableStateOf("") }
+    var imported by rememberSaveable { mutableStateOf<Int?>(null) }
+    var duplicates by rememberSaveable { mutableStateOf(0) }
     var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
     var errorScope by remember { mutableStateOf("") }
     var showRestartDialog by remember { mutableStateOf(false) }
@@ -104,19 +112,19 @@ private fun ColumnScope.DataBackupControls() {
     var exportPassword by remember { mutableStateOf<String?>(null) }
     var exportWithKeys by rememberSaveable { mutableStateOf(false) }
     var pendingExportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var lockedBackup by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var passwordError by remember { mutableStateOf(false) }
-    var missingSigningKeys by remember { mutableStateOf(0) }
+    var missingSigningKeys by rememberSaveable { mutableStateOf(0) }
     val apps by repository.allWebApps.collectAsState(initial = emptyList())
     val hasSigningProjects = apps.any {
         it.apkExportConfig?.let { config ->
             config.perAppSigningEnabled || config.publishedPerAppSigning != null
         } == true
     }
-    val isBusy = isExporting || isImporting
+    val isBusy = isExporting || state != null
+    val message = (state as? ImportState.Working)?.message ?: progressMessage
 
     fun writeBackup(uri: Uri, password: String?) {
         scope.launch {
+            imported = null
             isExporting = true
             val result = backupManager.exportAllData(
                 repository = repository,
@@ -160,23 +168,13 @@ private fun ColumnScope.DataBackupControls() {
         }
     }
 
-    fun restore(uri: Uri, password: String?) {
-        scope.launch {
-            isImporting = true
-            lockedBackup = null
-            missingSigningKeys = 0
-            val result = backupManager.importAllData(
-                repository = repository,
-                inputUri = uri,
-                signingPassword = password,
-                onProgress = { _, _, message ->
-                    progressMessage = message
-                }
-            )
-            isImporting = false
-            progressMessage = ""
-            result.onSuccess { importResult ->
-                Toast.makeText(
+    LaunchedEffect(state) {
+        if (state is ImportState.Finished) {
+            state.result.onSuccess { importResult ->
+                if (importResult.selectedProjects) {
+                    imported = importResult.importedCount
+                    duplicates = importResult.duplicateCount
+                } else Toast.makeText(
                     context,
                     if (importResult.legacySourceBundle) {
                         Strings.backupImportLegacySuccess.format(
@@ -201,21 +199,21 @@ private fun ColumnScope.DataBackupControls() {
                 showLegacyMissingFilesDialog = importResult.missingProjectFiles
                 showRestartDialog = importResult.localFilesRestored
             }.onFailure { error ->
-                if (error is SigningBackupPasswordRequired || error is SigningBackupUnreadable) {
-                    passwordError = error is SigningBackupUnreadable
-                    lockedBackup = uri
-                } else {
-                    errorScope = "Data backup import"
-                    errorThrowable = error
-                }
+                errorScope = "Data backup import"
+                errorThrowable = error
             }
+            model.dismiss()
         }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) restore(uri, null)
+        if (uri != null) {
+            imported = null
+            missingSigningKeys = 0
+            model.open(uri)
+        }
     }
 
     if (chooseSigningBackup) {
@@ -246,13 +244,15 @@ private fun ColumnScope.DataBackupControls() {
         )
     }
 
-    lockedBackup?.let { uri ->
-        SigningBackupPasswordDialog(
+    when (state) {
+        is ImportState.Reviewing -> BackupReviewDialog(model, state)
+        is ImportState.Unlocking -> SigningBackupPasswordDialog(
             exporting = false,
-            invalidPassword = passwordError,
-            onConfirm = { restore(uri, it) },
-            onDismiss = { lockedBackup = null }
+            invalidPassword = state.invalid,
+            onConfirm = model::unlock,
+            onDismiss = model::dismiss
         )
+        else -> Unit
     }
 
     errorThrowable?.let { err ->
@@ -312,7 +312,7 @@ private fun ColumnScope.DataBackupControls() {
     }
 
     AnimatedVisibility(
-        visible = isBusy,
+        visible = isExporting || state is ImportState.Working,
         enter = fadeIn(WtaMotion.enterTween()),
         exit = fadeOut(WtaMotion.exitTween())
     ) {
@@ -323,10 +323,10 @@ private fun ColumnScope.DataBackupControls() {
                     .height(3.dp),
                 gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
             )
-            if (progressMessage.isNotBlank()) {
+            if (message.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    progressMessage,
+                    message,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -342,13 +342,9 @@ private fun ColumnScope.DataBackupControls() {
     )
     Spacer(Modifier.height(12.dp))
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        ExportButton(
-            isExporting = isExporting,
-            enabled = !isBusy,
+    @Composable
+    fun buttons(modifier: Modifier) {
+        WtaButton(
             onClick = {
                 if (hasSigningProjects) {
                     chooseSigningBackup = true
@@ -356,15 +352,38 @@ private fun ColumnScope.DataBackupControls() {
                     exportLauncher.launch(backupManager.generateBackupFileName())
                 }
             },
-            modifier = Modifier.weight(1f)
-        )
-        ImportButton(
-            isImporting = isImporting,
+            text = Strings.exportData,
+            variant = WtaButtonVariant.Outlined,
             enabled = !isBusy,
-            onClick = {
-                importLauncher.launch(arrayOf("application/zip"))
-            },
-            modifier = Modifier.weight(1f)
+            leadingIcon = Icons.Outlined.Upload,
+            modifier = modifier
+        )
+        WtaButton(
+            onClick = { importLauncher.launch(arrayOf("application/zip")) },
+            text = Strings.importData,
+            enabled = !isBusy,
+            leadingIcon = Icons.Outlined.Download,
+            modifier = modifier
+        )
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 252.dp * LocalDensity.current.fontScale) {
+            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                buttons(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                buttons(Modifier.weight(1f))
+            }
+        }
+    }
+
+    imported?.let { count ->
+        Spacer(Modifier.height(WtaSpacing.ContentGap))
+        WtaStatusBanner(
+            message = Strings.selectedBackupImported.format(count, duplicates),
+            tone = if (count > 0) WtaStatusTone.Success else WtaStatusTone.Info,
+            messageMaxLines = Int.MAX_VALUE
         )
     }
 
@@ -377,14 +396,15 @@ private fun ColumnScope.DataBackupControls() {
     }
 
     AnimatedVisibility(
-        visible = !isBusy && LocalShowDescriptions.current,
+        visible = imported == null && !isBusy && LocalShowDescriptions.current,
         enter = fadeIn(WtaMotion.enterTween()),
         exit = fadeOut(WtaMotion.exitTween())
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(Modifier.height(12.dp))
             WtaStatusBanner(
-                message = Strings.dataBackupNote,
+                message = Strings.backupFullWarning,
+                messageMaxLines = Int.MAX_VALUE,
                 tone = WtaStatusTone.Info
             )
         }
@@ -392,7 +412,7 @@ private fun ColumnScope.DataBackupControls() {
 }
 
 @Composable
-private fun SigningBackupPasswordDialog(
+internal fun SigningBackupPasswordDialog(
     exporting: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -458,96 +478,4 @@ private fun SigningBackupPasswordDialog(
             }
         }
     )
-}
-
-@Composable
-private fun ExportButton(
-    isExporting: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (isExporting) {
-        WtaCard(
-            modifier = modifier,
-            tone = WtaCardTone.Surface,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
-                vertical = 10.dp
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                WtaLoadingIndicator(
-                    size = 16.dp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    Strings.exportData,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    } else {
-        WtaButton(
-            onClick = onClick,
-            text = Strings.exportData,
-            variant = WtaButtonVariant.Outlined,
-            size = WtaButtonSize.Medium,
-            enabled = enabled,
-            leadingIcon = Icons.Outlined.Upload,
-            modifier = modifier
-        )
-    }
-}
-
-@Composable
-private fun ImportButton(
-    isImporting: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (isImporting) {
-        WtaCard(
-            modifier = modifier,
-            tone = WtaCardTone.Highlighted,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
-                vertical = 10.dp
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                WtaLoadingIndicator(
-                    size = 16.dp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    Strings.importData,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-    } else {
-        WtaButton(
-            onClick = onClick,
-            text = Strings.importData,
-            variant = WtaButtonVariant.Primary,
-            size = WtaButtonSize.Medium,
-            enabled = enabled,
-            leadingIcon = Icons.Outlined.Download,
-            modifier = modifier
-        )
-    }
 }
