@@ -447,6 +447,17 @@ class DataBackupManagerTest {
     }
 
     @Test
+    fun signingBackupRejectsMismatchedCertificate() {
+        val first = PerAppSigningIdentity.identityFor(context, "com.example.first")
+        val second = PerAppSigningIdentity.identityFor(context, "com.example.second")
+        val mismatched = first.toSigningIdentity().copy(certificate = second.certificate)
+        val password = "backup-pair-test"
+        val payload = PerAppSigningBackup.encrypt(mapOf(first.packageName to mismatched), password)
+        val error = runCatching { PerAppSigningBackup.decrypt(payload, password) }.exceptionOrNull()
+        assertThat(error).isInstanceOf(SigningBackupUnreadable::class.java)
+    }
+
+    @Test
     fun signingPasswordRetryKeepsSelectionAndRestoresOnlyChosenKey(): Unit = runBlocking {
         val unsigned = repository.createWebApp(WebApp(name = "Unsigned", url = ""))
         val projects = listOf("Review One", "Review Two").map {
