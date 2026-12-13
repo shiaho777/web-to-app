@@ -607,6 +607,8 @@ fun HomeScreen(
                                 }
                             }
                         },
+                        onDuplicate = { viewModel.projectNames.start(app, true, summaries) },
+                        onRename = { viewModel.projectNames.start(app, false, summaries) },
                         onMoveToCategory = {
                             moveIds = longArrayOf(app.id)
                         },
@@ -1003,6 +1005,11 @@ fun HomeScreen(
             CreateActionItem(Strings.createMediaApp, Strings.typeDescMedia, true, AppType.VIDEO, onCreateMediaApp)
         ).filter { advancedFeatures || !it.advanced }
         CreateAppSheet(createActionItems, onDismiss = { showFabMenu = false })
+    }
+
+    HomeProjectNameDialog(viewModel.projectNames, summaries, snackbarHostState) { id ->
+        val app = viewModel.getWebApp(id)
+        if (app == null) snackbarHostState.showSnackbar(Strings.appNotFound) else onEditApp(app)
     }
 
     HomeApkShareStatus(shareModel, snackbarHostState)

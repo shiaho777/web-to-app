@@ -47,6 +47,8 @@ class MainViewModel(
     private val categoryRepository: AppCategoryRepository
 ) : AndroidViewModel(application) {
 
+    internal val projectNames by lazy { ProjectNameEditor(repository, viewModelScope) }
+
     val webApps: StateFlow<List<WebApp>> = repository.allWebApps
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
