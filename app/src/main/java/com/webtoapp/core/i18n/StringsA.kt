@@ -13660,6 +13660,19 @@ object StringsA {
         AppLanguage.KOREAN -> "준비 중..."
     }
 
+    fun notificationFieldMissing(field: String): String = when (Strings.lang) {
+        AppLanguage.CHINESE -> "通知缺少「$field」"
+        AppLanguage.ENGLISH -> "Missing notification setting • $field"
+        AppLanguage.ARABIC -> "إعداد إشعارات مفقود • $field"
+        AppLanguage.PORTUGUESE -> "Configuração de notificação ausente • $field"
+        AppLanguage.SPANISH -> "Falta un ajuste de notificaciones • $field"
+        AppLanguage.FRENCH -> "Paramètre de notification manquant • $field"
+        AppLanguage.GERMAN -> "Fehlende Benachrichtigungseinstellung • $field"
+        AppLanguage.RUSSIAN -> "Не заполнено поле уведомлений «$field»"
+        AppLanguage.JAPANESE -> "通知の「$field」が未設定です"
+        AppLanguage.KOREAN -> "알림 설정 누락 • $field"
+    }
+
     val fileMatchesTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "全文匹配"
         AppLanguage.ENGLISH -> "Matches in file"
@@ -13697,6 +13710,32 @@ object StringsA {
         AppLanguage.RUSSIAN -> "Файл изменился. Выберите его заново."
         AppLanguage.JAPANESE -> "ファイルが変更されました。もう一度選択してください。"
         AppLanguage.KOREAN -> "파일이 변경되었습니다. 다시 선택해 주세요."
+    }
+
+    val buildSettingsChanged: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "设置已更改，重新构建后生效"
+        AppLanguage.ENGLISH -> "Settings changed. Rebuild to apply them."
+        AppLanguage.ARABIC -> "تغيّرت الإعدادات. أعد البناء لتطبيقها."
+        AppLanguage.PORTUGUESE -> "Configurações alteradas. Gere o APK novamente para aplicá-las."
+        AppLanguage.SPANISH -> "Los ajustes han cambiado. Vuelve a compilar para aplicarlos."
+        AppLanguage.FRENCH -> "Paramètres modifiés. Relancez la compilation pour les appliquer."
+        AppLanguage.GERMAN -> "Einstellungen geändert. Zum Anwenden APK neu erstellen."
+        AppLanguage.RUSSIAN -> "Настройки изменены. Пересоберите APK, чтобы применить их."
+        AppLanguage.JAPANESE -> "設定が変更されました。再ビルドすると反映されます。"
+        AppLanguage.KOREAN -> "설정이 변경되었습니다. 다시 빌드하면 적용됩니다."
+    }
+
+    val signingApk: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在签名 APK…"
+        AppLanguage.ENGLISH -> "Signing APK…"
+        AppLanguage.ARABIC -> "جارٍ توقيع APK…"
+        AppLanguage.PORTUGUESE -> "Assinando o APK…"
+        AppLanguage.SPANISH -> "Firmando el APK…"
+        AppLanguage.FRENCH -> "Signature de l’APK…"
+        AppLanguage.GERMAN -> "APK wird signiert…"
+        AppLanguage.RUSSIAN -> "Подписание APK…"
+        AppLanguage.JAPANESE -> "APK に署名中…"
+        AppLanguage.KOREAN -> "APK 서명 중…"
     }
 
     val buildSummaryTitle: String get() = when (Strings.lang) {

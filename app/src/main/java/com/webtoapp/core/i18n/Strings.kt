@@ -1099,9 +1099,12 @@ object Strings {
     val shortcutCreatedSuccess: String get() = StringsA.shortcutCreatedSuccess
 
     val preparing: String get() = StringsA.preparing
+    fun notificationFieldMissing(field: String): String = StringsA.notificationFieldMissing(field)
     val fileMatchesTitle: String get() = StringsA.fileMatchesTitle
     val fileSaveIncomplete: String get() = StringsA.fileSaveIncomplete
     val fileSourceChanged: String get() = StringsA.fileSourceChanged
+    val buildSettingsChanged: String get() = StringsA.buildSettingsChanged
+    val signingApk: String get() = StringsA.signingApk
     val buildSummaryTitle: String get() = StringsA.buildSummaryTitle
     val apkAnalysisTitle: String get() = StringsB.apkAnalysisTitle
     val buildSummaryAppSize: String get() = StringsB.buildSummaryAppSize
