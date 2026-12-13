@@ -1,4 +1,8 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.ui.design.WtaSize
+import com.webtoapp.ui.design.WtaIconButton
+import com.webtoapp.ui.design.WtaAlpha
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -188,7 +192,8 @@ fun HomeScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     val shareModel = androidx.lifecycle.viewmodel.compose.viewModel<HomeApkShareViewModel>()
     var showDataBackupDialog by remember { mutableStateOf(false) }
-    var showFabMenu by remember { mutableStateOf(false) }
+    var showToolbox by rememberSaveable { mutableStateOf(false) }
+    var showFabMenu by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -212,22 +217,6 @@ fun HomeScreen(
     val advancedFeatures by HostRuntimePrefs.getInstance(context)
         .advancedFeaturesFlow
         .collectAsStateWithLifecycle()
-
-    val createMenuScrollState = rememberScrollState()
-    val createActionItems = listOf(
-        CreateActionItem(Strings.appTypeWeb, Strings.typeDescWeb, false, { WtaAppTypeIcon(AppType.WEB, Modifier.size(30.dp)) }, onCreateApp),
-        CreateActionItem(Strings.appTypeMultiWeb, Strings.typeDescMultiWeb, false, { WtaAppTypeIcon(AppType.MULTI_WEB, Modifier.size(30.dp)) }, onCreateMultiWebApp),
-        CreateActionItem(Strings.appTypeHtml, Strings.typeDescHtml, false, { WtaAppTypeIcon(AppType.HTML, Modifier.size(30.dp)) }, onCreateHtmlApp),
-        CreateActionItem(Strings.websiteOfflinePack, Strings.typeDescOfflinePack, false, { WtaOfflinePackTypeIcon(Modifier.size(30.dp)) }, onCreateOfflinePack),
-        CreateActionItem(Strings.appTypeFrontend, Strings.typeDescFrontend, false, { WtaAppTypeIcon(AppType.FRONTEND, Modifier.size(30.dp)) }, onCreateFrontendApp),
-        CreateActionItem(Strings.appTypeGallery, Strings.typeDescGallery, false, { WtaAppTypeIcon(AppType.GALLERY, Modifier.size(30.dp)) }, onCreateGalleryApp),
-        CreateActionItem(Strings.appTypePhp, Strings.typeDescPhp, true, { WtaAppTypeIcon(AppType.PHP_APP, Modifier.size(30.dp)) }, onCreatePhpApp),
-        CreateActionItem(Strings.appTypeWordPress, Strings.typeDescWordPress, true, { WtaAppTypeIcon(AppType.WORDPRESS, Modifier.size(30.dp)) }, onCreateWordPressApp),
-        CreateActionItem(Strings.appTypeNodeJs, Strings.typeDescNodeJs, true, { WtaAppTypeIcon(AppType.NODEJS_APP, Modifier.size(30.dp)) }, onCreateNodeJsApp),
-        CreateActionItem(Strings.appTypePython, Strings.typeDescPython, true, { WtaAppTypeIcon(AppType.PYTHON_APP, Modifier.size(30.dp)) }, onCreatePythonApp),
-        CreateActionItem(Strings.appTypeGo, Strings.typeDescGo, true, { WtaAppTypeIcon(AppType.GO_APP, Modifier.size(30.dp)) }, onCreateGoApp),
-        CreateActionItem(Strings.createMediaApp, Strings.typeDescMedia, true, { WtaAppTypeIcon(AppType.VIDEO, Modifier.size(30.dp)) }, onCreateMediaApp)
-    ).filter { advancedFeatures || !it.advanced }
 
     WtaScreen(
         title = Strings.myApps,
@@ -324,105 +313,12 @@ fun HomeScreen(
                         )
                     }
 
-                    var showMoreMenu by remember { mutableStateOf(false) }
-                    Box {
-                        IconButton(
-                            onClick = { showMoreMenu = true },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.MoreVert,
-                                contentDescription = Strings.more,
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuAgent) },
-                                onClick = { showMoreMenu = false; onOpenAgent() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.SmartToy, 0) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuAiSettings) },
-                                onClick = { showMoreMenu = false; onOpenAiSettings() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.AutoAwesome, 2) }
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text(Strings.pluginsManageTitle) },
-                                onClick = { showMoreMenu = false; onOpenPlugins() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Extension, 1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuAppModifier) },
-                                onClick = { showMoreMenu = false; onOpenAppModifier() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.AppShortcut, 0) }
-                            )
-                            if (advancedFeatures) {
-                                DropdownMenuItem(
-                                    text = { Text(Strings.menuLinuxEnvironment) },
-                                    onClick = { showMoreMenu = false; onOpenLinuxEnvironment() },
-                                    leadingIcon = { MoreMenuIcon(Icons.Rounded.Terminal, 1) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(Strings.menuRuntimeDeps) },
-                                    onClick = { showMoreMenu = false; onOpenRuntimeDeps() },
-                                    leadingIcon = { MoreMenuIcon(Icons.Rounded.Memory, 2) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(Strings.menuPortManager) },
-                                    onClick = { showMoreMenu = false; onOpenPortManager() },
-                                    leadingIcon = { MoreMenuIcon(Icons.Rounded.Router, 0) }
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuBrowserKernel) },
-                                onClick = { showMoreMenu = false; onOpenBrowserKernel() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Public, 1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuHostsAdBlock) },
-                                onClick = { showMoreMenu = false; onOpenHostsAdBlock() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Shield, 2) }
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuStats) },
-                                onClick = { showMoreMenu = false; onOpenStats() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Analytics, 0) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuGooglePlay) },
-                                onClick = { showMoreMenu = false; onOpenPlayStore() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Shop, 1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuFileManager) },
-                                onClick = { showMoreMenu = false; onOpenFileManager() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Folder, 2) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.dataBackupTitle) },
-                                onClick = { showMoreMenu = false; showDataBackupDialog = true },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Backup, 0) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.uiConfig) },
-                                onClick = { showMoreMenu = false; onOpenSettings() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Palette, 1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.menuAbout) },
-                                onClick = { showMoreMenu = false; onOpenAbout() },
-                                leadingIcon = { MoreMenuIcon(Icons.Rounded.Info, 2) }
-                            )
-                        }
-                    }
+                WtaIconButton(
+                    onClick = { showToolbox = true },
+                    icon = Icons.Outlined.MoreVert,
+                    contentDescription = Strings.homeToolbox,
+                    modifier = Modifier.size(40.dp)
+                )
         }
     ) {
         Column(
@@ -1019,46 +915,21 @@ fun HomeScreen(
     }
 
     if (showFabMenu) {
-        ModalBottomSheet(
-            onDismissRequest = { showFabMenu = false },
-            sheetState = rememberModalBottomSheetState(),
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(createMenuScrollState)
-                    .padding(horizontal = WtaSpacing.ScreenHorizontal)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-            ) {
-                Text(
-                    text = Strings.createApp,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    modifier = Modifier.padding(bottom = WtaSpacing.Small)
-                )
-                createActionItems.chunked(2).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-                    ) {
-                        rowItems.forEach { item ->
-                            CreateActionTile(
-                                item = item,
-                                onClick = {
-                                    showFabMenu = false
-                                    item.onClick()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (rowItems.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
+        val createActionItems = listOf(
+            CreateActionItem(Strings.appTypeWeb, Strings.typeDescWeb, false, AppType.WEB, onCreateApp),
+            CreateActionItem(Strings.appTypeMultiWeb, Strings.typeDescMultiWeb, false, AppType.MULTI_WEB, onCreateMultiWebApp),
+            CreateActionItem(Strings.appTypeHtml, Strings.typeDescHtml, false, AppType.HTML, onCreateHtmlApp),
+            CreateActionItem(Strings.websiteOfflinePack, Strings.typeDescOfflinePack, false, null, onCreateOfflinePack),
+            CreateActionItem(Strings.appTypeFrontend, Strings.typeDescFrontend, false, AppType.FRONTEND, onCreateFrontendApp),
+            CreateActionItem(Strings.appTypeGallery, Strings.typeDescGallery, false, AppType.GALLERY, onCreateGalleryApp),
+            CreateActionItem(Strings.appTypePhp, Strings.typeDescPhp, true, AppType.PHP_APP, onCreatePhpApp),
+            CreateActionItem(Strings.appTypeWordPress, Strings.typeDescWordPress, true, AppType.WORDPRESS, onCreateWordPressApp),
+            CreateActionItem(Strings.appTypeNodeJs, Strings.typeDescNodeJs, true, AppType.NODEJS_APP, onCreateNodeJsApp),
+            CreateActionItem(Strings.appTypePython, Strings.typeDescPython, true, AppType.PYTHON_APP, onCreatePythonApp),
+            CreateActionItem(Strings.appTypeGo, Strings.typeDescGo, true, AppType.GO_APP, onCreateGoApp),
+            CreateActionItem(Strings.createMediaApp, Strings.typeDescMedia, true, AppType.VIDEO, onCreateMediaApp)
+        ).filter { advancedFeatures || !it.advanced }
+        CreateAppSheet(createActionItems, onDismiss = { showFabMenu = false })
     }
 
     HomeApkShareStatus(shareModel, snackbarHostState)
@@ -1186,6 +1057,56 @@ fun HomeScreen(
                 appToMove = null
             }
         )
+    }
+
+    if (showToolbox) {
+        val dismiss = { showToolbox = false }
+        HomeActionSheet(Strings.homeToolbox, onDismiss = dismiss) { columns ->
+            HomeToolGroup(
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
+                    HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
+                )
+            )
+            HomeToolGroup(
+                title = Strings.homeAppsPublishing,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.pluginsManageTitle, Icons.Rounded.Extension, onOpenPlugins),
+                    HomeTool(Strings.menuAppModifier, Icons.Rounded.AppShortcut, onOpenAppModifier),
+                    HomeTool(Strings.menuStats, Icons.Rounded.Analytics, onOpenStats),
+                    HomeTool(Strings.menuGooglePlay, Icons.Rounded.Shop, onOpenPlayStore)
+                )
+            )
+            HomeToolGroup(
+                title = Strings.homeBrowserRuntime,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = buildList {
+                    add(HomeTool(Strings.menuBrowserKernel, Icons.Rounded.Public, onOpenBrowserKernel))
+                    add(HomeTool(Strings.menuHostsAdBlock, Icons.Rounded.Shield, onOpenHostsAdBlock))
+                    if (advancedFeatures) {
+                        add(HomeTool(Strings.menuRuntimeDeps, Icons.Rounded.Memory, onOpenRuntimeDeps))
+                        add(HomeTool(Strings.menuPortManager, Icons.Rounded.Router, onOpenPortManager))
+                        add(HomeTool(Strings.menuLinuxEnvironment, Icons.Rounded.Terminal, onOpenLinuxEnvironment))
+                    }
+                }
+            )
+            HomeToolGroup(
+                title = Strings.homeDataSettings,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.menuFileManager, Icons.Rounded.Folder, onOpenFileManager),
+                    HomeTool(Strings.dataBackupTitle, Icons.Rounded.Backup, { showDataBackupDialog = true }),
+                    HomeTool(Strings.uiConfig, Icons.Rounded.Palette, onOpenSettings),
+                    HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
+                )
+            )
+        }
     }
 
     if (showDataBackupDialog) {
@@ -1752,78 +1673,81 @@ private data class CreateActionItem(
     val label: String,
     val description: String,
     val advanced: Boolean,
-    val icon: @Composable () -> Unit,
+    val type: AppType?,
     val onClick: () -> Unit
 )
 
+@Composable
+private fun CreateAppSheet(items: List<CreateActionItem>, onDismiss: () -> Unit) {
+    HomeActionSheet(Strings.createApp, onDismiss) { columns ->
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
+            ) {
+                row.forEach { item ->
+                    CreateActionTile(
+                        item = item,
+                        onClick = {
+                            onDismiss()
+                            item.onClick()
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+                if (row.size < columns) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CreateActionTile(
     item: CreateActionItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val accent = when (item.type) {
+        AppType.WEB, AppType.MULTI_WEB, null -> colors.primary
+        AppType.GALLERY, AppType.VIDEO -> colors.tertiary
+        else -> colors.secondary
+    }
     WtaCard(
         onClick = onClick,
         modifier = modifier,
-        tone = WtaCardTone.Elevated,
         pressScale = 0.97f,
         contentPadding = PaddingValues(WtaSpacing.Medium)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
             WtaIconPlate(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(52.dp)
+                containerColor = accent.copy(alpha = WtaAlpha.MutedContainer),
+                modifier = Modifier.size(WtaSize.AvatarSmall)
             ) {
-                item.icon()
+                val iconModifier = Modifier.size(WtaSize.Icon)
+                if (item.type == null) {
+                    WtaOfflinePackTypeIcon(iconModifier, accent)
+                } else {
+                    WtaAppTypeIcon(item.type, iconModifier, accent)
+                }
             }
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.titleSmallEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                color = colors.onSurface
             )
-            if (LocalShowDescriptions.current) {
-                Text(
-                    text = item.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.height(32.dp)
-                )
-            }
+        }
+        if (LocalShowDescriptions.current) {
+            Spacer(Modifier.height(WtaSpacing.ContentGap))
+            Text(
+                text = item.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
         }
     }
 }
-
-@Composable
-private fun MoreMenuIcon(
-    icon: ImageVector,
-    tone: Int
-) {
-    val colors = MaterialTheme.colorScheme
-    val onContainer = when (tone % 3) {
-        0 -> colors.onPrimaryContainer
-        1 -> colors.onSecondaryContainer
-        else -> colors.onTertiaryContainer
-    }
-    WtaIconPlate(
-        modifier = Modifier.size(36.dp),
-        toneIndex = tone
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(19.dp),
-            tint = onContainer
-        )
-    }
-}
-
