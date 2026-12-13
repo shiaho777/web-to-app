@@ -428,18 +428,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "機能タグを生成中"
         AppLanguage.KOREAN -> "기능 태그 생성 중"
     }
-    val cwsAdBlockTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "需要广告拦截？试试内置广告过滤（hosts 规则 + 23 个过滤列表），无需安装扩展"
-        AppLanguage.ENGLISH -> "Need ad blocking? Try the built-in ad blocker (hosts rules + 23 filter lists) instead of an extension"
-        AppLanguage.ARABIC -> "تحتاج إلى حظر الإعلانات؟ جرّب مانع الإعلانات المدمج (قواعد hosts + 23 قائمة تصفية) بدلاً من الإضافة"
-        AppLanguage.PORTUGUESE -> "Precisa bloquear anúncios? Experimente o bloqueador de anúncios integrado (regras hosts + 23 listas de filtros) em vez de uma extensão"
-        AppLanguage.SPANISH -> "¿Necesitas bloquear anuncios? Prueba el bloqueador integrado (reglas hosts + 23 listas de filtros) en lugar de una extensión"
-        AppLanguage.FRENCH -> "Besoin de bloquer les pubs ? Essayez le bloqueur intégré (règles hosts + 23 listes de filtres) au lieu d'une extension"
-        AppLanguage.GERMAN -> "Werbeblocker nötig? Probieren Sie den integrierten Blocker (hosts-Regeln + 23 Filterlisten) statt einer Erweiterung"
-        AppLanguage.RUSSIAN -> "Нужна блокировка рекламы? Попробуйте встроенный блокировщик (правила hosts + 23 списков фильтров) вместо расширения"
-        AppLanguage.JAPANESE -> "広告ブロックが必要ですか？拡張機能の代わりに内蔵ブロッカー（hosts ルール + 23 のフィルターリスト）をお試しください"
-        AppLanguage.KOREAN -> "광고 차단이 필요하신가요? 확장 프로그램 대신 내장 광고 차단기(hosts 규칙 + 필터 목록 23개)를 사용해 보세요"
-    }
     val cwsTagAdBlocking: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "广告拦截"
         AppLanguage.ENGLISH -> "Ad Blocking"
@@ -5493,18 +5481,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "1行に1つ、例: TLS_AES_128_GCM_SHA256"
         AppLanguage.KOREAN -> "한 줄에 하나씩, 예: TLS_AES_128_GCM_SHA256"
     }
-    val tlsFingerprintGeckoWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "GeckoView 引擎下证书信任可能不完全生效，建议使用系统 WebView 引擎"
-        AppLanguage.ENGLISH -> "Certificate trust may not fully work with GeckoView engine. System WebView engine is recommended."
-        AppLanguage.ARABIC -> "قد لا يعمل信任 الشهادة بشكل كامل مع محرك GeckoView. يُوصى بمحرك WebView للنظام."
-        AppLanguage.PORTUGUESE -> "A confiança de certificados pode não funcionar totalmente com o engine GeckoView. Recomenda-se o engine WebView do sistema."
-        AppLanguage.SPANISH -> "La confianza de certificados puede no funcionar completamente con el motor GeckoView. Se recomienda el motor WebView del sistema."
-        AppLanguage.FRENCH -> "La confiance des certificats peut ne pas fonctionner pleinement avec le moteur GeckoView. Le moteur WebView système est recommandé."
-        AppLanguage.GERMAN -> "Die Zertifikatsvertrauensstellung funktioniert mit dem GeckoView-Engine möglicherweise nicht vollständig. Der System-WebView-Engine wird empfohlen."
-        AppLanguage.RUSSIAN -> "Доверие сертификатов может работать не полностью с движком GeckoView. Рекомендуется системный движок WebView."
-        AppLanguage.JAPANESE -> "GeckoView エンジンでは証明書の信頼が完全に機能しない場合があります。システム WebView エンジンの使用を推奨します。"
-        AppLanguage.KOREAN -> "GeckoView 엔진에서는 인증서 신뢰가 완전히 작동하지 않을 수 있습니다. 시스템 WebView 엔진을 권장합니다."
-    }
     val tlsFingerprintProxyIntegration: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "与 SOCKS5 代理组合使用时，TLS 重握手将通过代理隧道进行"
         AppLanguage.ENGLISH -> "When combined with SOCKS5 proxy, TLS re-handshake goes through the proxy tunnel"
@@ -5540,18 +5516,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Трафик идёт через настоящий сетевой стек Chromium; каждый хост пробует QUIC с первого запроса"
         AppLanguage.JAPANESE -> "トラフィックは本物の Chromium ネットワークスタックを経由し、各ホストは最初のリクエストから QUIC を試みます"
         AppLanguage.KOREAN -> "트래픽은 실제 Chromium 네트워크 스택을 통해 흐르며, 각 호스트는 첫 요청부터 QUIC를 시도합니다"
-    }
-    val forceHttp3Note: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "经本地桥将请求转发到内置的 Chromium 网络组件 (Cronet)：对每个目标站点从首个请求起优先建立 HTTP/3 (QUIC/UDP) 连接，不支持的站点自动回退到真实 Chrome 的 TLS 通道，出口指纹即真实 Chromium，无需另行伪装。首次使用会自动下载网络组件（约 14MB），导出的 APK 将内置该组件。与 SOCKS 上游代理互斥：配置 SOCKS 时本开关不生效。"
-        AppLanguage.ENGLISH -> "The local bridge forwards requests to the embedded Chromium network stack (Cronet): every target site is preferred over HTTP/3 (QUIC/UDP) from its first request, sites without h3 fall back to a genuine Chrome TLS path, and the outbound fingerprint is real Chromium — no spoofing needed. First use auto-downloads the network component (~14 MB); exported APKs embed it. Mutually exclusive with a SOCKS upstream: the switch is inert while SOCKS is configured."
-        AppLanguage.ARABIC -> "يعيد الجسر المحلي توجيه الطلبات إلى مكدس شبكة Chromium المدمج (Cronet): يُفضَّل HTTP/3 (QUIC/UDP) لكل موقع مستهدف من طلبه الأول، وتتراجع المواقع بدون h3 إلى مسار TLS حقيقي من Chrome، وبصمة الخروج هي Chromium حقيقي — لا حاجة للانتحال. الاستخدام الأول ينزّل مكوّن الشبكة تلقائيًا (حوالي 14 ميغابايت)؛ وتُدمج ملفات APK المصدَّرة المكوّن. حصري بشكل متبادل مع وكيل SOCKS: لا يعمل المفتاح عند تهيئة SOCKS."
-        AppLanguage.PORTUGUESE -> "A ponte local encaminha as solicitações para a pilha de rede Chromium integrada (Cronet): cada site de destino prefere HTTP/3 (QUIC/UDP) desde a primeira solicitação, sites sem h3 recuam para um caminho TLS genuíno do Chrome, e a impressão digital de saída é o Chromium real — sem necessidade de falsificação. O primeiro uso baixa automaticamente o componente de rede (~14 MB); APKs exportados o incorporam. Mutuamente exclusivo com um proxy SOCKS: a opção fica inerte com o SOCKS configurado."
-        AppLanguage.SPANISH -> "El puente local reenvía las solicitudes a la pila de red Chromium integrada (Cronet): cada sitio de destino prefiere HTTP/3 (QUIC/UDP) desde su primera solicitud, los sitios sin h3 retroceden a una ruta TLS genuina de Chrome, y la huella de salida es Chromium real, sin necesidad de suplantación. El primer uso descarga automáticamente el componente de red (~14 MB); los APK exportados lo incorporan. Mutuamente excluyente con un proxy SOCKS: la opción queda inerte con SOCKS configurado."
-        AppLanguage.FRENCH -> "Le pont local transmet les requêtes à la pile réseau Chromium intégrée (Cronet) : chaque site cible privilégie HTTP/3 (QUIC/UDP) dès sa première requête, les sites sans h3 reviennent à un chemin TLS authentique de Chrome, et l'empreinte sortante est du vrai Chromium — aucune usurpation nécessaire. La première utilisation télécharge automatiquement le composant réseau (~14 Mo) ; les APK exportés l'intègrent. Mutuellement exclusif avec un proxy SOCKS : l'option est inactive si SOCKS est configuré."
-        AppLanguage.GERMAN -> "Die lokale Bridge leitet Anfragen an den eingebetteten Chromium-Netzwerkstapel (Cronet) weiter: Jede Zielseite bevorzugt HTTP/3 (QUIC/UDP) ab der ersten Anfrage, Seiten ohne h3 fallen auf einen echten Chrome-TLS-Pfad zurück, und der ausgehende Fingerabdruck ist echtes Chromium — kein Spoofing nötig. Die erste Nutzung lädt die Netzkomponente automatisch herunter (~14 MB); exportierte APKs binden sie ein. Gegenseitig ausgeschlossen mit einem SOCKS-Upstream: Der Schalter ist wirkungslos, wenn SOCKS konfiguriert ist."
-        AppLanguage.RUSSIAN -> "Локальный мост перенаправляет запросы во встроенный сетевой стек Chromium (Cronet): каждому целевому сайту предпочтителен HTTP/3 (QUIC/UDP) с первого запроса, сайты без h3 откатываются на подлинный TLS-путь Chrome, а исходящий отпечаток — настоящий Chromium, подмена не нужна. Первый запуск автоматически скачивает сетевой компонент (~14 МБ); экспортируемые APK встраивают его. Взаимно исключается с вышестоящим SOCKS: при настроенном SOCKS переключатель не действует."
-        AppLanguage.JAPANESE -> "ローカルブリッジはリクエストを内蔵の Chromium ネットワークスタック (Cronet) へ転送します。各ターゲットサイトは最初のリクエストから HTTP/3 (QUIC/UDP) を優先し、h3 非対応サイトは本物の Chrome TLS 経路にフォールバックします。送出フィンガープリントは本物の Chromium そのものであり、偽装は不要です。初回使用時にネットワークコンポーネント（約 14MB）を自動ダウンロードし、エクスポートされた APK には組み込まれます。SOCKS 上流プロキシとは排他で、SOCKS 設定時はこのスイッチは無効になります。"
-        AppLanguage.KOREAN -> "로컬 브리지는 요청을 내장된 Chromium 네트워크 스택(Cronet)으로 전달합니다. 각 대상 사이트는 첫 요청부터 HTTP/3(QUIC/UDP)를 우선 시도하고, h3를 지원하지 않는 사이트는 진짜 Chrome TLS 경로로 폴백합니다. 송출 핑거프린트는 진짜 Chromium이므로 별도 위장이 필요 없습니다. 최초 사용 시 네트워크 컴포넌트(약 14MB)를 자동 다운로드하며, 내보낸 APK에는 포함됩니다. SOCKS 업스트림 프록시와는 상호 배타적이며 SOCKS 구성 시 이 스위치는 동작하지 않습니다."
     }
     val proxyModeNone: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "无代理"
@@ -5793,18 +5757,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "1行に1つ。`1.2.3.4 example.com` または `example.com 1.2.3.4` をサポート。`#` コメントは無視されます。"
         AppLanguage.KOREAN -> "한 줄에 하나씩. `1.2.3.4 example.com` 또는 `example.com 1.2.3.4` 지원. `#` 주석은 무시됩니다."
     }
-    val hostsMappingWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "HTTPS 仍会校验证书；如果目标 IP 与证书或 CDN 节点不匹配，页面可能加载失败。"
-        AppLanguage.ENGLISH -> "HTTPS certificates are still validated. Requests may fail if the mapped IP does not match the certificate or CDN edge."
-        AppLanguage.ARABIC -> "ما زال يتم التحقق من شهادات HTTPS. قد تفشل الطلبات إذا لم يطابق عنوان IP المعيّن الشهادة أو عقدة CDN."
-        AppLanguage.PORTUGUESE -> "Os certificados HTTPS ainda são validados. As requisições podem falhar se o IP mapeado não corresponder ao certificado ou ao edge da CDN."
-        AppLanguage.SPANISH -> "Los certificados HTTPS siguen validándose. Las solicitudes pueden fallar si la IP mapeada no coincide con el certificado o el nodo CDN."
-        AppLanguage.FRENCH -> "Les certificats HTTPS sont toujours validés. Les requêtes peuvent échouer si l'IP mappée ne correspond pas au certificat ou au nœud CDN."
-        AppLanguage.GERMAN -> "HTTPS-Zertifikate werden weiterhin validiert. Anfragen können fehlschlagen, wenn die zugeordnete IP nicht zum Zertifikat oder CDN-Edge passt."
-        AppLanguage.RUSSIAN -> "Сертификаты HTTPS по-прежнему проверяются. Запросы могут не удаться, если сопоставленный IP не соответствует сертификату или CDN-узлу."
-        AppLanguage.JAPANESE -> "HTTPS 証明書は引き続き検証されます。マッピングされた IP が証明書や CDN エッジと一致しない場合、リクエストが失敗する可能性があります。"
-        AppLanguage.KOREAN -> "HTTPS 인증서는 여전히 검증됩니다. 매핑된 IP가 인증서나 CDN 엣지와 일치하지 않으면 요청이 실패할 수 있습니다."
-    }
     val hostsMappingProxyConflict: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "当前已启用代理。Hosts 映射暂不支持与外部代理叠加。"
         AppLanguage.ENGLISH -> "A proxy is already enabled. Hosts mapping does not currently stack with external proxies."
@@ -5985,18 +5937,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Редактировать LRC"
         AppLanguage.JAPANESE -> "LRC を編集"
         AppLanguage.KOREAN -> "LRC 편집"
-    }
-    val geckoPagePluginNote: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "页面插件（样式、开关、面板）会运行。Chrome 扩展和依赖 GM 接口的用户脚本仍需要系统 WebView"
-        AppLanguage.ENGLISH -> "Page plugins (styles, toggles, and panels) run. Chrome extensions and userscripts that need GM APIs still need System WebView"
-        AppLanguage.ARABIC -> "إضافات الصفحة (الأنماط والمفاتيح واللوحات) تعمل. إضافات Chrome وسكربتات GM ما زالت تحتاج WebView النظام"
-        AppLanguage.PORTUGUESE -> "Plugins de página (estilos, interruptores e painéis) funcionam. Extensões Chrome e userscripts que precisam das APIs GM ainda exigem o WebView do sistema"
-        AppLanguage.SPANISH -> "Los plugins de página (estilos, interruptores y paneles) sí se ejecutan. Las extensiones de Chrome y los userscripts que necesitan las API GM siguen requiriendo el WebView del sistema"
-        AppLanguage.FRENCH -> "Les plugins de page (styles, interrupteurs et panneaux) s'exécutent. Les extensions Chrome et les userscripts qui ont besoin des API GM exigent encore le WebView système"
-        AppLanguage.GERMAN -> "Seiten-Plugins (Stile, Schalter, Panels) laufen. Chrome-Erweiterungen und Userscripts mit GM-APIs brauchen weiter die System-WebView"
-        AppLanguage.RUSSIAN -> "Плагины страницы (стили, переключатели и панели) работают. Расширениям Chrome и скриптам с GM API по-прежнему нужен системный WebView"
-        AppLanguage.JAPANESE -> "ページ用プラグイン（スタイル、切り替え、パネル）は動きます。Chrome 拡張と GM API が必要なユーザースクリプトには、引き続きシステムの WebView が必要です"
-        AppLanguage.KOREAN -> "페이지 플러그인(스타일, 스위치, 패널)은 실행됩니다. Chrome 확장 프로그램과 GM API가 필요한 사용자 스크립트는 여전히 시스템 WebView가 필요합니다"
     }
     val engineGeckoviewDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "engine geckoview"
@@ -6337,18 +6277,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "権限設定"
         AppLanguage.KOREAN -> "권한 설정"
     }
-    val permissionConfigDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "按官方权限表填写，从 API 23 到 Android 17。每一行是一条第三方能声明的权限，标了引入和废弃的 API。签名级和系统内部权限不在这里。有网络时默认带上局域网，可以单独关掉。读取应用列表要勾了才写入生成的 APK，Play 可能拒审。"
-        AppLanguage.ENGLISH -> "Filled from the official table, API 23 through Android 17. Each row is one permission a third-party app can declare, with the API that added or deprecated it. Signature and internal permissions are absent. Local network is included with the network unless you turn that row off. Installed-app list is written into the generated APK only when checked, and Play may reject it."
-        AppLanguage.ARABIC -> "مملوء من الجدول الرسمي، من API 23 إلى أندرويد 17. كل صف إذن واحد يمكن لتطبيق طرف ثالث إعلانه، مع واجهة الإضافة أو الإهمال. أذونات التوقيع والداخلية غير موجودة. الشبكة المحلية تأتي مع الشبكة ما لم توقف ذلك الصف. قائمة التطبيقات تُكتب في APK المولَّد فقط عند التحديد، وقد ترفضها Play."
-        AppLanguage.PORTUGUESE -> "Preenchido pela tabela oficial, da API 23 ao Android 17. Cada linha é uma permissão que um app de terceiros pode declarar, com a API que a adicionou ou tornou obsoleta. Permissões de assinatura e internas não aparecem. A rede local entra com a rede, salvo se você desligar essa linha. A lista de apps só vai para o APK gerado se marcada, e a Play pode recusar."
-        AppLanguage.SPANISH -> "Rellenado con la tabla oficial, de la API 23 a Android 17. Cada fila es un permiso que una app de terceros puede declarar, con la API que lo añadió o dejó obsoleto. No están los de firma ni los internos. La red local va con la red salvo que apagues esa fila. La lista de apps solo entra en el APK generado si la marcas, y Play puede rechazarla."
-        AppLanguage.FRENCH -> "Rempli d’après la table officielle, de l’API 23 à Android 17. Chaque ligne est une permission qu’une app tierce peut déclarer, avec l’API qui l’ajoute ou la déprécie. Les permissions de signature et internes sont absentes. Le réseau local suit le réseau, sauf si vous coupez cette ligne. La liste d’apps n’entre dans l’APK généré que si elle est cochée, et Play peut la refuser."
-        AppLanguage.GERMAN -> "Aus der offiziellen Tabelle, API 23 bis Android 17. Jede Zeile ist eine Berechtigung, die eine Drittanbieter-App erklären kann, mit der API, die sie einführt oder veraltet. Signatur- und interne Berechtigungen fehlen. Das lokale Netz kommt mit dem Netz, außer Sie schalten die Zeile aus. Die App-Liste steht nur im erzeugten APK, wenn sie an ist, und Play kann ablehnen."
-        AppLanguage.RUSSIAN -> "Заполнено по официальной таблице, от API 23 до Android 17. Каждая строка — разрешение, которое может объявить стороннее приложение, с API добавления или устаревания. Подпись и внутренние разрешения отсутствуют. Локальная сеть идёт вместе с сетью, пока вы не выключите эту строку. Список приложений попадает в собранный APK только если отмечен, и Play может отклонить."
-        AppLanguage.JAPANESE -> "公式の権限表に沿って、API 23 から Android 17 まで記入しています。各行はサードパーティが宣言できる権限 1 件で、追加または非推奨の API を示します。署名レベルと内部権限はありません。ネットワークがあるときはローカルネットワークも入り、その行だけ外せます。アプリ一覧はオンにしたときだけ生成 APK に入り、Play で却下されることがあります。"
-        AppLanguage.KOREAN -> "공식 권한 표에 맞춰 API 23부터 Android 17까지 채웁니다. 각 행은 서드파티 앱이 선언할 수 있는 권한 하나이며, 추가되거나 폐기된 API를 표시합니다. 서명 및 내부 권한은 없습니다. 네트워크가 있으면 로컬 네트워크도 들어가며 그 행만 끌 수 있습니다. 앱 목록은 체크해야 생성 APK에 들어가며 Play에서 거절될 수 있습니다."
-    }
     val permissionEnabledCount: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "已启用 %d 项权限"
         AppLanguage.ENGLISH -> "%d permission(s) enabled"
@@ -6384,18 +6312,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Автоматически включено: %s"
         AppLanguage.JAPANESE -> "次の機能により自動有効：%s"
         AppLanguage.KOREAN -> "다음 기능으로 자동 활성화: %s"
-    }
-    val permissionAutoEnabledSummary: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "有 %d 项权限因已开启的功能自动勾选，可在下方查看来源。关闭对应功能后可手动取消。"
-        AppLanguage.ENGLISH -> "%d permission(s) were auto-checked by enabled features. See sources below. Turn off the related feature to clear them."
-        AppLanguage.ARABIC -> "تم تحديد %d إذن تلقائياً بواسطة الميزات المفعّلة. انظر المصادر أدناه. أوقف الميزة ذات الصلة لإلغاء التحديد."
-        AppLanguage.PORTUGUESE -> "%d permissão(ões) foram marcadas automaticamente por recursos ativos. Veja as origens abaixo. Desative o recurso relacionado para limpar."
-        AppLanguage.SPANISH -> "%d permiso(s) se marcaron automáticamente por funciones activas. Vea los orígenes abajo. Desactive la función relacionada para quitarlos."
-        AppLanguage.FRENCH -> "%d permission(s) ont été cochées automatiquement par des fonctions activées. Voir les sources ci-dessous. Désactivez la fonction liée pour les retirer."
-        AppLanguage.GERMAN -> "%d Berechtigung(en) wurden durch aktivierte Funktionen automatisch markiert. Quellen siehe unten. Schalten Sie die zugehörige Funktion aus, um sie zu entfernen."
-        AppLanguage.RUSSIAN -> "%d разрешение(й) отмечено автоматически включёнными функциями. Источники ниже. Отключите связанную функцию, чтобы снять отметку."
-        AppLanguage.JAPANESE -> "%d 件の権限が有効な機能により自動チェックされました。下に出典を表示。対応機能をオフにすると解除できます。"
-        AppLanguage.KOREAN -> "활성화된 기능으로 %d개 권한이 자동 선택되었습니다. 아래 출처를 확인하세요. 관련 기능을 끄면 해제할 수 있습니다."
     }
     val permissionConfigButton: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "配置权限"
@@ -6459,80 +6375,6 @@ object StringsE {
         AppLanguage.KOREAN -> "전체"
     }
 
-    val permissionConflictTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "权限冲突提示"
-        AppLanguage.ENGLISH -> "Permission Conflict Warning"
-        AppLanguage.ARABIC -> "تحذير تعارض الأذونات"
-        AppLanguage.PORTUGUESE -> "Aviso de Conflito de Permissões"
-        AppLanguage.SPANISH -> "Advertencia de Conflicto de Permisos"
-        AppLanguage.FRENCH -> "Avertissement de Conflit de Permissions"
-        AppLanguage.GERMAN -> "Warnung zu Berechtigungskonflikt"
-        AppLanguage.RUSSIAN -> "Предупреждение о конфликте разрешений"
-        AppLanguage.JAPANESE -> "権限競合の警告"
-        AppLanguage.KOREAN -> "권한 충돌 경고"
-    }
-    val permissionConflictMediaVsLegacy: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "READ_MEDIA_* (Android 13+) 与 READ/WRITE_EXTERNAL_STORAGE 功能重叠，建议只保留其中一组"
-        AppLanguage.ENGLISH -> "READ_MEDIA_* (Android 13+) overlaps with READ/WRITE_EXTERNAL_STORAGE, keep only one group"
-        AppLanguage.ARABIC -> "READ_MEDIA_* (أندرويد 13+) يتداخل مع READ/WRITE_EXTERNAL_STORAGE، احتفظ بمجموعة واحدة فقط"
-        AppLanguage.PORTUGUESE -> "READ_MEDIA_* (Android 13+) se sobrepõe a READ/WRITE_EXTERNAL_STORAGE, mantenha apenas um grupo"
-        AppLanguage.SPANISH -> "READ_MEDIA_* (Android 13+) se superpone con READ/WRITE_EXTERNAL_STORAGE, mantén solo un grupo"
-        AppLanguage.FRENCH -> "READ_MEDIA_* (Android 13+) chevauche READ/WRITE_EXTERNAL_STORAGE, ne gardez qu'un seul groupe"
-        AppLanguage.GERMAN -> "READ_MEDIA_* (Android 13+) überschneidet sich mit READ/WRITE_EXTERNAL_STORAGE, nur eine Gruppe behalten"
-        AppLanguage.RUSSIAN -> "READ_MEDIA_* (Android 13+) пересекается с READ/WRITE_EXTERNAL_STORAGE, оставьте только одну группу"
-        AppLanguage.JAPANESE -> "READ_MEDIA_*（Android 13+）は READ/WRITE_EXTERNAL_STORAGE と重複します。どちらか一方のみ残してください"
-        AppLanguage.KOREAN -> "READ_MEDIA_* (Android 13+)는 READ/WRITE_EXTERNAL_STORAGE와 중복됩니다. 한 그룹만 유지하세요"
-    }
-    val permissionConflictSmsRisk: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "SMS 权限属于高敏感权限，Google Play 对此类权限审核极为严格，非必要不建议启用"
-        AppLanguage.ENGLISH -> "SMS permissions are highly sensitive. Google Play reviews them strictly. Avoid unless necessary"
-        AppLanguage.ARABIC -> "أذونات SMS حساسة للغاية. يراجعها Google Play بصرامة. تجنبها ما لم تكن ضرورية"
-        AppLanguage.PORTUGUESE -> "Permissões de SMS são altamente sensíveis. O Google Play as revisa com rigor. Evite a menos que seja necessário"
-        AppLanguage.SPANISH -> "Los permisos de SMS son altamente sensibles. Google Play los revisa con rigor. Evítalos a menos que sea necesario"
-        AppLanguage.FRENCH -> "Les permissions SMS sont hautement sensibles. Google Play les révisera strictement. Évitez-les sauf nécessité"
-        AppLanguage.GERMAN -> "SMS-Berechtigungen sind hochsensibel. Google Play prüft sie streng. Vermeiden Sie sie, sofern nicht erforderlich"
-        AppLanguage.RUSSIAN -> "Разрешения SMS высокочувствительны. Google Play проверяет их строго. Избегайте, если не необходимо"
-        AppLanguage.JAPANESE -> "SMS権限は高度に機密性が高いです。Google Playは厳格に審査します。必要不可欠でない限り避けてください"
-        AppLanguage.KOREAN -> "SMS 권한은 고도로 민감합니다. Google Play는 엄격하게 심사합니다. 불필요하면 피하세요"
-    }
-    val permissionConflictCallRisk: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "CALL_PHONE / PROCESS_OUTGOING_CALLS 属于高敏感权限，Google Play 可能拒绝上架"
-        AppLanguage.ENGLISH -> "CALL_PHONE / PROCESS_OUTGOING_CALLS are highly sensitive. Google Play may reject the listing"
-        AppLanguage.ARABIC -> "CALL_PHONE / PROCESS_OUTGOING_CALLS حساسة للغاية. قد يرفض Google Play الإدراج"
-        AppLanguage.PORTUGUESE -> "CALL_PHONE / PROCESS_OUTGOING_CALLS são altamente sensíveis. O Google Play pode rejeitar a listagem"
-        AppLanguage.SPANISH -> "CALL_PHONE / PROCESS_OUTGOING_CALLS son altamente sensibles. Google Play puede rechazar la publicación"
-        AppLanguage.FRENCH -> "CALL_PHONE / PROCESS_OUTGOING_CALLS sont hautement sensibles. Google Play peut rejeter la publication"
-        AppLanguage.GERMAN -> "CALL_PHONE / PROCESS_OUTGOING_CALLS sind hochsensibel. Google Play kann die Listung ablehnen"
-        AppLanguage.RUSSIAN -> "CALL_PHONE / PROCESS_OUTGOING_CALLS высокочувствительны. Google Play может отклонить публикацию"
-        AppLanguage.JAPANESE -> "CALL_PHONE / PROCESS_OUTGOING_CALLS は高度に機密性が高いです。Google Play は公開を却下する場合があります"
-        AppLanguage.KOREAN -> "CALL_PHONE / PROCESS_OUTGOING_CALLS는 고도로 민감합니다. Google Play에서 등록을 거부할 수 있습니다"
-    }
-    val permissionConflictQueryAllPackages: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "QUERY_ALL_PACKAGES（读取应用列表）是 Play 受限权限，上架需要单独申报；侧载安装一般会直接授予"
-        AppLanguage.ENGLISH -> "QUERY_ALL_PACKAGES (installed-app list) is Play-restricted and needs a declaration for listing. Sideload installs usually grant it"
-        AppLanguage.ARABIC -> "QUERY_ALL_PACKAGES (قائمة التطبيقات) مقيّد في Play ويحتاج إعلاناً للنشر. التثبيت الجانبي يمنحه عادة"
-        AppLanguage.PORTUGUESE -> "QUERY_ALL_PACKAGES (lista de apps) é restrito na Play e exige declaração. Instalações sideload costumam concedê-lo"
-        AppLanguage.SPANISH -> "QUERY_ALL_PACKAGES (lista de apps) está restringido en Play y requiere declaración. Sideload suele concederlo"
-        AppLanguage.FRENCH -> "QUERY_ALL_PACKAGES (liste d’apps) est restreint sur Play et exige une déclaration. Le sideload l’accorde souvent"
-        AppLanguage.GERMAN -> "QUERY_ALL_PACKAGES (App-Liste) ist bei Play eingeschränkt und braucht eine Erklärung. Sideload gewährt sie meist"
-        AppLanguage.RUSSIAN -> "QUERY_ALL_PACKAGES (список приложений) ограничен в Play и требует декларации. Sideload обычно выдаёт его"
-        AppLanguage.JAPANESE -> "QUERY_ALL_PACKAGES（インストール済みアプリ一覧）は Play 制限で申告が必要。サイドロードでは通常付与されます"
-        AppLanguage.KOREAN -> "QUERY_ALL_PACKAGES(설치 앱 목록)는 Play 제한 권한이라 신고가 필요합니다. 사이드로드는 보통 부여됩니다"
-    }
-
-    val permissionPlayRestrictedWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "这条权限网页套壳很少真正用到。打开只会写进清单并可能弹系统框；页面 JS 没有对应 API。Play 审核很容易拒绝。"
-        AppLanguage.ENGLISH -> "Wrapper pages rarely use this. Enabling it only declares it and may show a system prompt; page JS has no matching API. Play review often rejects it."
-        AppLanguage.ARABIC -> "صفحات الغلاف نادراً ما تستخدم هذا. تفعيله يعلنه فقط وقد يظهر مطالبة نظام؛ لا يوجد API في JS. مراجعة Play ترفضه غالباً."
-        AppLanguage.PORTUGUESE -> "Páginas wrapper quase não usam isto. Ativar só declara e pode mostrar um aviso do sistema; JS não tem API. A Play costuma recusar."
-        AppLanguage.SPANISH -> "Las páginas wrapper casi no lo usan. Activarlo solo lo declara y puede mostrar un aviso; JS no tiene API. Play suele rechazarlo."
-        AppLanguage.FRENCH -> "Les pages wrapper l’utilisent rarement. L’activer le déclare seulement et peut afficher une invite ; pas d’API JS. Play le refuse souvent."
-        AppLanguage.GERMAN -> "Wrapper-Seiten nutzen dies selten. Aktivieren erklärt es nur und kann eine Systemabfrage zeigen; kein JS-API. Play lehnt oft ab."
-        AppLanguage.RUSSIAN -> "Страницы-обёртки почти не используют это. Включение только объявляет разрешение и может показать запрос; в JS нет API. Play часто отклоняет."
-        AppLanguage.JAPANESE -> "ラッパーページが使うことはほぼありません。有効化は宣言とシステム確認のみで、JS に対応 API はありません。Play 審査で却下されやすいです。"
-        AppLanguage.KOREAN -> "래퍼 페이지는 거의 쓰지 않습니다. 켜면 선언과 시스템 프롬프트만 있고 JS API는 없습니다. Play 심사에서 거절되기 쉽습니다."
-    }
-
     val projectSyncFailed: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "project sync失败"
         AppLanguage.ENGLISH -> "Project sync failed"
@@ -6559,18 +6401,6 @@ object StringsE {
         AppLanguage.KOREAN -> "빌드 로그 읽기 실패"
     }
 
-    val scraperLongDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "自动抓取网站前端文件并保存到本地，支持 HTML/CSS/JS/图片/字体等资源，离线浏览无需网络。"
-        AppLanguage.ENGLISH -> "Automatically scrape website frontend files and save locally. Supports HTML/CSS/JS/images/fonts for offline browsing."
-        AppLanguage.ARABIC -> "الزحف التلقائي لملفات الواجهة الأمامية وحفظها محليًا. يدعم HTML/CSS/JS/الصور/الخطوط للتصفح دون اتصال."
-        AppLanguage.PORTUGUESE -> "Extrair automaticamente os arquivos frontend do site e salvá-los localmente. Suporta HTML/CSS/JS/imagens/fontes para navegação offline."
-        AppLanguage.SPANISH -> "Extraer automáticamente los archivos frontend del sitio web y guardarlos localmente. Soporta HTML/CSS/JS/imágenes/fuentes para navegación sin conexión."
-        AppLanguage.FRENCH -> "Extraire automatiquement les fichiers frontend du site web et les enregistrer localement. Prend en charge HTML/CSS/JS/images/polices pour la navigation hors ligne."
-        AppLanguage.GERMAN -> "Website-Frontend-Dateien automatisch extrahieren und lokal speichern. Unterstützt HTML/CSS/JS/Bilder/Schriften für Offline-Browsing."
-        AppLanguage.RUSSIAN -> "Автоматически извлекать файлы фронтенда сайта и сохранять локально. Поддерживает HTML/CSS/JS/изображения/шрифты для офлайн-просмотра."
-        AppLanguage.JAPANESE -> "ウェブサイトのフロントエンドファイルを自動的にスクレイピングしてローカルに保存します。HTML/CSS/JS/画像/フォントに対応、オフラインで閲覧できます。"
-        AppLanguage.KOREAN -> "웹사이트 프론트엔드 파일을 자동으로 스크래핑하여 로컬에 저장합니다. HTML/CSS/JS/이미지/글꼴을 지원하여 오프라인 탐색이 가능합니다."
-    }
     val screenAwakeTimeoutValue: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "screen awake timeout value"
         AppLanguage.ENGLISH -> "Screen awake timeout value"
@@ -7512,18 +7342,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Восстановлено %1\$d из %2\$d приложений из старого экспорта исходников"
         AppLanguage.JAPANESE -> "古いソースエクスポートから %2\$d 件中 %1\$d 件のアプリを復元しました"
         AppLanguage.KOREAN -> "이전 소스 내보내기에서 %2\$d개 중 %1\$d개 앱을 복원했습니다"
-    }
-    val backupImportLegacyMissingFiles: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "注意：旧版源码包从不包含服务器运行时（Node.js/PHP/Python/Go/WordPress）的项目文件或图片/视频应用的媒体文件。本次只恢复了配置，这些文件需要重新添加。"
-        AppLanguage.ENGLISH -> "Note: old source exports never included server-runtime (Node.js/PHP/Python/Go/WordPress) project files or image/video app media. Only the configuration was restored; those files must be added again."
-        AppLanguage.ARABIC -> "ملاحظة: تصديرات المصادر القديمة لا تتضمن أبداً ملفات مشاريع خوادم التشغيل (Node.js/PHP/Python/Go/WordPress) أو وسائط تطبيقات الصور/الفيديو. تمت استعادة الإعدادات فقط؛ يجب إضافة تلك الملفات من جديد."
-        AppLanguage.PORTUGUESE -> "Nota: exportações de código antigas nunca incluíram arquivos de projeto de servidores (Node.js/PHP/Python/Go/WordPress) nem mídia de aplicativos de imagem/vídeo. Apenas a configuração foi restaurada; esses arquivos precisam ser adicionados novamente."
-        AppLanguage.SPANISH -> "Nota: las exportaciones de código antiguas nunca incluyeron archivos de proyecto de servidores (Node.js/PHP/Python/Go/WordPress) ni medios de aplicaciones de imagen/video. Solo se restauró la configuración; esos archivos deben añadirse de nuevo."
-        AppLanguage.FRENCH -> "Remarque : les anciens exports du code n'incluaient jamais les fichiers de projet des serveurs (Node.js/PHP/Python/Go/WordPress) ni les médias des applications image/vidéo. Seule la configuration a été restaurée ; ces fichiers doivent être rajoutés."
-        AppLanguage.GERMAN -> "Hinweis: Ältere Quellcode-Exporte enthielten nie Projektdateien von Server-Runtimes (Node.js/PHP/Python/Go/WordPress) oder Medien von Bild-/Video-Apps. Nur die Konfiguration wurde wiederhergestellt; diese Dateien müssen erneut hinzugefügt werden."
-        AppLanguage.RUSSIAN -> "Примечание: старые экспорты исходников никогда не включали файлы проектов серверных сред (Node.js/PHP/Python/Go/WordPress) и медиафайлы приложений изображений/видео. Восстановлена только конфигурация; эти файлы нужно добавить заново."
-        AppLanguage.JAPANESE -> "注意：古いソースエクスポートには、サーバーランタイム（Node.js/PHP/Python/Go/WordPress）のプロジェクトファイルや画像/動画アプリのメディアは含まれていません。復元されたのは設定のみで、これらのファイルは再度追加する必要があります。"
-        AppLanguage.KOREAN -> "참고: 이전 소스 내보내기에는 서버 런타임(Node.js/PHP/Python/Go/WordPress) 프로젝트 파일이나 이미지/동영상 앱 미디어가 포함되지 않았습니다. 구성만 복원되었으며 해당 파일은 다시 추가해야 합니다."
     }
     val backupUnreadableFile: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "无法读取备份文件"
@@ -9599,19 +9417,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "静的シングルページアプリがブラウザの CORS 制限を回避して外部 API を直接呼び出せるようにします。リクエストはネイティブネットワークスタック経由で再送されます。"
         AppLanguage.KOREAN -> "정적 단일 페이지 앱이 브라우저 CORS 제한을 우회하여 외부 API를 직접 호출하도록 허용합니다. 요청은 네이티브 네트워크 스택을 통해 재전송됩니다."
     }
-    val corsBypassWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "安全提示：开启后，该应用内加载的所有网页（含第三方内容）都能经原生网络栈向任意地址发送任意HTTP 请求，不再受同源策略保护。仅对你自己开发的应用开启；打包不可信网站时请保持关闭。"
-        AppLanguage.ENGLISH -> "Security note: once enabled, every page loaded in this app (including third-party content) can send arbitrary HTTP requests to any URL via the native network stack, no longer protected by the same-origin policy. Only enable for apps you develop yourself; keep it off when packaging untrusted sites."
-        AppLanguage.ARABIC -> "تنبيه أمني: بمجرد التفعيل، يمكن لكل صفحة تُحمّل في هذا التطبيق (بما في ذلك محتوى الطرف الثالث) إرسال طلبات HTTP عشوائية إلى أي عنوان عبر مكدس الشبكة الأصلي، دون حماية سياسة نفس الأصل. فعّله فقط للتطبيقات التي تطورها بنفسك؛ أبقه مطفأً عند تغليف مواقع غير موثوقة."
-        AppLanguage.PORTUGUESE -> "Nota de segurança: uma vez ativado, todas as páginas carregadas neste app (incluindo conteúdo de terceiros) podem enviar requisições HTTP arbitrárias para qualquer URL via a pilha de rede nativa, sem mais a proteção da política de mesma origem. Ative apenas para apps que você mesmo desenvolve; mantenha desativado ao empacotar sites não confiáveis."
-        AppLanguage.SPANISH -> "Nota de seguridad: una vez activado, todas las páginas cargadas en esta app (incluido contenido de terceros) pueden enviar solicitudes HTTP arbitrarias a cualquier URL a través de la pila de red nativa, sin la protección de la política del mismo origen. Actívalo solo para apps que tú mismo desarrollas; manténlo desactivado al empaquetar sitios no confiables."
-        AppLanguage.FRENCH -> "Note de sécurité : une fois activé, chaque page chargée dans cette app (y compris le contenu tiers) peut envoyer des requêtes HTTP arbitraires vers n'importe quelle URL via la pile réseau native, sans la protection de la politique de même origine. N'activez que pour les apps que vous développez vous-même ; laissez désactivé lors du packaging de sites non fiables."
-        AppLanguage.GERMAN -> "Sicherheitshinweis: einmal aktiviert, kann jede in dieser App geladene Seite (einschließlich Drittanbieter-Inhalte) beliebige HTTP-Anfragen an jede URL über den nativen Netzwerk-Stack senden, nicht mehr durch die Same-Origin-Policy geschützt. Nur für selbst entwickelte Apps aktivieren; beim Verpacken nicht vertrauenswürdiger Seiten deaktiviert lassen."
-        AppLanguage.RUSSIAN -> "Примечание о безопасности: после включения каждая страница, загруженная в этом приложении (включая сторонний контент), может отправлять произвольные HTTP-запросы на любой URL через нативный сетевой стек, больше без защиты политики одного источника. Включайте только для приложений, которые вы разрабатываете сами; держите выключенным при упаковке недоверенных сайтов."
-        AppLanguage.JAPANESE -> "セキュリティ上の注意: 有効にすると、このアプリで読み込まれるすべてのページ（サードパーティコンテンツを含む）が、ネイティブネットワークスタック経由で任意の URL に任意の HTTP リクエストを送信でき、Same-Origin ポリシーの保護対象外となります。自分で開発したアプリのみ有効化し、信頼できないサイトをパッケージ化する場合はオフのままにしてください。"
-        AppLanguage.KOREAN -> "보안 알림: 활성화하면 이 앱에 로드되는 모든 페이지(서드파티 콘텐츠 포함)가 네이티브 네트워크 스택을 통해 어떤 URL로든 임의의 HTTP 요청을 보낼 수 있으며, 동일 출처 정책의 보호를 받지 않습니다. 직접 개발한 앱에만 활성화하고, 신뢰할 수 없는 사이트를 패키징할 때는 꺼두세요."
-    }
-
     val mixedContentTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "混合内容加载"
         AppLanguage.ENGLISH -> "Mixed Content Loading"
@@ -11127,92 +10932,6 @@ object StringsE {
         AppLanguage.KOREAN -> "공유 / 내보내기"
     }
 
-    val playStoreReportClean: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "未检测到违规配置"
-        AppLanguage.ENGLISH -> "No violations detected"
-        AppLanguage.ARABIC -> "لم يتم اكتشاف أي مخالفات"
-        AppLanguage.PORTUGUESE -> "Nenhuma violação detectada"
-        AppLanguage.SPANISH -> "No se detectaron infracciones"
-        AppLanguage.FRENCH -> "Aucune violation détectée"
-        AppLanguage.GERMAN -> "Keine Verstöße erkannt"
-        AppLanguage.RUSSIAN -> "Нарушений не обнаружено"
-        AppLanguage.JAPANESE -> "違反は検出されませんでした"
-        AppLanguage.KOREAN -> "위반 사항 없음"
-    }
-    val playStoreReportCleanDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "本地配置审核通过。注意：Google Play 还会对应用内容（图标、URL、注入脚本）进行人工审核，本工具无法替代。"
-        AppLanguage.ENGLISH -> "Local config audit passed. Note: Google Play also conducts content review (icons, URLs, injected scripts) which this tool cannot replace."
-        AppLanguage.ARABIC -> "تم اجتياز تدقيق التكوين المحلي. ملاحظة: تجري Google Play أيضًا مراجعة المحتوى (الأيقونات، عناوين URL، النصوص المحقونة) ولا يمكن لهذه الأداة استبدالها."
-        AppLanguage.PORTUGUESE -> "A auditoria local de configuração passou. Observação: o Google Play também revisa o conteúdo (ícones, URLs, scripts injetados), o que esta ferramenta não substitui."
-        AppLanguage.SPANISH -> "La auditoría local de configuración se superó. Nota: Google Play también revisa el contenido (iconos, URLs, scripts inyectados), y esta herramienta no lo sustituye."
-        AppLanguage.FRENCH -> "L'audit local de configuration a réussi. Remarque : Google Play examine aussi le contenu (icônes, URL, scripts injectés), ce que cet outil ne remplace pas."
-        AppLanguage.GERMAN -> "Lokale Konfigurationsprüfung bestanden. Hinweis: Google Play prüft auch Inhalte (Icons, URLs, injizierte Skripte) – das ersetzt dieses Tool nicht."
-        AppLanguage.RUSSIAN -> "Локальная проверка конфигурации пройдена. Примечание: Google Play также проверяет контент (иконки, URL, внедрённые скрипты) — этот инструмент это не заменяет."
-        AppLanguage.JAPANESE -> "ローカル設定監査に合格しました。注意: Google Play はコンテンツ（アイコン、URL、注入スクリプト）も審査します。このツールはそれを代替しません。"
-        AppLanguage.KOREAN -> "로컬 구성 감사를 통과했습니다. 참고: Google Play는 콘텐츠(아이콘, URL, 주입 스크립트)도 심사하며, 이 도구가 이를 대체하지 않습니다."
-    }
-
-    val playStoreSeverityBlocker: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "严重"
-        AppLanguage.ENGLISH -> "BLOCKER"
-        AppLanguage.ARABIC -> "حرج"
-        AppLanguage.PORTUGUESE -> "BLOQUEADOR"
-        AppLanguage.SPANISH -> "BLOQUEANTE"
-        AppLanguage.FRENCH -> "BLOQUANT"
-        AppLanguage.GERMAN -> "BLOCKER"
-        AppLanguage.RUSSIAN -> "КРИТИЧНО"
-        AppLanguage.JAPANESE -> "重大"
-        AppLanguage.KOREAN -> "차단"
-    }
-    val playStoreSeverityWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "警告"
-        AppLanguage.ENGLISH -> "WARNING"
-        AppLanguage.ARABIC -> "تحذير"
-        AppLanguage.PORTUGUESE -> "AVISO"
-        AppLanguage.SPANISH -> "ADVERTENCIA"
-        AppLanguage.FRENCH -> "AVERTISSEMENT"
-        AppLanguage.GERMAN -> "WARNUNG"
-        AppLanguage.RUSSIAN -> "ПРЕДУПРЕЖДЕНИЕ"
-        AppLanguage.JAPANESE -> "警告"
-        AppLanguage.KOREAN -> "경고"
-    }
-    val playStoreSeverityInfo: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "提示"
-        AppLanguage.ENGLISH -> "INFO"
-        AppLanguage.ARABIC -> "معلومات"
-        AppLanguage.PORTUGUESE -> "INFO"
-        AppLanguage.SPANISH -> "INFO"
-        AppLanguage.FRENCH -> "INFO"
-        AppLanguage.GERMAN -> "INFO"
-        AppLanguage.RUSSIAN -> "ИНФО"
-        AppLanguage.JAPANESE -> "情報"
-        AppLanguage.KOREAN -> "정보"
-    }
-
-    val playStoreAdviceTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Play 合规建议"
-        AppLanguage.ENGLISH -> "Play Policy Advice"
-        AppLanguage.ARABIC -> "نصائح سياسة Play"
-        AppLanguage.PORTUGUESE -> "Conselhos de Política do Play"
-        AppLanguage.SPANISH -> "Consejos de Política de Play"
-        AppLanguage.FRENCH -> "Conseils de politique Play"
-        AppLanguage.GERMAN -> "Play-Richtlinienhinweise"
-        AppLanguage.RUSSIAN -> "Советы по политике Play"
-        AppLanguage.JAPANESE -> "Play ポリシーのアドバイス"
-        AppLanguage.KOREAN -> "Play 정책 권장사항"
-    }
-    val playStoreAdviceSubtitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "自动检测可能影响上架的配置；阻塞项会阻止导出，警告项可确认后继续"
-        AppLanguage.ENGLISH -> "Auto-checks configs that may affect review; blockers stop export, warnings need confirmation"
-        AppLanguage.ARABIC -> "فحص تلقائي للإعدادات التي قد تؤثر على المراجعة؛ العناصر المانعة توقف التصدير والتحذيرات تحتاج تأكيدًا"
-        AppLanguage.PORTUGUESE -> "Verifica automaticamente configurações que podem afetar a revisão; bloqueios impedem a exportação e avisos pedem confirmação"
-        AppLanguage.SPANISH -> "Comprueba automáticamente configuraciones que pueden afectar la revisión; los bloqueos detienen la exportación y los avisos piden confirmación"
-        AppLanguage.FRENCH -> "Vérifie automatiquement les configs pouvant affecter la revue ; les bloqueurs arrêtent l'export, les avertissements demandent confirmation"
-        AppLanguage.GERMAN -> "Prüft automatisch Konfigurationen, die die Prüfung beeinflussen können; Blocker stoppen den Export, Warnungen brauchen Bestätigung"
-        AppLanguage.RUSSIAN -> "Автопроверка конфигураций, влияющих на модерацию; блокирующие проблемы останавливают экспорт, предупреждения требуют подтверждения"
-        AppLanguage.JAPANESE -> "審査に影響しうる設定を自動チェック。ブロッカーはエクスポートを止め、警告は確認後に続行できます"
-        AppLanguage.KOREAN -> "심사에 영향을 줄 수 있는 설정을 자동 검사합니다. 차단 항목은 내보내기를 막고, 경고는 확인 후 계속할 수 있습니다"
-    }
     fun playStoreAppCount(total: Int): String = when (Strings.lang) {
         AppLanguage.CHINESE -> "共 %d 个应用"
         AppLanguage.ENGLISH -> "%d apps"
@@ -11249,42 +10968,6 @@ object StringsE {
         AppLanguage.JAPANESE -> "一致するアプリがありません"
         AppLanguage.KOREAN -> "일치하는 앱이 없습니다"
     }
-    val playStoreHasApkHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "已找到可用 APK。导出 AAB 时会先做一次增量构建以确保对应当前配置，未改动时速度很快。"
-        AppLanguage.ENGLISH -> "A built APK is available. AAB export first runs an incremental build to match the current config; it is fast when nothing changed."
-        AppLanguage.ARABIC -> "يتوفر APK مبني. يبدأ تصدير AAB ببناء تزايدي ليطابق الإعدادات الحالية، ويكون سريعًا عندما لا يتغير شيء."
-        AppLanguage.PORTUGUESE -> "Há um APK pronto. A exportação do AAB faz primeiro uma compilação incremental para corresponder à configuração atual; é rápida quando nada mudou."
-        AppLanguage.SPANISH -> "Hay un APK listo. La exportación del AAB realiza primero una compilación incremental para coincidir con la configuración actual; es rápida si no hay cambios."
-        AppLanguage.FRENCH -> "Un APK existant est disponible. L'export AAB lance d'abord une compilation incrémentielle pour correspondre à la configuration actuelle ; elle est rapide si rien n'a changé."
-        AppLanguage.GERMAN -> "Ein fertiges APK ist vorhanden. Der AAB-Export führt zuerst einen inkrementellen Build passend zur aktuellen Konfiguration aus; ohne Änderungen ist er schnell."
-        AppLanguage.RUSSIAN -> "Найден готовый APK. При экспорте AAB сначала выполняется инкрементальная сборка под текущую конфигурацию; без изменений она проходит быстро."
-        AppLanguage.JAPANESE -> "利用可能な APK が見つかりました。AAB エクスポート時は現在の設定に合わせるため先にインクリメンタルビルドを行います。変更がなければ高速です。"
-        AppLanguage.KOREAN -> "사용 가능한 APK가 있습니다. AAB 내보내기 시 현재 구성에 맞추기 위해 먼저 증분 빌드를 수행하며, 변경 사항이 없으면 빠릅니다."
-    }
-    val playStoreNoApkHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "尚未找到已构建 APK，导出时会先构建 APK 再打包 AAB。"
-        AppLanguage.ENGLISH -> "No built APK found yet. Export will build an APK first, then package the AAB."
-        AppLanguage.ARABIC -> "لم يتم العثور على APK مبني بعد. سيُبنى APK أولاً ثم يُحزم AAB."
-        AppLanguage.PORTUGUESE -> "Nenhum APK pronto ainda. A exportação fará o APK primeiro e depois o AAB."
-        AppLanguage.SPANISH -> "Aún no hay un APK listo. La exportación construirá el APK y luego empaquetará el AAB."
-        AppLanguage.FRENCH -> "Aucun APK prêt pour l'instant. L'export construira d'abord l'APK puis le AAB."
-        AppLanguage.GERMAN -> "Noch kein fertiges APK gefunden. Beim Export wird zuerst ein APK gebaut und dann das AAB."
-        AppLanguage.RUSSIAN -> "Готовый APK пока не найден. При экспорте сначала соберётся APK, затем AAB."
-        AppLanguage.JAPANESE -> "構築済み APK はまだありません。エクスポート時に先に APK を作り、その後 AAB を作成します。"
-        AppLanguage.KOREAN -> "빌드된 APK가 아직 없습니다. 내보내기 시 APK를 먼저 만든 뒤 AAB를 패키징합니다."
-    }
-    val playStoreExportBlockedHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "存在阻塞问题，请先修复后再导出 AAB。"
-        AppLanguage.ENGLISH -> "Blocking issues found. Fix them before exporting an AAB."
-        AppLanguage.ARABIC -> "توجد مشكلات مانعة. أصلحها قبل تصدير AAB."
-        AppLanguage.PORTUGUESE -> "Há problemas bloqueantes. Corrija-os antes de exportar o AAB."
-        AppLanguage.SPANISH -> "Hay problemas bloqueantes. Corrígelos antes de exportar el AAB."
-        AppLanguage.FRENCH -> "Des problèmes bloquants ont été trouvés. Corrigez-les avant d'exporter l'AAB."
-        AppLanguage.GERMAN -> "Es gibt blockierende Probleme. Beheben Sie sie vor dem AAB-Export."
-        AppLanguage.RUSSIAN -> "Есть блокирующие проблемы. Исправьте их перед экспортом AAB."
-        AppLanguage.JAPANESE -> "ブロッカーがあります。AAB エクスポート前に修正してください。"
-        AppLanguage.KOREAN -> "차단 문제가 있습니다. AAB를 내보내기 전에 수정하세요."
-    }
     val playStoreFixBeforeExport: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "先修复阻塞项"
         AppLanguage.ENGLISH -> "Fix blockers first"
@@ -11296,42 +10979,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Сначала исправьте блокирующие"
         AppLanguage.JAPANESE -> "先にブロッカーを修正"
         AppLanguage.KOREAN -> "먼저 차단 항목 수정"
-    }
-    val playStoreExportWarningTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "仍要导出吗？"
-        AppLanguage.ENGLISH -> "Export anyway?"
-        AppLanguage.ARABIC -> "هل تريد التصدير على أي حال؟"
-        AppLanguage.PORTUGUESE -> "Exportar mesmo assim?"
-        AppLanguage.SPANISH -> "¿Exportar de todos modos?"
-        AppLanguage.FRENCH -> "Exporter quand même ?"
-        AppLanguage.GERMAN -> "Trotzdem exportieren?"
-        AppLanguage.RUSSIAN -> "Всё равно экспортировать?"
-        AppLanguage.JAPANESE -> "それでもエクスポートしますか？"
-        AppLanguage.KOREAN -> "그래도 내보낼까요?"
-    }
-    val playStoreExportWarningBody: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "检测到 %d 个警告项。它们不一定阻止导出，但可能影响 Google Play 审核。"
-        AppLanguage.ENGLISH -> "%d warning(s) found. They may not block export, but can affect Google Play review."
-        AppLanguage.ARABIC -> "تم العثور على %d تحذير(ات). قد لا تمنع التصدير، لكنها قد تؤثر على مراجعة Google Play."
-        AppLanguage.PORTUGUESE -> "%d aviso(s) encontrado(s). Eles podem não bloquear a exportação, mas podem afetar a revisão do Google Play."
-        AppLanguage.SPANISH -> "Se encontraron %d aviso(s). Puede que no bloqueen la exportación, pero pueden afectar la revisión de Google Play."
-        AppLanguage.FRENCH -> "%d avertissement(s) trouvé(s). Ils ne bloquent pas forcément l'export, mais peuvent affecter la revue Google Play."
-        AppLanguage.GERMAN -> "%d Warnung(en) gefunden. Sie blockieren den Export nicht zwingend, können aber die Google-Play-Prüfung beeinflussen."
-        AppLanguage.RUSSIAN -> "Найдено предупреждений: %d. Они могут не блокировать экспорт, но повлиять на проверку Google Play."
-        AppLanguage.JAPANESE -> "%d 件の警告があります。エクスポートは可能な場合がありますが、Google Play の審査に影響することがあります。"
-        AppLanguage.KOREAN -> "경고 %d개가 있습니다. 내보내기를 막지는 않을 수 있지만 Google Play 심사에 영향을 줄 수 있습니다."
-    }
-    val playStoreExportContinueAnyway: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "仍然导出"
-        AppLanguage.ENGLISH -> "Export anyway"
-        AppLanguage.ARABIC -> "التصدير على أي حال"
-        AppLanguage.PORTUGUESE -> "Exportar mesmo assim"
-        AppLanguage.SPANISH -> "Exportar de todos modos"
-        AppLanguage.FRENCH -> "Exporter quand même"
-        AppLanguage.GERMAN -> "Trotzdem exportieren"
-        AppLanguage.RUSSIAN -> "Всё равно экспортировать"
-        AppLanguage.JAPANESE -> "それでもエクスポート"
-        AppLanguage.KOREAN -> "그래도 내보내기"
     }
     val playStoreRecentAabs: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "最近导出的 AAB"
@@ -12849,19 +12496,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Этот пакет уже установлен. Выберите другой пакет или сначала удалите это приложение"
         AppLanguage.JAPANESE -> "このパッケージは既にインストールされています。別のパッケージを選ぶか、先にそのアプリをアンインストールしてください"
         AppLanguage.KOREAN -> "이 패키지는 이미 설치되어 있습니다. 다른 패키지를 선택하거나 해당 앱을 먼저 제거하세요"
-    }
-
-    val appModifierShortcutHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "快捷方式会请求桌面固定权限，并尽量保留开屏、激活码与公告配置。"
-        AppLanguage.ENGLISH -> "Shortcut mode asks to pin on the home screen and keeps splash, activation, and announcement settings when possible."
-        AppLanguage.ARABIC -> "وضع الاختصار يطلب التثبيت على الشاشة الرئيسية ويحتفظ بإعدادات الافتتاح والتفعيل والإعلان قدر الإمكان."
-        AppLanguage.PORTUGUESE -> "O modo atalho pede fixação na tela inicial e mantém splash, ativação e anúncio quando possível."
-        AppLanguage.SPANISH -> "El modo acceso directo pide fijar en el inicio y conserva splash, activación y aviso cuando es posible."
-        AppLanguage.FRENCH -> "Le mode raccourci demande l'épinglage à l'accueil et conserve splash, activation et annonce si possible."
-        AppLanguage.GERMAN -> "Der Verknüpfungsmodus bittet um Anheften und behält Splash, Aktivierung und Hinweis nach Möglichkeit bei."
-        AppLanguage.RUSSIAN -> "Режим ярлыка запрашивает закрепление на рабочем столе и сохраняет splash, активацию и объявление, если возможно."
-        AppLanguage.JAPANESE -> "ショートカットはホーム固定を要求し、可能な限りスプラッシュ/認証/お知らせを保持します。"
-        AppLanguage.KOREAN -> "바로가기 모드는 홈 화면 고정을 요청하며 가능하면 스플래시, 활성화, 공지 설정을 유지합니다."
     }
 
     val appModifierWorking: String get() = when (Strings.lang) {
@@ -15197,19 +14831,6 @@ object StringsE {
         AppLanguage.KOREAN -> "키 건너뛰기"
     }
 
-    val signingBackupNoKeys: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "备份已导出，目前没有已生成的独立签名密钥。"
-        AppLanguage.ENGLISH -> "Backup exported. No per-app signing keys have been generated yet."
-        AppLanguage.ARABIC -> "تم تصدير النسخة الاحتياطية. لم تُنشأ مفاتيح توقيع خاصة بالتطبيقات بعد."
-        AppLanguage.PORTUGUESE -> "Backup exportado. Nenhuma chave de assinatura por app foi gerada ainda."
-        AppLanguage.SPANISH -> "Copia exportada. Todavía no se han generado claves de firma por aplicación."
-        AppLanguage.FRENCH -> "Sauvegarde exportée. Aucune clé de signature par application n’a encore été générée."
-        AppLanguage.GERMAN -> "Sicherung exportiert. Es wurden noch keine App-Signaturschlüssel erzeugt."
-        AppLanguage.RUSSIAN -> "Копия экспортирована. Ключи подписи приложений ещё не созданы."
-        AppLanguage.JAPANESE -> "バックアップをエクスポートしました。アプリ別の署名鍵はまだ生成されていません。"
-        AppLanguage.KOREAN -> "백업을 내보냈습니다. 아직 생성된 앱별 서명 키가 없습니다."
-    }
-
     val signingBackupMissingKey: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "原签名密钥不可用。请从原设备创建含密钥的备份，并在数据备份中导入。"
         AppLanguage.ENGLISH -> "The original signing key is unavailable. Create a backup with keys on the original device and import it in Data Backup."
@@ -16054,19 +15675,6 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Свой порядок"
         AppLanguage.JAPANESE -> "カスタム"
         AppLanguage.KOREAN -> "사용자 지정"
-    }
-
-    val appListSortDragHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "长按卡片后上下拖动，即可调整顺序"
-        AppLanguage.ENGLISH -> "Long-press a card, then drag it up or down to reorder"
-        AppLanguage.ARABIC -> "اضغط مطولاً على البطاقة ثم اسحبها لأعلى أو لأسفل لإعادة الترتيب"
-        AppLanguage.PORTUGUESE -> "Pressione e segure um cartão e arraste para reordenar"
-        AppLanguage.SPANISH -> "Mantén pulsada una tarjeta y arrástrala para reordenar"
-        AppLanguage.FRENCH -> "Appuyez longuement sur une carte, puis faites-la glisser pour réordonner"
-        AppLanguage.GERMAN -> "Karte lange drücken und nach oben oder unten ziehen, um die Reihenfolge zu ändern"
-        AppLanguage.RUSSIAN -> "Удерживайте карточку и перетащите её, чтобы изменить порядок"
-        AppLanguage.JAPANESE -> "カードを長押しして上下にドラッグすると順序を変更できます"
-        AppLanguage.KOREAN -> "카드를 길게 누른 뒤 위아래로 끌어 순서를 바꾸세요"
     }
 
     val homeViewMode: String get() = when (Strings.lang) {

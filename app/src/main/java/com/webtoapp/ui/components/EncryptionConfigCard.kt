@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -124,29 +123,6 @@ fun EncryptionConfigCard(
                             label = Strings.encryptionKeyModeEmbedded
                         )
                     }
-                    // Signature-bound keys silently stop decrypting after any re-sign;
-                    // surface the warning only while that risky mode is selected.
-                    if (keyMode == ApkEncryptionConfig.KEY_MODE_SIGNATURE) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                Icons.Outlined.WarningAmber,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .padding(top = 1.dp)
-                            )
-                            Text(
-                                text = Strings.encryptionKeyModeHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
                     Text(
                         text = Strings.threatResponse,
                         style = MaterialTheme.typography.labelMedium,

@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,8 +20,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -594,8 +591,6 @@ fun CreatePhpAppScreen(
                     )
                 }
 
-                PhpFrameworkTipCard(framework = detectedFramework)
-
                 RuntimeEnvVarsCard(
                     envVars = envVars,
                     newEnvKey = newEnvKey,
@@ -1085,37 +1080,6 @@ private fun PhpDatabaseCard(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-        }
-    }
-}
-
-@Composable
-private fun PhpFrameworkTipCard(framework: String?) {
-    val tip = when (framework?.lowercase()) {
-        "laravel" -> Strings.phpLaravelTip
-        "thinkphp" -> Strings.phpThinkPhpTip
-        "codeigniter" -> Strings.phpCodeIgniterTip
-        "slim" -> Strings.phpSlimTip
-        else -> null
-    }
-
-    if (LocalShowDescriptions.current && tip != null) {
-        val tipColor = MaterialTheme.colorScheme.onSurface
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = tipColor.copy(alpha = 0.08f)
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Lightbulb, null, tint = tipColor, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(Strings.phpFrameworkTip, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tipColor)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(tip, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
         }
     }
 }

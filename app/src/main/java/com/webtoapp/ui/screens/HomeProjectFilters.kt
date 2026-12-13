@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.*
@@ -215,14 +214,6 @@ internal fun HomeSelectionSheet(
         }
     ) {
         LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
-            if (deleting) item {
-                WtaStatusBanner(
-                    message = if (selection.outside.isEmpty()) Strings.projectDeletionWarning else
-                        Strings.projectDeletionWarning + "\n" + Strings.projectDeletionOutside.format(selection.outside.size),
-                    tone = WtaStatusTone.Warning,
-                    messageMaxLines = Int.MAX_VALUE
-                )
-            }
             for ((label, apps) in listOf(
                 Strings.projectOtherResults to selection.outside,
                 Strings.projectCurrentResults to selection.inside

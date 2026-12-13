@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PieChart
@@ -77,7 +76,6 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.dao.withBuildOptions
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
-import com.webtoapp.data.model.NotificationType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.ui.components.AppIconImage
@@ -207,11 +205,7 @@ private fun BuildApkContent(
     }
     val changed = completed != null && output == null
     val selectedEngineType = options.engineType
-    val notificationWarning = remember(options.notificationEnabled, options.notificationConfig, Strings.lang) {
-        options.notificationWarning()
-    }
     var advancedNotifications by rememberSaveable(options.notificationConfig.type) { mutableStateOf(false) }
-    val notificationIndex = if (webApp.iconPath.isNullOrBlank()) 4 else 5
 
     val buildHistoryReader = remember { com.webtoapp.core.apkbuilder.BuildHistoryReader(context) }
     var historyTick by remember(webApp.id) { mutableIntStateOf(0) }
@@ -410,28 +404,7 @@ private fun BuildApkContent(
                 if (isBuilding) {
                     BuildProgress((status as? BuildStatus.Running)?.percent, ensureRuntimeText)
                 } else {
-                    if (notificationWarning != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable {
-                                    if (options.notificationConfig.type == NotificationType.FCM) advancedNotifications = true
-                                    scope.launch { listState.animateScrollToItem(notificationIndex) }
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                        ) {
-                            Icon(Icons.Outlined.Info, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-                            Text(
-                                notificationWarning,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
-                        }
-                    } else if (changed) {
+                    if (changed) {
                         Text(
                             Strings.buildSettingsChanged,
                             style = MaterialTheme.typography.bodySmall,
@@ -1268,22 +1241,12 @@ fun EngineSelectionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
-        } else if (LocalShowDescriptions.current) {
-            val descriptions = when (selectedEngine) {
-                "SYSTEM_WEBVIEW" -> listOf(Strings.engineSystemWebViewDesc)
-                "GECKOVIEW" -> listOf(
-                    Strings.engineApkSizeWarning.replace("%s", com.webtoapp.core.engine.EngineType.GECKOVIEW.estimatedSizeMb.toString()),
-                    Strings.geckoPagePluginNote
-                )
-                else -> listOf(Strings.godotNativeEngineDesc)
-            }
-            descriptions.forEach { description ->
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        } else if (LocalShowDescriptions.current && selectedEngine != "GECKOVIEW") {
+            Text(
+                if (selectedEngine == "SYSTEM_WEBVIEW") Strings.engineSystemWebViewDesc else Strings.godotNativeEngineDesc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

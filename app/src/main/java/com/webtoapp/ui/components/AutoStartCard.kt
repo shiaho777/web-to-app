@@ -10,7 +10,6 @@ import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -19,10 +18,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.webtoapp.core.autostart.AutoStartManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.AutoStartConfig
@@ -82,23 +81,33 @@ fun AutoStartCard(
     var canScheduleExact by remember { mutableStateOf(true) }
     var ignoringBatteryOpt by remember { mutableStateOf(true) }
 
+    val manager = remember(context) { AutoStartManager(context) }
+    val oemAutoStartIntent = remember(manager) { manager.getOemAutoStartIntent() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, manager) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                try {
-                    val manager = AutoStartManager(context)
-                    canScheduleExact = manager.canScheduleExactAlarms()
-                    ignoringBatteryOpt = manager.isIgnoringBatteryOptimizations()
-                } catch (_: Exception) {}
+                canScheduleExact = manager.canScheduleExactAlarms()
+                ignoringBatteryOpt = manager.isIgnoringBatteryOptimizations()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val oemBrandName = remember { AutoStartManager(context).getOemBrandName() }
-    val oemAutoStartIntent = remember { AutoStartManager(context).getOemAutoStartIntent() }
+    fun openSettings(vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                context.startActivity(intent)
+                return
+            } catch (error: android.content.ActivityNotFoundException) {
+                continue
+            } catch (error: SecurityException) {
+                continue
+            }
+        }
+        android.widget.Toast.makeText(context, Strings.hostPermissionSettingsUnavailable, android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     fun updateConfig() {
         if (!bootStartEnabled && !scheduledStartEnabled) {
@@ -321,144 +330,25 @@ fun AutoStartCard(
                         }
                     }
 
-                    if (bootStartEnabled || scheduledStartEnabled) {
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        if (oemBrandName != null && oemAutoStartIntent != null) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        try {
-                                            context.startActivity(oemAutoStartIntent)
-                                        } catch (e: Exception) {
-                                            try {
-                                                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                    data = Uri.parse("package:${context.packageName}")
-                                                }
-                                                context.startActivity(fallback)
-                                            } catch (_: Exception) {}
-                                        }
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.PhoneAndroid,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        Strings.oemAutoStartHint.replace("%s", oemBrandName),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        Icons.Outlined.NavigateNext,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
+                    if (isEnabled) {
+                        val packageUri = Uri.parse("package:${context.packageName}")
+                        if (oemAutoStartIntent != null) {
+                            TextButton(onClick = {
+                                openSettings(oemAutoStartIntent, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+                            }) { Text(Strings.autoStartSettings) }
                         }
-
-                        if (!canScheduleExact && scheduledStartEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                                data = Uri.parse("package:${context.packageName}")
-                                            }
-                                            context.startActivity(intent)
-                                        } catch (e: Exception) {  }
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Warning,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        Strings.exactAlarmPermissionHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        Icons.Outlined.NavigateNext,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.6f)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
+                        if (scheduledStartEnabled && !canScheduleExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            TextButton(onClick = {
+                                openSettings(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri))
+                            }) { Text(Strings.exactAlarmSettings) }
                         }
-
                         if (!ignoringBatteryOpt) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                                data = Uri.parse("package:${context.packageName}")
-                                            }
-                                            context.startActivity(intent)
-                                        } catch (e: Exception) {
-                                            try {
-                                                context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
-                                            } catch (_: Exception) { }
-                                        }
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.BatteryAlert,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        Strings.batteryOptimizationHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        Icons.Outlined.NavigateNext,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.6f)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            TextButton(onClick = {
+                                openSettings(
+                                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri),
+                                    Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+                                )
+                            }) { Text(Strings.batteryOptimizationSettings) }
                         }
                     }
 

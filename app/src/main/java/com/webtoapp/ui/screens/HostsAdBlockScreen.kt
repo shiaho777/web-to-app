@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -192,8 +191,6 @@ fun HostsAdBlockScreen(onBack: () -> Unit) {
         if (downloadJobs.containsKey(source.url)) return
         val job = scope.launch {
             downloadProgress[source.url] = DownloadProgress(0, 0, 0)
-            // User-initiated fetch must bypass the 24h URL cache — otherwise the
-            // refresh button is a no-op until the TTL expires (issue #1076).
             val result = adBlocker.importHostsFromUrl(source.url, context, forceNetwork = true) { p ->
                 downloadProgress[source.url] = p
             }
@@ -392,25 +389,6 @@ fun HostsAdBlockScreen(onBack: () -> Unit) {
                 }
             }
 
-            item {
-                WtaCard(tone = WtaCardTone.Surface) {
-                    Row(modifier = Modifier.padding(16.dp)) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            Strings.hostsBlockingDescription,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
             if (hostsRulesCount > 0 || enabledSources.isNotEmpty() || disabledSources.isNotEmpty()) {
                 item {
                     WtaButton(
@@ -454,8 +432,6 @@ fun HostsAdBlockScreen(onBack: () -> Unit) {
                         if (importUrl.isBlank() || urlImporting) return@TextButton
                         scope.launch {
                             urlImporting = true
-                            // Explicit user import fetches current content; a
-                            // warm cache entry would resurrect a just-deleted list.
                             val result = adBlocker.importHostsFromUrl(importUrl.trim(), context, forceNetwork = true)
                             urlImporting = false
                             result.fold(

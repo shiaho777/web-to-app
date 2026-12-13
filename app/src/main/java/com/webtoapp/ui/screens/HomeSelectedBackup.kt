@@ -6,8 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -128,14 +126,7 @@ internal fun HomeSelectedBackup(
                 }
                 is BackupState.Saved -> {
                     val result = current.result
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        Text(Strings.backupExportSuccess.format(result.appCount, result.resourceCount))
-                        if (result.missingSigningKeys > 0) {
-                            WtaStatusBanner(Strings.signingBackupMissingKey, tone = WtaStatusTone.Warning)
-                        } else if (current.requestedKeys && result.signingKeyCount == 0) {
-                            WtaStatusBanner(Strings.signingBackupNoKeys, tone = WtaStatusTone.Warning)
-                        }
-                    }
+                    Text(Strings.backupExportSuccess.format(result.appCount, result.resourceCount))
                 }
                 else -> {
                     val descriptions = LocalShowDescriptions.current
@@ -146,7 +137,6 @@ internal fun HomeSelectedBackup(
                         if (descriptions) item {
                             Text(Strings.selectedBackupScope, style = MaterialTheme.typography.bodyMedium)
                         }
-                        item { WtaStatusBanner(Strings.selectedBackupPrivacy, tone = WtaStatusTone.Warning, messageMaxLines = Int.MAX_VALUE) }
                         item {
                             Text(Strings.selectedCount2.format(ids.size), style = MaterialTheme.typography.titleSmall)
                             if (selected.size != ids.size) Text(Strings.appNotFound, color = MaterialTheme.colorScheme.error)

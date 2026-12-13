@@ -73,10 +73,7 @@ internal fun AudioMixingSettingRow(
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                 Text(if (switchingToGecko) Strings.audioMixingEnableDesc else Strings.audioMixingDisableDesc)
-                if (switchingToGecko) {
-                    Text(Strings.engineApkSizeWarning.format(EngineType.GECKOVIEW.estimatedSizeMb))
-                    if (downloadNeeded) Text(Strings.engineGeckoNotDownloaded)
-                }
+                if (downloadNeeded) Text(Strings.engineGeckoNotDownloaded)
             }
         },
         confirmButton = {

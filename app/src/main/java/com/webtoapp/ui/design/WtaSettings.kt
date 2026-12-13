@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -32,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Warning
@@ -691,81 +689,6 @@ fun WtaEmptyState(
                     text = actionLabel,
                     variant = WtaButtonVariant.Tonal,
                     size = WtaButtonSize.Small
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun WtaStatusBanner(
-    message: String,
-    modifier: Modifier = Modifier,
-    tone: WtaStatusTone = WtaStatusTone.Info,
-    title: String? = null,
-    titleMaxLines: Int = 2,
-    messageMaxLines: Int = 4,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-    showIcon: Boolean = true
-) {
-    val colors = MaterialTheme.colorScheme
-    val container = when (tone) {
-        WtaStatusTone.Info -> colors.secondaryContainer
-        WtaStatusTone.Success -> colors.primaryContainer
-        WtaStatusTone.Warning -> colors.tertiaryContainer
-        WtaStatusTone.Error -> colors.errorContainer
-    }
-    val content = when (tone) {
-        WtaStatusTone.Info -> colors.onSecondaryContainer
-        WtaStatusTone.Success -> colors.onPrimaryContainer
-        WtaStatusTone.Warning -> colors.onTertiaryContainer
-        WtaStatusTone.Error -> colors.onErrorContainer
-    }
-    val icon = when (tone) {
-        WtaStatusTone.Error -> Icons.Outlined.ErrorOutline
-        WtaStatusTone.Warning -> Icons.Outlined.Warning
-        else -> Icons.Outlined.Info
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(WtaRadius.Card),
-        color = container,
-        contentColor = content,
-        border = BorderStroke(1.dp, content.copy(alpha = WtaAlpha.PressedContainer))
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            if (showIcon) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(WtaSize.Icon))
-                Spacer(modifier = Modifier.width(WtaSpacing.IconTextGap))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                if (!title.isNullOrBlank()) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = titleMaxLines,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                WtaExpandableText(
-                    text = message,
-                    collapsedMaxLines = messageMaxLines
-                )
-            }
-            if (actionLabel != null && onAction != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                WtaButton(
-                    onClick = onAction,
-                    text = actionLabel,
-                    variant = WtaButtonVariant.Outlined,
-                    size = WtaButtonSize.Small,
-                    modifier = Modifier.widthIn(max = WtaSize.BannerActionMaxWidth)
                 )
             }
         }

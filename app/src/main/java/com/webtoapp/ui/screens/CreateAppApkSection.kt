@@ -544,10 +544,7 @@ private fun NetworkTrustConfigPanel(
         }
 
         if (!importError.isNullOrBlank()) {
-            WtaStatusBanner(
-                message = importError,
-                tone = WtaStatusTone.Error
-            )
+            Text(importError, color = MaterialTheme.colorScheme.error)
         }
 
         config.customCaCertificates.forEach { cert ->
@@ -691,12 +688,6 @@ fun CustomSigningSection() {
             )
         }
 
-        WtaStatusBanner(
-            title = Strings.customSigningNote,
-            message = Strings.supportedKeystoreFormats,
-            tone = WtaStatusTone.Info
-        )
-
         Column(modifier = Modifier.fillMaxWidth()) {
             WtaSettingRow(
                 title = Strings.createKeystore,
@@ -740,10 +731,7 @@ fun CustomSigningSection() {
         }
 
         snackbarMessage?.let { msg ->
-            WtaStatusBanner(
-                message = msg,
-                tone = WtaStatusTone.Success
-            )
+            Text(msg, style = MaterialTheme.typography.bodySmall)
             LaunchedEffect(msg) {
                 kotlinx.coroutines.delay(3000)
                 snackbarMessage = null
@@ -1009,8 +997,6 @@ fun CustomSigningSection() {
     if (showRemoveConfirmDialog) {
         WtaAlertDialog(
             onDismissRequest = { showRemoveConfirmDialog = false },
-            icon = Icons.Outlined.Warning,
-            iconTint = MaterialTheme.colorScheme.error,
             title = Strings.removeCustomKeystore,
             text = Strings.keystoreRemoveConfirm,
             confirmButton = {
@@ -1084,11 +1070,6 @@ fun SigningSchemeSection() {
             modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal)
         )
 
-        WtaStatusBanner(
-            message = Strings.signingSchemeNote,
-            tone = WtaStatusTone.Info
-        )
-
         Column(modifier = Modifier.fillMaxWidth()) {
             WtaToggleRow(
                 title = Strings.signingSchemeV1Title,
@@ -1116,10 +1097,7 @@ fun SigningSchemeSection() {
         }
 
         schemeError?.let { err ->
-            WtaStatusBanner(
-                message = err,
-                tone = WtaStatusTone.Warning
-            )
+            Text(err, color = MaterialTheme.colorScheme.error)
         }
 
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -1192,10 +1170,7 @@ fun SigningSchemeSection() {
         }
 
         savedHint?.let { msg ->
-            WtaStatusBanner(
-                message = msg,
-                tone = WtaStatusTone.Success
-            )
+            Text(msg, style = MaterialTheme.typography.bodySmall)
             LaunchedEffect(msg, options, v1NameInput) {
                 kotlinx.coroutines.delay(2000)
                 savedHint = null

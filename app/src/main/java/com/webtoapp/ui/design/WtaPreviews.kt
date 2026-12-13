@@ -55,14 +55,6 @@ private fun WtaSettingsPreviewContent() {
             .padding(WtaSpacing.ScreenHorizontal),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
     ) {
-        WtaStatusBanner(
-            title = "Certificate warning",
-            message = "This long status message verifies wrapping, truncation, icon alignment, and action sizing across compact layouts.",
-            tone = WtaStatusTone.Warning,
-            actionLabel = "Review",
-            onAction = {}
-        )
-
         WtaSection(
             title = "Common",
             description = "Stable rows for the primary create/edit flow.",

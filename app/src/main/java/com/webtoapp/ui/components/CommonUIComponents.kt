@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaCardTone
 import com.webtoapp.ui.design.WtaErrorState
@@ -28,8 +26,6 @@ import com.webtoapp.ui.design.WtaInfoChip
 import com.webtoapp.ui.design.WtaLoadingState
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaStatItem
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaToggleRow
 
@@ -321,16 +317,4 @@ fun CollapsibleCardHeader(
             onCheckedChange = onCheckedChange
         )
     }
-}
-
-@Composable
-fun WarningCard(
-    message: String,
-    modifier: Modifier = Modifier
-) {
-    WtaStatusBanner(
-        message = message,
-        tone = WtaStatusTone.Warning,
-        modifier = modifier
-    )
 }

@@ -497,31 +497,6 @@ fun CreateMediaAppScreen(
             }
             }
 
-            if (LocalShowDescriptions.current) {
-            WtaCreateFlowSection(title = Strings.preview) {
-            EnhancedElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = accentColor.copy(alpha = 0.08f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(Icons.Outlined.Info, null, modifier = Modifier.size(20.dp), tint = accentColor)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = Strings.mediaAppHint.replace(
-                            "%s",
-                            if (mediaType == AppType.IMAGE) Strings.fullscreenDisplayImage else Strings.fullscreenPlayVideo
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-            }
-            }
-
             Spacer(modifier = Modifier.height(32.dp))
         }
     }

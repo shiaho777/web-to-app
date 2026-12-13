@@ -18,7 +18,6 @@ import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -678,12 +677,6 @@ private fun RemoteActivationSection(
             Spacer(modifier = Modifier.width(6.dp))
             Text(Strings.remoteActivationGuideButton, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationGuideButton), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-
-        Text(
-            text = Strings.remoteActivationPrivacyNote,
-            style = MaterialTheme.typography.bodySmall,
-            color = com.webtoapp.ui.design.WtaColors.semantic.warning
-        )
     }
 
     fetchedCertificate?.let { certificate ->

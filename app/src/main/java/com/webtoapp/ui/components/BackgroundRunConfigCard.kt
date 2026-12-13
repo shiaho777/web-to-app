@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
-import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -15,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,7 +25,6 @@ import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaTextField
-import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
@@ -43,7 +40,6 @@ fun BackgroundRunConfigCard(
     EnhancedElevatedCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
 
-            // ── 头部：图标 + 标题 + 状态副标题 + 开关 ──────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -108,7 +104,6 @@ fun BackgroundRunConfigCard(
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
 
-                    // ── 保持唤醒 ─────────────────────────────────────
                     WtaSettingRow(
                         title = Strings.backgroundRunKeepCpuAwake,
                         subtitle = Strings.backgroundRunKeepCpuAwakeDesc.ifDescriptionsShown(),
@@ -127,28 +122,6 @@ fun BackgroundRunConfigCard(
                         )
                     }
 
-                    // ── 电池优化豁免说明（生成 APK 首启自动请求一次）───
-                    if (LocalShowDescriptions.current) Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.BatterySaver,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .padding(top = 1.dp)
-                        )
-                        Text(
-                            text = Strings.backgroundRunBatteryAutoHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    // ── 常驻通知（前台服务必需，可自定义文案）───────────
                     Text(
                         text = Strings.backgroundRunNotificationSection,
                         style = MaterialTheme.typography.labelMedium,

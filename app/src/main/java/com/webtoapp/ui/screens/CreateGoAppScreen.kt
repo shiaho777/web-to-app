@@ -4,7 +4,6 @@ import com.webtoapp.ui.components.PremiumButton
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,8 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -484,8 +481,6 @@ fun CreateGoAppScreen(
                     )
                 }
 
-                GoFrameworkTipCard(framework = detectedFramework)
-
                 RuntimeEnvVarsCard(
                     envVars = envVars,
                     newEnvKey = newEnvKey,
@@ -851,45 +846,6 @@ private fun GoDepsCard(
             if (deps.size > 6) {
                 TextButton(onClick = onToggleShowAll, modifier = Modifier.fillMaxWidth()) {
                     Text(if (showAll) Strings.close else "${Strings.more} (${deps.size - 6})")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoFrameworkTipCard(framework: String?) {
-    data class Tip(val tip: String, val color: Color)
-
-    val tipText = Strings.goFrameworkTip(framework)
-    val tipColor = when (framework?.lowercase()) {
-        "gin", "fiber", "echo", "chi", "net_http" -> MaterialTheme.colorScheme.onSurface
-        else -> null
-    }
-    val tipData = if (tipText != null && tipColor != null) Tip(tipText, tipColor) else null
-
-    if (tipData != null) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = tipData.color.copy(alpha = 0.08f)
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Lightbulb, null, tint = tipData.color, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        Strings.phpFrameworkTip,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = tipData.color
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        tipData.tip,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }

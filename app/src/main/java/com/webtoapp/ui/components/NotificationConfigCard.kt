@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Notifications
@@ -29,7 +28,6 @@ import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.WtaToggleRow
-import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 private val POLL_INTERVAL_PRESETS = listOf(5, 15, 30, 60, 120)
@@ -108,9 +106,6 @@ fun NotificationConfigCard(
                     }
 
                     when (config.type) {
-                        NotificationType.WEB_API ->
-                            HintLine(Strings.notificationWebApiDesc)
-
                         NotificationType.POLLING ->
                             PollingSection(config, onConfigChange, showAdvanced, onShowAdvancedChange)
 
@@ -120,7 +115,7 @@ fun NotificationConfigCard(
                         NotificationType.FCM ->
                             FcmSection(config, onConfigChange, showAdvanced, onShowAdvancedChange)
 
-                        NotificationType.NONE -> Unit
+                        NotificationType.NONE, NotificationType.WEB_API -> Unit
                     }
                 }
             }
@@ -254,7 +249,6 @@ private fun PollingSection(
     }
 }
 
-
 @Composable
 private fun WebSocketSection(
     config: NotificationExportConfig,
@@ -263,8 +257,6 @@ private fun WebSocketSection(
     onShowAdvancedChange: (Boolean) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-        HintLine(Strings.notificationWebsocketDesc)
-
         WtaTextField(
             value = config.wsUrl,
             onValueChange = { onConfigChange(config.copy(wsUrl = it)) },
@@ -327,7 +319,6 @@ private fun WebSocketSection(
     }
 }
 
-
 @Composable
 private fun FcmSection(
     config: NotificationExportConfig,
@@ -336,8 +327,6 @@ private fun FcmSection(
     onShowAdvancedChange: (Boolean) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-        HintLine(Strings.notificationFcmDesc)
-
         WtaTextField(
             value = config.fcmGoogleServicesJson,
             onValueChange = { raw ->
@@ -438,31 +427,6 @@ private fun FcmSection(
         }
     }
 }
-
-
-@Composable
-private fun HintLine(text: String) {
-    if (!LocalShowDescriptions.current) return
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .size(16.dp)
-                .padding(top = 1.dp)
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 @Composable
 private fun AdvancedFold(
     expanded: Boolean,
@@ -498,5 +462,3 @@ private fun AdvancedFold(
         }
     }
 }
-
-

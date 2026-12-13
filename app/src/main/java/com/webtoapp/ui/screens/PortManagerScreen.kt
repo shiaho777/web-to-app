@@ -39,11 +39,9 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SyncDisabled
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -359,8 +357,6 @@ fun PortManagerScreen(onBack: () -> Unit) {
     if (showKillAllDialog) {
         WtaAlertDialog(
             onDismissRequest = { showKillAllDialog = false },
-            icon = Icons.Outlined.Warning,
-            iconTint = MaterialTheme.colorScheme.error,
             title = Strings.portManagerKillAll,
             text = Strings.portManagerKillAllConfirm,
             confirmButton = {

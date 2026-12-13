@@ -11,18 +11,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -34,15 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.linux.HtmlProjectOptimizer
 import com.webtoapp.core.linux.NativeNodeEngine
@@ -53,8 +44,6 @@ import com.webtoapp.data.model.HtmlLoadMode
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import com.webtoapp.util.HtmlProjectProcessor
@@ -64,7 +53,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import androidx.compose.ui.graphics.Color
 import com.webtoapp.ui.components.EnhancedElevatedCard
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
@@ -73,11 +61,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaToggleRow
-import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSegmentedRow
-import com.webtoapp.ui.design.WtaSpacing
 
 private data class HtmlEditorStateSnapshot(
     val appName: String = "",
@@ -394,8 +378,6 @@ fun CreateHtmlAppScreen(
     if (showExitConfirmDialog) {
         WtaAlertDialog(
             onDismissRequest = { showExitConfirmDialog = false },
-            icon = Icons.Outlined.Warning,
-            iconTint = MaterialTheme.colorScheme.error,
             title = Strings.unsavedChangesTitle,
             text = Strings.unsavedChangesMessage,
             confirmButton = {
@@ -1222,80 +1204,10 @@ fun CreateHtmlAppScreen(
             }
             }
 
-            WtaCreateFlowSection(title = Strings.preview) {
-                if (hasIssues && projectAnalysis != null) {
-                    val errorCount = projectAnalysis!!.issues.count {
-                        it.severity == HtmlProjectProcessor.IssueSeverity.ERROR
-                    }
-                    val warningCount = projectAnalysis!!.issues.count {
-                        it.severity == HtmlProjectProcessor.IssueSeverity.WARNING
-                    }
-                    WtaStatusBanner(
-                        title = Strings.projectIssuesDetected,
-                        message = buildString {
-                            if (errorCount > 0) append(Strings.errorsCount.replace("%d", errorCount.toString()))
-                            if (errorCount > 0 && warningCount > 0) append(", ")
-                            if (warningCount > 0) append(Strings.warningsCount.replace("%d", warningCount.toString()))
-                            if (isNotEmpty()) append("\n")
-                            append(Strings.autoFixHint)
-                        },
-                        tone = if (errorCount > 0) WtaStatusTone.Error else WtaStatusTone.Warning,
-                        actionLabel = Strings.viewAnalysisResult,
-                        onAction = { showAnalysisDialog = true },
-                        messageMaxLines = 4
-                    )
+            if (hasIssues) {
+                TextButton(onClick = { showAnalysisDialog = true }) {
+                    Text(Strings.viewAnalysisResult)
                 }
-
-                WtaStatusBanner(
-                    message = when (selectedTabIndex) {
-                            0 -> Strings.htmlAppTip
-                            1 -> Strings.zipTip
-                            2 -> Strings.folderTip
-                            else -> Strings.htmlAppTip
-                    },
-                    tone = WtaStatusTone.Info,
-                    messageMaxLines = 4
-                )
-
-                WtaStatusBanner(
-                    message = Strings.featureTip,
-                    tone = WtaStatusTone.Warning,
-                    messageMaxLines = 4
-                )
-
-            if (selectedTabIndex == 0) {
-                EnhancedElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Outlined.FolderOpen,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = Strings.aboutFileReference,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = Strings.fileReferenceHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-            }
             }
         }
     }
@@ -1388,56 +1300,28 @@ private fun ProjectAnalysisDialog(
 
 @Composable
 private fun IssueCard(issue: HtmlProjectProcessor.ProjectIssue) {
-    val (icon, contentColor) = when (issue.severity) {
-        HtmlProjectProcessor.IssueSeverity.ERROR -> Pair(
-            Icons.Outlined.Error,
-            MaterialTheme.colorScheme.onSurface
+    val contentColor = MaterialTheme.colorScheme.onSurface
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(
+            text = issue.message,
+            style = MaterialTheme.typography.bodySmall,
+            color = contentColor
         )
-        HtmlProjectProcessor.IssueSeverity.WARNING -> Pair(
-            Icons.Outlined.Warning,
-            MaterialTheme.colorScheme.onSurface
-        )
-        HtmlProjectProcessor.IssueSeverity.INFO -> Pair(
-            Icons.Outlined.Info,
-            MaterialTheme.colorScheme.onSurface
-        )
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        issue.file?.let {
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = issue.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = contentColor
+                text = Strings.fileLabel.format(it),
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.7f)
             )
-            issue.file?.let {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = Strings.fileLabel.format(it),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.7f)
-                )
-            }
-            issue.suggestion?.let {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.8f)
-                )
-            }
+        }
+        issue.suggestion?.let {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.8f)
+            )
         }
     }
 }
@@ -1731,37 +1615,6 @@ private fun ZipImportSection(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(Strings.zipFileTreeTitle, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-
-        if (zipAnalysis.warnings.isNotEmpty()) {
-            EnhancedElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    zipAnalysis.warnings.forEach { warning ->
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = warning,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -2138,37 +1991,6 @@ private fun FolderImportSection(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(Strings.zipFileTreeTitle, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-
-        if (folderAnalysis.warnings.isNotEmpty()) {
-            EnhancedElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    folderAnalysis.warnings.forEach { warning ->
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = warning,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
                 }
             }
         }

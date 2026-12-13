@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -924,13 +922,6 @@ fun CreateNodeJsAppScreen(
                         onCustomExtensionsChange = { customNodeExtensions = it }
                     )
                 }
-
-                if (detectedFramework != null) {
-                    NodeJsFrameworkTipsCard(
-                        framework = detectedFramework!!,
-                        accentColor = accentColor
-                    )
-                }
             }
             }
 
@@ -1477,42 +1468,6 @@ private fun NodeJsDependenciesCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NodeJsFrameworkTipsCard(
-    framework: String,
-    accentColor: Color
-) {
-    val tips = Strings.njsFrameworkTips(framework)
-
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Lightbulb,
-                title = "$framework ${Strings.frameworkTips}",
-                brandColor = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            tips.forEach { tip ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .clip(RoundedCornerShape(WtaRadius.Button))
-                        .background(accentColor.copy(alpha = 0.04f))
-                ) {
-                    Text(
-                        text = tip,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                 }
             }
         }

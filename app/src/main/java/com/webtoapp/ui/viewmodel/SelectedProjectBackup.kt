@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal sealed interface BackupState {
     data class Writing(val percent: Int, val message: String) : BackupState
-    data class Saved(val result: ExportResult, val requestedKeys: Boolean) : BackupState
+    data class Saved(val result: ExportResult) : BackupState
     data class Failed(val reason: Throwable) : BackupState
 }
 
@@ -46,7 +46,7 @@ internal class SelectedProjectBackup(
                     current.value = BackupState.Writing(percent, message)
                 }.getOrThrow()
                 done = true
-                current.value = BackupState.Saved(result, password != null)
+                current.value = BackupState.Saved(result)
             } catch (e: CancellationException) {
                 throw e
             } catch (error: Exception) {

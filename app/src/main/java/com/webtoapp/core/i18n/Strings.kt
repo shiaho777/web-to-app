@@ -77,19 +77,14 @@ object Strings {
     val projectDeselectGroup: String get() = StringsA.projectDeselectGroup
     val backupDeselectHidden: String get() = StringsA.backupDeselectHidden
     val projectMoveShort: String get() = StringsA.projectMoveShort
-    val projectDeletionWarning: String get() = StringsA.projectDeletionWarning
-    val projectDeletionOutside: String get() = StringsA.projectDeletionOutside
     val projectDeletionChanged: String get() = StringsA.projectDeletionChanged
     val projectDeletionCleanupFailed: String get() = StringsA.projectDeletionCleanupFailed
     val backupReviewTitle: String get() = StringsA.backupReviewTitle
     val backupReviewDuplicate: String get() = StringsA.backupReviewDuplicate
     val backupReviewCounts: String get() = StringsA.backupReviewCounts
-    val backupFullWarning: String get() = StringsA.backupFullWarning
-    val backupSourceConfirm: String get() = StringsA.backupSourceConfirm
     val selectedBackupTooLarge: String get() = StringsA.selectedBackupTooLarge
     val selectedBackupTitle: String get() = StringsA.selectedBackupTitle
     val selectedBackupScope: String get() = StringsA.selectedBackupScope
-    val selectedBackupPrivacy: String get() = StringsA.selectedBackupPrivacy
     val selectedBackupAction: String get() = StringsA.selectedBackupAction
     val selectedBackupImported: String get() = StringsA.selectedBackupImported
     val selectedBackupHelp: String get() = StringsA.selectedBackupHelp
@@ -261,7 +256,6 @@ object Strings {
     val pyServerType: String get() = StringsA.pyServerType
     val pyRuntimeModeAuto: String get() = StringsA.pyRuntimeModeAuto
     val pyRuntimeModeAutoDesc: String get() = StringsA.pyRuntimeModeAutoDesc
-    val pythonStaticFallbackBanner: String get() = StringsA.pythonStaticFallbackBanner
     val siteAnalyzeLanTimeoutHint: String get() = StringsA.siteAnalyzeLanTimeoutHint
     val pyProjectReady: String get() = StringsA.pyProjectReady
     val pyProjectNotFound: String get() = StringsA.pyProjectNotFound
@@ -335,8 +329,6 @@ object Strings {
     val njsAddEnvVar: String get() = StringsA.njsAddEnvVar
     val njsEnvKey: String get() = StringsA.njsEnvKey
     val njsEnvValue: String get() = StringsA.njsEnvValue
-    val frameworkTips: String get() = StringsA.frameworkTips
-    fun njsFrameworkTips(framework: String): List<String> = StringsA.njsFrameworkTips(framework)
     val njsDownloadDeps: String get() = StringsA.njsDownloadDeps
     val njsDownloading: String get() = StringsA.njsDownloading
     val njsDownloadComplete: String get() = StringsA.njsDownloadComplete
@@ -536,9 +528,6 @@ object Strings {
     val importLogs: String get() = StringsA.importLogs
     val importFrontendProject: String get() = StringsA.importFrontendProject
     val supportVueReactVite: String get() = StringsA.supportVueReactVite
-    val usageSteps: String get() = StringsA.usageSteps
-    val usageStepsContent: String get() = StringsA.usageStepsContent
-    val builtInEngineReady: String get() = StringsA.builtInEngineReady
     val createMediaAppTitle: String get() = StringsA.createMediaAppTitle
     val selectMediaType: String get() = StringsA.selectMediaType
     val image: String get() = StringsA.image
@@ -558,9 +547,6 @@ object Strings {
     val loopPlayHint: String get() = StringsA.loopPlayHint
     val autoPlay: String get() = StringsA.autoPlay
     val autoPlayHint: String get() = StringsA.autoPlayHint
-    val mediaAppHint: String get() = StringsA.mediaAppHint
-    val fullscreenDisplayImage: String get() = StringsA.fullscreenDisplayImage
-    val fullscreenPlayVideo: String get() = StringsA.fullscreenPlayVideo
     val createHtmlAppTitle: String get() = StringsA.createHtmlAppTitle
     val selectFiles: String get() = StringsA.selectFiles
     val selectFilesHint: String get() = StringsA.selectFilesHint
@@ -590,7 +576,6 @@ object Strings {
     val orientationModeLabel: String get() = StringsA.orientationModeLabel
     val orientationLandscape: String get() = StringsA.orientationLandscape
     val orientationAuto: String get() = StringsA.orientationAuto
-    val orientationAutoHint: String get() = StringsA.orientationAutoHint
     val orientationBasicLabel: String get() = StringsA.orientationBasicLabel
     val orientationAdvancedLabel: String get() = StringsA.orientationAdvancedLabel
     val orientationReversedLabel: String get() = StringsA.orientationReversedLabel
@@ -603,10 +588,8 @@ object Strings {
     val orientationReverseLandscapeDesc: String get() = StringsA.orientationReverseLandscapeDesc
     val orientationSensorPortrait: String get() = StringsA.orientationSensorPortrait
     val orientationSensorPortraitDesc: String get() = StringsA.orientationSensorPortraitDesc
-    val orientationSensorPortraitHint: String get() = StringsA.orientationSensorPortraitHint
     val orientationSensorLandscape: String get() = StringsA.orientationSensorLandscape
     val orientationSensorLandscapeDesc: String get() = StringsA.orientationSensorLandscapeDesc
-    val orientationSensorLandscapeHint: String get() = StringsA.orientationSensorLandscapeHint
     val keepScreenOnLabel: String get() = StringsA.keepScreenOnLabel
     val screenAwakeModeLabel: String get() = StringsA.screenAwakeModeLabel
     val screenAwakeOff: String get() = StringsA.screenAwakeOff
@@ -621,25 +604,13 @@ object Strings {
     val screenBrightnessLabel: String get() = StringsA.screenBrightnessLabel
     val screenBrightnessAuto: String get() = StringsA.screenBrightnessAuto
     val screenBrightnessManual: String get() = StringsA.screenBrightnessManual
-    val screenAwakeBatteryWarning: String get() = StringsA.screenAwakeBatteryWarning
-    val screenAwakeTimedHint: String get() = StringsA.screenAwakeTimedHint
     val keyboardAdjustModeLabel: String get() = StringsA.keyboardAdjustModeLabel
     val keyboardAdjustModeHint: String get() = StringsA.keyboardAdjustModeHint
     val keyboardAdjustResize: String get() = StringsA.keyboardAdjustResize
-    val keyboardAdjustResizeHint: String get() = StringsA.keyboardAdjustResizeHint
     val keyboardAdjustNothing: String get() = StringsA.keyboardAdjustNothing
-    val keyboardAdjustNothingHint: String get() = StringsA.keyboardAdjustNothingHint
     val showFloatingBackButtonLabel: String get() = StringsA.showFloatingBackButtonLabel
     val showFloatingBackButtonHint: String get() = StringsA.showFloatingBackButtonHint
-    val projectIssuesDetected: String get() = StringsA.projectIssuesDetected
-    val errorsCount: String get() = StringsA.errorsCount
-    val warningsCount: String get() = StringsA.warningsCount
-    val autoFixHint: String get() = StringsA.autoFixHint
     val viewAnalysisResult: String get() = StringsA.viewAnalysisResult
-    val htmlAppTip: String get() = StringsA.htmlAppTip
-    val featureTip: String get() = StringsA.featureTip
-    val aboutFileReference: String get() = StringsA.aboutFileReference
-    val fileReferenceHint: String get() = StringsA.fileReferenceHint
     val projectAnalysisResult: String get() = StringsA.projectAnalysisResult
     val detectedIssues: String get() = StringsA.detectedIssues
     val gotIt: String get() = StringsA.gotIt
@@ -656,7 +627,6 @@ object Strings {
     val zipTotalSize: String get() = StringsA.zipTotalSize
     val zipChangeEntry: String get() = StringsA.zipChangeEntry
     val zipReimport: String get() = StringsA.zipReimport
-    val zipTip: String get() = StringsA.zipTip
     val zipNoHtmlWarning: String get() = StringsA.zipNoHtmlWarning
     val zipSelectEntryTitle: String get() = StringsA.zipSelectEntryTitle
     val zipFileTreeTitle: String get() = StringsA.zipFileTreeTitle
@@ -665,7 +635,6 @@ object Strings {
     val folderSelectHint: String get() = StringsA.folderSelectHint
     val folderImporting: String get() = StringsA.folderImporting
     val folderNoHtmlWarning: String get() = StringsA.folderNoHtmlWarning
-    val folderTip: String get() = StringsA.folderTip
     val folderImportFailed: String get() = StringsA.folderImportFailed
     val htmlAddFiles: String get() = StringsA.htmlAddFiles
     val editApp: String get() = StringsA.editApp
@@ -796,7 +765,6 @@ object Strings {
     val encryptionKeyMode: String get() = StringsA.encryptionKeyMode
     val encryptionKeyModeSignature: String get() = StringsA.encryptionKeyModeSignature
     val encryptionKeyModeEmbedded: String get() = StringsA.encryptionKeyModeEmbedded
-    val encryptionKeyModeHint: String get() = StringsA.encryptionKeyModeHint
     val basic: String get() = StringsA.basic
     val standard: String get() = StringsA.standard
     val isolatedEnvironment: String get() = StringsA.isolatedEnvironment
@@ -990,7 +958,6 @@ object Strings {
     val remoteActivationOfflineAllowCached: String get() = StringsA.remoteActivationOfflineAllowCached
     val remoteActivationOfflineDeny: String get() = StringsA.remoteActivationOfflineDeny
     val remoteActivationOfflineAllow: String get() = StringsA.remoteActivationOfflineAllow
-    val remoteActivationPrivacyNote: String get() = StringsA.remoteActivationPrivacyNote
     val remoteActivationDeliverUrlTitle: String get() = StringsA.remoteActivationDeliverUrlTitle
     val remoteActivationDeliverUrlHint: String get() = StringsA.remoteActivationDeliverUrlHint
     val remoteActivationDeviceBoundTitle: String get() = StringsA.remoteActivationDeviceBoundTitle
@@ -1039,7 +1006,6 @@ object Strings {
     val days: String get() = StringsA.days
     val hours: String get() = StringsA.hours
     val times: String get() = StringsA.times
-    val cloneInstallWarning: String get() = StringsA.cloneInstallWarning
     val iconLibrary: String get() = StringsA.iconLibrary
     val createLibraryIcon: String get() = StringsA.createLibraryIcon
     val iconEditorSymbol: String get() = StringsA.iconEditorSymbol
@@ -1365,7 +1331,6 @@ object Strings {
     val musicName: String get() = StringsB.musicName
     val selectMusic: String get() = StringsB.selectMusic
     val selectCoverOptional: String get() = StringsB.selectCoverOptional
-    val coverTip: String get() = StringsB.coverTip
     val upload: String get() = StringsB.upload
     val editTagsTitle: String get() = StringsB.editTagsTitle
     val selectTagsHint: String get() = StringsB.selectTagsHint
@@ -1749,7 +1714,6 @@ object Strings {
     val generalChatDesc: String get() = StringsB.generalChatDesc
     val dataBackupTitle: String get() = StringsB.dataBackupTitle
     val dataBackupDesc: String get() = StringsB.dataBackupDesc
-    val dataBackupUninstallWarning: String get() = StringsB.dataBackupUninstallWarning
     val dataBackupNote: String get() = StringsB.dataBackupNote
     val legalDisclaimer: String get() = StringsB.legalDisclaimer
 
@@ -1940,10 +1904,9 @@ object Strings {
     val today: String get() = StringsC.today
     val tomorrow: String get() = StringsC.tomorrow
     val nextLaunchTime: String get() = StringsC.nextLaunchTime
-    val exactAlarmPermissionHint: String get() = StringsC.exactAlarmPermissionHint
-    val batteryOptimizationHint: String get() = StringsC.batteryOptimizationHint
+    val exactAlarmSettings: String get() = StringsC.exactAlarmSettings
+    val batteryOptimizationSettings: String get() = StringsC.batteryOptimizationSettings
     val bootDelay: String get() = StringsC.bootDelay
-    val oemAutoStartHint: String get() = StringsC.oemAutoStartHint
 
     val selectAnnouncementStyle: String get() = StringsC.selectAnnouncementStyle
     val announcementStyleClean: String get() = StringsC.announcementStyleClean
@@ -2067,10 +2030,7 @@ object Strings {
     val keystoreExportFailed: String get() = StringsC.keystoreExportFailed
     val keystoreRemoveSuccess: String get() = StringsC.keystoreRemoveSuccess
     val keystoreRemoveConfirm: String get() = StringsC.keystoreRemoveConfirm
-    val supportedKeystoreFormats: String get() = StringsC.supportedKeystoreFormats
-    val customSigningNote: String get() = StringsC.customSigningNote
     val signingSchemeTitle: String get() = StringsC.signingSchemeTitle
-    val signingSchemeNote: String get() = StringsC.signingSchemeNote
     val signingSchemeV1Title: String get() = StringsC.signingSchemeV1Title
     val signingSchemeV1Desc: String get() = StringsC.signingSchemeV1Desc
     val signingSchemeV2Title: String get() = StringsC.signingSchemeV2Title
@@ -2109,7 +2069,6 @@ object Strings {
     val desktopVersion: String get() = StringsC.desktopVersion
     val desktopModeLabel: String get() = StringsC.desktopModeLabel
     val currentUserAgent: String get() = StringsC.currentUserAgent
-    val bypassWebViewDetection: String get() = StringsC.bypassWebViewDetection
     val fileLabel: String get() = StringsC.fileLabel
     val clickToSelectFile: String get() = StringsC.clickToSelectFile
     val clearFile: String get() = StringsC.clearFile
@@ -2202,7 +2161,6 @@ object Strings {
     val backgroundRunNotificationContent: String get() = StringsC.backgroundRunNotificationContent
     val backgroundRunNotificationContentPlaceholder: String get() = StringsC.backgroundRunNotificationContentPlaceholder
     val backgroundRunStop: String get() = StringsC.backgroundRunStop
-    val backgroundRunBatteryAutoHint: String get() = StringsC.backgroundRunBatteryAutoHint
     val backgroundRunActiveSummary: String get() = StringsC.backgroundRunActiveSummary
     val backgroundRunNotificationSection: String get() = StringsC.backgroundRunNotificationSection
     val notificationConfigTitle: String get() = StringsC.notificationConfigTitle
@@ -2212,8 +2170,6 @@ object Strings {
     val notificationTypePolling: String get() = StringsC.notificationTypePolling
     val notificationTypeWebsocket: String get() = StringsC.notificationTypeWebsocket
     val notificationTypeFcm: String get() = StringsC.notificationTypeFcm
-    val notificationWebApiDesc: String get() = StringsC.notificationWebApiDesc
-    val notificationFcmDesc: String get() = StringsC.notificationFcmDesc
     val notificationFcmGoogleServicesJson: String get() = StringsC.notificationFcmGoogleServicesJson
     val notificationFcmGoogleServicesJsonPlaceholder: String get() = StringsC.notificationFcmGoogleServicesJsonPlaceholder
     val notificationFcmProjectId: String get() = StringsC.notificationFcmProjectId
@@ -2224,7 +2180,6 @@ object Strings {
     val notificationFcmApiKeyPlaceholder: String get() = StringsC.notificationFcmApiKeyPlaceholder
     val notificationFcmSenderId: String get() = StringsC.notificationFcmSenderId
     val notificationFcmSenderIdPlaceholder: String get() = StringsC.notificationFcmSenderIdPlaceholder
-    val notificationWebsocketDesc: String get() = StringsC.notificationWebsocketDesc
     val notificationWsUrl: String get() = StringsC.notificationWsUrl
     val notificationWsUrlPlaceholder: String get() = StringsC.notificationWsUrlPlaceholder
     val notificationAuthToken: String get() = StringsC.notificationAuthToken
@@ -2267,14 +2222,11 @@ object Strings {
     val dohModeLabel: String get() = StringsC.dohModeLabel
     val dohModeAutomatic: String get() = StringsC.dohModeAutomatic
     val dohModeStrict: String get() = StringsC.dohModeStrict
-    val dohModeAutomaticDesc: String get() = StringsC.dohModeAutomaticDesc
-    val dohModeStrictDesc: String get() = StringsC.dohModeStrictDesc
     val dnsBypassSystemDns: String get() = StringsC.dnsBypassSystemDns
     val dnsBypassSystemDnsDesc: String get() = StringsC.dnsBypassSystemDnsDesc
     val dnsEchLabel: String get() = StringsC.dnsEchLabel
     val dnsEchDesc: String get() = StringsC.dnsEchDesc
     val dnsEchGeckoBadge: String get() = StringsC.dnsEchGeckoBadge
-    val dnsEchEngineWarn: String get() = StringsC.dnsEchEngineWarn
     val browserDisguiseTitle: String get() = StringsC.browserDisguiseTitle
     val browserDisguiseEnable: String get() = StringsC.browserDisguiseEnable
     val browserDisguiseEnableDesc: String get() = StringsC.browserDisguiseEnableDesc
@@ -2319,7 +2271,6 @@ object Strings {
     val browserDisguisePrototypeDesc: String get() = StringsD.browserDisguisePrototypeDesc
     val browserDisguiseIframe: String get() = StringsD.browserDisguiseIframe
     val browserDisguiseIframeDesc: String get() = StringsD.browserDisguiseIframeDesc
-    val browserDisguiseTip: String get() = StringsD.browserDisguiseTip
     val userScripts: String get() = StringsD.userScripts
     val userScriptsDesc: String get() = StringsD.userScriptsDesc
     val addScript: String get() = StringsD.addScript
@@ -2405,9 +2356,7 @@ object Strings {
     val webViewProvidersTitle: String get() = StringsD.webViewProvidersTitle
     val webViewProvidersDesc: String get() = StringsD.webViewProvidersDesc
     val noOtherWebViewProviders: String get() = StringsD.noOtherWebViewProviders
-    val singleWebViewProviderNote: String get() = StringsD.singleWebViewProviderNote
 
-    val webViewNote: String get() = StringsD.webViewNote
     val howToEnableDeveloperOptions: String get() = StringsD.howToEnableDeveloperOptions
     val developerOptionsSteps: String get() = StringsD.developerOptionsSteps
     val currentlyUsing: String get() = StringsD.currentlyUsing
@@ -2482,7 +2431,6 @@ object Strings {
     val clearHostsRules: String get() = StringsD.clearHostsRules
     val clearHostsConfirm: String get() = StringsD.clearHostsConfirm
     val hostsCleared: String get() = StringsD.hostsCleared
-    val hostsBlockingDescription: String get() = StringsD.hostsBlockingDescription
     val downloadAndImport: String get() = StringsD.downloadAndImport
 
     val deleteHostsSource: String get() = StringsD.deleteHostsSource
@@ -2686,7 +2634,6 @@ object Strings {
     val engineSelectTitle: String get() = StringsD.engineSelectTitle
     val engineSelectDesc: String get() = StringsD.engineSelectDesc
     val engineGeckoNotDownloaded: String get() = StringsD.engineGeckoNotDownloaded
-    val engineApkSizeWarning: String get() = StringsD.engineApkSizeWarning
     val deepLinkSetting: String get() = StringsD.deepLinkSetting
     val deepLinkSettingHint: String get() = StringsD.deepLinkSettingHint
     val deepLinkCustomHostsLabel: String get() = StringsD.deepLinkCustomHostsLabel
@@ -2729,11 +2676,6 @@ object Strings {
     val phpDatabaseConfig: String get() = StringsD.phpDatabaseConfig
     val phpSqlitePath: String get() = StringsD.phpSqlitePath
     val phpDbDetected: String get() = StringsD.phpDbDetected
-    val phpFrameworkTip: String get() = StringsD.phpFrameworkTip
-    val phpLaravelTip: String get() = StringsD.phpLaravelTip
-    val phpThinkPhpTip: String get() = StringsD.phpThinkPhpTip
-    val phpCodeIgniterTip: String get() = StringsD.phpCodeIgniterTip
-    val phpSlimTip: String get() = StringsD.phpSlimTip
     val phpAdvancedConfig: String get() = StringsD.phpAdvancedConfig
     val phpProjectRoot: String get() = StringsD.phpProjectRoot
     val phpVersion: String get() = StringsD.phpVersion
@@ -2741,7 +2683,6 @@ object Strings {
     val phpCustomPath: String get() = StringsD.phpCustomPath
     val pyHeroTitle: String get() = StringsD.pyHeroTitle
     val pyHeroDesc: String get() = StringsD.pyHeroDesc
-    fun pyFrameworkTip(framework: String?): String? = StringsD.pyFrameworkTip(framework)
     val pyRequirements: String get() = StringsD.pyRequirements
     val pyRequirementsFile: String get() = StringsD.pyRequirementsFile
     val pyServerBuiltin: String get() = StringsD.pyServerBuiltin
@@ -2751,20 +2692,15 @@ object Strings {
     val pyWsgiModule: String get() = StringsD.pyWsgiModule
     val pyWsgiModuleHint: String get() = StringsD.pyWsgiModuleHint
     val pyVenvDetected: String get() = StringsD.pyVenvDetected
-    val pyVenvFound: String get() = StringsD.pyVenvFound
-    val pyVenvNotFound: String get() = StringsD.pyVenvNotFound
     val pyDjangoSettings: String get() = StringsD.pyDjangoSettings
     val pyDjangoSettingsModule: String get() = StringsD.pyDjangoSettingsModule
     val pyDjangoSettingsModuleExample: String get() = StringsD.pyDjangoSettingsModuleExample
     val pyDjangoStaticDir: String get() = StringsD.pyDjangoStaticDir
     val pyDjangoStaticDirExample: String get() = StringsD.pyDjangoStaticDirExample
-    val pyDjangoAllowedHosts: String get() = StringsD.pyDjangoAllowedHosts
     val pyFastapiConfig: String get() = StringsD.pyFastapiConfig
     val pyFastapiDocsEndpoint: String get() = StringsD.pyFastapiDocsEndpoint
-    val pyFastapiAsgiHint: String get() = StringsD.pyFastapiAsgiHint
     val goHeroTitle: String get() = StringsD.goHeroTitle
     val goHeroDesc: String get() = StringsD.goHeroDesc
-    fun goFrameworkTip(framework: String?): String? = StringsD.goFrameworkTip(framework)
     val goModuleInfo: String get() = StringsD.goModuleInfo
     val goModulePath: String get() = StringsD.goModulePath
     val goVersion: String get() = StringsD.goVersion
@@ -3012,7 +2948,6 @@ object Strings {
     val cwsDlModule: String get() = StringsE.cwsDlModule
 
     val cwsDlTags: String get() = StringsE.cwsDlTags
-    val cwsAdBlockTip: String get() = StringsE.cwsAdBlockTip
     val cwsTagAdBlocking: String get() = StringsE.cwsTagAdBlocking
     val cwsTagTranslate: String get() = StringsE.cwsTagTranslate
     val cwsTagDarkMode: String get() = StringsE.cwsTagDarkMode
@@ -3426,11 +3361,9 @@ object Strings {
     val tlsFingerprintTemplateLabel: String get() = StringsE.tlsFingerprintTemplateLabel
     val tlsFingerprintCustomCiphersLabel: String get() = StringsE.tlsFingerprintCustomCiphersLabel
     val tlsFingerprintCustomCiphersHint: String get() = StringsE.tlsFingerprintCustomCiphersHint
-    val tlsFingerprintGeckoWarning: String get() = StringsE.tlsFingerprintGeckoWarning
     val tlsFingerprintProxyIntegration: String get() = StringsE.tlsFingerprintProxyIntegration
     val forceHttp3Title: String get() = StringsE.forceHttp3Title
     val forceHttp3Description: String get() = StringsE.forceHttp3Description
-    val forceHttp3Note: String get() = StringsE.forceHttp3Note
     val proxyModeNone: String get() = StringsE.proxyModeNone
     val proxyModeStatic: String get() = StringsE.proxyModeStatic
     val proxyModePac: String get() = StringsE.proxyModePac
@@ -3451,7 +3384,6 @@ object Strings {
     val hostsMappingSubtitle: String get() = StringsE.hostsMappingSubtitle
     val hostsMappingDescription: String get() = StringsE.hostsMappingDescription
     val hostsMappingHint: String get() = StringsE.hostsMappingHint
-    val hostsMappingWarning: String get() = StringsE.hostsMappingWarning
     val hostsMappingProxyConflict: String get() = StringsE.hostsMappingProxyConflict
     fun hostsMappingParsedCount(count: Int): String = StringsE.hostsMappingParsedCount(count)
     val advancedConfig: String get() = StringsE.advancedConfig
@@ -3469,7 +3401,6 @@ object Strings {
     val downloadCdnDesc: String get() = StringsE.downloadCdnDesc
     val downloadCdnResources: String get() = StringsE.downloadCdnResources
     val editLrc: String get() = StringsE.editLrc
-    val geckoPagePluginNote: String get() = StringsE.geckoPagePluginNote
     val engineGeckoviewDesc: String get() = StringsE.engineGeckoviewDesc
     val engineSystemWebviewDesc: String get() = StringsE.engineSystemWebviewDesc
     val envInstallFailed: String get() = StringsE.envInstallFailed
@@ -3497,11 +3428,9 @@ object Strings {
     val myOfflineApp: String get() = StringsE.myOfflineApp
 
     val permissionConfigTitle: String get() = StringsE.permissionConfigTitle
-    val permissionConfigDesc: String get() = StringsE.permissionConfigDesc
     val permissionEnabledCount: String get() = StringsE.permissionEnabledCount
     val permissionClearAll: String get() = StringsE.permissionClearAll
     val permissionAutoEnabledBy: String get() = StringsE.permissionAutoEnabledBy
-    val permissionAutoEnabledSummary: String get() = StringsE.permissionAutoEnabledSummary
     val permissionConfigButton: String get() = StringsE.permissionConfigButton
 
     val permissionPresetNone: String get() = StringsE.permissionPresetNone
@@ -3509,19 +3438,12 @@ object Strings {
     val permissionPresetStandard: String get() = StringsE.permissionPresetStandard
     val permissionPresetFull: String get() = StringsE.permissionPresetFull
 
-    val permissionConflictTitle: String get() = StringsE.permissionConflictTitle
-    val permissionConflictMediaVsLegacy: String get() = StringsE.permissionConflictMediaVsLegacy
-    val permissionConflictSmsRisk: String get() = StringsE.permissionConflictSmsRisk
-    val permissionConflictCallRisk: String get() = StringsE.permissionConflictCallRisk
-    val permissionConflictQueryAllPackages: String get() = StringsE.permissionConflictQueryAllPackages
 
-    val permissionPlayRestrictedWarning: String get() = StringsE.permissionPlayRestrictedWarning
 
     val projectSyncFailed: String get() = StringsE.projectSyncFailed
 
     val readBuildLogFailed: String get() = StringsE.readBuildLogFailed
 
-    val scraperLongDesc: String get() = StringsE.scraperLongDesc
     val screenAwakeTimeoutValue: String get() = StringsE.screenAwakeTimeoutValue
     val setAsCurrent: String get() = StringsE.setAsCurrent
     val setLanguage: String get() = StringsE.setLanguage
@@ -3601,7 +3523,6 @@ object Strings {
     val backupInvalidFormat: String get() = StringsE.backupInvalidFormat
     val backupInvalidFormatSourceZip: String get() = StringsE.backupInvalidFormatSourceZip
     val backupImportLegacySuccess: String get() = StringsE.backupImportLegacySuccess
-    val backupImportLegacyMissingFiles: String get() = StringsE.backupImportLegacyMissingFiles
     val backupUnreadableFile: String get() = StringsE.backupUnreadableFile
     val backupOutputFailed: String get() = StringsE.backupOutputFailed
     val backupReadingBackup: String get() = StringsE.backupReadingBackup
@@ -3773,7 +3694,6 @@ object Strings {
     val privateNetworkBridgeDesc: String get() = StringsE.privateNetworkBridgeDesc
     val corsBypassTitle: String get() = StringsE.corsBypassTitle
     val corsBypassDesc: String get() = StringsE.corsBypassDesc
-    val corsBypassWarning: String get() = StringsE.corsBypassWarning
     val mixedContentTitle: String get() = StringsE.mixedContentTitle
     val mixedContentDesc: String get() = StringsE.mixedContentDesc
     val blobDownloadTitle: String get() = StringsE.blobDownloadTitle
@@ -3972,24 +3892,11 @@ object Strings {
     val playStoreExportSuccessDesc: String get() = StringsE.playStoreExportSuccessDesc
     val playStoreExportPreUploadHint: String get() = StringsE.playStoreExportPreUploadHint
     val playStoreExportShare: String get() = StringsE.playStoreExportShare
-    val playStoreReportClean: String get() = StringsE.playStoreReportClean
-    val playStoreReportCleanDesc: String get() = StringsE.playStoreReportCleanDesc
 
-    val playStoreSeverityBlocker: String get() = StringsE.playStoreSeverityBlocker
-    val playStoreSeverityWarning: String get() = StringsE.playStoreSeverityWarning
-    val playStoreSeverityInfo: String get() = StringsE.playStoreSeverityInfo
-    val playStoreAdviceTitle: String get() = StringsE.playStoreAdviceTitle
-    val playStoreAdviceSubtitle: String get() = StringsE.playStoreAdviceSubtitle
     fun playStoreAppCount(total: Int): String = StringsE.playStoreAppCount(total)
     val playStoreChangeApp: String get() = StringsE.playStoreChangeApp
     val playStoreNoMatch: String get() = StringsE.playStoreNoMatch
-    val playStoreHasApkHint: String get() = StringsE.playStoreHasApkHint
-    val playStoreNoApkHint: String get() = StringsE.playStoreNoApkHint
-    val playStoreExportBlockedHint: String get() = StringsE.playStoreExportBlockedHint
     val playStoreFixBeforeExport: String get() = StringsE.playStoreFixBeforeExport
-    val playStoreExportWarningTitle: String get() = StringsE.playStoreExportWarningTitle
-    val playStoreExportWarningBody: String get() = StringsE.playStoreExportWarningBody
-    val playStoreExportContinueAnyway: String get() = StringsE.playStoreExportContinueAnyway
     val playStoreRecentAabs: String get() = StringsE.playStoreRecentAabs
     val apkExportPreflightTitle: String get() = StringsE.apkExportPreflightTitle
     val apkExportPreflightBlocked: String get() = StringsE.apkExportPreflightBlocked
@@ -4112,7 +4019,6 @@ object Strings {
     val appModifierSplitApkUnsupported: String get() = StringsE.appModifierSplitApkUnsupported
     val appModifierInstallerUnavailable: String get() = StringsE.appModifierInstallerUnavailable
     val appModifierPackageInUse: String get() = StringsE.appModifierPackageInUse
-    val appModifierShortcutHint: String get() = StringsE.appModifierShortcutHint
     val appModifierWorking: String get() = StringsE.appModifierWorking
     fun appModifierResultCount(count: Int): String = StringsE.appModifierResultCount(count)
     val linuxEnvSubtitle: String get() = StringsE.linuxEnvSubtitle
@@ -4184,7 +4090,6 @@ object Strings {
     val appListSortCreated: String get() = StringsE.appListSortCreated
     val appListSortName: String get() = StringsE.appListSortName
     val appListSortCustom: String get() = StringsE.appListSortCustom
-    val appListSortDragHint: String get() = StringsE.appListSortDragHint
     val homeViewMode: String get() = StringsE.homeViewMode
     val homeViewList: String get() = StringsE.homeViewList
     val homeViewGrid: String get() = StringsE.homeViewGrid
@@ -4312,7 +4217,6 @@ object Strings {
     val signingBackupPasswordHint: String get() = StringsE.signingBackupPasswordHint
     val signingBackupExport: String get() = StringsE.signingBackupExport
     val signingBackupWithoutKeys: String get() = StringsE.signingBackupWithoutKeys
-    val signingBackupNoKeys: String get() = StringsE.signingBackupNoKeys
     val signingBackupMissingKey: String get() = StringsE.signingBackupMissingKey
     val signingBackupConflict: String get() = StringsE.signingBackupConflict
     val signingBackupUnreadable: String get() = StringsE.signingBackupUnreadable
