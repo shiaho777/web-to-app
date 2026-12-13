@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.webtoapp.core.home.AppListSortStore
 import com.webtoapp.core.host.files.EditorScriptFiles
 import com.webtoapp.data.dao.WebAppSummary
+import com.webtoapp.data.dao.CategoryMove
+import com.webtoapp.data.dao.CategoryConflict
 import com.webtoapp.data.home.AppListSort
 import com.webtoapp.data.home.mergeVisibleOrder
 import com.webtoapp.data.home.sortedForHome
@@ -39,7 +41,6 @@ import kotlinx.coroutines.flow.first
 import java.io.File
 import okhttp3.Request
 
-@OptIn(kotlinx.coroutines.FlowPreview::class)
 class MainViewModel(
     application: Application,
     private val repository: WebAppRepository,
@@ -91,9 +92,6 @@ class MainViewModel(
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-
     private val _appListSort = MutableStateFlow(appListSortStore.load())
     val appListSort: StateFlow<AppListSort> = _appListSort.asStateFlow()
 
@@ -135,54 +133,6 @@ class MainViewModel(
         editState.value.iconBitmap?.recycle()
     }
 
-    val filteredApps: StateFlow<List<WebApp>> = combine(
-        webApps,
-        searchQuery.debounce(300),
-        selectedCategoryId,
-        appListSort
-    ) { apps, query, categoryId, sort ->
-        var filtered = apps
-
-        filtered = when (categoryId) {
-            null -> filtered
-            -1L -> filtered.filter { it.categoryId == null }
-            else -> filtered.filter { it.categoryId == categoryId }
-        }
-
-        if (query.isNotBlank()) {
-            filtered = filtered.filter {
-                it.name.contains(query, ignoreCase = true) ||
-                it.url.contains(query, ignoreCase = true)
-            }
-        }
-
-        filtered.sortedForHome(sort)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val filteredSummaries: StateFlow<List<WebAppSummary>> = combine(
-        webAppSummaries,
-        searchQuery.debounce(300),
-        selectedCategoryId,
-        appListSort
-    ) { summaries, query, categoryId, sort ->
-        var filtered = summaries
-
-        filtered = when (categoryId) {
-            null -> filtered
-            -1L -> filtered.filter { it.categoryId == null }
-            else -> filtered.filter { it.categoryId == categoryId }
-        }
-
-        if (query.isNotBlank()) {
-            filtered = filtered.filter {
-                it.name.contains(query, ignoreCase = true) ||
-                it.url.contains(query, ignoreCase = true)
-            }
-        }
-
-        filtered.sortedForHome(sort)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     suspend fun getWebApp(id: Long): WebApp? = repository.getWebApp(id)
 
     fun deleteAppById(id: Long) {
@@ -205,13 +155,37 @@ class MainViewModel(
         }
     }
 
-    fun moveAppToCategoryById(id: Long, categoryId: Long?) {
+    private val _categoryMove = MutableStateFlow<CategoryMove?>(null)
+    val categoryMove = _categoryMove.asStateFlow()
+    private val _moving = MutableStateFlow(false)
+    val moving = _moving.asStateFlow()
+
+    fun moveApps(apps: List<WebAppSummary>, destination: AppCategory?) {
+        if (apps.isEmpty()) return
+        changeCategories {
+            _categoryMove.value = categoryRepository.moveApps(apps.associate { it.id to it.categoryId }, destination)
+        }
+    }
+
+    fun finishMove(move: CategoryMove, undo: Boolean) {
+        if (!_categoryMove.compareAndSet(move, null)) return
+        if (undo) changeCategories { categoryRepository.undoMove(move) }
+    }
+
+    private fun changeCategories(change: suspend () -> Unit) {
+        if (!_moving.compareAndSet(false, true)) return
+        _categoryMove.value = null
         viewModelScope.launch {
             try {
-                val webApp = repository.getWebApp(id) ?: return@launch
-                repository.updateWebApp(webApp.copy(categoryId = categoryId))
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: CategoryConflict) {
+                _uiState.value = UiState.Error(Strings.categoryMoveConflict)
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: Strings.saveFailed)
+                _uiState.value = UiState.Error(Strings.moveFailed.replaceFirst("%s", e.message ?: Strings.saveFailed))
+            } finally {
+                _moving.value = false
             }
         }
     }
@@ -567,10 +541,6 @@ class MainViewModel(
         } catch (error: Exception) {
             AppLogger.w("EditorSave", "Saved project but could not release replaced files", error)
         }
-    }
-
-    fun search(query: String) {
-        _searchQuery.value = query
     }
 
     fun resetUiState() {
@@ -1466,9 +1436,6 @@ class MainViewModel(
     fun deleteCategory(category: AppCategory) {
         viewModelScope.launch {
             try {
-
-                repository.clearCategoryId(category.id)
-
                 categoryRepository.deleteCategory(category)
 
                 if (_selectedCategoryId.value == category.id) {
@@ -1476,16 +1443,6 @@ class MainViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.value = UiState.Error(Strings.failedDeleteCategory.replaceFirst("%s", e.message ?: ""))
-            }
-        }
-    }
-
-    fun moveAppToCategory(webApp: WebApp, categoryId: Long?) {
-        viewModelScope.launch {
-            try {
-                repository.updateWebApp(webApp.copy(categoryId = categoryId))
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(Strings.moveFailed.replaceFirst("%s", e.message ?: ""))
             }
         }
     }

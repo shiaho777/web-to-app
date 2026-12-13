@@ -3,10 +3,11 @@ package com.webtoapp.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,13 +15,16 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AppCategory
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -33,141 +37,137 @@ fun CategoryTabRow(
     onEditCategory: (AppCategory) -> Unit,
     onDeleteCategory: (AppCategory) -> Unit,
     onMoveCategory: (AppCategory, Int) -> Unit,
-    onManageCategories: () -> Unit,
+    counts: Map<Long, Int>,
     modifier: Modifier = Modifier,
-    trailingContent: (@Composable () -> Unit)? = null
+    trailingContent: @Composable RowScope.() -> Unit
 ) {
     var showCategoryMenu by remember { mutableStateOf<AppCategory?>(null) }
     var showDeleteConfirm by remember { mutableStateOf<AppCategory?>(null) }
 
-    LazyRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    val state = rememberLazyListState()
+    val selectedIndex = when (selectedCategoryId) {
+        null -> 0
+        -1L -> 1
+        else -> categories.indexOfFirst { it.id == selectedCategoryId }.let { if (it < 0) -1 else it + 2 }
+    }
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex < 0) return@LaunchedEffect
+        val layout = state.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
+        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
+            state.scrollToItem(selectedIndex)
+        }
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
-        item {
-            com.webtoapp.ui.design.WtaChip(
-                selected = selectedCategoryId == null,
-                onClick = { onCategorySelected(null) },
-                label = Strings.allApps,
-                showSelectedCheck = false
-            )
-        }
-
-        item {
-            com.webtoapp.ui.design.WtaChip(
-                selected = selectedCategoryId == -1L,
-                onClick = { onCategorySelected(-1L) },
-                label = Strings.uncategorized,
-                showSelectedCheck = false
-            )
-        }
-
-        itemsIndexed(categories, key = { _, it -> it.id }) { index, category ->
-            Box {
-                com.webtoapp.ui.design.WtaChip(
-                    selected = selectedCategoryId == category.id,
-                    onClick = { onCategorySelected(category.id) },
-                    onLongClick = { showCategoryMenu = category },
-                    showSelectedCheck = false,
-                    leadingIcon = com.webtoapp.util.SvgIconMapper.getIcon(category.icon)
-                ) {
-                    Text(category.name, style = MaterialTheme.typography.labelLarge)
-                }
-
-                DropdownMenu(
-                    expanded = showCategoryMenu == category,
-                    onDismissRequest = { showCategoryMenu = null }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(Strings.moveUp) },
-                        onClick = {
-                            showCategoryMenu = null
-                            onMoveCategory(category, -1)
-                        },
-                        enabled = index > 0,
-                        leadingIcon = { Icon(Icons.Outlined.KeyboardArrowUp, null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(Strings.moveDown) },
-                        onClick = {
-                            showCategoryMenu = null
-                            onMoveCategory(category, 1)
-                        },
-                        enabled = index < categories.lastIndex,
-                        leadingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(Strings.editCategory) },
-                        onClick = {
-                            showCategoryMenu = null
-                            onEditCategory(category)
-                        },
-                        leadingIcon = { Icon(Icons.Outlined.Edit, null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(Strings.deleteCategory) },
-                        onClick = {
-                            showCategoryMenu = null
-                            showDeleteConfirm = category
-                        },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Outlined.Delete,
-                                null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    )
-                }
-            }
-        }
-
-        item {
-
-            Row(
-                modifier = Modifier
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(com.webtoapp.ui.design.WtaRadius.Chip))
-                    .clickable(onClick = onAddCategory)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    Strings.addCategory,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        if (trailingContent != null) {
+        LazyRow(
+            state = state,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             item {
-                trailingContent()
-            }
-        }
-
-        item {
-            IconButton(
-                onClick = onManageCategories,
-                modifier = Modifier.size(28.dp)
-            ) {
-                Icon(
-                    Icons.Outlined.Tune,
-                    contentDescription = Strings.manageCategories,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                com.webtoapp.ui.design.WtaChip(
+                    selected = selectedCategoryId == null,
+                    onClick = { onCategorySelected(null) },
+                    label = "${Strings.allApps}  ${counts[0L] ?: 0}",
+                    showSelectedCheck = false
                 )
             }
+
+            item {
+                com.webtoapp.ui.design.WtaChip(
+                    selected = selectedCategoryId == -1L,
+                    onClick = { onCategorySelected(-1L) },
+                    label = "${Strings.uncategorized}  ${counts[-1L] ?: 0}",
+                    showSelectedCheck = false
+                )
+            }
+
+            itemsIndexed(categories, key = { _, it -> it.id }) { index, category ->
+                Box {
+                    com.webtoapp.ui.design.WtaChip(
+                        selected = selectedCategoryId == category.id,
+                        onClick = { onCategorySelected(category.id) },
+                        onLongClick = { showCategoryMenu = category },
+                        showSelectedCheck = false,
+                        leadingIcon = com.webtoapp.util.SvgIconMapper.getIcon(category.icon)
+                    ) {
+                        Text("${category.name}  ${counts[category.id] ?: 0}", style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    DropdownMenu(
+                        expanded = showCategoryMenu == category,
+                        onDismissRequest = { showCategoryMenu = null }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(Strings.moveUp) },
+                            onClick = {
+                                showCategoryMenu = null
+                                onMoveCategory(category, -1)
+                            },
+                            enabled = index > 0,
+                            leadingIcon = { Icon(Icons.Outlined.KeyboardArrowUp, null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(Strings.moveDown) },
+                            onClick = {
+                                showCategoryMenu = null
+                                onMoveCategory(category, 1)
+                            },
+                            enabled = index < categories.lastIndex,
+                            leadingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(Strings.editCategory) },
+                            onClick = {
+                                showCategoryMenu = null
+                                onEditCategory(category)
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(Strings.deleteCategory) },
+                            onClick = {
+                                showCategoryMenu = null
+                                showDeleteConfirm = category
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (categories.isEmpty()) {
+                item {
+                    com.webtoapp.ui.design.WtaChip(
+                        selected = false,
+                        onClick = onAddCategory,
+                        leadingIcon = Icons.Default.Add,
+                        label = Strings.addCategory
+                    )
+                }
+            }
         }
+        if (categories.isNotEmpty()) {
+            com.webtoapp.ui.design.WtaIconButton(
+                onClick = onAddCategory,
+                icon = Icons.Default.Add,
+                contentDescription = Strings.addCategory,
+                modifier = Modifier.size(40.dp)
+            )
+        }
+        trailingContent()
     }
 
     showDeleteConfirm?.let { category ->
@@ -204,10 +204,11 @@ fun CategoryTabRow(
 fun CategoryEditorDialog(
     category: AppCategory?,
     onDismiss: () -> Unit,
+    confirmLabel: String = Strings.btnSave,
     onSave: (name: String, icon: String) -> Unit
 ) {
-    var name by remember(category) { mutableStateOf(category?.name ?: "") }
-    var icon by remember(category) { mutableStateOf(category?.icon ?: "folder") }
+    var name by rememberSaveable(category?.id) { mutableStateOf(category?.name ?: "") }
+    var icon by rememberSaveable(category?.id) { mutableStateOf(category?.icon ?: "folder") }
 
     val iconGroups = listOf(
         Strings.iconGroupCommon to listOf("folder", "star", "heart", "fire", "lightbulb", "auto_awesome"),
@@ -220,29 +221,31 @@ fun CategoryEditorDialog(
 
     com.webtoapp.ui.design.WtaAlertDialog(
         onDismissRequest = onDismiss,
-        icon = if (category == null) Icons.Default.Add else Icons.Outlined.Edit,
+        icon = when {
+            LocalConfiguration.current.screenHeightDp < 500 -> null
+            category == null -> Icons.Default.Add
+            else -> Icons.Outlined.Edit
+        },
         title = if (category == null) Strings.addCategory else Strings.editCategory,
         content = {
-            PremiumTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(Strings.categoryName) },
-                placeholder = { Text(Strings.categoryNamePlaceholder) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                Strings.categoryIcon,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             Column(
-                modifier = Modifier
-                    .heightIn(max = 300.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
             ) {
+                PremiumTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(Strings.categoryName) },
+                    placeholder = { Text(Strings.categoryNamePlaceholder) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    Strings.categoryIcon,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 iconGroups.forEach { (groupLabel, groupIcons) ->
                     Text(
                         groupLabel,
@@ -291,10 +294,10 @@ fun CategoryEditorDialog(
             com.webtoapp.ui.design.WtaButton(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onSave(name, icon)
+                        onSave(name.trim(), icon)
                     }
                 },
-                text = Strings.btnSave,
+                text = confirmLabel,
                 enabled = name.isNotBlank(),
                 variant = com.webtoapp.ui.design.WtaButtonVariant.Primary,
                 size = com.webtoapp.ui.design.WtaButtonSize.Small
@@ -310,43 +313,83 @@ fun CategoryEditorDialog(
 
 @Composable
 fun MoveToCategoryDialog(
-    appName: String,
-    currentCategoryId: Long?,
+    apps: List<WebAppSummary>,
     categories: List<AppCategory>,
     onDismiss: () -> Unit,
-    onMoveToCategory: (Long?) -> Unit
+    onMoveToCategory: (AppCategory?) -> Unit
 ) {
+    var creating by rememberSaveable { mutableStateOf(false) }
+    if (creating) {
+        CategoryEditorDialog(
+            category = null,
+            onDismiss = { creating = false },
+            confirmLabel = Strings.moveToCategory,
+            onSave = { name, icon -> onMoveToCategory(AppCategory(name = name, icon = icon)) }
+        )
+        return
+    }
+    val sources = remember(apps) { apps.mapTo(mutableSetOf()) { it.categoryId } }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     com.webtoapp.ui.design.WtaAlertDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.FolderOpen,
+        icon = if (LocalConfiguration.current.screenHeightDp < 500) null else Icons.Outlined.FolderOpen,
         title = Strings.moveToCategory,
         content = {
-            Text(
-                appName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                com.webtoapp.ui.design.WtaSettingCard {
-                    CategoryOptionRow(
-                        icon = Icons.Outlined.FolderOpen,
-                        name = Strings.uncategorized,
-                        selected = currentCategoryId == null,
-                        onClick = { onMoveToCategory(null) }
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 456.dp)) {
+                if (apps.size > 1) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .then(if (apps.size > 3) Modifier.clickable { expanded = !expanded } else Modifier)
+                                .padding(vertical = WtaSpacing.Small),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                Strings.selectedCount2.format(apps.size),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (apps.size > 3) {
+                                Icon(
+                                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    if (expanded) Strings.collapse else Strings.expand
+                                )
+                            }
+                        }
+                    }
+                }
+                itemsIndexed(if (expanded) apps else apps.take(3), key = { _, app -> app.id }) { index, app ->
+                    Text(
+                        if (!expanded && index == 2 && apps.size > 3) "${app.name} …" else app.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    categories.forEach { category ->
+                }
+                item {
+                    Spacer(Modifier.height(WtaSpacing.ContentGap))
+                    com.webtoapp.ui.design.WtaSettingCard {
+                        CategoryOptionRow(
+                            icon = Icons.Outlined.CreateNewFolder,
+                            name = Strings.addCategory,
+                            selected = false,
+                            onClick = { creating = true }
+                        )
                         com.webtoapp.ui.design.WtaSectionDivider()
                         CategoryOptionRow(
-                            icon = com.webtoapp.util.SvgIconMapper.getIcon(category.icon),
-                            name = category.name,
-                            selected = currentCategoryId == category.id,
-                            onClick = { onMoveToCategory(category.id) }
+                            icon = Icons.Outlined.FolderOpen,
+                            name = Strings.uncategorized,
+                            selected = sources.size == 1 && null in sources,
+                            onClick = { onMoveToCategory(null) }
                         )
+                        categories.forEach { category ->
+                            com.webtoapp.ui.design.WtaSectionDivider()
+                            CategoryOptionRow(
+                                icon = com.webtoapp.util.SvgIconMapper.getIcon(category.icon),
+                                name = category.name,
+                                selected = sources.size == 1 && category.id in sources,
+                                onClick = { onMoveToCategory(category) }
+                            )
+                        }
                     }
                 }
             }
@@ -370,7 +413,7 @@ private fun CategoryOptionRow(
     com.webtoapp.ui.design.WtaSettingRow(
         title = name,
         icon = icon,
-        onClick = onClick
+        onClick = if (selected) null else onClick
     ) {
         if (selected) {
             Icon(
