@@ -8,32 +8,45 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.webtoapp.core.host.files.label
 import com.webtoapp.core.host.files.LibraryArea
 import com.webtoapp.core.host.files.LibraryEntry
-import com.webtoapp.ui.components.formatFileSize
 import com.webtoapp.core.host.files.ManagedFileLibrary
+import com.webtoapp.core.host.files.findText
+import com.webtoapp.core.host.files.label
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.components.formatFileSize
 import com.webtoapp.ui.design.*
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.launch
+import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 
 internal data class LibraryRead<T>(val value: T? = null, val error: String? = null)
 
@@ -128,17 +141,30 @@ internal fun DocumentPreview(
 ) {
     val contents = readLibrary(file) { library.preview(file) }
     val context = LocalContext.current
-    BackHandler(onBack = onBack)
-    WtaScreen(title = file.name, onBack = onBack, actions = {
-        ToolbarIcon(Strings.copy, Icons.Outlined.ContentCopy, contents.value != null) {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText(file.name, contents.value!!.first))
+    var searching by rememberSaveable(file.path) { mutableStateOf(false) }
+    var query by rememberSaveable(file.path) { mutableStateOf("") }
+    val scroll = rememberLazyListState()
+    fun back() {
+        if (searching) {
+            searching = false
+            query = ""
+        } else onBack()
+    }
+    BackHandler(onBack = ::back)
+    WtaScreen(title = file.name, onBack = ::back, actions = {
+        if (!searching) {
+            ToolbarIcon(Strings.codeEditorFind, Icons.Outlined.Search) { searching = true }
+            ToolbarIcon(Strings.copy, Icons.Outlined.ContentCopy, contents.value != null) {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText(file.name, contents.value!!.first))
+                android.widget.Toast.makeText(context, Strings.copiedToClipboard, android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
-        ToolbarIcon(Strings.agentFileOpenWith, Icons.Outlined.OpenInNew, action = onOpenWith)
         var more by remember { mutableStateOf(false) }
         Box {
             ToolbarIcon(Strings.moreOptions, Icons.Outlined.MoreVert) { more = true }
             DropdownMenu(more, { more = false }) {
+                FileAction(Strings.agentFileOpenWith, Icons.AutoMirrored.Outlined.OpenInNew) { more = false; onOpenWith() }
                 FileAction(Strings.fileLibrarySaveAs, Icons.Outlined.SaveAlt) { more = false; onSave() }
                 FileAction(Strings.share, Icons.Outlined.Share) { more = false; onShare() }
             }
@@ -148,6 +174,25 @@ internal fun DocumentPreview(
             contents.error != null -> WtaFullEmptyState(contents.error, icon = Icons.Outlined.ErrorOutline)
             contents.value == null -> WtaLoadingState()
             else -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                if (searching) {
+                    val requester = remember { FocusRequester() }
+                    val focus = LocalFocusManager.current
+                    LaunchedEffect(Unit) { requester.requestFocus() }
+                    WtaTextField(
+                        query, { query = it.replace("\n", " ").replace("\r", " ") },
+                        modifier = Modifier.fillMaxWidth().focusRequester(requester),
+                        placeholder = Strings.codeEditorFind,
+                        leadingIcon = Icons.Outlined.Search,
+                        trailingIcon = { ToolbarIcon(Strings.close, Icons.Outlined.Close, action = ::back) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() })
+                    )
+                }
+                if (query.isNotEmpty()) {
+                    DocumentSearchResults(library, file, query)
+                    return@Column
+                }
                 if (contents.value.second) Text(Strings.fileLibraryTruncated, Modifier.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 val lines = remember(contents.value.first) {
@@ -156,11 +201,59 @@ internal fun DocumentPreview(
                     }.toList()
                 }
                 SelectionContainer {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(lines.size) { index ->
                             Text(lines[index], modifier = Modifier.fillMaxWidth(),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocumentSearchResults(library: ManagedFileLibrary, file: File, query: String) {
+    var ready by remember(file, query) { mutableStateOf(false) }
+    LaunchedEffect(file, query) {
+        delay(180)
+        ready = true
+    }
+    if (!ready) return
+    val search = readLibrary(file, query) { library.findText(file, query) }
+    val result = search.value
+    when {
+        search.error != null -> WtaFullEmptyState(search.error, icon = Icons.Outlined.ErrorOutline)
+        result == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = WtaSpacing.Small))
+        result.hits.isEmpty() -> WtaFullEmptyState(Strings.codeEditorNoMatches, icon = Icons.Outlined.Search)
+        else -> {
+            val colors = MaterialTheme.colorScheme
+            val highlight = SpanStyle(background = colors.primary, color = colors.onPrimary)
+            Text(
+                Strings.fileMatchesTitle + " · " + result.hits.size + if (result.truncated) "+" else "",
+                modifier = Modifier.padding(vertical = WtaSpacing.Medium),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.primary
+            )
+            SelectionContainer {
+                LazyColumn(Modifier.fillMaxSize().imePadding()) {
+                    items(result.hits) { hit ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = WtaSpacing.Small),
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                            Text(hit.line.toString(), color = colors.primary, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                buildAnnotatedString {
+                                    append(hit.text)
+                                    addStyle(highlight, hit.start, hit.end)
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    textDirection = TextDirection.ContentOrLtr
+                                )
+                            )
+                        }
+                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.35f))
                     }
                 }
             }

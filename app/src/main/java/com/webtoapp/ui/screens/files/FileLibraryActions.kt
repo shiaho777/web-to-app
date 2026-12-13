@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import com.webtoapp.core.host.files.mime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,12 +19,13 @@ import com.webtoapp.core.host.files.FileProblem
 import com.webtoapp.core.host.files.LibraryEntry
 import com.webtoapp.core.host.files.LibraryException
 import com.webtoapp.core.host.files.ManagedFileLibrary
+import com.webtoapp.core.host.files.mime
 import com.webtoapp.core.i18n.Strings
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 internal sealed interface LibraryDialog {
     data class Delete(val entries: List<LibraryEntry>) : LibraryDialog
@@ -42,6 +42,7 @@ internal class OperationResult(val title: String, val total: Int, val failures: 
 
 internal fun Exception.userMessage(): String = when ((this as? LibraryException)?.problem) {
     FileProblem.CONFLICT -> Strings.fileLibraryConflict
+    FileProblem.CHANGED -> Strings.fileSourceChanged
     FileProblem.MISSING -> Strings.agentFileNotFound
     FileProblem.INVALID_NAME -> Strings.fileLibraryInvalidName
     FileProblem.LOCATION -> Strings.fileLibraryInvalidLocation
@@ -109,16 +110,6 @@ internal class FileLibraryModel(app: Application) : AndroidViewModel(app) {
             names[uri] = displayName
             library.importFile(folder, displayName) {
                 resolver.openInputStream(uri) ?: throw LibraryException(FileProblem.IO, File(displayName))
-            }
-        }
-    }
-
-    fun saveFile(file: File, destination: Uri) {
-        perform(Strings.done, listOf(file), File::getName) {
-            library.entry(it)
-            it.inputStream().use { input ->
-                val output = resolver.openOutputStream(destination, "wt") ?: throw LibraryException(FileProblem.IO, it)
-                output.use { stream -> input.copyTo(stream) }
             }
         }
     }

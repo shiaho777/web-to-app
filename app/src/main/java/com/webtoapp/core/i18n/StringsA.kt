@@ -13582,6 +13582,45 @@ object StringsA {
         AppLanguage.KOREAN -> "준비 중..."
     }
 
+    val fileMatchesTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全文匹配"
+        AppLanguage.ENGLISH -> "Matches in file"
+        AppLanguage.ARABIC -> "التطابقات في الملف"
+        AppLanguage.PORTUGUESE -> "Correspondências no arquivo"
+        AppLanguage.SPANISH -> "Coincidencias en el archivo"
+        AppLanguage.FRENCH -> "Résultats dans le fichier"
+        AppLanguage.GERMAN -> "Treffer in der Datei"
+        AppLanguage.RUSSIAN -> "Совпадения в файле"
+        AppLanguage.JAPANESE -> "ファイル内の一致"
+        AppLanguage.KOREAN -> "파일 내 일치 항목"
+    }
+
+    val fileSaveIncomplete: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "目标位置可能已生成不完整的副本，请检查后再使用。"
+        AppLanguage.ENGLISH -> "An incomplete copy may remain at the destination. Check it before use."
+        AppLanguage.ARABIC -> "قد تبقى نسخة غير مكتملة في الوجهة. تحقّق منها قبل استخدامها."
+        AppLanguage.PORTUGUESE -> "Pode haver uma cópia incompleta no destino. Verifique-a antes de usar."
+        AppLanguage.SPANISH -> "Puede quedar una copia incompleta en el destino. Compruébala antes de usarla."
+        AppLanguage.FRENCH -> "Une copie incomplète peut subsister à destination. Vérifiez-la avant utilisation."
+        AppLanguage.GERMAN -> "Am Ziel ist eventuell eine unvollständige Kopie vorhanden. Prüfen Sie sie vor der Verwendung."
+        AppLanguage.RUSSIAN -> "В месте сохранения могла остаться неполная копия. Проверьте её перед использованием."
+        AppLanguage.JAPANESE -> "保存先に不完全なコピーが残っている可能性があります。使用前に確認してください。"
+        AppLanguage.KOREAN -> "저장 위치에 불완전한 사본이 남아 있을 수 있습니다. 사용 전에 확인하세요."
+    }
+
+    val fileSourceChanged: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件已更改，请重新选择"
+        AppLanguage.ENGLISH -> "The file changed. Select it again."
+        AppLanguage.ARABIC -> "تغيّر الملف. حدّده مرة أخرى."
+        AppLanguage.PORTUGUESE -> "O arquivo mudou. Selecione-o novamente."
+        AppLanguage.SPANISH -> "El archivo ha cambiado. Vuelve a seleccionarlo."
+        AppLanguage.FRENCH -> "Le fichier a changé. Sélectionnez-le à nouveau."
+        AppLanguage.GERMAN -> "Die Datei wurde geändert. Bitte erneut auswählen."
+        AppLanguage.RUSSIAN -> "Файл изменился. Выберите его заново."
+        AppLanguage.JAPANESE -> "ファイルが変更されました。もう一度選択してください。"
+        AppLanguage.KOREAN -> "파일이 변경되었습니다. 다시 선택해 주세요."
+    }
+
     val buildSummaryTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "构建摘要"
         AppLanguage.ENGLISH -> "Build Summary"

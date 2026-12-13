@@ -1093,6 +1093,9 @@ object Strings {
     val shortcutCreatedSuccess: String get() = StringsA.shortcutCreatedSuccess
 
     val preparing: String get() = StringsA.preparing
+    val fileMatchesTitle: String get() = StringsA.fileMatchesTitle
+    val fileSaveIncomplete: String get() = StringsA.fileSaveIncomplete
+    val fileSourceChanged: String get() = StringsA.fileSourceChanged
     val buildSummaryTitle: String get() = StringsA.buildSummaryTitle
     val apkAnalysisTitle: String get() = StringsB.apkAnalysisTitle
     val buildSummaryAppSize: String get() = StringsB.buildSummaryAppSize
