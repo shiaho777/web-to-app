@@ -188,6 +188,19 @@ object StringsA {
         AppLanguage.KOREAN -> "저장한 설정과 프로젝트 파일을 새 패키지 이름으로 복제합니다. 외부 링크와 라이브러리 자료는 공유됩니다."
     }
 
+    val projectCopySourceUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "源项目或文件已变化，或无法读取。请检查后重试。"
+        AppLanguage.ENGLISH -> "The source changed or could not be read. Check the project and try again."
+        AppLanguage.ARABIC -> "تغيّر المصدر أو تعذرت قراءته. تحقق من المشروع وحاول مجددًا."
+        AppLanguage.PORTUGUESE -> "A origem mudou ou não pôde ser lida. Confira o projeto e tente de novo."
+        AppLanguage.SPANISH -> "El origen cambió o no se pudo leer. Revisa el proyecto y vuelve a intentarlo."
+        AppLanguage.FRENCH -> "La source a changé ou est illisible. Vérifiez le projet et réessayez."
+        AppLanguage.GERMAN -> "Quelle geändert oder nicht lesbar. Projekt prüfen und erneut versuchen."
+        AppLanguage.RUSSIAN -> "Источник изменён или недоступен. Проверьте проект и повторите попытку."
+        AppLanguage.JAPANESE -> "コピー元が変更されたか読み取れません。プロジェクトを確認して再試行してください。"
+        AppLanguage.KOREAN -> "원본이 변경되었거나 읽을 수 없습니다. 프로젝트를 확인하고 다시 시도하세요."
+    }
+
     val projectFilters: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "筛选应用"
         AppLanguage.ENGLISH -> "Filter apps"
@@ -344,6 +357,19 @@ object StringsA {
         AppLanguage.KOREAN -> "그룹 선택 해제"
     }
 
+    val backupDeselectHidden: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "取消选择结果外的 %d 个应用"
+        AppLanguage.ENGLISH -> "Deselect %d apps outside these results"
+        AppLanguage.ARABIC -> "إلغاء تحديد %d من التطبيقات خارج النتائج"
+        AppLanguage.PORTUGUESE -> "Desmarcar %d apps fora dos resultados"
+        AppLanguage.SPANISH -> "Desmarcar %d apps fuera de los resultados"
+        AppLanguage.FRENCH -> "Désélectionner les %d applis hors résultats"
+        AppLanguage.GERMAN -> "%d Apps außerhalb der Treffer abwählen"
+        AppLanguage.RUSSIAN -> "Снять выбор вне результатов (%d)"
+        AppLanguage.JAPANESE -> "検索結果外の %d 件の選択を解除"
+        AppLanguage.KOREAN -> "검색 결과에 없는 앱 %d개 선택 해제"
+    }
+
     val projectMoveShort: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "移动"
         AppLanguage.ENGLISH -> "Move"
@@ -407,32 +433,6 @@ object StringsA {
         AppLanguage.RUSSIAN -> "Приложения удалены, но некоторые файлы проектов удалить не удалось."
         AppLanguage.JAPANESE -> "アプリは削除されましたが、一部のプロジェクトファイルを削除できませんでした。"
         AppLanguage.KOREAN -> "앱은 삭제했지만 일부 프로젝트 파일을 삭제할 수 없습니다."
-    }
-
-    val projectCopySourceUnavailable: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "源项目或文件已变化，或无法读取。请检查后重试。"
-        AppLanguage.ENGLISH -> "The source changed or could not be read. Check the project and try again."
-        AppLanguage.ARABIC -> "تغيّر المصدر أو تعذرت قراءته. تحقق من المشروع وحاول مجددًا."
-        AppLanguage.PORTUGUESE -> "A origem mudou ou não pôde ser lida. Confira o projeto e tente de novo."
-        AppLanguage.SPANISH -> "El origen cambió o no se pudo leer. Revisa el proyecto y vuelve a intentarlo."
-        AppLanguage.FRENCH -> "La source a changé ou est illisible. Vérifiez le projet et réessayez."
-        AppLanguage.GERMAN -> "Quelle geändert oder nicht lesbar. Projekt prüfen und erneut versuchen."
-        AppLanguage.RUSSIAN -> "Источник изменён или недоступен. Проверьте проект и повторите попытку."
-        AppLanguage.JAPANESE -> "コピー元が変更されたか読み取れません。プロジェクトを確認して再試行してください。"
-        AppLanguage.KOREAN -> "원본이 변경되었거나 읽을 수 없습니다. 프로젝트를 확인하고 다시 시도하세요."
-    }
-
-    val backupDeselectHidden: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "取消选择结果外的 %d 个应用"
-        AppLanguage.ENGLISH -> "Deselect %d apps outside these results"
-        AppLanguage.ARABIC -> "إلغاء تحديد %d من التطبيقات خارج النتائج"
-        AppLanguage.PORTUGUESE -> "Desmarcar %d apps fora dos resultados"
-        AppLanguage.SPANISH -> "Desmarcar %d apps fuera de los resultados"
-        AppLanguage.FRENCH -> "Désélectionner les %d applis hors résultats"
-        AppLanguage.GERMAN -> "%d Apps außerhalb der Treffer abwählen"
-        AppLanguage.RUSSIAN -> "Снять выбор вне результатов (%d)"
-        AppLanguage.JAPANESE -> "検索結果外の %d 件の選択を解除"
-        AppLanguage.KOREAN -> "검색 결과에 없는 앱 %d개 선택 해제"
     }
 
     val backupReviewTitle: String get() = when (Strings.lang) {

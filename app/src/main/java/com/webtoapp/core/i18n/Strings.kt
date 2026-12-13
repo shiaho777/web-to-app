@@ -62,6 +62,7 @@ object Strings {
     val projectCopied: String get() = StringsA.projectCopied
     val projectRenamed: String get() = StringsA.projectRenamed
     val projectCopyHint: String get() = StringsA.projectCopyHint
+    val projectCopySourceUnavailable: String get() = StringsA.projectCopySourceUnavailable
     val projectFilters: String get() = StringsA.projectFilters
     val projectFilterTypes: String get() = StringsA.projectFilterTypes
     val projectFilterFeatures: String get() = StringsA.projectFilterFeatures
@@ -74,13 +75,12 @@ object Strings {
     val projectOtherResults: String get() = StringsA.projectOtherResults
     val projectSelectGroup: String get() = StringsA.projectSelectGroup
     val projectDeselectGroup: String get() = StringsA.projectDeselectGroup
+    val backupDeselectHidden: String get() = StringsA.backupDeselectHidden
     val projectMoveShort: String get() = StringsA.projectMoveShort
     val projectDeletionWarning: String get() = StringsA.projectDeletionWarning
     val projectDeletionOutside: String get() = StringsA.projectDeletionOutside
     val projectDeletionChanged: String get() = StringsA.projectDeletionChanged
     val projectDeletionCleanupFailed: String get() = StringsA.projectDeletionCleanupFailed
-    val projectCopySourceUnavailable: String get() = StringsA.projectCopySourceUnavailable
-    val backupDeselectHidden: String get() = StringsA.backupDeselectHidden
     val backupReviewTitle: String get() = StringsA.backupReviewTitle
     val backupReviewDuplicate: String get() = StringsA.backupReviewDuplicate
     val backupReviewCounts: String get() = StringsA.backupReviewCounts
