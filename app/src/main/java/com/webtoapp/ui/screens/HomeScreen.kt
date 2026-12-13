@@ -1085,7 +1085,7 @@ fun HomeScreen(
     }
 
     if (showDataBackupDialog) {
-        DataBackupDialog(onDismiss = { showDataBackupDialog = false })
+        DataBackupDialog(viewModel.backupImport, onDismiss = { showDataBackupDialog = false })
     }
 
 }

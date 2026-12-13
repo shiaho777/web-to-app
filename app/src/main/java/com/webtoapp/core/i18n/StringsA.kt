@@ -201,6 +201,175 @@ object StringsA {
         AppLanguage.KOREAN -> "원본이 변경되었거나 읽을 수 없습니다. 프로젝트를 확인하고 다시 시도하세요."
     }
 
+    val backupDeselectHidden: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "取消选择结果外的 %d 个应用"
+        AppLanguage.ENGLISH -> "Deselect %d apps outside these results"
+        AppLanguage.ARABIC -> "إلغاء تحديد %d من التطبيقات خارج النتائج"
+        AppLanguage.PORTUGUESE -> "Desmarcar %d apps fora dos resultados"
+        AppLanguage.SPANISH -> "Desmarcar %d apps fuera de los resultados"
+        AppLanguage.FRENCH -> "Désélectionner les %d applis hors résultats"
+        AppLanguage.GERMAN -> "%d Apps außerhalb der Treffer abwählen"
+        AppLanguage.RUSSIAN -> "Снять выбор вне результатов (%d)"
+        AppLanguage.JAPANESE -> "検索結果外の %d 件の選択を解除"
+        AppLanguage.KOREAN -> "검색 결과에 없는 앱 %d개 선택 해제"
+    }
+
+    val backupReviewTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导入预览"
+        AppLanguage.ENGLISH -> "Review import"
+        AppLanguage.ARABIC -> "مراجعة الاستيراد"
+        AppLanguage.PORTUGUESE -> "Revisar importação"
+        AppLanguage.SPANISH -> "Revisar importación"
+        AppLanguage.FRENCH -> "Vérifier l’importation"
+        AppLanguage.GERMAN -> "Import prüfen"
+        AppLanguage.RUSSIAN -> "Проверка импорта"
+        AppLanguage.JAPANESE -> "インポートの確認"
+        AppLanguage.KOREAN -> "가져오기 미리보기"
+    }
+
+    val backupReviewDuplicate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重复，将跳过"
+        AppLanguage.ENGLISH -> "Duplicate · Will skip"
+        AppLanguage.ARABIC -> "مكرر · سيتم تخطيه"
+        AppLanguage.PORTUGUESE -> "Duplicado · Será ignorado"
+        AppLanguage.SPANISH -> "Duplicada · Se omitirá"
+        AppLanguage.FRENCH -> "Doublon · Sera ignoré"
+        AppLanguage.GERMAN -> "Duplikat · Wird übersprungen"
+        AppLanguage.RUSSIAN -> "Дубликат · Будет пропущен"
+        AppLanguage.JAPANESE -> "重複のためスキップ"
+        AppLanguage.KOREAN -> "중복 항목 · 건너뜀"
+    }
+
+    val backupReviewCounts: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可导入 %d 个 · 重复 %d 个"
+        AppLanguage.ENGLISH -> "%d new · %d duplicates"
+        AppLanguage.ARABIC -> "%d جديد · %d مكرر"
+        AppLanguage.PORTUGUESE -> "%d novos · %d duplicados"
+        AppLanguage.SPANISH -> "%d nuevas · %d duplicadas"
+        AppLanguage.FRENCH -> "%d à importer · %d doublons"
+        AppLanguage.GERMAN -> "%d neu · %d Duplikate"
+        AppLanguage.RUSSIAN -> "Новых %d · Дубликатов %d"
+        AppLanguage.JAPANESE -> "追加可能 %d 件 · 重複 %d 件"
+        AppLanguage.KOREAN -> "신규 %d개 · 중복 %d개"
+    }
+
+    val backupFullWarning: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全量备份会整体恢复。即使跳过重复应用，也可能覆盖本机设置和项目文件。"
+        AppLanguage.ENGLISH -> "Full backups restore as a whole. They may replace local settings and project files even when duplicate apps are skipped."
+        AppLanguage.ARABIC -> "تُستعاد النسخ الاحتياطية الكاملة دفعة واحدة. قد تستبدل الإعدادات المحلية وملفات المشاريع حتى عند تخطي التطبيقات المكررة."
+        AppLanguage.PORTUGUESE -> "Backups completos são restaurados por inteiro. Podem substituir ajustes locais e arquivos de projetos mesmo ao ignorar apps duplicados."
+        AppLanguage.SPANISH -> "Las copias completas se restauran en su totalidad. Pueden sustituir ajustes y archivos locales aunque se omitan las aplicaciones duplicadas."
+        AppLanguage.FRENCH -> "Une sauvegarde complète est restaurée en entier. Les réglages locaux et fichiers de projet peuvent être remplacés même si les doublons sont ignorés."
+        AppLanguage.GERMAN -> "Vollständige Sicherungen werden als Ganzes wiederhergestellt. Lokale Einstellungen und Projektdateien können auch beim Überspringen von Duplikaten überschrieben werden."
+        AppLanguage.RUSSIAN -> "Полная копия восстанавливается целиком. Даже при пропуске дубликатов локальные настройки и файлы проектов могут быть заменены."
+        AppLanguage.JAPANESE -> "完全バックアップは一括で復元されます。重複するアプリをスキップしても、端末の設定やプロジェクトファイルが上書きされる場合があります。"
+        AppLanguage.KOREAN -> "전체 백업은 한 번에 복원됩니다. 중복 앱을 건너뛰어도 기기 설정과 프로젝트 파일을 덮어쓸 수 있습니다."
+    }
+
+    val backupSourceConfirm: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将从源码包恢复应用和项目文件。旧版源码包可能缺少部分文件。"
+        AppLanguage.ENGLISH -> "Restore the app and project files from this source archive. Older archives may be missing files."
+        AppLanguage.ARABIC -> "سيُستعاد التطبيق وملفات المشروع من أرشيف المصدر. قد تفتقد الأرشيفات القديمة بعض الملفات."
+        AppLanguage.PORTUGUESE -> "O app e os arquivos do projeto serão restaurados do pacote de código-fonte. Pacotes antigos podem estar incompletos."
+        AppLanguage.SPANISH -> "Se restaurarán la aplicación y sus archivos desde el paquete de código fuente. Los paquetes antiguos pueden estar incompletos."
+        AppLanguage.FRENCH -> "L’application et les fichiers du projet seront restaurés depuis l’archive source. Les anciennes archives peuvent être incomplètes."
+        AppLanguage.GERMAN -> "App und Projektdateien werden aus dem Quellarchiv wiederhergestellt. In älteren Archiven können Dateien fehlen."
+        AppLanguage.RUSSIAN -> "Приложение и файлы проекта будут восстановлены из архива исходного кода. В старых архивах могут отсутствовать некоторые файлы."
+        AppLanguage.JAPANESE -> "ソースアーカイブからアプリとプロジェクトファイルを復元します。古いアーカイブには一部のファイルが含まれていない場合があります。"
+        AppLanguage.KOREAN -> "소스 압축 파일에서 앱과 프로젝트 파일을 복원합니다. 이전 버전에는 일부 파일이 없을 수 있습니다."
+    }
+
+    val selectedBackupTooLarge: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "超过单次恢复上限，请减少项目数量后重试。"
+        AppLanguage.ENGLISH -> "This backup exceeds the restore limits. Select fewer projects."
+        AppLanguage.ARABIC -> "تجاوزت النسخة حدود الاستعادة. حدّد مشاريع أقل."
+        AppLanguage.PORTUGUESE -> "O backup excede o limite de restauração. Selecione menos projetos."
+        AppLanguage.SPANISH -> "La copia supera el límite de restauración. Selecciona menos proyectos."
+        AppLanguage.FRENCH -> "Limite de restauration dépassée. Sélectionnez moins de projets."
+        AppLanguage.GERMAN -> "Wiederherstellungslimit überschritten. Weniger Projekte auswählen."
+        AppLanguage.RUSSIAN -> "Превышен лимит восстановления. Выберите меньше проектов."
+        AppLanguage.JAPANESE -> "復元できる上限を超えています。プロジェクト数を減らしてください。"
+        AppLanguage.KOREAN -> "복원 한도를 초과했습니다. 프로젝트 수를 줄이세요."
+    }
+
+    val selectedBackupTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "备份已选应用"
+        AppLanguage.ENGLISH -> "Back up selection"
+        AppLanguage.ARABIC -> "نسخ التطبيقات المحددة احتياطيًا"
+        AppLanguage.PORTUGUESE -> "Fazer backup da seleção"
+        AppLanguage.SPANISH -> "Respaldar selección"
+        AppLanguage.FRENCH -> "Sauvegarder la sélection"
+        AppLanguage.GERMAN -> "Auswahl sichern"
+        AppLanguage.RUSSIAN -> "Сохранить выбранное"
+        AppLanguage.JAPANESE -> "選択したアプリをバックアップ"
+        AppLanguage.KOREAN -> "선택한 앱 백업"
+    }
+
+    val selectedBackupScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅包含已选应用的配置、项目文件、关联素材和分类。可在「数据备份」中导入。"
+        AppLanguage.ENGLISH -> "Includes settings, files, linked assets and categories for the selected apps. Restore via Data backup."
+        AppLanguage.ARABIC -> "يشمل إعدادات التطبيقات المحددة وملفاتها ومواردها وفئاتها. استعدها من نسخ البيانات احتياطيًا."
+        AppLanguage.PORTUGUESE -> "Inclui configurações, arquivos, recursos e categorias dos apps selecionados. Restaure em Backup de dados."
+        AppLanguage.SPANISH -> "Incluye ajustes, archivos, recursos y categorías de las apps elegidas. Restaura desde Copia de datos."
+        AppLanguage.FRENCH -> "Inclut réglages, fichiers, ressources et catégories des applis choisies. Restaurez depuis Sauvegarde des données."
+        AppLanguage.GERMAN -> "Enthält Einstellungen, Dateien, Ressourcen und Kategorien der gewählten Apps. Über Datensicherung importieren."
+        AppLanguage.RUSSIAN -> "Включены настройки, файлы, ресурсы и категории выбранных приложений. Импорт доступен в разделе резервного копирования."
+        AppLanguage.JAPANESE -> "選択したアプリの設定、ファイル、関連素材、カテゴリを含みます。「データバックアップ」から復元できます。"
+        AppLanguage.KOREAN -> "선택한 앱의 설정, 파일, 관련 자료 및 카테고리가 포함됩니다. 데이터 백업에서 가져올 수 있습니다."
+    }
+
+    val selectedBackupPrivacy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目文件和配置未加密，可能含有密钥或密码。请妥善保存 ZIP。"
+        AppLanguage.ENGLISH -> "Project files and settings are unencrypted and may contain keys or passwords. Keep the ZIP private."
+        AppLanguage.ARABIC -> "ملفات المشروع وإعداداته غير مشفرة وقد تحتوي على مفاتيح أو كلمات مرور. احفظ ملف ZIP بأمان."
+        AppLanguage.PORTUGUESE -> "Os arquivos e ajustes não são criptografados e podem conter chaves ou senhas. Proteja o ZIP."
+        AppLanguage.SPANISH -> "Los archivos y ajustes sin cifrar pueden incluir claves o contraseñas. Protege el ZIP."
+        AppLanguage.FRENCH -> "Les fichiers et réglages non chiffrés peuvent contenir des clés ou mots de passe. Protégez le ZIP."
+        AppLanguage.GERMAN -> "Unverschlüsselte Dateien und Einstellungen können Schlüssel oder Passwörter enthalten. ZIP sicher aufbewahren."
+        AppLanguage.RUSSIAN -> "Файлы и настройки не зашифрованы и могут содержать ключи или пароли. Храните ZIP в безопасном месте."
+        AppLanguage.JAPANESE -> "ファイルと設定は暗号化されず、鍵やパスワードを含む場合があります。ZIP は安全に保管してください。"
+        AppLanguage.KOREAN -> "암호화되지 않은 파일과 설정에 키 또는 비밀번호가 포함될 수 있습니다. ZIP을 안전하게 보관하세요."
+    }
+
+    val selectedBackupAction: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "备份"
+        AppLanguage.ENGLISH -> "Back up"
+        AppLanguage.ARABIC -> "نسخ احتياطي"
+        AppLanguage.PORTUGUESE -> "Backup"
+        AppLanguage.SPANISH -> "Respaldar"
+        AppLanguage.FRENCH -> "Sauvegarder"
+        AppLanguage.GERMAN -> "Sichern"
+        AppLanguage.RUSSIAN -> "Сохранить"
+        AppLanguage.JAPANESE -> "バックアップ"
+        AppLanguage.KOREAN -> "백업"
+    }
+
+    val selectedBackupImported: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已导入 %d 个应用，跳过 %d 个重复项"
+        AppLanguage.ENGLISH -> "Apps imported: %d. Duplicates skipped: %d."
+        AppLanguage.ARABIC -> "التطبيقات المستوردة: %d. تم تخطي %d من التكرارات."
+        AppLanguage.PORTUGUESE -> "Apps importados: %d. Duplicados ignorados: %d."
+        AppLanguage.SPANISH -> "Aplicaciones importadas: %d. Duplicadas omitidas: %d."
+        AppLanguage.FRENCH -> "Applis importées : %d. Doublons ignorés : %d."
+        AppLanguage.GERMAN -> "Importierte Apps: %d. Übersprungene Duplikate: %d."
+        AppLanguage.RUSSIAN -> "Импортировано приложений: %d. Пропущено дубликатов: %d."
+        AppLanguage.JAPANESE -> "%d 件のアプリを復元し、重複する %d 件をスキップしました。"
+        AppLanguage.KOREAN -> "앱 %d개를 가져오고 중복 항목 %d개를 건너뛰었습니다."
+    }
+
+    val selectedBackupHelp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在首页多选应用可单独备份。这里可以导入选定应用的备份，也可以导出或恢复全部数据。"
+        AppLanguage.ENGLISH -> "Select apps on the home screen to back them up separately. Import those backups here, or export and restore all data."
+        AppLanguage.ARABIC -> "حدد التطبيقات في الشاشة الرئيسية لنسخها بشكل منفصل. يمكنك هنا استيراد النسخة أو تصدير جميع البيانات واستعادتها."
+        AppLanguage.PORTUGUESE -> "Selecione apps na tela inicial para fazer backup separadamente. Importe aqui ou exporte e restaure todos os dados."
+        AppLanguage.SPANISH -> "Selecciona apps en Inicio para respaldarlas por separado. Aquí puedes importar esas copias o exportar y restaurar todos los datos."
+        AppLanguage.FRENCH -> "Sélectionnez des applis sur l’accueil pour les sauvegarder séparément. Importez ces sauvegardes ici ou exportez et restaurez toutes les données."
+        AppLanguage.GERMAN -> "Apps auf der Startseite auswählen und separat sichern. Hier können Sie diese Sicherungen importieren oder alle Daten exportieren und wiederherstellen."
+        AppLanguage.RUSSIAN -> "Выберите приложения на главном экране для отдельной копии. Здесь можно импортировать её или экспортировать и восстановить все данные."
+        AppLanguage.JAPANESE -> "ホームでアプリを選択して個別にバックアップできます。ここではそのバックアップの読み込みや、すべてのデータの書き出しと復元ができます。"
+        AppLanguage.KOREAN -> "홈에서 앱을 선택해 별도로 백업하세요. 여기에서 백업을 가져오거나 모든 데이터를 내보내고 복원할 수 있습니다."
+    }
+
     val myApps: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "我的应用"
         AppLanguage.ENGLISH -> "My Apps"
