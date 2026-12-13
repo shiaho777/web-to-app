@@ -961,56 +961,6 @@ fun HomeScreen(
             }
     }
 
-    if (showToolbox) {
-        val dismiss = { showToolbox = false }
-        HomeActionSheet(Strings.homeToolbox, onDismiss = dismiss) { columns ->
-            HomeToolGroup(
-                columns = columns,
-                onDismiss = dismiss,
-                tools = listOf(
-                    HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
-                    HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
-                )
-            )
-            HomeToolGroup(
-                title = Strings.homeAppsPublishing,
-                columns = columns,
-                onDismiss = dismiss,
-                tools = listOf(
-                    HomeTool(Strings.pluginsManageTitle, Icons.Rounded.Extension, onOpenPlugins),
-                    HomeTool(Strings.menuAppModifier, Icons.Rounded.AppShortcut, onOpenAppModifier),
-                    HomeTool(Strings.menuStats, Icons.Rounded.Analytics, onOpenStats),
-                    HomeTool(Strings.menuGooglePlay, Icons.Rounded.Shop, onOpenPlayStore)
-                )
-            )
-            HomeToolGroup(
-                title = Strings.homeBrowserRuntime,
-                columns = columns,
-                onDismiss = dismiss,
-                tools = buildList {
-                    add(HomeTool(Strings.menuBrowserKernel, Icons.Rounded.Public, onOpenBrowserKernel))
-                    add(HomeTool(Strings.menuHostsAdBlock, Icons.Rounded.Shield, onOpenHostsAdBlock))
-                    if (advancedFeatures) {
-                        add(HomeTool(Strings.menuRuntimeDeps, Icons.Rounded.Memory, onOpenRuntimeDeps))
-                        add(HomeTool(Strings.menuPortManager, Icons.Rounded.Router, onOpenPortManager))
-                        add(HomeTool(Strings.menuLinuxEnvironment, Icons.Rounded.Terminal, onOpenLinuxEnvironment))
-                    }
-                }
-            )
-            HomeToolGroup(
-                title = Strings.homeDataSettings,
-                columns = columns,
-                onDismiss = dismiss,
-                tools = listOf(
-                    HomeTool(Strings.menuFileManager, Icons.Rounded.Folder, onOpenFileManager),
-                    HomeTool(Strings.dataBackupTitle, Icons.Rounded.Backup, { showDataBackupDialog = true }),
-                    HomeTool(Strings.uiConfig, Icons.Rounded.Palette, onOpenSettings),
-                    HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
-                )
-            )
-        }
-    }
-
     if (showFabMenu) {
         val createActionItems = listOf(
             CreateActionItem(Strings.appTypeWeb, Strings.typeDescWeb, false, AppType.WEB, onCreateApp),
@@ -1159,6 +1109,56 @@ fun HomeScreen(
                 appToMove = null
             }
         )
+    }
+
+    if (showToolbox) {
+        val dismiss = { showToolbox = false }
+        HomeActionSheet(Strings.homeToolbox, onDismiss = dismiss) { columns ->
+            HomeToolGroup(
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
+                    HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
+                )
+            )
+            HomeToolGroup(
+                title = Strings.homeAppsPublishing,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.pluginsManageTitle, Icons.Rounded.Extension, onOpenPlugins),
+                    HomeTool(Strings.menuAppModifier, Icons.Rounded.AppShortcut, onOpenAppModifier),
+                    HomeTool(Strings.menuStats, Icons.Rounded.Analytics, onOpenStats),
+                    HomeTool(Strings.menuGooglePlay, Icons.Rounded.Shop, onOpenPlayStore)
+                )
+            )
+            HomeToolGroup(
+                title = Strings.homeBrowserRuntime,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = buildList {
+                    add(HomeTool(Strings.menuBrowserKernel, Icons.Rounded.Public, onOpenBrowserKernel))
+                    add(HomeTool(Strings.menuHostsAdBlock, Icons.Rounded.Shield, onOpenHostsAdBlock))
+                    if (advancedFeatures) {
+                        add(HomeTool(Strings.menuRuntimeDeps, Icons.Rounded.Memory, onOpenRuntimeDeps))
+                        add(HomeTool(Strings.menuPortManager, Icons.Rounded.Router, onOpenPortManager))
+                        add(HomeTool(Strings.menuLinuxEnvironment, Icons.Rounded.Terminal, onOpenLinuxEnvironment))
+                    }
+                }
+            )
+            HomeToolGroup(
+                title = Strings.homeDataSettings,
+                columns = columns,
+                onDismiss = dismiss,
+                tools = listOf(
+                    HomeTool(Strings.menuFileManager, Icons.Rounded.Folder, onOpenFileManager),
+                    HomeTool(Strings.dataBackupTitle, Icons.Rounded.Backup, { showDataBackupDialog = true }),
+                    HomeTool(Strings.uiConfig, Icons.Rounded.Palette, onOpenSettings),
+                    HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
+                )
+            )
+        }
     }
 
     if (showDataBackupDialog) {
