@@ -357,6 +357,58 @@ object StringsA {
         AppLanguage.KOREAN -> "이동"
     }
 
+    val projectDeletionWarning: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将永久删除所选应用及其专用文件和使用记录。"
+        AppLanguage.ENGLISH -> "Selected apps, their private project files and usage records will be permanently deleted."
+        AppLanguage.ARABIC -> "ستُحذف التطبيقات المحددة وملفات مشاريعها الخاصة وسجلات الاستخدام نهائيًا."
+        AppLanguage.PORTUGUESE -> "Os apps selecionados, seus arquivos exclusivos e registros de uso serão excluídos permanentemente."
+        AppLanguage.SPANISH -> "Se eliminarán definitivamente las apps seleccionadas, sus archivos exclusivos y su historial de uso."
+        AppLanguage.FRENCH -> "Les applis sélectionnées, leurs fichiers propres et leur historique d’utilisation seront définitivement supprimés."
+        AppLanguage.GERMAN -> "Die ausgewählten Apps, ihre eigenen Projektdateien und Nutzungsdaten werden endgültig gelöscht."
+        AppLanguage.RUSSIAN -> "Выбранные приложения, их собственные файлы проектов и история использования будут удалены навсегда."
+        AppLanguage.JAPANESE -> "選択したアプリ、専用のプロジェクトファイル、使用履歴が完全に削除されます。"
+        AppLanguage.KOREAN -> "선택한 앱과 전용 프로젝트 파일, 사용 기록이 영구 삭제됩니다."
+    }
+
+    val projectDeletionOutside: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前结果外的 %d 个应用默认不选。"
+        AppLanguage.ENGLISH -> "%d apps outside these results are unchecked by default."
+        AppLanguage.ARABIC -> "لم يتم تحديد %d من التطبيقات خارج النتائج افتراضيًا."
+        AppLanguage.PORTUGUESE -> "Por padrão, %d apps fora dos resultados ficam desmarcados."
+        AppLanguage.SPANISH -> "Las %d apps fuera de estos resultados aparecen sin marcar de forma predeterminada."
+        AppLanguage.FRENCH -> "Les %d applis hors résultats sont décochées par défaut."
+        AppLanguage.GERMAN -> "%d Apps außerhalb dieser Ergebnisse sind standardmäßig nicht ausgewählt."
+        AppLanguage.RUSSIAN -> "Приложения вне результатов (%d) по умолчанию не выбраны."
+        AppLanguage.JAPANESE -> "検索結果外の %d 件は初期状態では未選択です。"
+        AppLanguage.KOREAN -> "현재 결과에 없는 앱 %d개는 기본적으로 선택되지 않습니다."
+    }
+
+    val projectDeletionChanged: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目已发生变化，已取消整批删除。请重新核对。"
+        AppLanguage.ENGLISH -> "A project changed. The entire deletion was canceled. Review your selection again."
+        AppLanguage.ARABIC -> "تغيّر أحد المشاريع. أُلغي الحذف بالكامل. راجع التحديد مجددًا."
+        AppLanguage.PORTUGUESE -> "Um projeto mudou. Toda a exclusão foi cancelada. Confira a seleção novamente."
+        AppLanguage.SPANISH -> "Un proyecto ha cambiado. Se canceló toda la eliminación. Revisa la selección."
+        AppLanguage.FRENCH -> "Un projet a changé. Toute la suppression a été annulée. Vérifiez à nouveau votre sélection."
+        AppLanguage.GERMAN -> "Ein Projekt wurde geändert. Der gesamte Löschvorgang wurde abgebrochen. Bitte Auswahl prüfen."
+        AppLanguage.RUSSIAN -> "Один из проектов изменился. Удаление всей группы отменено. Проверьте выбор."
+        AppLanguage.JAPANESE -> "プロジェクトが変更されたため、すべての削除を取り消しました。選択内容を確認してください。"
+        AppLanguage.KOREAN -> "프로젝트가 변경되어 전체 삭제를 취소했습니다. 선택 항목을 다시 확인하세요."
+    }
+
+    val projectDeletionCleanupFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用已删除，但部分项目文件未能清理。"
+        AppLanguage.ENGLISH -> "Apps were deleted, but some project files could not be removed."
+        AppLanguage.ARABIC -> "حُذفت التطبيقات لكن تعذّر حذف بعض ملفات المشاريع."
+        AppLanguage.PORTUGUESE -> "Os apps foram excluídos, mas alguns arquivos dos projetos não puderam ser removidos."
+        AppLanguage.SPANISH -> "Se eliminaron las apps, pero no se pudieron borrar algunos archivos del proyecto."
+        AppLanguage.FRENCH -> "Les applis ont été supprimées, mais certains fichiers de projet n’ont pas pu être effacés."
+        AppLanguage.GERMAN -> "Apps wurden gelöscht, einige Projektdateien konnten jedoch nicht entfernt werden."
+        AppLanguage.RUSSIAN -> "Приложения удалены, но некоторые файлы проектов удалить не удалось."
+        AppLanguage.JAPANESE -> "アプリは削除されましたが、一部のプロジェクトファイルを削除できませんでした。"
+        AppLanguage.KOREAN -> "앱은 삭제했지만 일부 프로젝트 파일을 삭제할 수 없습니다."
+    }
+
     val projectCopySourceUnavailable: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "源项目或文件已变化，或无法读取。请检查后重试。"
         AppLanguage.ENGLISH -> "The source changed or could not be read. Check the project and try again."

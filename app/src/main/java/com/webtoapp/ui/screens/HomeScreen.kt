@@ -150,7 +150,8 @@ fun HomeScreen(
     onBuildApk: (Long) -> Unit = {},
 ) {
     val summaries by viewModel.webAppSummaries.collectAsStateWithLifecycle()
-    var appToDelete by remember { mutableStateOf<WebAppSummary?>(null) }
+    val deletion = viewModel.homeDeletion
+    val deleteReview by deletion.review.collectAsStateWithLifecycle()
     val appListSort by viewModel.appListSort.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -415,6 +416,7 @@ fun HomeScreen(
                     count = picked.apps.size,
                     outside = picked.outside.size,
                     onReview = { reviewSelection = true },
+                    onDelete = { deletion.review(picked) },
                     visible = apps.size,
                     allSelected = picked.allVisibleSelected,
                     moving = moving,
@@ -549,7 +551,7 @@ fun HomeScreen(
                                 viewModel.getWebApp(app.id)?.let(onEditAppCore)
                             }
                         },
-                        onDelete = { appToDelete = app },
+                        onDelete = { deletion.review(app) },
                         onCreateShortcut = {
                             scope.launch {
                                 val fullApp = viewModel.getWebApp(app.id) ?: return@launch
@@ -795,7 +797,7 @@ fun HomeScreen(
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 if (value == SwipeToDismissBoxValue.EndToStart) {
-                                    appToDelete = app
+                                    deletion.review(app)
                                     false
                                 } else false
                             }
@@ -1014,18 +1016,29 @@ fun HomeScreen(
 
     HomeApkShareStatus(shareModel, snackbarHostState)
 
-    appToDelete?.let { target ->
-        HomeProjectConfirmation(
-            app = target,
-            title = Strings.deleteConfirmTitle,
-            message = Strings.deleteConfirmMessage,
-            confirm = Strings.btnDelete,
-            onDismiss = { appToDelete = null },
-            onConfirm = {
-                viewModel.deleteAppById(target.id)
-                appToDelete = null
-            }
-        )
+    deleteReview?.let { review ->
+        fun delete(ids: Set<Long>) {
+            if (deletion.confirm(review, ids) != null) selection = null
+        }
+        if (review.apps.size == 1 && review.outside.isEmpty()) {
+            val target = review.apps.single()
+            HomeProjectConfirmation(
+                app = target,
+                title = Strings.deleteConfirmTitle,
+                message = Strings.deleteConfirmMessage,
+                confirm = Strings.btnDelete,
+                onDismiss = deletion::dismissReview,
+                onConfirm = { delete(setOf(target.id)) }
+            )
+        } else {
+            HomeSelectionSheet(
+                selection = review,
+                categories = categories,
+                onDismiss = deletion::dismissReview,
+                deleting = true,
+                onApply = { delete(it.toSet()) }
+            )
+        }
     }
 
     appToClearCache?.let { target ->
@@ -1142,6 +1155,7 @@ private fun HomeSelectionBar(
     count: Int,
     outside: Int,
     onReview: () -> Unit,
+    onDelete: () -> Unit,
     visible: Int,
     allSelected: Boolean,
     moving: Boolean,
@@ -1182,6 +1196,14 @@ private fun HomeSelectionBar(
             contentPadding = PaddingValues(horizontal = WtaSpacing.Small),
             enabled = count > 0 && !moving,
             size = WtaButtonSize.Small
+        )
+        WtaIconButton(
+            onClick = onDelete,
+            icon = Icons.Outlined.DeleteOutline,
+            contentDescription = Strings.btnDelete,
+            enabled = count > 0 && !moving,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.size(40.dp)
         )
         if (outside > 0) {
             Text(

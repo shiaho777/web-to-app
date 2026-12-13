@@ -139,23 +139,9 @@ class MainViewModel(
 
     suspend fun getWebApp(id: Long): WebApp? = repository.getWebApp(id)
 
-    fun deleteAppById(id: Long) {
-        viewModelScope.launch {
-            try {
-                val webApp = repository.getWebApp(id)
-                repository.deleteWebAppById(id)
-                withContext(Dispatchers.IO) {
-                    com.webtoapp.core.script.UserScriptStorage.deleteScriptsForApp(
-                        getApplication(), id
-                    )
-                    if (webApp != null) {
-                        com.webtoapp.core.app.ProjectDirCleaner.deleteForApp(getApplication(), webApp)
-                    }
-                }
-                _uiState.value = UiState.Success(Strings.appDeleted)
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: Strings.deleteFailed)
-            }
+    internal val homeDeletion by lazy {
+        HomeDeletion(getApplication(), repository, viewModelScope) { message ->
+            _uiState.value = UiState.Error(message)
         }
     }
 

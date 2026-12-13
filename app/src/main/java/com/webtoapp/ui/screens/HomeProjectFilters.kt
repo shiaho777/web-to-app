@@ -192,26 +192,37 @@ internal fun HomeSelectionSheet(
     selection: HomeSelection,
     categories: List<AppCategory>,
     onDismiss: () -> Unit,
+    deleting: Boolean = false,
     onApply: (LongArray) -> Unit
 ) {
     var excluded by rememberSaveable {
-        mutableStateOf(longArrayOf())
+        mutableStateOf(if (deleting) selection.outside.map { it.id }.toLongArray() else longArrayOf())
     }
     val removed = remember(excluded) { excluded.toSet() }
     val keep = remember(selection, removed) { selection.retained(removed) }
     val names = remember(categories) { categories.associate { it.id to it.name } }
     HomeReviewSheet(
-        title = Strings.projectReviewSelection,
+        title = if (deleting) Strings.deleteConfirmTitle else Strings.projectReviewSelection,
         onDismiss = onDismiss,
-        action = "${Strings.done} (${keep.size})",
-        enabled = !keep.isNotEmpty(),
+        action = "${if (deleting) Strings.btnDelete else Strings.done} (${keep.size})",
+        destructive = deleting,
+        enabled = !deleting || keep.isNotEmpty(),
         onApply = { onApply(keep) },
-        secondary = if (keep.isEmpty()) Strings.selectAll else Strings.deselectAll,
+        secondary = if (deleting) Strings.btnCancel else if (keep.isEmpty()) Strings.selectAll else Strings.deselectAll,
         onSecondary = {
-            excluded = if (keep.isEmpty()) longArrayOf() else selection.apps.map { it.id }.toLongArray()
+            if (deleting) onDismiss()
+            else excluded = if (keep.isEmpty()) longArrayOf() else selection.apps.map { it.id }.toLongArray()
         }
     ) {
         LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+            if (deleting) item {
+                WtaStatusBanner(
+                    message = if (selection.outside.isEmpty()) Strings.projectDeletionWarning else
+                        Strings.projectDeletionWarning + "\n" + Strings.projectDeletionOutside.format(selection.outside.size),
+                    tone = WtaStatusTone.Warning,
+                    messageMaxLines = Int.MAX_VALUE
+                )
+            }
             for ((label, apps) in listOf(
                 Strings.projectOtherResults to selection.outside,
                 Strings.projectCurrentResults to selection.inside
@@ -230,7 +241,7 @@ internal fun HomeSelectionSheet(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1.6f).semantics { heading() }
                         )
-                        if (selection.outside.isNotEmpty() && selection.inside.isNotEmpty()) {
+                        if (deleting || selection.outside.isNotEmpty() && selection.inside.isNotEmpty()) {
                             WtaButton(
                                 modifier = Modifier.weight(1f, fill = false),
                                 contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Tiny),
@@ -251,7 +262,7 @@ internal fun HomeSelectionSheet(
                     WtaSelectableRow(
                         title = app.name,
                         selected = checked,
-                        accent = MaterialTheme.colorScheme.primary,
+                        accent = if (deleting) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         subtitle = "$category · ${app.appType.homeTypePresentation().second}" +
                             if (app.url.isBlank()) "" else " · ${app.url}",
                         modifier = Modifier.semantics { selected = checked },

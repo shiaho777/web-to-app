@@ -21,6 +21,8 @@ data class WebAppSummary(
     val homeSortIndex: Int,
 )
 
+class ProjectDeletionConflict : IllegalStateException()
+
 data class WebAppStartupCandidate(
     val id: Long,
     val name: String,
@@ -152,6 +154,27 @@ interface WebAppDao {
         if (merged != current.apkExportConfig) {
             update(current.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis()))
         }
+    }
+
+    @Transaction
+    suspend fun deleteReviewedProjects(reviewed: List<WebAppSummary>): List<WebApp> {
+        val expected = reviewed.associateBy { it.id }
+        require(expected.isNotEmpty() && expected.size == reviewed.size)
+        val removed = ArrayList<WebApp>(expected.size)
+        for (ids in expected.keys.chunked(500)) {
+            val current = getWebAppsByIds(ids)
+            if (current.size != ids.size) throw ProjectDeletionConflict()
+            for (app in current) {
+                val prior = expected.getValue(app.id)
+                if (app.updatedAt != prior.updatedAt || app.createdAt != prior.createdAt ||
+                    app.categoryId != prior.categoryId || app.name != prior.name ||
+                    app.url != prior.url || app.appType != prior.appType
+                ) throw ProjectDeletionConflict()
+            }
+            deleteByIds(ids)
+            removed.addAll(current)
+        }
+        return removed
     }
 
     @Delete

@@ -72,6 +72,9 @@ class WebAppRepository(
         )
     }
 
+    internal suspend fun deleteReviewedProjects(reviewed: List<WebAppSummary>): List<WebApp> =
+        webAppDao.deleteReviewedProjects(reviewed)
+
     suspend fun deleteWebApp(webApp: WebApp) {
         webAppDao.delete(webApp)
     }
