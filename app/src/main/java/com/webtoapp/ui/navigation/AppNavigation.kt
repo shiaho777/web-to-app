@@ -879,6 +879,7 @@ fun AppNavigation() {
             ) { backStackEntry ->
                 val appId = backStackEntry.arguments?.getLong("appId") ?: 0L
                 BuildApkScreen(
+                    onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) },
                     appId = appId,
                     onBack = { navController.popBackStackSafely() },
                     onExportAab = { id ->

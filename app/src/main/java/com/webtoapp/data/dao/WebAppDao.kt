@@ -27,6 +27,21 @@ data class WebAppStartupCandidate(
     val url: String,
 )
 
+internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = copy(
+    encryptionConfig = options.encryptionConfig,
+    isolationConfig = options.isolationConfig,
+    backgroundRunEnabled = options.backgroundRunEnabled,
+    backgroundRunConfig = options.backgroundRunConfig,
+    notificationEnabled = options.notificationEnabled,
+    notificationConfig = options.notificationConfig,
+    androidTvMode = options.androidTvMode,
+    engineType = options.engineType,
+    perAppSigningEnabled = options.perAppSigningEnabled,
+    saepEnabled = options.saepEnabled,
+    forceFullRebuild = options.forceFullRebuild,
+    preserveIconShape = options.preserveIconShape
+)
+
 @Dao
 interface WebAppDao {
 
@@ -106,6 +121,15 @@ interface WebAppDao {
             apkExportConfig = exportConfig
         ))
         return true
+    }
+
+    @Transaction
+    suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
+        val current = getWebAppById(id) ?: return
+        val merged = (current.apkExportConfig ?: ApkExportConfig()).withBuildOptions(options)
+        if (merged != current.apkExportConfig) {
+            update(current.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis()))
+        }
     }
 
     @Delete

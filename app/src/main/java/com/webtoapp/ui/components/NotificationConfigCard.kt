@@ -1,9 +1,7 @@
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
@@ -17,10 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.BuildConfig
 import com.webtoapp.core.i18n.Strings
@@ -29,9 +24,11 @@ import com.webtoapp.data.model.NotificationType
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.WtaChip
+import com.webtoapp.ui.design.WtaSectionDivider
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
@@ -44,88 +41,30 @@ fun NotificationConfigCard(
     config: NotificationExportConfig,
     onEnabledChange: (Boolean) -> Unit,
     onConfigChange: (NotificationExportConfig) -> Unit,
+    showAdvanced: Boolean,
+    onShowAdvancedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showAdvanced by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
 
-    val typeLabel = when (config.type) {
-        NotificationType.WEB_API -> Strings.notificationTypeWebApi
-        NotificationType.POLLING -> Strings.notificationTypePolling
-        NotificationType.WEBSOCKET -> Strings.notificationTypeWebsocket
-        NotificationType.FCM -> Strings.notificationTypeFcm
-        NotificationType.NONE -> Strings.notificationSelectChannel
-    }
-
-    EnhancedElevatedCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            // ── 头部 ────────────────────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (enabled) primary.copy(alpha = 0.1f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Notifications,
-                            contentDescription = null,
-                            tint = if (enabled) primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = Strings.notificationConfigTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (enabled) {
-                            Text(
-                                text = typeLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                WtaSwitch(
-                    checked = enabled,
-                    onCheckedChange = onEnabledChange
-                )
-            }
-
-            AnimatedVisibility(
-                visible = enabled,
-                enter = CardExpandTransition,
-                exit = CardCollapseTransition
-            ) {
+    WtaSettingCard(modifier = modifier) {
+        WtaToggleRow(
+            icon = Icons.Outlined.Notifications,
+            title = Strings.notificationConfigTitle,
+            checked = enabled,
+            onCheckedChange = onEnabledChange
+        )
+        AnimatedVisibility(
+            visible = enabled,
+            enter = CardExpandTransition,
+            exit = CardCollapseTransition
+        ) {
+            Column {
+                WtaSectionDivider()
                 Column(
-                    modifier = Modifier.padding(top = WtaSpacing.ContentGap),
+                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
-
-                    // ── 推送通道 ─────────────────────────────────────
                     Text(
                         text = Strings.notificationTypeLabel,
                         style = MaterialTheme.typography.labelMedium,
@@ -173,30 +112,21 @@ fun NotificationConfigCard(
                             HintLine(Strings.notificationWebApiDesc)
 
                         NotificationType.POLLING ->
-                            PollingSection(config, onConfigChange, showAdvanced) {
-                                showAdvanced = it
-                            }
+                            PollingSection(config, onConfigChange, showAdvanced, onShowAdvancedChange)
 
                         NotificationType.WEBSOCKET ->
-                            WebSocketSection(config, onConfigChange, showAdvanced) {
-                                showAdvanced = it
-                            }
+                            WebSocketSection(config, onConfigChange, showAdvanced, onShowAdvancedChange)
 
                         NotificationType.FCM ->
-                            FcmSection(config, onConfigChange, showAdvanced) {
-                                showAdvanced = it
-                            }
+                            FcmSection(config, onConfigChange, showAdvanced, onShowAdvancedChange)
 
-                        NotificationType.NONE ->
-                            HintLine(Strings.notificationSelectChannel)
+                        NotificationType.NONE -> Unit
                     }
                 }
             }
         }
     }
 }
-
-// ──────────────────────────── 轮询 ────────────────────────────
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -227,7 +157,6 @@ private fun PollingSection(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // 间隔：常用档一键选，其他值走自定义输入
         Text(
             text = Strings.notificationPollInterval,
             style = MaterialTheme.typography.labelMedium,
@@ -278,7 +207,6 @@ private fun PollingSection(
             )
         }
 
-        // 请求方式
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
@@ -326,7 +254,6 @@ private fun PollingSection(
     }
 }
 
-// ──────────────────────────── WebSocket ────────────────────────────
 
 @Composable
 private fun WebSocketSection(
@@ -400,7 +327,6 @@ private fun WebSocketSection(
     }
 }
 
-// ──────────────────────────── FCM ────────────────────────────
 
 @Composable
 private fun FcmSection(
@@ -513,9 +439,7 @@ private fun FcmSection(
     }
 }
 
-// ──────────────────────────── 共享小部件 ────────────────────────────
 
-/** 一行小字提示：图标 + 说明，替代过去的整幅 Banner。 */
 @Composable
 private fun HintLine(text: String) {
     if (!LocalShowDescriptions.current) return
@@ -539,7 +463,6 @@ private fun HintLine(text: String) {
     }
 }
 
-/** 统一的"高级选项"折叠区。 */
 @Composable
 private fun AdvancedFold(
     expanded: Boolean,

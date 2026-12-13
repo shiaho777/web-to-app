@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import com.webtoapp.data.dao.WebAppDao
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.dao.WebAppSummary
+import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.core.i18n.Strings
@@ -40,6 +41,10 @@ class WebAppRepository(
 
     internal suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp =
         webAppDao.insertEditorApp(draft, prepare)
+
+    suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
+        webAppDao.updateBuildOptions(id, options)
+    }
 
     suspend fun updateWebApp(webApp: WebApp) {
         updateWebAppIfPresent(webApp)

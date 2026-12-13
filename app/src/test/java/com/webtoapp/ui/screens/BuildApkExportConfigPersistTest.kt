@@ -21,11 +21,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The build APK screen reads `WebApp.apkExportConfig` but historically never wrote it
- * back, so encryption / isolation / background-run / notification / engine options had
- * to be re-entered on every build. [persistBuildScreenExportConfig] is the write path.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class BuildApkExportConfigPersistTest {
@@ -86,13 +81,18 @@ class BuildApkExportConfigPersistTest {
             )
         )
 
-        // The screen merges its options onto the stored config before persisting.
-        val merged = storedConfig.copy(backgroundRunEnabled = true, forceFullRebuild = true)
-        persistBuildScreenExportConfig(repository, id, merged)
+        val stale = ApkExportConfig(
+            customPackageName = "com.example.old",
+            customVersionCode = 2,
+            backgroundRunEnabled = true,
+            forceFullRebuild = true
+        )
+        persistBuildScreenExportConfig(repository, id, stale)
 
         val stored = dao.getWebAppById(id)!!
         assertThat(stored.apkExportConfig?.customPackageName).isEqualTo("com.example.custom")
         assertThat(stored.apkExportConfig?.customVersionCode).isEqualTo(7)
+        assertThat(stored.apkExportConfig?.customVersionName).isEqualTo("2.3.4")
         assertThat(stored.apkExportConfig?.backgroundRunEnabled).isTrue()
         assertThat(stored.apkExportConfig?.forceFullRebuild).isTrue()
     }
@@ -112,7 +112,6 @@ class BuildApkExportConfigPersistTest {
 
         persistBuildScreenExportConfig(repository, id, config)
 
-        // updateWebApp bumps updatedAt; an untouched timestamp proves no write ran.
         assertThat(dao.getWebAppById(id)?.updatedAt).isEqualTo(1234L)
     }
 
