@@ -18,8 +18,21 @@ class AppHealthMonitor(
     companion object {
         private const val TAG = "AppHealthMonitor"
         private const val CHECK_INTERVAL_MS = 30 * 60 * 1000L
+
         private const val SLOW_THRESHOLD_MS = 2000L
         private const val TIMEOUT_MS = 5000L
+
+        internal fun pendingHomeChecks(
+            urls: Map<Long, String>,
+            latest: List<AppHealthRecord>,
+            now: Long
+        ): Map<Long, String> {
+            val byId = latest.associateBy { it.appId }
+            return urls.filter { (id, url) ->
+                val record = byId[id]
+                record == null || record.url != url || now - record.checkedAt !in 0 until CHECK_INTERVAL_MS
+            }
+        }
 
         @Volatile
         private var INSTANCE: AppHealthMonitor? = null
@@ -74,6 +87,8 @@ class AppHealthMonitor(
                 repository.saveHealthRecord(record)
                 AppLogger.d(TAG, "健康检测: $url → $status (${responseTime}ms, HTTP $statusCode)")
                 record
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val record = AppHealthRecord(
                     appId = appId,
@@ -90,17 +105,25 @@ class AppHealthMonitor(
     }
 
     suspend fun checkApps(apps: List<WebApp>) {
-        val webApps = apps.filter { it.appType == AppType.WEB && it.url.startsWith("http") }
-        if (webApps.isEmpty()) return
+        checkUrls(apps.filter { it.appType == AppType.WEB && it.url.startsWith("http") }
+            .associate { it.id to it.url })
+    }
 
-        AppLogger.i(TAG, "开始批量健康检测: ${webApps.size} 个应用")
+    internal suspend fun checkHomeUrls(urls: Map<Long, String>) {
+        if (urls.isEmpty()) return
+        checkUrls(pendingHomeChecks(urls, allHealthRecords.first(), System.currentTimeMillis()))
+    }
+
+    private suspend fun checkUrls(urls: Map<Long, String>) {
+        if (urls.isEmpty()) return
+        AppLogger.i(TAG, "开始批量健康检测: ${urls.size} 个应用")
 
         val semaphore = kotlinx.coroutines.sync.Semaphore(5)
         coroutineScope {
-            webApps.map { app ->
+            urls.map { (id, url) ->
                 async {
                     semaphore.withPermit {
-                        checkUrl(app.id, app.url)
+                        checkUrl(id, url)
                     }
                 }
             }.awaitAll()

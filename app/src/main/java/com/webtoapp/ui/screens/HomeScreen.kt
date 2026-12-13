@@ -539,16 +539,14 @@ fun HomeScreen(
                     val healthRecords: List<com.webtoapp.core.stats.AppHealthRecord> = healthRecordsState?.value ?: emptyList()
                     val healthMap = remember(healthRecords) { healthRecords.associateBy { it.appId } }
 
-                    LaunchedEffect(apps.map { it.id }) {
-                        val monitor = healthMonitor ?: return@LaunchedEffect
-                        delay(800)
-                        val ids = apps.map { it.id }
-                        if (ids.isEmpty()) return@LaunchedEffect
-                        withContext(Dispatchers.IO) {
-                            val webApps = ids.mapNotNull { viewModel.getWebApp(it) }
-                            if (webApps.isNotEmpty()) {
-                                monitor.checkApps(webApps)
-                            }
+                    val healthUrls = remember(apps) {
+                        apps.filter { it.appType == AppType.WEB && it.url.startsWith("http") }
+                            .associate { it.id to it.url }
+                    }
+                    LaunchedEffect(healthUrls, healthMonitor) {
+                        if (healthMonitor != null && healthUrls.isNotEmpty()) {
+                            delay(800)
+                            healthMonitor.checkHomeUrls(healthUrls)
                         }
                     }
 
