@@ -1,17 +1,17 @@
 package com.webtoapp.ui.screens
 
-import android.app.Activity
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,13 +23,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.apkbuilder.ApkInstaller
 import com.webtoapp.core.host.files.*
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.components.InstallPermissionDialog
+import com.webtoapp.ui.components.formatFileSize
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.screens.files.*
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import java.io.File
 
 @Composable
@@ -41,14 +46,31 @@ fun FileManagerScreen(onBack: () -> Unit) {
     var area by rememberSaveable { mutableStateOf<LibraryArea?>(null) }
     var folderPath by rememberSaveable { mutableStateOf<String?>(null) }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.NEWEST) }
-    var previewPath by rememberSaveable { mutableStateOf<String?>(null) }
-    var saveSource by rememberSaveable { mutableStateOf<String?>(null) }
+    var preview by rememberSaveable { mutableStateOf<DocumentSource?>(null) }
+    val saveDocument = rememberDocumentSaver(model::refresh)
     var importFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var permission by rememberSaveable { mutableStateOf(false) }
     var dialog by model.dialogState
     val snackbar = remember { SnackbarHostState() }
     val folder = folderPath?.let(::File)
-    val listing = readLibrary(area, folder, model.revision) { library.list(area, folder) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        var paused = false
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) paused = true
+            if (event == Lifecycle.Event.ON_RESUME && paused) {
+                paused = false
+                model.refresh()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val measureSizes = sort == LibrarySort.LARGEST
+    val listing = readLibrary(area, folder, model.revision, measureSizes) {
+        val contents = library.list(area, folder)
+        if (measureSizes) library.measuredEntries(contents) else contents
+    }
     val folderArea = remember(folder) {
         if (folder == null) null else if (folder.startsWith(library.personalRoot)) LibraryArea.PERSONAL else LibraryArea.PROJECTS
     }
@@ -65,18 +87,6 @@ fun FileManagerScreen(onBack: () -> Unit) {
         try {
             context.sendFiles(library, files, share)
         } catch (error: Exception) { notifyUser(error.userMessage()) }
-    }
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val file = saveSource?.let(::File)
-        saveSource = null
-        if (result.resultCode == Activity.RESULT_OK && file != null) result.data?.data?.let { model.saveFile(file, it) }
-    }
-    fun save(file: File) {
-        saveSource = file.path
-        try {
-            saveLauncher.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(file.documentMime()).putExtra(Intent.EXTRA_TITLE, file.name))
-        } catch (error: Exception) { saveSource = null; notifyUser(error.userMessage()) }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         importFolder?.let { model.importFiles(File(it), uris) }
@@ -103,7 +113,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                 if (!ApkInstaller.canInstallFromThisApp(context)) permission = true
                 else if (!ApkInstaller.install(context, entry.file)) notifyUser(Strings.fileManagerInstallFailed)
             }
-            entry.area == LibraryArea.LOGS || entry.file.isTextDocument() -> previewPath = entry.path
+            entry.area == LibraryArea.LOGS || entry.file.isTextDocument() -> preview = DocumentSource(entry)
             else -> send(listOf(entry.file), false)
         }
     }
@@ -111,7 +121,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
     val result = model.result
     LaunchedEffect(result) {
         if (result != null && result.failures.isEmpty()) {
-            if (previewPath != null) notifyUser(result.summary) else snackbar.showSnackbar(result.summary)
+            if (preview != null) notifyUser(result.summary) else snackbar.showSnackbar(result.summary)
             if (model.result === result) model.result = null
         }
     }
@@ -126,15 +136,14 @@ fun FileManagerScreen(onBack: () -> Unit) {
             }, confirmButton = { TextButton({ model.result = null }) { Text(Strings.close) } })
     }
     if (permission) InstallPermissionDialog { permission = false }
-    val preview = previewPath
-    if (preview != null) {
-        val file = File(preview)
-        DocumentPreview(library, file, { previewPath = null }, { send(listOf(file), true) }, { save(file) },
+    preview?.let { source ->
+        val file = source.file
+        DocumentPreview(library, file, { preview = null }, { send(listOf(file), true) }, { saveDocument(source) },
             onOpenWith = { send(listOf(file), false) })
         return
     }
 
-    pages.SaveableStateProvider("${area?.name}|${folderPath.orEmpty()}") {
+    pages.SaveableStateProvider(if (folder == null) "root" else "${area?.name}|$folderPath") {
         var searching by rememberSaveable { mutableStateOf(false) }
         var query by rememberSaveable { mutableStateOf("") }
         val scroll = rememberLazyListState()
@@ -143,10 +152,12 @@ fun FileManagerScreen(onBack: () -> Unit) {
         LaunchedEffect(entries, listing.value != null) {
             if (listing.value != null && model.selecting) model.selected = selected.map { it.path }.toSet()
         }
+        var previousArea by rememberSaveable { mutableStateOf(area) }
         var previousQuery by rememberSaveable { mutableStateOf(query) }
         var previousSort by rememberSaveable { mutableStateOf(sort) }
-        LaunchedEffect(query, sort) {
-            if (query != previousQuery || sort != previousSort) {
+        LaunchedEffect(query, sort, area) {
+            if (query != previousQuery || sort != previousSort || area != previousArea) {
+                previousArea = area
                 scroll.scrollToItem(0)
                 previousQuery = query
                 previousSort = sort
@@ -167,8 +178,11 @@ fun FileManagerScreen(onBack: () -> Unit) {
             }
         }
         BackHandler(onBack = ::back)
+        val selectedSize = if (selected.isEmpty()) null else selected.knownBytes()
+            ?: readLibrary(selected) { library.measuredEntries(selected).sumOf { it.bytes } }.value
         var menu by remember { mutableStateOf(false) }
         WtaScreen(title = if (model.selecting) Strings.selectedCount2.format(selected.size) else Strings.fileManagerTitle,
+            subtitle = selectedSize?.let { formatFileSize(it) },
             onBack = ::back, snackbarHostState = snackbar,
             actions = {
                 if (model.selecting) {
@@ -181,39 +195,31 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         dialog = LibraryDialog.Delete(selected)
                     }
                 } else {
+                    if (personal) {
+                        ToolbarIcon(Strings.fileLibraryImport, Icons.Outlined.FileUpload, !model.busy, ::importDocuments)
+                    } else {
+                        ToolbarIcon(Strings.depSectionStorage, Icons.Outlined.Storage, !model.busy) { dialog = LibraryDialog.Storage }
+                    }
                     ToolbarIcon(Strings.search, Icons.Outlined.Search, !model.busy) {
                         searching = !searching
                         if (!searching) query = ""
                     }
                 }
-                Box {
-                    ToolbarIcon(Strings.moreOptions, Icons.Outlined.MoreVert, !model.busy && (!model.selecting || selected.isNotEmpty())) { menu = true }
-                    DropdownMenu(menu, { menu = false }) {
-                        if (model.selecting) {
-                            FileAction(Strings.fileLibraryCopyTo, Icons.Outlined.ContentCopy) {
-                                menu = false; dialog = LibraryDialog.Transfer(selected.map { it.file }, false)
-                            }
-                            if (selected.all { it.area == LibraryArea.PERSONAL }) {
-                                FileAction(Strings.galleryMoveToFolder, Icons.AutoMirrored.Outlined.DriveFileMove) {
-                                    menu = false; dialog = LibraryDialog.Transfer(selected.map { it.file }, true)
-                                }
-                            }
-                            if (selected.none { it.directory }) FileAction(Strings.share, Icons.Outlined.Share) {
-                                menu = false; send(selected.map { it.file }, true)
-                            }
-                        } else {
+                if (!model.selecting) {
+                    Box {
+                        ToolbarIcon(Strings.moreOptions, Icons.Outlined.MoreVert, !model.busy) { menu = true }
+                        DropdownMenu(menu, { menu = false }) {
                             if (personal) {
                                 FileAction(Strings.galleryNewFolder, Icons.Outlined.CreateNewFolder) {
                                     menu = false; dialog = LibraryDialog.Name(destination)
                                 }
-                                FileAction(Strings.fileLibraryImport, Icons.Outlined.FileUpload) { menu = false; importDocuments() }
                             }
                             FileAction(Strings.fileManagerSelect, Icons.Outlined.Checklist) { menu = false; model.selecting = true }
                             FileAction(Strings.fileLibraryOpenManager, Icons.Outlined.FolderOpen) {
                                 menu = false
                                 showDirectory(area, folder)
                             }
-                            FileAction(Strings.depSectionStorage, Icons.Outlined.Storage) { menu = false; dialog = LibraryDialog.Storage }
+                            if (personal) FileAction(Strings.depSectionStorage, Icons.Outlined.Storage) { menu = false; dialog = LibraryDialog.Storage }
                             FileAction(Strings.refresh, Icons.Outlined.Refresh) { menu = false; model.refresh() }
                         }
                     }
@@ -227,10 +233,58 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         placeholder = Strings.fileManagerSearchHint, singleLine = true, leadingIcon = Icons.Outlined.Search,
                         trailingIcon = { ToolbarIcon(Strings.close, Icons.Outlined.Close) { query = ""; searching = false } })
                 }
-                LibraryLocationBar(area, folder, remember(folder) {
-                    generateSequence(folder?.let(library::parentFolder), library::parentFolder).toList().asReversed()
-                }, folderArea, listing.value?.let { entries.size }, sort, ::navigate, { sort = it })
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (model.selecting) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                    ) {
+                        item {
+                            WtaButton(
+                                onClick = { dialog = LibraryDialog.Transfer(selected.map { it.file }, false) },
+                                enabled = selected.isNotEmpty(),
+                                text = Strings.fileLibraryCopyTo,
+                                leadingIcon = Icons.Outlined.ContentCopy,
+                                variant = WtaButtonVariant.Tonal
+                            )
+                        }
+                        if (selected.isNotEmpty() && selected.all { it.area == LibraryArea.PERSONAL }) {
+                            item {
+                                WtaButton(
+                                    onClick = { dialog = LibraryDialog.Transfer(selected.map { it.file }, true) },
+                                    text = Strings.galleryMoveToFolder,
+                                    leadingIcon = Icons.AutoMirrored.Outlined.DriveFileMove,
+                                    variant = WtaButtonVariant.Tonal
+                                )
+                            }
+                        }
+                        if (selected.none { it.directory }) {
+                            item {
+                                WtaButton(
+                                    onClick = { send(selected.map { it.file }, true) },
+                                    enabled = selected.isNotEmpty(),
+                                    text = Strings.share,
+                                    leadingIcon = Icons.Outlined.Share,
+                                    variant = WtaButtonVariant.Tonal
+                                )
+                            }
+                            selected.singleOrNull()?.let { entry ->
+                                item {
+                                    WtaButton(
+                                        onClick = { saveDocument(DocumentSource(entry)) },
+                                        text = Strings.fileLibrarySaveAs,
+                                        leadingIcon = Icons.Outlined.SaveAlt,
+                                        variant = WtaButtonVariant.Tonal
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    LibraryLocationBar(area, folder, remember(folder) {
+                        generateSequence(folder?.let(library::parentFolder), library::parentFolder).toList().asReversed()
+                    }, folderArea, listing.value?.let { entries }, sort, !model.busy, ::navigate, { sort = it })
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 if (model.busy) LinearProgressIndicator(
                     progress = { model.progress.toFloat() / model.total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
                 when {
@@ -241,8 +295,8 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         title = if (query.isNotBlank()) Strings.fileManagerNoMatch else if (folder != null || personal) Strings.fileLibraryFolderEmpty else Strings.fileManagerEmpty,
                         message = when {
                             query.isNotBlank() -> Strings.fileManagerNoMatchHint
-                            personal -> Strings.fileLibraryPersonalHint
-                            area == null && folder == null -> Strings.fileManagerEmptyHint
+                            personal -> Strings.fileLibraryPersonalHint.ifDescriptionsShown()
+                            area == null && folder == null -> Strings.fileManagerEmptyHint.ifDescriptionsShown()
                             else -> null
                         },
                         icon = if (query.isNotBlank()) Icons.Outlined.Search else Icons.Outlined.FolderOpen,
@@ -256,7 +310,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                                     FileAction(Strings.install, Icons.Outlined.InstallMobile) { close(); open(entry) }
                                 }
                                 if (!entry.directory) {
-                                    FileAction(Strings.agentFileOpenWith, Icons.Outlined.OpenInNew) {
+                                    FileAction(Strings.agentFileOpenWith, Icons.AutoMirrored.Outlined.OpenInNew) {
                                         close()
                                         send(listOf(entry.file), false)
                                     }
@@ -279,7 +333,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                                     }
                                 }
                                 if (!entry.directory) {
-                                    FileAction(Strings.fileLibrarySaveAs, Icons.Outlined.SaveAlt) { close(); save(entry.file) }
+                                    FileAction(Strings.fileLibrarySaveAs, Icons.Outlined.SaveAlt) { close(); saveDocument(DocumentSource(entry)) }
                                     FileAction(Strings.share, Icons.Outlined.Share) { close(); send(listOf(entry.file), true) }
                                 }
                                 FileAction(Strings.details, Icons.Outlined.Info) { close(); dialog = LibraryDialog.Details(entry) }
@@ -317,11 +371,26 @@ fun FileManagerScreen(onBack: () -> Unit) {
             val question = if (entries.size == 1) Strings.fileManagerDeleteConfirmFile.format(entries.first().name)
                 else Strings.fileManagerDeleteConfirmMany.format(entries.size)
             WtaAlertDialog(onDismissRequest = { dialog = null }, title = Strings.delete,
-                text = if (entries.any { it.area == LibraryArea.PROJECTS }) "$question\n\n${Strings.fileLibraryProjectDelete}" else question,
+                content = {
+                    Text(question)
+                    if (entries.any { it.area == LibraryArea.PROJECTS }) {
+                        Text(Strings.fileLibraryProjectDelete, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (entries.size > 1) {
+                        LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                            items(entries, key = { it.path }) { entry ->
+                                Text(library.relativePath(entry), style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(vertical = WtaSpacing.Tiny))
+                            }
+                        }
+                    }
+                },
                 dismissButton = { TextButton({ dialog = null }) { Text(Strings.cancel) } },
                 confirmButton = { TextButton({
                     dialog = null
-                    model.perform(Strings.deleted, entries, { it.name }) { library.delete(it.file) }
+                    model.perform(Strings.deleted, entries, { it.name }) { entry ->
+                        library.delete(entry)
+                    }
                 }) { Text(Strings.delete, color = MaterialTheme.colorScheme.error) } })
         }
         null -> Unit
