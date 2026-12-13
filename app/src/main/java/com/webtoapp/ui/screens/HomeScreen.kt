@@ -202,6 +202,7 @@ fun HomeScreen(
     val appContext = LocalContext.current.applicationContext
     val sharedApkBuilder = remember(appContext) { lazy { ApkBuilder(appContext) } }
     var showDataBackupDialog by rememberSaveable { mutableStateOf(false) }
+    var backupIds by rememberSaveable { mutableStateOf<LongArray?>(null) }
     var showToolbox by rememberSaveable { mutableStateOf(false) }
     var showFabMenu by rememberSaveable { mutableStateOf(false) }
 
@@ -417,6 +418,7 @@ fun HomeScreen(
                     outside = picked.outside.size,
                     onReview = { reviewSelection = true },
                     onDelete = { deletion.review(picked) },
+                    onBackup = { backupIds = picked.apps.map { it.id }.toLongArray() },
                     visible = apps.size,
                     allSelected = picked.allVisibleSelected,
                     moving = moving,
@@ -1143,6 +1145,15 @@ fun HomeScreen(
         }
     }
 
+    backupIds?.let { ids ->
+        HomeSelectedBackup(
+            model = viewModel.projectBackup,
+            ids = remember(ids) { ids.toSet() },
+            apps = sorted,
+            onDismiss = { backupIds = null }
+        )
+    }
+
     if (showDataBackupDialog) {
         DataBackupDialog(viewModel.backupImport, onDismiss = { showDataBackupDialog = false })
     }
@@ -1156,6 +1167,7 @@ private fun HomeSelectionBar(
     outside: Int,
     onReview: () -> Unit,
     onDelete: () -> Unit,
+    onBackup: () -> Unit,
     visible: Int,
     allSelected: Boolean,
     moving: Boolean,
@@ -1188,6 +1200,15 @@ private fun HomeSelectionBar(
             contentPadding = PaddingValues(horizontal = WtaSpacing.Small),
             size = WtaButtonSize.Small,
             variant = WtaButtonVariant.Text
+        )
+        WtaButton(
+            text = Strings.selectedBackupAction,
+            leadingIcon = Icons.Outlined.Archive,
+            variant = WtaButtonVariant.Tonal,
+            onClick = onBackup,
+            enabled = count > 0 && !moving,
+            size = WtaButtonSize.Small,
+            contentPadding = PaddingValues(horizontal = WtaSpacing.Small)
         )
         WtaButton(
             text = Strings.projectMoveShort,

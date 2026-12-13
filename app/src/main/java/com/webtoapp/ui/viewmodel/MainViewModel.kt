@@ -48,11 +48,11 @@ class MainViewModel(
 ) : AndroidViewModel(application) {
 
     internal val projectNames by lazy { ProjectNameEditor(repository, viewModelScope) }
+    internal val backupImport by lazy { BackupImport(getApplication(), repository, viewModelScope) }
+    internal val projectBackup by lazy { SelectedProjectBackup(getApplication(), repository, viewModelScope) }
 
     val webApps: StateFlow<List<WebApp>> = repository.allWebApps
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    internal val backupImport by lazy { BackupImport(getApplication(), repository, viewModelScope) }
 
     val webAppSummaries: StateFlow<List<WebAppSummary>> = repository.allWebAppSummaries
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
