@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudOff
@@ -436,38 +435,13 @@ fun ModuleMarketScreen(
                             listState = listState
                         )
                         1 -> Column(modifier = Modifier.fillMaxSize()) {
-                            Surface(
-                                onClick = { onOpenHostsAdBlock() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(WtaRadius.Card),
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    WtaIconPlate(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Block,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = Strings.cwsAdBlockTip,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
+                            WtaButton(
+                                text = Strings.menuHostsAdBlock,
+                                onClick = onOpenHostsAdBlock,
+                                variant = WtaButtonVariant.Text,
+                                size = WtaButtonSize.Small,
+                                modifier = Modifier.align(Alignment.End).padding(horizontal = WtaSpacing.ScreenHorizontal)
+                            )
                             CwsSearchContent(
                                 query = searchQuery.trim(),
                                 results = cwsViews,

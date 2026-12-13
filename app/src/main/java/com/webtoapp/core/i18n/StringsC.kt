@@ -2292,30 +2292,30 @@ object StringsC {
         AppLanguage.KOREAN -> "다음 시작"
     }
 
-    val exactAlarmPermissionHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "需要精确闹钟权限才能准时启动，点击前往设置"
-        AppLanguage.ENGLISH -> "Exact alarm permission required for on-time launch, tap to open settings"
-        AppLanguage.ARABIC -> "يلزم إذن المنبه الدقيق للتشغيل في الوقت المحدد، انقر لفتح الإعدادات"
-        AppLanguage.PORTUGUESE -> "Permissão de alarme exato necessária para início pontual, toque para abrir as configurações"
-        AppLanguage.SPANISH -> "Se requiere permiso de alarma exacta para inicio puntual, toque para abrir configuración"
-        AppLanguage.FRENCH -> "Permission d'alarme exacte requise pour un lancement à l'heure, appuyez pour ouvrir les paramètres"
-        AppLanguage.GERMAN -> "Berechtigung für exakten Alarm für pünktlichen Start erforderlich, tippen, um Einstellungen zu öffnen"
-        AppLanguage.RUSSIAN -> "Для запуска вовремя требуется разрешение на точный будильник, нажмите, чтобы открыть настройки"
-        AppLanguage.JAPANESE -> "時刻通りの起動には正確なアラーム権限が必要です、タップして設定を開く"
-        AppLanguage.KOREAN -> "정시 시작을 위해 정확한 알람 권한이 필요합니다, 탭하여 설정 열기"
+    val exactAlarmSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "精确闹钟"
+        AppLanguage.ENGLISH -> "Exact alarms"
+        AppLanguage.ARABIC -> "المنبهات الدقيقة"
+        AppLanguage.PORTUGUESE -> "Alarmes exatos"
+        AppLanguage.SPANISH -> "Alarmas exactas"
+        AppLanguage.FRENCH -> "Alarmes exactes"
+        AppLanguage.GERMAN -> "Exakte Alarme"
+        AppLanguage.RUSSIAN -> "Точные будильники"
+        AppLanguage.JAPANESE -> "正確なアラーム"
+        AppLanguage.KOREAN -> "정확한 알람"
     }
 
-    val batteryOptimizationHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "建议关闭电池优化以保证自启动可靠触发，点击前往设置"
-        AppLanguage.ENGLISH -> "Disable battery optimization for reliable auto start, tap to open settings"
-        AppLanguage.ARABIC -> "قم بتعطيل تحسين البطارية لضمان التشغيل التلقائي الموثوق، انقر لفتح الإعدادات"
-        AppLanguage.PORTUGUESE -> "Desative a otimização de bateria para início automático confiável, toque para abrir as configurações"
-        AppLanguage.SPANISH -> "Desactive la optimización de batería para inicio automático confiable, toque para abrir configuración"
-        AppLanguage.FRENCH -> "Désactivez l'optimisation de batterie pour un démarrage automatique fiable, appuyez pour ouvrir les paramètres"
-        AppLanguage.GERMAN -> "Batterieoptimierung für zuverlässigen Autostart deaktivieren, tippen, um Einstellungen zu öffnen"
-        AppLanguage.RUSSIAN -> "Отключите оптимизацию батареи для надёжного автозапуска, нажмите, чтобы открыть настройки"
-        AppLanguage.JAPANESE -> "確実な自動起動のためバッテリー最適化を無効にしてください、タップして設定を開く"
-        AppLanguage.KOREAN -> "신뢰할 수 있는 자동 시작을 위해 배터리 최적화를 비활성화하세요, 탭하여 설정 열기"
+    val batteryOptimizationSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "电池优化"
+        AppLanguage.ENGLISH -> "Battery optimization"
+        AppLanguage.ARABIC -> "تحسين البطارية"
+        AppLanguage.PORTUGUESE -> "Otimização da bateria"
+        AppLanguage.SPANISH -> "Optimización de batería"
+        AppLanguage.FRENCH -> "Optimisation de la batterie"
+        AppLanguage.GERMAN -> "Akkuoptimierung"
+        AppLanguage.RUSSIAN -> "Оптимизация батареи"
+        AppLanguage.JAPANESE -> "バッテリーの最適化"
+        AppLanguage.KOREAN -> "배터리 최적화"
     }
 
     val bootDelay: String get() = when (Strings.lang) {
@@ -2329,19 +2329,6 @@ object StringsC {
         AppLanguage.RUSSIAN -> "Задержка загрузки"
         AppLanguage.JAPANESE -> "起動遅延"
         AppLanguage.KOREAN -> "부팅 지연"
-    }
-
-    val oemAutoStartHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "检测到 %s 系统，请在手机管家中将本应用加入自启动白名单，否则系统可能阻止自启动"
-        AppLanguage.ENGLISH -> "%s system detected. Please add this app to auto-start whitelist in phone manager to prevent system from blocking auto start"
-        AppLanguage.ARABIC -> "تم اكتشاف نظام %s. يرجى إضافة هذا التطبيق إلى القائمة البيضاء للتشغيل التلقائي في مدير الهاتف"
-        AppLanguage.PORTUGUESE -> "Sistema %s detectado. Adicione este app à lista branca de início automático no gerenciador do telefone para evitar que o sistema bloqueie o início automático"
-        AppLanguage.SPANISH -> "Sistema %s detectado. Agregue esta app a la lista blanca de inicio automático en el administrador del teléfono para evitar que el sistema bloquee el inicio automático"
-        AppLanguage.FRENCH -> "Système %s détecté. Ajoutez cette application à la liste blanche de démarrage automatique dans le gestionnaire du téléphone pour empêcher le système de bloquer le démarrage automatique"
-        AppLanguage.GERMAN -> "%s-System erkannt. Bitte diese App zur Autostart-Whitelist im Telefon-Manager hinzufügen, damit das System den Autostart nicht blockiert"
-        AppLanguage.RUSSIAN -> "Обнаружена система %s. Добавьте это приложение в белый список автозапуска в диспетчере телефона, чтобы система не блокировала автозапуск"
-        AppLanguage.JAPANESE -> "%sシステムを検出しました。システムが自動起動をブロックしないよう、電話マネージャーでこのアプリを自動起動ホワイトリストに追加してください"
-        AppLanguage.KOREAN -> "%s 시스템이 감지되었습니다. 시스템이 자동 시작을 차단하지 않도록 전화 관리자에서 이 앱을 자동 시작 화이트리스트에 추가하세요"
     }
 
     val selectAnnouncementStyle: String get() = when (Strings.lang) {
@@ -3884,32 +3871,6 @@ object StringsC {
         AppLanguage.KOREAN -> "커스텀 인증서를 제거하시겠습니까? 서명에 자동 생성된 인증서가 사용됩니다."
     }
 
-    val supportedKeystoreFormats: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "支持 .p12 / .pfx / .jks / .keystore 格式"
-        AppLanguage.ENGLISH -> "Supports .p12 / .pfx / .jks / .keystore formats"
-        AppLanguage.ARABIC -> "يدعم صيغ .p12 / .pfx / .jks / .keystore"
-        AppLanguage.PORTUGUESE -> "Suporta formatos .p12 / .pfx / .jks / .keystore"
-        AppLanguage.SPANISH -> "Soporta formatos .p12 / .pfx / .jks / .keystore"
-        AppLanguage.FRENCH -> "Prend en charge les formats .p12 / .pfx / .jks / .keystore"
-        AppLanguage.GERMAN -> "Unterstützt .p12 / .pfx / .jks / .keystore Formate"
-        AppLanguage.RUSSIAN -> "Поддерживает форматы .p12 / .pfx / .jks / .keystore"
-        AppLanguage.JAPANESE -> ".p12 / .pfx / .jks / .keystore 形式に対応"
-        AppLanguage.KOREAN -> ".p12 / .pfx / .jks / .keystore 형식 지원"
-    }
-
-    val customSigningNote: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "自定义签名为全局设置，导入后所有新打包的 APK 都将使用此证书签名"
-        AppLanguage.ENGLISH -> "Custom signing is a global setting. All newly built APKs will use this certificate"
-        AppLanguage.ARABIC -> "التوقيع المخصص إعداد عام. جميع ملفات APK المبنية حديثًا ستستخدم هذه الشهادة"
-        AppLanguage.PORTUGUESE -> "A assinatura personalizada é uma configuração global. Todos os APKs recém-construídos usarão este certificado"
-        AppLanguage.SPANISH -> "La firma personalizada es una configuración global. Todos los APK recién construidos usarán este certificado"
-        AppLanguage.FRENCH -> "La signature personnalisée est un paramètre global. Tous les APK nouvellement construits utiliseront ce certificat"
-        AppLanguage.GERMAN -> "Benutzerdefinierte Signatur ist eine globale Einstellung. Alle neu erstellten APKs verwenden dieses Zertifikat"
-        AppLanguage.RUSSIAN -> "Пользовательская подпись — глобальная настройка. Все новые APK будут использовать этот сертификат"
-        AppLanguage.JAPANESE -> "カスタム署名はグローバル設定です。新しくビルドされたすべてのAPKがこの証明書を使用します"
-        AppLanguage.KOREAN -> "커스텀 서명은 전역 설정입니다. 새로 빌드된 모든 APK가 이 인증서를 사용합니다"
-    }
-
     val signingSchemeTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "签名方案"
         AppLanguage.ENGLISH -> "Signing Schemes"
@@ -3921,19 +3882,6 @@ object StringsC {
         AppLanguage.RUSSIAN -> "Схемы подписи"
         AppLanguage.JAPANESE -> "署名スキーム"
         AppLanguage.KOREAN -> "서명 스킴"
-    }
-
-    val signingSchemeNote: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "选择要使用的 APK 签名方案。方案为全局设置，作用于所有新打包的 APK"
-        AppLanguage.ENGLISH -> "Choose which APK signature schemes to apply. This is a global setting affecting all newly built APKs"
-        AppLanguage.ARABIC -> "اختر مخططات توقيع APK المراد تطبيقها. هذا إعداد عام يؤثر على جميع ملفات APK المبنية حديثًا"
-        AppLanguage.PORTUGUESE -> "Escolha quais esquemas de assinatura do APK aplicar. Esta é uma configuração global que afeta todos os APKs recém-construídos"
-        AppLanguage.SPANISH -> "Elige qué esquemas de firma del APK aplicar. Esta es una configuración global que afecta a todos los APK recién construidos"
-        AppLanguage.FRENCH -> "Choisissez les schémas de signature de l'APK à appliquer. Il s'agit d'un paramètre global affectant tous les APK nouvellement construits"
-        AppLanguage.GERMAN -> "Wählen Sie, welche APK-Signaturschemata angewendet werden sollen. Dies ist eine globale Einstellung, die alle neu erstellten APKs betrifft"
-        AppLanguage.RUSSIAN -> "Выберите схемы подписи APK для применения. Это глобальная настройка, влияющая на все новые APK"
-        AppLanguage.JAPANESE -> "適用するAPK署名スキームを選択してください。これは新しくビルドされるすべてのAPKに影響するグローバル設定です"
-        AppLanguage.KOREAN -> "적용할 APK 서명 스킴을 선택하세요. 이것은 새로 빌드되는 모든 APK에 영향을 미치는 전역 설정입니다"
     }
 
     val signingSchemeV1Title: String get() = when (Strings.lang) {
@@ -4428,19 +4376,6 @@ object StringsC {
         AppLanguage.RUSSIAN -> "Текущий User-Agent"
         AppLanguage.JAPANESE -> "現在のUser-Agent"
         AppLanguage.KOREAN -> "현재 User-Agent"
-    }
-
-    val bypassWebViewDetection: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "部分网站会检测 WebView 并阻止访问，选择浏览器伪装可绕过检测"
-        AppLanguage.ENGLISH -> "Some sites detect WebView and block access. Browser disguise can bypass detection"
-        AppLanguage.ARABIC -> "تكتشف بعض المواقع WebView وتحظر الوصول. يمكن لتمويه المتصفح تجاوز الاكتشاف"
-        AppLanguage.PORTUGUESE -> "Alguns sites detectam o WebView e bloqueiam o acesso. O disfarce de navegador pode contornar a detecção"
-        AppLanguage.SPANISH -> "Algunos sitios detectan el WebView y bloquean el acceso. El disfraz de navegador puede evitar la detección"
-        AppLanguage.FRENCH -> "Certains sites détectent le WebView et bloquent l'accès. Le déguisement de navigateur peut contourner la détection"
-        AppLanguage.GERMAN -> "Einige Seiten erkennen WebView und blockieren den Zugriff. Browser-Tarnung kann die Erkennung umgehen"
-        AppLanguage.RUSSIAN -> "Некоторые сайты обнаруживают WebView и блокируют доступ. Маскировка браузера может обойти обнаружение"
-        AppLanguage.JAPANESE -> "一部のサイトはWebViewを検出してアクセスをブロックします。ブラウザ偽装で検出を回避できます"
-        AppLanguage.KOREAN -> "일부 사이트는 WebView를 감지하고 접근을 차단합니다. 브라우저 위장으로 감지를 우회할 수 있습니다"
     }
 
     val fileLabel: String get() = when (Strings.lang) {
@@ -5639,19 +5574,6 @@ object StringsC {
         AppLanguage.KOREAN -> "중지"
     }
 
-    val backgroundRunBatteryAutoHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "生成的应用首次启动时会请求一次电池优化豁免，防止后台服务被系统回收"
-        AppLanguage.ENGLISH -> "The generated app asks once on first launch to be exempted from battery optimization, preventing the system from reclaiming it"
-        AppLanguage.ARABIC -> "يطلب التطبيق المُنشأ مرة واحدة عند أول تشغيل إعفاءه من تحسين البطارية لمنع النظام من إنهائه"
-        AppLanguage.PORTUGUESE -> "O app gerado solicita uma vez, no primeiro arranque, isenção da otimização de bateria para evitar que o sistema o encerre"
-        AppLanguage.SPANISH -> "La app generada solicita una vez, en el primer inicio, la exención de optimización de batería para evitar que el sistema la cierre"
-        AppLanguage.FRENCH -> "L'app générée demande une fois, au premier lancement, l'exemption d'optimisation de batterie pour éviter que le système ne la tue"
-        AppLanguage.GERMAN -> "Die generierte App fragt beim ersten Start einmalig nach einer Akkuoptimierungs-Ausnahme, damit das System den Dienst nicht beendet"
-        AppLanguage.RUSSIAN -> "Сгенерированное приложение при первом запуске один раз запросит исключение из оптимизации батареи, чтобы система не выгружала службу"
-        AppLanguage.JAPANESE -> "生成されたアプリは初回起動時に一度だけバッテリー最適化の除外を求め、システムによる終了を防ぎます"
-        AppLanguage.KOREAN -> "생성된 앱은 첫 실행 시 한 번만 배터리 최적화 제외를 요청하여 시스템이 서비스를 종료하지 않도록 합니다"
-    }
-
     val backgroundRunActiveSummary: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "常驻服务 · 划卡自动重启"
         AppLanguage.ENGLISH -> "Persistent service · auto-restarts"
@@ -5755,19 +5677,6 @@ object StringsC {
         AppLanguage.JAPANESE -> "WebSocket プッシュ"
         AppLanguage.KOREAN -> "WebSocket 푸시"
     }
-    val notificationWebApiDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "网页里的 new Notification() 直接映射为系统通知"
-        AppLanguage.ENGLISH -> "new Notification() in pages maps directly to system notifications"
-        AppLanguage.ARABIC -> "يتم تعيين new Notification() في الصفحات مباشرة إلى إشعارات النظام"
-        AppLanguage.PORTUGUESE -> "new Notification() nas páginas mapeia diretamente para notificações do sistema"
-        AppLanguage.SPANISH -> "new Notification() en páginas se mapea directamente a notificaciones del sistema"
-        AppLanguage.FRENCH -> "new Notification() dans les pages correspond directement aux notifications système"
-        AppLanguage.GERMAN -> "new Notification() in Seiten wird direkt auf Systembenachrichtigungen abgebildet"
-        AppLanguage.RUSSIAN -> "new Notification() на страницах напрямую превращается в системные уведомления"
-        AppLanguage.JAPANESE -> "ページ内の new Notification() がシステム通知に直接マッピングされます"
-        AppLanguage.KOREAN -> "페이지의 new Notification()이 시스템 알림으로 직접 매핑됩니다"
-    }
-
     val notificationTypeFcm: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "FCM 推送"
         AppLanguage.ENGLISH -> "FCM Push"
@@ -5806,18 +5715,6 @@ object StringsC {
         AppLanguage.KOREAN -> "https://example.com/api/notifications"
     }
 
-    val notificationWebsocketDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "连接自定义 WebSocket 服务实时收推送，可选 Token 注册接口"
-        AppLanguage.ENGLISH -> "Real-time push from your own WebSocket server, optional token register endpoint"
-        AppLanguage.ARABIC -> "دفع فوري من خادم WebSocket الخاص بك، مع نقطة تسجيل رمز اختيارية"
-        AppLanguage.PORTUGUESE -> "Push em tempo real do seu próprio servidor WebSocket, endpoint de registro de token opcional"
-        AppLanguage.SPANISH -> "Push en tiempo real desde tu propio servidor WebSocket, con endpoint de registro de token opcional"
-        AppLanguage.FRENCH -> "Push en temps réel depuis votre serveur WebSocket, endpoint d'enregistrement de jeton optionnel"
-        AppLanguage.GERMAN -> "Echtzeit-Push von Ihrem eigenen WebSocket-Server, optionaler Token-Registrierungsendpunkt"
-        AppLanguage.RUSSIAN -> "Push в реальном времени с вашего WebSocket-сервера, опциональный endpoint регистрации токена"
-        AppLanguage.JAPANESE -> "独自の WebSocket サーバーからリアルタイムにプッシュを受信。トークン登録エンドポイントは任意"
-        AppLanguage.KOREAN -> "자체 WebSocket 서버에서 실시간 푸시 수신, 선택적 토큰 등록 엔드포인트"
-    }
     val notificationWsUrl: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "WebSocket URL"
         AppLanguage.ENGLISH -> "WebSocket URL"
@@ -5951,18 +5848,6 @@ object StringsC {
         AppLanguage.KOREAN -> "폴링 간격 (min)"
     }
 
-    val notificationFcmDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "使用你自己的 Firebase 项目，粘贴 google-services.json 自动填充凭据"
-        AppLanguage.ENGLISH -> "Use your own Firebase project — paste google-services.json to auto-fill credentials"
-        AppLanguage.ARABIC -> "استخدم مشروع Firebase الخاص بك — الصق google-services.json للتعبئة التلقائية"
-        AppLanguage.PORTUGUESE -> "Use seu próprio projeto Firebase — cole o google-services.json para preencher as credenciais"
-        AppLanguage.SPANISH -> "Usa tu propio proyecto Firebase — pega google-services.json para autocompletar las credenciales"
-        AppLanguage.FRENCH -> "Utilisez votre projet Firebase — collez google-services.json pour remplir les identifiants"
-        AppLanguage.GERMAN -> "Eigenes Firebase-Projekt verwenden — google-services.json einfügen zum Autofill der Zugangsdaten"
-        AppLanguage.RUSSIAN -> "Используйте свой проект Firebase — вставьте google-services.json для автозаполнения данных"
-        AppLanguage.JAPANESE -> "独自の Firebase プロジェクトを使用 — google-services.json を貼ると自動入力されます"
-        AppLanguage.KOREAN -> "자체 Firebase 프로젝트 사용 — google-services.json을 붙여 자격 증명을 자동 채움"
-    }
     val notificationFcmGoogleServicesJson: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "google-services.json（可选粘贴）"
         AppLanguage.ENGLISH -> "google-services.json (optional paste)"
@@ -6453,32 +6338,6 @@ object StringsC {
         AppLanguage.KOREAN -> "엄격"
     }
 
-    val dohModeAutomaticDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "当系统 DNS 响应缓慢或失败时，自动回退到 DoH。兼容性最佳。"
-        AppLanguage.ENGLISH -> "Automatically falls back to DoH when system DNS is slow or fails. Best compatibility."
-        AppLanguage.ARABIC -> "العودة تلقائيًا إلى DoH عندما يكون DNS بطيئًا أو يفشل. أفضل توافق."
-        AppLanguage.PORTUGUESE -> "Recorre automaticamente ao DoH quando o DNS do sistema está lento ou falha. Melhor compatibilidade."
-        AppLanguage.SPANISH -> "Recurre automáticamente a DoH cuando el DNS del sistema es lento o falla. Mejor compatibilidad."
-        AppLanguage.FRENCH -> "Bascule automatiquement vers DoH lorsque le DNS système est lent ou échoue. Meilleure compatibilité."
-        AppLanguage.GERMAN -> "Fällt automatisch auf DoH zurück, wenn das System-DNS langsam ist oder ausfällt. Beste Kompatibilität."
-        AppLanguage.RUSSIAN -> "Автоматически откатывается на DoH, когда системный DNS медленный или не работает. Лучшая совместимость."
-        AppLanguage.JAPANESE -> "システム DNS が遅いまたは失敗した場合、自動的に DoH にフォールバックします。最も互換性が高い設定。"
-        AppLanguage.KOREAN -> "시스템 DNS가 느리거나 실패하면 자동으로 DoH로 폴백합니다. 최상의 호환성."
-    }
-
-    val dohModeStrictDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "强制所有 DNS 请求通过 DoH，如果 DoH 不可用则解析失败。隐私性最强。"
-        AppLanguage.ENGLISH -> "Force all DNS queries through DoH. Fails if DoH is unavailable. Strongest privacy."
-        AppLanguage.ARABIC -> "فرض جميع استعلامات DNS عبر DoH. يفشل إذا كان DoH غير متاح. أقوى خصوصية."
-        AppLanguage.PORTUGUESE -> "Força todas as consultas DNS através do DoH. Falha se o DoH não estiver disponível. Privacidade mais forte."
-        AppLanguage.SPANISH -> "Fuerza todas las consultas DNS a través de DoH. Falla si DoH no está disponible. Privacidad más fuerte."
-        AppLanguage.FRENCH -> "Force toutes les requêtes DNS via DoH. Échoue si DoH n'est pas disponible. Confidentialité la plus forte."
-        AppLanguage.GERMAN -> "Erzwingt alle DNS-Anfragen über DoH. Schlägt fehl, wenn DoH nicht verfügbar ist. Stärkster Datenschutz."
-        AppLanguage.RUSSIAN -> "Принудительно направляет все DNS-запросы через DoH. Завершается ошибкой, если DoH недоступен. Самая сильная конфиденциальность."
-        AppLanguage.JAPANESE -> "すべての DNS クエリを DoH 経由に強制します。DoH が利用不可の場合は失敗します。最も強力なプライバシー。"
-        AppLanguage.KOREAN -> "모든 DNS 쿼리를 DoH를 통해 강제합니다. DoH를 사용할 수 없으면 실패합니다. 가장 강력한 개인정보 보호."
-    }
-
     val dnsBypassSystemDns: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "绕过系统 DNS"
         AppLanguage.ENGLISH -> "Bypass System DNS"
@@ -6543,19 +6402,6 @@ object StringsC {
         AppLanguage.JAPANESE -> "SNI 暗号化"
         AppLanguage.KOREAN -> "SNI 암호화"
     }
-    val dnsEchEngineWarn: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "系统内核下 ECH 经本地桥接的 Chromium 网络组件实现：首次使用会自动下载组件（约 14MB），导出的 APK 将内置；与 SOCKS 上游代理互斥。若本地桥未启用，连接将回退为普通加密。"
-        AppLanguage.ENGLISH -> "On the system engine ECH rides the locally-bridged Chromium network component: first use auto-downloads it (~14 MB) and exported APKs embed it; mutually exclusive with a SOCKS upstream proxy. Without the component the connection falls back to ordinary encryption."
-        AppLanguage.ARABIC -> "على محرك النظام يعمل ECH عبر مكوّن شبكة Chromium المتصل محليًا: الاستخدام الأول ينزّله تلقائيًا (حوالي 14 ميغابايت) وتُدمجه ملفات APK المصدَّرة؛ وهو حصري مع وكيل SOCKS. بدونه تعود الاتصالات إلى التشفير العادي."
-        AppLanguage.PORTUGUESE -> "No motor do sistema, o ECH usa o componente de rede Chromium conectado localmente: o primeiro uso o baixa automaticamente (~14 MB) e os APKs exportados o incorporam; é mutuamente exclusivo com um proxy SOCKS upstream. Sem ele, a conexão volta à criptografia comum."
-        AppLanguage.SPANISH -> "En el motor del sistema, ECH funciona mediante el componente de red Chromium conectado localmente: el primer uso lo descarga automáticamente (~14 MB) y los APK exportados lo incorporan; es mutuamente excluyente con un proxy SOCKS. Sin él, la conexión vuelve al cifrado ordinario."
-        AppLanguage.FRENCH -> "Sur le moteur système, ECH passe par le composant réseau Chromium relié localement : le premier usage le télécharge automatiquement (~14 Mo) et les APK exportés l'intègrent ; il est mutuellement exclusif avec un proxy SOCKS. Sans lui, la connexion revient au chiffrement ordinaire."
-        AppLanguage.GERMAN -> "Auf der System-Engine läuft ECH über die lokal angebundene Chromium-Netzkomponente: Die erste Nutzung lädt sie automatisch herunter (~14 MB), exportierte APKs binden sie ein; gegenseitig ausgeschlossen mit einem SOCKS-Upstream. Ohne sie fällt die Verbindung auf gewöhnliche Verschlüsselung zurück."
-        AppLanguage.RUSSIAN -> "На системном движке ECH работает через локально подключённый сетевой компонент Chromium: первое использование скачивает его автоматически (~14 МБ), экспортируемые APK встраивают его; взаимоисключается с прокси SOCKS. Без него соединение откатывается к обычному шифрованию."
-        AppLanguage.JAPANESE -> "システムエンジンでは ECH はローカルにブリッジされた Chromium ネットワークコンポーネント経由で動作します。初回使用時に自動ダウンロード（約 14MB）され、エクスポートされた APK には組み込まれます。SOCKS 上流プロキシとは排他です。コンポーネントがない場合は通常の暗号化にフォールバックします。"
-        AppLanguage.KOREAN -> "시스템 엔진에서 ECH는 로컬로 브리지된 Chromium 네트워크 컴포넌트를 통해 작동합니다. 최초 사용 시 자동 다운로드(약 14MB)되며 내보낸 APK에는 포함됩니다. SOCKS 업스트림 프록시와는 상호 배타적입니다. 컴포넌트가 없으면 일반 암호화로 폴백합니다."
-    }
-
     val browserDisguiseTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "浏览器伪装"
         AppLanguage.ENGLISH -> "Browser Disguise"

@@ -113,8 +113,6 @@ import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -526,17 +524,16 @@ fun AgentScreen(
 
 @Composable
 private fun EditingHint(onCancel: () -> Unit) {
-    Box(
-        modifier = Modifier.padding(
-            horizontal = WtaSpacing.ScreenHorizontal,
-            vertical = WtaSpacing.Small
-        )
+    Row(
+        modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        WtaStatusBanner(
-            message = Strings.agentEditingHeader,
-            tone = WtaStatusTone.Info,
-            actionLabel = Strings.agentEditingCancel,
-            onAction = onCancel
+        Text(Strings.agentEditingHeader, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        WtaButton(
+            text = Strings.agentEditingCancel,
+            onClick = onCancel,
+            variant = WtaButtonVariant.Text,
+            size = WtaButtonSize.Small
         )
     }
 }

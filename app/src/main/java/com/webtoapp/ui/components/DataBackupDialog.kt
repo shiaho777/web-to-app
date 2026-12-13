@@ -56,9 +56,6 @@ import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
 import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaMotion
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
-import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import kotlinx.coroutines.launch
 
@@ -86,6 +83,7 @@ internal fun DataBackupDialog(model: BackupImport, onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.height(WtaSpacing.ContentGap))
                 }
                 DataBackupControls(model, state)
             }
@@ -107,12 +105,10 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
     var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
     var errorScope by remember { mutableStateOf("") }
     var showRestartDialog by remember { mutableStateOf(false) }
-    var showLegacyMissingFilesDialog by remember { mutableStateOf(false) }
     var chooseSigningBackup by remember { mutableStateOf(false) }
     var exportPassword by remember { mutableStateOf<String?>(null) }
     var exportWithKeys by rememberSaveable { mutableStateOf(false) }
     var pendingExportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var missingSigningKeys by rememberSaveable { mutableStateOf(0) }
     val apps by repository.allWebApps.collectAsState(initial = emptyList())
     val hasSigningProjects = apps.any {
         it.apkExportConfig?.let { config ->
@@ -135,14 +131,9 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
             isExporting = false
             progressMessage = ""
             result.onSuccess { exportResult ->
-                missingSigningKeys = exportResult.missingSigningKeys
                 Toast.makeText(
                     context,
-                    if (password != null && exportResult.signingKeyCount == 0 && missingSigningKeys == 0) {
-                        Strings.signingBackupNoKeys
-                    } else {
-                        Strings.backupExportSuccess.format(exportResult.appCount, exportResult.resourceCount)
-                    },
+                    Strings.backupExportSuccess.format(exportResult.appCount, exportResult.resourceCount),
                     Toast.LENGTH_LONG
                 ).show()
             }.onFailure { e ->
@@ -195,8 +186,6 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
                     },
                     Toast.LENGTH_LONG
                 ).show()
-                missingSigningKeys = importResult.missingSigningKeys
-                showLegacyMissingFilesDialog = importResult.missingProjectFiles
                 showRestartDialog = importResult.localFilesRestored
             }.onFailure { error ->
                 errorScope = "Data backup import"
@@ -211,7 +200,6 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
     ) { uri ->
         if (uri != null) {
             imported = null
-            missingSigningKeys = 0
             model.open(uri)
         }
     }
@@ -269,9 +257,7 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
             onDismissRequest = { showRestartDialog = false },
             icon = Icons.Outlined.RestartAlt,
             title = Strings.backupRestartTitle,
-            text = if (missingSigningKeys > 0) {
-                Strings.signingBackupMissingKey + "\n\n" + Strings.backupRestartMessage
-            } else Strings.backupRestartMessage,
+            text = Strings.backupRestartMessage,
             confirmButton = {
                 WtaButton(
                     onClick = {
@@ -288,23 +274,6 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
                     onClick = { showRestartDialog = false },
                     text = Strings.backupRestartLater,
                     variant = WtaButtonVariant.Text,
-                    size = WtaButtonSize.Medium
-                )
-            }
-        )
-    }
-
-    if (showLegacyMissingFilesDialog) {
-        com.webtoapp.ui.design.WtaAlertDialog(
-            onDismissRequest = { showLegacyMissingFilesDialog = false },
-            icon = Icons.Outlined.Inventory2,
-            title = Strings.dataBackupTitle,
-            text = Strings.backupImportLegacyMissingFiles,
-            confirmButton = {
-                WtaButton(
-                    onClick = { showLegacyMissingFilesDialog = false },
-                    text = Strings.close,
-                    variant = WtaButtonVariant.Primary,
                     size = WtaButtonSize.Medium
                 )
             }
@@ -334,13 +303,6 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
             Spacer(Modifier.height(14.dp))
         }
     }
-
-    Spacer(Modifier.height(12.dp))
-    WtaStatusBanner(
-        message = Strings.dataBackupUninstallWarning,
-        tone = WtaStatusTone.Warning
-    )
-    Spacer(Modifier.height(12.dp))
 
     @Composable
     fun buttons(modifier: Modifier) {
@@ -380,34 +342,7 @@ private fun ColumnScope.DataBackupControls(model: BackupImport, state: ImportSta
 
     imported?.let { count ->
         Spacer(Modifier.height(WtaSpacing.ContentGap))
-        WtaStatusBanner(
-            message = Strings.selectedBackupImported.format(count, duplicates),
-            tone = if (count > 0) WtaStatusTone.Success else WtaStatusTone.Info,
-            messageMaxLines = Int.MAX_VALUE
-        )
-    }
-
-    if (missingSigningKeys > 0) {
-        Spacer(Modifier.height(12.dp))
-        WtaStatusBanner(
-            message = Strings.signingBackupMissingKey,
-            tone = WtaStatusTone.Warning
-        )
-    }
-
-    AnimatedVisibility(
-        visible = imported == null && !isBusy && LocalShowDescriptions.current,
-        enter = fadeIn(WtaMotion.enterTween()),
-        exit = fadeOut(WtaMotion.exitTween())
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Spacer(Modifier.height(12.dp))
-            WtaStatusBanner(
-                message = Strings.backupFullWarning,
-                messageMaxLines = Int.MAX_VALUE,
-                tone = WtaStatusTone.Info
-            )
-        }
+        Text(Strings.selectedBackupImported.format(count, duplicates), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

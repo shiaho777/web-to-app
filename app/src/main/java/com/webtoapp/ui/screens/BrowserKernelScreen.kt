@@ -43,6 +43,7 @@ import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSection
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.BoundedBitmaps.toBoundedBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -257,41 +258,24 @@ private fun CurrentWebViewCard(
                 WtaLoadingIndicator(size = 24.dp)
             }
 
-            if (webViewInfo != null) {
+            if (webViewInfo != null && canChangeProvider) {
                 Spacer(modifier = Modifier.height(16.dp))
+                PremiumOutlinedButton(
+                    onClick = onOpenDeveloperOptions,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Outlined.Settings, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(Strings.changeWebViewProvider)
+                }
 
-                if (canChangeProvider) {
-                    PremiumOutlinedButton(
-                        onClick = onOpenDeveloperOptions,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.Settings, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.changeWebViewProvider)
-                    }
-
+                Strings.changeWebViewProviderDesc.ifDescriptionsShown()?.let { description ->
                     Spacer(modifier = Modifier.height(8.dp))
-
                     Text(
-                        Strings.changeWebViewProviderDesc,
+                        description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                     )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            Strings.singleWebViewProviderNote,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        )
-                    }
                 }
             }
         }
@@ -670,14 +654,6 @@ private fun HelpCard() {
             Text(
                 Strings.developerOptionsSteps,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                Strings.webViewNote,
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

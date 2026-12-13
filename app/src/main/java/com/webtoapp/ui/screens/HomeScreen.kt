@@ -659,7 +659,6 @@ fun HomeScreen(
                     val haptic = LocalHapticFeedback.current
                     val density = LocalDensity.current
                     val displayedApps = listDrag.order ?: apps
-                    val showDragHint = reorderEnabled && !isSearchActive && apps.size > 1 && LocalShowDescriptions.current
 
                     fun stepDrag() {
                         val id = listDrag.id ?: return
@@ -753,16 +752,6 @@ fun HomeScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = HomeCreateButtonBottomSpace),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (showDragHint) {
-                        item(key = "home-sort-hint", contentType = "hint") {
-                            Text(
-                                text = Strings.appListSortDragHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
                     itemsIndexed(
                         displayedApps,
                         key = { _, app -> app.id },

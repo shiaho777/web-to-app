@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,8 +18,6 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -84,7 +81,6 @@ fun CreatePythonAppScreen(
     var requirementsSource by remember { mutableStateOf("") }
     var showAllDeps by remember { mutableStateOf(false) }
 
-    var venvDetected by remember { mutableStateOf(false) }
     var venvPath by remember { mutableStateOf<String?>(null) }
 
     var pythonVersion by remember { mutableStateOf<String?>(null) }
@@ -161,20 +157,9 @@ fun CreatePythonAppScreen(
                         val detected = runtime.detectEntryFile(copiedDir, framework)
                         entryFile = detected
 
-                        val venvDirs = listOf("venv", ".venv", "env", ".env")
-                        for (vDir in venvDirs) {
-                            val venvDir = File(copiedDir, vDir)
-                            if (venvDir.isDirectory && File(venvDir, "bin/python").exists()) {
-                                venvDetected = true
-                                venvPath = vDir
-                                break
-                            }
-
-                            if (venvDir.isDirectory && File(venvDir, "Scripts/python.exe").exists()) {
-                                venvDetected = true
-                                venvPath = vDir
-                                break
-                            }
+                        venvPath = listOf("venv", ".venv", "env", ".env").firstOrNull { name ->
+                            val dir = File(copiedDir, name)
+                            File(dir, "bin/python").isFile || File(dir, "Scripts/python.exe").isFile
                         }
 
                         val reqFile = File(copiedDir, "requirements.txt")
@@ -533,11 +518,9 @@ fun CreatePythonAppScreen(
             WtaCreateFlowSection(title = Strings.appConfig) {
             if (projectId != null) {
 
-                PythonVenvIndicator(
-                    venvDetected = venvDetected,
-                    venvPath = venvPath,
-                    accentColor = accentColor
-                )
+                venvPath?.let { path ->
+                    Text("${Strings.pyVenvDetected} · $path/", style = MaterialTheme.typography.bodySmall)
+                }
 
                 if (requirements.isNotEmpty()) {
                     PythonRequirementsCard(
@@ -586,8 +569,6 @@ fun CreatePythonAppScreen(
                         onDocsEnabledChange = { fastapiDocsEnabled = it }
                     )
                 }
-
-                PythonFrameworkTipCard(framework = detectedFramework)
 
                 RuntimeEnvVarsCard(
                     envVars = envVars,
@@ -718,61 +699,6 @@ private fun PythonHeroSection(
         brandColor = accentColor,
         tags = tags
     )
-}
-
-@Composable
-private fun PythonVenvIndicator(
-    venvDetected: Boolean,
-    venvPath: String?,
-    accentColor: Color
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = if (venvDetected) accentColor.copy(alpha = 0.08f)
-        else if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                if (venvDetected) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
-                null,
-                tint = if (venvDetected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                Text(
-                    text = Strings.pyVenvDetected,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (venvDetected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = if (venvDetected) "${Strings.pyVenvFound} ($venvPath/)"
-                    else Strings.pyVenvNotFound,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (venvDetected) {
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = accentColor.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = "venv",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = accentColor
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -976,24 +902,6 @@ private fun PythonDjangoCard(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            if (LocalShowDescriptions.current) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-                ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            Strings.pyDjangoAllowedHosts,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -1023,53 +931,6 @@ private fun PythonFastapiCard(
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (LocalShowDescriptions.current) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            Strings.pyFastapiAsgiHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PythonFrameworkTipCard(framework: String?) {
-    data class FrameworkTip(val tip: String, val color: Color)
-
-    val tipText = Strings.pyFrameworkTip(framework)
-    val tipColor = when (framework?.lowercase()) {
-        "flask", "tornado" -> MaterialTheme.colorScheme.onSurface
-        else -> null
-    }
-    val tipData = if (tipText != null && tipColor != null) FrameworkTip(tipText, tipColor) else null
-
-    if (tipData != null) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = tipData.color.copy(alpha = 0.08f)
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Lightbulb, null, tint = tipData.color, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        Strings.phpFrameworkTip,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = tipData.color
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        tipData.tip,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

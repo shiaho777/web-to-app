@@ -25,7 +25,6 @@ import android.view.ViewGroup
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -37,10 +36,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -126,7 +121,6 @@ import com.webtoapp.core.wordpress.WordPressManager
 import com.webtoapp.data.model.WordPressConfig
 import com.webtoapp.core.php.PhpAppRuntime
 import com.webtoapp.core.stats.AppUsageTracker
-import androidx.compose.ui.text.style.TextOverflow
 import com.webtoapp.ui.components.announcement.toUiTemplate
 
 private fun isOwnInjectionMarker(message: String): Boolean =
@@ -940,7 +934,6 @@ open class WebViewActivity : AppCompatActivity() {
     private var sessionKey: String? = null
     private var launchDirectUrl: String? = null
     private var launchPreviewApp: WebApp? = null
-
 
     private fun loadInBrowser(url: String) {
         val surface = browserSurface
@@ -1773,7 +1766,6 @@ fun WebViewScreen(
         if (surface != null) surface.reload() else webViewRef?.reload()
     }
 
-
     var showLongPressMenu by remember { mutableStateOf(false) }
     var longPressResult by remember { mutableStateOf<LongPressHandler.LongPressResult?>(null) }
     var longPressTouchX by remember { mutableFloatStateOf(0f) }
@@ -1819,7 +1811,6 @@ fun WebViewScreen(
     var pageBottomAutoColor by remember { mutableStateOf<String?>(null) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
-
     var wordPressPreviewState by remember { mutableStateOf<WordPressPreviewState>(WordPressPreviewState.Idle) }
     val phpRuntime = remember(webApp?.id) { WordPressPhpRuntime(context) }
     val wpDownloadState by WordPressDependencyManager.downloadState.collectAsStateWithLifecycle()
@@ -1834,7 +1825,6 @@ fun WebViewScreen(
     val pythonRuntime = remember(webApp?.id) { com.webtoapp.core.python.PythonRuntime(context) }
     val pythonHttpServer = remember(webApp?.id) { com.webtoapp.core.webview.LocalHttpServer(context) }
     var pythonAppRetryTrigger by remember { mutableIntStateOf(0) }
-    var dismissedPythonFallbackBannerUrl by remember { mutableStateOf<String?>(null) }
 
     var nodeJsAppPreviewState by remember { mutableStateOf<NodeJsAppPreviewState>(NodeJsAppPreviewState.Idle) }
     val nodeRuntime = remember(webApp?.id) { com.webtoapp.core.nodejs.NodeRuntime(context) }
@@ -2652,7 +2642,7 @@ fun WebViewScreen(
                 if (htmlFiles.isNotEmpty()) {
                     val relPath = htmlFiles.first().relativeTo(actualProjectDir).path
                     val targetUrl = "$url/$relPath"
-                    pythonAppPreviewState = PythonAppPreviewState.Ready(targetUrl, staticFallback = true)
+                    pythonAppPreviewState = PythonAppPreviewState.Ready(targetUrl)
                     delay(200)
                     loadInBrowser(targetUrl)
                 } else {
@@ -2664,7 +2654,7 @@ fun WebViewScreen(
                     val previewFile = File(actualProjectDir, "_preview_.html")
                     previewFile.writeText(previewHtml)
                     val targetUrl = "$url/_preview_.html"
-                    pythonAppPreviewState = PythonAppPreviewState.Ready(targetUrl, staticFallback = true)
+                    pythonAppPreviewState = PythonAppPreviewState.Ready(targetUrl)
                     delay(200)
                     loadInBrowser(targetUrl)
                 }
@@ -4419,17 +4409,6 @@ fun WebViewScreen(
                 PythonAppLoadingOverlay(
                     state = pythonAppPreviewState,
                     onRetry = { pythonAppRetryTrigger++ }
-                )
-            }
-
-            val pythonReadyState = pythonAppPreviewState as? PythonAppPreviewState.Ready
-            if (webApp?.appType == com.webtoapp.data.model.AppType.PYTHON_APP &&
-                pythonReadyState?.staticFallback == true &&
-                pythonReadyState.url != dismissedPythonFallbackBannerUrl
-            ) {
-                PythonStaticFallbackBanner(
-                    onDismiss = { dismissedPythonFallbackBannerUrl = pythonReadyState.url },
-                    modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
 

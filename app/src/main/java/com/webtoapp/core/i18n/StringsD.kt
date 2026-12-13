@@ -81,19 +81,6 @@ object StringsD {
         AppLanguage.KOREAN -> "새로 생성된 iframe에 위장 자동 전파"
     }
 
-    val browserDisguiseTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Level 1 默认启用。级别越高，伪装越强，也越可能影响网页功能。"
-        AppLanguage.ENGLISH -> "Level 1 is on by default. Higher levels add stronger disguise but may affect site behavior."
-        AppLanguage.ARABIC -> "يعدل محرك تمويه المتصفح قيم إرجاع واجهات برمجة البصمات عبر حقن JS. المستوى 1 نشط دائماً. المستويات الأعلى تضيف تدريجياً ضوضاء Canvas/WebGL والتزييف البيئي وحماية سلسلة النماذج."
-        AppLanguage.PORTUGUESE -> "Level 1 vem ativado por padrão. Níveis mais altos adicionam disfarce mais forte, mas podem afetar o comportamento do site."
-        AppLanguage.SPANISH -> "Level 1 está activado por defecto. Los niveles superiores añaden un disfraz más fuerte, pero pueden afectar el comportamiento del sitio."
-        AppLanguage.FRENCH -> "Level 1 est activé par défaut. Les niveaux supérieurs ajoutent un déguisement plus fort, mais peuvent affecter le comportement du site."
-        AppLanguage.GERMAN -> "Level 1 ist standardmäßig aktiviert. Höhere Level fügen stärkere Tarnung hinzu, können aber das Seitenverhalten beeinflussen."
-        AppLanguage.RUSSIAN -> "Level 1 включён по умолчанию. Более высокие уровни усиливают маскировку, но могут влиять на поведение сайта."
-        AppLanguage.JAPANESE -> "Level 1 はデフォルトでオンです。より高いレベルはより強力な偽装を追加しますが、サイトの動作に影響する可能性があります。"
-        AppLanguage.KOREAN -> "Level 1은 기본적으로 켜져 있습니다. 더 높은 레벨은 더 강력한 위장을 추가하지만 사이트 동작에 영향을 줄 수 있습니다."
-    }
-
     val userScripts: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "User script"
         AppLanguage.ENGLISH -> "User Scripts"
@@ -1186,32 +1173,6 @@ object StringsD {
         AppLanguage.KOREAN -> "설치된 다른 WebView 제공자가 없습니다"
     }
 
-    val singleWebViewProviderNote: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "此设备只有一个 WebView 实现，系统不支持切换"
-        AppLanguage.ENGLISH -> "This device has a single WebView implementation; switching is not supported"
-        AppLanguage.ARABIC -> "يحتوي هذا الجهاز على تطبيق WebView واحد فقط؛ التبديل غير مدعوم"
-        AppLanguage.PORTUGUESE -> "Este dispositivo tem uma única implementação WebView; a troca não é suportada"
-        AppLanguage.SPANISH -> "Este dispositivo solo tiene una implementación WebView; no se puede cambiar"
-        AppLanguage.FRENCH -> "Cet appareil n'a qu'une seule implémentation WebView ; le changement n'est pas possible"
-        AppLanguage.GERMAN -> "Dieses Gerät hat nur eine WebView-Implementierung; ein Wechsel wird nicht unterstützt"
-        AppLanguage.RUSSIAN -> "На этом устройстве только одна реализация WebView; переключение не поддерживается"
-        AppLanguage.JAPANESE -> "この端末には WebView 実装が 1 つしかなく、切り替えはサポートされていません"
-        AppLanguage.KOREAN -> "이 기기에는 WebView 구현이 하나뿐이며 전환을 지원하지 않습니다"
-    }
-
-    val webViewNote: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "注意：更改 WebView 提供者需要启用开发者选项"
-        AppLanguage.ENGLISH -> "Note: Changing WebView provider requires Developer Options enabled"
-        AppLanguage.ARABIC -> "ملاحظة: تغيير مزود WebView يتطلب تمكين خيارات المطور"
-        AppLanguage.PORTUGUESE -> "Nota: Alterar o provedor WebView requer Opções de Desenvolvedor ativadas"
-        AppLanguage.SPANISH -> "Nota: Cambiar el proveedor WebView requiere Opciones de Desarrollador habilitadas"
-        AppLanguage.FRENCH -> "Note : Changer le fournisseur WebView nécessite les Options de Développeur activées"
-        AppLanguage.GERMAN -> "Hinweis: Ändern des WebView-Anbieters erfordert aktivierte Entwickleroptionen"
-        AppLanguage.RUSSIAN -> "Примечание: Для смены поставщика WebView требуются включённые Опции Разработчика"
-        AppLanguage.JAPANESE -> "注意: WebView プロバイダーの変更には開発者オプションの有効化が必要です"
-        AppLanguage.KOREAN -> "참고: WebView 제공자 변경 시 개발자 옵션 활성화 필요"
-    }
-
     val howToEnableDeveloperOptions: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "如何启用开发者选项？"
         AppLanguage.ENGLISH -> "How to enable Developer Options?"
@@ -1899,19 +1860,6 @@ object StringsD {
         AppLanguage.RUSSIAN -> "Правила Hosts очищены"
         AppLanguage.JAPANESE -> "Hostsルールを消去しました"
         AppLanguage.KOREAN -> "Hosts 규칙이 삭제되었습니다"
-    }
-
-    val hostsBlockingDescription: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "通过导入 hosts 文件来拦截广告域名\n支持标准 hosts 格式和 AdBlock 格式"
-        AppLanguage.ENGLISH -> "Block ad domains by importing hosts files\nSupports standard hosts format and AdBlock format"
-        AppLanguage.ARABIC -> "حظر نطاقات الإعلانات عن طريق استيراد ملفات hosts\nيدعم تنسيق hosts القياسي وتنسيق AdBlock"
-        AppLanguage.PORTUGUESE -> "Bloqueie domínios de anúncios importando arquivos hosts\nSuporta formato hosts padrão e formato AdBlock"
-        AppLanguage.SPANISH -> "Bloquea dominios de anuncios importando archivos hosts\nSoporta formato hosts estándar y formato AdBlock"
-        AppLanguage.FRENCH -> "Bloquez les domaines publicitaires en important des fichiers hosts\nPrend en charge le format hosts standard et le format AdBlock"
-        AppLanguage.GERMAN -> "Werbedomänen durch Import von hosts-Dateien blockieren\nUnterstützt Standard-hosts-Format und AdBlock-Format"
-        AppLanguage.RUSSIAN -> "Блокировка рекламных доменов путём импорта файлов hosts\nПоддерживает стандартный формат hosts и формат AdBlock"
-        AppLanguage.JAPANESE -> "hostsファイルをインポートして広告ドメインをブロック\n標準hosts形式とAdBlock形式に対応"
-        AppLanguage.KOREAN -> "hosts 파일을 가져와 광고 도메인 차단\n표준 hosts 형식과 AdBlock 형식 지원"
     }
 
     val downloadAndImport: String get() = when (Strings.lang) {
@@ -4119,19 +4067,6 @@ object StringsD {
         AppLanguage.JAPANESE -> "GeckoView エンジンが未ダウンロードです。先にブラウザカーネルページからダウンロードしてください。"
         AppLanguage.KOREAN -> "GeckoView 엔진이 다운로드되지 않았습니다. 브라우저 커널 페이지에서 먼저 다운로드하세요."
     }
-    val engineApkSizeWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "GeckoView 会被打进 APK，体积约增加 %s MB"
-        AppLanguage.ENGLISH -> "GeckoView is packaged into the APK and adds ~%s MB"
-        AppLanguage.ARABIC -> "سيتم تضمين GeckoView داخل APK وسيضيف نحو %s MB"
-        AppLanguage.PORTUGUESE -> "GeckoView é embalado no APK e adiciona ~%s MB"
-        AppLanguage.SPANISH -> "GeckoView se empaqueta en el APK y añade ~%s MB"
-        AppLanguage.FRENCH -> "GeckoView est embarqué dans l'APK et ajoute ~%s MB"
-        AppLanguage.GERMAN -> "GeckoView wird ins APK gepackt und fügt ~%s MB hinzu"
-        AppLanguage.RUSSIAN -> "GeckoView упаковывается в APK и добавляет ~%s МБ"
-        AppLanguage.JAPANESE -> "GeckoView はAPKに同梱され、約 %s MB 追加されます"
-        AppLanguage.KOREAN -> "GeckoView가 APK에 패키징되어 ~%s MB 추가됩니다"
-    }
-
     val deepLinkSetting: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "链接打开"
         AppLanguage.ENGLISH -> "Deep Link"
@@ -4640,66 +4575,6 @@ object StringsD {
         AppLanguage.JAPANESE -> "データベースファイルを検出"
         AppLanguage.KOREAN -> "데이터베이스 파일 감지됨"
     }
-    val phpFrameworkTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "框架提示"
-        AppLanguage.ENGLISH -> "Framework Tips"
-        AppLanguage.ARABIC -> "نصائح الإطار"
-        AppLanguage.PORTUGUESE -> "Dicas de Framework"
-        AppLanguage.SPANISH -> "Consejos de Framework"
-        AppLanguage.FRENCH -> "Astuces de Framework"
-        AppLanguage.GERMAN -> "Framework-Tipps"
-        AppLanguage.RUSSIAN -> "Советы по фреймворку"
-        AppLanguage.JAPANESE -> "フレームワークのヒント"
-        AppLanguage.KOREAN -> "프레임워크 팁"
-    }
-    val phpLaravelTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Laravel 项目：已自动配置 storage/、bootstrap/cache/ 目录权限，APP_KEY 将自动生成"
-        AppLanguage.ENGLISH -> "Laravel: storage/ and bootstrap/cache/ permissions auto-configured. APP_KEY will be auto-generated."
-        AppLanguage.ARABIC -> "Laravel: تم تكوين أذونات storage/ و bootstrap/cache/ تلقائياً. سيتم إنشاء APP_KEY تلقائياً."
-        AppLanguage.PORTUGUESE -> "Laravel: permissões de storage/ e bootstrap/cache/ auto-configuradas. APP_KEY será gerada automaticamente."
-        AppLanguage.SPANISH -> "Laravel: permisos de storage/ y bootstrap/cache/ auto-configurados. APP_KEY se generará automáticamente."
-        AppLanguage.FRENCH -> "Laravel : permissions storage/ et bootstrap/cache/ auto-configurées. APP_KEY sera générée automatiquement."
-        AppLanguage.GERMAN -> "Laravel: storage/ und bootstrap/cache/-Berechtigungen automatisch konfiguriert. APP_KEY wird automatisch generiert."
-        AppLanguage.RUSSIAN -> "Laravel: разрешения storage/ и bootstrap/cache/ настроены автоматически. APP_KEY будет сгенерирован автоматически."
-        AppLanguage.JAPANESE -> "Laravel: storage/ と bootstrap/cache/ の権限を自動設定。APP_KEY は自動生成されます。"
-        AppLanguage.KOREAN -> "Laravel: storage/ 및 bootstrap/cache/ 권한이 자동 설정됩니다. APP_KEY는 자동 생성됩니다."
-    }
-    val phpThinkPhpTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "ThinkPHP 项目：runtime/ 目录已自动配置，支持多应用模式"
-        AppLanguage.ENGLISH -> "ThinkPHP: runtime/ directory auto-configured. Multi-app mode supported."
-        AppLanguage.ARABIC -> "ThinkPHP: تم تكوين دليل runtime/ تلقائياً. وضع التطبيقات المتعددة مدعوم."
-        AppLanguage.PORTUGUESE -> "ThinkPHP: diretório runtime/ auto-configurado. Modo multi-app suportado."
-        AppLanguage.SPANISH -> "ThinkPHP: directorio runtime/ auto-configurado. Modo multi-app soportado."
-        AppLanguage.FRENCH -> "ThinkPHP : répertoire runtime/ auto-configuré. Mode multi-app pris en charge."
-        AppLanguage.GERMAN -> "ThinkPHP: runtime/-Verzeichnis automatisch konfiguriert. Multi-App-Modus unterstützt."
-        AppLanguage.RUSSIAN -> "ThinkPHP: каталог runtime/ настроен автоматически. Поддерживается режим multi-app."
-        AppLanguage.JAPANESE -> "ThinkPHP: runtime/ ディレクトリを自動設定。マルチアプリモード対応。"
-        AppLanguage.KOREAN -> "ThinkPHP: runtime/ 디렉토리 자동 설정. 멀티앱 모드 지원."
-    }
-    val phpCodeIgniterTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "CodeIgniter 项目：writable/ 目录已自动配置，环境已设置为 production"
-        AppLanguage.ENGLISH -> "CodeIgniter: writable/ directory auto-configured. Environment set to production."
-        AppLanguage.ARABIC -> "CodeIgniter: تم تكوين دليل writable/ تلقائياً. تم ضبط البيئة على production."
-        AppLanguage.PORTUGUESE -> "CodeIgniter: diretório writable/ auto-configurado. Ambiente definido como production."
-        AppLanguage.SPANISH -> "CodeIgniter: directorio writable/ auto-configurado. Entorno establecido en production."
-        AppLanguage.FRENCH -> "CodeIgniter : répertoire writable/ auto-configuré. Environnement défini sur production."
-        AppLanguage.GERMAN -> "CodeIgniter: writable/-Verzeichnis automatisch konfiguriert. Umgebung auf production gesetzt."
-        AppLanguage.RUSSIAN -> "CodeIgniter: каталог writable/ настроен автоматически. Окружение установлено на production."
-        AppLanguage.JAPANESE -> "CodeIgniter: writable/ ディレクトリを自動設定。環境は production に設定。"
-        AppLanguage.KOREAN -> "CodeIgniter: writable/ 디렉토리 자동 설정. 환경이 production으로 설정됩니다."
-    }
-    val phpSlimTip: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Slim 项目：已检测到路由配置，支持 PSR-7 中间件"
-        AppLanguage.ENGLISH -> "Slim: Routes detected. PSR-7 middleware supported."
-        AppLanguage.ARABIC -> "Slim: تم اكتشاف المسارات. وسيط PSR-7 مدعوم."
-        AppLanguage.PORTUGUESE -> "Slim: Rotas detectadas. Middleware PSR-7 suportado."
-        AppLanguage.SPANISH -> "Slim: Rutas detectadas. Middleware PSR-7 soportado."
-        AppLanguage.FRENCH -> "Slim : Routes détectées. Middleware PSR-7 pris en charge."
-        AppLanguage.GERMAN -> "Slim: Routen erkannt. PSR-7-Middleware unterstützt."
-        AppLanguage.RUSSIAN -> "Slim: Маршруты обнаружены. Middleware PSR-7 поддерживается."
-        AppLanguage.JAPANESE -> "Slim: ルートを検出。PSR-7 ミドルウェア対応。"
-        AppLanguage.KOREAN -> "Slim: 라우트 감지됨. PSR-7 미들웨어 지원."
-    }
     val phpAdvancedConfig: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "高级配置"
         AppLanguage.ENGLISH -> "Advanced Configuration"
@@ -4784,58 +4659,6 @@ object StringsD {
         AppLanguage.RUSSIAN -> "Упаковать веб-проект Python как самостоятельное приложение Android"
         AppLanguage.JAPANESE -> "Python Web プロジェクトを独立した Android アプリとしてパッケージ化"
         AppLanguage.KOREAN -> "Python 웹 프로젝트를 독립 Android 앱으로 패키징"
-    }
-    fun pyFrameworkTip(framework: String?): String? = when (Strings.lang) {
-        AppLanguage.CHINESE -> when (framework?.lowercase()) {
-            "flask" -> "Flask：已为生产环境自动关闭调试模式，静态文件默认从 static/ 目录提供。"
-            "tornado" -> "Tornado：已自动配置 IOLoop，可用 WebSocket，默认启用非阻塞模式。"
-            else -> null
-        }
-        AppLanguage.ENGLISH -> when (framework?.lowercase()) {
-            "flask" -> "Flask: Debug mode is auto-disabled for production. Static files are served from the static/ folder."
-            "tornado" -> "Tornado: IOLoop is auto-configured, WebSocket support is available, and non-blocking mode is enabled."
-            else -> null
-        }
-        AppLanguage.ARABIC -> when (framework?.lowercase()) {
-            "flask" -> "Flask: يتم تعطيل وضع التصحيح تلقائياً للإنتاج، وتُخدَّم الملفات الثابتة من مجلد static/."
-            "tornado" -> "Tornado: تتم تهيئة IOLoop تلقائياً، ودعم WebSocket متاح، وتم تفعيل الوضع غير المتزامن."
-            else -> null
-        }
-        AppLanguage.PORTUGUESE -> when (framework?.lowercase()) {
-            "flask" -> "Flask: o modo debug é desativado automaticamente em produção. Arquivos estáticos saem da pasta static/."
-            "tornado" -> "Tornado: o IOLoop é configurado automaticamente, com suporte a WebSocket e modo não bloqueante."
-            else -> null
-        }
-        AppLanguage.SPANISH -> when (framework?.lowercase()) {
-            "flask" -> "Flask: el modo debug se desactiva automáticamente en producción. Los archivos estáticos se sirven desde static/."
-            "tornado" -> "Tornado: IOLoop se configura automáticamente, con soporte WebSocket y modo no bloqueante."
-            else -> null
-        }
-        AppLanguage.FRENCH -> when (framework?.lowercase()) {
-            "flask" -> "Flask : le mode debug est désactivé automatiquement en production. Les fichiers statiques sont servis depuis static/."
-            "tornado" -> "Tornado : l'IOLoop est configuré automatiquement, avec support WebSocket et mode non bloquant."
-            else -> null
-        }
-        AppLanguage.GERMAN -> when (framework?.lowercase()) {
-            "flask" -> "Flask: Debug-Modus wird für Produktion automatisch deaktiviert. Statische Dateien kommen aus static/."
-            "tornado" -> "Tornado: IOLoop wird automatisch konfiguriert, WebSocket ist verfügbar, Non-Blocking ist aktiv."
-            else -> null
-        }
-        AppLanguage.RUSSIAN -> when (framework?.lowercase()) {
-            "flask" -> "Flask: режим отладки автоматически отключается в продакшене. Статика раздаётся из static/."
-            "tornado" -> "Tornado: IOLoop настраивается автоматически, доступны WebSocket и неблокирующий режим."
-            else -> null
-        }
-        AppLanguage.JAPANESE -> when (framework?.lowercase()) {
-            "flask" -> "Flask: 本番ではデバッグモードを自動無効化。静的ファイルは static/ から配信します。"
-            "tornado" -> "Tornado: IOLoop を自動設定。WebSocket 対応、ノンブロッキングを有効化。"
-            else -> null
-        }
-        AppLanguage.KOREAN -> when (framework?.lowercase()) {
-            "flask" -> "Flask: 프로덕션에서는 디버그 모드가 자동 비활성화됩니다. 정적 파일은 static/에서 제공됩니다."
-            "tornado" -> "Tornado: IOLoop이 자동 구성되며 WebSocket과 논블로킹 모드를 사용합니다."
-            else -> null
-        }
     }
     val pyRequirements: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "项目依赖"
@@ -4923,30 +4746,6 @@ object StringsD {
         AppLanguage.JAPANESE -> "仮想環境"
         AppLanguage.KOREAN -> "가상 환경"
     }
-    val pyVenvFound: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "已检测到虚拟环境"
-        AppLanguage.ENGLISH -> "Virtual environment detected"
-        AppLanguage.ARABIC -> "تم اكتشاف البيئة الافتراضية"
-        AppLanguage.PORTUGUESE -> "Ambiente virtual detectado"
-        AppLanguage.SPANISH -> "Entorno virtual detectado"
-        AppLanguage.FRENCH -> "Environnement virtuel détecté"
-        AppLanguage.GERMAN -> "Virtuelle Umgebung erkannt"
-        AppLanguage.RUSSIAN -> "Виртуальное окружение обнаружено"
-        AppLanguage.JAPANESE -> "仮想環境を検出"
-        AppLanguage.KOREAN -> "가상 환경 감지됨"
-    }
-    val pyVenvNotFound: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "未检测到虚拟环境"
-        AppLanguage.ENGLISH -> "No virtual environment detected"
-        AppLanguage.ARABIC -> "لم يتم اكتشاف بيئة افتراضية"
-        AppLanguage.PORTUGUESE -> "Nenhum ambiente virtual detectado"
-        AppLanguage.SPANISH -> "Ningún entorno virtual detectado"
-        AppLanguage.FRENCH -> "Aucun environnement virtuel détecté"
-        AppLanguage.GERMAN -> "Keine virtuelle Umgebung erkannt"
-        AppLanguage.RUSSIAN -> "Виртуальное окружение не обнаружено"
-        AppLanguage.JAPANESE -> "仮想環境が検出されませんでした"
-        AppLanguage.KOREAN -> "가상 환경이 감지되지 않음"
-    }
     val pyDjangoSettings: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "Django 配置"
         AppLanguage.ENGLISH -> "Django Settings"
@@ -5007,18 +4806,6 @@ object StringsD {
         AppLanguage.JAPANESE -> "static"
         AppLanguage.KOREAN -> "static"
     }
-    val pyDjangoAllowedHosts: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "提示：ALLOWED_HOSTS 已自动设置为 ['*']"
-        AppLanguage.ENGLISH -> "Tip: ALLOWED_HOSTS is auto-set to ['*']"
-        AppLanguage.ARABIC -> "تلميح: تم ضبط ALLOWED_HOSTS تلقائياً على ['*']"
-        AppLanguage.PORTUGUESE -> "Dica: ALLOWED_HOSTS foi definido automaticamente para ['*']"
-        AppLanguage.SPANISH -> "Consejo: ALLOWED_HOSTS se configuró automáticamente a ['*']"
-        AppLanguage.FRENCH -> "Astuce : ALLOWED_HOSTS est automatiquement défini sur ['*']"
-        AppLanguage.GERMAN -> "Tipp: ALLOWED_HOSTS wurde automatisch auf ['*'] gesetzt"
-        AppLanguage.RUSSIAN -> "Подсказка: ALLOWED_HOSTS автоматически установлен на ['*']"
-        AppLanguage.JAPANESE -> "ヒント: ALLOWED_HOSTS は自動で ['*'] に設定されます"
-        AppLanguage.KOREAN -> "팁: ALLOWED_HOSTS가 자동으로 ['*']로 설정됩니다"
-    }
     val pyFastapiConfig: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "FastAPI 配置"
         AppLanguage.ENGLISH -> "FastAPI Settings"
@@ -5043,19 +4830,6 @@ object StringsD {
         AppLanguage.JAPANESE -> "APIドキュメントエンドポイント: /docs (Swagger) · /redoc (ReDoc)"
         AppLanguage.KOREAN -> "API 문서 엔드포인트: /docs (Swagger) · /redoc (ReDoc)"
     }
-    val pyFastapiAsgiHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "推荐使用 Uvicorn 作为 ASGI 服务器"
-        AppLanguage.ENGLISH -> "Uvicorn recommended as ASGI server"
-        AppLanguage.ARABIC -> "يوصى باستخدام Uvicorn كخادم ASGI"
-        AppLanguage.PORTUGUESE -> "Uvicorn recomendado como servidor ASGI"
-        AppLanguage.SPANISH -> "Uvicorn recomendado como servidor ASGI"
-        AppLanguage.FRENCH -> "Uvicorn recommandé comme serveur ASGI"
-        AppLanguage.GERMAN -> "Uvicorn als ASGI-Server empfohlen"
-        AppLanguage.RUSSIAN -> "Рекомендуется Uvicorn как ASGI-сервер"
-        AppLanguage.JAPANESE -> "ASGI サーバーとして Uvicorn を推奨"
-        AppLanguage.KOREAN -> "ASGI 서버로 Uvicorn 권장"
-    }
-
     val goHeroTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "Go 服务"
         AppLanguage.ENGLISH -> "Go Service"
@@ -5079,88 +4853,6 @@ object StringsD {
         AppLanguage.RUSSIAN -> "Упаковать веб-сервис Go как самостоятельное приложение Android"
         AppLanguage.JAPANESE -> "Go Web サービスを独立した Android アプリとしてパッケージ化"
         AppLanguage.KOREAN -> "Go 웹 서비스를 독립 Android 앱으로 패키징"
-    }
-    fun goFrameworkTip(framework: String?): String? = when (Strings.lang) {
-        AppLanguage.CHINESE -> when (framework?.lowercase()) {
-            "gin" -> "Gin：已自动设置 GIN_MODE=release，路由配置适合生产环境。"
-            "fiber" -> "Fiber：Android 环境下默认关闭 Prefork，启用 Fasthttp 引擎。"
-            "echo" -> "Echo：已自动配置 Logger 与 Recover 中间件。"
-            "chi" -> "Chi：轻量级且兼容标准库的路由器，中间件栈已就绪。"
-            "net_http" -> "net/http：使用标准库服务器，已启用优雅关闭。"
-            else -> null
-        }
-        AppLanguage.ENGLISH -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE is auto-set to release, and the router is tuned for production."
-            "fiber" -> "Fiber: Prefork is disabled on Android, and the Fasthttp engine stays active."
-            "echo" -> "Echo: Logger and Recover middleware are auto-configured."
-            "chi" -> "Chi: Lightweight stdlib-compatible router with middleware stack ready."
-            "net_http" -> "net/http: Standard library server with graceful shutdown enabled."
-            else -> null
-        }
-        AppLanguage.ARABIC -> when (framework?.lowercase()) {
-            "gin" -> "Gin: يتم ضبط GIN_MODE تلقائياً على release، ويُهيأ الموجّه للإنتاج."
-            "fiber" -> "Fiber: Prefork معطّل على Android، ومحرك Fasthttp يبقى نشطاً."
-            "echo" -> "Echo: تتم تهيئة وسائط Logger و Recover تلقائياً."
-            "chi" -> "Chi: موجّه خفيف متوافق مع المكتبة القياسية مع مكدس وسائط جاهز."
-            "net_http" -> "net/http: خادم المكتبة القياسية مع إيقاف أنيق مفعّل."
-            else -> null
-        }
-        AppLanguage.PORTUGUESE -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE é definido automaticamente como release e o router é ajustado para produção."
-            "fiber" -> "Fiber: Prefork fica desativado no Android e o motor Fasthttp permanece ativo."
-            "echo" -> "Echo: middlewares Logger e Recover são configurados automaticamente."
-            "chi" -> "Chi: router leve compatível com stdlib, com pilha de middleware pronta."
-            "net_http" -> "net/http: servidor da biblioteca padrão com desligamento gracioso habilitado."
-            else -> null
-        }
-        AppLanguage.SPANISH -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE se establece automáticamente en release y el router se ajusta para producción."
-            "fiber" -> "Fiber: Prefork se desactiva en Android y el motor Fasthttp sigue activo."
-            "echo" -> "Echo: los middlewares Logger y Recover se configuran automáticamente."
-            "chi" -> "Chi: router ligero compatible con stdlib, con pila de middleware lista."
-            "net_http" -> "net/http: servidor de la biblioteca estándar con apagado elegante habilitado."
-            else -> null
-        }
-        AppLanguage.FRENCH -> when (framework?.lowercase()) {
-            "gin" -> "Gin : GIN_MODE est défini automatiquement sur release et le routeur est réglé pour la production."
-            "fiber" -> "Fiber : Prefork est désactivé sur Android et le moteur Fasthttp reste actif."
-            "echo" -> "Echo : les middlewares Logger et Recover sont configurés automatiquement."
-            "chi" -> "Chi : routeur léger compatible stdlib avec pile de middlewares prête."
-            "net_http" -> "net/http : serveur de la bibliothèque standard avec arrêt gracieux activé."
-            else -> null
-        }
-        AppLanguage.GERMAN -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE wird automatisch auf release gesetzt und der Router für Produktion optimiert."
-            "fiber" -> "Fiber: Prefork ist unter Android deaktiviert, die Fasthttp-Engine bleibt aktiv."
-            "echo" -> "Echo: Logger- und Recover-Middleware werden automatisch konfiguriert."
-            "chi" -> "Chi: leichter stdlib-kompatibler Router mit vorbereiteter Middleware-Stack."
-            "net_http" -> "net/http: Standardbibliothek-Server mit graceful shutdown."
-            else -> null
-        }
-        AppLanguage.RUSSIAN -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE автоматически ставится в release, роутер настроен для продакшена."
-            "fiber" -> "Fiber: Prefork отключён на Android, движок Fasthttp остаётся активным."
-            "echo" -> "Echo: middleware Logger и Recover настраиваются автоматически."
-            "chi" -> "Chi: лёгкий роутер, совместимый со stdlib, со стеком middleware."
-            "net_http" -> "net/http: сервер стандартной библиотеки с graceful shutdown."
-            else -> null
-        }
-        AppLanguage.JAPANESE -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE を自動で release に設定し、本番向けにルータを調整します。"
-            "fiber" -> "Fiber: Android では Prefork を無効化し、Fasthttp エンジンを維持します。"
-            "echo" -> "Echo: Logger と Recover middleware を自動設定します。"
-            "chi" -> "Chi: stdlib 互換の軽量ルータ。middleware スタックを用意済みです。"
-            "net_http" -> "net/http: 標準ライブラリサーバー。graceful shutdown 対応。"
-            else -> null
-        }
-        AppLanguage.KOREAN -> when (framework?.lowercase()) {
-            "gin" -> "Gin: GIN_MODE가 자동으로 release로 설정되고 라우터가 프로덕션에 맞게 조정됩니다."
-            "fiber" -> "Fiber: Android에서는 Prefork가 비활성화되고 Fasthttp 엔진이 유지됩니다."
-            "echo" -> "Echo: Logger와 Recover 미들웨어가 자동 구성됩니다."
-            "chi" -> "Chi: stdlib 호환 경량 라우터와 준비된 미들웨어 스택."
-            "net_http" -> "net/http: 표준 라이브러리 서버, graceful shutdown 지원."
-            else -> null
-        }
     }
     val goModuleInfo: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "Go 模块信息"

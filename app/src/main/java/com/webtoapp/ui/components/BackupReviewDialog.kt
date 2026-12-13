@@ -72,12 +72,8 @@ internal fun BackupReviewDialog(model: BackupImport, state: ImportState.Reviewin
                 if (date != null) item {
                     Text(date, style = MaterialTheme.typography.bodySmall)
                 }
-                if (!selective) item {
-                    WtaStatusBanner(
-                        message = if (preview.sourceBundle) Strings.backupSourceConfirm else Strings.backupFullWarning,
-                        tone = WtaStatusTone.Warning,
-                        messageMaxLines = Int.MAX_VALUE
-                    )
+                if (preview.sourceBundle) item {
+                    Text(Strings.sourceCode, style = MaterialTheme.typography.titleSmall)
                 }
                 if (preview.projects.isNotEmpty()) item {
                     Text(

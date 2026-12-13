@@ -94,11 +94,8 @@ import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaShrinkOut
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.wtaSettingAnchor
-import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.PermissionPresetStorage
 import com.webtoapp.util.SavedPermissionPreset
@@ -266,7 +263,6 @@ fun PermissionConfigPanel(
     permissions: ApkRuntimePermissions,
     onPermissionsTransform: ((ApkRuntimePermissions) -> ApkRuntimePermissions) -> Unit,
     modifier: Modifier = Modifier,
-    showDescription: Boolean = true,
     featureReasons: Map<String, List<PermissionFeatureReason>> = emptyMap(),
     featureDefaults: PermissionFeatureDefaults = PermissionFeatureDefaults()
 ) {
@@ -279,11 +275,6 @@ fun PermissionConfigPanel(
     }
     var savedPresets by remember { mutableStateOf(PermissionPresetStorage.load(context)) }
     val enabledCount = countEnabledPermissions(permissions, featureDefaults)
-    val conflicts = detectConflicts(permissions, featureDefaults)
-    val autoHintCount = ExportPermissionCatalog.entries.count { perm ->
-        perm.reasonKeys.any { key -> featureReasons[key].orEmpty().isNotEmpty() } &&
-            permissions.exportGranted(perm, featureDefaults)
-    }
     val visibleGroups = ExportPermGroup.entries.mapNotNull { group ->
         val items = ExportPermissionCatalog.entries.filter { it.group == group && rowMatches(it, query) }
         if (items.isEmpty()) null else group to items
@@ -293,20 +284,6 @@ fun PermissionConfigPanel(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (showDescription && LocalShowDescriptions.current) {
-            WtaStatusBanner(
-                message = Strings.permissionConfigDesc,
-                tone = WtaStatusTone.Info
-            )
-        }
-
-        if (autoHintCount > 0 && LocalShowDescriptions.current) {
-            WtaStatusBanner(
-                message = Strings.permissionAutoEnabledSummary.format(autoHintCount),
-                tone = WtaStatusTone.Info
-            )
-        }
-
         PremiumTextField(
             value = query,
             onValueChange = { query = it },
@@ -348,15 +325,6 @@ fun PermissionConfigPanel(
                 savedPresets = PermissionPresetStorage.delete(context, it.id)
             }
         )
-
-        if (conflicts.isNotEmpty()) {
-            WtaStatusBanner(
-                title = Strings.permissionConflictTitle,
-                message = conflicts.joinToString("\n") { "• $it" },
-                tone = WtaStatusTone.Error,
-                messageMaxLines = 20
-            )
-        }
 
         Surface(
             color = if (enabledCount > 0)
@@ -706,25 +674,15 @@ private fun PermissionSwitch(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val title = exportPermissionTitle(perm.key)
-        IconSwitchCard(
-            title = title,
-            modifier = Modifier.wtaSettingAnchor(title),
-            subtitle = subtitle,
-            icon = groupIcon(perm.group),
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-        if (perm.playRestricted && checked) {
-            Text(
-                text = Strings.permissionPlayRestrictedWarning,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
-            )
-        }
-    }
+    val title = exportPermissionTitle(perm.key)
+    IconSwitchCard(
+        title = title,
+        modifier = Modifier.wtaSettingAnchor(title),
+        subtitle = subtitle,
+        icon = groupIcon(perm.group),
+        checked = checked,
+        onCheckedChange = onCheckedChange
+    )
 }
 
 private fun PermissionFeatureReason.displayLabel(): String = when (this) {
@@ -782,33 +740,4 @@ private fun PermissionSummaryPill(
             )
         }
     }
-}
-
-private fun detectConflicts(
-    permissions: ApkRuntimePermissions,
-    defaults: PermissionFeatureDefaults
-): List<String> {
-    fun on(key: String): Boolean {
-        val perm = ExportPermissionCatalog.byKey[key] ?: return false
-        return permissions.exportGranted(perm, defaults)
-    }
-
-    val conflicts = mutableListOf<String>()
-    val hasMedia = on("READ_MEDIA_IMAGES") || on("READ_MEDIA_VIDEO") || on("READ_MEDIA_AUDIO")
-    val hasLegacy = on("READ_EXTERNAL_STORAGE") || on("WRITE_EXTERNAL_STORAGE")
-    if (hasMedia && hasLegacy) {
-        conflicts += Strings.permissionConflictMediaVsLegacy
-    }
-    val hasSms = on("READ_SMS") || on("SEND_SMS") || on("RECEIVE_SMS") ||
-        on("RECEIVE_WAP_PUSH") || on("RECEIVE_MMS")
-    if (hasSms) {
-        conflicts += Strings.permissionConflictSmsRisk
-    }
-    if (on("CALL_PHONE") || on("PROCESS_OUTGOING_CALLS")) {
-        conflicts += Strings.permissionConflictCallRisk
-    }
-    if (on("QUERY_ALL_PACKAGES")) {
-        conflicts += Strings.permissionConflictQueryAllPackages
-    }
-    return conflicts
 }

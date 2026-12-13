@@ -8,18 +8,15 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.ViewList
@@ -31,20 +28,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.BuildConfig
-import com.webtoapp.R
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
@@ -936,7 +929,6 @@ private fun CustomRulesSection(
     }
 }
 
-
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BrowserAdvancedConfigCard(
@@ -1715,11 +1707,6 @@ fun BrowserAdvancedConfigCard(
                                         maxLines = 8,
                                         textStyle = MaterialTheme.typography.bodySmall
                                     )
-                                    Text(
-                                        text = Strings.hostsMappingWarning,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.tertiary
-                                    )
                                 }
                             }
                         }
@@ -1802,12 +1789,6 @@ fun BrowserAdvancedConfigCard(
                                         }
                                     }
 
-                                    Text(
-                                        text = Strings.tlsFingerprintGeckoWarning,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.tertiary
-                                    )
-
                                     WtaToggleRow(
                                         title = Strings.forceHttp3Title,
                                         subtitle = Strings.forceHttp3Description.ifDescriptionsShown(),
@@ -1815,18 +1796,6 @@ fun BrowserAdvancedConfigCard(
                                         checked = config.forceHttp3,
                                         onCheckedChange = { onConfigChange(config.copy(forceHttp3 = it)) }
                                     )
-
-                                    AnimatedVisibility(
-                                        visible = config.forceHttp3,
-                                        enter = CardExpandTransition,
-                                        exit = CardCollapseTransition
-                                    ) {
-                                        Text(
-                                            text = Strings.forceHttp3Note,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
 
                                     if (config.proxyMode == "STATIC" &&
                                         (config.proxyType == "SOCKS5" || config.proxyType == "SOCKS")) {
@@ -2101,17 +2070,6 @@ private fun UserAgentControls(
             color = MaterialTheme.colorScheme.primary
         )
 
-        AnimatedVisibility(
-            visible = LocalShowDescriptions.current,
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            WtaStatusBanner(
-                message = Strings.bypassWebViewDetection,
-                tone = WtaStatusTone.Info
-            )
-        }
-
         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             Text(
                 text = Strings.mobileVersion,
@@ -2216,11 +2174,10 @@ private fun UserAgentControls(
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
-            WtaStatusBanner(
-                title = Strings.currentUserAgent,
-                message = currentUa ?: "",
-                tone = WtaStatusTone.Info
-            )
+            Column {
+                Text(Strings.currentUserAgent, style = MaterialTheme.typography.labelMedium)
+                Text(currentUa.orEmpty(), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
@@ -2863,33 +2820,6 @@ fun LandscapeModeCard(
                             )
                         }
                     }
-
-                    val currentModeHint = when (orientationMode) {
-                        com.webtoapp.data.model.OrientationMode.AUTO -> Strings.orientationAutoHint
-                        com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT -> Strings.orientationSensorPortraitHint
-                        com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE -> Strings.orientationSensorLandscapeHint
-                        else -> null
-                    }
-
-                    AnimatedVisibility(
-                        visible = currentModeHint != null,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        if (currentModeHint != null) {
-                            Column {
-                                WtaSectionDivider()
-                                WtaStatusBanner(
-                                    message = currentModeHint,
-                                    tone = WtaStatusTone.Info,
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    )
-                                )
-                            }
-                        }
-                    }
                 }
             }
     }
@@ -3127,22 +3057,6 @@ fun KeepScreenOnCard(
                             )
                         }
                     }
-
-                    WtaStatusBanner(
-                        message = when (screenAwakeMode) {
-                            com.webtoapp.data.model.ScreenAwakeMode.ALWAYS -> Strings.screenAwakeBatteryWarning
-                            com.webtoapp.data.model.ScreenAwakeMode.TIMED -> Strings.screenAwakeTimedHint
-                            else -> ""
-                        },
-                        tone = if (screenAwakeMode == com.webtoapp.data.model.ScreenAwakeMode.ALWAYS)
-                            WtaStatusTone.Warning
-                        else
-                            WtaStatusTone.Info,
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        )
-                    )
                 }
             }
     }
@@ -3158,11 +3072,6 @@ fun KeyboardAdjustModeCard(
         com.webtoapp.data.model.KeyboardAdjustMode.RESIZE to Strings.keyboardAdjustResize,
         com.webtoapp.data.model.KeyboardAdjustMode.NOTHING to Strings.keyboardAdjustNothing
     )
-    val hintText = when (mode) {
-        com.webtoapp.data.model.KeyboardAdjustMode.RESIZE -> Strings.keyboardAdjustResizeHint
-        com.webtoapp.data.model.KeyboardAdjustMode.NOTHING -> Strings.keyboardAdjustNothingHint
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3198,11 +3107,6 @@ fun KeyboardAdjustModeCard(
                     )
                 }
             }
-
-            WtaStatusBanner(
-                message = hintText,
-                tone = WtaStatusTone.Info
-            )
     }
 }
 
@@ -4256,19 +4160,13 @@ fun SpecialSettingsCard(
                             )
                         }
 
-                        SpecialAdvancedRow(
+                        WtaToggleRow(
                             title = Strings.corsBypassTitle,
                             subtitle = Strings.corsBypassDesc.ifDescriptionsShown(),
                             icon = Icons.Outlined.Security,
                             checked = config.enableCorsBypass,
                             onCheckedChange = { onConfigChange(config.copy(enableCorsBypass = it)) }
-                        ) {
-                            Text(
-                                text = Strings.corsBypassWarning,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        )
 
                         FailoverAdvancedRow(
                             config = config,

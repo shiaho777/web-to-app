@@ -33,8 +33,6 @@ import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
@@ -65,12 +63,10 @@ internal fun AgentContextSheet(
         heightFraction = null
     ) {
         state.error?.let { message ->
-            WtaStatusBanner(
-                message = message,
-                tone = WtaStatusTone.Info,
-                actionLabel = Strings.done,
-                onAction = onDismissError
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onDismissError) { Text(Strings.done) }
+            }
         }
         WtaSegmentedRow(
             options = listOf(

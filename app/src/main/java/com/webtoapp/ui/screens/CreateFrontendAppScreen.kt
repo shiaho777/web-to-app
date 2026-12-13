@@ -41,8 +41,6 @@ import com.webtoapp.core.linux.*
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import kotlinx.coroutines.flow.first
@@ -440,7 +438,7 @@ fun CreateFrontendAppScreen(
                                 )
 
                                 val visibleIssues = detectionResult!!.issues.filter {
-                                    it.severity == IssueSeverity.ERROR || it.severity == IssueSeverity.WARNING
+                                    it.severity == IssueSeverity.ERROR
                                 }
                                 if (visibleIssues.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -683,21 +681,6 @@ private fun BuildModeSelector(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            WtaStatusBanner(
-                title = Strings.usageSteps,
-                message = Strings.usageStepsContent,
-                tone = WtaStatusTone.Info
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            WtaStatusBanner(
-                message = Strings.builtInEngineReady,
-                tone = WtaStatusTone.Success
-            )
         }
     }
 }
@@ -739,11 +722,7 @@ private fun DetectionInfoRow(
 
 @Composable
 private fun IssueItem(issue: ProjectIssue) {
-    val (icon, color) = when (issue.severity) {
-        IssueSeverity.ERROR -> Icons.Filled.Error to MaterialTheme.colorScheme.onSurface
-        IssueSeverity.WARNING -> Icons.Filled.Warning to MaterialTheme.colorScheme.onSurface
-        IssueSeverity.INFO -> Icons.Filled.Info to MaterialTheme.colorScheme.onSurface
-    }
+    val color = MaterialTheme.colorScheme.error
 
     Row(
         modifier = Modifier
@@ -752,7 +731,7 @@ private fun IssueItem(issue: ProjectIssue) {
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            icon,
+            Icons.Filled.Error,
             null,
             modifier = Modifier.size(16.dp),
             tint = color

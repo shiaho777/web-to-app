@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.ifDescriptionsShown
@@ -45,8 +43,6 @@ import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaStatusBanner
-import com.webtoapp.ui.design.WtaStatusTone
 import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaTextField
 
@@ -56,11 +52,9 @@ fun DnsConfigCard(
     dnsConfig: DnsConfig,
     onDnsModeChange: (String) -> Unit,
     onDnsConfigChange: (DnsConfig) -> Unit,
-    engineType: String = "SYSTEM_WEBVIEW",
     modifier: Modifier = Modifier
 ) {
     val enabled = dnsMode != "SYSTEM"
-    val isGecko = engineType == "GECKOVIEW"
 
     fun toggleEch(on: Boolean) {
         if (!on) {
@@ -156,13 +150,6 @@ fun DnsConfigCard(
                         WtaSwitch(
                             checked = dnsConfig.echEnabled,
                             onCheckedChange = { toggleEch(it) }
-                        )
-                    }
-
-                    if (dnsConfig.echEnabled && !isGecko) {
-                        WtaStatusBanner(
-                            message = Strings.dnsEchEngineWarn,
-                            tone = WtaStatusTone.Warning
                         )
                     }
                 }
@@ -285,11 +272,5 @@ private fun DohModeSection(
                 showSelectedCheck = false
             )
         }
-        WtaStatusBanner(
-            message = if (dnsConfig.dohMode == "strict") Strings.dohModeStrictDesc
-            else Strings.dohModeAutomaticDesc,
-            tone = if (dnsConfig.dohMode == "strict") WtaStatusTone.Warning
-            else WtaStatusTone.Info
-        )
     }
 }

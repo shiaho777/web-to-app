@@ -7,7 +7,6 @@ import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.AutoStartConfig
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.webtoapp.ui.design.WtaSwitch
 
 import android.net.Uri
 import java.io.File
@@ -49,7 +48,6 @@ import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.components.ActivationCodeCard
 import com.webtoapp.ui.components.AppNameTextField
-import com.webtoapp.ui.design.WtaBackground
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.components.AutoStartCard
 import com.webtoapp.ui.components.BgmCard
@@ -75,7 +73,6 @@ import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import com.webtoapp.ui.components.EnhancedElevatedCard
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaShrinkOut
@@ -340,10 +337,7 @@ fun CreateAppScreen(
         ) {
             if (uiState is UiState.Error) {
                 item {
-                    WtaStatusBanner(
-                        message = (uiState as UiState.Error).message,
-                        tone = WtaStatusTone.Error
-                    )
+                    Text((uiState as UiState.Error).message, color = MaterialTheme.colorScheme.error)
                 }
             }
 
@@ -643,8 +637,7 @@ fun CreateAppScreen(
                         viewModel.updateEditState {
                             copy(webViewConfig = webViewConfig.copy(dnsConfig = config))
                         }
-                    },
-                    engineType = editState.apkExportConfig.engineType
+                    }
                 )
             }
 
@@ -885,7 +878,6 @@ private fun ExportAndPermissionDrawer(
                         PermissionConfigPanel(
                             permissions = exportConfig.runtimePermissions,
                             onPermissionsTransform = onRuntimePermissionsTransform,
-                            showDescription = false,
                             featureReasons = featureReasons,
                             featureDefaults = featureDefaults
                         )
@@ -1186,11 +1178,8 @@ fun PwaAnalysisSection(
             Column {
                 Spacer(Modifier.height(8.dp))
                 val error = (pwaState as? PwaAnalysisState.Error)?.message ?: ""
-                WtaStatusBanner(
-                    title = Strings.pwaAnalysisFailed,
-                    message = error,
-                    tone = WtaStatusTone.Error
-                )
+                Text(Strings.pwaAnalysisFailed, style = MaterialTheme.typography.titleSmall)
+                Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
 
