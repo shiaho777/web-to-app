@@ -49,6 +49,8 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val editorSavePreview: String get() = StringsA.editorSavePreview
+    val editorLeavePrompt: String get() = StringsA.editorLeavePrompt
     val myApps: String get() = StringsA.myApps
     val createApp: String get() = StringsA.createApp
     val search: String get() = StringsA.search

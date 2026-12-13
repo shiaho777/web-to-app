@@ -19,6 +19,32 @@ object StringsA {
         AppLanguage.KOREAN -> "번역 중"
     }
 
+    val editorSavePreview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存并预览"
+        AppLanguage.ENGLISH -> "Save & preview"
+        AppLanguage.ARABIC -> "حفظ ومعاينة"
+        AppLanguage.PORTUGUESE -> "Salvar e visualizar"
+        AppLanguage.SPANISH -> "Guardar y ver"
+        AppLanguage.FRENCH -> "Enregistrer et voir"
+        AppLanguage.GERMAN -> "Speichern & Vorschau"
+        AppLanguage.RUSSIAN -> "Сохранить и открыть"
+        AppLanguage.JAPANESE -> "保存してプレビュー"
+        AppLanguage.KOREAN -> "저장 후 미리보기"
+    }
+
+    val editorLeavePrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "离开前保存更改吗？"
+        AppLanguage.ENGLISH -> "Save changes before leaving?"
+        AppLanguage.ARABIC -> "هل تريد حفظ التغييرات قبل المغادرة؟"
+        AppLanguage.PORTUGUESE -> "Salvar as alterações antes de sair?"
+        AppLanguage.SPANISH -> "¿Guardar los cambios antes de salir?"
+        AppLanguage.FRENCH -> "Enregistrer les modifications avant de quitter ?"
+        AppLanguage.GERMAN -> "Änderungen vor dem Verlassen speichern?"
+        AppLanguage.RUSSIAN -> "Сохранить изменения перед выходом?"
+        AppLanguage.JAPANESE -> "終了前に変更を保存しますか？"
+        AppLanguage.KOREAN -> "나가기 전에 변경 사항을 저장할까요?"
+    }
+
     val myApps: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "我的应用"
         AppLanguage.ENGLISH -> "My Apps"

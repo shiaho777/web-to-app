@@ -82,6 +82,15 @@ interface WebAppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(webApp: WebApp): Long
 
+    @Transaction
+    suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp {
+        val initial = draft.copy(webViewConfig = draft.webViewConfig.copy(injectScripts = emptyList()))
+        val id = insert(initial)
+        val saved = prepare(draft.copy(id = id))
+        update(saved)
+        return saved
+    }
+
     @Update
     suspend fun update(webApp: WebApp)
 

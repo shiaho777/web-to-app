@@ -38,6 +38,9 @@ class WebAppRepository(
         return webAppDao.insert(webApp)
     }
 
+    internal suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp =
+        webAppDao.insertEditorApp(draft, prepare)
+
     suspend fun updateWebApp(webApp: WebApp) {
         updateWebAppIfPresent(webApp)
     }
