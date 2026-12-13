@@ -3,7 +3,6 @@ package com.webtoapp.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -21,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +31,7 @@ import com.webtoapp.core.update.UpdateChecker
 import com.webtoapp.core.update.UpdatePrefs
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,25 +47,12 @@ fun StartupUpdateCheck(onOpenAbout: () -> Unit) {
     val version = remember(appContext) { com.webtoapp.core.host.AppVersionInfo.read(appContext) }
 
     var autoResult by remember { mutableStateOf<UpdateChecker.Result.UpdateAvailable?>(null) }
-    var whatsNewNotes by remember { mutableStateOf<String?>(null) }
-    var whatsNewLoading by remember { mutableStateOf(false) }
-    var whatsNewVersion by remember { mutableStateOf("") }
+    var showWhatsNew by rememberSaveable(version.code) { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(version.code) {
         val lastSeen = prefs.lastSeenVersionCode()
-        if (lastSeen == 0L) {
-            prefs.setLastSeenVersionCode(version.code)
-        } else if (version.code > lastSeen) {
-            whatsNewVersion = version.name
-            whatsNewLoading = true
-            val notes = withContext(Dispatchers.IO) {
-                runCatching { UpdateChecker.fetchAllReleases() }.getOrNull()
-                    ?.firstOrNull { it.version == version.name }
-                    ?.body
-                    .orEmpty()
-            }
-            whatsNewNotes = notes
-            whatsNewLoading = false
+        if (lastSeen == 0L || version.code > lastSeen) {
+            showWhatsNew = lastSeen != 0L
             prefs.setLastSeenVersionCode(version.code)
         }
 
@@ -73,6 +61,11 @@ fun StartupUpdateCheck(onOpenAbout: () -> Unit) {
         val available = result as? UpdateChecker.Result.UpdateAvailable ?: return@LaunchedEffect
         if (available.info.version == prefs.skippedVersion()) return@LaunchedEffect
         autoResult = available
+    }
+
+    if (showWhatsNew) {
+        WhatsNewDialog(version.name, onClose = { showWhatsNew = false })
+        return
     }
 
     autoResult?.let { available ->
@@ -121,46 +114,54 @@ fun StartupUpdateCheck(onOpenAbout: () -> Unit) {
             }
         )
     }
+}
 
-    if (whatsNewLoading || whatsNewNotes != null) {
-        WtaAlertDialog(
-            onDismissRequest = {
-                whatsNewLoading = false
-                whatsNewNotes = null
-            },
-            icon = Icons.Outlined.Celebration,
-            iconTint = MaterialTheme.colorScheme.primary,
-            title = Strings.whatsNewTitle(whatsNewVersion),
-            content = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (whatsNewLoading) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            WtaLoadingIndicator(size = 18.dp)
-                            Spacer(Modifier.width(12.dp))
-                            Text(Strings.updateChecking, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    } else {
-                        val notes = whatsNewNotes.orEmpty()
-                        if (notes.isBlank()) {
-                            Text(Strings.whatsNewNoNotes, style = MaterialTheme.typography.bodyMedium)
-                        } else {
-                            ReleaseNotesMarkdown(text = notes)
-                        }
+@Composable
+private fun WhatsNewDialog(version: String, onClose: () -> Unit) {
+    var notes by remember(version) { mutableStateOf<Result<String>?>(null) }
+    if (notes == null) {
+        LaunchedEffect(version) {
+            notes = try {
+                val release = UpdateChecker.fetchAllReleases().firstOrNull { it.version == version }
+                Result.success(release?.body.orEmpty())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
+    WtaAlertDialog(
+        onDismissRequest = onClose,
+        icon = Icons.Outlined.Celebration,
+        iconTint = MaterialTheme.colorScheme.primary,
+        title = Strings.whatsNewTitle(version),
+        content = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                val result = notes
+                when {
+                    result == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        WtaLoadingIndicator(size = 18.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(Strings.updateChecking, style = MaterialTheme.typography.bodyMedium)
                     }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    whatsNewLoading = false
-                    whatsNewNotes = null
-                }) {
-                    Text(Strings.close)
+                    result.isFailure -> {
+                        Text(Strings.loadFailed, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { notes = null }) { Text(Strings.retry) }
+                    }
+                    result.getOrThrow().isBlank() ->
+                        Text(Strings.whatsNewNoNotes, style = MaterialTheme.typography.bodyMedium)
+                    else -> ReleaseNotesMarkdown(result.getOrThrow())
                 }
             }
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text(Strings.close) }
+        }
+    )
 }
