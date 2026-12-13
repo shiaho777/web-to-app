@@ -98,6 +98,28 @@ interface WebAppDao {
     suspend fun insert(webApp: WebApp): Long
 
     @Transaction
+    suspend fun renameProject(original: WebApp, name: String, automaticPackage: String?): Boolean {
+        val current = getWebAppById(original.id) ?: return false
+        if (current.name != original.name || countByName(name, current.id) != 0) return false
+        update(current.copy(
+            name = name,
+            packageName = current.packageName ?: automaticPackage,
+            updatedAt = System.currentTimeMillis()
+        ))
+        return true
+    }
+
+    @Transaction
+    suspend fun insertProjectCopy(original: WebApp, draft: WebApp, prepare: (WebApp) -> WebApp): Long? {
+        val current = getWebAppById(original.id) ?: return null
+        if (current.updatedAt != original.updatedAt || current.name != original.name ||
+            current.categoryId != original.categoryId || countByName(draft.name, 0) != 0
+        ) return null
+        if (draft.webViewConfig.injectScripts.isEmpty()) return insert(draft)
+        return insertEditorApp(draft, prepare).id
+    }
+
+    @Transaction
     suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp {
         val initial = draft.copy(webViewConfig = draft.webViewConfig.copy(injectScripts = emptyList()))
         val id = insert(initial)

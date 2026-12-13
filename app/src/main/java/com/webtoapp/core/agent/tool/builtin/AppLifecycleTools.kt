@@ -56,7 +56,6 @@ class BuildApkTool : Tool {
     }
 
     private fun extractVersionFromName(fileName: String): String? {
-        // APK file name format: "{AppName}_v{version}.APK"
         val idx = fileName.lastIndexOf("_v")
         if (idx < 0) return null
         val afterV = fileName.substring(idx + 2)
@@ -219,11 +218,13 @@ class DeleteAppTool : Tool {
 class DuplicateAppTool : Tool {
     override val name = "DuplicateApp"
     override val description = """
-        Duplicate (copy) an existing app with a new name. Returns the new app id.
+        Duplicate a saved app with a new package name and independent copies of its managed project files.
+        External links and shared library assets stay linked. Node and Python copies use the saved local
+        project without syncing from the original source directory. Returns the new app id.
     """.trimIndent()
     override val parametersSchema: JsonElement = jsonSchema {
         integer("appId", "The app id to duplicate.", required = true)
-        string("newName", "Name for the duplicate (defaults to original name + copy).")
+        string("newName", "An unused app name with a distinct APK filename. Omit to generate a numbered copy name.")
     }
     override fun isReadOnly() = false
     override fun activityDescription(args: JsonObject): String? =
@@ -231,8 +232,13 @@ class DuplicateAppTool : Tool {
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val appId = args.get("appId")?.asLong ?: return ToolResult.error("DuplicateApp: missing appId.")
         val newName = args.get("newName")?.asString
-        val newId = ctx.appRepository.duplicateWebApp(appId, newName)
-            ?: return ToolResult.error("DuplicateApp: app $appId not found.")
+        val newId = try {
+            ctx.appRepository.duplicateWebApp(appId, newName)
+        } catch (e: IllegalArgumentException) {
+            return ToolResult.error("DuplicateApp: ${e.message}")
+        } catch (e: java.io.IOException) {
+            return ToolResult.error("DuplicateApp: ${e.message}")
+        } ?: return ToolResult.error("DuplicateApp: app $appId not found.")
         return ToolResult.ok("Duplicated to new app id=$newId.")
     }
 }

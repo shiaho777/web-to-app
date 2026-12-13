@@ -1,123 +1,99 @@
 package com.webtoapp.core.app
 
 import android.content.Context
-import com.webtoapp.core.golang.GoRuntime
-import com.webtoapp.core.nodejs.NodeRuntime
-import com.webtoapp.core.php.PhpAppRuntime
-import com.webtoapp.core.python.PythonRuntime
-import com.webtoapp.core.wordpress.WordPressManager
+import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
-import com.webtoapp.core.logging.AppLogger
 import java.io.File
 
-/**
- * Deletes the on-disk project directory owned by a [WebApp] when the app is removed.
- *
- * Each runtime-backed app type stores its source files under `filesDir/<root>/<projectId>`
- * (e.g. `wordpress_projects/<id>`, `nodejs_projects/<id>`). [MainViewModel.deleteApp] previously
- * only dropped the database row, leaving these directories as orphans that accumulated storage
- * (notably the WordPress SQLite DB + wp-content). This resolves the orphaned-project bug reported
- * when deleting a WordPress app left its files behind.
- *
- * Exported artifacts (built_apks/, built_aabs/) are intentionally NOT touched — those are the
- * user's deliverables and independent of the source project.
- *
- * Safe by design: it only deletes directories it resolves through the canonical runtime helpers
- * (or, for HTML, the stored projectId / absolute projectDir), and only when they actually live
- * under the app's private filesDir. It never follows an arbitrary absolute path outside the
- * sandbox, so a corrupted projectDir field cannot cause data loss elsewhere.
- */
-object ProjectDirCleaner {
+internal fun WebApp.projectDirectory(root: File): File? {
+    fun resolve(folder: String, id: String?): File? {
+        if (id.isNullOrBlank() || id == "." || id == ".." || File(id).name != id) return null
+        return File(File(root, folder), id).takeIf { it.canonicalFile == it }
+    }
 
+    return when (appType) {
+        AppType.WORDPRESS -> resolve("wordpress_projects", wordpressConfig?.projectId)
+        AppType.NODEJS_APP -> resolve("nodejs_projects", nodejsConfig?.projectId)
+        AppType.PHP_APP -> resolve("php_projects", phpAppConfig?.projectId)
+        AppType.PYTHON_APP -> resolve("python_projects", pythonAppConfig?.projectId)
+        AppType.GO_APP -> resolve("go_projects", goAppConfig?.projectId)
+        AppType.HTML, AppType.FRONTEND, AppType.MULTI_WEB -> {
+            val id = multiWebConfig?.projectId?.takeIf { appType == AppType.MULTI_WEB && it.isNotBlank() }
+                ?: htmlConfig?.projectId?.takeIf { it.isNotBlank() }
+            if (id == null) {
+                val dir = htmlConfig?.projectDir?.let(::File) ?: return null
+                resolve("html_projects", dir.name)?.takeIf { it == dir.canonicalFile }
+            } else {
+                val html = resolve("html_projects", id) ?: return null
+                if (appType == AppType.FRONTEND && !html.exists()) resolve("frontend_builds", id) else html
+            }
+        }
+        AppType.WEB, AppType.IMAGE, AppType.VIDEO, AppType.GALLERY -> null
+    }
+}
+
+object ProjectDirCleaner {
     private const val TAG = "ProjectDirCleaner"
 
-    /** Returns the list of directories that were deleted (empty if nothing applied). */
-    fun deleteForApp(context: Context, app: WebApp): List<File> {
-        val appContext = context.applicationContext
-        val sandboxRoot = appContext.filesDir.canonicalFile
+    fun deleteForApp(context: Context, app: WebApp, remaining: List<WebApp> = emptyList()): List<File> =
+        deleteForApps(context, listOf(app), remaining).deleted
+
+    internal data class Cleanup(val deleted: List<File>, val complete: Boolean)
+
+    internal fun deleteForApps(context: Context, removed: List<WebApp>, remaining: List<WebApp>): Cleanup {
         val deleted = mutableListOf<File>()
-
-        fun deleteIfSandboxed(dir: File) {
-            try {
-                if (!dir.exists()) return
-                val canonical = dir.canonicalFile
-                // Guard: only delete inside our own filesDir. A tampered/absolute projectDir must
-                // never let us wipe an arbitrary location.
-                if (!canonical.path.startsWith(sandboxRoot.path)) {
-                    AppLogger.w(TAG, "Refusing to delete dir outside filesDir: $canonical")
-                    return
+        var complete = true
+        try {
+            val root = context.filesDir.canonicalFile
+            val candidates = removed.mapNotNull { app ->
+                val dir = app.projectDirectory(root) ?: return@mapNotNull null
+                val borrowed = app.appType == AppType.MULTI_WEB && app.multiWebConfig?.sites.orEmpty().any {
+                    it.sourceProjectId == dir.name || it.siteProjectId == dir.name || it.htmlConfig?.projectId == dir.name
                 }
-                if (dir.deleteRecursively()) {
-                    deleted += canonical
-                    AppLogger.i(TAG, "Deleted project dir: $canonical")
-                } else {
-                    AppLogger.w(TAG, "Failed to delete project dir: $canonical")
-                }
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Error deleting project dir $dir", e)
+                dir.takeUnless { borrowed }
+            }.toMutableSet()
+            if (candidates.isEmpty()) return Cleanup(emptyList(), true)
+            fun protect(folder: String, id: String?) {
+                if (!id.isNullOrBlank()) candidates.remove(File(File(root, folder), id))
             }
+            for (app in remaining) {
+                app.projectDirectory(root)?.let(candidates::remove)
+                protect("html_projects", app.wordpressConfig?.sourceProjectId)
+                for (site in app.multiWebConfig?.sites.orEmpty()) {
+                    protect("html_projects", site.sourceProjectId)
+                    protect("html_projects", site.siteProjectId)
+                    protect("html_projects", site.htmlConfig?.projectId)
+                    protect("html_projects", site.wordpressConfig?.sourceProjectId)
+                    protect("frontend_builds", site.sourceProjectId)
+                    protect("frontend_builds", site.siteProjectId)
+                    protect("frontend_builds", site.htmlConfig?.projectId)
+                    protect("nodejs_projects", site.nodejsConfig?.projectId)
+                    protect("python_projects", site.pythonAppConfig?.projectId)
+                    protect("php_projects", site.phpAppConfig?.projectId)
+                    protect("wordpress_projects", site.wordpressConfig?.projectId)
+                    protect("go_projects", site.goAppConfig?.projectId)
+                }
+            }
+            for (dir in candidates) {
+                if (!dir.isDirectory) continue
+                if (deleteTree(dir)) deleted += dir else {
+                    complete = false
+                    AppLogger.w(TAG, "Failed to delete project directory $dir")
+                }
+            }
+        } catch (error: Exception) {
+            AppLogger.e(TAG, "Could not clean up project directories", error)
+            complete = false
         }
+        return Cleanup(deleted, complete)
+    }
 
-        when (app.appType) {
-            AppType.WORDPRESS -> {
-                app.wordpressConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(WordPressManager.getProjectDir(appContext, pid))
-                }
-            }
-            AppType.NODEJS_APP -> {
-                app.nodejsConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(NodeRuntime(appContext).getProjectDir(pid))
-                }
-            }
-            AppType.PHP_APP -> {
-                app.phpAppConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(PhpAppRuntime(appContext).getProjectDir(pid))
-                }
-            }
-            AppType.PYTHON_APP -> {
-                app.pythonAppConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(PythonRuntime(appContext).getProjectDir(pid))
-                }
-            }
-            AppType.GO_APP -> {
-                app.goAppConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(GoRuntime(appContext).getProjectDir(pid))
-                }
-            }
-            AppType.FRONTEND -> {
-                // Frontend projects live under frontend_builds/<projectId>.
-                app.htmlConfig?.projectId?.takeIf { it.isNotBlank() }?.let { pid ->
-                    deleteIfSandboxed(File(appContext.filesDir, "frontend_builds/$pid"))
-                }
-            }
-            AppType.HTML, AppType.MULTI_WEB -> {
-                // HTML projects: prefer the stored absolute projectDir (imported HTML), fall back
-                // to html_projects/<projectId>. MULTI_WEB reuses the html_projects storage.
-                val cfg = app.htmlConfig
-                val pid = cfg?.projectId?.takeIf { it.isNotBlank() }
-                val importedDir = cfg?.projectDir?.takeIf { it.isNotBlank() }?.let(::File)
-                if (importedDir != null) {
-                    deleteIfSandboxed(importedDir)
-                } else if (pid != null) {
-                    // A MULTI_WEB app built purely from EXISTING sites borrows the source HTML
-                    // app's projectId (MainViewModel.saveMultiWebApp). That directory is still
-                    // owned by the source app — deleting it would wipe another live app's files.
-                    // Only delete when the multi-web app owns the id (no site points back at it).
-                    val borrowedFromSite = app.multiWebConfig?.sites?.any {
-                        it.type == "EXISTING" && it.sourceProjectId.isNotBlank() && it.sourceProjectId == pid
-                    } == true
-                    if (borrowedFromSite) {
-                        AppLogger.i(TAG, "Skip html_projects/$pid: MULTI_WEB app borrows the source app's project id")
-                    } else {
-                        deleteIfSandboxed(File(appContext.filesDir, "html_projects/$pid"))
-                    }
-                }
-            }
-            // WEB / IMAGE / VIDEO / GALLERY have no source project directory on disk.
-            AppType.WEB, AppType.IMAGE, AppType.VIDEO, AppType.GALLERY -> { }
+    private fun deleteTree(entry: File): Boolean {
+        if (entry.canonicalFile == entry && entry.isDirectory) {
+            val children = entry.listFiles() ?: return false
+            for (child in children) if (!deleteTree(child)) return false
         }
-
-        return deleted
+        return entry.delete()
     }
 }

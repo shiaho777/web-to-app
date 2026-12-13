@@ -1,19 +1,28 @@
 package com.webtoapp.data.repository
 
 import android.content.Context
-import androidx.room.Transaction
 import com.webtoapp.core.apkbuilder.BuildMetadataWriter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.webtoapp.core.host.files.EditorScriptFiles
+import com.webtoapp.core.host.files.ProjectCopyFiles
+import com.webtoapp.data.home.ProjectNames
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.dao.WebAppDao
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
-import com.webtoapp.core.i18n.Strings
-import com.webtoapp.data.dao.AppCategoryDao
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 class WebAppRepository(
     private val webAppDao: WebAppDao,
@@ -129,20 +138,72 @@ class WebAppRepository(
         return webAppDao.getWebAppsByIds(ids)
     }
 
-    suspend fun duplicateWebApp(id: Long, newName: String? = null): Long? {
-        val original = webAppDao.getWebAppById(id) ?: return null
-        val now = System.currentTimeMillis()
-        val copy = original.copy(
-            id = 0,
-            name = newName ?: "${original.name}${Strings.copySuffix}",
-            createdAt = now,
-            updatedAt = now,
-            isActivated = false,
-            packageName = null,
-            apkExportConfig = original.apkExportConfig?.copy(publishedPerAppSigning = null),
-            homeSortIndex = 0,
-        )
-        return webAppDao.insert(copy)
+    private val projectNamesLock = Mutex()
+
+    private suspend fun availableNames(except: Long? = null): ProjectNames =
+        ProjectNames(allWebAppSummaries.first().filterNot { it.id == except }.map { it.name })
+
+    suspend fun renameWebApp(id: Long, newName: String): Boolean = withContext(Dispatchers.IO) {
+        projectNamesLock.withLock {
+            val app = webAppDao.getWebAppById(id) ?: return@withLock false
+            val name = newName.trim()
+            if (name == app.name) return@withLock true
+            require(name.isNotEmpty()) { Strings.pleaseEnterAppName }
+            require(!availableNames(id).conflicts(name)) { Strings.projectNameConflict }
+            val packageName = context?.let { BuildMetadataWriter.findLegacyAutomaticPackageName(it, app) }
+            if (!webAppDao.renameProject(app, name, packageName)) throw IOException(Strings.projectCopySourceUnavailable)
+            true
+        }
+    }
+
+    suspend fun duplicateWebApp(
+        id: Long,
+        newName: String? = null,
+        onProgress: (Long) -> Unit = {}
+    ): Long? = withContext(Dispatchers.IO) {
+        val original = webAppDao.getWebAppById(id) ?: return@withContext null
+        val files = ProjectCopyFiles(context, onProgress)
+        val scripts = context?.let { EditorScriptFiles(it, null) }
+        var committed = false
+        try {
+            val requested = newName?.trim()
+            if (requested != null) {
+                require(requested.isNotEmpty()) { Strings.pleaseEnterAppName }
+                require(!availableNames().conflicts(requested)) { Strings.projectNameConflict }
+            }
+            val snapshot = files.prepare(original)
+            projectNamesLock.withLock {
+                val names = availableNames()
+                val name = requested ?: names.suggestion(original.name, Strings.copySuffix)
+                require(!names.conflicts(name)) { Strings.projectNameConflict }
+                val now = System.currentTimeMillis()
+                val copy = snapshot.copy(
+                    id = 0,
+                    name = name,
+                    createdAt = now,
+                    updatedAt = now,
+                    isActivated = false,
+                    packageName = "com.w2a.p" + UUID.randomUUID().toString().replace("-", ""),
+                    apkExportConfig = original.apkExportConfig?.copy(
+                        customPackageName = null,
+                        publishedPerAppSigning = null
+                    ),
+                    homeSortIndex = 0
+                )
+                currentCoroutineContext().ensureActive()
+                withContext(NonCancellable) {
+                    val inserted = webAppDao.insertProjectCopy(original, copy) { scripts?.prepare(it) ?: it }
+                        ?: throw IOException(Strings.projectCopySourceUnavailable)
+                    committed = true
+                    inserted
+                }
+            }
+        } finally {
+            if (!committed) {
+                scripts?.discard()
+                files.discard()
+            }
+        }
     }
 
     fun getActivatedWebApps(): Flow<List<WebApp>> = webAppDao.getActivatedWebApps()
@@ -160,11 +221,5 @@ class WebAppRepository(
     suspend fun setHomeSortOrder(idsInOrder: List<Long>) {
         if (idsInOrder.isEmpty()) return
         webAppDao.setHomeSortOrder(idsInOrder)
-    }
-
-    @Transaction
-    suspend fun deleteCategoryWithCleanup(categoryId: Long, categoryDao: AppCategoryDao) {
-        webAppDao.clearCategoryId(categoryId)
-        categoryDao.deleteById(categoryId)
     }
 }
