@@ -51,6 +51,13 @@ object Strings {
 
     val editorSavePreview: String get() = StringsA.editorSavePreview
     val editorLeavePrompt: String get() = StringsA.editorLeavePrompt
+    val duplicateProject: String get() = StringsA.duplicateProject
+    val renameProject: String get() = StringsA.renameProject
+    val projectNameConflict: String get() = StringsA.projectNameConflict
+    val projectCopied: String get() = StringsA.projectCopied
+    val projectRenamed: String get() = StringsA.projectRenamed
+    val projectCopyHint: String get() = StringsA.projectCopyHint
+    val projectCopySourceUnavailable: String get() = StringsA.projectCopySourceUnavailable
     val myApps: String get() = StringsA.myApps
     val createApp: String get() = StringsA.createApp
     val search: String get() = StringsA.search

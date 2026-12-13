@@ -45,6 +45,97 @@ object StringsA {
         AppLanguage.KOREAN -> "나가기 전에 변경 사항을 저장할까요?"
     }
 
+    val duplicateProject: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "创建副本"
+        AppLanguage.ENGLISH -> "Duplicate app"
+        AppLanguage.ARABIC -> "إنشاء نسخة"
+        AppLanguage.PORTUGUESE -> "Duplicar app"
+        AppLanguage.SPANISH -> "Duplicar aplicación"
+        AppLanguage.FRENCH -> "Dupliquer l’appli"
+        AppLanguage.GERMAN -> "App duplizieren"
+        AppLanguage.RUSSIAN -> "Создать копию"
+        AppLanguage.JAPANESE -> "アプリを複製"
+        AppLanguage.KOREAN -> "앱 복제"
+    }
+
+    val renameProject: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重命名"
+        AppLanguage.ENGLISH -> "Rename"
+        AppLanguage.ARABIC -> "إعادة التسمية"
+        AppLanguage.PORTUGUESE -> "Renomear"
+        AppLanguage.SPANISH -> "Cambiar nombre"
+        AppLanguage.FRENCH -> "Renommer"
+        AppLanguage.GERMAN -> "Umbenennen"
+        AppLanguage.RUSSIAN -> "Переименовать"
+        AppLanguage.JAPANESE -> "名前を変更"
+        AppLanguage.KOREAN -> "이름 변경"
+    }
+
+    val projectNameConflict: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用名或安装包文件名重复，请换个名称"
+        AppLanguage.ENGLISH -> "This app name or APK filename is taken. Choose another name."
+        AppLanguage.ARABIC -> "اسم التطبيق أو ملف APK مستخدم. اختر اسمًا آخر."
+        AppLanguage.PORTUGUESE -> "O nome do app ou do APK já está em uso. Escolha outro."
+        AppLanguage.SPANISH -> "El nombre de la aplicación o del APK ya existe. Elige otro."
+        AppLanguage.FRENCH -> "Ce nom d’appli ou de fichier APK est pris. Choisissez un autre nom."
+        AppLanguage.GERMAN -> "App- oder APK-Dateiname bereits vergeben. Bitte anderen Namen wählen."
+        AppLanguage.RUSSIAN -> "Имя приложения или файла APK уже занято. Выберите другое."
+        AppLanguage.JAPANESE -> "アプリ名または APK ファイル名が重複しています。別の名前を入力してください。"
+        AppLanguage.KOREAN -> "앱 이름 또는 APK 파일 이름이 중복됩니다. 다른 이름을 입력하세요."
+    }
+
+    val projectCopied: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已创建副本「%s」"
+        AppLanguage.ENGLISH -> "Created “%s”"
+        AppLanguage.ARABIC -> "تم إنشاء «%s»"
+        AppLanguage.PORTUGUESE -> "Cópia criada “%s”"
+        AppLanguage.SPANISH -> "Se creó «%s»"
+        AppLanguage.FRENCH -> "Copie «%s» créée"
+        AppLanguage.GERMAN -> "„%s“ erstellt"
+        AppLanguage.RUSSIAN -> "Копия «%s» создана"
+        AppLanguage.JAPANESE -> "「%s」を作成しました"
+        AppLanguage.KOREAN -> "‘%s’ 복제 완료"
+    }
+
+    val projectRenamed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已重命名为「%s」"
+        AppLanguage.ENGLISH -> "Renamed to “%s”"
+        AppLanguage.ARABIC -> "تم تغيير الاسم إلى «%s»"
+        AppLanguage.PORTUGUESE -> "Renomeado para “%s”"
+        AppLanguage.SPANISH -> "Se cambió el nombre a «%s»"
+        AppLanguage.FRENCH -> "Nouveau nom «%s»"
+        AppLanguage.GERMAN -> "In „%s“ umbenannt"
+        AppLanguage.RUSSIAN -> "Новое имя «%s»"
+        AppLanguage.JAPANESE -> "「%s」に変更しました"
+        AppLanguage.KOREAN -> "‘%s’(으)로 이름 변경 완료"
+    }
+
+    val projectCopyHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制已保存的配置和项目文件，使用新包名。外部链接和素材库仍共用。"
+        AppLanguage.ENGLISH -> "Copies the saved settings and project files with a new package name. External links and library assets stay shared."
+        AppLanguage.ARABIC -> "تُنسخ الإعدادات المحفوظة وملفات المشروع باسم حزمة جديد. تظل الروابط الخارجية وموارد المكتبة مشتركة."
+        AppLanguage.PORTUGUESE -> "Copia as configurações salvas e os arquivos com novo nome de pacote. Links externos e recursos da biblioteca continuam compartilhados."
+        AppLanguage.SPANISH -> "Copia la configuración guardada y los archivos con un nuevo nombre de paquete. Se comparten enlaces externos y recursos de la biblioteca."
+        AppLanguage.FRENCH -> "Copie les réglages et fichiers enregistrés avec un nouveau nom de package. Les liens externes et la bibliothèque restent partagés."
+        AppLanguage.GERMAN -> "Kopiert gespeicherte Einstellungen und Projektdateien mit neuem Paketnamen. Externe Links und Bibliotheksinhalte bleiben gemeinsam genutzt."
+        AppLanguage.RUSSIAN -> "Копирует настройки и файлы проекта с новым именем пакета. Внешние ссылки и ресурсы библиотеки остаются общими."
+        AppLanguage.JAPANESE -> "保存済みの設定とプロジェクトファイルを新しいパッケージ名で複製します。外部リンクとライブラリ素材は共有されます。"
+        AppLanguage.KOREAN -> "저장한 설정과 프로젝트 파일을 새 패키지 이름으로 복제합니다. 외부 링크와 라이브러리 자료는 공유됩니다."
+    }
+
+    val projectCopySourceUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "源项目或文件已变化，或无法读取。请检查后重试。"
+        AppLanguage.ENGLISH -> "The source changed or could not be read. Check the project and try again."
+        AppLanguage.ARABIC -> "تغيّر المصدر أو تعذرت قراءته. تحقق من المشروع وحاول مجددًا."
+        AppLanguage.PORTUGUESE -> "A origem mudou ou não pôde ser lida. Confira o projeto e tente de novo."
+        AppLanguage.SPANISH -> "El origen cambió o no se pudo leer. Revisa el proyecto y vuelve a intentarlo."
+        AppLanguage.FRENCH -> "La source a changé ou est illisible. Vérifiez le projet et réessayez."
+        AppLanguage.GERMAN -> "Quelle geändert oder nicht lesbar. Projekt prüfen und erneut versuchen."
+        AppLanguage.RUSSIAN -> "Источник изменён или недоступен. Проверьте проект и повторите попытку."
+        AppLanguage.JAPANESE -> "コピー元が変更されたか読み取れません。プロジェクトを確認して再試行してください。"
+        AppLanguage.KOREAN -> "원본이 변경되었거나 읽을 수 없습니다. 프로젝트를 확인하고 다시 시도하세요."
+    }
+
     val myApps: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "我的应用"
         AppLanguage.ENGLISH -> "My Apps"
