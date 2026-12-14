@@ -140,6 +140,18 @@ android {
                 "proguard-rules.pro"
             )
         }
+        if (providers.gradleProperty("uiBenchmark").orNull == "true") {
+            create("benchmark") {
+                initWith(getByName("release"))
+                signingConfig = signingConfigs.getByName("debug")
+                isProfileable = true
+                if (providers.gradleProperty("collectUiProfile").orNull == "true") {
+                    isMinifyEnabled = false
+                    isShrinkResources = false
+                }
+                matchingFallbacks += "release"
+            }
+        }
     }
 
     splits {

@@ -25,3 +25,7 @@ include(":app")
 include(":shell")
 include(":clone-host")
 project(":clone-host").projectDir = file("app/clone-host")
+
+if (providers.gradleProperty("uiBenchmark").orNull == "true") {
+    include(":benchmark")
+}
