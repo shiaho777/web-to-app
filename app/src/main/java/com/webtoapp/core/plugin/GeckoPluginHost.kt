@@ -2,12 +2,6 @@ package com.webtoapp.core.plugin
 
 import org.json.JSONObject
 
-/**
- * Page plugins on GeckoView. The engine has no `addJavascriptInterface`, so
- * HCJ talks to the host through `prompt()` tokens that [handlePrompt] claims
- * before a dialog is shown. Config, badges, and panel messages use that
- * channel. Chrome extensions and the Greasemonkey bridge stay on System WebView.
- */
 object GeckoPluginHost {
     const val CONFIG_PROMPT = "__wta_hcj_cfg__"
     const val BADGE_PROMPT = "__wta_hcj_badge__"
@@ -42,15 +36,13 @@ object GeckoPluginHost {
         val userscripts = matching.filter { it.plugin.kind == PluginKind.USERSCRIPT }
         val parts = ArrayList<String>()
         parts += CLEANUP_JS
+        for (resolved in matching) {
+            if (resolved.css.isNotBlank()) parts += PluginInjection.wrapCss(resolved.plugin.id, resolved.css)
+        }
         if (hcj.isNotEmpty()) {
             parts += bridgeStub(configSeedJson)
             parts += PluginInjection.BOOTSTRAP_JS
             parts += "window.__wtaAppLang=${jsString(appLang)};"
-            for (resolved in hcj) {
-                if (resolved.plugin.runAt == PluginRunAt.DOCUMENT_START && resolved.css.isNotBlank()) {
-                    parts += PluginInjection.wrapCss(resolved.plugin.id, resolved.css)
-                }
-            }
             for (resolved in hcj) {
                 if (resolved.mainJs.isBlank()) continue
                 parts += PluginInjection.wrapPluginCode(
@@ -71,11 +63,6 @@ object GeckoPluginHost {
         return parts.joinToString("\n")
     }
 
-    /**
-     * @return true when [message] is a plugin channel and the prompt must not
-     * be shown. Config writes land in [store]. Badge and panel calls update
-     * the host surface through [session].
-     */
     fun handlePrompt(
         message: String?,
         value: String?,
