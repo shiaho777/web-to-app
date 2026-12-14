@@ -12,11 +12,15 @@ object NetworkModule {
     private val sharedConnectionPool = ConnectionPool(8, 60, TimeUnit.SECONDS)
 
     private val userAgentInterceptor = Interceptor { chain ->
-        chain.proceed(
-            chain.request().newBuilder()
-                .header("User-Agent", DEFAULT_USER_AGENT)
-                .build()
-        )
+        val original = chain.request()
+        val builder = original.newBuilder()
+            .header("User-Agent", DEFAULT_USER_AGENT)
+        if (original.url.host.equals("api.perplexity.ai", ignoreCase = true) &&
+            original.header("X-Pplx-Integration") == null
+        ) {
+            builder.header("X-Pplx-Integration", "web-to-app")
+        }
+        chain.proceed(builder.build())
     }
 
     val defaultClient: OkHttpClient by lazy {
