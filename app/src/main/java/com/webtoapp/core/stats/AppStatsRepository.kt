@@ -2,6 +2,7 @@ package com.webtoapp.core.stats
 
 import com.webtoapp.core.logging.AppLogger
 import kotlinx.coroutines.flow.Flow
+import java.util.TimeZone
 
 class AppStatsRepository(private val dao: AppUsageStatsDao) {
 
@@ -19,42 +20,18 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
 
     fun getRecentlyUsedApps(since: Long): Flow<List<AppUsageStats>> = dao.getRecentlyUsedApps(since)
 
-    suspend fun recordLaunch(appId: Long) {
-        try {
-            val existing = dao.getStatsByAppId(appId)
-            if (existing == null) {
-                dao.insert(AppUsageStats(
-                    appId = appId,
-                    launchCount = 1,
-                    lastUsedAt = System.currentTimeMillis()
-                ))
-            } else {
-                dao.incrementLaunchCount(appId)
-            }
-            AppLogger.d(TAG, "记录启动: appId=$appId")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "记录启动失败: ${e.message}")
-        }
+    suspend fun recordLaunch(appId: Long, timestamp: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()) {
+        dao.recordUsage(appId, timestamp, 0, 0, zone)
     }
 
-    suspend fun recordUsageDuration(appId: Long, durationMs: Long) {
-        if (durationMs <= 0) return
-        try {
-            val existing = dao.getStatsByAppId(appId)
-            if (existing == null) {
-                dao.insert(AppUsageStats(
-                    appId = appId,
-                    totalUsageMs = durationMs,
-                    lastSessionDurationMs = durationMs,
-                    lastUsedAt = System.currentTimeMillis()
-                ))
-            } else {
-                dao.addUsageDuration(appId, durationMs)
-            }
-            AppLogger.d(TAG, "记录使用时长: appId=$appId, duration=${durationMs}ms")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "记录使用时长失败: ${e.message}")
-        }
+    suspend fun recordUsageDuration(
+        appId: Long,
+        durationMs: Long,
+        timestamp: Long = System.currentTimeMillis(),
+        sessionMs: Long = durationMs,
+        zone: TimeZone = TimeZone.getDefault()
+    ) {
+        if (durationMs > 0) dao.recordUsage(appId, timestamp, durationMs, sessionMs, zone)
     }
 
     suspend fun getOverallStats(): OverallStats {
@@ -75,22 +52,9 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
         }
     }
 
-    suspend fun clearAllStats() {
-        try {
-            dao.deleteAllStats()
-            AppLogger.i(TAG, "已清空全部使用统计")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "清空使用统计失败: ${e.message}")
-        }
-    }
+    suspend fun clearAllStats() = dao.deleteAllStats()
 
-    suspend fun clearStatsForApp(appId: Long) {
-        try {
-            dao.deleteByAppId(appId)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "清空应用统计失败: appId=$appId, ${e.message}")
-        }
-    }
+    suspend fun clearStatsForApp(appId: Long) = dao.deleteByAppId(appId)
 
     fun getAllLatestHealthRecords(): Flow<List<AppHealthRecord>> = dao.getAllLatestHealthRecords()
 
@@ -99,11 +63,7 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
     fun getHealthHistory(appId: Long, since: Long): Flow<List<AppHealthRecord>> = dao.getHealthHistory(appId, since)
 
     suspend fun saveHealthRecord(record: AppHealthRecord) {
-        try {
-            dao.insertHealthRecord(record)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "保存健康记录失败: ${e.message}")
-        }
+        dao.insertHealthRecord(record)
     }
 
     suspend fun getRecentHealthRecords(appId: Long, limit: Int = 50): List<AppHealthRecord> {

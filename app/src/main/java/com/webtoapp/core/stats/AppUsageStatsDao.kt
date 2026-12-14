@@ -36,21 +36,13 @@ interface AppUsageStatsDao {
     @Query("DELETE FROM app_usage_stats")
     suspend fun deleteAllStats()
 
-    @Query("""
-        UPDATE app_usage_stats
-        SET launchCount = launchCount + 1, lastUsedAt = :timestamp
-        WHERE appId = :appId
-    """)
-    suspend fun incrementLaunchCount(appId: Long, timestamp: Long = System.currentTimeMillis())
-
-    @Query("""
-        UPDATE app_usage_stats
-        SET totalUsageMs = totalUsageMs + :durationMs,
-            lastSessionDurationMs = :durationMs,
-            lastUsedAt = :timestamp
-        WHERE appId = :appId
-    """)
-    suspend fun addUsageDuration(appId: Long, durationMs: Long, timestamp: Long = System.currentTimeMillis())
+    @Transaction
+    suspend fun recordUsage(appId: Long, timestamp: Long, durationMs: Long, sessionMs: Long, zone: java.util.TimeZone) {
+        val current = getStatsByAppId(appId)
+        val next = (current ?: AppUsageStats(appId = appId, createdAt = timestamp))
+            .record(timestamp, durationMs, sessionMs, zone)
+        if (current == null) insert(next) else update(next)
+    }
 
     @Query("SELECT COALESCE(SUM(launchCount), 0) FROM app_usage_stats")
     suspend fun getTotalLaunchCount(): Int
@@ -76,15 +68,15 @@ interface AppUsageStatsDao {
     @Query("SELECT * FROM app_health_records WHERE appId = :appId ORDER BY checkedAt DESC LIMIT :limit")
     suspend fun getRecentHealthRecords(appId: Long, limit: Int = 50): List<AppHealthRecord>
 
-    /** Full-table read for backup export. No schema change, no migration needed. */
     @Query("SELECT * FROM app_health_records ORDER BY checkedAt DESC")
-    suspend fun getAllHealthRecords(): List<AppHealthRecord>    @Query("""
-        SELECT h.* FROM app_health_records h
-        INNER JOIN (
-            SELECT appId, MAX(checkedAt) as maxCheckedAt
-            FROM app_health_records
-            GROUP BY appId
-        ) latest ON h.appId = latest.appId AND h.checkedAt = latest.maxCheckedAt
+    suspend fun getAllHealthRecords(): List<AppHealthRecord>
+
+    @Query("""
+        SELECT h.* FROM web_apps a JOIN app_health_records h ON h.id = (
+            SELECT id FROM app_health_records
+            WHERE appId = a.id AND url = a.url
+            ORDER BY checkedAt DESC, id DESC LIMIT 1
+        )
     """)
     fun getAllLatestHealthRecords(): Flow<List<AppHealthRecord>>
 
