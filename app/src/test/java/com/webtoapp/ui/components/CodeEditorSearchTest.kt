@@ -32,4 +32,12 @@ class CodeEditorSearchTest {
         val result = replaceAllMatches("Foo foo FOO", "foo", "bar", matchCase = true)
         assertThat(result).isEqualTo("Foo bar FOO")
     }
+
+    @Test
+    fun `case folding preserves offsets in the original document`() {
+        val text = "İ😀Foo fOO"
+        val matches = findMatchRanges(text, "foo", matchCase = false)
+        assertThat(matches.map { text.substring(it.start, it.end) }).containsExactly("Foo", "fOO").inOrder()
+        assertThat(replaceAllMatches(text, "foo", "x", matchCase = false)).isEqualTo("İ😀x x")
+    }
 }

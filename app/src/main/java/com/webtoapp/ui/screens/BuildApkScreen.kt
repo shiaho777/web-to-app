@@ -1,7 +1,6 @@
 package com.webtoapp.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,15 +31,14 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -62,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,11 +76,13 @@ import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
-import com.webtoapp.ui.components.AppIconImage
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.ui.animation.projectIconBounds
+import com.webtoapp.ui.design.WtaErrorState
+import com.webtoapp.ui.components.WtaAppIcon
 import com.webtoapp.ui.components.AppIconStyleSelector
 import com.webtoapp.ui.components.BackgroundRunConfigCard
 import com.webtoapp.ui.components.EncryptionConfigCard
-import com.webtoapp.ui.components.EnhancedElevatedCard
 import com.webtoapp.ui.components.IsolationConfigCard
 import com.webtoapp.ui.components.NotificationConfigCard
 import com.webtoapp.ui.design.WtaAlertDialog
@@ -97,6 +97,7 @@ import com.webtoapp.ui.design.WtaLoadingState
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSegmentedRow
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
@@ -116,56 +117,57 @@ fun BuildApkScreen(
     appId: Long,
     onBack: () -> Unit,
     onOpenBrowserKernel: () -> Unit,
-    onExportAab: (Long) -> Unit = {}
+    onExportAab: (WebApp) -> Unit = {}
 ) {
     val repository = remember { WebToAppApplication.repository }
-    val webApp by remember(appId) { repository.getWebAppById(appId) }.collectAsState(initial = null)
-
-    val app = webApp
+    val session = viewModel<BuildSession>()
+    var resolved by remember(appId) { mutableStateOf(false) }
+    LaunchedEffect(appId, session) {
+        repository.getWebAppById(appId).collect { project ->
+            session.project = project
+            resolved = true
+        }
+    }
+    val app = session.project?.takeIf { it.id == appId }
     if (app == null) {
         WtaScreen(
             title = Strings.buildDialogTitle,
             onBack = onBack
         ) { _ ->
-            WtaLoadingState()
+            if (resolved) WtaErrorState(message = Strings.appNotFound) else WtaLoadingState()
         }
         return
     }
 
     BuildApkContent(
+        session = session,
         webApp = app,
         onBack = onBack,
         onOpenBrowserKernel = onOpenBrowserKernel,
-        onExportAab = { onExportAab(app.id) }
+        onExportAab = onExportAab
     )
 }
 
 @Composable
 private fun BuildApkContent(
+    session: BuildSession,
     webApp: WebApp,
     onBack: () -> Unit,
     onOpenBrowserKernel: () -> Unit,
-    onExportAab: () -> Unit
+    onExportAab: (WebApp) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { WebToAppApplication.repository }
 
-    var uiReady by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(220L)
-        uiReady = true
-    }
     var apkBuilderState by remember { mutableStateOf<ApkBuilder?>(null) }
     var builderInitError by remember(webApp.id) { mutableStateOf<Throwable?>(null) }
     val appContext = context.applicationContext
-    val session = viewModel<BuildSession>(key = "build-${webApp.id}")
     val status = session.status
     val isBuilding = status is BuildStatus.Waiting || status is BuildStatus.Running
     val failure = status as? BuildStatus.Failed
     var initTick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(uiReady, initTick) {
-        if (!uiReady) return@LaunchedEffect
+    LaunchedEffect(initTick) {
         try {
             apkBuilderState = withContext(Dispatchers.IO) { ApkBuilder(appContext) }
         } catch (cancelled: CancellationException) {
@@ -217,23 +219,16 @@ private fun BuildApkContent(
         mutableStateOf<BuildHistoryItem?>(null)
     }
     var targetInstalled by remember(resolvedPackageName) { mutableStateOf(false) }
-    var installProbeTick by remember(resolvedPackageName) { mutableIntStateOf(0) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, resolvedPackageName) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) installProbeTick++
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(resolvedPackageName, uiReady, installProbeTick) {
-        if (!uiReady) return@LaunchedEffect
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val resumed = lifecycleState == Lifecycle.State.RESUMED
+    LaunchedEffect(resolvedPackageName, resumed) {
+        if (!resumed) return@LaunchedEffect
         targetInstalled = withContext(Dispatchers.IO) {
             ApkBuilder.findInstalledVersionCode(context, resolvedPackageName) != null
         }
     }
-    LaunchedEffect(uiReady, historyTick, installProbeTick, completed, resolvedPackageName, webApp.name, isBuilding) {
-        if (!uiReady || isBuilding) return@LaunchedEffect
+    LaunchedEffect(historyTick, resumed, completed, resolvedPackageName, webApp.name, isBuilding) {
+        if (!resumed || isBuilding) return@LaunchedEffect
         if (completed != null && !withContext(Dispatchers.IO) { completed.available() }) {
             session.invalidate(completed)
         }
@@ -278,8 +273,8 @@ private fun BuildApkContent(
     val engineFileManager = remember { com.webtoapp.core.engine.download.EngineFileManager(context) }
     var isGeckoDownloaded by remember { mutableStateOf<Boolean?>(null) }
     var hasGodotPack by remember(webApp.id) { mutableStateOf(false) }
-    LaunchedEffect(installProbeTick, uiReady) {
-        if (!uiReady) return@LaunchedEffect
+    LaunchedEffect(resumed) {
+        if (!resumed) return@LaunchedEffect
         isGeckoDownloaded = withContext(Dispatchers.IO) {
             engineFileManager.isEngineDownloaded(
                 com.webtoapp.core.engine.EngineType.GECKOVIEW,
@@ -287,8 +282,8 @@ private fun BuildApkContent(
             )
         }
     }
-    LaunchedEffect(webApp.htmlConfig, uiReady) {
-        if (webApp.appType == AppType.FRONTEND && uiReady) {
+    LaunchedEffect(webApp.htmlConfig, resumed) {
+        if (resumed && webApp.appType == AppType.FRONTEND) {
             hasGodotPack = withContext(Dispatchers.IO) {
                 com.webtoapp.core.apkbuilder.GodotAndroidExport.findPack(context, webApp.htmlConfig)
                     ?.let(com.webtoapp.core.apkbuilder.GodotAndroidExport::packMatchesRuntime) == true
@@ -330,8 +325,8 @@ private fun BuildApkContent(
         }
     }
 
-    LaunchedEffect(uiReady, webApp.appType, webApp.needsCronet, options.architecture) {
-        if (!uiReady || session.status is BuildStatus.Running) return@LaunchedEffect
+    LaunchedEffect(webApp.appType, webApp.needsCronet, options.architecture) {
+        if (session.status is BuildStatus.Running) return@LaunchedEffect
         val request = webApp.copy(apkExportConfig = options)
         isEnsuringRuntime = true
         try {
@@ -402,7 +397,11 @@ private fun BuildApkContent(
                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
             ) {
                 if (isBuilding) {
-                    BuildProgress((status as? BuildStatus.Running)?.percent, ensureRuntimeText)
+                    BuildProgress(
+                        percent = (status as? BuildStatus.Running)?.percent,
+                        stageLabel = ensureRuntimeText.takeIf { isEnsuringRuntime },
+                        transfer = if (isEnsuringRuntime && ensureRuntimeText != null) depDownloadState.runtimeProgress() else null
+                    )
                 } else {
                     if (changed) {
                         Text(
@@ -454,103 +453,28 @@ private fun BuildApkContent(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (output != null) {
-                item(key = "summary") {
-                    WtaCard {
-                        BuildSummaryCard(
-                            output = output,
-                            onShare = { useApk(output.document, share = true) },
-                            onSave = { saveDocument(output.document) },
-                            onRebuild = { launchBuild() }
+            item(key = "project") {
+                Box(
+                    Modifier
+                        .projectCardBounds(webApp.id, webApp.iconPath)
+                        .fillMaxWidth()
+                        .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                ) {
+                    if (output == null) {
+                        BuildProjectCard(
+                            webApp = webApp,
+                            packageName = resolvedPackageName,
+                            onLaunch = if (targetInstalled) ::launchInstalledApp else null
                         )
-                    }
-                }
-            } else {
-                item(key = "project") {
-                    val headerContent: @Composable ColumnScope.() -> Unit = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val iconPath = webApp.iconPath
-                            Box(
-                                modifier = Modifier.size(44.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (!iconPath.isNullOrBlank()) {
-                                    AppIconImage(
-                                        model = iconPath,
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RoundedCornerShape(WtaRadius.IconPlate))
-                                            .background(
-                                                MaterialTheme.colorScheme.primary.copy(
-                                                    alpha = com.webtoapp.ui.design.WtaAlpha.MutedContainer
-                                                )
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Android,
-                                            null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    webApp.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    when (webApp.appType) {
-                                        AppType.IMAGE -> {
-                                            webApp.mediaConfig?.mediaPath ?: webApp.url
-                                        }
-                                        AppType.VIDEO -> {
-                                            webApp.mediaConfig?.mediaPath ?: webApp.url
-                                        }
-                                        AppType.HTML -> {
-                                            webApp.htmlConfig?.entryFile?.takeIf { it.isNotBlank() } ?: "index.html"
-                                        }
-                                        else -> webApp.url
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    resolvedPackageName,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (targetInstalled) {
-                                Spacer(Modifier.width(8.dp))
-                                Icon(
-                                    Icons.AutoMirrored.Outlined.OpenInNew,
-                                    contentDescription = Strings.launchInstalledApp,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                    if (targetInstalled) {
-                        WtaCard(onClick = { launchInstalledApp() }, content = headerContent)
                     } else {
-                        WtaCard(content = headerContent)
+                        WtaCard {
+                            BuildSummaryCard(
+                                output = output,
+                                onShare = { useApk(output.document, share = true) },
+                                onSave = { saveDocument(output.document) },
+                                onRebuild = ::launchBuild
+                            )
+                        }
                     }
                 }
             }
@@ -622,7 +546,7 @@ private fun BuildApkContent(
 
             if (!isBuilding) {
                 item {
-                    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
@@ -722,46 +646,17 @@ private fun BuildApkContent(
             if (ensureRuntimeText != null && !isBuilding) {
                 item {
                     WtaCard(
-                        tone = if (isEnsuringRuntime) WtaCardTone.Highlighted else WtaCardTone.Critical,
+                        tone = if (isEnsuringRuntime) WtaCardTone.Surface else WtaCardTone.Critical,
                         contentPadding = PaddingValues(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            val downloading =
-                                (depDownloadState as? com.webtoapp.core.download.DependencyDownloadEngine.State.Downloading)
-                                    ?.takeIf { isEnsuringRuntime }
+                        if (isEnsuringRuntime) {
+                            RuntimeTaskProgress(depDownloadState.runtimeProgress() ?: RuntimeProgress(ensureRuntimeText ?: Strings.preparing))
+                        } else {
                             Text(
-                                text = if (downloading != null) {
-                                    "$ensureRuntimeText — ${downloading.displayName} " +
-                                        "${downloading.bytesDownloaded / 1024 / 1024}MB" +
-                                        (downloading.totalBytes.takeIf { it > 0 }
-                                            ?.let { " / ${it / 1024 / 1024}MB" } ?: "") +
-                                        " · ${com.webtoapp.core.download.DependencyDownloadEngine.formatSpeed(downloading.speedBytesPerSec)}/s"
-                                } else {
-                                    ensureRuntimeText ?: Strings.preparing
-                                },
+                                ensureRuntimeText.orEmpty(),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isEnsuringRuntime) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                }
+                                color = MaterialTheme.colorScheme.onErrorContainer
                             )
-                            if (isEnsuringRuntime) {
-                                if (downloading != null && downloading.totalBytes > 0) {
-                                    LinearProgressIndicator(
-                                        progress = { downloading.progress },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
-                                    )
-                                } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize)
-                                }
-                            }
                         }
                     }
                 }
@@ -880,7 +775,8 @@ private fun BuildApkContent(
                     showExportAabConfirm = false
                     scope.launch {
                         persistBuildScreenExportConfig(repository, webApp.id, options)
-                        onExportAab()
+                        val project = repository.getWebApp(webApp.id)
+                        if (project == null) toast(Strings.appNotFound) else onExportAab(project)
                     }
                 }) { Text(Strings.confirm) }
             },
@@ -933,42 +829,66 @@ private fun BuildApkContent(
     }
 }
 
-@Composable
-private fun BuildProgress(percent: Int?, preparing: String?) {
-    val animated by animateFloatAsState((percent ?: 0) / 100f, label = "buildProgress")
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-    ) {
-        Text(
-            when {
-                percent == null || percent < 10 -> preparing ?: Strings.preparing
-                percent < 70 -> Strings.shareApkBuilding
-                percent < 85 -> Strings.signingApk
-                percent < 90 -> Strings.updateVerifying
-                else -> Strings.apkAnalysisTitle
-            },
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall
-        )
-        if (percent != null && percent > 0) {
-            Text("$percent%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-        }
-    }
-    if (percent == null || percent == 0) {
-        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-    } else {
-        LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
-    }
-}
-
 internal suspend fun persistBuildScreenExportConfig(
     repository: com.webtoapp.data.repository.WebAppRepository,
     appId: Long,
     exportConfig: ApkExportConfig
 ) {
     repository.updateBuildOptions(appId, exportConfig)
+}
+
+@Composable
+private fun BuildProjectCard(webApp: WebApp, packageName: String, onLaunch: (() -> Unit)?) {
+    val content: @Composable ColumnScope.() -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WtaAppIcon(
+                app = webApp,
+                size = 44.dp,
+                modifier = Modifier
+                    .projectIconBounds(webApp.id, webApp.iconPath)
+                    .clearAndSetSemantics {}
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    webApp.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    when (webApp.appType) {
+                        AppType.IMAGE, AppType.VIDEO -> webApp.mediaConfig?.mediaPath ?: webApp.url
+                        AppType.HTML -> webApp.htmlConfig?.entryFile?.takeIf { it.isNotBlank() } ?: "index.html"
+                        else -> webApp.url
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    packageName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (onLaunch != null) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = Strings.launchInstalledApp,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+    if (onLaunch == null) WtaCard(content = content)
+    else WtaCard(onClick = onLaunch, content = content)
 }
 
 @Composable

@@ -1027,12 +1027,12 @@ class ShellActivity : AppCompatActivity() {
         com.webtoapp.core.shell.ShellLogger.logLifecycle("ShellActivity", "onSaveInstanceState - WebView state saved")
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
 
         if (com.webtoapp.core.share.SharedContentInbox.isHistoryRelaunchIntent(intent)) return
 
-        val launcherRelaunch = intent?.action == Intent.ACTION_MAIN &&
+        val launcherRelaunch = intent.action == Intent.ACTION_MAIN &&
             intent.hasCategory(Intent.CATEGORY_LAUNCHER)
         if (clearBrowsingDataOnLaunch && launcherRelaunch) {
             resetFreshBrowsingSession()
@@ -1041,7 +1041,7 @@ class ShellActivity : AppCompatActivity() {
             return
         }
 
-        val notificationClickUrl = intent?.getStringExtra("notification_click_url")
+        val notificationClickUrl = intent.getStringExtra("notification_click_url")
         if (!notificationClickUrl.isNullOrBlank()) {
             if (clearBrowsingDataOnLaunch) {
                 resetFreshBrowsingSession()
@@ -1060,10 +1060,10 @@ class ShellActivity : AppCompatActivity() {
             return
         }
 
-        val url = intent?.data?.toString()
+        val url = intent.data?.toString()
         if (isOpenWithCandidate(intent)) {
             acceptOpenWithIntent(intent)
-        } else if (!url.isNullOrBlank() && intent?.action == Intent.ACTION_VIEW) {
+        } else if (!url.isNullOrBlank() && intent.action == Intent.ACTION_VIEW) {
             if (clearBrowsingDataOnLaunch) {
                 resetFreshBrowsingSession()
             }

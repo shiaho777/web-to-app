@@ -1,11 +1,6 @@
 package com.webtoapp.ui.agent.components
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -70,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -456,7 +449,7 @@ fun StreamingBubble(
                         modifier = Modifier.padding(top = WtaSpacing.Tiny + 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TypingDots(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        WtaLoadingIndicator(size = WtaSize.IconSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(WtaSpacing.Small + 2.dp))
                         Text(
                             text = activity ?: Strings.agentPhaseThinking,
@@ -471,7 +464,7 @@ fun StreamingBubble(
                     modifier = Modifier.padding(vertical = WtaSpacing.Tiny),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TypingDots(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    WtaLoadingIndicator(size = WtaSize.IconSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(WtaSpacing.Small + 2.dp))
                     Text(
                         text = activity ?: Strings.agentPhaseThinking,
@@ -503,43 +496,6 @@ private fun MessageSurface(
             modifier = modifier,
             content = content
         )
-    }
-}
-
-@Composable
-private fun TypingDots(color: Color, modifier: Modifier = Modifier) {
-    if (!LocalAnimationSettings.current.enabled) {
-        Icon(Icons.Outlined.MoreHoriz, null, modifier = modifier.size(WtaSize.IconSmall), tint = color)
-        return
-    }
-    val transition = rememberInfiniteTransition(label = "typing-dots")
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(3) { i ->
-            val alpha by transition.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 600, delayMillis = i * 160),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "dot-$i"
-            )
-            Box(
-                modifier = Modifier
-                    .size(5.dp)
-                    .graphicsLayer {
-                        this.alpha = alpha
-                        val s = 0.85f + alpha * 0.3f
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .background(color, CircleShape)
-            )
-        }
     }
 }
 

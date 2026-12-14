@@ -14,10 +14,12 @@ import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.webtoapp.ui.animation.LocalProjectEditorScroll
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSpacing
 
@@ -56,7 +58,7 @@ fun WtaCreateFlowScaffold(
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
         ) {
             if (contentScrollEnabled) {
-                content()
+                CompositionLocalProvider(LocalProjectEditorScroll provides scrollState, content = content)
             } else {
                 Box(
                     modifier = Modifier

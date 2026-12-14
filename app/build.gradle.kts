@@ -653,7 +653,7 @@ dependencies {
     implementation("com.google.protobuf:protobuf-javalite:3.25.5")
 
     implementation("com.google.android.material:material:1.14.0")
-    implementation("androidx.activity:activity-compose:1.8.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.6.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2")
@@ -665,7 +665,8 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0-alpha17")
 
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.navigation:navigation-compose:2.7.5")
+    implementation("androidx.navigation:navigation-compose:2.9.7")
+    implementation("androidx.navigationevent:navigationevent-compose:1.1.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.room:room-runtime:2.7.2")

@@ -49,7 +49,7 @@ fun BgmCard(
         else -> Strings.bgmTrackCount.format(config.playlist.size) + " · " + playModeLabel
     }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
 
             Row(
@@ -65,7 +65,7 @@ fun BgmCard(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.medium)
                             .background(
                                 if (enabled) primary.copy(alpha = 0.1f)
                                 else MaterialTheme.colorScheme.surfaceVariant

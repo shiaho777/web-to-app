@@ -83,17 +83,17 @@ import com.webtoapp.data.model.PermissionFeatureDefaults
 import com.webtoapp.data.model.PermissionFeatureReason
 import com.webtoapp.data.model.exportGranted
 import com.webtoapp.data.model.withExportGrant
-import com.webtoapp.ui.components.IconSwitchCard
-import com.webtoapp.ui.components.PremiumButton
-import com.webtoapp.ui.components.PremiumTextField
+import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.design.WtaBackground
 import com.webtoapp.ui.design.LocalWtaSettingReveal
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaShrinkOut
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.ifDescriptionsShown
@@ -284,7 +284,7 @@ fun PermissionConfigPanel(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        PremiumTextField(
+        WtaTextField(
             value = query,
             onValueChange = { query = it },
             label = { Text(Strings.search) },
@@ -493,7 +493,7 @@ private fun PermissionSchemeCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PremiumTextField(
+                WtaTextField(
                     value = schemeName,
                     onValueChange = onSchemeNameChange,
                     label = { Text(Strings.schemeName) },
@@ -501,7 +501,7 @@ private fun PermissionSchemeCard(
                     singleLine = true,
                     modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.schemeName)
                 )
-                PremiumButton(
+                WtaButton(
                     onClick = onSaveScheme,
                     enabled = schemeName.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
@@ -675,14 +675,15 @@ private fun PermissionSwitch(
     }
 
     val title = exportPermissionTitle(perm.key)
-    IconSwitchCard(
-        title = title,
-        modifier = Modifier.wtaSettingAnchor(title),
-        subtitle = subtitle,
-        icon = groupIcon(perm.group),
-        checked = checked,
-        onCheckedChange = onCheckedChange
-    )
+    WtaSettingCard {
+        WtaToggleRow(
+            title = title,
+            subtitle = subtitle,
+            icon = groupIcon(perm.group),
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
 }
 
 private fun PermissionFeatureReason.displayLabel(): String = when (this) {

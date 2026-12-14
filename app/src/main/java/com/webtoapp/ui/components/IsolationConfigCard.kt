@@ -6,6 +6,7 @@ import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaDropdownMenu
 import com.webtoapp.ui.design.WtaDropdownMenuItem
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
@@ -41,14 +42,11 @@ fun IsolationConfigCard(
 ) {
     var showAdvanced by remember { mutableStateOf(false) }
 
-    // 指纹预览：与生成 APK 运行时使用同一种子 → 所见即所得
     val fingerprint = remember(config.fingerprintConfig.fingerprintId) {
         FingerprintGenerator.generateFingerprint(config.fingerprintConfig.fingerprintId)
     }
 
-    EnhancedElevatedCard(
-        modifier = modifier.fillMaxWidth()
-    ) {
+    WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -133,7 +131,6 @@ fun IsolationConfigCard(
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
 
-                    // ── 防护强度：一键预设 ─────────────────────────────
                     Text(
                         text = Strings.isolationLevel,
                         style = MaterialTheme.typography.labelMedium,
@@ -173,7 +170,6 @@ fun IsolationConfigCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    // ── 当前指纹 ─────────────────────────────────────
                     Surface(
                         color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current)
                             Color.White.copy(alpha = 0.06f)
@@ -236,7 +232,6 @@ fun IsolationConfigCard(
                         }
                     }
 
-                    // ── 环境伪装：三个维度各一个紧凑选择器 ─────────────
                     Text(
                         text = Strings.environmentSpoofing,
                         style = MaterialTheme.typography.labelMedium,
@@ -248,7 +243,6 @@ fun IsolationConfigCard(
                     TimezonePicker(config, onConfigChange, fingerprint)
                     ScreenPicker(config, onConfigChange, fingerprint)
 
-                    // ── 高级：逐项防护开关（折叠） ────────────────────
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -333,7 +327,6 @@ fun IsolationConfigCard(
     }
 }
 
-// ──────────────────────────── 伪装维度选择器 ────────────────────────────
 
 @Composable
 private fun SpoofChoiceRow(
@@ -386,7 +379,6 @@ private fun LanguagePicker(
     val presetLabel = IsolationPresets.locales.firstOrNull { it.tag == config.customLanguage }?.label
     val customActive = config.spoofLanguage && config.customLanguage != null && presetLabel == null
     var customMode by remember { mutableStateOf(customActive) }
-    // 伪装被外部关闭（等级切换/选“关闭”）时退出自定义输入态
     LaunchedEffect(config.spoofLanguage) {
         if (!config.spoofLanguage) customMode = false
     }
@@ -714,7 +706,6 @@ private fun ScreenPicker(
     }
 }
 
-// ──────────────────────────── 指纹展示辅助 ────────────────────────────
 
 private fun primaryLangOf(fp: GeneratedFingerprint): String =
     fp.language.split(",").first().split(";").first().trim()

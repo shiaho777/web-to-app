@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Apps
@@ -29,7 +33,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
@@ -39,21 +42,28 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.agent.session.AgentSession
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.agent.AgentUiState
+import com.webtoapp.ui.components.rememberSearchListState
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
@@ -63,7 +73,6 @@ import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaFullEmptyState
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSize
@@ -91,6 +100,14 @@ fun AgentDrawer(
     onOpenWith: (String) -> Unit,
     onDeleteFile: (String) -> Unit
 ) {
+    val query = state.drawerSearch.trim()
+    val sessionList = rememberSearchListState(query)
+    val fileList = key(state.currentSession?.id) { rememberSearchListState(query) }
+    var renameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renameText by rememberSaveable { mutableStateOf("") }
+    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletePath by remember(state.currentSession?.id) { mutableStateOf<String?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -114,37 +131,134 @@ fun AgentDrawer(
         )
         Crossfade(
             targetState = state.drawerTab,
-            animationSpec = WtaMotion.standardTween(),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "drawer tab"
         ) { tab ->
             when (tab) {
                 AgentUiState.DrawerTab.Sessions -> SessionsTab(
-                    sessions = filterSessions(state.sessions, state.drawerSearch),
-                    isSearching = state.drawerSearch.isNotBlank(),
+                    listState = sessionList,
+                    sessions = remember(state.sessions, query) { filterSessions(state.sessions, query) },
+                    isSearching = query.isNotEmpty(),
                     currentId = state.currentSession?.id,
                     liveSessionId = if (state.isWorking) state.currentSession?.id else null,
                     onPick = onPickSession,
                     onNew = onNewSession,
-                    onDelete = onDeleteSession,
+                    onDelete = { deleteId = it },
                     onPin = onPinSession,
-                    onRename = onRenameSession,
+                    onRename = { id, title ->
+                        renameId = id
+                        renameText = title
+                    },
                     onExport = onExportSession
                 )
                 AgentUiState.DrawerTab.Files -> FilesTab(
-                    files = filterFiles(state.projectFiles, state.drawerSearch),
-                    builtApks = state.builtApks.filter {
-                        it.apkName.contains(state.drawerSearch.trim(), ignoreCase = true)
+                    listState = fileList,
+                    files = remember(state.projectFiles, query) { filterFiles(state.projectFiles, query) },
+                    builtApks = remember(state.builtApks, query) {
+                        state.builtApks.filter { it.apkName.contains(query, ignoreCase = true) }
                     },
-                    isSearching = state.drawerSearch.isNotBlank(),
+                    isSearching = query.isNotEmpty(),
                     onPick = onPickFile,
                     onPickApk = { apkName -> onPickFile("apk:$apkName") },
                     onCopyPath = onCopyFilePath,
                     onOpenWith = onOpenWith,
-                    onDelete = onDeleteFile
+                    onDelete = { deletePath = it }
                 )
             }
         }
     }
+
+    renameId?.let { id ->
+        val focus = remember { FocusRequester() }
+        fun submit() {
+            val title = renameText.trim()
+            if (title.isEmpty() || renameId != id) return
+            renameId = null
+            onRenameSession(id, title)
+        }
+        WtaAlertDialog(
+            onDismissRequest = { renameId = null },
+            title = Strings.agentSessionRenameTitle,
+            content = {
+                WtaTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    placeholder = Strings.agentSessionRenameHint,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                )
+                LaunchedEffect(focus) { focus.requestFocus() }
+            },
+            confirmButton = {
+                WtaButton(
+                    onClick = { submit() },
+                    text = Strings.btnOk,
+                    variant = WtaButtonVariant.Primary,
+                    size = WtaButtonSize.Small,
+                    enabled = renameText.isNotBlank()
+                )
+            },
+            dismissButton = {
+                WtaButton(
+                    onClick = { renameId = null },
+                    text = Strings.cancel,
+                    variant = WtaButtonVariant.Text,
+                    size = WtaButtonSize.Small
+                )
+            }
+        )
+    }
+    deleteId?.let { id ->
+        DrawerDeleteDialog(
+            title = Strings.agentSessionDeleteConfirmTitle,
+            message = Strings.agentSessionDeleteConfirmMessage,
+            onDismiss = { deleteId = null },
+            onConfirm = { onDeleteSession(id) }
+        )
+    }
+    deletePath?.let { path ->
+        DrawerDeleteDialog(
+            title = Strings.agentFileDeleteConfirmTitle,
+            message = Strings.agentFileDeleteConfirmMessage.format(path),
+            onDismiss = { deletePath = null },
+            onConfirm = { onDeleteFile(path) }
+        )
+    }
+}
+
+@Composable
+private fun DrawerDeleteDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    WtaAlertDialog(
+        onDismissRequest = onDismiss,
+        title = title,
+        text = message,
+        confirmButton = {
+            WtaButton(
+                onClick = {
+                    onDismiss()
+                    onConfirm()
+                },
+                text = Strings.agentSessionDelete,
+                variant = WtaButtonVariant.Tonal,
+                size = WtaButtonSize.Small
+            )
+        },
+        dismissButton = {
+            WtaButton(
+                onClick = onDismiss,
+                text = Strings.cancel,
+                variant = WtaButtonVariant.Text,
+                size = WtaButtonSize.Small
+            )
+        }
+    )
 }
 
 private fun AgentUiState.DrawerTab.label() = when (this) {
@@ -178,6 +292,7 @@ private fun DrawerHeader(
 
 @Composable
 private fun SessionsTab(
+    listState: LazyListState,
     sessions: List<AgentSession>,
     isSearching: Boolean,
     currentId: String?,
@@ -215,10 +330,10 @@ private fun SessionsTab(
             )
             return
         }
-        val pinned = sessions.filter { it.pinned }
-        val recent = sessions.filter { !it.pinned }
+        val (pinned, recent) = remember(sessions) { sessions.partition { it.pinned } }
         val grouped = !isSearching && pinned.isNotEmpty()
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 horizontal = WtaSpacing.ScreenHorizontal,
@@ -243,7 +358,11 @@ private fun SessionsTab(
                         onRename = onRename,
                         onExport = onExport,
                         onDelete = onDelete,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier.animateItem(
+                            MaterialTheme.motionScheme.fastEffectsSpec(),
+                            MaterialTheme.motionScheme.fastSpatialSpec(),
+                            MaterialTheme.motionScheme.fastEffectsSpec()
+                        )
                     )
                 }
             }
@@ -280,13 +399,10 @@ private fun SessionRow(
 ) {
     val titleText = session.title.ifBlank { Strings.agentHomeUntitledSession }
     var menuOpen by remember { mutableStateOf(false) }
-    var showRenameDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var renameText by remember(session.id) { mutableStateOf(titleText) }
 
     val selectionColor by animateColorAsState(
         targetValue = if (isCurrent) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-        animationSpec = WtaMotion.standardTween(),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "active conversation"
     )
     WtaSettingRow(
@@ -341,7 +457,10 @@ private fun SessionRow(
                 WtaDropdownMenuItem(
                     text = Strings.agentSessionRename,
                     leadingIcon = Icons.Outlined.Edit,
-                    onClick = { menuOpen = false; renameText = titleText; showRenameDialog = true }
+                    onClick = {
+                        menuOpen = false
+                        onRename(session.id, titleText)
+                    }
                 )
                 WtaDropdownMenuItem(
                     text = Strings.agentSessionExport,
@@ -351,73 +470,13 @@ private fun SessionRow(
                 WtaDropdownMenuItem(
                     text = Strings.agentSessionDelete,
                     leadingIcon = Icons.Outlined.Delete,
-                    onClick = { menuOpen = false; showDeleteDialog = true }
+                    onClick = {
+                        menuOpen = false
+                        onDelete(session.id)
+                    }
                 )
             }
         }
-    }
-
-    if (showRenameDialog) {
-        WtaAlertDialog(
-            onDismissRequest = { showRenameDialog = false },
-            title = Strings.agentSessionRenameTitle,
-            content = {
-                WtaTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    placeholder = Strings.agentSessionRenameHint,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                WtaButton(
-                    onClick = {
-                        onRename(session.id, renameText.trim())
-                        showRenameDialog = false
-                    },
-                    text = Strings.btnOk,
-                    variant = WtaButtonVariant.Primary,
-                    size = WtaButtonSize.Small,
-                    enabled = renameText.isNotBlank()
-                )
-            },
-            dismissButton = {
-                WtaButton(
-                    onClick = { showRenameDialog = false },
-                    text = Strings.cancel,
-                    variant = WtaButtonVariant.Text,
-                    size = WtaButtonSize.Small
-                )
-            }
-        )
-    }
-
-    if (showDeleteDialog) {
-        WtaAlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = Strings.agentSessionDeleteConfirmTitle,
-            text = Strings.agentSessionDeleteConfirmMessage,
-            confirmButton = {
-                WtaButton(
-                    onClick = {
-                        onDelete(session.id)
-                        showDeleteDialog = false
-                    },
-                    text = Strings.agentSessionDelete,
-                    variant = WtaButtonVariant.Tonal,
-                    size = WtaButtonSize.Small
-                )
-            },
-            dismissButton = {
-                WtaButton(
-                    onClick = { showDeleteDialog = false },
-                    text = Strings.cancel,
-                    variant = WtaButtonVariant.Text,
-                    size = WtaButtonSize.Small
-                )
-            }
-        )
     }
 }
 
@@ -441,6 +500,7 @@ private fun relativeTime(timestamp: Long): String {
 
 @Composable
 private fun FilesTab(
+    listState: LazyListState,
     files: List<com.webtoapp.core.agent.files.ProjectFileManager.FileInfo>,
     builtApks: List<com.webtoapp.core.agent.tool.BuiltApkInfo>,
     isSearching: Boolean,
@@ -459,6 +519,7 @@ private fun FilesTab(
         return
     }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = WtaSpacing.ScreenHorizontal,
@@ -478,7 +539,11 @@ private fun FilesTab(
                     onOpenWith = { onOpenWith(apkVirtualPath) },
                     onCopyPath = { onCopyPath(apk.apkPath) },
                     onDelete = null,
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(
+                        MaterialTheme.motionScheme.fastEffectsSpec(),
+                        MaterialTheme.motionScheme.fastSpatialSpec(),
+                        MaterialTheme.motionScheme.fastEffectsSpec()
+                    )
                 )
             }
             if (files.isNotEmpty()) {
@@ -494,7 +559,11 @@ private fun FilesTab(
                 onOpenWith = { onOpenWith(f.relativePath) },
                 onCopyPath = { onCopyPath(f.relativePath) },
                 onDelete = { onDelete(f.relativePath) },
-                modifier = Modifier.animateItem()
+                modifier = Modifier.animateItem(
+                    MaterialTheme.motionScheme.fastEffectsSpec(),
+                    MaterialTheme.motionScheme.fastSpatialSpec(),
+                    MaterialTheme.motionScheme.fastEffectsSpec()
+                )
             )
         }
     }
@@ -512,7 +581,6 @@ private fun FileEntryRow(
     modifier: Modifier = Modifier
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
     WtaSettingRow(
         title = title,
         subtitle = subtitle,
@@ -531,7 +599,7 @@ private fun FileEntryRow(
                 WtaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     WtaDropdownMenuItem(
                         text = Strings.agentFileOpen,
-                        leadingIcon = Icons.Outlined.OpenInNew,
+                        leadingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
                         onClick = { menuOpen = false; onOpen() }
                     )
                     WtaDropdownMenuItem(
@@ -548,40 +616,16 @@ private fun FileEntryRow(
                         WtaDropdownMenuItem(
                             text = Strings.agentSessionDelete,
                             leadingIcon = Icons.Outlined.Delete,
-                            onClick = { menuOpen = false; showDeleteDialog = true }
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            }
                         )
                     }
                 }
             }
         }
     )
-
-    if (showDeleteDialog && onDelete != null) {
-        WtaAlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = Strings.agentFileDeleteConfirmTitle,
-            text = Strings.agentFileDeleteConfirmMessage.format(title),
-            confirmButton = {
-                WtaButton(
-                    onClick = {
-                        onDelete()
-                        showDeleteDialog = false
-                    },
-                    text = Strings.agentSessionDelete,
-                    variant = WtaButtonVariant.Tonal,
-                    size = WtaButtonSize.Small
-                )
-            },
-            dismissButton = {
-                WtaButton(
-                    onClick = { showDeleteDialog = false },
-                    text = Strings.cancel,
-                    variant = WtaButtonVariant.Text,
-                    size = WtaButtonSize.Small
-                )
-            }
-        )
-    }
 }
 
 private fun filterSessions(all: List<AgentSession>, query: String): List<AgentSession> {

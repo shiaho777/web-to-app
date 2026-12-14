@@ -1,5 +1,8 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -37,6 +40,9 @@ import com.webtoapp.core.stats.HealthStatus
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.ProjectFeature
 import com.webtoapp.data.model.AppType
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.ui.animation.projectIconBounds
+import com.webtoapp.ui.animation.projectLayoutIcon
 import com.webtoapp.ui.components.AppIconImage
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.icons.WtaAppTypeIcon
@@ -79,18 +85,18 @@ private val HealthStatus.label: String
     }
 
 @Composable
-internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?) {
+internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Box {
-        val icon = Modifier.size(WtaSize.IconPlateLarge)
+    Box(Modifier.projectLayoutIcon(app.id, app.iconPath)) {
+        val icon = iconModifier.size(WtaSize.IconPlateLarge)
         if (app.iconPath != null) {
             AppIconImage(model = app.iconPath, contentDescription = null, modifier = icon)
         } else {
             WtaIconPlate(
-                containerColor = colors.primary.copy(alpha = WtaAlpha.MutedContainer),
+                containerColor = colors.primaryContainer,
                 modifier = icon
             ) {
-                WtaAppTypeIcon(app.appType, Modifier.size(WtaSize.IconLarge), colors.primary)
+                WtaAppTypeIcon(app.appType, Modifier.size(WtaSize.IconLarge), colors.onPrimaryContainer)
             }
         }
         if (health != null && health != HealthStatus.UNKNOWN) {
@@ -121,7 +127,7 @@ private fun ProjectDetails(app: WebAppSummary, showFeatures: Boolean, modifier: 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
         Text(
             text = app.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -135,6 +141,7 @@ private fun ProjectDetails(app: WebAppSummary, showFeatures: Boolean, modifier: 
             )
         }
         FlowRow(
+            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
         ) {
@@ -167,7 +174,10 @@ internal fun AppCard(
     val colors = MaterialTheme.colorScheme
     WtaCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { if (checked != null) selected = checked },
+        modifier = modifier
+            .projectCardBounds(app.id, app.iconPath)
+            .fillMaxWidth()
+            .semantics { if (checked != null) selected = checked },
         border = if (checked == true) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         pressScale = 0.97f,
         contentPadding = PaddingValues(
@@ -178,7 +188,7 @@ internal fun AppCard(
         )
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ProjectIcon(app, healthStatus)
+            ProjectIcon(app, healthStatus, Modifier.projectIconBounds(app.id, app.iconPath))
             Spacer(Modifier.width(WtaSpacing.IconTextGap))
             ProjectDetails(app, showFeatures, Modifier.weight(1f))
             if (checked == null && (screenshotPath != null || onCaptureScreenshot != null || isScreenshotLoading)) {
@@ -199,14 +209,18 @@ internal fun AppCard(
                     contentAlignment = Alignment.Center
                 ) {
                     if (screenshotPath != null) {
-                        val key = "wta_shot_${app.id}_v$screenshotVersion"
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
+                        val context = LocalContext.current
+                        val request = remember(context, app.id, screenshotPath, screenshotVersion) {
+                            val key = "wta_shot_${app.id}_${screenshotPath}_v$screenshotVersion"
+                            ImageRequest.Builder(context)
                                 .data(File(screenshotPath))
                                 .memoryCacheKey(key)
                                 .diskCacheKey(key)
                                 .crossfade(false)
-                                .build(),
+                                .build()
+                        }
+                        AsyncImage(
+                            model = request,
                             imageLoader = previewImageLoader,
                             contentDescription = Strings.btnPreview,
                             modifier = Modifier.fillMaxSize(),
@@ -237,13 +251,16 @@ internal fun AppGridTile(
 ) {
     WtaCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics { if (checked != null) selected = checked },
+        modifier = modifier
+            .projectCardBounds(app.id, app.iconPath)
+            .fillMaxWidth()
+            .semantics { if (checked != null) selected = checked },
         border = if (checked == true) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         pressScale = 0.97f,
         contentPadding = PaddingValues(WtaSpacing.Medium)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ProjectIcon(app, healthStatus)
+            ProjectIcon(app, healthStatus, Modifier.projectIconBounds(app.id, app.iconPath))
             ProjectMenuButton(app.name, checked, onMore)
         }
         Spacer(Modifier.height(WtaSpacing.Small))
@@ -253,21 +270,28 @@ internal fun AppGridTile(
 
 @Composable
 private fun ProjectMenuButton(name: String, checked: Boolean?, onMore: () -> Unit) {
-    if (checked != null) {
-        Box(Modifier.size(WtaSize.TouchTarget), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = if (checked) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Crossfade(
+        targetState = checked,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "projectSelection"
+    ) { selection ->
+        if (selection == null) {
+            WtaIconButton(
+                onClick = onMore,
+                enabled = checked == null,
+                icon = Icons.Default.MoreVert,
+                contentDescription = "${Strings.more} · $name"
             )
+        } else {
+            Box(Modifier.size(WtaSize.TouchTarget), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (selection) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (selection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                )
+            }
         }
-        return
     }
-    WtaIconButton(
-        onClick = onMore,
-        icon = Icons.Default.MoreVert,
-        contentDescription = "${Strings.more} · $name"
-    )
 }
 
 @Composable
@@ -369,7 +393,7 @@ internal fun HomeProjectSheet(
                 }
             }
         }
-    ) { columns ->
+    ) { columns, runAction ->
         val first = if (web) {
             HomeTool(Strings.btnEdit, Icons.Outlined.Edit, actions.onEdit)
         } else {
@@ -383,10 +407,7 @@ internal fun HomeProjectSheet(
             ) {
                 row.forEach { tool ->
                     WtaButton(
-                        onClick = {
-                            onDismiss()
-                            tool.onClick()
-                        },
+                        onClick = { runAction(tool.onClick) },
                         text = tool.label,
                         leadingIcon = tool.icon,
                         variant = if (tool == build) WtaButtonVariant.Primary else WtaButtonVariant.Outlined,
@@ -398,7 +419,7 @@ internal fun HomeProjectSheet(
         }
         HomeToolGroup(
             columns = columns,
-            onDismiss = onDismiss,
+            runAction = runAction,
             tools = buildList {
                 if (!web) {
                     add(HomeTool(Strings.editCoreConfig, Icons.Outlined.Tune, actions.onEditCore))
@@ -416,7 +437,7 @@ internal fun HomeProjectSheet(
         )
         HomeToolGroup(
             columns = columns,
-            onDismiss = onDismiss,
+            runAction = runAction,
             tools = listOf(
                 HomeTool(Strings.clearAppCacheMenu, Icons.Outlined.CleaningServices, actions.onClearCache),
                 HomeTool(Strings.btnDelete, Icons.Outlined.Delete, actions.onDelete, destructive = true)
@@ -496,7 +517,7 @@ private fun AppTypeChip(appType: AppType) {
     WtaBadge(
         text = label,
         icon = icon,
-        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-        contentColor = MaterialTheme.colorScheme.onSurface
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }

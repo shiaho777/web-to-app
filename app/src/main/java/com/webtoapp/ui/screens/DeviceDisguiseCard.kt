@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.wtaSettingChildrenVisible
 import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.compose.animation.AnimatedVisibility
@@ -23,8 +24,6 @@ import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.components.PremiumTextField
-import com.webtoapp.ui.components.SettingsSwitch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -148,7 +147,7 @@ fun DeviceDisguiseCard(
                     enter = CardExpandTransition,
                     exit = CardCollapseTransition
                 ) {
-                    SettingsSwitch(
+                    WtaToggleRow(
                         title = Strings.deviceDesktopViewport,
                         subtitle = Strings.deviceDesktopViewportHint.ifDescriptionsShown(),
                         checked = config.isDesktopViewport,
@@ -158,7 +157,7 @@ fun DeviceDisguiseCard(
                     )
                 }
 
-                SettingsSwitch(
+                WtaToggleRow(
                     title = Strings.deviceCustomDevice,
                     subtitle = Strings.deviceCustomDeviceHint.ifDescriptionsShown(),
                     checked = showCustomDevice || config.isCustomDevice,
@@ -182,7 +181,7 @@ fun DeviceDisguiseCard(
                     Column(modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
                         Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = customModelName,
                             onValueChange = { customModelName = it },
                             label = { Text(Strings.deviceCustomName, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomName)) },
@@ -192,7 +191,7 @@ fun DeviceDisguiseCard(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = customModelId,
                             onValueChange = { customModelId = it },
                             label = { Text(Strings.deviceCustomModelId, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomModelId)) },
@@ -206,7 +205,7 @@ fun DeviceDisguiseCard(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            PremiumTextField(
+                            WtaTextField(
                                 value = customScreenW,
                                 onValueChange = { customScreenW = it.filter { c -> c.isDigit() } },
                                 label = { Text(Strings.deviceCustomWidth, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomWidth)) },
@@ -214,7 +213,7 @@ fun DeviceDisguiseCard(
                                 modifier = Modifier.weight(1f),
                                 singleLine = true
                             )
-                            PremiumTextField(
+                            WtaTextField(
                                 value = customScreenH,
                                 onValueChange = { customScreenH = it.filter { c -> c.isDigit() } },
                                 label = { Text(Strings.deviceCustomHeight, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomHeight)) },
@@ -225,7 +224,7 @@ fun DeviceDisguiseCard(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = customDensity,
                             onValueChange = { customDensity = it },
                             label = { Text(Strings.deviceCustomDensity, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomDensity)) },
@@ -263,7 +262,7 @@ fun DeviceDisguiseCard(
                     }
                 }
 
-                SettingsSwitch(
+                WtaToggleRow(
                     title = Strings.deviceCustomUA,
                     subtitle = Strings.deviceCustomUAHint.ifDescriptionsShown(),
                     checked = showCustomUA || !config.customUserAgent.isNullOrBlank(),
@@ -278,7 +277,7 @@ fun DeviceDisguiseCard(
                     enter = CardExpandTransition,
                     exit = CardCollapseTransition
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = config.customUserAgent ?: "",
                         onValueChange = {
                             onConfigChange(config.copy(customUserAgent = it.ifBlank { null }))

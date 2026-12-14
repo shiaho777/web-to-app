@@ -1,7 +1,10 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.data.model.WebApp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSwitch
-import com.webtoapp.ui.components.PremiumButton
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,8 +46,8 @@ import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
+import com.webtoapp.ui.design.WtaTextField
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -52,7 +55,7 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateNodeJsAppScreen(
-    existingAppId: Long = 0L,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -65,10 +68,10 @@ fun CreateNodeJsAppScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val nodeRuntime = remember(context) { NodeRuntime(context) }
-    val isEdit = existingAppId > 0L
+    val isEdit = existingApp != null
 
-    var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIcon by remember { mutableStateOf(existingApp?.iconPath?.let(Uri::parse)) }
 
     var buildMode by remember { mutableStateOf(NodeJsBuildMode.API_BACKEND) }
     var entryFile by remember { mutableStateOf("index.js") }
@@ -78,7 +81,7 @@ fun CreateNodeJsAppScreen(
     var customNodeExtensions by remember { mutableStateOf<List<com.webtoapp.data.model.CustomNodeExtension>>(emptyList()) }
 
     var selectedProjectDir by remember { mutableStateOf<String?>(null) }
-    var detectedFramework by remember { mutableStateOf<String?>(null) }
+    var detectedFramework by remember { mutableStateOf(existingApp?.nodejsConfig?.framework) }
     var detectedEntryFile by remember { mutableStateOf<String?>(null) }
     var projectId by remember { mutableStateOf<String?>(null) }
 
@@ -110,31 +113,22 @@ fun CreateNodeJsAppScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
 
-    LaunchedEffect(existingAppId) {
-        if (existingAppId > 0L) {
-            val existingApp = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(com.webtoapp.data.repository.WebAppRepository::class.java)
-                .getWebAppById(existingAppId).first()
-            existingApp?.let { app ->
-                appName = app.name
-                app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
-                app.nodejsConfig?.let { config ->
-                    buildMode = config.buildMode
-                    entryFile = config.entryFile
-                    envVars = config.envVars.toMutableMap()
-                    customNodeExtensions = config.customNodeExtensions
-                    detectedFramework = config.framework
-                    projectId = config.projectId
-                    selectedProjectDir = config.projectName
-                    packageName = config.projectName
-                    portConflictMode = config.portConflictMode
-                    if (config.serverPort > 0) {
-                        detectedPort = config.serverPort
-                        customPort = config.serverPort.toString()
-                    }
-                    if (config.nodeVersion.isNotEmpty()) {
-                        nodeEngineVersion = config.nodeVersion
-                    }
-                }
+    LaunchedEffect(existingApp) {
+        existingApp?.nodejsConfig?.let { config ->
+            buildMode = config.buildMode
+            entryFile = config.entryFile
+            envVars = config.envVars.toMutableMap()
+            customNodeExtensions = config.customNodeExtensions
+            projectId = config.projectId
+            selectedProjectDir = config.projectName
+            packageName = config.projectName
+            portConflictMode = config.portConflictMode
+            if (config.serverPort > 0) {
+                detectedPort = config.serverPort
+                customPort = config.serverPort.toString()
+            }
+            if (config.nodeVersion.isNotEmpty()) {
+                nodeEngineVersion = config.nodeVersion
             }
         }
     }
@@ -410,6 +404,7 @@ fun CreateNodeJsAppScreen(
 
             WtaCreateFlowSection(title = Strings.importProject) {
                 NodeJsHeroSection(
+                    modifier = Modifier.projectCardBounds(existingApp),
                     detectedFramework = detectedFramework,
                     accentColor = accentColor,
                     hasTypeScript = hasTypeScript,
@@ -418,7 +413,7 @@ fun CreateNodeJsAppScreen(
                 )
 
                 if (!isEdit) {
-                EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         RuntimeSectionHeader(
                             icon = Icons.Outlined.Settings,
@@ -426,7 +421,7 @@ fun CreateNodeJsAppScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = appName,
                             onValueChange = { appName = it },
                             label = { Text(Strings.labelAppName) },
@@ -442,7 +437,7 @@ fun CreateNodeJsAppScreen(
                 )
                 }
 
-                EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         RuntimeSectionHeader(
                             icon = Icons.Outlined.Folder,
@@ -503,7 +498,7 @@ fun CreateNodeJsAppScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                         }
 
-                        PremiumButton(
+                        WtaButton(
                             onClick = { folderPickerLauncher.launch(null) },
                             enabled = !isCreating,
                             modifier = Modifier.fillMaxWidth()
@@ -650,7 +645,7 @@ fun CreateNodeJsAppScreen(
                     )
                 }
 
-                EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         RuntimeSectionHeader(
                             icon = Icons.Outlined.Build,
@@ -693,7 +688,7 @@ fun CreateNodeJsAppScreen(
 
                         if (buildMode != NodeJsBuildMode.STATIC) {
                             Spacer(modifier = Modifier.height(12.dp))
-                            PremiumTextField(
+                            WtaTextField(
                                 value = entryFile,
                                 onValueChange = { entryFile = it },
                                 label = { Text(Strings.njsEntryFile) },
@@ -723,7 +718,7 @@ fun CreateNodeJsAppScreen(
                 }
 
                 if (hasTypeScript && esbuildAvailable) {
-                    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             RuntimeSectionHeader(
                                 icon = Icons.Outlined.Speed,
@@ -806,7 +801,7 @@ fun CreateNodeJsAppScreen(
                 }
 
                 if (buildMode != NodeJsBuildMode.STATIC) {
-                    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             RuntimeSectionHeader(
                                 icon = Icons.Outlined.Settings,
@@ -882,7 +877,7 @@ fun CreateNodeJsAppScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                PremiumTextField(
+                                WtaTextField(
                                     value = newEnvKey,
                                     onValueChange = { newEnvKey = it },
                                     label = { Text(Strings.njsEnvKey) },
@@ -890,7 +885,7 @@ fun CreateNodeJsAppScreen(
                                     singleLine = true
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                PremiumTextField(
+                                WtaTextField(
                                     value = newEnvValue,
                                     onValueChange = { newEnvValue = it },
                                     label = { Text(Strings.njsEnvValue) },
@@ -1003,6 +998,7 @@ fun CreateNodeJsAppScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NodeJsHeroSection(
+    modifier: Modifier,
     detectedFramework: String?,
     accentColor: Color,
     hasTypeScript: Boolean,
@@ -1021,6 +1017,7 @@ private fun NodeJsHeroSection(
     }
 
     RuntimeHeroSection(
+        modifier = modifier,
         icon = Icons.Outlined.Code,
         title = title,
         subtitle = Strings.njsHeroDesc.ifDescriptionsShown(),
@@ -1042,7 +1039,7 @@ private fun NodeJsProjectInfoCard(
     detectedPort: Int?,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Info,
@@ -1184,7 +1181,7 @@ private fun NodeJsScriptsCard(
     packageManager: String,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Terminal,
@@ -1251,7 +1248,7 @@ private fun NodeJsPortCard(
     onCustomPortChange: (String) -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Lan,
@@ -1293,7 +1290,7 @@ private fun NodeJsPortCard(
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            PremiumTextField(
+            WtaTextField(
                 value = customPort,
                 onValueChange = { newValue ->
                     if (newValue.all { it.isDigit() } && newValue.length <= 5) {
@@ -1327,7 +1324,7 @@ private fun NodeJsDependenciesCard(
     onToggleDevDeps: () -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Inventory2,

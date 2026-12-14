@@ -51,6 +51,22 @@ class EditorSessionTest {
     }
 
     @Test
+    fun homeProjectIsReadyWithoutASecondQueryOrDraftReset(): Unit = runBlocking {
+        val app = WebApp(id = 42L, name = "Original", url = "https://example.invalid", iconPath = "/icons/app.png")
+        val vm = editor(object : WebAppDao by dao {
+            override suspend fun getWebAppById(id: Long): WebApp? = error("Unexpected second query")
+        })
+        vm.initializeFromHome(app)
+        assertThat(vm.currentApp.value).isEqualTo(app)
+        assertThat(vm.editState.value.iconUri.toString()).isEqualTo(app.iconPath)
+        assertThat(vm.editControls.value.changed).isFalse()
+        vm.updateEditState { copy(name = "Draft") }
+        vm.initializeFromHome(app)
+        assertThat(vm.openEditor(app.id, null)).isTrue()
+        assertThat(vm.editState.value.name).isEqualTo("Draft")
+    }
+
+    @Test
     fun reopeningRouteKeepsWorkAndDoesNotLeakToAnotherProject(): Unit = runBlocking {
         val id = dao.insert(WebApp(name = "One", url = "https://one.example"))
         val other = dao.insert(WebApp(name = "Two", url = "https://two.example"))
@@ -87,6 +103,8 @@ class EditorSessionTest {
         assertThat(dao.getCount()).isEqualTo(1)
         assertThat(dao.getWebAppById(id)!!.updatedAt).isEqualTo(saved.updatedAt)
         val restored = editor()
+        restored.initializeFromHome(saved)
+        assertThat(restored.currentApp.value).isNull()
         restored.openEditor(id, null)
         assertThat(restored.editState.value.webViewConfig.injectScripts.map { it.code }).isEqualTo(content)
         restored.updateEditState { copy(name = "Another") }

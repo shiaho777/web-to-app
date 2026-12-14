@@ -1,12 +1,13 @@
 package com.webtoapp.ui.screens
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSelectableRow
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
-import com.webtoapp.ui.components.PremiumButton
-import com.webtoapp.ui.components.PremiumOutlinedButton
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,11 +48,11 @@ import com.webtoapp.ui.components.TypedSampleProjectsCard
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.design.WtaTextField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.webtoapp.ui.components.EnhancedElevatedCard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -319,7 +320,7 @@ fun CreateWordPressAppScreen(
                 )
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Settings,
@@ -328,7 +329,7 @@ fun CreateWordPressAppScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    PremiumTextField(
+                    WtaTextField(
                         value = appName,
                         onValueChange = { appName = it },
                         label = { Text(Strings.labelAppName) },
@@ -337,7 +338,7 @@ fun CreateWordPressAppScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    PremiumTextField(
+                    WtaTextField(
                         value = siteTitle,
                         onValueChange = { siteTitle = it },
                         label = { Text(Strings.wpSiteTitle) },
@@ -353,7 +354,7 @@ fun CreateWordPressAppScreen(
                 onIconSelected = { appIcon = it }
             )
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.FolderOpen,
@@ -370,7 +371,8 @@ fun CreateWordPressAppScreen(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    PremiumOutlinedButton(
+                    WtaButton(
+                        variant = WtaButtonVariant.Outlined,
                         onClick = { zipPickerLauncher.launch("application/zip") },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth()
@@ -398,7 +400,7 @@ fun CreateWordPressAppScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    PremiumButton(
+                    WtaButton(
                         onClick = { createNewSite() },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth(),
@@ -605,7 +607,7 @@ private fun WpAdminConfigCard(
     onAdminPasswordChange: (String) -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.AdminPanelSettings,
@@ -614,7 +616,7 @@ private fun WpAdminConfigCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = adminUser,
                 onValueChange = onAdminUserChange,
                 label = { Text(Strings.wpAdminUser) },
@@ -625,7 +627,7 @@ private fun WpAdminConfigCard(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = adminEmail,
                 onValueChange = onAdminEmailChange,
                 label = { Text(Strings.wpAdminEmail) },
@@ -636,7 +638,7 @@ private fun WpAdminConfigCard(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = adminPassword,
                 onValueChange = onAdminPasswordChange,
                 label = { Text(Strings.wpAdminPassword) },
@@ -656,7 +658,7 @@ private fun WpThemeCard(
     onActiveThemeChange: (String) -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Palette,
@@ -765,7 +767,7 @@ private fun WpPluginCard(
     onPluginToggled: (String) -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -867,7 +869,7 @@ private fun WpPermalinkCard(
         Triple("numeric", Strings.wpPermalinkNumeric, Icons.Outlined.Numbers)
     )
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Link,
@@ -917,7 +919,7 @@ private fun WpLanguageCard(
         "pt_BR" to Strings.langPortugueseBrazil
     )
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Translate,
@@ -945,7 +947,7 @@ private fun WpLanguageCard(
 
 @Composable
 private fun WpDbInfoCard(accentColor: Color) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Storage,

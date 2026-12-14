@@ -239,6 +239,7 @@ fun SplashScreenCard(
                     horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                 ) {
                     WtaButton(
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                         onClick = onSelectImage,
                         variant = WtaButtonVariant.Outlined,
                         modifier = Modifier.weight(weight = 1f, fill = true)
@@ -248,6 +249,7 @@ fun SplashScreenCard(
                         Text(Strings.selectImage, modifier = Modifier.wtaSettingAnchor(Strings.selectImage))
                     }
                     WtaButton(
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                         onClick = onSelectVideo,
                         variant = WtaButtonVariant.Outlined,
                         modifier = Modifier.weight(weight = 1f, fill = true)

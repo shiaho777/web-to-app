@@ -89,7 +89,7 @@ import com.webtoapp.core.market.ModuleMarketRepository
 import com.webtoapp.core.market.ChromeWebStoreSearch
 import com.webtoapp.core.market.CwsSearchResult
 import com.webtoapp.core.extension.BrowserExtensionStore
-import com.webtoapp.ui.components.PremiumTextField
+import androidx.compose.material3.OutlinedTextField
 import com.webtoapp.ui.components.GreasyForkSearchContent
 import com.webtoapp.ui.components.installGreasyForkScript
 import com.webtoapp.ui.design.WtaBackground
@@ -110,8 +110,8 @@ import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTab
 import com.webtoapp.ui.design.WtaTabRow
-import com.webtoapp.ui.design.wtaTabEnterTransition
-import com.webtoapp.ui.design.wtaTabExitTransition
+import com.webtoapp.ui.design.WtaFadeIn
+import com.webtoapp.ui.design.WtaFadeOut
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
@@ -345,7 +345,7 @@ fun ModuleMarketScreen(
         WtaBackground(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(modifier = Modifier.fillMaxSize()) {
 
-                PremiumTextField(
+                OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier
@@ -386,8 +386,7 @@ fun ModuleMarketScreen(
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = {
-                        val direction = if (targetState > initialState) 1 else -1
-                        wtaTabEnterTransition(direction) togetherWith wtaTabExitTransition(direction)
+                        WtaFadeIn togetherWith WtaFadeOut
                     },
                     label = "marketTabContent"
                 ) { tab ->
@@ -799,7 +798,7 @@ private fun CwsInstallByIdRow(onInstallById: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        PremiumTextField(
+        OutlinedTextField(
             value = idInput,
             onValueChange = { idInput = it },
             modifier = Modifier.weight(1f),

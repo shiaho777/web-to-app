@@ -23,13 +23,9 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,8 +49,8 @@ import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.screens.HostModalSheet
 import com.webtoapp.ui.theme.LocalAnimationSettings
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun AgentPanel(
@@ -66,19 +62,12 @@ internal fun AgentPanel(
     dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = { if (dismissEnabled) onDismiss() },
-        sheetGesturesEnabled = dismissEnabled,
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = dismissEnabled,
-            shouldDismissOnClickOutside = dismissEnabled
-        ),
-        sheetState = sheetState,
+    HostModalSheet(
+        onDismiss = onDismiss,
+        dismissEnabled = dismissEnabled,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = WtaRadius.Dialog, topEnd = WtaRadius.Dialog)
-    ) {
+    ) { closeWith ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -112,12 +101,7 @@ internal fun AgentPanel(
                     icon = Icons.Outlined.Close,
                     contentDescription = closeLabel,
                     enabled = dismissEnabled,
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            if (!sheetState.isVisible) onDismiss()
-                        }
-                    }
+                    onClick = { closeWith(onDismiss) }
                 )
             }
             content()

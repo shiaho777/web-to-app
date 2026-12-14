@@ -32,7 +32,7 @@ import com.webtoapp.core.engine.EngineType
 import com.webtoapp.core.engine.download.DownloadState
 import com.webtoapp.core.engine.download.GeckoEngineDownloader
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.components.PremiumOutlinedButton
+import androidx.compose.material3.OutlinedButton
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaBadge
 import com.webtoapp.ui.design.WtaCard
@@ -260,7 +260,7 @@ private fun CurrentWebViewCard(
 
             if (webViewInfo != null && canChangeProvider) {
                 Spacer(modifier = Modifier.height(16.dp))
-                PremiumOutlinedButton(
+                OutlinedButton(
                     onClick = onOpenDeveloperOptions,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -504,7 +504,7 @@ private fun GeckoViewEngineCard(
                 horizontalArrangement = Arrangement.End
             ) {
                 if (status is EngineStatus.DOWNLOADED) {
-                    PremiumOutlinedButton(
+                    OutlinedButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error

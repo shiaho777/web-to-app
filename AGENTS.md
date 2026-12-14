@@ -312,7 +312,7 @@ Use the [component guide](app/src/main/java/com/webtoapp/ui/design/README.md) an
 | Enable a feature | `FullscreenModeCard` | `WtaSettingCard` → `WtaToggleRow` → `AnimatedVisibility`. Bind the switch to the feature. Use `wtaSettingChildrenVisible(title, enabled)` to reveal searchable children. |
 | Expand a panel | `BrowserAdvancedConfigCard` | `WtaSettingCard` → `Column` → `WtaChoiceRow` → `AnimatedVisibility`. Use `rememberWtaSettingExpansion(title)` independently of the feature. |
 | Choose an option | PWA offline strategy, `ActivationCodeCard` offline policy | `WtaSegmentedRow` for 2–4 short static options, `WtaSelectableRow` for long or dynamic lists. No `RadioButton`. |
-| Show dependent inputs | Proxy MANUAL/PAC controls | `PremiumTextField` and `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition`. |
+| Show dependent inputs | Proxy MANUAL/PAC controls | `WtaTextField` and `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition`. |
 | Manage a list | `AdBlockSubscriptionSelectorDialog` | `Dialog` + `WtaCard` + embedded `TopAppBar`. |
 
 1. **Layout.** Keep the header to icon, title and control. Use full-width rows separated by `WtaSectionDivider()`. Rows own their insets. Put other content in a `Column` with horizontal `WtaSpacing.RowHorizontal` and vertical `WtaSpacing.ContentGap` padding. Space controls by `ContentGap` and sections by `SectionGap`. Nested rows retain their own padding.

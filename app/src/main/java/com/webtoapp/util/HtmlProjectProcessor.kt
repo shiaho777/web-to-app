@@ -23,11 +23,8 @@ object HtmlProjectProcessor {
     private val localCssRegex = Regex("""<link[^>]*\shref\s*=\s*(["'])([^"']*\.css(?:[?#][^"']*)?)\1[^>]*>""", RegexOption.IGNORE_CASE)
 
     private val localJsRegex = Regex("""(?s)<script[^>]*\ssrc\s*=\s*(["'])([^"']*\.m?js(?:[?#][^"']*)?)\1[^>]*>.*?</script>""", RegexOption.IGNORE_CASE)
-    // Matches blocks emitted by inlineCss/inlineJs so a reprocess removes them before
-    // appending a fresh copy (idempotent re-inlining).
     private val inlinedCssBlockRegex = Regex("""(?s)<style>\s*/\* Inlined CSS \*/.*?</style>\s*""", RegexOption.IGNORE_CASE)
     private val inlinedJsBlockRegex = Regex("""(?s)<script>\s*/\* Inlined JS \*/.*?</script>\s*""", RegexOption.IGNORE_CASE)
-    // Left-over comment markers from a previous inline pass.
     private val inlinedMarkerCommentRegex = Regex("""<!-- (CSS|JS) inlined -->\s*""", RegexOption.IGNORE_CASE)
     private val charsetRegex = Regex("""charset=["']?([^"'\s>]+)""", RegexOption.IGNORE_CASE)
     private val metaCharsetTagRegex = Regex("""<meta\s+charset\s*=\s*(["']?)[^"'\s>]+\1""", RegexOption.IGNORE_CASE)
@@ -110,7 +107,8 @@ object HtmlProjectProcessor {
         htmlFilePath: String?,
         cssFilePath: String?,
         jsFilePath: String?,
-        additionalFiles: List<String> = emptyList()
+        additionalFiles: List<String> = emptyList(),
+        projectFiles: Map<String, String>? = null
     ): ProjectAnalysis {
         val issues = mutableListOf<ProjectIssue>()
         val suggestions = mutableListOf<String>()
@@ -127,7 +125,17 @@ object HtmlProjectProcessor {
 
                 val references = if (file.length() <= MAX_ANALYZE_FILE_SIZE) {
                     val content = readFileWithEncoding(file, encoding)
-                    analyzeHtmlReferences(content, file.parentFile)
+                    val pageName = projectFiles?.entries?.firstOrNull { it.value == path }?.key ?: file.name
+                    val parent = File(pageName).parentFile
+                    val extraPaths = additionalFiles.associateBy { File(it).name }
+                    analyzeHtmlReferences(content) { reference ->
+                        val relative = File(parent, reference).normalize().invariantSeparatorsPath
+                        if (projectFiles != null) {
+                            projectFiles[relative]?.let(::File)
+                        } else {
+                            extraPaths[relative]?.let(::File) ?: File(file.parentFile, reference)
+                        }
+                    }
                 } else {
                     issues.add(ProjectIssue(
                         severity = IssueSeverity.INFO,
@@ -316,9 +324,6 @@ object HtmlProjectProcessor {
         var result = html
 
         if (hasCssContent) {
-            // Drop previously-inlined blocks before appending a fresh one, otherwise
-            // reprocessing an already-inlined HTML (file-list change on edit) stacks one
-            // more <style>/<script> copy per save and the JS executes N times.
             result = inlinedCssBlockRegex.replace(result, "")
             result = localCssRegex.replace(result) { match ->
                 if (shouldAnalyzeLocalReference(match.groupValues[2])) "<!-- CSS inlined -->" else match.value
@@ -434,53 +439,54 @@ $trimmed
         }
     }
 
-    private fun analyzeHtmlReferences(html: String, baseDir: File?): List<ResourceReference> {
+    private fun analyzeHtmlReferences(
+        html: String,
+        resolve: (String) -> File?
+    ): List<ResourceReference> {
         val references = mutableListOf<ResourceReference>()
 
         cssLinkRegex.findAll(html).forEach { match ->
             val path = match.groupValues[1]
             if (shouldAnalyzeLocalReference(path) && stripReferenceSuffix(path).endsWith(".css", ignoreCase = true)) {
-                references.add(analyzeReference(path, ReferenceType.CSS_LINK, baseDir))
+                references.add(analyzeReference(path, ReferenceType.CSS_LINK, resolve))
             }
         }
 
         jsScriptRegex.findAll(html).forEach { match ->
             val path = match.groupValues[1]
             if (shouldAnalyzeLocalReference(path)) {
-                references.add(analyzeReference(path, ReferenceType.JS_SCRIPT, baseDir))
+                references.add(analyzeReference(path, ReferenceType.JS_SCRIPT, resolve))
             }
         }
 
         imgSrcRegex.findAll(html).forEach { match ->
             val path = match.groupValues[1]
             if (shouldAnalyzeLocalReference(path)) {
-                references.add(analyzeReference(path, ReferenceType.IMAGE, baseDir))
+                references.add(analyzeReference(path, ReferenceType.IMAGE, resolve))
             }
         }
 
         return references
     }
 
-    private fun analyzeReference(path: String, type: ReferenceType, baseDir: File?): ResourceReference {
+    private fun analyzeReference(
+        path: String,
+        type: ReferenceType,
+        resolve: (String) -> File?
+    ): ResourceReference {
         val localPath = stripReferenceSuffix(path)
-        val isAbsolute = localPath.startsWith("/")
-        val resolvedPath = if (baseDir != null && !isAbsolute) {
-            File(baseDir, localPath.removePrefix("./")).absolutePath
-        } else null
-
-        val exists = resolvedPath?.let { File(it).exists() } ?: false
-
+        val absolute = localPath.startsWith("/")
+        val resolved = if (absolute) null else resolve(localPath.removePrefix("./"))
         val issue = when {
-            isAbsolute -> Strings.absolutePathWarning
-            !exists && resolvedPath != null -> Strings.referencedFileNotExist
+            absolute -> Strings.absolutePathWarning
+            resolved?.isFile != true -> Strings.referencedFileNotExist
             else -> null
         }
-
         return ResourceReference(
             type = type,
             originalPath = path,
-            resolvedPath = resolvedPath,
-            isValid = !isAbsolute && (exists || resolvedPath == null),
+            resolvedPath = resolved?.absolutePath,
+            isValid = issue == null,
             issue = issue
         )
     }

@@ -1,5 +1,9 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonVariant
+import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.wtaSettingAnchor
 import android.net.Uri
 import com.webtoapp.ui.design.WtaAlertDialog
@@ -7,7 +11,6 @@ import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.components.PremiumOutlinedButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -216,7 +219,7 @@ fun UserScriptEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
-                PremiumTextField(
+                WtaTextField(
                     value = name,
                     onValueChange = {
                         name = it
@@ -236,7 +239,7 @@ fun UserScriptEditorDialog(
                     expanded = runAtExpanded,
                     onExpandedChange = { runAtExpanded = it }
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = when (runAt) {
                             ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStart
                             ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEnd
@@ -305,7 +308,8 @@ fun UserScriptEditorDialog(
                     )
                 }
 
-                PremiumOutlinedButton(
+                WtaButton(
+                    variant = WtaButtonVariant.Outlined,
                     onClick = {
                         jsFilePickerLauncher.launch(arrayOf(
                             "application/javascript",
@@ -348,10 +352,10 @@ fun UserScriptEditorDialog(
                             )
                             Surface(
                                 color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f),
-                                shape = RoundedCornerShape(4.dp),
+                                shape = RoundedCornerShape(WtaRadius.SmallBadge),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(RoundedCornerShape(WtaRadius.SmallBadge))
                                     .clickable(onClickLabel = Strings.scriptViewCode) { openCodeEditor() }
                             ) {
                                 Text(
@@ -366,7 +370,8 @@ fun UserScriptEditorDialog(
                                     modifier = Modifier.padding(8.dp)
                                 )
                             }
-                            PremiumOutlinedButton(
+                            WtaButton(
+                                variant = WtaButtonVariant.Outlined,
                                 onClick = { openCodeEditor() },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -400,7 +405,7 @@ fun UserScriptEditorDialog(
                     }
                 } else {
 
-                    PremiumTextField(
+                    WtaTextField(
                         value = code,
                         onValueChange = {
                             code = it
@@ -417,7 +422,8 @@ fun UserScriptEditorDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (code.isNotBlank()) {
-                        PremiumOutlinedButton(
+                        WtaButton(
+                            variant = WtaButtonVariant.Outlined,
                             onClick = { openCodeEditor() },
                             modifier = Modifier.fillMaxWidth()
                         ) {

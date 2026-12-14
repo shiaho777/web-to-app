@@ -3,7 +3,6 @@ package com.webtoapp.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,7 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +37,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Refresh
@@ -55,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -66,14 +69,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.core.port.PortManager
 import com.webtoapp.core.port.ProcessPortScanner
 import com.webtoapp.core.port.ProcessPortScanner.RunningService
@@ -81,6 +88,7 @@ import com.webtoapp.core.port.ProcessPortScanner.ServiceType
 import com.webtoapp.core.port.WtaAppPortDiscovery
 import com.webtoapp.core.port.WtaAppPortDiscovery.RemoteAllocation
 import com.webtoapp.core.port.WtaAppPortDiscovery.WtaAppPortReport
+import com.webtoapp.ui.components.rememberSearchListState
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
@@ -92,14 +100,22 @@ import com.webtoapp.ui.design.WtaColors
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaFullEmptyState
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaTab
 import com.webtoapp.ui.design.WtaTabRow
 import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.disclosureRotation
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.openUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PortManagerScreen(onBack: () -> Unit) {
@@ -107,7 +123,8 @@ fun PortManagerScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    val pager = rememberPagerState { 2 }
+    val selectedTab = pager.settledPage
     var isScanning by remember { mutableStateOf(false) }
     var services by remember { mutableStateOf<List<RunningService>>(emptyList()) }
     var showKillAllDialog by remember { mutableStateOf(false) }
@@ -121,62 +138,83 @@ fun PortManagerScreen(onBack: () -> Unit) {
     var wtaReports by remember { mutableStateOf<List<WtaAppPortReport>>(emptyList()) }
     var scanErrorThrowable by remember { mutableStateOf<Throwable?>(null) }
 
-    val nowMs by produceState(initialValue = System.currentTimeMillis()) {
-        while (true) {
-            value = System.currentTimeMillis()
-            delay(1000)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val nowMs = produceState(System.currentTimeMillis(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(1000)
+            }
+        }
+    }
+    var localLoaded by remember { mutableStateOf(false) }
+    var reportsLoaded by remember { mutableStateOf(false) }
+
+    val localScan = remember { Mutex() }
+    val appScan = remember { Mutex() }
+
+    suspend fun doScan() = localScan.withLock {
+        isScanning = true
+        try {
+            services = ProcessPortScanner.scanAllPorts(context)
+            localLoaded = true
+        } finally {
+            isScanning = false
         }
     }
 
-    suspend fun doScan() {
-        isScanning = true
-        services = ProcessPortScanner.scanAllPorts(context)
-        isScanning = false
-    }
-
-    suspend fun doScanWtaApps() {
+    suspend fun doScanWtaApps() = appScan.withLock {
         isScanningWtaApps = true
         try {
             wtaReports = WtaAppPortDiscovery.queryAllApps(context)
+            reportsLoaded = true
             scanErrorThrowable = null
-        } catch (e: Exception) {
-            scanErrorThrowable = e
-            snackbarHostState.showSnackbar("${Strings.portManagerScanFailed}: ${e.message ?: ""}")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            reportsLoaded = true
+            scanErrorThrowable = error
         } finally {
             isScanningWtaApps = false
         }
     }
 
-    LaunchedEffect(Unit) { doScan() }
-
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == 1 && wtaReports.isEmpty() && !isScanningWtaApps) {
-            doScanWtaApps()
-        }
-    }
-
-    LaunchedEffect(autoRefresh, selectedTab) {
-        if (autoRefresh) {
-            while (true) {
-                delay(5000)
-                if (selectedTab == 0) doScan() else doScanWtaApps()
-            }
-        }
-    }
+    val refreshing = if (selectedTab == 0) isScanning else isScanningWtaApps
 
     fun refresh() {
+        if (refreshing) return
         scope.launch {
             if (selectedTab == 0) doScan() else doScanWtaApps()
+        }
+    }
+
+    LaunchedEffect(selectedTab) {
+        val loaded = if (selectedTab == 0) localLoaded else reportsLoaded
+        if (!loaded) refresh()
+    }
+
+    LaunchedEffect(lifecycle, autoRefresh, selectedTab) {
+        if (!autoRefresh) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(5000)
+                when (selectedTab) {
+                    0 -> if (!isScanning) doScan()
+                    1 -> if (!isScanningWtaApps && scanErrorThrowable == null) doScanWtaApps()
+                }
+            }
         }
     }
 
     fun killService(service: RunningService) {
         scope.launch {
             val success = ProcessPortScanner.killProcess(service.port)
-            snackbarHostState.showSnackbar(
-                if (success) Strings.portManagerServiceKilled.format(service.port)
-                else Strings.portManagerKillFailed
-            )
+            launch {
+                snackbarHostState.showSnackbar(
+                    if (success) Strings.portManagerServiceKilled.format(service.port)
+                    else Strings.portManagerKillFailed
+                )
+            }
             delay(300)
             doScan()
         }
@@ -185,7 +223,7 @@ fun PortManagerScreen(onBack: () -> Unit) {
     fun killAllServices() {
         scope.launch {
             val (count, _) = ProcessPortScanner.killAllProcesses(context)
-            snackbarHostState.showSnackbar(Strings.portManagerAllKilled.format(count))
+            launch { snackbarHostState.showSnackbar(Strings.portManagerAllKilled.format(count)) }
             delay(300)
             doScan()
         }
@@ -195,9 +233,11 @@ fun PortManagerScreen(onBack: () -> Unit) {
         scope.launch {
             val ok = WtaAppPortDiscovery.releaseRemotePort(context, report.app.packageName, alloc.port)
             if (ok) {
-                snackbarHostState.showSnackbar(
-                    Strings.portManagerReleaseRemoteSuccess.format(report.app.displayName, alloc.port)
-                )
+                launch {
+                    snackbarHostState.showSnackbar(
+                        Strings.portManagerReleaseRemoteSuccess.format(report.app.displayName, alloc.port)
+                    )
+                }
                 delay(300)
                 doScanWtaApps()
             } else {
@@ -220,6 +260,8 @@ fun PortManagerScreen(onBack: () -> Unit) {
         scope.launch { snackbarHostState.showSnackbar(Strings.portManagerPortCopied) }
     }
 
+    val serviceList = rememberSearchListState(query)
+    val appList = rememberSearchListState(query)
     val filteredServices = remember(services, query, typeFilter) {
         val q = query.trim()
         services.filter { service ->
@@ -264,16 +306,16 @@ fun PortManagerScreen(onBack: () -> Unit) {
             }
             IconButton(
                 onClick = { refresh() },
-                enabled = !isScanning && !isScanningWtaApps
+                enabled = !refreshing && !pager.isScrollInProgress
             ) {
-                if (isScanning || isScanningWtaApps) {
+                if (refreshing) {
                     WtaLoadingIndicator(size = 20.dp)
                 } else {
                     Icon(Icons.Outlined.Refresh, contentDescription = Strings.refresh)
                 }
             }
             if (selectedTab == 0 && services.isNotEmpty()) {
-                IconButton(onClick = { showKillAllDialog = true }) {
+                IconButton(onClick = { showKillAllDialog = true }, enabled = !pager.isScrollInProgress) {
                     Icon(
                         Icons.Outlined.DeleteSweep,
                         contentDescription = Strings.portManagerKillAll,
@@ -292,8 +334,7 @@ fun PortManagerScreen(onBack: () -> Unit) {
                         count = wtaReports.sumOf { it.allocations.size }.takeIf { it > 0 }
                     )
                 ),
-                selectedIndex = selectedTab,
-                onTabSelected = { selectedTab = it },
+                pagerState = pager,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
@@ -315,33 +356,43 @@ fun PortManagerScreen(onBack: () -> Unit) {
                 } else null
             )
 
-            when (selectedTab) {
-                0 -> ThisAppTabContent(
-                    services = filteredServices,
-                    allServices = services,
-                    isScanning = isScanning,
-                    showRangeStats = showRangeStats,
-                    onToggleRangeStats = { showRangeStats = !showRangeStats },
-                    typeFilter = typeFilter,
-                    onTypeFilterChange = { typeFilter = it },
-                    hasActiveQuery = query.isNotBlank() || typeFilter != "ALL",
-                    nowMs = nowMs,
-                    onKillRequest = { showKillDialog = it },
-                    onOpenInBrowser = ::openInBrowser,
-                    onCopyPort = ::copyPort
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                flingBehavior = PagerDefaults.flingBehavior(
+                    pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                 )
-                1 -> AllAppsTabContent(
-                    reports = filteredReports,
-                    isScanning = isScanningWtaApps,
-                    hasActiveQuery = query.isNotBlank(),
-                    nowMs = nowMs,
-                    onReleaseRequest = ::releaseRemote
-                )
+            ) { tab ->
+                when (tab) {
+                    0 -> ThisAppTabContent(
+                        listState = serviceList,
+                        services = filteredServices,
+                        allServices = services,
+                        isScanning = isScanning || !localLoaded,
+                        showRangeStats = showRangeStats,
+                        onToggleRangeStats = { showRangeStats = !showRangeStats },
+                        typeFilter = typeFilter,
+                        onTypeFilterChange = { typeFilter = it },
+                        hasActiveQuery = query.isNotBlank() || typeFilter != "ALL",
+                        nowMs = nowMs,
+                        onKillRequest = { showKillDialog = it },
+                        onOpenInBrowser = ::openInBrowser,
+                        onCopyPort = ::copyPort
+                    )
+                    1 -> AllAppsTabContent(
+                        listState = appList,
+                        reports = filteredReports,
+                        isScanning = isScanningWtaApps || !reportsLoaded,
+                        hasActiveQuery = query.isNotBlank(),
+                        nowMs = nowMs,
+                        onReleaseRequest = ::releaseRemote
+                    )
+                }
             }
         }
     }
 
-    scanErrorThrowable?.let { err ->
+    scanErrorThrowable?.takeIf { selectedTab == 1 }?.let { err ->
         WtaAlertDialog(
             onDismissRequest = { scanErrorThrowable = null },
             title = Strings.portManagerScanFailed,
@@ -436,6 +487,7 @@ fun PortManagerScreen(onBack: () -> Unit) {
 
 @Composable
 private fun ThisAppTabContent(
+    listState: LazyListState,
     services: List<RunningService>,
     allServices: List<RunningService>,
     isScanning: Boolean,
@@ -444,7 +496,7 @@ private fun ThisAppTabContent(
     typeFilter: String,
     onTypeFilterChange: (String) -> Unit,
     hasActiveQuery: Boolean,
-    nowMs: Long,
+    nowMs: State<Long>,
     onKillRequest: (RunningService) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopyPort: (Int) -> Unit
@@ -454,6 +506,7 @@ private fun ThisAppTabContent(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -510,6 +563,11 @@ private fun ThisAppTabContent(
             items(services, key = { it.port }) { service ->
                 ServiceCard(
                     service = service,
+                    modifier = Modifier.animateItem(
+                        MaterialTheme.motionScheme.fastEffectsSpec(),
+                        MaterialTheme.motionScheme.fastSpatialSpec(),
+                        MaterialTheme.motionScheme.fastEffectsSpec()
+                    ),
                     nowMs = nowMs,
                     onKill = { onKillRequest(service) },
                     onOpen = { onOpenInBrowser(service.url) },
@@ -673,25 +731,28 @@ private fun ServiceTypeChip(type: ServiceType, count: Int) {
 
 @Composable
 private fun ServiceCard(
+    modifier: Modifier,
     service: RunningService,
-    nowMs: Long,
+    nowMs: State<Long>,
     onKill: () -> Unit,
     onOpen: () -> Unit,
     onCopy: () -> Unit
 ) {
     var expanded by rememberSaveable(service.port) { mutableStateOf(false) }
-    val uptimeText = remember(nowMs, service.allocatedAt) {
-        if (service.allocatedAt > 0) PortManager.formatDuration(nowMs - service.allocatedAt) else ""
-    }
+    val uptimeText = if (service.allocatedAt > 0) {
+        PortManager.formatDuration((nowMs.value - service.allocatedAt).coerceAtLeast(0))
+    } else ""
     val semantic = WtaColors.semantic
     val statusColor = if (service.isResponding) semantic.success else semantic.warning
 
-    WtaCard(tone = WtaCardTone.Surface) {
+    WtaCard(modifier = modifier, tone = WtaCardTone.Surface) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                    .clickable(onClickLabel = if (expanded) Strings.collapse else Strings.expand) {
+                        expanded = !expanded
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -711,7 +772,7 @@ private fun ServiceCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(WtaRadius.Chip),
                             color = Color(service.type.color).copy(alpha = 0.14f)
                         ) {
                             Text(
@@ -734,7 +795,7 @@ private fun ServiceCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = CircleShape,
                     color = statusColor.copy(alpha = 0.12f)
                 ) {
                     Text(
@@ -747,7 +808,8 @@ private fun ServiceCard(
                 }
                 Spacer(Modifier.width(4.dp))
                 Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    Icons.Outlined.ExpandMore,
+                    modifier = Modifier.disclosureRotation(expanded),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -841,10 +903,11 @@ private fun DetailRow(label: String, value: String) {
 
 @Composable
 private fun AllAppsTabContent(
+    listState: LazyListState,
     reports: List<WtaAppPortReport>,
     isScanning: Boolean,
     hasActiveQuery: Boolean,
-    nowMs: Long,
+    nowMs: State<Long>,
     onReleaseRequest: (WtaAppPortReport, RemoteAllocation) -> Unit
 ) {
     when {
@@ -856,12 +919,13 @@ private fun AllAppsTabContent(
         reports.isEmpty() -> {
             WtaFullEmptyState(
                 title = if (hasActiveQuery) Strings.portManagerNoMatch else Strings.portManagerNoWtaApps,
-                message = if (hasActiveQuery) null else Strings.portManagerNoWtaAppsHint,
+                message = if (hasActiveQuery) null else Strings.portManagerNoWtaAppsHint.ifDescriptionsShown(),
                 icon = if (hasActiveQuery) Icons.Outlined.Search else Icons.Outlined.Apps
             )
         }
         else -> {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -869,6 +933,11 @@ private fun AllAppsTabContent(
                 items(reports, key = { it.app.packageName }) { report ->
                     WtaAppPortReportCard(
                         report = report,
+                        modifier = Modifier.animateItem(
+                            MaterialTheme.motionScheme.fastEffectsSpec(),
+                            MaterialTheme.motionScheme.fastSpatialSpec(),
+                            MaterialTheme.motionScheme.fastEffectsSpec()
+                        ),
                         nowMs = nowMs,
                         onRelease = { alloc -> onReleaseRequest(report, alloc) }
                     )
@@ -881,8 +950,9 @@ private fun AllAppsTabContent(
 
 @Composable
 private fun WtaAppPortReportCard(
+    modifier: Modifier,
     report: WtaAppPortReport,
-    nowMs: Long,
+    nowMs: State<Long>,
     onRelease: (RemoteAllocation) -> Unit
 ) {
     var expanded by rememberSaveable(report.app.packageName) {
@@ -901,20 +971,27 @@ private fun WtaAppPortReportCard(
     }
 
     val context = LocalContext.current
-    val appIcon = remember(report.app.packageName) {
-        runCatching {
-            context.packageManager.getApplicationIcon(report.app.packageName)
-                .toBitmap(96, 96)
-                .asImageBitmap()
-        }.getOrNull()
-    }
+    val appIcon = produceState<ImageBitmap?>(null, report.app.packageName) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                context.packageManager.getApplicationIcon(report.app.packageName)
+                    .toBitmap(96, 96)
+                    .asImageBitmap()
+            } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+                null
+            }
+        }
+    }.value
 
-    WtaCard(tone = WtaCardTone.Surface) {
+    WtaCard(modifier = modifier, tone = WtaCardTone.Surface) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                    .clickable(
+                        enabled = report.allocations.isNotEmpty(),
+                        onClickLabel = if (expanded) Strings.collapse else Strings.expand
+                    ) { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (appIcon != null) {
@@ -923,11 +1000,11 @@ private fun WtaAppPortReportCard(
                         contentDescription = report.app.displayName,
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.small)
                     )
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.size(40.dp)
                     ) {
@@ -958,7 +1035,7 @@ private fun WtaAppPortReportCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(WtaRadius.Chip),
                     color = statusColor.copy(alpha = 0.12f)
                 ) {
                     Text(
@@ -997,7 +1074,7 @@ private fun WtaAppPortReportCard(
 @Composable
 private fun RemoteAllocationRow(
     allocation: RemoteAllocation,
-    nowMs: Long,
+    nowMs: State<Long>,
     onRelease: () -> Unit
 ) {
     val semantic = WtaColors.semantic
@@ -1040,7 +1117,7 @@ private fun RemoteAllocationRow(
             )
             if (allocation.allocatedAt > 0) {
                 Text(
-                    PortManager.formatDuration((nowMs - allocation.allocatedAt).coerceAtLeast(0)),
+                    PortManager.formatDuration((nowMs.value - allocation.allocatedAt).coerceAtLeast(0)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     fontFamily = FontFamily.Monospace

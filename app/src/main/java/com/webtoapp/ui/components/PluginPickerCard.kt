@@ -210,7 +210,7 @@ private fun PluginAttachRow(plugin: Plugin, trailing: @Composable () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(WtaRadius.SmallBadge),
             color = MaterialTheme.colorScheme.secondaryContainer
         ) {
             Text(

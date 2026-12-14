@@ -13,20 +13,31 @@ import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.ui.animation.projectIconBounds
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.WtaPersistentExpandedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -34,13 +45,18 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
@@ -94,6 +110,7 @@ private fun EditorSectionHeader(title: String) {
 private fun EditorSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -125,6 +142,7 @@ private fun EditorSearchField(
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 decorationBox = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
@@ -187,9 +205,6 @@ fun CreateAppScreen(
     val search = remember(language, appType, hasAudioMixing) {
         lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, hasAudioMixing)) }
     }
-    val results = remember(search, searchQuery) {
-        if (searching) search.value.find(searchQuery) else emptyList()
-    }
     var selection by remember { mutableStateOf<EditorSearchSelection?>(null) }
     val hasError = uiState is UiState.Error
     val normalizesUrl = remember(appType, editState.url) {
@@ -202,12 +217,15 @@ fun CreateAppScreen(
         keyboard?.hide()
     }
 
-    LaunchedEffect(selection, searching, appType, hasError) {
-        val selected = selection ?: return@LaunchedEffect
-        if (!searching && !hasError && selected.setting.card.isVisible(appType)) {
-            listState.scrollToItem(selected.setting.card.listIndex(appType, hasError))
-            selected.reveal.followAnchors()
-        }
+    fun selectSetting(setting: EditorSetting) {
+        if (!searching || !setting.card.isVisible(appType)) return
+        listState.requestScrollToItem(setting.card.listIndex(appType, hasError))
+        selection = EditorSearchSelection(setting)
+        closeSearch()
+    }
+
+    LaunchedEffect(selection) {
+        selection?.reveal?.followAnchors()
     }
 
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
@@ -253,7 +271,7 @@ fun CreateAppScreen(
         }
     }
 
-    BackHandler(onBack = ::leaveEditor)
+    BackHandler(enabled = busy || searching || controls.changed, onBack = ::leaveEditor)
 
     val splashImagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -275,6 +293,10 @@ fun CreateAppScreen(
         if (busy) return
         focusManager.clearFocus()
         keyboard?.hide()
+        if (hasError) {
+            selection = null
+            listState.requestScrollToItem(0)
+        }
         if (preview) viewModel.requestPreview() else viewModel.saveApp()
     }
 
@@ -294,46 +316,44 @@ fun CreateAppScreen(
         titleContent = {
             EditorSearchField(
                 query = searchQuery,
-                onQueryChange = {
-                    selection = null
-                    searchQuery = it
+                onQueryChange = { searchQuery = it },
+                onSearch = {
+                    val result = if (searching) search.value.find(searchQuery).singleOrNull() else null
+                    if (result != null) selectSetting(result) else {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             )
         },
         bottomBar = {
-            if (!searching) CreateAppBottomBar(
-                controls = controls,
-                busy = busy,
-                canPreview = editState.hasPreviewableContent(),
-                savesBeforePreview = controls.changed || current == null || normalizesUrl,
-                onRestore = {
-                    focusManager.clearFocus()
-                    viewModel.restoreEdit(it)
-                },
-                onPreview = { save(true) },
-                onSave = { save(false) }
-            )
+            val motion = MaterialTheme.motionScheme
+            AnimatedVisibility(
+                visible = !searching,
+                enter = slideInVertically(motion.fastSpatialSpec()) { it / 3 } + fadeIn(motion.fastEffectsSpec()),
+                exit = slideOutVertically(motion.fastSpatialSpec()) { it / 3 } + fadeOut(motion.fastEffectsSpec())
+            ) {
+                CreateAppBottomBar(
+                    controls = controls,
+                    busy = busy || searching,
+                    canPreview = editState.hasPreviewableContent(),
+                    savesBeforePreview = controls.changed || current == null || normalizesUrl,
+                    onRestore = {
+                        focusManager.clearFocus()
+                        viewModel.restoreEdit(it)
+                    },
+                    onPreview = { save(true) },
+                    onSave = { save(false) }
+                )
+            }
         }
     ) { _ ->
-        if (searching) {
-            EditorSettingsResults(results) { setting ->
-                selection = EditorSearchSelection(setting)
-                closeSearch()
-            }
-        } else LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    PaddingValues(
-                        start = WtaSpacing.ScreenHorizontal,
-                        end = WtaSpacing.ScreenHorizontal,
-                        top = WtaSpacing.Small,
-                        bottom = WtaSpacing.ScreenVertical
-                    )
-                ),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
+        EditorSettingsContent(
+            query = searchQuery.takeIf { searching },
+            search = search,
+            listState = listState,
+            onSelect = ::selectSetting
         ) {
             if (uiState is UiState.Error) {
                 item {
@@ -346,6 +366,7 @@ fun CreateAppScreen(
             editorCard(EditorConfigCard.BASIC_INFO, selection) {
                 BasicInfoCard(
                     editState = editState,
+                    projectId = current?.id,
                     onNameChange = { viewModel.updateEditState { copy(name = it) } },
                     onUrlChange = { viewModel.updateEditState { copy(url = it) } },
                     onSelectIconFromLibrary = { path ->
@@ -691,6 +712,7 @@ fun CreateAppScreen(
 
             editorCard(EditorConfigCard.EXPORT, selection) {
                 ExportAndPermissionDrawer(
+                    listState = listState,
                     exportConfig = editState.apkExportConfig,
                     onExportConfigChange = { viewModel.updateEditState { copy(apkExportConfig = it) } },
                     onRuntimePermissionsTransform = viewModel::updateRuntimePermissions,
@@ -782,9 +804,74 @@ private fun LazyListScope.editorCard(
 }
 
 @Composable
-private fun EditorSettingsResults(results: List<EditorSetting>, onSelect: (EditorSetting) -> Unit) {
+private fun EditorSettingsContent(
+    query: String?,
+    search: Lazy<EditorSettingsSearch>,
+    listState: LazyListState,
+    onSelect: (EditorSetting) -> Unit,
+    cards: LazyListScope.() -> Unit
+) {
+    val holder = rememberSaveableStateHolder()
+    val motion = MaterialTheme.motionScheme
+    val distance = with(LocalDensity.current) { WtaSpacing.Medium.roundToPx() }
+    AnimatedContent(
+        targetState = query,
+        contentKey = { it != null },
+        transitionSpec = {
+            val offset = if (targetState == null) -distance else distance
+            val enter = fadeIn(motion.fastEffectsSpec()) +
+                slideInVertically(motion.fastSpatialSpec()) { offset }
+            val exit = fadeOut(motion.fastEffectsSpec()) +
+                slideOutVertically(motion.fastSpatialSpec()) { -offset }
+            (enter togetherWith exit).using(null)
+        },
+        label = "editorSettingsSearch"
+    ) { term ->
+        val outgoing = (term == null) != (query == null)
+        val modifier = if (outgoing) Modifier.clearAndSetSemantics {} else Modifier
+        if (term != null) {
+            val results = remember(search, term) { search.value.find(term) }
+            val resultsState = rememberLazyListState()
+            LaunchedEffect(term) { resultsState.requestScrollToItem(0) }
+            EditorSettingsResults(
+                results = results,
+                state = resultsState,
+                modifier = modifier,
+                onSelect = onSelect
+            )
+        } else {
+            holder.SaveableStateProvider("editorCards") {
+                LazyColumn(
+                    state = listState,
+                    modifier = modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = WtaSpacing.ScreenHorizontal,
+                            end = WtaSpacing.ScreenHorizontal,
+                            top = WtaSpacing.Small,
+                            bottom = WtaSpacing.ScreenVertical
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap),
+                    content = cards
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorSettingsResults(
+    results: List<EditorSetting>,
+    state: LazyListState,
+    modifier: Modifier,
+    onSelect: (EditorSetting) -> Unit
+) {
+    val motion = MaterialTheme.motionScheme
+    val fade = motion.fastEffectsSpec<Float>()
+    val placement = motion.fastSpatialSpec<IntOffset>()
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = state,
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = WtaSpacing.ScreenHorizontal,
             vertical = WtaSpacing.Small
@@ -802,7 +889,7 @@ private fun EditorSettingsResults(results: List<EditorSetting>, onSelect: (Edito
             }
         }
         items(results, key = { it.key }) { setting ->
-            WtaSettingCard {
+            WtaSettingCard(modifier = Modifier.animateItem(fade, placement, fade)) {
                 WtaSettingRow(
                     title = setting.title,
                     subtitle = (listOf(setting.card.section.title) + setting.path.dropLast(1)).joinToString(" › "),
@@ -815,6 +902,7 @@ private fun EditorSettingsResults(results: List<EditorSetting>, onSelect: (Edito
 
 @Composable
 private fun ExportAndPermissionDrawer(
+    listState: LazyListState,
     exportConfig: ApkExportConfig,
     onExportConfigChange: (ApkExportConfig) -> Unit,
     onRuntimePermissionsTransform: ((ApkRuntimePermissions) -> ApkRuntimePermissions) -> Unit,
@@ -826,6 +914,25 @@ private fun ExportAndPermissionDrawer(
     featureDefaults: PermissionFeatureDefaults
 ) {
     var expanded by rememberWtaSettingExpansion(Strings.apkExportConfig)
+    var bodyHeight by remember { mutableIntStateOf(0) }
+    var openingHeight by remember { mutableIntStateOf(0) }
+    val motion = MaterialTheme.motionScheme
+
+    fun drawerItem() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == EditorConfigCard.EXPORT }
+
+    LaunchedEffect(expanded) {
+        val initialHeight = openingHeight
+        openingHeight = 0
+        if (!expanded || initialHeight == 0 || bodyHeight == 0) return@LaunchedEffect
+        val item = snapshotFlow { drawerItem() }.first { it == null || it.size > initialHeight }
+            ?: return@LaunchedEffect
+        val viewport = listState.layoutInfo
+        val overflow = item.offset + initialHeight + bodyHeight - viewport.viewportEndOffset
+        val roomAbove = item.offset - viewport.viewportStartOffset
+        val distance = minOf(overflow, roomAbove)
+        if (distance > 0) listState.animateScrollBy(distance.toFloat(), motion.defaultSpatialSpec())
+    }
+
     val featureReasons = remember(
         exportConfig,
         webViewConfig,
@@ -848,15 +955,20 @@ private fun ExportAndPermissionDrawer(
                 icon = Icons.Outlined.SettingsApplications,
                 value = "",
                 isExpanded = expanded,
-                onClick = { expanded = !expanded }
+                onClick = {
+                    if (!expanded) openingHeight = drawerItem()?.size ?: 0
+                    expanded = !expanded
+                }
             )
 
             WtaPersistentExpandedContent(expanded = expanded) {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    ),
+                    modifier = Modifier
+                        .onSizeChanged { bodyHeight = it.height }
+                        .padding(
+                            horizontal = WtaSpacing.RowHorizontal,
+                            vertical = WtaSpacing.ContentGap
+                        ),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
                 ) {
                     ApkExportSettingsCard(
@@ -952,13 +1064,16 @@ private fun CreateAppBottomBar(
 @Composable
 fun BasicInfoCard(
     editState: EditState,
+    projectId: Long?,
     onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onSelectIconFromLibrary: (String) -> Unit = {},
     onIconBackgroundColorChange: (String?) -> Unit = {},
     onPreserveIconShapeChange: (Boolean) -> Unit = {}
 ) {
-    WtaSettingCard {
+    val originalIcon = editState.iconUri == null || editState.iconUri.toString() == editState.savedIconPath
+    val sourceId = projectId.takeIf { originalIcon }
+    WtaSettingCard(modifier = Modifier.projectCardBounds(sourceId, editState.savedIconPath)) {
         val coroutineScope = rememberCoroutineScope()
         val appNameBringIntoViewRequester = remember { BringIntoViewRequester() }
         val urlBringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -972,6 +1087,7 @@ fun BasicInfoCard(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 IconPickerWithLibrary(
+                    iconModifier = Modifier.projectIconBounds(sourceId, editState.savedIconPath),
                     iconUri = editState.iconUri,
                     iconPath = editState.savedIconPath,
                     websiteUrl = if (editState.appType == AppType.WEB) editState.url else null,
@@ -1001,7 +1117,7 @@ fun BasicInfoCard(
                 when (editState.appType) {
                     AppType.WEB -> {
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = editState.url,
                             onValueChange = onUrlChange,
                             label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
@@ -1088,7 +1204,7 @@ fun BasicInfoCard(
                     }
                     AppType.MULTI_WEB -> {
 
-                        PremiumTextField(
+                        WtaTextField(
                             value = editState.url,
                             onValueChange = onUrlChange,
                             label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
@@ -1407,7 +1523,7 @@ fun TranslateCard(
                     expanded = langExpanded,
                     onExpandedChange = { langExpanded = it }
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = "${config.targetLanguage.displayName} (${config.targetLanguage.code})",
                         onValueChange = {},
                         readOnly = true,
@@ -1415,7 +1531,7 @@ fun TranslateCard(
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = langExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     )
 
                     ExposedDropdownMenu(
@@ -1459,7 +1575,7 @@ fun TranslateCard(
                     expanded = engineExpanded,
                     onExpandedChange = { engineExpanded = it }
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = config.preferredEngine.displayName,
                         onValueChange = {},
                         readOnly = true,
@@ -1467,7 +1583,7 @@ fun TranslateCard(
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = engineExpanded) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     )
 
                     ExposedDropdownMenu(

@@ -1,6 +1,13 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +20,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -30,11 +37,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.progressMotionEnabled
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 private data class OnboardingPage(
     val icon: ImageVector,
@@ -52,6 +66,9 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val animated = progressMotionEnabled()
+    val snapSpec = motion.defaultSpatialSpec<Float>()
 
     Box(
         modifier = Modifier
@@ -77,6 +94,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
             HorizontalPager(
                 state = pagerState,
+                flingBehavior = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = snapSpec),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -85,6 +103,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -92,6 +111,14 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     Box(
                         modifier = Modifier
                             .size(120.dp)
+                            .graphicsLayer {
+                                val distance = if (animated) {
+                                    abs(pagerState.getOffsetDistanceInPages(pageIndex)).coerceAtMost(1f)
+                                } else 0f
+                                scaleX = 1f - distance * 0.12f
+                                scaleY = scaleX
+                                alpha = 1f - distance * 0.4f
+                            }
                             .clip(CircleShape)
                             .background(colors.primary.copy(alpha = 0.08f)),
                         contentAlignment = Alignment.Center
@@ -120,42 +147,51 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Canvas(Modifier.size(width = (16 * pages.size - 6).dp, height = 10.dp)) {
+                val position = pagerState.currentPage + if (animated) pagerState.currentPageOffsetFraction else 0f
                 repeat(pages.size) { index ->
-                    val selected = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .size(if (selected) 10.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) colors.primary else colors.surfaceContainerHighest
-                            )
+                    val weight = (1f - abs(position - index)).coerceIn(0f, 1f)
+                    val x = (5 + 16 * index).dp.toPx()
+                    drawCircle(
+                        color = lerp(colors.surfaceContainerHighest, colors.primary, weight),
+                        radius = (4f + weight).dp.toPx(),
+                        center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, center.y)
                     )
                 }
             }
 
             Spacer(Modifier.height(24.dp))
 
-            val isLastPage = pagerState.currentPage == pages.lastIndex
-            PremiumButton(
+            val isLastPage = pagerState.settledPage == pages.lastIndex
+            WtaButton(
                 onClick = {
-                    if (isLastPage) {
+                    val page = pagerState.settledPage
+                    if (page == pages.lastIndex && pagerState.currentPage == page) {
                         onFinished()
                     } else {
-                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                        val next = (page + 1).coerceAtMost(pages.lastIndex)
+                        scope.launch {
+                            if (animated) pagerState.animateScrollToPage(next, animationSpec = snapSpec)
+                            else pagerState.scrollToPage(next)
+                        }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
-                Text(
-                    text = if (isLastPage) Strings.onboardingStart else Strings.onboardingNext,
-                    style = MaterialTheme.typography.titleMedium
-                )
+                AnimatedContent(
+                    targetState = isLastPage,
+                    transitionSpec = {
+                        (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())).using(null)
+                    },
+                    label = "onboardingAction"
+                ) { last ->
+                    Text(
+                        text = if (last) Strings.onboardingStart else Strings.onboardingNext,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
             }
 
             Spacer(Modifier.height(16.dp))

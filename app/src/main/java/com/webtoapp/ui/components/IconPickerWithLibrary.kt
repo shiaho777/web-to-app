@@ -1,17 +1,18 @@
 package com.webtoapp.ui.components
 
-import com.webtoapp.ui.design.wtaSettingAnchor
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,10 +25,13 @@ import com.webtoapp.core.apkbuilder.ApkTemplate
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.design.wtaPressScale
+import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.FaviconFetcher
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -39,11 +43,12 @@ fun IconPickerWithLibrary(
     onIconBackgroundColorChange: ((String?) -> Unit)? = null,
     preserveIconShape: Boolean = false,
     onPreserveIconShapeChange: ((Boolean) -> Unit)? = null,
+    iconModifier: Modifier = Modifier,
     onSelectFromLibrary: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showBackgroundPicker by remember { mutableStateOf(false) }
+    var showBackgroundPicker by rememberSaveable { mutableStateOf(false) }
     var isFetchingFavicon by remember { mutableStateOf(false) }
 
     val hasIcon = iconUri != null || iconPath != null
@@ -72,6 +77,7 @@ fun IconPickerWithLibrary(
         ) {
 
             IconLibraryButton(
+                modifier = iconModifier.size(72.dp),
                 iconUri = iconUri,
                 iconPath = iconPath,
                 onIconSelected = onSelectFromLibrary,
@@ -165,9 +171,9 @@ fun IconPickerWithLibrary(
                             Box(
                                 modifier = Modifier
                                     .size(14.dp)
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(RoundedCornerShape(WtaRadius.SmallBadge))
                                     .then(plateFill)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.SmallBadge))
                             )
                         }
                     )
@@ -197,13 +203,15 @@ internal fun IconLibraryButton(
     showAdaptivePreview: Boolean = false,
     plateFill: Modifier = Modifier
 ) {
-    var showLibraryDialog by remember { mutableStateOf(false) }
+    var showLibraryDialog by rememberSaveable { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
     val iconModel = iconUri ?: iconPath?.let(::File)
     val hasIcon = iconModel != null
     val shape = MaterialTheme.shapes.medium
 
     Surface(
         modifier = modifier
+            .wtaPressScale(interaction, 0.96f)
             .then(
                 if (hasIcon && !showAdaptivePreview) Modifier else Modifier
                     .clip(shape)
@@ -215,7 +223,7 @@ internal fun IconLibraryButton(
                         shape = shape
                     )
             )
-            .clickable(role = Role.Button, onClickLabel = Strings.iconLibrary) {
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClickLabel = Strings.iconLibrary) {
                 showLibraryDialog = true
             },
         color = if (hasIcon) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant

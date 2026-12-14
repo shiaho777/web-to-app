@@ -654,16 +654,14 @@ class DataBackupManager(private val context: Context) {
             context.contentResolver.openInputStream(inputUri)?.use { inputStream ->
                 ZipInputStream(BufferedInputStream(inputStream, BUFFER_SIZE)).use { zipIn ->
                     var entry = zipIn.nextEntry
-                    var totalEntries = 0
                     val entryGuard = com.webtoapp.util.SafeZip.EntryGuard()
                     val extractThrottle = ProgressThrottle()
 
                     while (entry != null) {
                         coroutineContext.ensureActive()
-                        totalEntries++
                         entryGuard.onEntry()
                         if (extractThrottle.shouldEmit()) {
-                            onProgress(10 + (totalEntries % 40), 100, Strings.backupExtracting.format(entry.name))
+                            onProgress(0, 0, Strings.backupExtracting.format(entry.name))
                         }
 
                         val name = entry.name

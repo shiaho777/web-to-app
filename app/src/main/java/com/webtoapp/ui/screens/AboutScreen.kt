@@ -93,6 +93,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.webtoapp.ui.theme.GitHubColors
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
@@ -875,8 +876,8 @@ private sealed interface ContactAction {
 @Composable
 private fun GitHubRepoCard(onClick: () -> Unit) {
     val isDark = LocalIsDarkTheme.current
-    val badgeColor = if (isDark) Color(0xFFE6EDF3) else Color(0xFF24292F)
-    val markColor = if (isDark) Color(0xFF24292F) else Color.White
+    val badgeColor = if (isDark) GitHubColors.Light else GitHubColors.Dark
+    val markColor = if (isDark) GitHubColors.Dark else Color.White
 
     WtaCard(
         onClick = onClick,
@@ -1491,7 +1492,7 @@ private fun VersionHistoryItem(
                         Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(RoundedCornerShape(WtaRadius.Pill))
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -1798,7 +1799,7 @@ internal fun AboutTonalIcon(
     }
 }
 
-private fun Context.copyToClipboard(label: String, text: String) {
+internal fun Context.copyToClipboard(label: String, text: String) {
     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     cm.setPrimaryClip(ClipData.newPlainText(label, text))
 }
@@ -2099,7 +2100,7 @@ private fun RepoSortToggle(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(WtaRadius.Pill))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2108,7 +2109,7 @@ private fun RepoSortToggle(
             val selected = sortMode == mode
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(WtaRadius.Pill))
                     .background(
                         if (selected) MaterialTheme.colorScheme.surface
                         else Color.Transparent
@@ -2208,7 +2209,7 @@ private fun RepoCard(
                         Icons.Outlined.Star,
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
-                        tint = Color(0xFFE8A33D)
+                        tint = GitHubColors.Star
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
@@ -2267,7 +2268,7 @@ private fun RepoCardSkeleton() {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(WtaRadius.Control))
                             .background(brush)
                     )
                     Spacer(Modifier.width(10.dp))
@@ -2275,7 +2276,7 @@ private fun RepoCardSkeleton() {
                         modifier = Modifier
                             .width(120.dp)
                             .height(15.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(WtaRadius.SmallBadge))
                             .background(brush)
                     )
                 }
@@ -2284,16 +2285,16 @@ private fun RepoCardSkeleton() {
                         .padding(start = 44.dp)
                         .fillMaxWidth(0.85f)
                         .height(11.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(WtaRadius.SmallBadge))
                         .background(brush)
                 )
                 Row(
                     modifier = Modifier.padding(start = 44.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Box(Modifier.width(48.dp).height(9.dp).clip(RoundedCornerShape(4.dp)).background(brush))
-                    Box(Modifier.width(30.dp).height(9.dp).clip(RoundedCornerShape(4.dp)).background(brush))
-                    Box(Modifier.width(64.dp).height(9.dp).clip(RoundedCornerShape(4.dp)).background(brush))
+                    Box(Modifier.width(48.dp).height(9.dp).clip(RoundedCornerShape(WtaRadius.SmallBadge)).background(brush))
+                    Box(Modifier.width(30.dp).height(9.dp).clip(RoundedCornerShape(WtaRadius.SmallBadge)).background(brush))
+                    Box(Modifier.width(64.dp).height(9.dp).clip(RoundedCornerShape(WtaRadius.SmallBadge)).background(brush))
                 }
             }
         }
@@ -2339,34 +2340,7 @@ private fun RepoLoadErrorCard(message: String?, onRetry: () -> Unit) {
     }
 }
 
-private fun languageColor(name: String): Color = when (name) {
-    "Kotlin" -> Color(0xFFA97BFF)
-    "Java" -> Color(0xFFB07219)
-    "Python" -> Color(0xFF3572A5)
-    "JavaScript" -> Color(0xFFF1E05A)
-    "TypeScript" -> Color(0xFF3178C6)
-    "Go" -> Color(0xFF00ADD8)
-    "C++" -> Color(0xFFF34B7D)
-    "C" -> Color(0xFF555555)
-    "C#" -> Color(0xFF178600)
-    "HTML" -> Color(0xFFE34C26)
-    "CSS" -> Color(0xFF563D7C)
-    "Shell" -> Color(0xFF89E051)
-    "Swift" -> Color(0xFFF05138)
-    "Rust" -> Color(0xFFDEA584)
-    "Dart" -> Color(0xFF00B4AB)
-    "Ruby" -> Color(0xFF701516)
-    "PHP" -> Color(0xFF4F5D95)
-    "Vue" -> Color(0xFF41B883)
-    "Objective-C" -> Color(0xFF438EFF)
-    "Scala" -> Color(0xFFC22D40)
-    "Lua" -> Color(0xFF000080)
-    "R" -> Color(0xFF198CE7)
-    "Dockerfile" -> Color(0xFF384D54)
-    "Makefile" -> Color(0xFF427819)
-    "Jupyter Notebook" -> Color(0xFFDA5B0B)
-    else -> Color(0xFF8B949E)
-}
+private fun languageColor(name: String): Color = GitHubColors.language(name)
 
 @Composable
 private fun otherProjectsTitle(): String = when (Strings.currentLanguage.value) {

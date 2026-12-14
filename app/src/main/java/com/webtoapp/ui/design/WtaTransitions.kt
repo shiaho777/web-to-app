@@ -8,48 +8,36 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 
-val WtaFadeIn: EnterTransition = fadeIn(
+val WtaFadeIn: EnterTransition get() = fadeIn(
     animationSpec = WtaMotion.enterTween(WtaMotion.DurationMedium)
 )
 
-val WtaFadeOut: ExitTransition = fadeOut(
+val WtaFadeOut: ExitTransition get() = fadeOut(
     animationSpec = WtaMotion.exitTween(WtaMotion.DurationQuick)
 )
 
-val WtaExpandIn: EnterTransition = expandVertically(
-    animationSpec = WtaMotion.settleSpring(),
-    expandFrom = Alignment.Top,
-    clip = true
-) + WtaFadeIn
+val WtaExpandIn: EnterTransition
+    @Composable get() {
+        val scheme = MaterialTheme.motionScheme
+        return expandVertically(scheme.defaultSpatialSpec(), Alignment.Top) + fadeIn(scheme.fastEffectsSpec())
+    }
 
-val WtaShrinkOut: ExitTransition = shrinkVertically(
-    animationSpec = WtaMotion.snapSpring(),
-    shrinkTowards = Alignment.Top,
-    clip = true
-) + WtaFadeOut
+val WtaShrinkOut: ExitTransition
+    @Composable get() {
+        val scheme = MaterialTheme.motionScheme
+        return shrinkVertically(scheme.fastSpatialSpec(), Alignment.Top) + fadeOut(scheme.fastEffectsSpec())
+    }
 
-val WtaPopIn: EnterTransition = scaleIn(
+val WtaPopIn: EnterTransition get() = scaleIn(
     initialScale = 0.92f,
     animationSpec = WtaMotion.pressSpring()
 ) + WtaFadeIn
 
-val WtaPopOut: ExitTransition = scaleOut(
+val WtaPopOut: ExitTransition get() = scaleOut(
     targetScale = 0.95f,
     animationSpec = WtaMotion.snapSpring()
 ) + WtaFadeOut
-
-fun wtaTabEnterTransition(direction: Int): EnterTransition =
-    slideInHorizontally(
-        initialOffsetX = { fullWidth -> direction * (fullWidth / 8) },
-        animationSpec = WtaMotion.settleSpring()
-    ) + WtaFadeIn
-
-fun wtaTabExitTransition(direction: Int): ExitTransition =
-    slideOutHorizontally(
-        targetOffsetX = { fullWidth -> -direction * (fullWidth / 10) },
-        animationSpec = WtaMotion.snapSpring()
-    ) + WtaFadeOut

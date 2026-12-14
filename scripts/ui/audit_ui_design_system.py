@@ -35,19 +35,9 @@ RULES = (
         pattern=re.compile(r"\bRoundedCornerShape\s*\(\s*\d+(?:\.\d+)?\.dp"),
     ),
     Rule(
-        key="raw_card",
-        label="Raw Card/ElevatedCard/OutlinedCard",
-        pattern=re.compile(r"(?<!Enhanced)(?<!Wta)\b(?:Card|ElevatedCard|OutlinedCard)\s*\("),
-    ),
-    Rule(
-        key="raw_surface",
-        label="Raw Surface",
-        pattern=re.compile(r"(?<!Wta)\bSurface\s*\("),
-    ),
-    Rule(
-        key="raw_button",
-        label="Raw Button",
-        pattern=re.compile(r"(?<!Icon)(?<!Text)(?<!Outlined)(?<!Tonal)(?<!Premium)(?<!Wta)\bButton\s*\("),
+        key="retired_component",
+        label="Retired component",
+        pattern=re.compile(r"\b(?:EnhancedElevatedCard|PremiumButton|PremiumOutlinedButton|PremiumTextField)\b"),
     ),
 )
 
@@ -136,7 +126,7 @@ def write_allowlist(path: Path, current_counts: dict[str, Counter[str]]) -> None
         counts = current_counts[rel_path]
         for rule in RULES:
             count = counts[rule.key]
-            if count > 0:
+            if count > 0 and rule.key != "retired_component":
                 lines.append(f"{rel_path}|{rule.key}|{count}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -152,7 +142,7 @@ def find_baseline_violations(
         allowed = allowlist.get(rel_path, Counter())
         for rule in RULES:
             current = counts[rule.key]
-            baseline = allowed[rule.key]
+            baseline = 0 if rule.key == "retired_component" else allowed[rule.key]
             if current > baseline:
                 violations.append((rel_path, rule.key, current, baseline))
     return violations
@@ -201,8 +191,14 @@ def main() -> int:
     per_file: list[tuple[Path, Counter[str], dict[str, list[int]]]] = []
     current_counts: dict[str, Counter[str]] = {}
 
+    design_files = set(files)
+    if not args.targets:
+        files = sorted(iter_kotlin_files(DEFAULT_TARGETS[0].parent))
+
     for file_path in files:
         findings = audit_file(file_path)
+        if file_path not in design_files:
+            findings = {key: lines for key, lines in findings.items() if key == "retired_component"}
         counts = Counter({key: len(lines) for key, lines in findings.items()})
         if counts:
             totals.update(counts)
@@ -211,7 +207,7 @@ def main() -> int:
 
     print("WebToApp UI design-system audit")
     print(f"Targets: {display_targets(targets)}")
-    print(f"Files scanned: {len(files)}")
+    print(f"Files scanned: {len(design_files)} style checks, {len(files)} retired component checks")
     print()
 
     if args.write_allowlist:
@@ -234,7 +230,7 @@ def main() -> int:
     print(f"Top {args.top} files:")
     per_file.sort(key=lambda item: sum(item[1].values()), reverse=True)
     for file_path, counts, findings in per_file[: args.top]:
-        rel = file_path.relative_to(REPO_ROOT)
+        rel = relative_repo_path(file_path)
         total = sum(counts.values())
         detail = ", ".join(
             f"{rule.key}={counts[rule.key]}"

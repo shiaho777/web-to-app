@@ -1,138 +1,87 @@
 package com.webtoapp.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.HtmlFile
-import com.webtoapp.ui.theme.LocalIsDarkTheme
-import androidx.compose.ui.graphics.Color
+import com.webtoapp.ui.design.wtaPressScale
+import com.webtoapp.ui.theme.LocalShowDescriptions
 
 @Composable
-fun HtmlFileSlot(
+internal fun HtmlFileSlot(
     label: String,
     icon: ImageVector,
-    file: HtmlFile?,
-    required: Boolean = false,
+    file: HtmlFile,
+    required: Boolean,
+    enabled: Boolean,
     onSelect: () -> Unit,
     onClear: () -> Unit,
-    onEdit: (() -> Unit)? = null,
+    onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(
-                if (file != null)
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                else
-                    if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)
-            )
-            .border(
-                width = 1.dp,
-                color = if (file != null)
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                else if (required)
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                else
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                shape = MaterialTheme.shapes.medium
-            )
-            .clickable { onSelect() }
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val interaction = remember { MutableInteractionSource() }
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onSelect,
+        enabled = enabled,
+        interactionSource = interaction,
+        modifier = modifier.fillMaxWidth().wtaPressScale(interaction, 0.985f),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.primaryContainer.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.5f))
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (file != null)
-                MaterialTheme.colorScheme.primary
-            else
-                MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (required) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "*",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, null, tint = colors.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                    if (required) {
+                        Spacer(Modifier.width(4.dp))
+                        Text("*", style = MaterialTheme.typography.bodyMedium, color = colors.error)
+                    }
                 }
-            }
-            if (file != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = file.name,
+                        file.name,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = colors.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (onEdit != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                    if (LocalShowDescriptions.current) {
+                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "• ${Strings.orWriteDirectly}",
+                            "• " + Strings.orWriteDirectly,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            } else {
-                Text(
-                    text = if (onEdit != null) "${Strings.clickToSelectFile} ${Strings.orWriteDirectly}" else Strings.clickToSelectFile,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-        }
-
-        if (onEdit != null) {
-            IconButton(
-                onClick = { onEdit() },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Outlined.Edit,
-                    contentDescription = Strings.editCode,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
+            IconButton(onClick = onEdit, enabled = enabled, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Outlined.Edit, Strings.editCode, Modifier.size(18.dp), tint = colors.primary)
             }
-        }
-        if (file != null) {
-            IconButton(
-                onClick = onClear,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = Strings.clearFile,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
+            IconButton(onClick = onClear, enabled = enabled, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Close, Strings.clearFile, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
             }
         }
     }

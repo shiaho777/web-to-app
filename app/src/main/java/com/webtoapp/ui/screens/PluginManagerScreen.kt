@@ -33,8 +33,8 @@ import com.webtoapp.core.extension.ChromeExtensionParser
 import com.webtoapp.core.extension.ExtensionFileManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.plugin.*
-import com.webtoapp.ui.components.PremiumButton
-import com.webtoapp.ui.components.PremiumTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.plugin.kindLabel
@@ -148,7 +148,7 @@ fun PluginManagerScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            PremiumTextField(
+            OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
@@ -382,7 +382,7 @@ fun PluginManagerScreen(
             title = if (hide) Strings.pluginHideBuiltInConfirmTitle else Strings.pluginDeleteConfirmTitle,
             text = plugin.localizedName(),
             confirmButton = {
-                PremiumButton(onClick = {
+                Button(onClick = {
                     scope.launch {
                         if (hide) store.hideBuiltIn(plugin.id) else store.removePlugin(plugin.id)
                     }
@@ -420,7 +420,7 @@ fun PluginManagerScreen(
                 }
             },
             confirmButton = {
-                PremiumButton(onClick = {
+                Button(onClick = {
                     scope.launch {
                         when (val r = importer.installChromeRecords(parseResult.modules)) {
                             is PluginImporter.ImportResult.Success ->
@@ -558,7 +558,7 @@ private fun PluginRow(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(WtaRadius.SmallBadge),
                         color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(

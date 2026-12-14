@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-private val Context.themeDataStore: DataStore<Preferences> by previewPreferences(name = "theme_settings")
+internal val Context.themeDataStore: DataStore<Preferences> by previewPreferences(name = "theme_settings")
 
 @SuppressLint("StaticFieldLeak")
 class ThemeManager(private val context: Context) {
@@ -53,7 +53,7 @@ class ThemeManager(private val context: Context) {
 
     companion object {
         private val KEY_DARK_MODE = stringPreferencesKey("dark_mode")
-        private val KEY_ACCENT = stringPreferencesKey("accent_color")
+        internal val KEY_ACCENT = stringPreferencesKey("accent_color")
         private val KEY_ENABLE_ANIMATIONS = booleanPreferencesKey("enable_animations")
         private val KEY_ENABLE_HAPTICS = booleanPreferencesKey("enable_haptics")
         private val KEY_ANIMATION_SPEED = stringPreferencesKey("animation_speed")

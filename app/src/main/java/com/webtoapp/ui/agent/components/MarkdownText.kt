@@ -38,7 +38,7 @@ fun MarkdownText(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    caretAlpha: Float? = null
+    showCaret: Boolean = false
 ) {
     val blocks = remember(text) { parseMarkdownBlocks(text) }
     val codeBg = MaterialTheme.colorScheme.surfaceVariant
@@ -57,19 +57,12 @@ fun MarkdownText(
                     codeFg = codeFg,
                     linkColor = linkColor,
                     quoteBar = quoteBar,
-                    caretAlpha = caretAlpha?.takeIf { index == blocks.lastIndex }
+                    showCaret = showCaret && index == blocks.lastIndex
                 )
             }
         }
     }
 }
-
-/** Streaming caret appended to the last text block; alpha drives the blink. */
-private fun caretAnnotated(alpha: Float?, color: Color): AnnotatedString =
-    if (alpha == null) AnnotatedString("")
-    else buildAnnotatedString {
-        withStyle(SpanStyle(color = color.copy(alpha = alpha))) { append("▋") }
-    }
 
 private fun blockGap(block: MdBlock): androidx.compose.ui.unit.Dp = when (block) {
     is MdBlock.ListItem -> 2.dp
@@ -84,7 +77,7 @@ private fun RenderBlock(
     codeFg: Color,
     linkColor: Color,
     quoteBar: Color,
-    caretAlpha: Float? = null
+    showCaret: Boolean = false
 ) {
     when (block) {
         is MdBlock.Heading -> {
@@ -95,8 +88,8 @@ private fun RenderBlock(
                 else -> MaterialTheme.typography.bodyLarge
             }
             androidx.compose.material3.Text(
-                text = inlineAnnotated(block.text, codeBg, codeFg, linkColor) +
-                    caretAnnotated(caretAlpha, color),
+                text = inlineAnnotated(block.text, codeBg, codeFg, linkColor).withStreamingCaret(showCaret),
+                inlineContent = streamingCaretContent(showCaret, color),
                 style = style,
                 fontWeight = FontWeight.Bold,
                 color = color,
@@ -106,8 +99,8 @@ private fun RenderBlock(
 
         is MdBlock.Paragraph -> {
             androidx.compose.material3.Text(
-                text = inlineAnnotated(block.text, codeBg, codeFg, linkColor) +
-                    caretAnnotated(caretAlpha, color),
+                text = inlineAnnotated(block.text, codeBg, codeFg, linkColor).withStreamingCaret(showCaret),
+                inlineContent = streamingCaretContent(showCaret, color),
                 style = MaterialTheme.typography.bodyMedium,
                 color = color,
                 modifier = Modifier.fillMaxWidth()
@@ -124,8 +117,8 @@ private fun RenderBlock(
                 )
                 Spacer(Modifier.width(6.dp))
                 androidx.compose.material3.Text(
-                    text = inlineAnnotated(block.text, codeBg, codeFg, linkColor) +
-                        caretAnnotated(caretAlpha, color),
+                    text = inlineAnnotated(block.text, codeBg, codeFg, linkColor).withStreamingCaret(showCaret),
+                    inlineContent = streamingCaretContent(showCaret, color),
                     style = MaterialTheme.typography.bodyMedium,
                     color = color,
                     modifier = Modifier.fillMaxWidth()
@@ -147,8 +140,8 @@ private fun RenderBlock(
                 )
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.material3.Text(
-                    text = inlineAnnotated(block.text, codeBg, codeFg, linkColor) +
-                        caretAnnotated(caretAlpha, color),
+                    text = inlineAnnotated(block.text, codeBg, codeFg, linkColor).withStreamingCaret(showCaret),
+                    inlineContent = streamingCaretContent(showCaret, color),
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
                     color = color.copy(alpha = 0.85f),
@@ -167,7 +160,6 @@ private fun RenderBlock(
         }
 
         is MdBlock.Table -> {
-            // Horizontally scrollable so wide tables never squash the chat column.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -225,7 +217,6 @@ internal sealed class MdBlock {
     data class Quote(val text: String) : MdBlock()
     object Rule : MdBlock()
 
-    /** GFM pipe table: header row plus body rows; column count follows the header. */
     data class Table(val header: List<String>, val rows: List<List<String>>) : MdBlock()
 }
 
@@ -234,7 +225,6 @@ private val UNORDERED_LIST = Regex("^(\\s*)[-*+]\\s+(.*)$")
 private val HEADING = Regex("^(#{1,6})\\s+(.*)$")
 private val RULE = Regex("^(-{3,}|\\*{3,}|_{3,})$")
 
-/** Table separator row like `|---|---|` or `| :--- | ---: |` (alignment colons allowed). */
 private val TABLE_SEPARATOR = Regex("^\\|?[\\s:|-]+\\|[\\s:|-]*$")
 
 private fun isTableRow(line: String): Boolean {
@@ -268,7 +258,6 @@ internal fun parseMarkdownBlocks(text: String): List<MdBlock> {
         when {
             line.isBlank() -> flushParagraph()
 
-            // GFM table: header row, separator row, then any number of body rows.
             isTableRow(line) && i + 1 < lines.size && TABLE_SEPARATOR.matches(lines[i + 1].trimEnd().trim()) -> {
                 flushParagraph()
                 val header = splitTableRow(line)
@@ -276,7 +265,6 @@ internal fun parseMarkdownBlocks(text: String): List<MdBlock> {
                 var j = i + 2
                 while (j < lines.size && isTableRow(lines[j].trimEnd())) {
                     val cells = splitTableRow(lines[j].trimEnd())
-                    // Normalise to the header width: pad or trim.
                     rows += List(header.size) { idx -> cells.getOrElse(idx) { "" } }
                     j++
                 }
@@ -416,7 +404,6 @@ internal fun inlineAnnotated(
             }
 
             c == 'h' && (text.startsWith("https://", i) || text.startsWith("http://", i)) -> {
-                // Bare URL auto-link: consume until whitespace or a closing bracket.
                 var end = i
                 while (end < n && !text[end].isWhitespace() && text[end] != ')' && text[end] != ']') end++
                 val url = text.substring(i, end).trimEnd('.', ',', ';', ':', '!', '?')

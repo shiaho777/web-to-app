@@ -1,7 +1,9 @@
 package com.webtoapp.ui.screens
 
 import androidx.compose.animation.*
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaExpandIn
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaSwitch
 import androidx.compose.animation.core.*
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.webtoapp.ui.viewmodel.OfflinePackDraft
 import com.webtoapp.ui.viewmodel.OfflinePackDraftState
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
@@ -101,12 +104,12 @@ internal fun CreateOfflinePackScreen(
         }
     ) {
         WtaCreateFlowSection(title = Strings.labelBasicInfo) {
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                PremiumTextField(
+                WtaTextField(
                     value = url,
                     onValueChange = {
                         url = it
@@ -131,7 +134,7 @@ internal fun CreateOfflinePackScreen(
                     )
                 )
 
-                PremiumTextField(
+                WtaTextField(
                     value = appName,
                     onValueChange = { appName = it },
                     label = { Text(Strings.labelAppName) },
@@ -147,7 +150,7 @@ internal fun CreateOfflinePackScreen(
         }
 
         WtaCreateFlowSection(title = Strings.scrapeStrategy) {
-                EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +245,7 @@ internal fun CreateOfflinePackScreen(
         }
 
         WtaCreateFlowSection(title = Strings.advancedConfig) {
-                EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -329,7 +332,7 @@ internal fun CreateOfflinePackScreen(
 
                                 HorizontalDivider()
 
-                                PremiumTextField(
+                                WtaTextField(
                                     value = skipPatterns,
                                     onValueChange = { skipPatterns = it },
                                     label = { Text(Strings.skipPatterns) },
@@ -390,7 +393,7 @@ internal fun CreateOfflinePackScreen(
                         label = "fileCount"
                     )
 
-                    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -464,7 +467,7 @@ internal fun CreateOfflinePackScreen(
                 }
 
                 if (!isScraping) {
-                    PremiumButton(
+                    WtaButton(
                         onClick = startScrape,
                         enabled = url.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()

@@ -1,239 +1,73 @@
 package com.webtoapp.ui.screens
 
-import android.os.Build
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaScreen
-import com.webtoapp.ui.design.WtaSection
-import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSettingRow
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaToggleRow
-import com.webtoapp.ui.theme.AppAccent
+import com.webtoapp.ui.appearance.*
+import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.ThemeManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
-    onBack: () -> Unit = {}
-) {
-    val context = LocalContext.current
-    val themeManager = remember { ThemeManager.getInstance(context) }
+fun SettingsScreen(onBack: () -> Unit = {}) {
+    val manager = ThemeManager.getInstance(LocalContext.current)
     val scope = rememberCoroutineScope()
-
-    val accent by themeManager.accentFlow.collectAsStateWithLifecycle()
-    val darkMode by themeManager.darkModeFlow.collectAsStateWithLifecycle()
-    val fontSize by themeManager.fontSizeFlow.collectAsStateWithLifecycle()
-    val cornerStyle by themeManager.cornerStyleFlow.collectAsStateWithLifecycle()
-    val enableAnimations by themeManager.enableAnimationsFlow.collectAsStateWithLifecycle()
-    val enableHaptics by themeManager.enableHapticsFlow.collectAsStateWithLifecycle()
-    val animSpeed by themeManager.animationSpeedFlow.collectAsStateWithLifecycle()
-
-    val accentOptions = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            AppAccent.entries.toList()
-        } else {
-            AppAccent.entries.filter { it != AppAccent.DYNAMIC }
-        }
-    }
-
-    val systemDark = isSystemInDarkTheme()
-    val swatchDark = when (darkMode) {
-        ThemeManager.DarkModeSettings.SYSTEM -> systemDark
-        ThemeManager.DarkModeSettings.LIGHT -> false
-        ThemeManager.DarkModeSettings.DARK -> true
-    }
-    val dynamicSwatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val scheme = if (swatchDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        scheme.primary to scheme.tertiary
-    } else {
-        null
-    }
-
-    WtaScreen(title = Strings.uiConfig, onBack = onBack) {
+    val darkMode by manager.darkModeFlow.collectAsStateWithLifecycle()
+    val fontSize by manager.fontSizeFlow.collectAsStateWithLifecycle()
+    val corners by manager.cornerStyleFlow.collectAsStateWithLifecycle()
+    val animations by manager.enableAnimationsFlow.collectAsStateWithLifecycle()
+    val haptics by manager.enableHapticsFlow.collectAsStateWithLifecycle()
+    val speed by manager.animationSpeedFlow.collectAsStateWithLifecycle()
+    WtaScreen(title = Strings.multiWebAppearance, onBack = onBack) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = WtaSpacing.ScreenHorizontal,
-                    vertical = WtaSpacing.ScreenVertical
-                ),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
-            WtaSection(
-                title = Strings.settingsThemeColor,
-                description = Strings.settingsThemeColorDesc
-            ) {
-                WtaSettingCard {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.RowVertical
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
-                    ) {
-                        accentOptions.forEach { option ->
-                            AccentSwatch(
-                                accent = option,
-                                selected = accent == option,
-                                dynamicColors = if (option == AppAccent.DYNAMIC) dynamicSwatch else null,
-                                onClick = {
-                                    scope.launch { themeManager.setAccent(option) }
-                                }
-                            )
-                        }
-                    }
+            ThemeChoices(darkMode) { scope.launch { manager.setDarkMode(it) } }
+            AppearancePalette()
+            FontCard(fontSize) { scope.launch { manager.setFontSize(it) } }
+            WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                WtaLabeledChoices(Strings.cornerStyleTitle, ThemeManager.CornerStyle.entries.map { it.getDisplayName() }, corners.ordinal) {
+                    scope.launch { manager.setCornerStyle(ThemeManager.CornerStyle.entries[it]) }
                 }
             }
-
-            WtaSection(title = Strings.settingsDarkMode) {
-                WtaSettingCard {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.RowVertical
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        ThemeManager.DarkModeSettings.entries.forEach { mode ->
-                            WtaChip(
-                                selected = darkMode == mode,
-                                onClick = {
-                                    scope.launch { themeManager.setDarkMode(mode) }
-                                },
-                                label = mode.getDisplayName()
-                            )
-                        }
-                    }
-                }
-            }
-
-            WtaSection(title = Strings.settingsInterface) {
-                WtaSettingCard {
-                    WtaSettingRow(title = Strings.fontSizeTitle) {
-                    }
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.Small
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        ThemeManager.FontSize.entries.forEach { size ->
-                            WtaChip(
-                                selected = fontSize == size,
-                                onClick = {
-                                    scope.launch { themeManager.setFontSize(size) }
-                                },
-                                label = size.getDisplayName()
-                            )
-                        }
-                    }
-                    WtaSectionDivider()
-                    WtaSettingRow(title = Strings.cornerStyleTitle) {
-                    }
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.Small
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        ThemeManager.CornerStyle.entries.forEach { style ->
-                            WtaChip(
-                                selected = cornerStyle == style,
-                                onClick = {
-                                    scope.launch { themeManager.setCornerStyle(style) }
-                                },
-                                label = style.getDisplayName()
-                            )
-                        }
-                    }
-                }
-            }
-
             WtaSection(title = Strings.settingsAnimation) {
                 WtaSettingCard {
-                    WtaToggleRow(
-                        title = Strings.animEnableAll,
-                        checked = enableAnimations,
-                        onCheckedChange = {
-                            scope.launch { themeManager.setEnableAnimations(it) }
-                        }
-                    )
+                    WtaToggleRow(title = Strings.animEnableAll, checked = animations, onCheckedChange = {
+                        scope.launch { manager.setEnableAnimations(it) }
+                    })
                     WtaSectionDivider()
-                    WtaSettingRow(
-                        title = Strings.animSpeedTitle,
-                        enabled = enableAnimations
-                    ) {
-                    }
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.Small
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        ThemeManager.AnimationSpeed.entries.forEach { speed ->
-                            WtaChip(
-                                selected = animSpeed == speed,
-                                onClick = {
-                                    scope.launch { themeManager.setAnimationSpeed(speed) }
-                                },
-                                label = speed.getDisplayName(),
-                                enabled = enableAnimations
-                            )
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        WtaLabeledChoices(
+                            Strings.animSpeedTitle,
+                            ThemeManager.AnimationSpeed.entries.map { it.getDisplayName() },
+                            speed.ordinal,
+                            enabled = animations
+                        ) { index ->
+                            scope.launch { manager.setAnimationSpeed(ThemeManager.AnimationSpeed.entries[index]) }
                         }
                     }
                     WtaSectionDivider()
-                    WtaToggleRow(
-                        title = Strings.animHaptics,
-                        checked = enableHaptics,
-                        enabled = enableAnimations,
-                        onCheckedChange = {
-                            scope.launch { themeManager.setEnableHaptics(it) }
-                        }
-                    )
+                    WtaToggleRow(title = Strings.animHaptics, checked = haptics, onCheckedChange = {
+                        scope.launch { manager.setEnableHaptics(it) }
+                    })
                 }
             }
         }
@@ -241,81 +75,69 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun AccentSwatch(
-    accent: AppAccent,
-    selected: Boolean,
-    dynamicColors: Pair<Color, Color>?,
-    onClick: () -> Unit
-) {
-    val ringColor = MaterialTheme.colorScheme.primary
-    val swatchPrimary = dynamicColors?.first ?: accent.swatchPrimary
-    val swatchSecondary = dynamicColors?.second ?: accent.swatchSecondary
-    Column(
-        modifier = Modifier
-            .width(64.dp)
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
-            .padding(vertical = WtaSpacing.Tiny),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (selected) {
-                            Modifier.border(2.5.dp, ringColor, CircleShape)
-                        } else {
-                            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        }
-                    )
-            ) {
-                drawArc(
-                    color = swatchPrimary,
-                    startAngle = -90f,
-                    sweepAngle = 180f,
-                    useCenter = true
-                )
-                drawArc(
-                    color = swatchSecondary,
-                    startAngle = 90f,
-                    sweepAngle = 180f,
-                    useCenter = true
-                )
-            }
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCircle(color = Color.Black.copy(alpha = 0.45f))
-                    }
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = Color.White
-                    )
-                }
+private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.FontSize) -> Unit) {
+    val state = LocalAppearance.current
+    val prefs = LocalPreferences.current
+    val scope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            importing = true
+            failed = false
+            try {
+                state.store.importFont(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                importing = false
             }
         }
-        Spacer(modifier = Modifier.height(WtaSpacing.Tiny))
-        Text(
-            text = accent.getDisplayName(),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+    }
+    val labels = buildList {
+        add(Strings.appearanceMiSans)
+        add(Strings.appearanceSystem)
+        if (prefs.file != null) add(Strings.appearanceImported)
+    }
+    val unavailable = prefs.font == UiFont.IMPORTED && MaterialTheme.typography.bodyMedium.fontFamily == FontFamily.Default
+    val current = if (unavailable) UiFont.SYSTEM else prefs.font
+    WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.TextFields, null, Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(Strings.appearanceFont, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = { picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream")) },
+                enabled = !importing, modifier = Modifier.widthIn(max = 145.dp)
+            ) { Text(if (importing) Strings.loading else Strings.appearanceImport) }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(Strings.appearanceLetterSample, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (current == UiFont.IMPORTED) prefs.name.orEmpty() else labels[current.ordinal],
+                    style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(Strings.appearanceSample, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (failed || unavailable) {
+            Text(Strings.appearanceFontError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        WtaSegmentedRow(labels, current.ordinal, {
+            failed = false
+            scope.launch { state.store.setFont(UiFont.entries[it]) }
+        }, Modifier.fillMaxWidth())
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        WtaLabeledChoices(Strings.appearanceSize, ThemeManager.FontSize.entries.map { it.getDisplayName() }, size.ordinal) {
+            chooseSize(ThemeManager.FontSize.entries[it])
+        }
     }
 }

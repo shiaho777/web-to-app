@@ -220,41 +220,41 @@ val WtaTypography: Typography = Typography(
     )
 )
 
-private fun TextStyle.scaledBy(factor: Float): TextStyle =
-    copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+private fun TextStyle.scaledBy(factor: Float, family: FontFamily): TextStyle =
+    copy(fontFamily = family, fontSize = fontSize * factor, lineHeight = lineHeight * factor)
 
-fun Typography.withFontScale(factor: Float): Typography {
-    if (factor == 1f) return this
+fun Typography.withFontScale(factor: Float, family: FontFamily = FontFamily.Default): Typography {
+    if (factor == 1f && family == FontFamily.Default) return this
     return copy(
-        displayLarge = displayLarge.scaledBy(factor),
-        displayMedium = displayMedium.scaledBy(factor),
-        displaySmall = displaySmall.scaledBy(factor),
-        headlineLarge = headlineLarge.scaledBy(factor),
-        headlineMedium = headlineMedium.scaledBy(factor),
-        headlineSmall = headlineSmall.scaledBy(factor),
-        titleLarge = titleLarge.scaledBy(factor),
-        titleMedium = titleMedium.scaledBy(factor),
-        titleSmall = titleSmall.scaledBy(factor),
-        bodyLarge = bodyLarge.scaledBy(factor),
-        bodyMedium = bodyMedium.scaledBy(factor),
-        bodySmall = bodySmall.scaledBy(factor),
-        labelLarge = labelLarge.scaledBy(factor),
-        labelMedium = labelMedium.scaledBy(factor),
-        labelSmall = labelSmall.scaledBy(factor),
-        displayLargeEmphasized = displayLargeEmphasized.scaledBy(factor),
-        displayMediumEmphasized = displayMediumEmphasized.scaledBy(factor),
-        displaySmallEmphasized = displaySmallEmphasized.scaledBy(factor),
-        headlineLargeEmphasized = headlineLargeEmphasized.scaledBy(factor),
-        headlineMediumEmphasized = headlineMediumEmphasized.scaledBy(factor),
-        headlineSmallEmphasized = headlineSmallEmphasized.scaledBy(factor),
-        titleLargeEmphasized = titleLargeEmphasized.scaledBy(factor),
-        titleMediumEmphasized = titleMediumEmphasized.scaledBy(factor),
-        titleSmallEmphasized = titleSmallEmphasized.scaledBy(factor),
-        bodyLargeEmphasized = bodyLargeEmphasized.scaledBy(factor),
-        bodyMediumEmphasized = bodyMediumEmphasized.scaledBy(factor),
-        bodySmallEmphasized = bodySmallEmphasized.scaledBy(factor),
-        labelLargeEmphasized = labelLargeEmphasized.scaledBy(factor),
-        labelMediumEmphasized = labelMediumEmphasized.scaledBy(factor),
-        labelSmallEmphasized = labelSmallEmphasized.scaledBy(factor)
+        displayLarge = displayLarge.scaledBy(factor, family),
+        displayMedium = displayMedium.scaledBy(factor, family),
+        displaySmall = displaySmall.scaledBy(factor, family),
+        headlineLarge = headlineLarge.scaledBy(factor, family),
+        headlineMedium = headlineMedium.scaledBy(factor, family),
+        headlineSmall = headlineSmall.scaledBy(factor, family),
+        titleLarge = titleLarge.scaledBy(factor, family),
+        titleMedium = titleMedium.scaledBy(factor, family),
+        titleSmall = titleSmall.scaledBy(factor, family),
+        bodyLarge = bodyLarge.scaledBy(factor, family),
+        bodyMedium = bodyMedium.scaledBy(factor, family),
+        bodySmall = bodySmall.scaledBy(factor, family),
+        labelLarge = labelLarge.scaledBy(factor, family),
+        labelMedium = labelMedium.scaledBy(factor, family),
+        labelSmall = labelSmall.scaledBy(factor, family),
+        displayLargeEmphasized = displayLargeEmphasized.scaledBy(factor, family),
+        displayMediumEmphasized = displayMediumEmphasized.scaledBy(factor, family),
+        displaySmallEmphasized = displaySmallEmphasized.scaledBy(factor, family),
+        headlineLargeEmphasized = headlineLargeEmphasized.scaledBy(factor, family),
+        headlineMediumEmphasized = headlineMediumEmphasized.scaledBy(factor, family),
+        headlineSmallEmphasized = headlineSmallEmphasized.scaledBy(factor, family),
+        titleLargeEmphasized = titleLargeEmphasized.scaledBy(factor, family),
+        titleMediumEmphasized = titleMediumEmphasized.scaledBy(factor, family),
+        titleSmallEmphasized = titleSmallEmphasized.scaledBy(factor, family),
+        bodyLargeEmphasized = bodyLargeEmphasized.scaledBy(factor, family),
+        bodyMediumEmphasized = bodyMediumEmphasized.scaledBy(factor, family),
+        bodySmallEmphasized = bodySmallEmphasized.scaledBy(factor, family),
+        labelLargeEmphasized = labelLargeEmphasized.scaledBy(factor, family),
+        labelMediumEmphasized = labelMediumEmphasized.scaledBy(factor, family),
+        labelSmallEmphasized = labelSmallEmphasized.scaledBy(factor, family)
     )
 }

@@ -22,6 +22,7 @@ import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -87,6 +88,7 @@ internal sealed interface BuildStatus {
 }
 
 internal class BuildSession : ViewModel() {
+    var project by mutableStateOf<WebApp?>(null)
     var draft by mutableStateOf<ApkExportConfig?>(null)
     var status by mutableStateOf<BuildStatus?>(null)
         private set
@@ -117,8 +119,9 @@ internal class BuildSession : ViewModel() {
             try {
                 val result = build(request.app) { value ->
                     val running = status as? BuildStatus.Running
-                    if (running != null && value > (running.percent ?: -1)) {
-                        status = BuildStatus.Running(value.coerceIn(0, 99))
+                    if (running != null && isActive) {
+                        val next = nextBuildPercent(running.percent, value)
+                        if (next != running.percent) status = BuildStatus.Running(next)
                     }
                 }
                 ensureActive()

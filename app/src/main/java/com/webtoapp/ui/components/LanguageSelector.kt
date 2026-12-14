@@ -1,7 +1,7 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,8 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -28,10 +26,12 @@ import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.LanguageManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaFadeIn
-import com.webtoapp.ui.design.WtaFadeOut
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaPopIn
+import com.webtoapp.ui.design.WtaPopOut
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaIconPlate
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.util.isRunningOnTv
 import kotlinx.coroutines.launch
 
@@ -66,7 +66,7 @@ private fun LanguageDisplayNameWithBadge(
         if (language.translationInProgress) {
             Spacer(modifier = Modifier.width(6.dp))
             Surface(
-                shape = RoundedCornerShape(4.dp),
+                shape = RoundedCornerShape(WtaRadius.SmallBadge),
                 color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
                 Text(
@@ -183,18 +183,17 @@ private fun LanguageOption(
             badgeOn = colors.onTertiaryContainer
         }
     }
-    Card(
+    val background by animateColorAsState(
+        if (isSelected) colors.primaryContainer else colors.surfaceContainerLow,
+        MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "languageSelection"
+    )
+    Surface(
+        selected = isSelected,
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(WtaRadius.Card),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                colors.primaryContainer
-            } else {
-                colors.surfaceContainerLow
-            }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        color = background
     ) {
         Row(
             modifier = Modifier
@@ -237,10 +236,8 @@ private fun LanguageOption(
             ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isSelected,
-                    enter = WtaFadeIn +
-                        androidx.compose.animation.scaleIn(initialScale = 0.5f),
-                    exit = WtaFadeOut +
-                        androidx.compose.animation.scaleOut(targetScale = 0.5f)
+                    enter = WtaPopIn,
+                    exit = WtaPopOut
                 ) {
                     Box(
                         modifier = Modifier
@@ -279,7 +276,6 @@ fun FirstLaunchLanguageScreen() {
     var selectedLanguage by rememberSaveable { mutableStateOf<AppLanguage?>(null) }
     val scrollState = rememberScrollState()
     val isTv = isRunningOnTv()
-    val confirmFocusRequester = remember { FocusRequester() }
 
     val iconSize = if (isTv) 48.dp else 72.dp
     val topSpacing = if (isTv) 12.dp else 24.dp
@@ -392,7 +388,7 @@ fun FirstLaunchLanguageScreen() {
 
             Spacer(modifier = Modifier.height(sectionSpacing))
 
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     selectedLanguage?.let { lang ->
                         scope.launch {
@@ -404,8 +400,6 @@ fun FirstLaunchLanguageScreen() {
                 modifier = Modifier
                     .then(if (isTv) Modifier.widthIn(max = 500.dp).fillMaxWidth() else Modifier.fillMaxWidth())
                     .height(56.dp)
-                    .focusRequester(confirmFocusRequester)
-                    .focusable()
             ) {
                 Text(
                     text = when (selectedLanguage) {
@@ -438,27 +432,25 @@ private fun FirstLaunchLanguageOption(
     onClick: () -> Unit,
     isTv: Boolean = false
 ) {
-    val borderBrush = if (isSelected) {
-        androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
-    } else {
-        androidx.compose.ui.graphics.SolidColor(
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-        )
-    }
-    Card(
+    val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val border by animateColorAsState(
+        if (isSelected) colors.primary else colors.outline.copy(alpha = 0.25f),
+        motion.fastEffectsSpec(),
+        label = "languageBorder"
+    )
+    val background by animateColorAsState(
+        if (isSelected) colors.primaryContainer.copy(alpha = 0.6f) else colors.surface,
+        motion.fastEffectsSpec(),
+        label = "firstLanguageSelection"
+    )
+    Surface(
+        selected = isSelected,
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusable(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-        border = CardDefaults.outlinedCardBorder().copy(brush = borderBrush),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardDefaults.shape,
+        color = background,
+        border = androidx.compose.foundation.BorderStroke(1.dp, border)
     ) {
         Row(
             modifier = Modifier
@@ -482,9 +474,8 @@ private fun FirstLaunchLanguageOption(
 
             androidx.compose.animation.AnimatedVisibility(
                 visible = isSelected,
-                enter = WtaFadeIn +
-                    androidx.compose.animation.scaleIn(initialScale = 0.6f),
-                exit = WtaFadeOut
+                enter = WtaPopIn,
+                exit = WtaPopOut
             ) {
                 Box(
                     modifier = Modifier
@@ -517,9 +508,7 @@ fun LanguageSettingsCard(
     val currentLanguage by languageManager.currentLanguageFlow.collectAsState(initial = AppLanguage.CHINESE)
     var expanded by remember { mutableStateOf(false) }
 
-    EnhancedElevatedCard(
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -556,7 +545,7 @@ fun LanguageSettingsCard(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
 
                 ExposedDropdownMenu(

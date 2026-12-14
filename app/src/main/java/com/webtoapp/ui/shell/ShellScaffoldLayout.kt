@@ -1,7 +1,6 @@
 package com.webtoapp.ui.shell
 
 import android.webkit.WebView
-import com.webtoapp.ui.components.PremiumButton
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.webtoapp.core.bgm.bgmControlEnabled
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
@@ -463,7 +463,7 @@ private fun ShellContentArea(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(Strings.pleaseActivateApp)
                 Spacer(modifier = Modifier.height(16.dp))
-                PremiumButton(onClick = onShowActivationDialog) {
+                WtaButton(onClick = onShowActivationDialog) {
                     Text(Strings.enterActivationCode)
                 }
             }

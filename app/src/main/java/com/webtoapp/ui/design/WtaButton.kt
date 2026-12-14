@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -7,8 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -20,10 +21,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+
+private fun buttonPadding(size: WtaButtonSize) = when (size) {
+    WtaButtonSize.Small -> PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+    WtaButtonSize.Medium -> PaddingValues(horizontal = 24.dp, vertical = 10.dp)
+    WtaButtonSize.Large -> PaddingValues(horizontal = 24.dp, vertical = 14.dp)
+}
 
 @Composable
 fun WtaButton(
@@ -35,7 +43,7 @@ fun WtaButton(
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
-    contentPadding: PaddingValues? = null,
+    contentPadding: PaddingValues = buttonPadding(size),
     shape: Shape? = null
 ) {
     WtaButton(
@@ -67,8 +75,11 @@ fun WtaButton(
     variant: WtaButtonVariant = WtaButtonVariant.Primary,
     size: WtaButtonSize = WtaButtonSize.Medium,
     enabled: Boolean = true,
-    contentPadding: PaddingValues? = null,
+    contentPadding: PaddingValues = if (size == WtaButtonSize.Medium) {
+        PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+    } else buttonPadding(size),
     shape: Shape? = null,
+    colors: ButtonColors? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val hapticClick = rememberHapticClick(onClick)
@@ -77,65 +88,63 @@ fun WtaButton(
         WtaButtonSize.Medium -> WtaSize.ButtonHeightMedium
         WtaButtonSize.Large -> WtaSize.ButtonHeightLarge
     }
-    val padding = contentPadding ?: when (size) {
-        WtaButtonSize.Small -> PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-        WtaButtonSize.Medium -> PaddingValues(horizontal = 24.dp, vertical = 10.dp)
-        WtaButtonSize.Large -> PaddingValues(horizontal = 24.dp, vertical = 14.dp)
-    }
-    val btnModifier = modifier.heightIn(min = heightMin)
-    val colors = MaterialTheme.colorScheme
-    val buttonShapes = if (shape != null) ButtonShapes(shape, shape) else ButtonDefaults.shapes()
+    val source = remember { MutableInteractionSource() }
+    val btnModifier = modifier.heightIn(min = heightMin).wtaPressScale(source, .975f)
+    val palette = MaterialTheme.colorScheme
+    val buttonShapes = if (shape == null) ButtonDefaults.shapes() else ButtonDefaults.shapes(
+        shape = shape,
+        pressedShape = MaterialTheme.shapes.extraSmall
+    )
 
     when (variant) {
-        WtaButtonVariant.Primary -> Button(
+        WtaButtonVariant.Primary, WtaButtonVariant.Destructive -> Button(
             onClick = hapticClick,
             shapes = buttonShapes,
+            interactionSource = source,
             modifier = btnModifier,
             enabled = enabled,
-            contentPadding = padding,
+            contentPadding = contentPadding,
+            colors = colors ?: if (variant == WtaButtonVariant.Destructive) {
+                ButtonDefaults.buttonColors(containerColor = palette.error, contentColor = palette.onError)
+            } else ButtonDefaults.buttonColors(),
             content = content
         )
         WtaButtonVariant.Tonal -> FilledTonalButton(
             onClick = hapticClick,
             shapes = buttonShapes,
+            interactionSource = source,
             modifier = btnModifier,
             enabled = enabled,
-            contentPadding = padding,
+            contentPadding = contentPadding,
+            colors = colors ?: ButtonDefaults.filledTonalButtonColors(
+                containerColor = palette.primaryContainer, contentColor = palette.onPrimaryContainer
+            ),
             content = content
         )
         WtaButtonVariant.Outlined -> OutlinedButton(
             onClick = hapticClick,
             shapes = buttonShapes,
+            interactionSource = source,
             modifier = btnModifier,
             enabled = enabled,
-            contentPadding = padding,
+            contentPadding = contentPadding,
+            colors = colors ?: ButtonDefaults.outlinedButtonColors(),
             content = content
         )
         WtaButtonVariant.Text -> TextButton(
             onClick = hapticClick,
             shapes = buttonShapes,
+            interactionSource = source,
             modifier = btnModifier,
             enabled = enabled,
-            contentPadding = padding,
-            content = content
-        )
-        WtaButtonVariant.Destructive -> Button(
-            onClick = hapticClick,
-            shapes = buttonShapes,
-            modifier = btnModifier,
-            enabled = enabled,
-            contentPadding = padding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.error,
-                contentColor = colors.onError,
-                disabledContainerColor = colors.onSurface.copy(alpha = 0.12f),
-                disabledContentColor = colors.onSurface.copy(alpha = WtaAlpha.Disabled)
-            ),
+            contentPadding = contentPadding,
+            colors = colors ?: ButtonDefaults.textButtonColors(),
             content = content
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WtaIconButton(
     onClick: () -> Unit,
@@ -144,14 +153,20 @@ fun WtaIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tonal: Boolean = false,
-    colors: IconButtonColors = if (tonal) IconButtonDefaults.filledTonalIconButtonColors()
+    colors: IconButtonColors = if (tonal) IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
     else IconButtonDefaults.iconButtonColors()
 ) {
     val hapticClick = rememberHapticClick(onClick)
+    val source = remember { MutableInteractionSource() }
     IconButton(
         onClick = hapticClick,
-        modifier = modifier,
+        interactionSource = source,
+        modifier = modifier.wtaPressScale(source, .94f),
         enabled = enabled,
+        shapes = IconButtonDefaults.shapes(),
         colors = colors
     ) {
         Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(WtaSize.Icon))
