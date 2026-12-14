@@ -65,6 +65,7 @@ import com.webtoapp.ui.screens.AppModifyFullScreen
 import com.webtoapp.ui.screens.BrowserKernelScreen
 import com.webtoapp.ui.screens.BuildApkScreen
 import com.webtoapp.ui.screens.BuildSession
+import com.webtoapp.ui.screens.AabExportSession
 import com.webtoapp.ui.screens.CreateAppScreen
 import com.webtoapp.ui.screens.CreateFrontendAppScreen
 import com.webtoapp.ui.screens.CreateGalleryAppScreenV2
@@ -918,12 +919,19 @@ fun AppNavigation() {
                 val rawAppId = backStackEntry.arguments?.getString("appId").orEmpty()
                 val initialAppId = rawAppId.toLongOrNull()
                 val autoStart = backStackEntry.arguments?.getString("autoStart")?.equals("true", ignoreCase = true) == true
-                PlayStoreScreen(
-                    onBack = { navController.popBackStackSafely() },
-                    initialAppId = initialAppId,
-                    autoStartExport = autoStart,
-                    viewModel = viewModel
-                )
+                ProjectPage(this) {
+                    PlayStoreScreen(
+                        onBack = { navController.popBackStackSafely(backStackEntry) },
+                        initialAppId = initialAppId,
+                        onCreate = { navController.navigate(Routes.CREATE_APP) },
+                        onEdit = { navController.navigate(Routes.editApp(it)) },
+                        onConfigure = { navController.navigate(Routes.buildApk(it)) },
+                        onBackup = { navController.navigate(Routes.BACKUP) },
+                        onAbout = { navController.navigate(Routes.ABOUT) },
+                        autoStartExport = autoStart,
+                        viewModel = viewModel
+                    )
+                }
             }
 
             composable(Routes.FILE_MANAGER) {
@@ -943,6 +951,9 @@ fun AppNavigation() {
                         onExportAab = { project ->
                             if (navController.currentBackStackEntry === backStackEntry) {
                                 navController.navigate(Routes.playStore(appId = project.id, autoStart = true))
+                                navController.currentBackStackEntry?.let { entry ->
+                                    ViewModelProvider.create(entry)[AabExportSession::class].select(project)
+                                }
                             }
                         }
                     )
