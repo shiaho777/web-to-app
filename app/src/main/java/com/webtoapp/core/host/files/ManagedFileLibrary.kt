@@ -8,7 +8,11 @@ internal enum class LibraryArea {
     APK, AAB, CLONES, UPDATES, LOGS, PROJECTS, PERSONAL
 }
 
-internal enum class LibrarySort { NEWEST, NAME, LARGEST }
+internal enum class LibrarySort { NEWEST, OLDEST, NAME, NAME_DESC, LARGEST, SMALLEST }
+
+internal const val FILE_SEARCH_LIMIT = 500
+
+internal data class LibraryMatches(val entries: List<LibraryEntry>, val truncated: Boolean)
 
 internal data class LibraryEntry(
     val file: File,
@@ -65,6 +69,29 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         }
     }
 
+    fun searchFiles(area: LibraryArea?, folder: File?, query: String): LibraryMatches {
+        val term = query.trim()
+        if (term.isEmpty()) return LibraryMatches(emptyList(), false)
+        val pending = ArrayDeque<LibraryEntry>()
+        val matches = mutableListOf<LibraryEntry>()
+        fun visit(entries: List<LibraryEntry>) {
+            for (item in entries) {
+                if (Thread.currentThread().isInterrupted) throw InterruptedException()
+                if (item.directory) pending.addLast(item)
+                else if (item.name.contains(term, ignoreCase = true)) {
+                    matches.add(item)
+                    if (matches.size > FILE_SEARCH_LIMIT) return
+                }
+            }
+        }
+        visit(list(area, folder))
+        while (pending.isNotEmpty() && matches.size <= FILE_SEARCH_LIMIT) {
+            val parent = pending.removeLast()
+            visit(children(parent.file, parent.area))
+        }
+        return LibraryMatches(matches.take(FILE_SEARCH_LIMIT), matches.size > FILE_SEARCH_LIMIT)
+    }
+
     private fun listedAtRoot(entry: LibraryEntry) = when (entry.area) {
         LibraryArea.PROJECTS -> entry.directory
         LibraryArea.PERSONAL -> true
@@ -76,6 +103,7 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
     private fun children(folder: File, area: LibraryArea): List<LibraryEntry> {
         checkPath(folder)
         return (folder.listFiles() ?: fail(FileProblem.IO, folder)).mapNotNull { file ->
+            if (Thread.currentThread().isInterrupted) throw InterruptedException()
             if (file.canonicalFile != file || (!file.isFile && !file.isDirectory)) null
             else describe(file, area)
         }
@@ -231,7 +259,7 @@ internal class ManagedFileLibrary(filesDir: File, externalDir: File?, private va
         }
     }
 
-    fun storageUsage(): List<LibraryUsage> = measuredEntries(list(null)).groupBy { it.area }.map { (area, entries) ->
+    fun storageUsage(entries: List<LibraryEntry> = list(null)): List<LibraryUsage> = measuredEntries(entries).groupBy { it.area }.map { (area, entries) ->
         LibraryUsage(area, entries.sumOf { it.containedFiles ?: 1 }, entries.sumOf { it.bytes })
     }.sortedByDescending { it.bytes }
 
@@ -281,7 +309,10 @@ internal fun List<LibraryEntry>.visibleEntries(query: String, sort: LibrarySort)
     val names = compareBy<LibraryEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.path }
     val order = when (sort) {
         LibrarySort.NEWEST -> compareByDescending<LibraryEntry> { it.modified }.then(names)
+        LibrarySort.OLDEST -> compareBy<LibraryEntry> { it.modified }.then(names)
+        LibrarySort.NAME_DESC -> compareByDescending<LibraryEntry> { it.directory }.then(names.reversed())
         LibrarySort.NAME -> compareByDescending<LibraryEntry> { it.directory }.then(names)
+        LibrarySort.SMALLEST -> compareBy<LibraryEntry> { it.bytes }.then(names)
         LibrarySort.LARGEST -> compareByDescending<LibraryEntry> { it.bytes }.then(names)
     }
     return filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedWith(order)

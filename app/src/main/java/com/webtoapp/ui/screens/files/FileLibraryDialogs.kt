@@ -33,11 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.host.files.LibraryArea
 import com.webtoapp.core.host.files.LibraryEntry
+import com.webtoapp.core.host.files.LibraryUsage
 import com.webtoapp.core.host.files.ManagedFileLibrary
 import com.webtoapp.core.host.files.findText
 import com.webtoapp.core.host.files.label
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.components.formatFileSize
 import com.webtoapp.ui.design.*
 import java.io.File
 import java.text.DateFormat
@@ -51,8 +51,9 @@ import kotlinx.coroutines.runInterruptible
 internal data class LibraryRead<T>(val value: T? = null, val error: String? = null)
 
 @Composable
-internal fun <T> readLibrary(vararg keys: Any?, load: () -> T): LibraryRead<T> = key(keys.toList()) {
+internal fun <T> readLibrary(vararg keys: Any?, delayMillis: Long = 0, load: () -> T): LibraryRead<T> = key(keys.toList()) {
     val result by produceState(LibraryRead<T>()) {
+        if (delayMillis > 0) delay(delayMillis)
         value = try {
             LibraryRead(value = runInterruptible(Dispatchers.IO) { load() })
         } catch (cancelled: CancellationException) {
@@ -163,7 +164,7 @@ internal fun DocumentPreview(
         var more by remember { mutableStateOf(false) }
         Box {
             ToolbarIcon(Strings.moreOptions, Icons.Outlined.MoreVert) { more = true }
-            DropdownMenu(more, { more = false }) {
+            WtaDropdownMenu(more, { more = false }) {
                 FileAction(Strings.agentFileOpenWith, Icons.AutoMirrored.Outlined.OpenInNew) { more = false; onOpenWith() }
                 FileAction(Strings.fileLibrarySaveAs, Icons.Outlined.SaveAlt) { more = false; onSave() }
                 FileAction(Strings.share, Icons.Outlined.Share) { more = false; onShare() }
@@ -270,9 +271,9 @@ internal fun FileDetailsDialog(library: ManagedFileLibrary, entry: LibraryEntry,
         SelectionContainer { Text(library.relativePath(entry), style = MaterialTheme.typography.bodyMedium) }
         Text(DateFormat.getDateTimeInstance().format(Date(entry.modified)))
         when {
-            usage == null -> Text(formatFileSize(entry.bytes))
+            usage == null -> Text(librarySize(entry.bytes))
             usage.error != null -> Text(usage.error)
-            usage.value != null -> Text(Strings.fileLibraryFileCount(usage.value.first) + " · " + formatFileSize(usage.value.second))
+            usage.value != null -> Text(Strings.fileLibraryFileCount(usage.value.first) + " · " + librarySize(usage.value.second))
             else -> LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }, dismissButton = { TextButton({
@@ -282,8 +283,9 @@ internal fun FileDetailsDialog(library: ManagedFileLibrary, entry: LibraryEntry,
 }
 
 @Composable
-internal fun StorageDialog(library: ManagedFileLibrary, onClose: () -> Unit, onArea: (LibraryArea) -> Unit) {
-    val usage = readLibrary(library) { library.storageUsage() }
+internal fun StorageDialog(
+    usage: LibraryRead<List<LibraryUsage>>, onClose: () -> Unit, onArea: (LibraryArea) -> Unit
+) {
     WtaAlertDialog(onDismissRequest = onClose, title = Strings.depSectionStorage, content = {
         when {
             usage.error != null -> Text(usage.error)
@@ -291,17 +293,22 @@ internal fun StorageDialog(library: ManagedFileLibrary, onClose: () -> Unit, onA
             usage.value.isEmpty() -> Text(Strings.fileManagerEmpty)
             else -> {
                 val total = usage.value.sumOf { it.bytes }
-                Text(formatFileSize(total), style = MaterialTheme.typography.headlineMedium)
+                Text(librarySize(total), style = MaterialTheme.typography.headlineMedium)
                 Text(Strings.fileLibraryFileCount(usage.value.sumOf { it.files }), style = MaterialTheme.typography.bodyMedium)
                 LazyColumn(Modifier.heightIn(max = 340.dp)) {
                     items(usage.value, key = { it.area }) { section ->
                         Column(Modifier.fillMaxWidth().clickable { onArea(section.area) }.padding(vertical = 10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(section.area.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                Text(formatFileSize(section.bytes), style = MaterialTheme.typography.labelMedium)
+                                Icon(section.area.symbol, null, Modifier.size(WtaSize.Icon), tint = section.area.accent())
+                                Spacer(Modifier.width(WtaSpacing.Medium))
+                                Column(Modifier.weight(1f)) {
+                                    Text(section.area.label, style = MaterialTheme.typography.titleSmall)
+                                    Text(Strings.fileLibraryFileCount(section.files), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text(librarySize(section.bytes), style = MaterialTheme.typography.labelMedium)
                             }
                             LinearProgressIndicator(progress = { section.bytes.toFloat() / total.coerceAtLeast(1) },
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                                color = section.area.accent(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                         }
                     }
                 }
