@@ -1,12 +1,13 @@
 package com.webtoapp.core.market
 
 import com.webtoapp.core.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -66,7 +67,7 @@ object ChromeWebStoreSearch {
     }
 
     private val detailsCache = ConcurrentHashMap<String, CwsExtensionDetails>()
-    private val detailsMutex = Mutex()
+    private val detailSlots = Semaphore(3)
 
     suspend fun search(
         query: String,
@@ -99,19 +100,7 @@ object ChromeWebStoreSearch {
                 .post(body.toRequestBody(FORM_MEDIA_TYPE))
                 .build()
 
-            val raw = client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    AppLogger.w(TAG, "batchexecute HTTP ${resp.code} for query='$trimmed'")
-                    return@withContext Result.failure(
-                        IllegalStateException("Chrome Web Store returned HTTP ${resp.code}")
-                    )
-                }
-                resp.body?.string() ?: run {
-                    AppLogger.w(TAG, "Empty response body for query='$trimmed'")
-                    return@withContext Result.failure(IllegalStateException("Empty response"))
-                }
-            }
-
+            val raw = client.newCall(request).readMarketResponse()
             val results = parseBatchExecute(raw)
             if (results == null) {
                 AppLogger.w(TAG, "Failed to parse response for query='$trimmed' (format may have changed)")
@@ -120,6 +109,8 @@ object ChromeWebStoreSearch {
                 )
             }
             Result.success(results)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.e(TAG, "Search failed for query='$trimmed'", e)
             Result.failure(e)
@@ -162,9 +153,10 @@ object ChromeWebStoreSearch {
         if (id.length != 32) {
             return@withContext Result.failure(IllegalArgumentException("Invalid store id"))
         }
-        detailsCache[id]?.let { return@withContext Result.success(it) }
-        detailsMutex.withLock {
-            detailsCache[id]?.let { return@withLock Result.success(it) }
+        val cacheKey = "$locale:$id"
+        detailsCache[cacheKey]?.let { return@withContext Result.success(it) }
+        detailSlots.withPermit {
+            detailsCache[cacheKey]?.let { return@withPermit Result.success(it) }
             try {
                 val url = "https://chromewebstore.google.com/detail/$id?hl=$locale"
                 val request = Request.Builder()
@@ -174,18 +166,13 @@ object ChromeWebStoreSearch {
                     .header("Accept-Language", locale)
                     .get()
                     .build()
-                val html = client.newCall(request).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        return@withLock Result.failure(
-                            IllegalStateException("Chrome Web Store detail HTTP ${resp.code}")
-                        )
-                    }
-                    resp.body?.string().orEmpty()
-                }
+                val html = client.newCall(request).readMarketResponse()
                 val parsed = parseDetailHtml(id, html)
-                    ?: return@withLock Result.failure(IllegalStateException("Could not parse extension details"))
-                detailsCache[id] = parsed
+                    ?: return@withPermit Result.failure(IllegalStateException("Could not parse extension details"))
+                detailsCache[cacheKey] = parsed
                 Result.success(parsed)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLogger.w(TAG, "fetchDetails failed for $id: ${e.message}")
                 Result.failure(e)

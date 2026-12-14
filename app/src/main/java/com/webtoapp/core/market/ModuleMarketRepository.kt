@@ -18,7 +18,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -40,11 +42,6 @@ class ModuleMarketRepository private constructor(
 
         private const val REGISTRY_TTL_MS = 60 * 60 * 1000L
 
-        /**
-         * Hard bound on one [fetchRaw] race. Loser requests keep running on
-         * [raceScope] until their own socket timeout — a blocking OkHttp call
-         * does not honour coroutine cancellation.
-         */
         private const val FETCH_RACE_TIMEOUT_MS = 20_000L
 
         private const val CACHE_DIR_NAME = "module_market"
@@ -79,99 +76,43 @@ class ModuleMarketRepository private constructor(
     private val _state = MutableStateFlow<MarketState>(MarketState.Idle)
     val state: StateFlow<MarketState> = _state.asStateFlow()
 
-    val views: kotlinx.coroutines.flow.Flow<List<MarketModuleView>> =
-        combine(
-            _state,
-            com.webtoapp.core.plugin.PluginStore.getInstance(context).plugins,
-            com.webtoapp.core.plugin.PluginStore.getInstance(context).builtInPlugins
-        ) { st, user, builtIn ->
-            val loaded = st as? MarketState.Loaded
-            val entries = loaded?.entries ?: emptyList()
-            val submissions = loaded?.submissions ?: emptyMap()
-            val installed = (user + builtIn).associateBy { it.id }
-            val installedByName = (user + builtIn).associateBy { it.name.trim() }
-            entries.mapNotNull { entry ->
-
-                val submission = submissions[entry.id] ?: return@mapNotNull null
-
-                val local = if (entry.sourceType == "CHROME_EXTENSION") {
-                    installedByName[entry.name.trim()]
-                } else {
-                    installed[entry.id]
-                }
-                if (local == null) {
-                    MarketModuleView(entry, MarketInstallState.NotInstalled, null, submission)
-                } else {
-                    val cmp = compareSemver(entry.version, local.versionName)
-                    val state = if (cmp > 0) MarketInstallState.UpdateAvailable else MarketInstallState.UpToDate
-                    MarketModuleView(entry, state, local.versionName, submission)
-                }
-            }
-        }
+    private val refreshMutex = Mutex()
 
     suspend fun refresh(force: Boolean = false) = withContext(Dispatchers.IO) {
-        val cachedRegistry = readCachedRegistry()
-        val cachedSubmissions = readCachedSubmissions()
-        if (!force && cachedRegistry != null && cachedSubmissions != null && cacheAgeMs() < REGISTRY_TTL_MS) {
-            _state.value = MarketState.Loaded(
-                entries = filterEntries(cachedRegistry.modules),
-                submissions = cachedSubmissions.submissions,
-                fromCache = true
-            )
-            return@withContext
-        }
-
-        _state.value = MarketState.Loading
-        val rawRegistry = fetchRaw("registry.json")
-
-        val rawSubmissions = fetchRaw("submissions.json")
-
-        if (rawRegistry == null) {
-            if (cachedRegistry != null && cachedSubmissions != null) {
-                _state.value = MarketState.Loaded(
-                    entries = filterEntries(cachedRegistry.modules),
-                    submissions = cachedSubmissions.submissions,
-                    fromCache = true
-                )
+        refreshMutex.withLock {
+            val cachedRegistry = readCachedRegistry()
+            val cachedSubmissions = readCachedSubmissions()
+            val cached = if (cachedRegistry != null && cachedSubmissions != null) {
+                MarketState.Loaded(filterEntries(cachedRegistry.modules), cachedSubmissions.submissions, fromCache = true)
+            } else null
+            if (!force && cached != null && cacheAgeMs() in 0 until REGISTRY_TTL_MS) {
+                _state.value = cached
+                return@withLock
+            }
+            val previous = (_state.value as? MarketState.Loaded) ?: cached
+            _state.value = previous?.copy(refreshing = true, stale = false) ?: MarketState.Loading
+            val registryJob = async { fetchRaw("registry.json") }
+            val submissionsJob = async { fetchRaw("submissions.json") }
+            val registry = registryJob.await()
+            val submissions = submissionsJob.await()
+            val fresh = if (registry != null && submissions != null) {
+                try {
+                    val catalog = gson.fromJson(registry, ModuleMarketRegistry::class.java)
+                    val authors = gson.fromJson(submissions, ModuleSubmissionsRegistry::class.java)
+                    MarketState.Loaded(filterEntries(catalog.modules), authors.submissions, fromCache = false)
+                } catch (error: Exception) {
+                    AppLogger.e(TAG, "Invalid market catalog", error)
+                    null
+                }
+            } else null
+            if (fresh != null) {
+                writeCachedRegistry(requireNotNull(registry))
+                writeCachedSubmissions(requireNotNull(submissions))
+                _state.value = fresh
             } else {
-                _state.value = MarketState.Error("Could not reach the module market. Check your network and try again.")
+                _state.value = previous?.copy(refreshing = false, stale = true) ?: MarketState.Error
             }
-            return@withContext
         }
-
-        val parsedRegistry = try {
-            gson.fromJson(rawRegistry, ModuleMarketRegistry::class.java)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to parse registry.json", e)
-            null
-        }
-
-        if (parsedRegistry == null) {
-            _state.value = MarketState.Error("Module registry was malformed.")
-            return@withContext
-        }
-
-        val parsedSubmissions: ModuleSubmissionsRegistry = if (rawSubmissions != null) {
-            try {
-                gson.fromJson(rawSubmissions, ModuleSubmissionsRegistry::class.java)
-                    ?: ModuleSubmissionsRegistry()
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to parse submissions.json", e)
-                cachedSubmissions ?: ModuleSubmissionsRegistry()
-            }
-        } else {
-
-            cachedSubmissions ?: ModuleSubmissionsRegistry()
-        }
-
-        writeCachedRegistry(rawRegistry)
-        if (rawSubmissions != null) writeCachedSubmissions(rawSubmissions)
-
-        _state.value = MarketState.Loaded(
-            entries = filterEntries(parsedRegistry.modules),
-            submissions = parsedSubmissions.submissions,
-            fromCache = false
-        )
     }
 
     suspend fun install(
@@ -183,8 +124,6 @@ class ModuleMarketRepository private constructor(
                 return@withContext installChromeExtension(entry, onProgress)
             }
 
-            // Catalog protocol: plugin.json package only. The retired
-            // module.json format is no longer served or installed.
             val pluginJson = fetchRaw("${entry.path}/plugin.json")
                 ?: return@withContext Result.failure(IOException("plugin.json download failed"))
             installPluginPackage(entry, pluginJson, onProgress)
@@ -194,11 +133,6 @@ class ModuleMarketRepository private constructor(
         }
     }
 
-    /**
-     * Install a `plugin.json` package straight from the catalog. Files map to
-     * the package convention; `plugin.json` itself is written by
-     * [com.webtoapp.core.plugin.PluginStore.installPackage].
-     */
     private suspend fun installPluginPackage(
         entry: ModuleMarketEntry,
         pluginJson: String,
@@ -213,7 +147,6 @@ class ModuleMarketRepository private constructor(
         if (pluginHtml.isNotBlank()) {
             files[com.webtoapp.core.plugin.PluginStore.PLUGIN_FILE] = pluginHtml
         } else {
-            // Legacy multi-file layout still installs unchanged.
             val mainJs = fetchRaw("${entry.path}/main.js")
                 ?: return Result.failure(IOException("plugin code download failed"))
             files[com.webtoapp.core.plugin.PluginStore.MAIN_FILE] = mainJs
@@ -226,7 +159,8 @@ class ModuleMarketRepository private constructor(
 
         onProgress(InstallProgress(Strings.moduleMarketInstalling, 3, 3))
 
-        val effective = manifest.copy(id = manifest.id.takeIf { it.isNotBlank() } ?: entry.id)
+        require(manifest.id.isBlank() || manifest.id == entry.id)
+        val effective = manifest.copy(id = entry.id)
         return com.webtoapp.core.plugin.PluginStore.getInstance(context)
             .installPackage(effective, PluginKind.HCJ, files)
     }
@@ -294,16 +228,7 @@ class ModuleMarketRepository private constructor(
     val contributingUrl: String =
         "https://github.com/$OWNER/$REPO/blob/$BRANCH/$MODULES_DIR/README.md"
 
-    /**
-     * Race every mirror candidate for a catalogue file: the first non-null
-     * body wins. Serial fallback would pay a full connect timeout per dead
-     * proxy before reaching a working route — a real regression on networks
-     * that black-hole GitHub mirrors. Same detached-loser pattern as
-     * UpdateChecker.fetchJsonRaced.
-     */
     private suspend fun fetchRaw(relativePath: String): String? {
-        // GitHub hosts get the measured mirror pool; jsDelivr is not a
-        // GitHub host and passes through as a single candidate.
         val candidates = SOURCES
             .flatMap { base ->
                 com.webtoapp.core.network.GitHubMirror.proxiedCnGitHubHost("$base/$relativePath")
@@ -393,7 +318,7 @@ class ModuleMarketRepository private constructor(
 
     private fun filterEntries(entries: List<ModuleMarketEntry>): List<ModuleMarketEntry> {
 
-        return entries.filter { it.minAppVersion <= BuildConfig.VERSION_CODE }
+        return entries.filter { it.minAppVersion <= BuildConfig.VERSION_CODE && it.id.isNotBlank() && it.name.isNotBlank() }.distinctBy { it.id }
     }
 
 }
@@ -404,9 +329,11 @@ sealed class MarketState {
     data class Loaded(
         val entries: List<ModuleMarketEntry>,
         val submissions: Map<String, ModuleSubmission>,
-        val fromCache: Boolean
+        val fromCache: Boolean,
+        val refreshing: Boolean = false,
+        val stale: Boolean = false
     ) : MarketState()
-    data class Error(val message: String) : MarketState()
+    object Error : MarketState()
 }
 
 internal fun compareSemver(a: String, b: String): Int {

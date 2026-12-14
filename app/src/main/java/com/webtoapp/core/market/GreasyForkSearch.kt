@@ -1,6 +1,7 @@
 package com.webtoapp.core.market
 
 import com.webtoapp.core.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -10,6 +11,7 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
+@androidx.annotation.Keep
 data class GfSearchResult(
     val id: Long,
     val name: String,
@@ -67,8 +69,6 @@ object GreasyForkSearch {
 
     private const val TAG = "GfSearch"
 
-    // Must be the api subdomain: greasyfork.org 308-redirects here and drops the whole
-    // query string, which silently turned every search/sort/category into the default hot list.
     private const val BASE = "https://api.greasyfork.org"
     private const val MAX_SCRIPT_SIZE = 4L * 1024 * 1024
 
@@ -140,22 +140,12 @@ object GreasyForkSearch {
                 .get()
                 .build()
 
-            val raw = client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    AppLogger.w(TAG, "scripts HTTP ${resp.code} for '$label'")
-                    return@withContext Result.failure(
-                        IllegalStateException("GreasyFork returned HTTP ${resp.code}")
-                    )
-                }
-                resp.body?.string() ?: run {
-                    AppLogger.w(TAG, "Empty scripts body for '$label'")
-                    return@withContext Result.failure(IllegalStateException("Empty response"))
-                }
-            }
-
+            val raw = client.newCall(request).readMarketResponse()
             val results = parseSearchResponse(raw)
             AppLogger.i(TAG, "GreasyFork '$label' returned ${results.size} scripts")
             Result.success(results)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.e(TAG, "Fetch failed for '$label'", e)
             Result.failure(e)
