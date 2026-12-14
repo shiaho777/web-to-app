@@ -3,6 +3,10 @@ package com.webtoapp.core.engine.download
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.engine.EngineType
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -61,7 +65,8 @@ class GeckoEngineDownloaderTest {
         val abi = fileManager.getDevicePrimaryAbi()
         val abiDir = fileManager.getAbiDir(EngineType.GECKOVIEW, abi)
         abiDir.mkdirs()
-        java.io.File(abiDir, "libxul.so").writeBytes(byteArrayOf(1, 2, 3))
+        File(abiDir, "libmozglue.so").writeBytes(byteArrayOf(1))
+        File(abiDir, "libxul.so").writeBytes(byteArrayOf(1, 2, 3))
 
         fileManager.getOmniJaFile(EngineType.GECKOVIEW).writeBytes(byteArrayOf(4, 5, 6))
         fileManager.setDownloadedVersion(EngineType.GECKOVIEW, "cached-version")
@@ -88,5 +93,44 @@ class GeckoEngineDownloaderTest {
         downloader.resetState()
 
         assertThat(downloader.downloadState.value).isEqualTo(DownloadState.Idle)
+    }
+
+    @Test
+    fun `adding an architecture preserves the first architecture and shared resources`() = runBlocking {
+        val type = EngineType.GECKOVIEW
+        downloader.installArchive(archive("arm64-v8a", 1), "arm64-v8a", "1")
+        downloader.installArchive(archive("x86", 2), "x86", "1")
+
+        assertThat(fileManager.listEngineNativeLibs(type).keys).containsExactly("arm64-v8a", "x86")
+        assertThat(fileManager.getOmniJaFile(type).readBytes()).isEqualTo(byteArrayOf(1))
+        assertThat(fileManager.getDownloadTime(type)).isNotNull()
+    }
+
+    @Test
+    fun `incomplete upgrade preserves the previous installation`() = runBlocking {
+        val type = EngineType.GECKOVIEW
+        val abi = "arm64-v8a"
+        downloader.installArchive(archive(abi, 1), abi, "1")
+        val error = runCatching {
+            downloader.installArchive(archive(abi, 2, complete = false), abi, "2")
+        }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(IOException::class.java)
+        assertThat(fileManager.isEngineDownloaded(type, "1")).isTrue()
+        assertThat(File(fileManager.getAbiDir(type, abi), "libxul.so").readBytes()).isEqualTo(byteArrayOf(1))
+        assertThat(fileManager.getOmniJaFile(type).readBytes()).isEqualTo(byteArrayOf(1))
+    }
+
+    private fun archive(abi: String, marker: Int, complete: Boolean = true): File {
+        val file = File.createTempFile("engine", ".aar", context.cacheDir)
+        ZipOutputStream(file.outputStream()).use { output ->
+            val entries = listOf("assets/omni.ja", "jni/$abi/libxul.so", "jni/$abi/libmozglue.so")
+            for (entry in if (complete) entries else entries.dropLast(1)) {
+                output.putNextEntry(ZipEntry(entry))
+                output.write(marker)
+                output.closeEntry()
+            }
+        }
+        return file
     }
 }
