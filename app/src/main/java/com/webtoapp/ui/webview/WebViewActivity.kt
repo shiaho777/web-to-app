@@ -3,7 +3,6 @@ import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.webview.BackgroundMediaRuntime
 import com.webtoapp.core.engine.EngineViewFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.webtoapp.ui.components.PremiumButton
 import com.webtoapp.ui.components.AutoRefreshCountdownChip
 import com.webtoapp.ui.components.rememberAutoRefreshController
 
@@ -85,6 +84,7 @@ import com.webtoapp.data.model.isBrowserToolbarVisible
 import com.webtoapp.data.model.resolveToolbarButtons
 import android.content.pm.ActivityInfo
 import com.webtoapp.ui.animation.HostPreviewMotion
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -3807,7 +3807,7 @@ fun WebViewScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(Strings.pleaseActivateApp)
                         Spacer(modifier = Modifier.height(16.dp))
-                        PremiumButton(onClick = { showActivationDialog = true }) {
+                        WtaButton(onClick = { showActivationDialog = true }) {
                             Text(Strings.enterActivationCode)
                         }
                     }

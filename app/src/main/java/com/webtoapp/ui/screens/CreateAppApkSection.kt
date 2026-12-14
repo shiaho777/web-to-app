@@ -267,7 +267,8 @@ fun ApkExportSection(
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
-                        PremiumTextField(
+                        WtaTextField(
+                            label = null,
                             value = customHostsText,
                             onValueChange = { newText ->
                                 customHostsText = newText

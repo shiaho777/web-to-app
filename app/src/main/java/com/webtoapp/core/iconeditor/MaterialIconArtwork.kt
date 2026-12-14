@@ -60,19 +60,35 @@ internal class MaterialSymbolOutline(typeface: Typeface, codepoint: Int) {
     }
 }
 
+internal class IconBackgroundPainter {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var squircle: Path? = null
+    private var squircleSize = 0f
+
+    fun draw(canvas: Canvas, side: Float, shape: IconArtworkShape, cornerRadius: Float, color: Int) {
+        paint.color = color
+        when (shape) {
+            IconArtworkShape.CIRCLE -> canvas.drawCircle(side / 2f, side / 2f, side / 2f, paint)
+            IconArtworkShape.ROUNDED_SQUARE -> {
+                val radius = side * cornerRadius.coerceIn(0f, 0.5f)
+                canvas.drawRoundRect(0f, 0f, side, side, radius, radius, paint)
+            }
+            IconArtworkShape.SQUIRCLE -> {
+                if (squircleSize != side || squircle == null) {
+                    squircle = squirclePath(side)
+                    squircleSize = side
+                }
+                canvas.drawPath(checkNotNull(squircle), paint)
+            }
+        }
+    }
+}
+
 internal fun MaterialIconArtwork.render(typeface: Typeface, size: Int = ICON_ARTWORK_SIZE): Bitmap {
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val side = size.toFloat()
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background }
-    when (shape) {
-        IconArtworkShape.CIRCLE -> canvas.drawCircle(side / 2f, side / 2f, side / 2f, paint)
-        IconArtworkShape.ROUNDED_SQUARE -> {
-            val radius = side * cornerRadius.coerceIn(0f, 0.5f)
-            canvas.drawRoundRect(0f, 0f, side, side, radius, radius, paint)
-        }
-        IconArtworkShape.SQUIRCLE -> canvas.drawPath(squirclePath(side), paint)
-    }
+    IconBackgroundPainter().draw(canvas, side, shape, cornerRadius, background)
     MaterialSymbolOutline(typeface, codepoint).draw(
         canvas, side, side, scale.coerceIn(MIN_ICON_SYMBOL_SCALE, MAX_ICON_SYMBOL_SCALE), foreground
     )

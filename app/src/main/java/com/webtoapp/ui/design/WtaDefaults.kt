@@ -2,18 +2,39 @@ package com.webtoapp.ui.design
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextFieldColors
+import com.webtoapp.ui.theme.LocalIsDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object WtaDefaults {
+
+    val floatingContainer: Color
+        @Composable get() = with(MaterialTheme.colorScheme) {
+            if (LocalIsDarkTheme.current) surfaceContainerHigh else surfaceBright
+        }
+
+    @Composable
+    internal fun switchColors() = with(MaterialTheme.colorScheme) {
+        SwitchDefaults.colors(
+            checkedTrackColor = primaryContainer,
+            checkedThumbColor = onPrimaryContainer,
+            checkedBorderColor = onPrimaryContainer.copy(alpha = .45f),
+            checkedIconColor = primaryContainer,
+            uncheckedTrackColor = surfaceContainerHigh,
+            uncheckedThumbColor = onSurfaceVariant,
+            uncheckedBorderColor = outline
+        )
+    }
+
 
     @Composable
     fun outlinedTextFieldColors(): TextFieldColors {
         val colors = MaterialTheme.colorScheme
         return OutlinedTextFieldDefaults.colors(
             focusedBorderColor = colors.primary,
-            unfocusedBorderColor = colors.outline.copy(alpha = 0.35f),
+            unfocusedBorderColor = colors.outlineVariant,
             disabledBorderColor = colors.outline.copy(alpha = 0.15f),
             errorBorderColor = colors.error,
 
@@ -37,8 +58,8 @@ object WtaDefaults {
             unfocusedSupportingTextColor = colors.onSurfaceVariant,
             errorSupportingTextColor = colors.error,
 
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
+            focusedContainerColor = colors.surface,
+            unfocusedContainerColor = colors.surfaceContainerLow,
             disabledContainerColor = Color.Transparent,
             errorContainerColor = Color.Transparent
         )

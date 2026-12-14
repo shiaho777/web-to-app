@@ -3,7 +3,6 @@ package com.webtoapp.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Bolt
@@ -21,6 +20,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.BackgroundRunExportConfig
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
@@ -37,7 +37,7 @@ fun BackgroundRunConfigCard(
 ) {
     val primary = MaterialTheme.colorScheme.primary
 
-    EnhancedElevatedCard(modifier = modifier.fillMaxWidth()) {
+    WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
 
             Row(
@@ -53,7 +53,7 @@ fun BackgroundRunConfigCard(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.medium)
                             .background(
                                 if (enabled) primary.copy(alpha = 0.1f)
                                 else MaterialTheme.colorScheme.surfaceVariant

@@ -46,6 +46,7 @@ WtaSettingCard {
 ## 对齐卡片内容
 
 - 设置行直接放进 `WtaSettingCard`。行组件已包含两侧的 `WtaSpacing.RowHorizontal`，相邻行之间用 `WtaSectionDivider()` 分隔。
+- 普通输入和带自定义标签、前后缀的输入都用 `WtaTextField`。编辑操作选用相应的 `WtaButton` 样式，按压形变交给 Material 处理。`WtaToggleRow` 将整行作为一个开关，不要再给子控件绑定点击事件或震动。
 - 输入框、标签、按钮和选项组放进 `Column`，水平内边距用 `RowHorizontal`，垂直内边距用 `ContentGap`。控件之间用 `ContentGap`，分区之间用 `SectionGap`。嵌在分组里的子开关保留行组件自己的缩进。
 - 选项组标题用主色和 `labelMedium`。两到四个固定短选项用 `WtaSegmentedRow`，长标签或动态列表用 `WtaSelectableRow`。当前选项的说明用 `bodySmall`。
 - 辅助说明用 `ifDescriptionsShown()` 或 `LocalShowDescriptions` 控制。当前值、错误、唯一的状态提示和确认按钮始终可见。「显示说明文字」只影响构建器。

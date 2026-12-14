@@ -1,17 +1,28 @@
 package com.webtoapp.ui.components
 
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,43 +36,44 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.apkbuilder.ApkTemplate
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.iconeditor.IconArtworkShape
+import com.webtoapp.core.iconeditor.IconBackgroundPainter
 import com.webtoapp.core.iconeditor.MAX_ICON_SYMBOL_SCALE
 import com.webtoapp.core.iconeditor.MIN_ICON_SYMBOL_SCALE
 import com.webtoapp.core.iconeditor.MaterialIconArtwork
 import com.webtoapp.core.iconeditor.MaterialSymbol
 import com.webtoapp.core.iconeditor.MaterialSymbolCatalog
 import com.webtoapp.core.iconeditor.MaterialSymbolOutline
-import com.webtoapp.core.iconeditor.render
-import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTab
+import com.webtoapp.ui.design.WtaTabRow
+import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.wtaPressScale
 import com.webtoapp.ui.theme.ifDescriptionsShown
-import com.webtoapp.util.IconLibraryStorage
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
 
 private val artworkSaver = listSaver<MaterialIconArtwork, Any>(
     save = { listOf(it.codepoint, it.foreground, it.background, it.shape.name, it.scale, it.cornerRadius) },
@@ -86,15 +98,16 @@ private val iconPalettes = listOf(
     0xFFF0FFD6.toInt() to 0xFF38592D.toInt()
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun MaterialIconEditorDialog(
+internal fun MaterialIconEditor(
     onBack: () -> Unit,
-    onIconSaved: (String) -> Unit
+    saving: Boolean,
+    saveFailed: Boolean,
+    onSave: (MaterialIconArtwork, MaterialSymbolCatalog, String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     var loadAttempt by remember { mutableIntStateOf(0) }
     val catalogResult by produceState<Result<MaterialSymbolCatalog>?>(null, loadAttempt) {
         value = null
@@ -103,68 +116,89 @@ internal fun MaterialIconEditorDialog(
     val catalog = catalogResult?.getOrNull()
     var draft by rememberSaveable(stateSaver = artworkSaver) { mutableStateOf(MaterialIconArtwork(0)) }
     var query by rememberSaveable { mutableStateOf("") }
-    var style by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
-    var saveFailed by remember { mutableStateOf(false) }
-    var editingForeground by remember { mutableStateOf<Boolean?>(null) }
-    val selected = catalog?.symbols?.firstOrNull { it.codepoint == draft.codepoint } ?: catalog?.suggested?.first()
+    val pager = rememberPagerState { 2 }
+    val browse = rememberLazyGridState()
+    val term = query.trim()
+    val search by produceState<Pair<String, List<MaterialSymbol>>?>(null, catalog, term) {
+        value = when {
+            catalog == null || term.isEmpty() -> null
+            else -> term to withContext(Dispatchers.Default) { catalog.search(term) }
+        }
+    }
+    val results = if (term.isEmpty()) browse else key(term) { rememberLazyGridState() }
+    val styleScroll = rememberScrollState()
+    var editingForeground by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val selected = remember(catalog, draft.codepoint) {
+        catalog?.symbols?.firstOrNull { it.codepoint == draft.codepoint } ?: catalog?.suggested?.first()
+    }
+    LaunchedEffect(pager.currentPage) {
+        if (pager.currentPage == 1) focus.clearFocus()
+    }
 
-    Dialog(
-        onDismissRequest = onBack,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = !saving,
-            dismissOnClickOutside = false
-        )
+    Surface(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight(),
+        color = MaterialTheme.colorScheme.surface
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().fillMaxHeight(),
-            color = MaterialTheme.colorScheme.surface
-        ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < 460.dp
+            val showPreview = maxHeight >= 400.dp || pager.settledPage == 1
+            val keyboardSearch = maxHeight < 360.dp && pager.currentPage == 0 && WindowInsets.isImeVisible
             Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(Strings.createLibraryIcon) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack, enabled = !saving) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back)
+                if (!keyboardSearch) {
+                    TopAppBar(
+                        title = { Text(Strings.createLibraryIcon) },
+                        navigationIcon = {
+                            IconButton(onClick = onBack, enabled = !saving) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back)
+                            }
                         }
-                    }
-                )
+                    )
+                }
 
                 if (catalog != null && selected != null) {
                     val artwork = draft.copy(codepoint = selected.codepoint)
-                    IconArtworkPreviews(artwork, catalog)
-                    WtaSegmentedRow(
-                        options = listOf(Strings.iconEditorSymbol, Strings.iconEditorStyle),
-                        selectedIndex = if (style) 1 else 0,
-                        onSelect = {
-                            keyboard?.hide()
-                            style = it == 1
-                        },
-                        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = 6.dp),
-                        enabled = !saving
-                    )
-                    if (style) {
-                        IconArtworkStyle(
-                            artwork = artwork,
-                            onChange = { draft = it },
-                            onColorClick = { editingForeground = it },
-                            enabled = !saving,
-                            modifier = Modifier.weight(1f)
+                    if (!keyboardSearch) {
+                        if (showPreview) {
+                            IconArtworkPreviews(artwork, catalog, compact)
+                        }
+                        WtaTabRow(
+                            tabs = listOf(WtaTab(Strings.iconEditorSymbol), WtaTab(Strings.iconEditorStyle)),
+                            pagerState = pager,
+                            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = 6.dp)
                         )
-                    } else {
-                        MaterialSymbolGrid(
-                            catalog = catalog,
-                            query = query,
-                            selected = selected,
-                            onQueryChange = { query = it },
-                            onSelect = {
-                                keyboard?.hide()
-                                draft = artwork.copy(codepoint = it.codepoint)
-                            },
-                            enabled = !saving,
-                            modifier = Modifier.weight(1f)
+                    }
+                    HorizontalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        flingBehavior = PagerDefaults.flingBehavior(
+                            pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                         )
+                    ) { page ->
+                        if (page == 0) {
+                            MaterialSymbolGrid(
+                                catalog = catalog,
+                                query = query,
+                                gridState = results,
+                                matches = if (term.isEmpty()) catalog.symbols else search?.second,
+                                searching = term.isNotEmpty() && search?.first != term,
+                                selected = selected,
+                                onQueryChange = { query = it },
+                                onSelect = {
+                                    focus.clearFocus()
+                                    draft = artwork.copy(codepoint = it.codepoint)
+                                },
+                                enabled = !saving,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            IconArtworkStyle(
+                                artwork = artwork,
+                                onChange = { draft = it },
+                                onColorClick = { editingForeground = it },
+                                enabled = !saving,
+                                modifier = Modifier.fillMaxSize().verticalScroll(styleScroll)
+                            )
+                        }
                     }
                     if (saveFailed) {
                         Text(
@@ -174,58 +208,39 @@ internal fun MaterialIconEditorDialog(
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    HorizontalDivider()
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FilledTonalButton(
-                            enabled = !saving,
-                            onClick = {
-                                keyboard?.hide()
-                                val symbol = catalog.suggested.filterNot { it == selected }.randomOrNull() ?: selected
-                                val (foreground, background) = iconPalettes.filterNot {
-                                    it.first == artwork.foreground && it.second == artwork.background
-                                }.random()
-                                draft = artwork.copy(codepoint = symbol.codepoint, foreground = foreground, background = background)
-                                query = ""
-                            },
-                            modifier = Modifier.weight(1f)
+                    if (!keyboardSearch) {
+                        HorizontalDivider()
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Outlined.Shuffle, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(Strings.iconEditorRandom)
-                        }
-                        Button(
-                            enabled = !saving,
-                            onClick = {
-                                keyboard?.hide()
-                                saving = true
-                                saveFailed = false
-                                scope.launch {
-                                    try {
-                                        val item = withContext(Dispatchers.Default) {
-                                            val bitmap = artwork.render(catalog.typeface)
-                                            try {
-                                                IconLibraryStorage.saveFromBitmap(context, bitmap, selected.name)
-                                            } finally {
-                                                bitmap.recycle()
-                                            }
-                                        }
-                                        if (item != null) onIconSaved(item.path) else saveFailed = true
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        AppLogger.e("MaterialIconEditor", "Could not render icon", e)
-                                        saveFailed = true
-                                    } finally {
-                                        saving = false
-                                    }
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            if (saving) WtaLoadingIndicator(size = 18.dp) else Text(Strings.iconEditorSave)
+                            FilledTonalButton(
+                                enabled = !saving,
+                                onClick = {
+                                    focus.clearFocus()
+                                    val symbol = catalog.suggested.filterNot { it == selected }.randomOrNull() ?: selected
+                                    val (foreground, background) = iconPalettes.filterNot {
+                                        it.first == artwork.foreground && it.second == artwork.background
+                                    }.random()
+                                    draft = artwork.copy(codepoint = symbol.codepoint, foreground = foreground, background = background)
+                                    query = ""
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Outlined.Shuffle, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(Strings.iconEditorRandom)
+                            }
+                            Button(
+                                enabled = !saving,
+                                onClick = {
+                                    focus.clearFocus()
+                                    onSave(artwork, catalog, selected.name)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                if (saving) WtaLoadingIndicator(size = 18.dp) else Text(Strings.iconEditorSave)
+                            }
                         }
                     }
                 } else {
@@ -264,52 +279,99 @@ internal fun MaterialIconEditorDialog(
 }
 
 @Composable
-private fun IconArtworkPreviews(artwork: MaterialIconArtwork, catalog: MaterialSymbolCatalog) {
-    val (image, plate) = remember(artwork, catalog) {
-        val bitmap = artwork.render(catalog.typeface, 144)
-        bitmap.asImageBitmap() to Color(ApkTemplate.deriveLauncherBackgroundColor(bitmap))
-    }
+private fun IconArtworkPreviews(artwork: MaterialIconArtwork, catalog: MaterialSymbolCatalog, compact: Boolean) {
+    val painter = remember { IconBackgroundPainter() }
+    val outline = remember(catalog, artwork.codepoint) { MaterialSymbolOutline(catalog.typeface, artwork.codepoint) }
+    val motion = MaterialTheme.motionScheme
+    val foreground = animateColorAsState(Color(artwork.foreground), motion.fastEffectsSpec(), label = "iconForeground")
+    val background = animateColorAsState(Color(artwork.background), motion.fastEffectsSpec(), label = "iconBackground")
+    val circle = animateFloatAsState(
+        if (artwork.shape == IconArtworkShape.CIRCLE) 1f else 0f,
+        motion.fastSpatialSpec(),
+        label = "iconRoundness"
+    )
+    val plate = rememberLauncherPlate(artwork)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Image(
-                bitmap = image,
-                contentDescription = null,
-                modifier = Modifier.size(76.dp).background(MaterialTheme.colorScheme.surfaceContainer)
-            )
-            Text(Strings.iconEditorOriginal, style = MaterialTheme.typography.labelMedium)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Image(
-                bitmap = image,
-                contentDescription = null,
-                modifier = Modifier.size(76.dp).clip(CircleShape).background(plate)
-            )
-            Text(Strings.adaptiveAppIcon, style = MaterialTheme.typography.labelMedium)
+        repeat(2) { index ->
+            val adaptive = index == 1
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val container = if (adaptive) Modifier.clip(CircleShape).background(plate)
+                    else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                Crossfade(
+                    targetState = artwork.shape == IconArtworkShape.SQUIRCLE,
+                    modifier = Modifier.size(if (compact) 44.dp else 76.dp).then(container),
+                    animationSpec = motion.fastEffectsSpec(),
+                    label = "iconContour"
+                ) { squircle ->
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawIntoCanvas {
+                            val radius = artwork.cornerRadius + (0.5f - artwork.cornerRadius) * circle.value
+                            val shape = if (squircle) IconArtworkShape.SQUIRCLE else IconArtworkShape.ROUNDED_SQUARE
+                            painter.draw(it.nativeCanvas, size.minDimension, shape, radius, background.value.toArgb())
+                            outline.draw(it.nativeCanvas, size.width, size.height, artwork.scale, foreground.value.toArgb())
+                        }
+                    }
+                }
+                if (!compact) {
+                    Text(
+                        if (adaptive) Strings.adaptiveAppIcon else Strings.iconEditorOriginal,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun rememberLauncherPlate(artwork: MaterialIconArtwork): Color {
+    val current by rememberUpdatedState(artwork)
+    val plate by produceState(Color(artwork.background)) {
+        withContext(Dispatchers.Default) {
+            val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            val painter = IconBackgroundPainter()
+            try {
+                snapshotFlow { Triple(current.shape, current.cornerRadius, current.background) }
+                    .conflate()
+                    .collect { (shape, radius, color) ->
+                        bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
+                        painter.draw(canvas, bitmap.width.toFloat(), shape, radius, color)
+                        value = Color(ApkTemplate.deriveLauncherBackgroundColor(bitmap))
+                    }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+    return plate
 }
 
 @Composable
 private fun MaterialSymbolGrid(
     catalog: MaterialSymbolCatalog,
     query: String,
+    gridState: LazyGridState,
+    matches: List<MaterialSymbol>?,
+    searching: Boolean,
     selected: MaterialSymbol,
     onQueryChange: (String) -> Unit,
     onSelect: (MaterialSymbol) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val symbols = remember(catalog, query) { catalog.search(query) }
-    val gridState = rememberLazyGridState()
+    val focus = LocalFocusManager.current
     Column(modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-        PremiumTextField(
+        WtaTextField(
             value = query,
             onValueChange = onQueryChange,
             enabled = enabled,
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             label = { Text(Strings.iconEditorSearch) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             modifier = Modifier.fillMaxWidth()
@@ -320,12 +382,15 @@ private fun MaterialSymbolGrid(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp)
         )
-        if (symbols.isEmpty()) {
+        if (matches == null || (matches.isEmpty() && searching)) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                WtaLoadingIndicator()
+            }
+        } else if (matches.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Text(Strings.iconEditorNoResults, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LaunchedEffect(query) { gridState.scrollToItem(0) }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(50.dp),
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -334,26 +399,38 @@ private fun MaterialSymbolGrid(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(symbols, key = { it.codepoint }) { symbol ->
+                items(matches, key = { it.codepoint }) { symbol ->
                     val active = symbol.codepoint == selected.codepoint
                     val outline = remember(catalog, symbol) { MaterialSymbolOutline(catalog.typeface, symbol.codepoint) }
                     val shape = MaterialTheme.shapes.medium
-                    val foreground = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    val interaction = remember { MutableInteractionSource() }
+                    val colors = MaterialTheme.colorScheme
+                    val motion = MaterialTheme.motionScheme
+                    val foreground = animateColorAsState(
+                        if (active) colors.onPrimaryContainer else colors.onSurface,
+                        motion.fastEffectsSpec(), label = "symbolTint"
+                    )
+                    val container by animateColorAsState(
+                        if (active) colors.primaryContainer else colors.surfaceContainer,
+                        motion.fastEffectsSpec(), label = "symbolBackground"
+                    )
                     Canvas(
                         Modifier
                             .height(50.dp)
+                            .wtaPressScale(interaction, 0.92f)
                             .clip(shape)
-                            .background(
-                                if (active) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainer
-                            )
-                            .then(if (active) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-                            .selectable(selected = active, enabled = enabled, role = Role.Button) {
-                                onSelect(symbol)
-                            }
+                            .background(container)
+                            .then(if (active) Modifier.border(1.dp, colors.primary, shape) else Modifier)
+                            .selectable(
+                                selected = active,
+                                enabled = enabled && !searching,
+                                role = Role.RadioButton,
+                                interactionSource = interaction,
+                                indication = ripple()
+                            ) { onSelect(symbol) }
                             .semantics { contentDescription = symbol.name.replace('_', ' ') }
                     ) {
-                        drawIntoCanvas { outline.draw(it.nativeCanvas, size.width, size.height, 0.52f, foreground.toArgb()) }
+                        drawIntoCanvas { outline.draw(it.nativeCanvas, size.width, size.height, 0.52f, foreground.value.toArgb()) }
                     }
                 }
             }
@@ -370,7 +447,7 @@ private fun IconArtworkStyle(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.RowHorizontal, vertical = 8.dp),
+        modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         WtaSettingCard {
@@ -397,7 +474,11 @@ private fun IconArtworkStyle(
             onSelect = { onChange(artwork.copy(shape = IconArtworkShape.entries[it])) },
             enabled = enabled
         )
-        if (artwork.shape == IconArtworkShape.ROUNDED_SQUARE) {
+        AnimatedVisibility(
+            visible = artwork.shape == IconArtworkShape.ROUNDED_SQUARE,
+            enter = WtaExpandIn,
+            exit = WtaShrinkOut
+        ) {
             IconArtworkSlider(Strings.iconEditorRadius, artwork.cornerRadius, 0f..0.5f, enabled) {
                 onChange(artwork.copy(cornerRadius = it))
             }

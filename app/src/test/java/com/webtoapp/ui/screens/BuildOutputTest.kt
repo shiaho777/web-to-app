@@ -126,6 +126,38 @@ class BuildOutputTest {
     }
 
     @Test
+    fun `completed build callbacks cannot advance a retry or report success before output validation`() = runTest {
+        val session = BuildSession()
+        val complete = output(directory.newFile().apply { writeText("apk") })
+        lateinit var oldCallback: (Int) -> Unit
+        session.request(app)
+        session.run { _, progress ->
+            oldCallback = progress
+            BuildStatus.Complete(complete)
+        }
+        runCurrent()
+        val verify = CompletableDeferred<Unit>()
+        val done = CompletableDeferred<Unit>()
+        session.request(app)
+        session.run { _, progress ->
+            progress(10)
+            verify.await()
+            progress(100)
+            done.await()
+            BuildStatus.Complete(complete)
+        }
+        runCurrent()
+        oldCallback(95)
+        assertThat((session.status as BuildStatus.Running).percent).isEqualTo(10)
+        verify.complete(Unit)
+        runCurrent()
+        assertThat((session.status as BuildStatus.Running).percent).isEqualTo(99)
+        done.complete(Unit)
+        runCurrent()
+        assertThat((session.status as BuildStatus.Complete).output).isSameInstanceAs(complete)
+    }
+
+    @Test
     fun `a preparation error allows retry and dismissal only closes details`() = runTest {
         val session = BuildSession()
         session.request(app)

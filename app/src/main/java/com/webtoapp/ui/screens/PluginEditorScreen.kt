@@ -63,7 +63,7 @@ import com.webtoapp.core.plugin.PluginStore
 import com.webtoapp.core.plugin.buildPluginHtml
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.components.PremiumTextField
+import androidx.compose.material3.OutlinedTextField
 import com.webtoapp.ui.components.WtaCodeEditorDialog
 import com.webtoapp.ui.design.WtaBackground
 import com.webtoapp.ui.design.WtaButton
@@ -265,7 +265,7 @@ fun PluginEditorScreen(
                     contentPadding = PaddingValues(WtaSpacing.Large)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        PremiumTextField(
+                        OutlinedTextField(
                             value = name,
                             onValueChange = { name = it; nameError = false },
                             modifier = Modifier.fillMaxWidth(),
@@ -279,7 +279,7 @@ fun PluginEditorScreen(
                             } else null,
                             shape = RoundedCornerShape(WtaRadius.Control)
                         )
-                        PremiumTextField(
+                        OutlinedTextField(
                             value = description,
                             onValueChange = { description = it },
                             modifier = Modifier.fillMaxWidth(),
@@ -319,7 +319,7 @@ fun PluginEditorScreen(
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                                    PremiumTextField(
+                                    OutlinedTextField(
                                         value = version,
                                         onValueChange = { version = it },
                                         modifier = Modifier.weight(1f),
@@ -330,7 +330,7 @@ fun PluginEditorScreen(
                                         ),
                                         shape = RoundedCornerShape(WtaRadius.Control)
                                     )
-                                    PremiumTextField(
+                                    OutlinedTextField(
                                         value = author,
                                         onValueChange = { author = it },
                                         modifier = Modifier.weight(1f),
@@ -339,7 +339,7 @@ fun PluginEditorScreen(
                                         shape = RoundedCornerShape(WtaRadius.Control)
                                     )
                                 }
-                                PremiumTextField(
+                                OutlinedTextField(
                                     value = matches,
                                     onValueChange = { matches = it },
                                     modifier = Modifier.fillMaxWidth(),
@@ -353,7 +353,7 @@ fun PluginEditorScreen(
                                     } else null,
                                     shape = RoundedCornerShape(WtaRadius.Control)
                                 )
-                                PremiumTextField(
+                                OutlinedTextField(
                                     value = excludeMatches,
                                     onValueChange = { excludeMatches = it },
                                     modifier = Modifier.fillMaxWidth(),
@@ -452,24 +452,17 @@ private fun permissionLabel(permission: PluginPermission): String = when (permis
 }
 
 private val HTML_PLACEHOLDER = """
-<!-- plugin.html — one file is the whole plugin -->
 <script type="hcj/page">
-// runs inside matching pages — hcj.* API
-// hcj.config · hcj.fetch · hcj.badge · hcj.panel · hcj.notify · hcj.on · hcj.emit · hcj.addStyle
 </script>
 
-<!-- everything else in this document is the panel UI (hcjPanel API) -->
 """.trimStart() + "\n"
 
 private val NEW_PLUGIN_STUB = """
 <script type="hcj/page">
-// runs inside matching pages — hcj.* API
 hcj.on('action', () => {
-    // Fired when the user taps this plugin's entry.
 });
 </script>
 
-<!-- Panel UI below — normal HTML/CSS/JS, talk to the page via hcjPanel.send -->
 <style>
   body { font-family: sans-serif; padding: 16px; }
 </style>

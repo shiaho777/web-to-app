@@ -1,8 +1,16 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.animation.projectCardBounds
 import android.net.Uri
-import com.webtoapp.ui.design.WtaSwitch
-import com.webtoapp.ui.components.PremiumButton
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaRadius
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.webtoapp.ui.design.WtaInfoChip
+import com.webtoapp.ui.design.WtaSection
+import com.webtoapp.ui.design.WtaSectionHeaderStyle
+import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaToggleRow
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,7 +64,7 @@ import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaBackground
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaShrinkOut
-import com.webtoapp.ui.components.EnhancedElevatedCard
+import com.webtoapp.ui.design.WtaTextField
 
 private fun formatFileSize(bytes: Long): String {
     return when {
@@ -70,7 +78,7 @@ private fun formatFileSize(bytes: Long): String {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun CreateGalleryAppScreenV2(
-    existingAppId: Long? = null,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -84,15 +92,8 @@ fun CreateGalleryAppScreenV2(
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
 
-    val draft: GalleryEditorDraft = viewModel()
-    val existingApp = draft.existingApp
-    LaunchedEffect(existingAppId) {
-        if (existingAppId != null && draft.existingApp == null) {
-            val app = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
-                com.webtoapp.data.repository.WebAppRepository::class.java
-            ).getWebApp(existingAppId)
-            if (app != null) draft.load(app)
-        }
+    val draft: GalleryEditorDraft = viewModel {
+        GalleryEditorDraft().also { state -> existingApp?.let(state::load) }
     }
 
     var appName by draft.name
@@ -126,7 +127,7 @@ fun CreateGalleryAppScreenV2(
     var videoAutoNext by draft.videoAutoNext
 
     var showAppInfoSection by remember { mutableStateOf(true) }
-    var showSettingsSheet by remember { mutableStateOf(false) }
+    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
     var previewItem by remember { mutableStateOf<GalleryItem?>(null) }
 
     DisposableEffect(Unit) {
@@ -164,7 +165,7 @@ fun CreateGalleryAppScreenV2(
             }
         }
     }
-    val canCreate = !draft.isSaving && !isLoadingMedia && (existingAppId == null || existingApp != null) &&
+    val canCreate = !draft.isSaving && !isLoadingMedia &&
         (useDeviceFolder || galleryItems.isNotEmpty())
     val moveSelected: (String?) -> Unit = { destination ->
         galleryItems = galleryItems.map { item ->
@@ -183,7 +184,7 @@ fun CreateGalleryAppScreenV2(
     BackHandler(enabled = isLoadingMedia || isSelectionMode, onBack = handleBack)
 
     WtaCreateFlowScaffold(
-        title = if (isSelectionMode) "${selectedItems.size} ${Strings.galleryItemCount}" else if (existingAppId != null) Strings.editApp else Strings.galleryCreateTitle,
+        title = if (isSelectionMode) "${selectedItems.size} ${Strings.galleryItemCount}" else if (existingApp != null) Strings.editApp else Strings.galleryCreateTitle,
         onBack = handleBack,
         actions = {
             if (isSelectionMode) {
@@ -232,7 +233,7 @@ fun CreateGalleryAppScreenV2(
                         if (!accepted) draft.finishSave(false)
                     },
                     enabled = canCreate
-                ) { Text(if (existingAppId != null) Strings.btnSave else Strings.btnCreate) }
+                ) { Text(if (existingApp != null) Strings.btnSave else Strings.btnCreate) }
             }
         },
         floatingActionButton = {
@@ -249,7 +250,7 @@ fun CreateGalleryAppScreenV2(
         Column(modifier = Modifier.fillMaxSize()) {
 
             WtaCreateFlowSection(title = Strings.importProject) {
-            if (existingAppId == null) {
+            if (existingApp == null) {
             AnimatedVisibility(visible = showAppInfoSection, enter = WtaExpandIn, exit = WtaShrinkOut) {
                 Surface(color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)) {
                     Row(
@@ -262,13 +263,14 @@ fun CreateGalleryAppScreenV2(
                             modifier = Modifier.size(64.dp),
                             onIconSelected = { appIconPath = it }
                         )
-                        PremiumTextField(
+                        WtaTextField(
+                            label = null,
                             value = appName,
                             onValueChange = { appName = it },
                             placeholder = { Text(Strings.galleryApp) },
                             modifier = Modifier.weight(weight = 1f, fill = true),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = MaterialTheme.shapes.medium
                         )
                     }
                 }
@@ -294,6 +296,7 @@ fun CreateGalleryAppScreenV2(
             }
 
             GallerySourceSetting(
+                modifier = Modifier.projectCardBounds(existingApp),
                 useDeviceFolder = useDeviceFolder,
                 enabled = !isLoadingMedia && !isSelectionMode,
                 onSourceChange = { useDeviceFolder = it }
@@ -422,17 +425,15 @@ fun CreateGalleryAppScreenV2(
     }
 
     if (showSettingsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSettingsSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
+        val dismiss = { showSettingsSheet = false }
+        HostModalSheet(onDismiss = dismiss) { closeWith ->
             GallerySettingsSheet(
                 loop = loop, onLoopChange = { loop = it },
                 autoPlay = autoPlay, onAutoPlayChange = { autoPlay = it },
                 imageInterval = imageInterval, onImageIntervalChange = { imageInterval = it },
                 enableAudio = enableAudio, onEnableAudioChange = { enableAudio = it },
                 videoAutoNext = videoAutoNext, onVideoAutoNextChange = { videoAutoNext = it },
-                onDismiss = { showSettingsSheet = false }
+                onDismiss = { closeWith(dismiss) }
             )
         }
     }
@@ -489,7 +490,7 @@ private fun GalleryMediaItem(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(WtaRadius.Chip))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
@@ -524,7 +525,7 @@ private fun GalleryMediaItem(
             }
         }
         if (isSelected) {
-            Box(modifier = Modifier.fillMaxSize().border(width = 3.dp, color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(8.dp)))
+            Box(modifier = Modifier.fillMaxSize().border(width = 3.dp, color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(WtaRadius.Chip)))
         }
     }
 }
@@ -538,26 +539,54 @@ private fun GallerySettingsSheet(
     videoAutoNext: Boolean, onVideoAutoNextChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingsSection(title = Strings.galleryGeneralSettings) {
-            SettingsSwitch(title = Strings.loopPlay, subtitle = Strings.galleryLoopHint.ifDescriptionsShown(), checked = loop, onCheckedChange = onLoopChange)
-            SettingsSwitch(title = Strings.galleryAutoPlay, subtitle = Strings.galleryAutoPlayHint.ifDescriptionsShown(), checked = autoPlay, onCheckedChange = onAutoPlayChange)
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp).padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+    ) {
+        WtaSection(title = Strings.galleryGeneralSettings, headerStyle = WtaSectionHeaderStyle.Quiet) {
+            WtaSettingCard {
+                WtaToggleRow(
+                    title = Strings.loopPlay,
+                    subtitle = Strings.galleryLoopHint.ifDescriptionsShown(),
+                    checked = loop,
+                    onCheckedChange = onLoopChange
+                )
+                WtaToggleRow(
+                    title = Strings.galleryAutoPlay,
+                    subtitle = Strings.galleryAutoPlayHint.ifDescriptionsShown(),
+                    checked = autoPlay,
+                    onCheckedChange = onAutoPlayChange
+                )
+            }
         }
-        SettingsSection(title = Strings.galleryImageSettings) {
-            Column {
+        WtaSection(title = Strings.galleryImageSettings, headerStyle = WtaSectionHeaderStyle.Quiet) {
+            WtaSettingCard(contentPadding = PaddingValues(WtaSpacing.Large)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(Strings.galleryImageInterval, style = MaterialTheme.typography.bodyMedium)
-                    Text("${imageInterval}s", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                    Text(imageInterval.toString() + " " + Strings.seconds, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 }
                 Slider(value = imageInterval.toFloat(), onValueChange = { onImageIntervalChange(it.toInt()) }, valueRange = 1f..15f, steps = 13, modifier = Modifier.fillMaxWidth())
             }
         }
-        SettingsSection(title = Strings.galleryVideoSettings) {
-            SettingsSwitch(title = Strings.enableAudio, subtitle = Strings.galleryEnableAudioHint.ifDescriptionsShown(), checked = enableAudio, onCheckedChange = onEnableAudioChange)
-            SettingsSwitch(title = Strings.galleryVideoAutoNext, subtitle = Strings.galleryVideoAutoNextHint.ifDescriptionsShown(), checked = videoAutoNext, onCheckedChange = onVideoAutoNextChange)
+        WtaSection(title = Strings.galleryVideoSettings, headerStyle = WtaSectionHeaderStyle.Quiet) {
+            WtaSettingCard {
+                WtaToggleRow(
+                    title = Strings.enableAudio,
+                    subtitle = Strings.galleryEnableAudioHint.ifDescriptionsShown(),
+                    checked = enableAudio,
+                    onCheckedChange = onEnableAudioChange
+                )
+                WtaToggleRow(
+                    title = Strings.galleryVideoAutoNext,
+                    subtitle = Strings.galleryVideoAutoNextHint.ifDescriptionsShown(),
+                    checked = videoAutoNext,
+                    onCheckedChange = onVideoAutoNextChange
+                )
+            }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        PremiumButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(Strings.btnConfirm) }
+        WtaButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(Strings.btnConfirm) }
     }
 }
 
@@ -569,7 +598,7 @@ private fun MediaPreviewDialog(item: GalleryItem, onDismiss: () -> Unit, onDelet
         title = null,
         content = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+                Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium)) {
                     AsyncImage(
                         model = ImageRequest.Builder(context).data(File(item.thumbnailPath ?: item.path)).crossfade(true).build(),
                         contentDescription = null,
@@ -584,9 +613,9 @@ private fun MediaPreviewDialog(item: GalleryItem, onDismiss: () -> Unit, onDelet
                 Text(text = item.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    InfoChip(label = if (item.type == GalleryItemType.IMAGE) Strings.image else Strings.video, icon = if (item.type == GalleryItemType.IMAGE) Icons.Outlined.Image else Icons.Outlined.Videocam)
-                    if (item.duration > 0) { InfoChip(label = item.formattedDuration, icon = Icons.Outlined.Timer) }
-                    InfoChip(label = item.formattedFileSize, icon = Icons.Outlined.Storage)
+                    WtaInfoChip(label = if (item.type == GalleryItemType.IMAGE) Strings.image else Strings.video, icon = if (item.type == GalleryItemType.IMAGE) Icons.Outlined.Image else Icons.Outlined.Videocam)
+                    if (item.duration > 0) { WtaInfoChip(label = item.formattedDuration, icon = Icons.Outlined.Timer) }
+                    WtaInfoChip(label = item.formattedFileSize, icon = Icons.Outlined.Storage)
                 }
             }
         },
@@ -597,8 +626,6 @@ private fun MediaPreviewDialog(item: GalleryItem, onDismiss: () -> Unit, onDelet
 
 
 internal class GalleryEditorDraft : ViewModel() {
-    var existingApp by mutableStateOf<WebApp?>(null)
-        private set
     val name = mutableStateOf("")
     val iconPath = mutableStateOf<String?>(null)
     val items = mutableStateOf<List<GalleryItem>>(emptyList())
@@ -627,7 +654,6 @@ internal class GalleryEditorDraft : ViewModel() {
             enableAudio.value = config.enableAudio
             videoAutoNext.value = config.videoAutoNext
         }
-        existingApp = app
     }
 
     fun trackImportedItem(item: GalleryItem) {

@@ -2,9 +2,12 @@ package com.webtoapp.ui.components
 
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
 import android.content.Context
 import android.media.MediaPlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -995,7 +998,7 @@ private fun UploadBgmDialog(
         title = Strings.uploadMusicTitle,
         content = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PremiumTextField(
+                WtaTextField(
                     value = bgmName,
                     onValueChange = { bgmName = it },
                     label = { Text(Strings.musicName) },
@@ -1007,7 +1010,8 @@ private fun UploadBgmDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PremiumOutlinedButton(
+                    WtaButton(
+                        variant = WtaButtonVariant.Outlined,
                         onClick = { bgmPicker.launch("audio/*") },
                         modifier = Modifier.weight(weight = 1f, fill = true)
                     ) {
@@ -1026,7 +1030,8 @@ private fun UploadBgmDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PremiumOutlinedButton(
+                    WtaButton(
+                        variant = WtaButtonVariant.Outlined,
                         onClick = { coverPicker.launch("image/*") },
                         modifier = Modifier.weight(weight = 1f, fill = true)
                     ) {
@@ -1043,9 +1048,9 @@ private fun UploadBgmDialog(
             }
         },
         confirmButton = {
-            PremiumButton(
+            WtaButton(
                 onClick = {
-                    val uri = bgmUri ?: return@PremiumButton
+                    val uri = bgmUri ?: return@WtaButton
                     val name = bgmName.ifBlank { Strings.unnamed }
 
                     isUploading = true
@@ -1143,7 +1148,7 @@ private fun EditTagsDialog(
             }
         },
         confirmButton = {
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     onConfirm(bgm.copy(tags = selectedTags.toList()))
                 }

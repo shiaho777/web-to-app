@@ -46,6 +46,7 @@ WtaSettingCard {
 ## Align the contents
 
 - Put full-width rows directly in `WtaSettingCard`. Each row already has `WtaSpacing.RowHorizontal` on both sides. Separate adjacent rows with `WtaSectionDivider()`.
+- Use `WtaTextField` for text and slot-based inputs. Use `WtaButton` with the appropriate variant for editor actions. Material handles pressed shapes. A `WtaToggleRow` exposes one switch for the whole row, so avoid a second click handler or haptic.
 - Wrap inputs, labels, buttons and option groups in a `Column` with horizontal `RowHorizontal` and vertical `ContentGap` padding. Use `ContentGap` between controls and `SectionGap` between sections. Rows nested in a padded group keep their own inset.
 - Use `labelMedium` in the primary color for an option group. Pick `WtaSegmentedRow` for two to four short choices and `WtaSelectableRow` for long or dynamic lists. Keep a selected option’s explanation in `bodySmall`.
 - Gate helper text with `ifDescriptionsShown()` or `LocalShowDescriptions`. Keep current values, validation errors, essential status and confirmation actions visible. This preference belongs to the builder.

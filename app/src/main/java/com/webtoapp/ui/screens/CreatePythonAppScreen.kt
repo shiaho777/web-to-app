@@ -1,7 +1,8 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.data.model.WebApp
 import android.net.Uri
-import com.webtoapp.ui.components.PremiumButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
@@ -39,13 +40,15 @@ import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.first
 import java.io.File
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaTextField
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreatePythonAppScreen(
-    existingAppId: Long = 0L,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -57,10 +60,10 @@ fun CreatePythonAppScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val isEdit = existingAppId > 0L
+    val isEdit = existingApp != null
 
-    var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIcon by remember { mutableStateOf(existingApp?.iconPath?.let(Uri::parse)) }
 
     var entryFile by remember { mutableStateOf("app.py") }
     var entryModule by remember { mutableStateOf("") }
@@ -74,7 +77,7 @@ fun CreatePythonAppScreen(
     var selectedProjectDir by remember { mutableStateOf<String?>(null) }
     var sourceProjectPath by remember { mutableStateOf<String?>(null) }
     var localProjectDir by remember { mutableStateOf<String?>(null) }
-    var detectedFramework by remember { mutableStateOf<String?>(null) }
+    var detectedFramework by remember { mutableStateOf(existingApp?.pythonAppConfig?.framework) }
     var projectId by remember { mutableStateOf<String?>(null) }
 
     var requirements by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
@@ -98,27 +101,18 @@ fun CreatePythonAppScreen(
     var showDownloadDialog by remember { mutableStateOf(false) }
     var downloadCancelled by remember { mutableStateOf(false) }
 
-    LaunchedEffect(existingAppId) {
-        if (existingAppId > 0L) {
-            val existingApp = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(com.webtoapp.data.repository.WebAppRepository::class.java)
-                .getWebAppById(existingAppId).first()
-            existingApp?.let { app ->
-                appName = app.name
-                app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
-                app.pythonAppConfig?.let { config ->
-                    entryFile = config.entryFile
-                    entryModule = config.entryModule
-                    serverPort = config.serverPort
-                    portConflictMode = config.portConflictMode
-                    envVars = config.envVars.toMutableMap()
-                    customPythonExtensions = config.customPythonExtensions
-                    detectedFramework = config.framework
-                    projectId = config.projectId
-                    selectedProjectDir = config.projectName
-                    sourceProjectPath = config.sourceProjectPath.takeIf { it.isNotBlank() }
-                    localProjectDir = PythonRuntime(context).getProjectDir(config.projectId).absolutePath
-                }
-            }
+    LaunchedEffect(existingApp) {
+        existingApp?.pythonAppConfig?.let { config ->
+            entryFile = config.entryFile
+            entryModule = config.entryModule
+            serverPort = config.serverPort
+            portConflictMode = config.portConflictMode
+            envVars = config.envVars.toMutableMap()
+            customPythonExtensions = config.customPythonExtensions
+            projectId = config.projectId
+            selectedProjectDir = config.projectName
+            sourceProjectPath = config.sourceProjectPath.takeIf { it.isNotBlank() }
+            localProjectDir = PythonRuntime(context).getProjectDir(config.projectId).absolutePath
         }
     }
 
@@ -365,6 +359,7 @@ fun CreatePythonAppScreen(
             WtaCreateFlowSection(title = Strings.importProject) {
 
             PythonHeroSection(
+                modifier = Modifier.projectCardBounds(existingApp),
                 detectedFramework = detectedFramework,
                 accentColor = accentColor,
                 pythonVersion = pythonVersion
@@ -423,14 +418,14 @@ fun CreatePythonAppScreen(
             }
 
             if (!isEdit) {
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Settings,
                         title = Strings.njsBasicConfig
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    PremiumTextField(
+                    WtaTextField(
                         value = appName,
                         onValueChange = { appName = it },
                         label = { Text(Strings.labelAppName) },
@@ -446,7 +441,7 @@ fun CreatePythonAppScreen(
             )
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Folder,
@@ -502,7 +497,7 @@ fun CreatePythonAppScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    PremiumButton(
+                    WtaButton(
                         onClick = { folderPickerLauncher.launch(null) },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth()
@@ -680,6 +675,7 @@ fun CreatePythonAppScreen(
 
 @Composable
 private fun PythonHeroSection(
+    modifier: Modifier,
     detectedFramework: String?,
     accentColor: Color,
     pythonVersion: String?
@@ -693,6 +689,7 @@ private fun PythonHeroSection(
     }
 
     RuntimeHeroSection(
+        modifier = modifier,
         icon = Icons.Outlined.Code,
         title = title,
         subtitle = Strings.pyHeroDesc.ifDescriptionsShown(),
@@ -709,7 +706,7 @@ private fun PythonRequirementsCard(
     onToggleShowAll: () -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -782,7 +779,7 @@ private fun PythonServerTypeCard(
         else -> Strings.pyServerBuiltin
     }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Dns,
@@ -829,7 +826,7 @@ private fun PythonModuleConfigCard(
     onEntryModuleChange: (String) -> Unit,
     detectedFramework: String?
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Code,
@@ -837,7 +834,7 @@ private fun PythonModuleConfigCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = entryFile,
                 onValueChange = onEntryFileChange,
                 label = { Text(Strings.entryFile) },
@@ -848,7 +845,7 @@ private fun PythonModuleConfigCard(
             AnimatedVisibility(visible = detectedFramework?.lowercase() == "fastapi") {
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
-                    PremiumTextField(
+                    WtaTextField(
                         value = entryModule,
                         onValueChange = onEntryModuleChange,
                         label = { Text(Strings.pyWsgiModule) },
@@ -876,7 +873,7 @@ private fun PythonDjangoCard(
     staticDir: String,
     onStaticDirChange: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Settings,
@@ -885,7 +882,7 @@ private fun PythonDjangoCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = settingsModule,
                 onValueChange = onSettingsModuleChange,
                 label = { Text(Strings.pyDjangoSettingsModule) },
@@ -894,7 +891,7 @@ private fun PythonDjangoCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = staticDir,
                 onValueChange = onStaticDirChange,
                 label = { Text(Strings.pyDjangoStaticDir) },
@@ -911,7 +908,7 @@ private fun PythonFastapiCard(
     docsEnabled: Boolean,
     onDocsEnabledChange: (Boolean) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Api,

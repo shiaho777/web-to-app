@@ -58,55 +58,45 @@ fun WtaScreen(
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    val screenContent: @Composable () -> Unit = {
-        Scaffold(
-            modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = {
-                snackbarHostState?.let { state ->
-                    SnackbarHost(hostState = state) { data ->
-                        WtaSnackbar(
-                            message = data.visuals.message,
-                            actionLabel = data.visuals.actionLabel,
-                            onAction = if (data.visuals.actionLabel != null) {
-                                { data.performAction() }
-                            } else null,
-                            onDismiss = { data.dismiss() }
-                        )
-                    }
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = {
+            snackbarHostState?.let { state ->
+                SnackbarHost(hostState = state) { data ->
+                    WtaSnackbar(
+                        message = data.visuals.message,
+                        actionLabel = data.visuals.actionLabel,
+                        onAction = if (data.visuals.actionLabel != null) {
+                            { data.performAction() }
+                        } else null,
+                        onDismiss = { data.dismiss() }
+                    )
                 }
-            },
-            topBar = {
-                WtaTopBar(
-                    title = title,
-                    subtitle = subtitle,
-                    onBack = onBack,
-                    actions = actions,
-                    titleContent = titleContent,
-                    scrollBehavior = scrollBehavior
-                )
-            },
-            bottomBar = bottomBar,
-            floatingActionButton = floatingActionButton,
-            floatingActionButtonPosition = floatingActionButtonPosition
-        ) { padding ->
-            WtaBackground(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(contentPadding)
-            ) {
-                content(padding)
             }
+        },
+        topBar = {
+            WtaTopBar(
+                title = title,
+                subtitle = subtitle,
+                onBack = onBack,
+                actions = actions,
+                titleContent = titleContent,
+                scrollBehavior = scrollBehavior
+            )
+        },
+        bottomBar = bottomBar,
+        floatingActionButton = floatingActionButton,
+        floatingActionButtonPosition = floatingActionButtonPosition
+    ) { padding ->
+        WtaBackground(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(contentPadding)
+        ) {
+            content(padding)
         }
-    }
-
-    if (onBack != null) {
-        WtaSwipeBackContainer(onBack = onBack) {
-            screenContent()
-        }
-    } else {
-        screenContent()
     }
 }
 

@@ -24,23 +24,24 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.GalleryCategory
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.components.PremiumTextField
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.theme.LocalShowDescriptions
 
 @Composable
 internal fun GallerySourceSetting(
+    modifier: Modifier,
     useDeviceFolder: Boolean,
     enabled: Boolean,
     onSourceChange: (Boolean) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    WtaSettingCard {
+    WtaSettingCard(modifier = modifier) {
         WtaChoiceRow(
             title = Strings.source,
             value = if (useDeviceFolder) Strings.galleryDeviceFolder else Strings.galleryEmbeddedMedia,
@@ -140,7 +141,7 @@ internal fun GalleryFolderNameDialog(
             TextButton(onClick = { onSave(name) }, enabled = available) { Text(Strings.btnSave) }
         },
         content = {
-            PremiumTextField(
+            WtaTextField(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(Strings.galleryFolderName) },

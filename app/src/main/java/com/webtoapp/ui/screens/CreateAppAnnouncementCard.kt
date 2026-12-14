@@ -142,7 +142,7 @@ fun AnnouncementCard(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(MaterialTheme.shapes.medium)
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
@@ -153,7 +153,7 @@ fun AnnouncementCard(
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp)),
+                                        .clip(MaterialTheme.shapes.medium),
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                             } else {
@@ -201,7 +201,7 @@ fun AnnouncementCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
 
-                    PremiumTextField(
+                    WtaTextField(
                         value = announcement.title,
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(title = it))
@@ -211,7 +211,7 @@ fun AnnouncementCard(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    PremiumTextField(
+                    WtaTextField(
                         value = announcement.content,
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(content = it))
@@ -248,7 +248,7 @@ fun AnnouncementCard(
                     modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = announcement.linkUrl ?: "",
                         onValueChange = {
                             onAnnouncementChange(announcement.copy(linkUrl = it.ifBlank { null }))
@@ -262,7 +262,7 @@ fun AnnouncementCard(
                     AnimatedVisibility(
                         visible = !announcement.linkUrl.isNullOrBlank()
                     ) {
-                        PremiumTextField(
+                        WtaTextField(
                             value = announcement.linkText ?: "",
                             onValueChange = {
                                 onAnnouncementChange(announcement.copy(linkText = it.ifBlank { null }))
@@ -274,7 +274,8 @@ fun AnnouncementCard(
                         )
                     }
 
-                    PremiumOutlinedButton(
+                    WtaButton(
+                        variant = WtaButtonVariant.Outlined,
                         onClick = { showPreview = true },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = announcement.title.isNotBlank() || announcement.content.isNotBlank()

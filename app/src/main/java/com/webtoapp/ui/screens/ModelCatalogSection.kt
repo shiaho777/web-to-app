@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,16 +74,18 @@ fun ModelCatalogSection(
     scope: CoroutineScope,
     snackbarHostState: SnackbarHostState
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedProvider by remember { mutableStateOf<String?>(null) }
-    var capabilityFilter by remember { mutableStateOf(CapabilityFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedProvider by rememberSaveable { mutableStateOf<String?>(null) }
+    var capabilityFilter by rememberSaveable { mutableStateOf(CapabilityFilter.ALL) }
     var modelToAdd by remember { mutableStateOf<CatalogModel?>(null) }
 
     val providers = remember(state) { repo.allProviders() }
     val allModels = remember(state) { repo.allModels() }
 
-    val filtered = remember(allModels, searchQuery, selectedProvider, capabilityFilter) {
-        allModels.filter { m ->
+    val sorted = remember(allModels) { allModels.sortedWith(compareBy({ it.providerName }, { it.name })) }
+    val listState = rememberLazyListState()
+    val filtered = remember(sorted, searchQuery, selectedProvider, capabilityFilter) {
+        sorted.filter { m ->
             val matchesProvider = selectedProvider == null || m.providerId == selectedProvider
             val matchesQuery = searchQuery.isBlank() ||
                 m.name.contains(searchQuery, ignoreCase = true) ||
@@ -93,11 +98,10 @@ fun ModelCatalogSection(
                 CapabilityFilter.IMAGE_GEN -> m.isImageGeneration
             }
             matchesProvider && matchesQuery && matchesCapability
-        }.sortedWith(compareBy({ it.providerName }, { it.name }))
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Header: count + refresh + attribution
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -123,10 +127,12 @@ fun ModelCatalogSection(
             }
         }
 
-        // Search
         OutlinedTextField(
             value = searchQuery,
-            onValueChange = { searchQuery = it },
+            onValueChange = {
+                searchQuery = it
+                listState.requestScrollToItem(0)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = WtaSpacing.ScreenHorizontal),
@@ -136,7 +142,10 @@ fun ModelCatalogSection(
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(onClick = {
+                        searchQuery = ""
+                        listState.requestScrollToItem(0)
+                    }) {
                         Icon(Icons.Outlined.Clear, contentDescription = Strings.clear)
                     }
                 }
@@ -144,31 +153,35 @@ fun ModelCatalogSection(
             singleLine = true
         )
 
-        // Provider filter
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
-            WtaChip(
-                selected = selectedProvider == null,
-                onClick = { selectedProvider = null },
-                label = Strings.aiCatalogAllProviders,
-                showSelectedCheck = false
-            )
-            providers.forEach { p ->
+            item {
                 WtaChip(
-                    selected = selectedProvider == p.id,
-                    onClick = { selectedProvider = if (selectedProvider == p.id) null else p.id },
-                    label = p.name,
+                    selected = selectedProvider == null,
+                    onClick = {
+                        selectedProvider = null
+                        listState.requestScrollToItem(0)
+                    },
+                    label = Strings.aiCatalogAllProviders,
+                    showSelectedCheck = false
+                )
+            }
+            items(providers, key = { it.id }) { provider ->
+                WtaChip(
+                    selected = selectedProvider == provider.id,
+                    onClick = {
+                        selectedProvider = provider.id.takeUnless { it == selectedProvider }
+                        listState.requestScrollToItem(0)
+                    },
+                    label = provider.name,
                     showSelectedCheck = false
                 )
             }
         }
 
-        // Capability filter
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,7 +192,10 @@ fun ModelCatalogSection(
             CapabilityFilter.entries.forEach { f ->
                 WtaChip(
                     selected = capabilityFilter == f,
-                    onClick = { capabilityFilter = f },
+                    onClick = {
+                        capabilityFilter = f
+                        listState.requestScrollToItem(0)
+                    },
                     label = catalogCapabilityLabel(f),
                     showSelectedCheck = false
                 )
@@ -224,6 +240,7 @@ fun ModelCatalogSection(
             }
             else -> {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         horizontal = WtaSpacing.ScreenHorizontal,
@@ -232,8 +249,12 @@ fun ModelCatalogSection(
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                 ) {
                     items(filtered, key = { "${it.providerId}/${it.id}" }) { model ->
+                        val motion = MaterialTheme.motionScheme
                         CatalogModelRow(
                             model = model,
+                            modifier = Modifier.animateItem(
+                                motion.fastEffectsSpec(), motion.fastSpatialSpec(), motion.fastEffectsSpec()
+                            ),
                             canAdd = apiKeys.isNotEmpty(),
                             onAdd = { modelToAdd = model }
                         )
@@ -295,11 +316,12 @@ private fun buildSavedModel(model: CatalogModel, key: ApiKeyConfig, alias: Strin
 @Composable
 private fun CatalogModelRow(
     model: CatalogModel,
+    modifier: Modifier,
     canAdd: Boolean,
     onAdd: () -> Unit
 ) {
     WtaCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(0.dp)
     ) {
         Row(

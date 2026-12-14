@@ -1,28 +1,25 @@
 package com.webtoapp.ui.design
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 data class WtaTab(
@@ -31,90 +28,69 @@ data class WtaTab(
 )
 
 @Composable
+internal fun WtaTabRow(
+    tabs: List<WtaTab>,
+    pagerState: PagerState,
+    modifier: Modifier = Modifier
+) {
+    var requestedPage by remember(pagerState) { mutableStateOf<Int?>(null) }
+    val animated = progressMotionEnabled()
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(pagerState, requestedPage) {
+        val index = requestedPage ?: return@LaunchedEffect
+        try {
+            if (animated) pagerState.animateScrollToPage(index, animationSpec = spec)
+            else pagerState.scrollToPage(index)
+        } finally {
+            if (requestedPage == index) requestedPage = null
+        }
+    }
+    WtaTabRow(
+        tabs = tabs,
+        selectedIndex = requestedPage ?: pagerState.currentPage,
+        onTabSelected = { requestedPage = it },
+        indicatorPosition = if (requestedPage == null) {
+            { pagerState.currentPage + pagerState.currentPageOffsetFraction }
+        } else null,
+        modifier = modifier
+    )
+}
+
+@Composable
 fun WtaTabRow(
     tabs: List<WtaTab>,
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    indicatorPosition: (() -> Float)? = null
 ) {
     if (tabs.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    val indicatorIndex by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = WtaMotion.settleSpring(),
-        label = "wtaTabIndicatorIndex"
-    )
-    val indicatorColor by animateColorAsState(
-        targetValue = colors.surface,
-        animationSpec = WtaMotion.standardTween(WtaMotion.DurationMedium),
-        label = "wtaTabIndicatorColor"
-    )
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(WtaRadius.Control))
-            .background(colors.surfaceContainerHigh)
-    ) {
-        val innerPadding = 4.dp
-        val tabGap = 4.dp
-        val tabWidth = (maxWidth - innerPadding * 2 - tabGap * (tabs.size - 1)) / tabs.size
-        Box(
-            modifier = Modifier
-                .padding(innerPadding)
-                .offset(x = (tabWidth + tabGap) * indicatorIndex)
-                .width(tabWidth)
-                .height(36.dp)
-                .clip(RoundedCornerShape(WtaRadius.Control))
-                .background(indicatorColor)
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(innerPadding),
-            horizontalArrangement = Arrangement.spacedBy(tabGap)
-        ) {
-            tabs.forEachIndexed { index, tab ->
-                val isSelected = selectedIndex == index
-                val labelColor by animateColorAsState(
-                    targetValue = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
-                    animationSpec = WtaMotion.standardTween(WtaMotion.DurationMedium),
-                    label = "wtaTabLabelColor"
+    val motion = MaterialTheme.motionScheme
+    WtaSelectionStrip(
+        count = tabs.size,
+        selectedIndex = selectedIndex,
+        onSelect = onTabSelected,
+        modifier = modifier,
+        role = Role.Tab,
+        pagerPosition = indicatorPosition
+    ) { index, selected ->
+        val tab = tabs[index]
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(
+                tab.label, modifier = Modifier.weight(1f, fill = false),
+                maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis
+            )
+            if (tab.count != null && tab.count > 0) {
+                val badge by animateColorAsState(
+                    if (selected) colors.onPrimaryContainer.copy(alpha = .10f) else colors.surfaceContainerHigh,
+                    motion.fastEffectsSpec(), label = "tabBadge"
                 )
-                val badgeContainer by animateColorAsState(
-                    targetValue = if (isSelected) colors.onSurface.copy(alpha = 0.08f)
-                    else colors.onSurfaceVariant.copy(alpha = 0.10f),
-                    animationSpec = WtaMotion.standardTween(WtaMotion.DurationMedium),
-                    label = "wtaTabBadgeContainer"
+                Spacer(Modifier.width(6.dp))
+                WtaBadge(
+                    text = tab.count.toString(), compact = true,
+                    containerColor = badge, contentColor = LocalContentColor.current
                 )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(WtaRadius.Control))
-                        .clickable { onTabSelected(index) }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            tab.label,
-                            style = if (isSelected) MaterialTheme.typography.labelLargeEmphasized
-                            else MaterialTheme.typography.labelLarge,
-                            color = labelColor
-                        )
-                        if (tab.count != null && tab.count > 0) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            WtaBadge(
-                                text = tab.count.toString(),
-                                compact = true,
-                                containerColor = badgeContainer,
-                                contentColor = labelColor
-                            )
-                        }
-                    }
-                }
             }
         }
     }

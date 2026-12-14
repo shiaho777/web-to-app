@@ -1,5 +1,8 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.ui.animation.projectIconBounds
+import com.webtoapp.data.model.WebApp
 import android.net.Uri
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,14 +13,13 @@ import com.webtoapp.data.model.withStableCardColors
 import com.webtoapp.data.model.MultiWebAppearance
 import com.webtoapp.data.model.MultiWebSiteArtwork
 import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.shell.LocalMultiWebProject
 import com.webtoapp.ui.shell.MultiWebImage
 import java.io.File
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,17 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_ASPECT
 import com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_COLUMNS
@@ -55,6 +52,7 @@ import com.webtoapp.ui.shell.MULTI_WEB_MAX_CARD_COLUMNS
 import com.webtoapp.ui.shell.MULTI_WEB_MAX_DRAWER_COLUMNS
 import com.webtoapp.ui.shell.MULTI_WEB_START_LAST
 import com.webtoapp.ui.shell.MULTI_WEB_START_SITE
+import com.webtoapp.ui.animation.rememberReorderMotion
 import com.webtoapp.ui.shell.moveListItem
 import com.webtoapp.ui.shell.resolvedCardAspect
 import com.webtoapp.ui.shell.resolvedGridColumns
@@ -63,9 +61,7 @@ import kotlin.math.roundToInt
 import com.webtoapp.data.model.MultiWebConfig
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.HtmlFileType
-import com.webtoapp.ui.components.EnhancedElevatedCard
 import com.webtoapp.ui.components.PluginPickerCard
-import com.webtoapp.ui.components.PremiumTextField
 import com.webtoapp.ui.components.RuntimeIconPickerCard
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaChip
@@ -80,7 +76,7 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMultiWebAppScreen(
-    existingAppId: Long = 0L,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -94,16 +90,16 @@ fun CreateMultiWebAppScreen(
         nativeLaunchSceneJson: String?,
     ) -> Unit
 ) {
-    val isEdit = existingAppId > 0L
+    val isEdit = existingApp != null
 
-    var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIcon by remember { mutableStateOf(existingApp?.iconPath?.let(Uri::parse)) }
     var preserveIconShape by remember { mutableStateOf(false) }
     var nativeLaunchSceneJson by remember { mutableStateOf<String?>(null) }
     var injectScripts by remember { mutableStateOf<List<com.webtoapp.data.model.UserScript>>(emptyList()) }
     var pluginsEnabled by remember { mutableStateOf(false) }
     var pluginIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var draftReady by remember { mutableStateOf(existingAppId <= 0L) }
+    var draftReady by remember { mutableStateOf(existingApp == null) }
 
     var sites by remember { mutableStateOf<List<MultiWebSite>>(emptyList()) }
 
@@ -144,56 +140,47 @@ fun CreateMultiWebAppScreen(
         catRepo.allCategories.collect { categories = it }
     }
 
-    LaunchedEffect(existingAppId) {
-        if (existingAppId > 0L) {
-            draftReady = false
-            val existingApp = org.koin.java.KoinJavaComponent
-                .get<com.webtoapp.data.repository.WebAppRepository>(
-                    com.webtoapp.data.repository.WebAppRepository::class.java
-                ).getWebApp(existingAppId)
-            existingApp?.let { app ->
-                appName = app.name
-                app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
-                preserveIconShape = app.apkExportConfig?.preserveIconShape == true
-                nativeLaunchSceneJson = app.apkExportConfig?.nativeLaunchSceneJson
-                app.multiWebConfig?.let { config ->
-                    projectId = config.projectId
-                    appearance = config.appearance ?: MultiWebAppearance()
-                    sites = config.withStableCardColors()
-                    refreshInterval = config.refreshInterval
-                    refreshIntervalText = refreshInterval.toString()
-                    displayMode = config.displayMode.ifBlank { "TABS" }
-                    showSiteIcons = config.showSiteIcons
-                    cardColumns = resolvedGridColumns(
-                        config.cardColumns,
-                        MULTI_WEB_DEFAULT_CARD_COLUMNS,
-                        MULTI_WEB_MAX_CARD_COLUMNS
-                    )
-                    drawerColumns = resolvedGridColumns(
-                        config.drawerColumns,
-                        MULTI_WEB_DEFAULT_DRAWER_COLUMNS,
-                        MULTI_WEB_MAX_DRAWER_COLUMNS
-                    )
-                    drawerEntry = if (config.drawerEntry == MULTI_WEB_DRAWER_ENTRY_BAR) {
-                        MULTI_WEB_DRAWER_ENTRY_BAR
-                    } else {
-                        MULTI_WEB_DRAWER_ENTRY_FLOATING
-                    }
-                    drawerFabAnchor = if (config.drawerFabAnchor == MULTI_WEB_FAB_ANCHOR_BOTTOM_START) {
-                        MULTI_WEB_FAB_ANCHOR_BOTTOM_START
-                    } else {
-                        MULTI_WEB_FAB_ANCHOR_TOP_END
-                    }
-                    cardAspectRatio = resolvedCardAspect(config.cardAspectRatio)
-                    sitesInheritConfig = !config.sitesUseOwnConfig
-                    startTab = if (config.startTab == MULTI_WEB_START_SITE) MULTI_WEB_START_SITE else MULTI_WEB_START_LAST
-                    startSiteId = config.startSiteId
-                    independentSessions = config.independentSessions
+    LaunchedEffect(existingApp) {
+        existingApp?.let { app ->
+            preserveIconShape = app.apkExportConfig?.preserveIconShape == true
+            nativeLaunchSceneJson = app.apkExportConfig?.nativeLaunchSceneJson
+            app.multiWebConfig?.let { config ->
+                projectId = config.projectId
+                appearance = config.appearance ?: MultiWebAppearance()
+                sites = config.withStableCardColors()
+                refreshInterval = config.refreshInterval
+                refreshIntervalText = refreshInterval.toString()
+                displayMode = config.displayMode.ifBlank { "TABS" }
+                showSiteIcons = config.showSiteIcons
+                cardColumns = resolvedGridColumns(
+                    config.cardColumns,
+                    MULTI_WEB_DEFAULT_CARD_COLUMNS,
+                    MULTI_WEB_MAX_CARD_COLUMNS
+                )
+                drawerColumns = resolvedGridColumns(
+                    config.drawerColumns,
+                    MULTI_WEB_DEFAULT_DRAWER_COLUMNS,
+                    MULTI_WEB_MAX_DRAWER_COLUMNS
+                )
+                drawerEntry = if (config.drawerEntry == MULTI_WEB_DRAWER_ENTRY_BAR) {
+                    MULTI_WEB_DRAWER_ENTRY_BAR
+                } else {
+                    MULTI_WEB_DRAWER_ENTRY_FLOATING
                 }
-                injectScripts = app.webViewConfig.injectScripts
-                pluginsEnabled = app.pluginsEnabled
-                pluginIds = app.pluginIds.toSet()
+                drawerFabAnchor = if (config.drawerFabAnchor == MULTI_WEB_FAB_ANCHOR_BOTTOM_START) {
+                    MULTI_WEB_FAB_ANCHOR_BOTTOM_START
+                } else {
+                    MULTI_WEB_FAB_ANCHOR_TOP_END
+                }
+                cardAspectRatio = resolvedCardAspect(config.cardAspectRatio)
+                sitesInheritConfig = !config.sitesUseOwnConfig
+                startTab = if (config.startTab == MULTI_WEB_START_SITE) MULTI_WEB_START_SITE else MULTI_WEB_START_LAST
+                startSiteId = config.startSiteId
+                independentSessions = config.independentSessions
             }
+            injectScripts = app.webViewConfig.injectScripts
+            pluginsEnabled = app.pluginsEnabled
+            pluginIds = app.pluginIds.toSet()
             draftReady = true
         }
     }
@@ -254,18 +241,24 @@ fun CreateMultiWebAppScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 WtaCreateFlowSection(title = Strings.labelBasicInfo) {
-                    WtaSettingCard {
+                    val source = existingApp?.takeIf { project ->
+                        val icon = appIcon
+                        icon?.toString() == project.iconPath ||
+                            (icon?.scheme == "file" && icon.path == project.iconPath)
+                    }
+                    WtaSettingCard(modifier = Modifier.projectCardBounds(source)) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             RuntimeIconPickerCard(
+                                iconModifier = Modifier.projectIconBounds(source?.id, source?.iconPath),
                                 appIcon = appIcon,
                                 onIconSelected = { appIcon = it },
                                 preserveIconShape = preserveIconShape,
                                 onPreserveIconShapeChange = { preserveIconShape = it }
                             )
-                            PremiumTextField(
+                            WtaTextField(
                                 value = appName,
                                 onValueChange = { appName = it },
                                 label = { Text(Strings.labelAppName) },
@@ -301,59 +294,17 @@ fun CreateMultiWebAppScreen(
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    val view = LocalView.current
-                                    val latestSites = rememberUpdatedState(sites)
-                                    var draggingId by remember { mutableStateOf<String?>(null) }
-                                    val dragTranslation = remember { mutableFloatStateOf(0f) }
-                                    val rowHeightPx = remember { mutableFloatStateOf(0f) }
+                                    val reorder = rememberReorderMotion(8.dp)
+                                    val siteIds = remember(sites) { sites.map { it.id } }
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         sites.forEachIndexed { index, site ->
                                             key(site.id) {
-                                                val dragging = draggingId == site.id
                                                 SiteItem(
                                                     site = site,
                                                     showFeedConfig = false,
-                                                    modifier = Modifier
-                                                        .onSizeChanged { size ->
-                                                            if (size.height > 0) rowHeightPx.floatValue = size.height.toFloat()
-                                                        }
-                                                        .zIndex(if (dragging) 1f else 0f)
-                                                        .graphicsLayer {
-                                                            translationY = if (dragging) dragTranslation.floatValue else 0f
-                                                            shadowElevation = if (dragging) 8.dp.toPx() else 0f
-                                                        },
-                                                    dragHandleModifier = Modifier.pointerInput(site.id) {
-                                                        val rowGapPx = 8.dp.toPx()
-                                                        detectDragGesturesAfterLongPress(
-                                                            onDragStart = {
-                                                                draggingId = site.id
-                                                                dragTranslation.floatValue = 0f
-                                                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                            },
-                                                            onDragEnd = {
-                                                                draggingId = null
-                                                                dragTranslation.floatValue = 0f
-                                                            },
-                                                            onDragCancel = {
-                                                                draggingId = null
-                                                                dragTranslation.floatValue = 0f
-                                                            },
-                                                            onDrag = { change, amount ->
-                                                                change.consume()
-                                                                val height = rowHeightPx.floatValue + rowGapPx
-                                                                if (rowHeightPx.floatValue <= 0f) return@detectDragGesturesAfterLongPress
-                                                                dragTranslation.floatValue += amount.y
-                                                                val steps = (dragTranslation.floatValue / height).toInt()
-                                                                if (steps == 0) return@detectDragGesturesAfterLongPress
-                                                                val list = latestSites.value
-                                                                val from = list.indexOfFirst { it.id == site.id }
-                                                                if (from < 0) return@detectDragGesturesAfterLongPress
-                                                                val to = (from + steps).coerceIn(0, list.lastIndex)
-                                                                if (to == from) return@detectDragGesturesAfterLongPress
-                                                                sites = moveListItem(list, from, to).reindexed()
-                                                                dragTranslation.floatValue -= (to - from) * height
-                                                            }
-                                                        )
+                                                    modifier = reorder.row(site.id, index),
+                                                    dragHandleModifier = reorder.handle(site.id, siteIds) { from, to ->
+                                                        sites = moveListItem(sites, from, to).reindexed()
                                                     },
                                                     onDelete = {
                                                         sites = sites.toMutableList().also { it.removeAt(index) }.reindexed()
@@ -553,7 +504,7 @@ fun CreateMultiWebAppScreen(
                                     }
                                 }
                                 if (displayMode == "FEED") {
-                                    PremiumTextField(
+                                    WtaTextField(
                                         value = refreshIntervalText,
                                         onValueChange = { input ->
                                             if (input.all(Char::isDigit) && input.length <= 4) {
@@ -664,7 +615,7 @@ private fun SiteEditDialog(
         title = if (isEdit) Strings.multiWebEditSite else Strings.multiWebAddCustomSite,
         content = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                PremiumTextField(
+                WtaTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(Strings.name) },
@@ -673,7 +624,7 @@ private fun SiteEditDialog(
                 )
                 if (data.linked) {
                     Text(url.ifBlank { Strings.multiWebTypeExisting }, style = MaterialTheme.typography.bodySmall)
-                } else PremiumTextField(
+                } else WtaTextField(
                     value = url,
                     onValueChange = { url = it },
                     label = { Text(Strings.labelUrl) },

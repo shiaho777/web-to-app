@@ -80,8 +80,8 @@ import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaTab
 import com.webtoapp.ui.design.WtaTabRow
 import com.webtoapp.ui.design.WtaTextField
-import com.webtoapp.ui.design.wtaTabEnterTransition
-import com.webtoapp.ui.design.wtaTabExitTransition
+import com.webtoapp.ui.design.WtaFadeIn
+import com.webtoapp.ui.design.WtaFadeOut
 import kotlinx.coroutines.launch
 
 private enum class StatsSortMode {
@@ -153,8 +153,7 @@ fun StatsScreen(
             AnimatedContent(
                 targetState = selectedTab,
                 transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    wtaTabEnterTransition(direction) togetherWith wtaTabExitTransition(direction)
+                    WtaFadeIn togetherWith WtaFadeOut
                 },
                 label = "statsTabContent"
             ) { tab ->

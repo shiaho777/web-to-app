@@ -2,6 +2,7 @@ package com.webtoapp.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,11 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.webtoapp.ui.design.WtaDropdownMenu
+import com.webtoapp.ui.design.WtaDropdownMenuItem
+import com.webtoapp.ui.design.progressMotionEnabled
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AppCategory
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -50,12 +56,27 @@ fun CategoryTabRow(
         -1L -> 1
         else -> categories.indexOfFirst { it.id == selectedCategoryId }.let { if (it < 0) -1 else it + 2 }
     }
-    LaunchedEffect(selectedIndex) {
+    val motion = MaterialTheme.motionScheme
+    val animate = progressMotionEnabled()
+    val fade = motion.fastEffectsSpec<Float>()
+    val placement = motion.defaultSpatialSpec<IntOffset>()
+    LaunchedEffect(selectedIndex, animate) {
         if (selectedIndex < 0) return@LaunchedEffect
         val layout = state.layoutInfo
         val item = layout.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
-        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
-            state.scrollToItem(selectedIndex)
+        if (item == null) {
+            if (animate) state.animateScrollToItem(selectedIndex) else state.scrollToItem(selectedIndex)
+            return@LaunchedEffect
+        }
+        val end = layout.viewportEndOffset - layout.afterContentPadding
+        val delta = when {
+            item.offset < 0 || item.size > end -> item.offset
+            item.offset + item.size > end -> item.offset + item.size - end
+            else -> 0
+        }
+        if (delta != 0) {
+            if (animate) state.animateScrollBy(delta.toFloat(), motion.fastSpatialSpec())
+            else state.scrollToItem(selectedIndex)
         }
     }
 
@@ -89,7 +110,7 @@ fun CategoryTabRow(
             }
 
             itemsIndexed(categories, key = { _, it -> it.id }) { index, category ->
-                Box {
+                Box(Modifier.animateItem(fade, placement, fade)) {
                     com.webtoapp.ui.design.WtaChip(
                         selected = selectedCategoryId == category.id,
                         onClick = { onCategorySelected(category.id) },
@@ -100,48 +121,43 @@ fun CategoryTabRow(
                         Text("${category.name}  ${counts[category.id] ?: 0}", style = MaterialTheme.typography.labelLarge)
                     }
 
-                    DropdownMenu(
-                        expanded = showCategoryMenu == category,
+                    WtaDropdownMenu(
+                        expanded = showCategoryMenu?.id == category.id,
                         onDismissRequest = { showCategoryMenu = null }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(Strings.moveUp) },
+                        WtaDropdownMenuItem(
+                            text = Strings.moveUp,
+                            leadingIcon = Icons.Outlined.KeyboardArrowUp,
+                            enabled = index > 0,
                             onClick = {
                                 showCategoryMenu = null
                                 onMoveCategory(category, -1)
-                            },
-                            enabled = index > 0,
-                            leadingIcon = { Icon(Icons.Outlined.KeyboardArrowUp, null) }
+                            }
                         )
-                        DropdownMenuItem(
-                            text = { Text(Strings.moveDown) },
+                        WtaDropdownMenuItem(
+                            text = Strings.moveDown,
+                            leadingIcon = Icons.Outlined.KeyboardArrowDown,
+                            enabled = index < categories.lastIndex,
                             onClick = {
                                 showCategoryMenu = null
                                 onMoveCategory(category, 1)
-                            },
-                            enabled = index < categories.lastIndex,
-                            leadingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, null) }
+                            }
                         )
-                        DropdownMenuItem(
-                            text = { Text(Strings.editCategory) },
+                        WtaDropdownMenuItem(
+                            text = Strings.editCategory,
+                            leadingIcon = Icons.Outlined.Edit,
                             onClick = {
                                 showCategoryMenu = null
                                 onEditCategory(category)
-                            },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, null) }
+                            }
                         )
-                        DropdownMenuItem(
-                            text = { Text(Strings.deleteCategory) },
+                        WtaDropdownMenuItem(
+                            text = Strings.deleteCategory,
+                            leadingIcon = Icons.Outlined.Delete,
+                            destructive = true,
                             onClick = {
                                 showCategoryMenu = null
                                 showDeleteConfirm = category
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Outlined.Delete,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
                             }
                         )
                     }
@@ -232,7 +248,7 @@ fun CategoryEditorDialog(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
             ) {
-                PremiumTextField(
+                WtaTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(Strings.categoryName) },

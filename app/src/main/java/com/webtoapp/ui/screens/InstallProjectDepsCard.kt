@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.linux.LinuxEnvironmentManager
 import com.webtoapp.core.linux.LocalBuildEnvironment
-import com.webtoapp.ui.components.PremiumButton
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.theme.LocalAppTheme
 import com.webtoapp.ui.theme.LocalShowDescriptions
@@ -144,14 +144,14 @@ fun InstallProjectDepsCard(
                 else -> Strings.runNpmInstall
             }
 
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val dirPath = projectDir
                     if (dirPath == null) {
                         success = false
                         logs.clear()
                         logs.add(Strings.noProjectSelected)
-                        return@PremiumButton
+                        return@WtaButton
                     }
                     installing = true
                     success = null

@@ -461,7 +461,7 @@ fun AdBlockCard(
     }
     val validSubscriptions = subscriptions.filter { url -> downloadedSources.any { it.url == url } }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -713,7 +713,8 @@ fun AdBlockSubscriptionSelectorDialog(
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
+                        label = null,
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -1499,7 +1500,7 @@ fun BrowserAdvancedConfigCard(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        PremiumTextField(
+                                        WtaTextField(
                                             value = config.proxyHost,
                                             onValueChange = { onConfigChange(config.copy(proxyHost = it.trim())) },
                                             modifier = Modifier.weight(1f),
@@ -1508,7 +1509,7 @@ fun BrowserAdvancedConfigCard(
                                             singleLine = true,
                                             textStyle = MaterialTheme.typography.bodySmall
                                         )
-                                        PremiumTextField(
+                                        WtaTextField(
                                             value = if (config.proxyPort > 0) config.proxyPort.toString() else "",
                                             onValueChange = { input ->
                                                 val port = input.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0
@@ -1539,7 +1540,7 @@ fun BrowserAdvancedConfigCard(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                PremiumTextField(
+                                                WtaTextField(
                                                     value = config.proxyUsername,
                                                     onValueChange = { onConfigChange(config.copy(proxyUsername = it.trim())) },
                                                     modifier = Modifier.weight(1f),
@@ -1547,7 +1548,7 @@ fun BrowserAdvancedConfigCard(
                                                     singleLine = true,
                                                     textStyle = MaterialTheme.typography.bodySmall
                                                 )
-                                                PremiumTextField(
+                                                WtaTextField(
                                                     value = config.proxyPassword,
                                                     onValueChange = { onConfigChange(config.copy(proxyPassword = it)) },
                                                     modifier = Modifier.weight(1f),
@@ -1573,7 +1574,8 @@ fun BrowserAdvancedConfigCard(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    PremiumTextField(
+                                    WtaTextField(
+                                        label = null,
                                         value = bypassText,
                                         onValueChange = { newText ->
                                             bypassText = newText
@@ -1605,7 +1607,7 @@ fun BrowserAdvancedConfigCard(
                                     ),
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                             ) {
-                                    PremiumTextField(
+                                    WtaTextField(
                                         value = config.pacUrl,
                                         onValueChange = { onConfigChange(config.copy(pacUrl = it.trim())) },
                                         modifier = Modifier.fillMaxWidth(),
@@ -1629,7 +1631,8 @@ fun BrowserAdvancedConfigCard(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    PremiumTextField(
+                                    WtaTextField(
+                                        label = null,
                                         value = pacBypassText,
                                         onValueChange = { newText ->
                                             pacBypassText = newText
@@ -1695,7 +1698,8 @@ fun BrowserAdvancedConfigCard(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    PremiumTextField(
+                                    WtaTextField(
+                                        label = null,
                                         value = hostsMappingsText,
                                         onValueChange = { newText ->
                                             hostsMappingsText = newText
@@ -1772,7 +1776,8 @@ fun BrowserAdvancedConfigCard(
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
-                                            PremiumTextField(
+                                            WtaTextField(
+                                                label = null,
                                                 value = customCiphersText,
                                                 onValueChange = { newText ->
                                                     customCiphersText = newText
@@ -2151,7 +2156,7 @@ private fun UserAgentControls(
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
-            PremiumTextField(
+            WtaTextField(
                 value = config.customUserAgent ?: "",
                 onValueChange = { onConfigChange(config.copy(customUserAgent = it.ifBlank { null })) },
                 label = { Text("User-Agent") },
@@ -3810,7 +3815,7 @@ fun SpecialSettingsCard(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        PremiumTextField(
+                                        WtaTextField(
                                             value = caps.googleSignInClientId,
                                             onValueChange = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(googleSignInClientId = it))) },
                                             label = { Text(Strings.googleSignInClientIdLabel, modifier = Modifier.wtaSettingAnchor(Strings.googleSignInClientIdLabel)) },
@@ -3933,7 +3938,7 @@ fun SpecialSettingsCard(
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
                                     }
-                                    PremiumTextField(
+                                    WtaTextField(
                                         value = customSchemesText,
                                         onValueChange = { newText ->
                                             customSchemesText = newText
@@ -4019,7 +4024,7 @@ fun SpecialSettingsCard(
                                 onSelect = { onConfigChange(config.copy(downloadLocationMode = it)) }
                             )
                             if (config.downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD) {
-                                PremiumTextField(
+                                WtaTextField(
                                     value = config.mediaAlbumName,
                                     onValueChange = { raw ->
                                         val cleaned = raw.replace(Regex("""[\\/:*?"<>|]"""), "").take(64)

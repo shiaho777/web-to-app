@@ -214,11 +214,13 @@ class SearchHighlightTransformation(
 
     override fun filter(text: AnnotatedString): TransformedText {
         val transformed = base.filter(text)
-        if (matches.isEmpty() || matches.size > MAX_HIGHLIGHT_MATCHES) return transformed
+        if (matches.isEmpty()) return transformed
         val active = activeIndex.coerceIn(0, matches.lastIndex)
         val highlighted = buildAnnotatedString {
             append(transformed.text)
-            matches.forEachIndexed { index, range ->
+            val indices = if (matches.size > MAX_HIGHLIGHT_MATCHES) active..active else matches.indices
+            for (index in indices) {
+                val range = matches[index]
                 val end = range.end.coerceAtMost(transformed.text.length)
                 val start = range.start.coerceAtMost(end)
                 if (start < end) {

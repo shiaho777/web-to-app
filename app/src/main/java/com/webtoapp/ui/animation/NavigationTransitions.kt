@@ -1,46 +1,46 @@
 package com.webtoapp.ui.animation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.navigation.NavBackStackEntry
-import com.webtoapp.ui.design.WtaMotion
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.webtoapp.ui.theme.LocalAnimationSettings
 
-private const val NAV_IN_MS = 220
-private const val NAV_OUT_MS = 180
+internal data class PageTransitions(
+    val enter: EnterTransition,
+    val exit: ExitTransition,
+    val popEnter: EnterTransition,
+    val popExit: ExitTransition
+)
 
-val pageEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(animationSpec = WtaMotion.enterTween(NAV_IN_MS)) +
-        slideInHorizontally(
-            initialOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() },
-            animationSpec = WtaMotion.enterTween(NAV_IN_MS)
+@Composable
+internal fun rememberPageTransitions(): PageTransitions {
+    val enabled = LocalAnimationSettings.current.enabled
+    val scheme = MaterialTheme.motionScheme
+    val direction = LocalLayoutDirection.current
+    return remember(enabled, scheme, direction) {
+        if (!enabled) {
+            return@remember PageTransitions(
+                EnterTransition.None, ExitTransition.None, EnterTransition.None, ExitTransition.None
+            )
+        }
+        val sign = if (direction == LayoutDirection.Ltr) 1 else -1
+        val near = { width: Int -> sign * width * 8 / 100 }
+        val far = { width: Int -> -sign * width * 4 / 100 }
+        val appear = fadeIn(scheme.defaultEffectsSpec())
+        val disappear = fadeOut(scheme.fastEffectsSpec())
+        PageTransitions(
+            enter = slideInHorizontally(scheme.defaultSpatialSpec(), near) + appear,
+            exit = slideOutHorizontally(scheme.defaultSpatialSpec(), far) + disappear,
+            popEnter = slideInHorizontally(scheme.defaultSpatialSpec(), far) + appear,
+            popExit = slideOutHorizontally(scheme.defaultSpatialSpec(), near) + disappear
         )
-}
-
-val pageExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(animationSpec = WtaMotion.exitTween(NAV_OUT_MS)) +
-        slideOutHorizontally(
-            targetOffsetX = { fullWidth -> -(fullWidth * 0.04f).toInt() },
-            animationSpec = WtaMotion.exitTween(NAV_OUT_MS)
-        )
-}
-
-val pagePopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(animationSpec = WtaMotion.enterTween(NAV_IN_MS)) +
-        slideInHorizontally(
-            initialOffsetX = { fullWidth -> -(fullWidth * 0.04f).toInt() },
-            animationSpec = WtaMotion.enterTween(NAV_IN_MS)
-        )
-}
-
-val pagePopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(animationSpec = WtaMotion.exitTween(NAV_OUT_MS)) +
-        slideOutHorizontally(
-            targetOffsetX = { fullWidth -> (fullWidth * 0.08f).toInt() },
-            animationSpec = WtaMotion.exitTween(NAV_OUT_MS)
-        )
+    }
 }

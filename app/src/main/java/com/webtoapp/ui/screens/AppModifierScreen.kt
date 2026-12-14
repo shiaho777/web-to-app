@@ -419,7 +419,7 @@ private fun AppLibraryCard(
 @Composable
 private fun TypeBadge(isSystem: Boolean) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(WtaRadius.Pill),
         color = if (isSystem) {
             MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
         } else {
@@ -1043,7 +1043,7 @@ private fun ModeOption(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(WtaRadius.Card),
         color = container,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1054,7 +1054,7 @@ private fun ModeOption(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(WtaRadius.IconPlate))
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -1078,7 +1078,7 @@ private fun ModeOption(
                     if (badge != null) {
                         Spacer(Modifier.width(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(WtaRadius.Pill),
                             color = WtaColors.semantic.success.copy(alpha = 0.14f)
                         ) {
                             Text(
@@ -1194,7 +1194,7 @@ private fun AppModifyBottomBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
-                            .clip(RoundedCornerShape(999.dp)),
+                            .clip(RoundedCornerShape(WtaRadius.Pill)),
                         gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
                     )
                     if (progressText.isNotBlank()) {

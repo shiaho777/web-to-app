@@ -3,6 +3,7 @@ package com.webtoapp.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.CustomPythonExtension
 import com.webtoapp.ui.components.RuntimeSectionHeader
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaTextField
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +46,7 @@ fun PythonExtensionsCard(
     var newExtSoName by remember { mutableStateOf("") }
     var newExtOrder by remember { mutableStateOf("0") }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -80,7 +84,7 @@ fun PythonExtensionsCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(Strings.pythonAddCustomExtension, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtName,
                 onValueChange = { newExtName = it },
                 label = { Text(Strings.pythonCustomExtensionName) },
@@ -89,7 +93,7 @@ fun PythonExtensionsCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtSoName,
                 onValueChange = { newExtSoName = it },
                 label = { Text(Strings.pythonCustomExtensionSoName) },
@@ -98,7 +102,7 @@ fun PythonExtensionsCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtOrder,
                 onValueChange = { newExtOrder = it.filter { c -> c.isDigit() } },
                 label = { Text(Strings.pythonCustomExtensionOrder) },
@@ -106,7 +110,7 @@ fun PythonExtensionsCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val name = newExtName.trim()
                     if (name.isNotBlank() && customExtensions.none { it.name == name }) {

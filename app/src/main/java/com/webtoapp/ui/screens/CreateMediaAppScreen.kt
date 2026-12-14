@@ -1,8 +1,11 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.data.model.WebApp
 import android.net.Uri
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaIconPlate
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.icons.WtaAppTypeIcon
@@ -40,13 +43,11 @@ import com.webtoapp.data.model.SplashOrientation
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
-import kotlinx.coroutines.flow.first
-import com.webtoapp.ui.components.EnhancedElevatedCard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateMediaAppScreen(
-    existingAppId: Long? = null,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -58,30 +59,22 @@ fun CreateMediaAppScreen(
     ) -> Unit
 ) {
     val context = LocalContext.current
-    val isEditMode = existingAppId != null
+    val isEditMode = existingApp != null
 
-    var existingApp by remember { mutableStateOf<com.webtoapp.data.model.WebApp?>(null) }
-    LaunchedEffect(existingAppId) {
-        if (existingAppId != null) {
-            existingApp = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(com.webtoapp.data.repository.WebAppRepository::class.java)
-                .getWebAppById(existingAppId)
-                .first()
-        }
-    }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIconPath by remember { mutableStateOf(existingApp?.iconPath) }
 
-    var appName by remember { mutableStateOf("") }
-    var appIconPath by remember { mutableStateOf<String?>(null) }
-
-    var mediaType by remember { mutableStateOf(AppType.IMAGE) }
+    var mediaType by remember { mutableStateOf(existingApp?.appType ?: AppType.IMAGE) }
 
     var mediaUri by remember { mutableStateOf<Uri?>(null) }
 
-    var enableAudio by remember { mutableStateOf(true) }
-    var loop by remember { mutableStateOf(true) }
-    var autoPlay by remember { mutableStateOf(true) }
-    var fillScreen by remember { mutableStateOf(true) }
-    var orientation by remember { mutableStateOf(SplashOrientation.PORTRAIT) }
-    var backgroundColor by remember { mutableStateOf("#000000") }
+    val config = existingApp?.mediaConfig
+    var enableAudio by remember { mutableStateOf(config?.enableAudio ?: true) }
+    var loop by remember { mutableStateOf(config?.loop ?: true) }
+    var autoPlay by remember { mutableStateOf(config?.autoPlay ?: true) }
+    var fillScreen by remember { mutableStateOf(config?.fillScreen ?: true) }
+    var orientation by remember { mutableStateOf(config?.orientation ?: SplashOrientation.PORTRAIT) }
+    var backgroundColor by remember { mutableStateOf(config?.backgroundColor ?: "#000000") }
 
     var fileName by remember { mutableStateOf<String?>(null) }
     var fileSize by remember { mutableStateOf<Long?>(null) }
@@ -93,12 +86,12 @@ fun CreateMediaAppScreen(
 
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
 
-    var keepScreenOn by remember { mutableStateOf(true) }
+    var keepScreenOn by remember { mutableStateOf(config?.keepScreenOn ?: true) }
 
     var swipeDismiss by remember { mutableStateOf(true) }
     var doubleTapZoom by remember { mutableStateOf(true) }
 
-    var themeType by remember { mutableStateOf("AURORA") }
+    val themeType = existingApp?.themeType ?: "AURORA"
 
     val accentColor = MaterialTheme.colorScheme.onSurface
     val accentGradient = listOf(
@@ -107,28 +100,11 @@ fun CreateMediaAppScreen(
     )
 
     LaunchedEffect(existingApp) {
-        existingApp?.let { app ->
-            appName = app.name
-            appIconPath = app.iconPath
-            mediaType = app.appType
-            app.mediaConfig?.let { config ->
-                if (config.mediaPath.isNotBlank()) {
-                    val file = java.io.File(config.mediaPath)
-                    if (file.exists()) {
-                        mediaUri = Uri.fromFile(file)
-                    } else if (config.mediaPath.startsWith("content://") || config.mediaPath.startsWith("file://")) {
-                        mediaUri = Uri.parse(config.mediaPath)
-                    }
-                }
-                enableAudio = config.enableAudio
-                loop = config.loop
-                autoPlay = config.autoPlay
-                fillScreen = config.fillScreen
-                orientation = config.orientation
-                backgroundColor = config.backgroundColor
-                keepScreenOn = config.keepScreenOn
-            }
-            themeType = app.themeType
+        val path = config?.mediaPath?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        mediaUri = if (path.startsWith("content://") || path.startsWith("file://")) {
+            Uri.parse(path)
+        } else {
+            java.io.File(path).takeIf { it.exists() }?.let(Uri::fromFile)
         }
     }
 
@@ -159,7 +135,7 @@ fun CreateMediaAppScreen(
     val canCreate = mediaUri != null
 
     WtaCreateFlowScaffold(
-        title = Strings.createMediaAppTitle,
+        title = if (isEditMode) Strings.editApp else Strings.createMediaAppTitle,
         onBack = onBack,
         actions = {
             TextButton(
@@ -187,7 +163,7 @@ fun CreateMediaAppScreen(
                 },
                 enabled = canCreate
             ) {
-                Text(Strings.btnCreate)
+                Text(if (isEditMode) Strings.btnSave else Strings.btnCreate)
             }
         }
     ) {
@@ -197,6 +173,7 @@ fun CreateMediaAppScreen(
             WtaCreateFlowSection(title = Strings.importProject) {
 
             MediaHeroSection(
+                modifier = Modifier.projectCardBounds(existingApp),
                 mediaType = mediaType,
                 accentColor = accentColor,
                 accentGradient = accentGradient,
@@ -205,7 +182,7 @@ fun CreateMediaAppScreen(
                 fileMimeType = fileMimeType
             )
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = Strings.selectMediaType,
@@ -247,7 +224,7 @@ fun CreateMediaAppScreen(
                 }
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -369,7 +346,7 @@ fun CreateMediaAppScreen(
 
             WtaCreateFlowSection(title = Strings.appConfig) {
             if (!isEditMode) {
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = Strings.labelAppInfo,
@@ -392,7 +369,7 @@ fun CreateMediaAppScreen(
             }
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -505,6 +482,7 @@ fun CreateMediaAppScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MediaHeroSection(
+    modifier: Modifier,
     mediaType: AppType,
     accentColor: Color,
     accentGradient: List<Color>,
@@ -513,7 +491,7 @@ private fun MediaHeroSection(
     fileMimeType: String?
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent
     ) {
@@ -645,7 +623,7 @@ private fun MediaPlaybackSpeedCard(
 ) {
     val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -693,7 +671,7 @@ private fun MediaImageAdjustCard(
     onReset: () -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -798,7 +776,7 @@ private fun MediaBackgroundColorCard(
         "#BDBDBD" to "Light Gray"
     )
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -853,7 +831,7 @@ private fun MediaGestureCard(
     isImage: Boolean,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

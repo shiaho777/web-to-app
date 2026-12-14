@@ -1,6 +1,7 @@
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaSwitch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -140,10 +141,7 @@ fun BrowserDisguiseConfigCard(
         label = "levelColor"
     )
 
-    EnhancedElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
-    ) {
+    WtaCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
 
             Row(

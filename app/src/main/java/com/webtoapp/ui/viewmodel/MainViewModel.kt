@@ -190,6 +190,12 @@ class MainViewModel(
         return true
     }
 
+    internal fun initializeFromHome(webApp: WebApp) {
+        if (_currentApp.value != null) return
+        if (webApp.webViewConfig.injectScripts.any { UserScriptStorage.isFileReference(it.code) }) return
+        bindEditor(webApp, webApp.toEditState())
+    }
+
     suspend fun editApp(webApp: WebApp) {
         val state = webApp.toEditState()
         val scripts = state.webViewConfig.injectScripts
@@ -202,7 +208,11 @@ class MainViewModel(
             }
             state.copy(webViewConfig = state.webViewConfig.copy(injectScripts = resolved))
         } else state
-        history.reset(ready)
+        bindEditor(webApp, ready)
+    }
+
+    private fun bindEditor(webApp: WebApp, state: EditState) {
+        history.reset(state)
         _currentApp.value = webApp
         _uiState.value = UiState.Idle
         _pwaAnalysisState.value = PwaAnalysisState.Idle

@@ -86,22 +86,27 @@ class AppListOrderTest {
 
     @Test
     fun `drag step swaps only after the neighbor midpoint and keeps the finger offset`() {
-        val slots = listOf(
-            HomeDragSlot(id = 1, top = 0, height = 100),
-            HomeDragSlot(id = 2, top = 110, height = 100),
-            HomeDragSlot(id = 3, top = 220, height = 100),
-        )
+        val order = listOf(1L, 2L, 3L)
+        val first = HomeDragSlot(index = 0, top = 0, height = 100)
+        val second = HomeDragSlot(index = 1, top = 110, height = 100)
+        assertThat(stepCustomDrag(order, first, second, 60f)).isNull()
 
-        assertThat(stepCustomDrag(listOf(1, 2, 3), dragId = 1, dragDy = 60f, slots = slots))
-            .isNull()
-
-        val down = stepCustomDrag(listOf(1, 2, 3), dragId = 1, dragDy = 120f, slots = slots)
+        val down = stepCustomDrag(order, first, second, 120f)
         assertThat(down!!.order).containsExactly(2L, 1L, 3L).inOrder()
         assertThat(down.dragDy).isWithin(0.01f).of(10f)
 
-        val up = stepCustomDrag(listOf(1, 2, 3), dragId = 2, dragDy = -120f, slots = slots)
+        val up = stepCustomDrag(order, second, first, -120f)
         assertThat(up!!.order).containsExactly(2L, 1L, 3L).inOrder()
         assertThat(up.dragDy).isWithin(0.01f).of(-10f)
+    }
+
+    @Test
+    fun `taller neighbor shifts the dragged row by its measured height and gap`() {
+        val first = HomeDragSlot(index = 0, top = 30, height = 80)
+        val second = HomeDragSlot(index = 1, top = 120, height = 140)
+        val down = checkNotNull(stepCustomDrag(listOf(1L, 2L), first, second, 130f))
+        assertThat(down.dragDy).isEqualTo(-20f)
+        assertThat(down.order).containsExactly(2L, 1L).inOrder()
     }
 
     @Test

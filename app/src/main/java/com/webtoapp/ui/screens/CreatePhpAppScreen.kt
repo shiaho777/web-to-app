@@ -1,7 +1,7 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.data.model.WebApp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.webtoapp.ui.components.PremiumButton
-import com.webtoapp.ui.components.PremiumOutlinedButton
 
 import android.content.Context
 import android.net.Uri
@@ -38,14 +38,17 @@ import com.webtoapp.ui.components.*
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.first
 import java.io.File
 import java.util.zip.ZipInputStream
 
@@ -55,7 +58,7 @@ private const val MAX_ZIP_TOTAL_BYTES = 1024L * 1024 * 1024
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreatePhpAppScreen(
-    existingAppId: Long = 0L,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -67,10 +70,10 @@ fun CreatePhpAppScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val isEdit = existingAppId > 0L
+    val isEdit = existingApp != null
 
-    var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIcon by remember { mutableStateOf(existingApp?.iconPath?.let(Uri::parse)) }
 
     var documentRoot by remember { mutableStateOf("") }
     var entryFile by remember { mutableStateOf("index.php") }
@@ -82,7 +85,7 @@ fun CreatePhpAppScreen(
 
     var selectedProjectDir by remember { mutableStateOf<String?>(null) }
     var localProjectDir by remember { mutableStateOf<String?>(null) }
-    var detectedFramework by remember { mutableStateOf<String?>(null) }
+    var detectedFramework by remember { mutableStateOf(existingApp?.phpAppConfig?.framework) }
     var projectId by remember { mutableStateOf<String?>(null) }
 
     var composerDeps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -116,36 +119,27 @@ fun CreatePhpAppScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
 
-    LaunchedEffect(existingAppId) {
-        if (existingAppId > 0L) {
-            val existingApp = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(com.webtoapp.data.repository.WebAppRepository::class.java)
-                .getWebAppById(existingAppId).first()
-            existingApp?.let { app ->
-                appName = app.name
-                app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
-                app.phpAppConfig?.let { config ->
-                    documentRoot = config.documentRoot
-                    entryFile = config.entryFile
-                    phpPort = config.phpPort
-                    portConflictMode = config.portConflictMode
-                    envVars = config.envVars.toMutableMap()
-                    detectedFramework = config.framework
-                    projectId = config.projectId
-                    selectedProjectDir = config.projectName
-                    localProjectDir = PhpAppRuntime(context).getProjectDir(config.projectId).absolutePath
-                    phpExtensions = mapOf(
-                        "pdo_sqlite" to true,
-                        "json" to true,
-                        "mbstring" to true,
-                        "openssl" to true,
-                        "curl" to false,
-                        "gd" to false,
-                        "zip" to false,
-                        "xml" to false
-                    ).toMutableMap().apply { putAll(config.phpExtensions) }
-                    customPhpExtensions = config.customPhpExtensions
-                }
-            }
+    LaunchedEffect(existingApp) {
+        existingApp?.phpAppConfig?.let { config ->
+            documentRoot = config.documentRoot
+            entryFile = config.entryFile
+            phpPort = config.phpPort
+            portConflictMode = config.portConflictMode
+            envVars = config.envVars.toMutableMap()
+            projectId = config.projectId
+            selectedProjectDir = config.projectName
+            localProjectDir = PhpAppRuntime(context).getProjectDir(config.projectId).absolutePath
+            phpExtensions = mapOf(
+                "pdo_sqlite" to true,
+                "json" to true,
+                "mbstring" to true,
+                "openssl" to true,
+                "curl" to false,
+                "gd" to false,
+                "zip" to false,
+                "xml" to false
+            ).toMutableMap().apply { putAll(config.phpExtensions) }
+            customPhpExtensions = config.customPhpExtensions
         }
     }
 
@@ -402,6 +396,7 @@ fun CreatePhpAppScreen(
 
             WtaCreateFlowSection(title = Strings.importProject) {
                 PhpHeroSection(
+                    modifier = Modifier.projectCardBounds(existingApp),
                     detectedFramework = detectedFramework,
                     accentColor = accentColor,
                     frameworkVersion = frameworkVersion
@@ -450,14 +445,14 @@ fun CreatePhpAppScreen(
             }
 
             if (!isEdit) {
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Settings,
                         title = Strings.njsBasicConfig
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    PremiumTextField(
+                    WtaTextField(
                         value = appName,
                         onValueChange = { appName = it },
                         label = { Text(Strings.labelAppName) },
@@ -473,7 +468,7 @@ fun CreatePhpAppScreen(
             )
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Folder,
@@ -514,7 +509,7 @@ fun CreatePhpAppScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    PremiumButton(
+                    WtaButton(
                         onClick = { folderPickerLauncher.launch(null) },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth()
@@ -524,7 +519,8 @@ fun CreatePhpAppScreen(
                         Text(Strings.phpSelectProject)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    PremiumOutlinedButton(
+                    WtaButton(
+                        variant = WtaButtonVariant.Outlined,
                         onClick = { zipPickerLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth()
@@ -679,6 +675,7 @@ fun CreatePhpAppScreen(
 
 @Composable
 private fun PhpHeroSection(
+    modifier: Modifier,
     detectedFramework: String?,
     accentColor: Color,
     frameworkVersion: String?
@@ -692,6 +689,7 @@ private fun PhpHeroSection(
     }
 
     RuntimeHeroSection(
+        modifier = modifier,
         icon = Icons.Outlined.Code,
         title = title,
         subtitle = Strings.phpHeroDesc.ifDescriptionsShown(),
@@ -710,7 +708,7 @@ private fun PhpComposerDepsCard(
     onToggleDevDeps: () -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -794,7 +792,7 @@ private fun PhpDocRootCard(
     entryFile: String,
     onEntryFileChange: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.FolderOpen,
@@ -842,7 +840,7 @@ private fun PhpDocRootCard(
             ) {
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
-                    PremiumTextField(
+                    WtaTextField(
                         value = currentDocRoot,
                         onValueChange = onCustomPathChange,
                         label = { Text(Strings.phpDocumentRoot) },
@@ -854,7 +852,7 @@ private fun PhpDocRootCard(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = entryFile,
                 onValueChange = onEntryFileChange,
                 label = { Text(Strings.phpEntryFile) },
@@ -878,7 +876,7 @@ private fun PhpExtensionsCard(
     var newExtKind by remember { mutableStateOf(com.webtoapp.data.model.CustomPhpExtension.Kind.EXTENSION) }
     var newExtOrder by remember { mutableStateOf("0") }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -936,7 +934,7 @@ private fun PhpExtensionsCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
 
-            PremiumTextField(
+            WtaTextField(
                 value = newExtName,
                 onValueChange = { newExtName = it },
                 label = { Text(Strings.phpCustomExtensionName) },
@@ -945,7 +943,7 @@ private fun PhpExtensionsCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtSoName,
                 onValueChange = { newExtSoName = it },
                 label = { Text(Strings.phpCustomExtensionSoName) },
@@ -958,7 +956,7 @@ private fun PhpExtensionsCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PremiumTextField(
+                WtaTextField(
                     value = newExtOrder,
                     onValueChange = { newExtOrder = it.filter { c -> c.isDigit() || c == '-' } },
                     label = { Text(Strings.phpCustomExtensionOrder) },
@@ -977,7 +975,7 @@ private fun PhpExtensionsCard(
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val name = newExtName.trim()
                     if (name.isNotBlank() && customExtensions.none { it.name == name }) {
@@ -1046,7 +1044,7 @@ private fun PhpDatabaseCard(
     sqlitePath: String,
     onPathChange: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Storage,
@@ -1073,7 +1071,7 @@ private fun PhpDatabaseCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = sqlitePath,
                 onValueChange = onPathChange,
                 label = { Text(Strings.phpSqlitePath) },

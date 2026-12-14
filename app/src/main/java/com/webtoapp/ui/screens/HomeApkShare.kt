@@ -2,18 +2,11 @@ package com.webtoapp.ui.screens
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -27,7 +20,6 @@ import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaSpacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -56,7 +48,7 @@ internal class HomeApkShareViewModel : ViewModel() {
                 build { percent, _ ->
                     current.update { state ->
                         if (state is HomeShareState.Building && isActive) {
-                            state.copy(percent = percent.coerceIn(state.percent ?: 0, 100))
+                            state.copy(percent = nextBuildPercent(state.percent, percent))
                         } else state
                     }
                 }
@@ -133,20 +125,7 @@ internal fun HomeApkShareStatus(model: HomeApkShareViewModel, snackbar: Snackbar
         is HomeShareState.Building -> WtaAlertDialog(
             onDismissRequest = model::dismiss,
             title = Strings.shareApkTitle.replace("%s", share.name),
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                    val percent = share.percent
-                    Text(
-                        text = if (percent == null) Strings.preparing else "${Strings.shareApkBuilding} $percent%",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (percent == null) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    } else {
-                        LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-            },
+            content = { BuildProgress(share.percent) },
             confirmButton = {
                 WtaButton(onClick = model::dismiss, text = Strings.cancel, variant = WtaButtonVariant.Text)
             }

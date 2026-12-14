@@ -49,6 +49,7 @@ import com.webtoapp.data.model.AiFeature
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -127,12 +128,13 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private var submissionJob: Job? = null
     private val drafts = mutableMapOf<String, ComposerDraft>()
     private var streamingSessionId: String? = null
-    private val streamText = StringBuilder()
+    private var streamText = ""
     private val streamThinkingSegments = mutableListOf<ThinkingSegment>()
     private val streamTools = LinkedHashMap<String, RecordedToolCall>()
     private val streamToolArgs = HashMap<String, StringBuilder>()
     private val readFilesThisTurn = mutableSetOf<String>()
-    private var lastToolUiPushAt = 0L
+    private var streamUpdate: Job? = null
+    private var nextStreamUpdateAt = 0L
 
     private val overflowAutoRetry = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -800,7 +802,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         streamingSessionId = null
-        streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
+        resetStreamBuffers()
     }
 
     fun dismissBanner() {
@@ -1380,7 +1382,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
         val workingSession = parts.session
         streamingSessionId = workingSession.id
-        streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
+        resetStreamBuffers()
         readFilesThisTurn += parts.tailMentions
         _ui.update {
             it.copy(
@@ -1631,25 +1633,54 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(pendingPlanReview = null, composerValue = TextFieldValue()) }
     }
 
-    private fun maybePushToolUi(force: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (!force && now - lastToolUiPushAt < 48L) return
-        lastToolUiPushAt = now
-        _ui.update {
-            it.copy(pendingToolCalls = streamTools.values.toList())
+    private fun cancelStreamUpdate() {
+        streamUpdate?.cancel()
+        streamUpdate = null
+        nextStreamUpdateAt = 0L
+    }
+
+    private fun resetStreamBuffers() {
+        cancelStreamUpdate()
+        streamText = ""
+        streamThinkingSegments.clear()
+        streamTools.clear()
+        streamToolArgs.clear()
+        readFilesThisTurn.clear()
+    }
+
+    private fun toolSnapshot(): List<RecordedToolCall> {
+        for ((id, buffer) in streamToolArgs) {
+            val tool = streamTools[id] ?: continue
+            if (tool.argumentsJson.length != buffer.length) {
+                streamTools[id] = tool.copy(argumentsJson = buffer.toString())
+            }
+        }
+        return streamTools.values.toList()
+    }
+
+    private fun scheduleStreamUpdate() {
+        val sessionId = streamingSessionId ?: return
+        if (streamUpdate?.isActive == true) return
+        val wait = nextStreamUpdateAt - android.os.SystemClock.uptimeMillis()
+        if (wait <= 0L) {
+            publishStreamUpdate()
+        } else {
+            streamUpdate = viewModelScope.launch {
+                delay(wait)
+                if (streamingSessionId == sessionId) publishStreamUpdate()
+            }
         }
     }
 
-    private var lastStreamUiPushAt = 0L
-
-    private fun maybePushStreamUi(force: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (!force && now - lastStreamUiPushAt < STREAM_UI_THROTTLE_MS) return
-        lastStreamUiPushAt = now
+    private fun publishStreamUpdate() {
+        nextStreamUpdateAt = android.os.SystemClock.uptimeMillis() + STREAM_UI_THROTTLE_MS
+        val tools = toolSnapshot()
+        val segments = streamThinkingSegments.toList()
         _ui.update {
             it.copy(
-                streamingText = streamText.toString(),
-                streamingThinkingSegments = streamThinkingSegments.toList()
+                streamingText = streamText,
+                streamingThinkingSegments = segments,
+                pendingToolCalls = tools
             )
         }
     }
@@ -1749,8 +1780,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         if (_ui.value.currentSession?.id != snapshot.sessionId) return
 
         streamingSessionId = snapshot.sessionId
-        streamText.setLength(0)
-        streamText.append(draft.content)
+        cancelStreamUpdate()
+        streamText = draft.content
         streamThinkingSegments.clear()
         val draftSegments = draft.thinkingSegmentsSafe
         if (draftSegments.isNotEmpty()) {
@@ -1781,7 +1812,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 phase = AgentUiState.Phase.Streaming,
                 streamingText = draft.content,
                 streamingThinkingSegments = streamThinkingSegments.toList(),
-                pendingToolCalls = streamTools.values.toList(),
+                pendingToolCalls = toolSnapshot(),
                 currentActivity = streamTools.values.lastOrNull()?.activity
             )
         }
@@ -1792,8 +1823,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         when (ev) {
             AgentEvent.Started -> _ui.update { it.copy(phase = AgentUiState.Phase.Streaming) }
             is AgentEvent.TextDelta -> {
-                streamText.setLength(0); streamText.append(ev.accumulated)
-                maybePushStreamUi()
+                streamText = ev.accumulated
+                scheduleStreamUpdate()
             }
             is AgentEvent.ThinkingDelta -> {
                 val now = System.currentTimeMillis()
@@ -1808,7 +1839,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                     streamThinkingSegments[idx] =
                         streamThinkingSegments[idx].copy(content = streamThinkingSegments[idx].content + ev.delta)
                 }
-                maybePushStreamUi()
+                scheduleStreamUpdate()
             }
             AgentEvent.ThinkingTurnEnded -> {
                 var changed = false
@@ -1839,7 +1870,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 _ui.update {
                     it.copy(
                         phase = AgentUiState.Phase.AwaitingTool,
-                        pendingToolCalls = streamTools.values.toList(),
+                        pendingToolCalls = toolSnapshot(),
                         currentActivity = ev.name
                     )
                 }
@@ -1853,18 +1884,14 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 _ui.update {
                     it.copy(
                         currentActivity = ev.activity ?: ev.name,
-                        pendingToolCalls = streamTools.values.toList()
+                        pendingToolCalls = toolSnapshot()
                     )
                 }
             }
             is AgentEvent.ToolCallArgsDelta -> {
-                val buf = streamToolArgs.getOrPut(ev.toolCallId) { StringBuilder() }
-                buf.append(ev.delta)
-                val prev = streamTools[ev.toolCallId]
-                if (prev != null) {
-                    streamTools[ev.toolCallId] = prev.copy(argumentsJson = buf.toString())
-                    maybePushToolUi()
-                }
+                val tool = streamTools[ev.toolCallId] ?: return
+                streamToolArgs.getOrPut(ev.toolCallId) { StringBuilder(tool.argumentsJson) }.append(ev.delta)
+                scheduleStreamUpdate()
             }
             is AgentEvent.ToolProgress -> {
                 val prev = streamTools[ev.toolCallId]
@@ -1872,7 +1899,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                     val capped = if (ev.accumulated.length <= STREAM_PREVIEW_CHARS) ev.accumulated
                                  else ev.accumulated.takeLast(STREAM_PREVIEW_CHARS)
                     streamTools[ev.toolCallId] = prev.copy(resultPreview = capped)
-                    maybePushToolUi()
+                    scheduleStreamUpdate()
                 }
             }
             is AgentEvent.ToolFinished -> {
@@ -1888,12 +1915,11 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                     status = if (ev.result.isError) RecordedToolCall.Status.Failed else RecordedToolCall.Status.Completed
                 )
                 streamToolArgs.remove(ev.toolCallId)
-                lastToolUiPushAt = 0L
                 val planState = planManager?.state?.value
                 _ui.update {
                     it.copy(
                         phase = AgentUiState.Phase.Streaming,
-                        pendingToolCalls = streamTools.values.toList(),
+                        pendingToolCalls = toolSnapshot(),
                         planActive = planState?.active == true,
                         planFilePath = planState?.activePlanPath,
                         currentActivity = null
@@ -1974,9 +2000,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             }
             is AgentEvent.Completed -> {
                 streamingSessionId = null
-                streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
-                lastToolUiPushAt = 0L
-                lastStreamUiPushAt = 0L
+                resetStreamBuffers()
                 _ui.update {
                     it.copy(
                         phase = AgentUiState.Phase.Idle,
@@ -1994,7 +2018,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             is AgentEvent.PlanReviewRequired -> {
                 val planContent = files.readText(sid, ev.planPath) ?: ""
                 streamingSessionId = null
-                streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
+                resetStreamBuffers()
                 _ui.update {
                     it.copy(
                         phase = AgentUiState.Phase.Idle,
@@ -2008,7 +2032,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             }
             AgentEvent.Aborted -> {
                 streamingSessionId = null
-                streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
+                resetStreamBuffers()
                 _ui.update {
                     it.copy(
                         phase = AgentUiState.Phase.Idle,
@@ -2021,7 +2045,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             }
             is AgentEvent.Failed -> {
                 streamingSessionId = null
-                streamText.clear(); streamThinkingSegments.clear(); streamTools.clear(); streamToolArgs.clear(); readFilesThisTurn.clear()
+                resetStreamBuffers()
                 if (CompactService.isContextOverflowError(ev.message) &&
                     overflowAutoRetry.compareAndSet(false, true)
                 ) {
@@ -2298,7 +2322,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
         private const val PREVIEW_MAX_LINES = 2_000
 
-        private const val STREAM_UI_THROTTLE_MS = 66L
+        private const val STREAM_UI_THROTTLE_MS = 48L
 
         private const val STREAM_PREVIEW_CHARS = 4_000
 

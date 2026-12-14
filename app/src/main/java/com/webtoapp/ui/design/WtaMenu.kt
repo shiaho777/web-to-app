@@ -1,10 +1,13 @@
 package com.webtoapp.ui.design
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -16,6 +19,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WtaDropdownMenu(
     expanded: Boolean,
@@ -25,16 +29,24 @@ fun WtaDropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.verticalScroll(rememberScrollState()),
         offset = offset,
-        properties = properties,
-        content = content
-    )
+        properties = properties
+    ) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShapes(),
+            containerColor = WtaDefaults.floatingContainer,
+            tonalElevation = WtaElevation.Level0,
+            shadowElevation = WtaElevation.Level3,
+            content = content
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WtaDropdownMenuItem(
     text: String,
@@ -44,38 +56,21 @@ fun WtaDropdownMenuItem(
     destructive: Boolean = false,
     enabled: Boolean = true
 ) {
-    val colors = MaterialTheme.colorScheme
-    val tint = when {
-        !enabled -> colors.onSurface.copy(alpha = WtaAlpha.Disabled)
-        destructive -> colors.error
-        else -> colors.onSurface
+    val colors = if (destructive) {
+        val error = MaterialTheme.colorScheme.error
+        MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
+    } else {
+        MenuDefaults.itemColors()
     }
-    val hapticClick = rememberHapticClick(onClick)
     DropdownMenuItem(
-        text = {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = tint
-            )
-        },
-        onClick = hapticClick,
+        text = { Text(text) },
+        onClick = rememberHapticClick(onClick),
+        shape = MenuDefaults.standaloneItemShape,
         modifier = modifier,
-        leadingIcon = leadingIcon?.let {
-            {
-                Icon(
-                    it,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = tint
-                )
-            }
+        leadingIcon = leadingIcon?.let { icon ->
+            { Icon(icon, null, Modifier.size(MenuDefaults.LeadingIconSize)) }
         },
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-        colors = MenuDefaults.itemColors(
-            textColor = tint,
-            leadingIconColor = tint
-        )
+        colors = colors
     )
 }

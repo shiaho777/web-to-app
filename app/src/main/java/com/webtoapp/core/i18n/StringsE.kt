@@ -3729,6 +3729,136 @@ object StringsE {
         AppLanguage.KOREAN -> "이 빌드는 F-Droid로 배포되며, 업데이트는 F-Droid 클라이언트가 관리합니다."
     }
 
+    val aboutCopyVersion: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制版本信息"
+        AppLanguage.ENGLISH -> "Copy version info"
+        AppLanguage.ARABIC -> "نسخ معلومات الإصدار"
+        AppLanguage.PORTUGUESE -> "Copiar informações da versão"
+        AppLanguage.SPANISH -> "Copiar datos de versión"
+        AppLanguage.FRENCH -> "Copier la version"
+        AppLanguage.GERMAN -> "Versionsinfo kopieren"
+        AppLanguage.RUSSIAN -> "Скопировать сведения о версии"
+        AppLanguage.JAPANESE -> "バージョン情報をコピー"
+        AppLanguage.KOREAN -> "버전 정보 복사"
+    }
+
+    val aboutHelp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "帮助与反馈"
+        AppLanguage.ENGLISH -> "Help and feedback"
+        AppLanguage.ARABIC -> "المساعدة والملاحظات"
+        AppLanguage.PORTUGUESE -> "Ajuda e comentários"
+        AppLanguage.SPANISH -> "Ayuda y comentarios"
+        AppLanguage.FRENCH -> "Aide et retours"
+        AppLanguage.GERMAN -> "Hilfe und Feedback"
+        AppLanguage.RUSSIAN -> "Помощь и отзывы"
+        AppLanguage.JAPANESE -> "ヘルプとフィードバック"
+        AppLanguage.KOREAN -> "도움말 및 의견"
+    }
+
+    val aboutDocs: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用文档"
+        AppLanguage.ENGLISH -> "Documentation"
+        AppLanguage.ARABIC -> "الوثائق"
+        AppLanguage.PORTUGUESE -> "Documentação"
+        AppLanguage.SPANISH -> "Documentación"
+        AppLanguage.FRENCH -> "Documentation"
+        AppLanguage.GERMAN -> "Dokumentation"
+        AppLanguage.RUSSIAN -> "Документация"
+        AppLanguage.JAPANESE -> "ドキュメント"
+        AppLanguage.KOREAN -> "사용 설명서"
+    }
+
+    val aboutDocsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从创建项目到导出安装包"
+        AppLanguage.ENGLISH -> "From your first project to an installable APK"
+        AppLanguage.ARABIC -> "من إنشاء مشروعك الأول إلى تصدير ملف APK"
+        AppLanguage.PORTUGUESE -> "Do primeiro projeto ao APK instalável"
+        AppLanguage.SPANISH -> "Desde tu primer proyecto hasta un APK instalable"
+        AppLanguage.FRENCH -> "Du premier projet à l’export d’un APK"
+        AppLanguage.GERMAN -> "Vom ersten Projekt zur installierbaren APK"
+        AppLanguage.RUSSIAN -> "От первого проекта до готового APK"
+        AppLanguage.JAPANESE -> "プロジェクトの作成から APK の書き出しまで"
+        AppLanguage.KOREAN -> "프로젝트 생성부터 APK 내보내기까지"
+    }
+
+    val aboutDiagnostics: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "诊断信息"
+        AppLanguage.ENGLISH -> "Diagnostics"
+        AppLanguage.ARABIC -> "معلومات التشخيص"
+        AppLanguage.PORTUGUESE -> "Diagnóstico"
+        AppLanguage.SPANISH -> "Diagnóstico"
+        AppLanguage.FRENCH -> "Diagnostic"
+        AppLanguage.GERMAN -> "Diagnosedaten"
+        AppLanguage.RUSSIAN -> "Диагностика"
+        AppLanguage.JAPANESE -> "診断情報"
+        AppLanguage.KOREAN -> "진단 정보"
+    }
+
+    val aboutDiagnosticsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "预览系统和 WebView 版本，按需复制给开发者"
+        AppLanguage.ENGLISH -> "Review Android and WebView versions before copying them for a report."
+        AppLanguage.ARABIC -> "راجع إصداري Android وWebView قبل نسخهما للإبلاغ عن مشكلة."
+        AppLanguage.PORTUGUESE -> "Confira as versões do Android e do WebView antes de copiá-las para o relato."
+        AppLanguage.SPANISH -> "Revisa las versiones de Android y WebView antes de copiarlas para un informe."
+        AppLanguage.FRENCH -> "Vérifiez les versions d’Android et de WebView avant de les copier pour un signalement."
+        AppLanguage.GERMAN -> "Android- und WebView-Version vor dem Kopieren für einen Bericht prüfen."
+        AppLanguage.RUSSIAN -> "Проверьте версии Android и WebView перед копированием в отчёт."
+        AppLanguage.JAPANESE -> "Android と WebView のバージョンを確認して報告用にコピーできます。"
+        AppLanguage.KOREAN -> "Android와 WebView 버전을 확인하고 오류 보고용으로 복사하세요."
+    }
+
+    val aboutCommunity: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目与社区"
+        AppLanguage.ENGLISH -> "Project and community"
+        AppLanguage.ARABIC -> "المشروع والمجتمع"
+        AppLanguage.PORTUGUESE -> "Projeto e comunidade"
+        AppLanguage.SPANISH -> "Proyecto y comunidad"
+        AppLanguage.FRENCH -> "Projet et communauté"
+        AppLanguage.GERMAN -> "Projekt und Community"
+        AppLanguage.RUSSIAN -> "Проект и сообщество"
+        AppLanguage.JAPANESE -> "プロジェクトとコミュニティ"
+        AppLanguage.KOREAN -> "프로젝트 및 커뮤니티"
+    }
+
+    val aboutLegal: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隐私与许可"
+        AppLanguage.ENGLISH -> "Privacy and licenses"
+        AppLanguage.ARABIC -> "الخصوصية والتراخيص"
+        AppLanguage.PORTUGUESE -> "Privacidade e licenças"
+        AppLanguage.SPANISH -> "Privacidad y licencias"
+        AppLanguage.FRENCH -> "Confidentialité et licences"
+        AppLanguage.GERMAN -> "Datenschutz und Lizenzen"
+        AppLanguage.RUSSIAN -> "Конфиденциальность и лицензии"
+        AppLanguage.JAPANESE -> "プライバシーとライセンス"
+        AppLanguage.KOREAN -> "개인정보 및 라이선스"
+    }
+
+    val aboutCheckFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查更新失败"
+        AppLanguage.ENGLISH -> "Couldn’t check for updates"
+        AppLanguage.ARABIC -> "تعذر التحقق من التحديثات"
+        AppLanguage.PORTUGUESE -> "Falha ao verificar atualizações"
+        AppLanguage.SPANISH -> "No se pudieron buscar actualizaciones"
+        AppLanguage.FRENCH -> "Échec de la recherche de mises à jour"
+        AppLanguage.GERMAN -> "Updateprüfung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Не удалось проверить обновления"
+        AppLanguage.JAPANESE -> "アップデートの確認に失敗しました"
+        AppLanguage.KOREAN -> "업데이트 확인 실패"
+    }
+
+    val aboutIssues: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已有问题"
+        AppLanguage.ENGLISH -> "Existing issues"
+        AppLanguage.ARABIC -> "المشكلات الحالية"
+        AppLanguage.PORTUGUESE -> "Problemas existentes"
+        AppLanguage.SPANISH -> "Problemas existentes"
+        AppLanguage.FRENCH -> "Problèmes signalés"
+        AppLanguage.GERMAN -> "Bestehende Meldungen"
+        AppLanguage.RUSSIAN -> "Открытые вопросы"
+        AppLanguage.JAPANESE -> "既存の報告"
+        AppLanguage.KOREAN -> "기존 이슈"
+    }
+
     val feedbackTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "意见反馈"
         AppLanguage.ENGLISH -> "Feedback"
@@ -5023,17 +5153,56 @@ object StringsE {
         AppLanguage.JAPANESE -> "このファイルはバイナリ（画像・フォントなど）のため、テキスト編集できません"
         AppLanguage.KOREAN -> "이 파일은 바이너리(이미지, 글꼴 등)이므로 텍스트로 편집할 수 없습니다"
     }
+    val htmlDraftRestored: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已恢复上次的编辑进度"
+        AppLanguage.ENGLISH -> "Editing session restored"
+        AppLanguage.ARABIC -> "تمت استعادة جلسة التحرير"
+        AppLanguage.PORTUGUESE -> "Sessão de edição restaurada"
+        AppLanguage.SPANISH -> "Se ha restaurado la sesión de edición"
+        AppLanguage.FRENCH -> "Session de modification restaurée"
+        AppLanguage.GERMAN -> "Bearbeitungssitzung wiederhergestellt"
+        AppLanguage.RUSSIAN -> "Сеанс редактирования восстановлен"
+        AppLanguage.JAPANESE -> "前回の編集状態を復元しました"
+        AppLanguage.KOREAN -> "이전 편집 상태를 복원했습니다"
+    }
+
+    val htmlDraftRecoveryFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法恢复上次的草稿。请重试，或放弃草稿后继续。"
+        AppLanguage.ENGLISH -> "Couldn’t restore your draft. Try again or discard the draft to continue."
+        AppLanguage.ARABIC -> "تعذرت استعادة المسودة. أعد المحاولة أو تجاهل المسودة للمتابعة."
+        AppLanguage.PORTUGUESE -> "Não foi possível restaurar o rascunho. Tente de novo ou descarte o rascunho para continuar."
+        AppLanguage.SPANISH -> "No se pudo recuperar el borrador. Vuelve a intentarlo o descártalo para continuar."
+        AppLanguage.FRENCH -> "Impossible de restaurer le brouillon. Réessayez ou supprimez le brouillon pour continuer."
+        AppLanguage.GERMAN -> "Der Entwurf konnte nicht wiederhergestellt werden. Versuche es erneut oder verwirf den Entwurf, um fortzufahren."
+        AppLanguage.RUSSIAN -> "Не удалось восстановить черновик. Повторите попытку или удалите черновик, чтобы продолжить."
+        AppLanguage.JAPANESE -> "下書きを復元できませんでした。もう一度試すか、下書きを破棄して続けてください。"
+        AppLanguage.KOREAN -> "초안을 복원할 수 없습니다. 다시 시도하거나 초안을 삭제하고 계속하세요."
+    }
+
+    val htmlDraftCheckpointFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "草稿自动保存失败，修改仍保留在当前页面。"
+        AppLanguage.ENGLISH -> "Autosave failed. Your changes are still on this screen."
+        AppLanguage.ARABIC -> "فشل الحفظ التلقائي. لا تزال تغييراتك موجودة على هذه الشاشة."
+        AppLanguage.PORTUGUESE -> "O salvamento automático falhou. Suas alterações continuam nesta tela."
+        AppLanguage.SPANISH -> "Error al guardar automáticamente. Los cambios siguen en esta pantalla."
+        AppLanguage.FRENCH -> "L’enregistrement automatique a échoué. Vos modifications sont toujours sur cet écran."
+        AppLanguage.GERMAN -> "Automatisches Speichern fehlgeschlagen. Deine Änderungen sind noch auf diesem Bildschirm vorhanden."
+        AppLanguage.RUSSIAN -> "Не удалось автоматически сохранить черновик. Изменения остались на этом экране."
+        AppLanguage.JAPANESE -> "自動保存に失敗しました。変更内容はこの画面に残っています。"
+        AppLanguage.KOREAN -> "자동 저장에 실패했습니다. 변경 사항은 이 화면에 남아 있습니다."
+    }
+
     val codeEditorFileTooLarge: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "文件过大（超过 1 MB），不支持在应用内编辑"
-        AppLanguage.ENGLISH -> "File is too large (over 1 MB) to edit in-app"
-        AppLanguage.ARABIC -> "الملف كبير جدًا (أكثر من 1 ميغابايت) ولا يمكن تحريره داخل التطبيق"
-        AppLanguage.PORTUGUESE -> "O arquivo é grande demais (mais de 1 MB) para editar no app"
-        AppLanguage.SPANISH -> "El archivo es demasiado grande (más de 1 MB) para editarse en la app"
-        AppLanguage.FRENCH -> "Le fichier est trop volumineux (plus de 1 Mo) pour être modifié dans l'appli"
-        AppLanguage.GERMAN -> "Die Datei ist zu groß (über 1 MB), um sie in der App zu bearbeiten"
-        AppLanguage.RUSSIAN -> "Файл слишком большой (более 1 МБ) для редактирования в приложении"
-        AppLanguage.JAPANESE -> "ファイルが大きすぎる（1 MB 超）ため、アプリ内では編集できません"
-        AppLanguage.KOREAN -> "파일이 너무 커서(1 MB 초과) 앱에서 편집할 수 없습니다"
+        AppLanguage.CHINESE -> "文件过大（超过 256 KiB），不支持在应用内编辑"
+        AppLanguage.ENGLISH -> "File is too large (over 256 KiB) to edit in-app"
+        AppLanguage.ARABIC -> "الملف كبير جدًا (أكثر من 256 KiB) ولا يمكن تحريره داخل التطبيق"
+        AppLanguage.PORTUGUESE -> "O arquivo é grande demais (mais de 256 KiB) para editar no app"
+        AppLanguage.SPANISH -> "El archivo es demasiado grande (más de 256 KiB) para editarse en la app"
+        AppLanguage.FRENCH -> "Le fichier est trop volumineux (plus de 256 KiB) pour être modifié dans l'appli"
+        AppLanguage.GERMAN -> "Die Datei ist zu groß (über 256 KiB), um sie in der App zu bearbeiten"
+        AppLanguage.RUSSIAN -> "Файл слишком большой (более 256 KiB) для редактирования в приложении"
+        AppLanguage.JAPANESE -> "ファイルが大きすぎる（256 KiB 超）ため、アプリ内では編集できません"
+        AppLanguage.KOREAN -> "파일이 너무 커서(256 KiB 초과) 앱에서 편집할 수 없습니다"
     }
 
     val codeEditorSoftWrap: String get() = when (Strings.lang) {
@@ -7245,6 +7414,214 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Сжатие CSS: %s"
         AppLanguage.JAPANESE -> "CSSを圧縮中: %s"
         AppLanguage.KOREAN -> "CSS 압축 중: %s"
+    }
+
+    val backupProjects: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用备份"
+        AppLanguage.ENGLISH -> "App backup"
+        AppLanguage.ARABIC -> "نسخة التطبيقات"
+        AppLanguage.PORTUGUESE -> "Backup de apps"
+        AppLanguage.SPANISH -> "Copia de aplicaciones"
+        AppLanguage.FRENCH -> "Sauvegarde d’applications"
+        AppLanguage.GERMAN -> "App-Sicherung"
+        AppLanguage.RUSSIAN -> "Копия приложений"
+        AppLanguage.JAPANESE -> "アプリのバックアップ"
+        AppLanguage.KOREAN -> "앱 백업"
+    }
+
+    val backupFull: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "完整备份"
+        AppLanguage.ENGLISH -> "Full backup"
+        AppLanguage.ARABIC -> "نسخة احتياطية كاملة"
+        AppLanguage.PORTUGUESE -> "Backup completo"
+        AppLanguage.SPANISH -> "Copia completa"
+        AppLanguage.FRENCH -> "Sauvegarde complète"
+        AppLanguage.GERMAN -> "Vollsicherung"
+        AppLanguage.RUSSIAN -> "Полная копия"
+        AppLanguage.JAPANESE -> "完全バックアップ"
+        AppLanguage.KOREAN -> "전체 백업"
+    }
+
+    val backupFullScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "包含全部应用、分类、项目文件、关联资源、使用记录和部分本机设置。"
+        AppLanguage.ENGLISH -> "Includes all apps, categories, project files, assets, usage history and some local settings."
+        AppLanguage.ARABIC -> "تشمل كل التطبيقات والفئات وملفات المشاريع والموارد وسجل الاستخدام وبعض الإعدادات المحلية."
+        AppLanguage.PORTUGUESE -> "Inclui apps, categorias, arquivos de projetos, recursos, histórico de uso e algumas configurações locais."
+        AppLanguage.SPANISH -> "Incluye las apps, categorías, archivos de proyectos, recursos, historial de uso y algunos ajustes locales."
+        AppLanguage.FRENCH -> "Inclut les applications, catégories, fichiers de projet, ressources, l’historique et certains réglages locaux."
+        AppLanguage.GERMAN -> "Enthält alle Apps, Kategorien, Projektdateien, Ressourcen, Nutzungsdaten und einige lokale Einstellungen."
+        AppLanguage.RUSSIAN -> "Включает приложения, категории, файлы проектов, ресурсы, историю использования и часть настроек."
+        AppLanguage.JAPANESE -> "すべてのアプリ、カテゴリ、プロジェクトファイル、素材、利用履歴と一部の端末設定を含みます。"
+        AppLanguage.KOREAN -> "모든 앱, 카테고리, 프로젝트 파일, 리소스, 사용 기록 및 일부 로컬 설정이 포함됩니다."
+    }
+
+    val backupLastFull: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "上次完整备份"
+        AppLanguage.ENGLISH -> "Last full backup"
+        AppLanguage.ARABIC -> "آخر نسخة كاملة"
+        AppLanguage.PORTUGUESE -> "Último backup completo"
+        AppLanguage.SPANISH -> "Última copia completa"
+        AppLanguage.FRENCH -> "Dernière sauvegarde complète"
+        AppLanguage.GERMAN -> "Letzte Vollsicherung"
+        AppLanguage.RUSSIAN -> "Последняя полная копия"
+        AppLanguage.JAPANESE -> "前回の完全バックアップ"
+        AppLanguage.KOREAN -> "최근 전체 백업"
+    }
+
+    val backupNever: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "暂无记录"
+        AppLanguage.ENGLISH -> "No record yet"
+        AppLanguage.ARABIC -> "لا يوجد سجل"
+        AppLanguage.PORTUGUESE -> "Sem registro"
+        AppLanguage.SPANISH -> "Sin registro"
+        AppLanguage.FRENCH -> "Aucun historique"
+        AppLanguage.GERMAN -> "Kein Eintrag"
+        AppLanguage.RUSSIAN -> "Нет записей"
+        AppLanguage.JAPANESE -> "記録なし"
+        AppLanguage.KOREAN -> "기록 없음"
+    }
+
+    val backupPick: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择应用备份"
+        AppLanguage.ENGLISH -> "Back up selected apps"
+        AppLanguage.ARABIC -> "نسخ تطبيقات محددة"
+        AppLanguage.PORTUGUESE -> "Escolher apps para backup"
+        AppLanguage.SPANISH -> "Elegir apps para copiar"
+        AppLanguage.FRENCH -> "Choisir les applications"
+        AppLanguage.GERMAN -> "Apps auswählen"
+        AppLanguage.RUSSIAN -> "Выбрать приложения"
+        AppLanguage.JAPANESE -> "アプリを選んでバックアップ"
+        AppLanguage.KOREAN -> "앱 선택 백업"
+    }
+
+    val backupPickHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "只打包所选项目，不包含全局设置。"
+        AppLanguage.ENGLISH -> "Only selected projects, without global settings."
+        AppLanguage.ARABIC -> "المشاريع المحددة فقط، بلا إعدادات عامة."
+        AppLanguage.PORTUGUESE -> "Só os projetos escolhidos, sem configurações globais."
+        AppLanguage.SPANISH -> "Solo proyectos seleccionados, sin ajustes globales."
+        AppLanguage.FRENCH -> "Projets choisis uniquement, sans réglages globaux."
+        AppLanguage.GERMAN -> "Nur ausgewählte Projekte, ohne globale Einstellungen."
+        AppLanguage.RUSSIAN -> "Только выбранные проекты, без общих настроек."
+        AppLanguage.JAPANESE -> "選択したプロジェクトのみ。全体設定は含みません。"
+        AppLanguage.KOREAN -> "선택한 프로젝트만 포함하며 전체 설정은 제외됩니다."
+    }
+
+    val backupRestore: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从备份恢复"
+        AppLanguage.ENGLISH -> "Restore from backup"
+        AppLanguage.ARABIC -> "استعادة من نسخة احتياطية"
+        AppLanguage.PORTUGUESE -> "Restaurar backup"
+        AppLanguage.SPANISH -> "Restaurar copia"
+        AppLanguage.FRENCH -> "Restaurer une sauvegarde"
+        AppLanguage.GERMAN -> "Sicherung wiederherstellen"
+        AppLanguage.RUSSIAN -> "Восстановить из копии"
+        AppLanguage.JAPANESE -> "バックアップから復元"
+        AppLanguage.KOREAN -> "백업에서 복원"
+    }
+
+    val backupPreviewHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择 ZIP 后先预览，再确认导入。支持完整备份、应用备份和旧版源码包。"
+        AppLanguage.ENGLISH -> "Preview the ZIP before importing. Supports full backups, app backups and legacy source bundles."
+        AppLanguage.ARABIC -> "عاين ملف ZIP قبل الاستيراد. يدعم النسخ الكاملة ونسخ التطبيقات وحزم المصدر القديمة."
+        AppLanguage.PORTUGUESE -> "Visualize o ZIP antes de importar. Aceita backups completos, de apps e pacotes de código antigos."
+        AppLanguage.SPANISH -> "Revisa el ZIP antes de importar. Admite copias completas, de apps y paquetes de código antiguos."
+        AppLanguage.FRENCH -> "Vérifiez le ZIP avant l’import. Les sauvegardes complètes, celles d’applications et les anciennes archives source sont acceptées."
+        AppLanguage.GERMAN -> "ZIP vor dem Import prüfen. Unterstützt Vollsicherungen, App-Sicherungen und ältere Quellarchive."
+        AppLanguage.RUSSIAN -> "Просмотрите ZIP до импорта. Поддерживаются полные копии, копии приложений и старые архивы исходников."
+        AppLanguage.JAPANESE -> "ZIP を確認してからインポートします。完全・アプリ別バックアップと旧形式のソースに対応しています。"
+        AppLanguage.KOREAN -> "가져오기 전에 ZIP을 확인하세요. 전체 백업, 앱 백업 및 이전 소스 패키지를 지원합니다."
+    }
+
+    val backupPrivate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "备份可能包含敏感数据。签名密码仅保护独立签名密钥，请妥善保管 ZIP 文件。"
+        AppLanguage.ENGLISH -> "Backups may contain sensitive data. The password protects only per-app signing keys. Keep the ZIP private."
+        AppLanguage.ARABIC -> "قد تحتوي النسخة على بيانات حساسة. تحمي كلمة المرور مفاتيح توقيع التطبيقات فقط. احتفظ بملف ZIP بأمان."
+        AppLanguage.PORTUGUESE -> "O backup pode conter dados confidenciais. A senha protege apenas chaves de assinatura por app. Proteja o ZIP."
+        AppLanguage.SPANISH -> "La copia puede incluir datos sensibles. La contraseña solo protege las claves de firma de cada app. Guarda el ZIP en un lugar seguro."
+        AppLanguage.FRENCH -> "La sauvegarde peut contenir des données sensibles. Le mot de passe protège uniquement les clés de signature par application. Gardez le ZIP en lieu sûr."
+        AppLanguage.GERMAN -> "Die Sicherung kann sensible Daten enthalten. Das Passwort schützt nur die Signaturschlüssel einzelner Apps. ZIP sicher aufbewahren."
+        AppLanguage.RUSSIAN -> "В копии могут быть личные данные. Пароль защищает только ключи подписи приложений. Храните ZIP в безопасном месте."
+        AppLanguage.JAPANESE -> "機密情報を含む場合があります。パスワードで保護されるのはアプリ別の署名鍵だけです。ZIP は安全に保管してください。"
+        AppLanguage.KOREAN -> "민감한 정보가 포함될 수 있습니다. 비밀번호는 앱별 서명 키만 보호하므로 ZIP을 안전하게 보관하세요."
+    }
+
+    val backupRestoreWarning: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重复应用会跳过。完整备份中的本机设置和同名文件仍可能替换现有内容。"
+        AppLanguage.ENGLISH -> "Duplicate apps are skipped. Local settings and files with matching names may still be replaced."
+        AppLanguage.ARABIC -> "سيتم تخطي التطبيقات المكررة. قد تُستبدل الإعدادات المحلية والملفات التي تحمل الاسم نفسه."
+        AppLanguage.PORTUGUESE -> "Apps duplicados serão ignorados. Configurações locais e arquivos com o mesmo nome podem ser substituídos."
+        AppLanguage.SPANISH -> "Se omiten las apps duplicadas. Pueden reemplazarse ajustes locales y archivos con el mismo nombre."
+        AppLanguage.FRENCH -> "Les applications en double sont ignorées. Les réglages locaux et les fichiers de même nom peuvent être remplacés."
+        AppLanguage.GERMAN -> "Doppelte Apps werden übersprungen. Lokale Einstellungen und gleichnamige Dateien können überschrieben werden."
+        AppLanguage.RUSSIAN -> "Повторы приложений пропускаются. Локальные настройки и одноимённые файлы могут быть заменены."
+        AppLanguage.JAPANESE -> "重複するアプリはスキップします。端末の設定や同名ファイルは上書きされる場合があります。"
+        AppLanguage.KOREAN -> "중복 앱은 건너뜁니다. 로컬 설정과 이름이 같은 파일은 덮어쓸 수 있습니다."
+    }
+
+    val backupSkipped: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未能导入 %d 个应用"
+        AppLanguage.ENGLISH -> "Could not import %d apps"
+        AppLanguage.ARABIC -> "تعذر استيراد %d من التطبيقات"
+        AppLanguage.PORTUGUESE -> "Falha ao importar %d apps"
+        AppLanguage.SPANISH -> "No se pudieron importar %d apps"
+        AppLanguage.FRENCH -> "Échec de l’import de %d applications"
+        AppLanguage.GERMAN -> "%d Apps konnten nicht importiert werden"
+        AppLanguage.RUSSIAN -> "Не удалось импортировать приложений: %d"
+        AppLanguage.JAPANESE -> "%d 件のアプリをインポートできませんでした"
+        AppLanguage.KOREAN -> "앱 %d개를 가져오지 못했습니다"
+    }
+
+    val backupSigningCount: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已备份的签名密钥"
+        AppLanguage.ENGLISH -> "Signing keys saved"
+        AppLanguage.ARABIC -> "مفاتيح التوقيع المحفوظة"
+        AppLanguage.PORTUGUESE -> "Chaves de assinatura salvas"
+        AppLanguage.SPANISH -> "Claves de firma guardadas"
+        AppLanguage.FRENCH -> "Clés de signature sauvegardées"
+        AppLanguage.GERMAN -> "Gesicherte Signaturschlüssel"
+        AppLanguage.RUSSIAN -> "Сохранённые ключи подписи"
+        AppLanguage.JAPANESE -> "保存した署名鍵"
+        AppLanguage.KOREAN -> "백업된 서명 키"
+    }
+
+    val backupMissingFiles: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "部分项目文件缺失，应用可能无法正常运行。"
+        AppLanguage.ENGLISH -> "Some project files are missing. The app may not work correctly."
+        AppLanguage.ARABIC -> "بعض ملفات المشروع مفقودة وقد لا يعمل التطبيق بشكل صحيح."
+        AppLanguage.PORTUGUESE -> "Faltam arquivos do projeto. O app pode não funcionar corretamente."
+        AppLanguage.SPANISH -> "Faltan archivos del proyecto. La app puede no funcionar bien."
+        AppLanguage.FRENCH -> "Certains fichiers du projet manquent. L’application risque de mal fonctionner."
+        AppLanguage.GERMAN -> "Einige Projektdateien fehlen. Die App funktioniert eventuell nicht richtig."
+        AppLanguage.RUSSIAN -> "Отсутствуют файлы проекта. Приложение может работать неправильно."
+        AppLanguage.JAPANESE -> "一部のファイルがなく、正常に動作しない場合があります。"
+        AppLanguage.KOREAN -> "프로젝트 파일이 일부 누락되어 앱이 제대로 작동하지 않을 수 있습니다."
+    }
+
+    val backupPasswordMismatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "两次输入的密码不一致"
+        AppLanguage.ENGLISH -> "Passwords don’t match"
+        AppLanguage.ARABIC -> "كلمتا المرور غير متطابقتين"
+        AppLanguage.PORTUGUESE -> "As senhas não coincidem"
+        AppLanguage.SPANISH -> "Las contraseñas no coinciden"
+        AppLanguage.FRENCH -> "Les mots de passe diffèrent"
+        AppLanguage.GERMAN -> "Passwörter stimmen nicht überein"
+        AppLanguage.RUSSIAN -> "Пароли не совпадают"
+        AppLanguage.JAPANESE -> "パスワードが一致しません"
+        AppLanguage.KOREAN -> "비밀번호가 일치하지 않습니다"
+    }
+
+    val backupNoKeys: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未备份独立签名密钥"
+        AppLanguage.ENGLISH -> "Per-app signing keys were not backed up"
+        AppLanguage.ARABIC -> "لم تُنسخ مفاتيح توقيع التطبيقات"
+        AppLanguage.PORTUGUESE -> "Chaves individuais não incluídas"
+        AppLanguage.SPANISH -> "No se copiaron las claves de firma por app"
+        AppLanguage.FRENCH -> "Clés de signature individuelles non sauvegardées"
+        AppLanguage.GERMAN -> "App-Signaturschlüssel nicht gesichert"
+        AppLanguage.RUSSIAN -> "Ключи подписи приложений не сохранены"
+        AppLanguage.JAPANESE -> "アプリ別の署名鍵は保存されていません"
+        AppLanguage.KOREAN -> "앱별 서명 키가 백업되지 않았습니다"
     }
 
     val backupCollectingResources: String get() = when (Strings.lang) {
@@ -10281,6 +10658,773 @@ object StringsE {
         AppLanguage.JAPANESE -> "ファイルの先頭を表示しています。全文は共有または保存で取得できます。"
         AppLanguage.KOREAN -> "파일 앞부분을 표시합니다. 전체 내용은 공유하거나 사본으로 저장하세요."
     }
+    val fileLibraryAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部文件"
+        AppLanguage.ENGLISH -> "All files"
+        AppLanguage.ARABIC -> "كل الملفات"
+        AppLanguage.PORTUGUESE -> "Todos os arquivos"
+        AppLanguage.SPANISH -> "Todos los archivos"
+        AppLanguage.FRENCH -> "Tous les fichiers"
+        AppLanguage.GERMAN -> "Alle Dateien"
+        AppLanguage.RUSSIAN -> "Все файлы"
+        AppLanguage.JAPANESE -> "すべてのファイル"
+        AppLanguage.KOREAN -> "모든 파일"
+    }
+
+    val fileLibraryRecent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "最近修改"
+        AppLanguage.ENGLISH -> "Recently modified"
+        AppLanguage.ARABIC -> "عُدّلت مؤخرًا"
+        AppLanguage.PORTUGUESE -> "Alterados recentemente"
+        AppLanguage.SPANISH -> "Modificados recientemente"
+        AppLanguage.FRENCH -> "Modifiés récemment"
+        AppLanguage.GERMAN -> "Zuletzt geändert"
+        AppLanguage.RUSSIAN -> "Недавно изменённые"
+        AppLanguage.JAPANESE -> "最近の変更"
+        AppLanguage.KOREAN -> "최근 수정"
+    }
+
+    val fileLibraryUsage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件占用"
+        AppLanguage.ENGLISH -> "File storage"
+        AppLanguage.ARABIC -> "مساحة الملفات"
+        AppLanguage.PORTUGUESE -> "Espaço dos arquivos"
+        AppLanguage.SPANISH -> "Espacio de archivos"
+        AppLanguage.FRENCH -> "Espace utilisé"
+        AppLanguage.GERMAN -> "Dateispeicher"
+        AppLanguage.RUSSIAN -> "Объём файлов"
+        AppLanguage.JAPANESE -> "ファイル使用量"
+        AppLanguage.KOREAN -> "파일 사용량"
+    }
+
+    val fileLibraryDeepSearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索所有层级的文件，不含文件夹"
+        AppLanguage.ENGLISH -> "Search files in all subfolders, excluding folders"
+        AppLanguage.ARABIC -> "البحث في كل المستويات عن الملفات فقط"
+        AppLanguage.PORTUGUESE -> "Buscar só arquivos em todos os níveis"
+        AppLanguage.SPANISH -> "Buscar solo archivos en todos los niveles"
+        AppLanguage.FRENCH -> "Chercher uniquement les fichiers à tous les niveaux"
+        AppLanguage.GERMAN -> "Nur Dateien auf allen Ebenen suchen"
+        AppLanguage.RUSSIAN -> "Искать только файлы на всех уровнях"
+        AppLanguage.JAPANESE -> "サブフォルダを含むファイルのみ検索"
+        AppLanguage.KOREAN -> "하위 폴더까지 파일만 검색"
+    }
+
+    val fileLibraryLimit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅显示前 %d 个匹配文件，请缩小搜索范围。"
+        AppLanguage.ENGLISH -> "Showing the first %d matching files. Refine your search."
+        AppLanguage.ARABIC -> "تظهر أول %d ملفات مطابقة. ضيّق نطاق البحث."
+        AppLanguage.PORTUGUESE -> "Exibindo os primeiros %d arquivos. Refine a busca."
+        AppLanguage.SPANISH -> "Se muestran los primeros %d archivos. Afina la búsqueda."
+        AppLanguage.FRENCH -> "Seuls les %d premiers fichiers sont affichés. Précisez la recherche."
+        AppLanguage.GERMAN -> "Die ersten %d Treffer werden angezeigt. Suche eingrenzen."
+        AppLanguage.RUSSIAN -> "Показаны первые %d файлов. Уточните поиск."
+        AppLanguage.JAPANESE -> "最初の %d 件を表示しています。検索条件を絞ってください。"
+        AppLanguage.KOREAN -> "처음 %d개 파일만 표시합니다. 검색 범위를 좁혀 주세요."
+    }
+
+    val fileLibraryOldest: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "最早优先"
+        AppLanguage.ENGLISH -> "Oldest first"
+        AppLanguage.ARABIC -> "الأقدم أولاً"
+        AppLanguage.PORTUGUESE -> "Mais antigos"
+        AppLanguage.SPANISH -> "Más antiguos"
+        AppLanguage.FRENCH -> "Plus anciens"
+        AppLanguage.GERMAN -> "Älteste zuerst"
+        AppLanguage.RUSSIAN -> "Сначала старые"
+        AppLanguage.JAPANESE -> "古い順"
+        AppLanguage.KOREAN -> "오래된 순"
+    }
+
+    val fileLibrarySmallest: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "最小优先"
+        AppLanguage.ENGLISH -> "Smallest first"
+        AppLanguage.ARABIC -> "الأصغر أولاً"
+        AppLanguage.PORTUGUESE -> "Menores primeiro"
+        AppLanguage.SPANISH -> "Más pequeños"
+        AppLanguage.FRENCH -> "Plus petits"
+        AppLanguage.GERMAN -> "Kleinste zuerst"
+        AppLanguage.RUSSIAN -> "Сначала маленькие"
+        AppLanguage.JAPANESE -> "小さい順"
+        AppLanguage.KOREAN -> "작은 순"
+    }
+
+    val fileLibraryReversedName: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "名称降序"
+        AppLanguage.ENGLISH -> "Name (Z–A)"
+        AppLanguage.ARABIC -> "الاسم تنازليًا"
+        AppLanguage.PORTUGUESE -> "Nome (Z–A)"
+        AppLanguage.SPANISH -> "Nombre (Z–A)"
+        AppLanguage.FRENCH -> "Nom (Z–A)"
+        AppLanguage.GERMAN -> "Name (Z–A)"
+        AppLanguage.RUSSIAN -> "Имя (Я–А)"
+        AppLanguage.JAPANESE -> "名前の降順"
+        AppLanguage.KOREAN -> "이름 내림차순"
+    }
+
+    val fileLibraryPersonalTarget: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件将保存到「我的文件」"
+        AppLanguage.ENGLISH -> "Saved to My files"
+        AppLanguage.ARABIC -> "الحفظ في ملفاتي"
+        AppLanguage.PORTUGUESE -> "Destino: Meus arquivos"
+        AppLanguage.SPANISH -> "Destino: Mis archivos"
+        AppLanguage.FRENCH -> "Destination : Mes fichiers"
+        AppLanguage.GERMAN -> "Ziel: Meine Dateien"
+        AppLanguage.RUSSIAN -> "В папку «Мои файлы»"
+        AppLanguage.JAPANESE -> "「マイファイル」に保存"
+        AppLanguage.KOREAN -> "내 파일에 저장"
+    }
+
+    val hostsScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在应用编辑器中开启广告拦截，可为每个应用单独选择规则源。"
+        AppLanguage.ENGLISH -> "Turn on ad blocking in the editor to choose lists for each app."
+        AppLanguage.ARABIC -> "فعّل حظر الإعلانات في المحرر لاختيار قوائم لكل تطبيق."
+        AppLanguage.PORTUGUESE -> "Ative o bloqueio de anúncios no editor para escolher listas por app."
+        AppLanguage.SPANISH -> "Activa el bloqueo de anuncios en el editor para elegir listas por aplicación."
+        AppLanguage.FRENCH -> "Activez le blocage des pubs dans l’éditeur pour choisir les listes par appli."
+        AppLanguage.GERMAN -> "Aktiviere den Werbeblocker im Editor und wähle Listen je App."
+        AppLanguage.RUSSIAN -> "Включите блокировку рекламы в редакторе и выберите списки для каждого приложения."
+        AppLanguage.JAPANESE -> "エディタで広告ブロックを有効にすると、アプリごとにリストを選べます。"
+        AppLanguage.KOREAN -> "편집기에서 광고 차단을 켜고 앱별 목록을 선택하세요."
+    }
+
+    val hostsImportedRules: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已导入规则"
+        AppLanguage.ENGLISH -> "Imported rules"
+        AppLanguage.ARABIC -> "قواعد مستوردة"
+        AppLanguage.PORTUGUESE -> "Regras importadas"
+        AppLanguage.SPANISH -> "Reglas importadas"
+        AppLanguage.FRENCH -> "Règles importées"
+        AppLanguage.GERMAN -> "Importierte Regeln"
+        AppLanguage.RUSSIAN -> "Импортировано правил"
+        AppLanguage.JAPANESE -> "取込済みルール"
+        AppLanguage.KOREAN -> "가져온 규칙"
+    }
+
+    val hostsEnabledRules: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启用源的规则"
+        AppLanguage.ENGLISH -> "Rules in enabled lists"
+        AppLanguage.ARABIC -> "قواعد القوائم المفعّلة"
+        AppLanguage.PORTUGUESE -> "Regras das listas ativas"
+        AppLanguage.SPANISH -> "Reglas de listas activas"
+        AppLanguage.FRENCH -> "Règles des listes actives"
+        AppLanguage.GERMAN -> "Regeln aktiver Listen"
+        AppLanguage.RUSSIAN -> "Правила активных списков"
+        AppLanguage.JAPANESE -> "有効なリストのルール"
+        AppLanguage.KOREAN -> "사용 중인 목록의 규칙"
+    }
+
+    val hostsRefreshEnabled: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新已启用的在线源"
+        AppLanguage.ENGLISH -> "Update enabled online lists"
+        AppLanguage.ARABIC -> "تحديث القوائم المفعّلة عبر الإنترنت"
+        AppLanguage.PORTUGUESE -> "Atualizar listas online ativas"
+        AppLanguage.SPANISH -> "Actualizar listas en línea activas"
+        AppLanguage.FRENCH -> "Actualiser les listes en ligne actives"
+        AppLanguage.GERMAN -> "Aktive Online-Listen aktualisieren"
+        AppLanguage.RUSSIAN -> "Обновить активные онлайн-списки"
+        AppLanguage.JAPANESE -> "有効なオンラインリストを更新"
+        AppLanguage.KOREAN -> "사용 중인 온라인 목록 업데이트"
+    }
+
+    val hostsCheck: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拦截测试"
+        AppLanguage.ENGLISH -> "Test blocking"
+        AppLanguage.ARABIC -> "اختبار الحظر"
+        AppLanguage.PORTUGUESE -> "Testar bloqueio"
+        AppLanguage.SPANISH -> "Probar bloqueo"
+        AppLanguage.FRENCH -> "Tester le blocage"
+        AppLanguage.GERMAN -> "Blockierung testen"
+        AppLanguage.RUSSIAN -> "Проверка блокировки"
+        AppLanguage.JAPANESE -> "ブロックテスト"
+        AppLanguage.KOREAN -> "차단 테스트"
+    }
+
+    val hostsCheckScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按已保存的规则模拟第三方请求，不会访问该网址。"
+        AppLanguage.ENGLISH -> "Simulates a third-party request with saved rules without visiting the URL."
+        AppLanguage.ARABIC -> "محاكاة طلب خارجي بالقواعد المحفوظة دون زيارة الرابط."
+        AppLanguage.PORTUGUESE -> "Simula uma solicitação de terceiros com as regras salvas sem visitar a URL."
+        AppLanguage.SPANISH -> "Simula una solicitud de terceros con las reglas guardadas sin abrir la URL."
+        AppLanguage.FRENCH -> "Simule une requête tierce avec les règles enregistrées sans ouvrir l’URL."
+        AppLanguage.GERMAN -> "Simuliert eine Drittanfrage mit gespeicherten Regeln, ohne die URL aufzurufen."
+        AppLanguage.RUSSIAN -> "Имитация стороннего запроса по сохранённым правилам без открытия адреса."
+        AppLanguage.JAPANESE -> "保存済みルールでサードパーティのリクエストを判定します。URL にはアクセスしません。"
+        AppLanguage.KOREAN -> "저장한 규칙으로 제3자 요청을 모의 검사합니다. URL에 접속하지 않습니다."
+    }
+
+    val hostsCheckBlocked: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此请求会被拦截"
+        AppLanguage.ENGLISH -> "Request blocked"
+        AppLanguage.ARABIC -> "سيُحظر الطلب"
+        AppLanguage.PORTUGUESE -> "Solicitação bloqueada"
+        AppLanguage.SPANISH -> "Solicitud bloqueada"
+        AppLanguage.FRENCH -> "Requête bloquée"
+        AppLanguage.GERMAN -> "Anfrage blockiert"
+        AppLanguage.RUSSIAN -> "Запрос заблокирован"
+        AppLanguage.JAPANESE -> "リクエストをブロック"
+        AppLanguage.KOREAN -> "요청 차단됨"
+    }
+
+    val hostsCheckAllowed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此请求会被放行"
+        AppLanguage.ENGLISH -> "Request allowed"
+        AppLanguage.ARABIC -> "سيُسمح بالطلب"
+        AppLanguage.PORTUGUESE -> "Solicitação permitida"
+        AppLanguage.SPANISH -> "Solicitud permitida"
+        AppLanguage.FRENCH -> "Requête autorisée"
+        AppLanguage.GERMAN -> "Anfrage zugelassen"
+        AppLanguage.RUSSIAN -> "Запрос разрешён"
+        AppLanguage.JAPANESE -> "リクエストを許可"
+        AppLanguage.KOREAN -> "요청 허용됨"
+    }
+
+    val hostsScript: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "脚本"
+        AppLanguage.ENGLISH -> "Script"
+        AppLanguage.ARABIC -> "نص برمجي"
+        AppLanguage.PORTUGUESE -> "Script"
+        AppLanguage.SPANISH -> "Script"
+        AppLanguage.FRENCH -> "Script"
+        AppLanguage.GERMAN -> "Skript"
+        AppLanguage.RUSSIAN -> "Скрипт"
+        AppLanguage.JAPANESE -> "スクリプト"
+        AppLanguage.KOREAN -> "스크립트"
+    }
+
+    val hostsUrl: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请求网址"
+        AppLanguage.ENGLISH -> "Request URL"
+        AppLanguage.ARABIC -> "عنوان الطلب"
+        AppLanguage.PORTUGUESE -> "URL da solicitação"
+        AppLanguage.SPANISH -> "URL de solicitud"
+        AppLanguage.FRENCH -> "URL de requête"
+        AppLanguage.GERMAN -> "Anfrage-URL"
+        AppLanguage.RUSSIAN -> "Адрес запроса"
+        AppLanguage.JAPANESE -> "リクエスト URL"
+        AppLanguage.KOREAN -> "요청 URL"
+    }
+
+    val hostsSourceUrl: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "订阅地址"
+        AppLanguage.ENGLISH -> "Subscription URL"
+        AppLanguage.ARABIC -> "رابط الاشتراك"
+        AppLanguage.PORTUGUESE -> "URL da assinatura"
+        AppLanguage.SPANISH -> "URL de suscripción"
+        AppLanguage.FRENCH -> "URL d’abonnement"
+        AppLanguage.GERMAN -> "Abo-URL"
+        AppLanguage.RUSSIAN -> "Адрес подписки"
+        AppLanguage.JAPANESE -> "購読 URL"
+        AppLanguage.KOREAN -> "구독 URL"
+    }
+
+    val hostsInvalidUrl: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请输入完整的 HTTP 或 HTTPS 地址"
+        AppLanguage.ENGLISH -> "Enter a valid HTTP or HTTPS URL"
+        AppLanguage.ARABIC -> "أدخل عنوان HTTP أو HTTPS صالحًا"
+        AppLanguage.PORTUGUESE -> "Insira uma URL HTTP ou HTTPS válida"
+        AppLanguage.SPANISH -> "Introduce una URL HTTP o HTTPS válida"
+        AppLanguage.FRENCH -> "Saisissez une URL HTTP ou HTTPS valide"
+        AppLanguage.GERMAN -> "Gültige HTTP- oder HTTPS-URL eingeben"
+        AppLanguage.RUSSIAN -> "Введите корректный адрес HTTP или HTTPS"
+        AppLanguage.JAPANESE -> "有効な HTTP または HTTPS の URL を入力してください"
+        AppLanguage.KOREAN -> "올바른 HTTP 또는 HTTPS URL을 입력하세요"
+    }
+
+    val hostsSourceExists: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此地址已导入，可在规则源列表中刷新。"
+        AppLanguage.ENGLISH -> "Already imported. Refresh it in the list."
+        AppLanguage.ARABIC -> "تم الاستيراد مسبقًا. حدّثه من القائمة."
+        AppLanguage.PORTUGUESE -> "Já importada. Atualize na lista."
+        AppLanguage.SPANISH -> "Ya se importó. Actualízala en la lista."
+        AppLanguage.FRENCH -> "Déjà importée. Actualisez-la dans la liste."
+        AppLanguage.GERMAN -> "Schon importiert. In der Liste aktualisieren."
+        AppLanguage.RUSSIAN -> "Уже добавлено. Обновите в списке."
+        AppLanguage.JAPANESE -> "登録済みです。リストで更新してください。"
+        AppLanguage.KOREAN -> "이미 가져왔습니다. 목록에서 새로고침하세요."
+    }
+
+    val hostsAntiTracking: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拦截跟踪与访问统计"
+        AppLanguage.ENGLISH -> "Block trackers and analytics"
+        AppLanguage.ARABIC -> "حظر التتبّع والتحليلات"
+        AppLanguage.PORTUGUESE -> "Bloquear rastreamento e análises"
+        AppLanguage.SPANISH -> "Bloquea rastreadores y analíticas"
+        AppLanguage.FRENCH -> "Bloque les traceurs et les statistiques"
+        AppLanguage.GERMAN -> "Tracking und Analysen blockieren"
+        AppLanguage.RUSSIAN -> "Блокировка трекеров и аналитики"
+        AppLanguage.JAPANESE -> "トラッカーと解析をブロック"
+        AppLanguage.KOREAN -> "추적 및 분석 차단"
+    }
+
+    val hostsAdsGlobal: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "过滤常见网页广告"
+        AppLanguage.ENGLISH -> "Filter common web ads"
+        AppLanguage.ARABIC -> "تصفية إعلانات الويب الشائعة"
+        AppLanguage.PORTUGUESE -> "Filtrar anúncios comuns da web"
+        AppLanguage.SPANISH -> "Filtra anuncios web habituales"
+        AppLanguage.FRENCH -> "Filtre les publicités web courantes"
+        AppLanguage.GERMAN -> "Gängige Webwerbung filtern"
+        AppLanguage.RUSSIAN -> "Фильтрация обычной веб-рекламы"
+        AppLanguage.JAPANESE -> "一般的なウェブ広告をブロック"
+        AppLanguage.KOREAN -> "일반 웹 광고 필터링"
+    }
+
+    val hostsRegional: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按语言过滤网页广告"
+        AppLanguage.ENGLISH -> "Language-specific ad filters"
+        AppLanguage.ARABIC -> "تصفية الإعلانات حسب اللغة"
+        AppLanguage.PORTUGUESE -> "Filtros por idioma"
+        AppLanguage.SPANISH -> "Filtros por idioma"
+        AppLanguage.FRENCH -> "Filtres par langue"
+        AppLanguage.GERMAN -> "Sprachspezifische Filter"
+        AppLanguage.RUSSIAN -> "Языковые фильтры рекламы"
+        AppLanguage.JAPANESE -> "言語別広告フィルター"
+        AppLanguage.KOREAN -> "언어별 광고 필터"
+    }
+
+    val hostsAnnoyances: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "过滤 Cookie 提示和订阅弹窗"
+        AppLanguage.ENGLISH -> "Filter cookie notices and subscription pop-ups"
+        AppLanguage.ARABIC -> "تصفية تنبيهات ملفات الارتباط ونوافذ الاشتراك"
+        AppLanguage.PORTUGUESE -> "Filtrar avisos de cookies e assinaturas"
+        AppLanguage.SPANISH -> "Filtra avisos de cookies y suscripción"
+        AppLanguage.FRENCH -> "Filtre les avis de cookies et d’abonnement"
+        AppLanguage.GERMAN -> "Cookie-Hinweise und Abo-Pop-ups filtern"
+        AppLanguage.RUSSIAN -> "Фильтр уведомлений о cookie и подписках"
+        AppLanguage.JAPANESE -> "Cookie 通知や購読ポップアップを非表示"
+        AppLanguage.KOREAN -> "쿠키 안내 및 구독 팝업 필터링"
+    }
+
+    val hostsDomainFilters: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按域名拦截广告和跟踪"
+        AppLanguage.ENGLISH -> "Block ads and tracking by domain"
+        AppLanguage.ARABIC -> "حظر الإعلانات والتتبّع حسب النطاق"
+        AppLanguage.PORTUGUESE -> "Bloquear anúncios e rastreamento por domínio"
+        AppLanguage.SPANISH -> "Bloquea anuncios y seguimiento por dominio"
+        AppLanguage.FRENCH -> "Bloque les pubs et le suivi par domaine"
+        AppLanguage.GERMAN -> "Werbung und Tracking nach Domain blockieren"
+        AppLanguage.RUSSIAN -> "Блокировка рекламы и трекеров по домену"
+        AppLanguage.JAPANESE -> "ドメイン単位で広告と追跡をブロック"
+        AppLanguage.KOREAN -> "도메인별 광고 및 추적 차단"
+    }
+
+    val hostsUpdated: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "最近更新"
+        AppLanguage.ENGLISH -> "Last updated"
+        AppLanguage.ARABIC -> "آخر تحديث"
+        AppLanguage.PORTUGUESE -> "Última atualização"
+        AppLanguage.SPANISH -> "Última actualización"
+        AppLanguage.FRENCH -> "Dernière mise à jour"
+        AppLanguage.GERMAN -> "Zuletzt aktualisiert"
+        AppLanguage.RUSSIAN -> "Последнее обновление"
+        AppLanguage.JAPANESE -> "最終更新"
+        AppLanguage.KOREAN -> "최근 업데이트"
+    }
+
+    val hostsLocal: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "本地文件"
+        AppLanguage.ENGLISH -> "Local file"
+        AppLanguage.ARABIC -> "ملف محلي"
+        AppLanguage.PORTUGUESE -> "Arquivo local"
+        AppLanguage.SPANISH -> "Archivo local"
+        AppLanguage.FRENCH -> "Fichier local"
+        AppLanguage.GERMAN -> "Lokale Datei"
+        AppLanguage.RUSSIAN -> "Локальный файл"
+        AppLanguage.JAPANESE -> "ローカルファイル"
+        AppLanguage.KOREAN -> "로컬 파일"
+    }
+
+    val hostsSaving: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在应用规则…"
+        AppLanguage.ENGLISH -> "Applying rules…"
+        AppLanguage.ARABIC -> "جارٍ تطبيق القواعد…"
+        AppLanguage.PORTUGUESE -> "Aplicando regras…"
+        AppLanguage.SPANISH -> "Aplicando reglas…"
+        AppLanguage.FRENCH -> "Application des règles…"
+        AppLanguage.GERMAN -> "Regeln werden angewendet…"
+        AppLanguage.RUSSIAN -> "Применение правил…"
+        AppLanguage.JAPANESE -> "ルールを適用中…"
+        AppLanguage.KOREAN -> "규칙 적용 중…"
+    }
+
+    val hostsNoRules: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未识别到规则，请检查文件内容。"
+        AppLanguage.ENGLISH -> "No rules found. Check the file contents."
+        AppLanguage.ARABIC -> "لم تُعثر على قواعد. تحقّق من الملف."
+        AppLanguage.PORTUGUESE -> "Nenhuma regra encontrada. Verifique o arquivo."
+        AppLanguage.SPANISH -> "No se encontraron reglas. Revisa el archivo."
+        AppLanguage.FRENCH -> "Aucune règle trouvée. Vérifiez le fichier."
+        AppLanguage.GERMAN -> "Keine Regeln gefunden. Datei prüfen."
+        AppLanguage.RUSSIAN -> "Правила не найдены. Проверьте файл."
+        AppLanguage.JAPANESE -> "ルールが見つかりません。ファイルを確認してください。"
+        AppLanguage.KOREAN -> "규칙을 찾지 못했습니다. 파일을 확인하세요."
+    }
+
+    val hostsStartHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可下载下方的规则源，也可以导入 Hosts 文件或订阅链接。"
+        AppLanguage.ENGLISH -> "Download a list below, import a Hosts file or add a subscription URL."
+        AppLanguage.ARABIC -> "نزّل قائمة أدناه أو استورد ملف Hosts أو أضف رابط اشتراك."
+        AppLanguage.PORTUGUESE -> "Baixe uma lista abaixo, importe um arquivo Hosts ou adicione uma URL de assinatura."
+        AppLanguage.SPANISH -> "Descarga una lista, importa un archivo Hosts o añade una URL de suscripción."
+        AppLanguage.FRENCH -> "Téléchargez une liste, importez un fichier Hosts ou ajoutez une URL d’abonnement."
+        AppLanguage.GERMAN -> "Lade eine Liste herunter, importiere eine Hosts-Datei oder füge eine Abo-URL hinzu."
+        AppLanguage.RUSSIAN -> "Загрузите список ниже, импортируйте файл Hosts или укажите адрес подписки."
+        AppLanguage.JAPANESE -> "下のリストをダウンロードするか、Hosts ファイルや購読 URL を追加できます。"
+        AppLanguage.KOREAN -> "아래 목록을 다운로드하거나 Hosts 파일 또는 구독 URL을 추가하세요."
+    }
+
+    val hostsPreview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "查看规则"
+        AppLanguage.ENGLISH -> "View rules"
+        AppLanguage.ARABIC -> "عرض القواعد"
+        AppLanguage.PORTUGUESE -> "Ver regras"
+        AppLanguage.SPANISH -> "Ver reglas"
+        AppLanguage.FRENCH -> "Voir les règles"
+        AppLanguage.GERMAN -> "Regeln anzeigen"
+        AppLanguage.RUSSIAN -> "Просмотр правил"
+        AppLanguage.JAPANESE -> "ルールを表示"
+        AppLanguage.KOREAN -> "규칙 보기"
+    }
+
+    val hostsPreviewLimit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅显示前 200 行匹配内容"
+        AppLanguage.ENGLISH -> "Showing the first 200 matching lines"
+        AppLanguage.ARABIC -> "تظهر أول 200 سطر مطابق"
+        AppLanguage.PORTUGUESE -> "Mostrando as primeiras 200 linhas encontradas"
+        AppLanguage.SPANISH -> "Se muestran las primeras 200 líneas coincidentes"
+        AppLanguage.FRENCH -> "Affichage des 200 premières lignes correspondantes"
+        AppLanguage.GERMAN -> "Erste 200 passende Zeilen"
+        AppLanguage.RUSSIAN -> "Показаны первые 200 совпавших строк"
+        AppLanguage.JAPANESE -> "一致する先頭 200 行を表示"
+        AppLanguage.KOREAN -> "일치하는 첫 200줄 표시"
+    }
+
+    val kernelProviderUnknown: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未检测到当前 WebView 实现"
+        AppLanguage.ENGLISH -> "Current WebView provider not detected"
+        AppLanguage.ARABIC -> "تعذر تحديد مزوّد WebView الحالي"
+        AppLanguage.PORTUGUESE -> "Provedor WebView atual não detectado"
+        AppLanguage.SPANISH -> "No se detectó el proveedor WebView actual"
+        AppLanguage.FRENCH -> "Fournisseur WebView actuel non détecté"
+        AppLanguage.GERMAN -> "Aktueller WebView-Anbieter nicht erkannt"
+        AppLanguage.RUSSIAN -> "Не удалось определить текущий WebView"
+        AppLanguage.JAPANESE -> "現在の WebView を検出できません"
+        AppLanguage.KOREAN -> "현재 WebView 제공자를 확인할 수 없습니다"
+    }
+
+    val kernelSettingsError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法打开此系统设置"
+        AppLanguage.ENGLISH -> "Cannot open this system setting"
+        AppLanguage.ARABIC -> "تعذر فتح إعداد النظام هذا"
+        AppLanguage.PORTUGUESE -> "Não foi possível abrir este ajuste"
+        AppLanguage.SPANISH -> "No se puede abrir este ajuste del sistema"
+        AppLanguage.FRENCH -> "Impossible d’ouvrir ce réglage système"
+        AppLanguage.GERMAN -> "Diese Systemeinstellung lässt sich nicht öffnen"
+        AppLanguage.RUSSIAN -> "Не удалось открыть настройку системы"
+        AppLanguage.JAPANESE -> "このシステム設定を開けません"
+        AppLanguage.KOREAN -> "시스템 설정을 열 수 없습니다"
+    }
+
+    val kernelDeveloperSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "开发者选项"
+        AppLanguage.ENGLISH -> "Developer options"
+        AppLanguage.ARABIC -> "خيارات المطوّر"
+        AppLanguage.PORTUGUESE -> "Opções do desenvolvedor"
+        AppLanguage.SPANISH -> "Opciones de desarrollador"
+        AppLanguage.FRENCH -> "Options pour les développeurs"
+        AppLanguage.GERMAN -> "Entwickleroptionen"
+        AppLanguage.RUSSIAN -> "Для разработчиков"
+        AppLanguage.JAPANESE -> "開発者向けオプション"
+        AppLanguage.KOREAN -> "개발자 옵션"
+    }
+
+    val kernelSwitchHelp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换指南"
+        AppLanguage.ENGLISH -> "Switching guide"
+        AppLanguage.ARABIC -> "دليل التبديل"
+        AppLanguage.PORTUGUESE -> "Como mudar"
+        AppLanguage.SPANISH -> "Cómo cambiar"
+        AppLanguage.FRENCH -> "Guide de changement"
+        AppLanguage.GERMAN -> "Wechselhilfe"
+        AppLanguage.RUSSIAN -> "Как сменить"
+        AppLanguage.JAPANESE -> "切り替え方法"
+        AppLanguage.KOREAN -> "전환 방법"
+    }
+
+    val kernelSwitchGuide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换 WebView 时，在开发者选项中选择「WebView 实现」。可选项由系统决定。"
+        AppLanguage.ENGLISH -> "Choose WebView implementation in Developer options. The system determines which providers are available."
+        AppLanguage.ARABIC -> "اختر تنفيذ WebView في خيارات المطوّر. يحدد النظام المزوّدين المتاحين."
+        AppLanguage.PORTUGUESE -> "Escolha Implementação do WebView nas opções do desenvolvedor. O sistema define os provedores disponíveis."
+        AppLanguage.SPANISH -> "Elige Implementación de WebView en Opciones de desarrollador. El sistema determina los proveedores disponibles."
+        AppLanguage.FRENCH -> "Choisissez l’implémentation WebView dans les options pour les développeurs. Le système détermine les choix possibles."
+        AppLanguage.GERMAN -> "Wähle in den Entwickleroptionen die WebView-Implementierung. Das System legt die verfügbaren Anbieter fest."
+        AppLanguage.RUSSIAN -> "Выберите реализацию WebView в настройках разработчика. Доступные варианты определяет система."
+        AppLanguage.JAPANESE -> "開発者向けオプションの「WebView の実装」で切り替えます。選択肢はシステムによって異なります。"
+        AppLanguage.KOREAN -> "개발자 옵션에서 WebView 구현을 선택하세요. 사용 가능한 항목은 시스템에 따라 다릅니다."
+    }
+
+    val kernelComponents: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "其他已安装的 WebView 组件"
+        AppLanguage.ENGLISH -> "Other installed WebView components"
+        AppLanguage.ARABIC -> "مكونات WebView الأخرى المثبتة"
+        AppLanguage.PORTUGUESE -> "Outros componentes WebView instalados"
+        AppLanguage.SPANISH -> "Otros componentes WebView instalados"
+        AppLanguage.FRENCH -> "Autres composants WebView installés"
+        AppLanguage.GERMAN -> "Weitere installierte WebView-Komponenten"
+        AppLanguage.RUSSIAN -> "Другие установленные компоненты WebView"
+        AppLanguage.JAPANESE -> "その他のインストール済み WebView"
+        AppLanguage.KOREAN -> "설치된 다른 WebView 구성요소"
+    }
+
+    val kernelCapabilities: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "WebView 功能检测"
+        AppLanguage.ENGLISH -> "WebView capabilities"
+        AppLanguage.ARABIC -> "إمكانات WebView"
+        AppLanguage.PORTUGUESE -> "Recursos do WebView"
+        AppLanguage.SPANISH -> "Funciones de WebView"
+        AppLanguage.FRENCH -> "Fonctionnalités WebView"
+        AppLanguage.GERMAN -> "WebView-Funktionen"
+        AppLanguage.RUSSIAN -> "Возможности WebView"
+        AppLanguage.JAPANESE -> "WebView の機能"
+        AppLanguage.KOREAN -> "WebView 기능 확인"
+    }
+
+    val kernelSupported: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "支持"
+        AppLanguage.ENGLISH -> "Supported"
+        AppLanguage.ARABIC -> "مدعوم"
+        AppLanguage.PORTUGUESE -> "Compatível"
+        AppLanguage.SPANISH -> "Compatible"
+        AppLanguage.FRENCH -> "Pris en charge"
+        AppLanguage.GERMAN -> "Unterstützt"
+        AppLanguage.RUSSIAN -> "Поддерживается"
+        AppLanguage.JAPANESE -> "対応"
+        AppLanguage.KOREAN -> "지원"
+    }
+
+    val kernelUnsupported: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不支持"
+        AppLanguage.ENGLISH -> "Unsupported"
+        AppLanguage.ARABIC -> "غير مدعوم"
+        AppLanguage.PORTUGUESE -> "Incompatível"
+        AppLanguage.SPANISH -> "No compatible"
+        AppLanguage.FRENCH -> "Non pris en charge"
+        AppLanguage.GERMAN -> "Nicht unterstützt"
+        AppLanguage.RUSSIAN -> "Не поддерживается"
+        AppLanguage.JAPANESE -> "非対応"
+        AppLanguage.KOREAN -> "미지원"
+    }
+
+    val kernelDarkening: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页自动深色模式"
+        AppLanguage.ENGLISH -> "Automatic page darkening"
+        AppLanguage.ARABIC -> "تعتيم الصفحات تلقائيًا"
+        AppLanguage.PORTUGUESE -> "Escurecimento automático"
+        AppLanguage.SPANISH -> "Oscurecimiento automático"
+        AppLanguage.FRENCH -> "Assombrissement automatique"
+        AppLanguage.GERMAN -> "Automatische Seitenabdunklung"
+        AppLanguage.RUSSIAN -> "Автозатемнение страниц"
+        AppLanguage.JAPANESE -> "ページの自動ダーク化"
+        AppLanguage.KOREAN -> "웹페이지 자동 다크 모드"
+    }
+
+    val kernelProxy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用内代理"
+        AppLanguage.ENGLISH -> "In-app proxy"
+        AppLanguage.ARABIC -> "وكيل داخل التطبيق"
+        AppLanguage.PORTUGUESE -> "Proxy no app"
+        AppLanguage.SPANISH -> "Proxy en la aplicación"
+        AppLanguage.FRENCH -> "Proxy dans l’application"
+        AppLanguage.GERMAN -> "App-Proxy"
+        AppLanguage.RUSSIAN -> "Прокси приложения"
+        AppLanguage.JAPANESE -> "アプリ内プロキシ"
+        AppLanguage.KOREAN -> "앱 내 프록시"
+    }
+
+    val kernelMessaging: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页消息通信"
+        AppLanguage.ENGLISH -> "Web messaging"
+        AppLanguage.ARABIC -> "مراسلة الويب"
+        AppLanguage.PORTUGUESE -> "Mensagens da Web"
+        AppLanguage.SPANISH -> "Mensajería web"
+        AppLanguage.FRENCH -> "Messagerie web"
+        AppLanguage.GERMAN -> "Webnachrichten"
+        AppLanguage.RUSSIAN -> "Веб-сообщения"
+        AppLanguage.JAPANESE -> "ウェブメッセージ"
+        AppLanguage.KOREAN -> "웹 메시지"
+    }
+
+    val kernelMetadata: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用户代理元数据"
+        AppLanguage.ENGLISH -> "User agent metadata"
+        AppLanguage.ARABIC -> "بيانات وكيل المستخدم الوصفية"
+        AppLanguage.PORTUGUESE -> "Metadados do agente do usuário"
+        AppLanguage.SPANISH -> "Metadatos del agente de usuario"
+        AppLanguage.FRENCH -> "Métadonnées de l’agent utilisateur"
+        AppLanguage.GERMAN -> "User-Agent-Metadaten"
+        AppLanguage.RUSSIAN -> "Метаданные User-Agent"
+        AppLanguage.JAPANESE -> "ユーザーエージェントのメタデータ"
+        AppLanguage.KOREAN -> "사용자 에이전트 메타데이터"
+    }
+
+    val kernelChecksHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检测当前系统 WebView 提供的接口。应用是否启用这些功能取决于各自的设置。"
+        AppLanguage.ENGLISH -> "Checks APIs in the current WebView. Each app controls which features it uses."
+        AppLanguage.ARABIC -> "يفحص واجهات WebView الحالي. يحدد كل تطبيق الميزات التي يستخدمها."
+        AppLanguage.PORTUGUESE -> "Verifica as APIs do WebView atual. Cada app escolhe quais recursos usar."
+        AppLanguage.SPANISH -> "Comprueba las API del WebView actual. Cada aplicación decide qué funciones usa."
+        AppLanguage.FRENCH -> "Vérifie les API du WebView actuel. Chaque appli choisit les fonctions utilisées."
+        AppLanguage.GERMAN -> "Prüft die APIs der aktuellen WebView. Jede App legt ihre Funktionen selbst fest."
+        AppLanguage.RUSSIAN -> "Проверяются API текущего WebView. Использование функций зависит от настроек приложения."
+        AppLanguage.JAPANESE -> "現在の WebView の API を確認します。機能の利用はアプリごとの設定によります。"
+        AppLanguage.KOREAN -> "현재 WebView의 API를 확인합니다. 기능 사용 여부는 각 앱 설정에 따라 다릅니다."
+    }
+
+    val kernelGeckoHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "下载后可在导出 APK 时选择 GeckoView。系统 WebView 保持不变。"
+        AppLanguage.ENGLISH -> "Choose GeckoView when exporting an APK after download. The system WebView stays unchanged."
+        AppLanguage.ARABIC -> "بعد التنزيل يمكنك اختيار GeckoView عند تصدير APK. لن يتغير WebView للنظام."
+        AppLanguage.PORTUGUESE -> "Após baixar, escolha GeckoView ao exportar o APK. O WebView do sistema não muda."
+        AppLanguage.SPANISH -> "Elige GeckoView al exportar el APK tras descargarlo. El WebView del sistema no cambia."
+        AppLanguage.FRENCH -> "Après le téléchargement, choisissez GeckoView à l’export de l’APK. Le WebView système reste inchangé."
+        AppLanguage.GERMAN -> "Nach dem Download ist GeckoView beim APK-Export wählbar. Das System-WebView bleibt unverändert."
+        AppLanguage.RUSSIAN -> "После загрузки выберите GeckoView при экспорте APK. Системный WebView не изменится."
+        AppLanguage.JAPANESE -> "ダウンロード後、APK の出力時に GeckoView を選べます。システムの WebView は変わりません。"
+        AppLanguage.KOREAN -> "다운로드 후 APK를 내보낼 때 GeckoView를 선택하세요. 시스템 WebView는 변경되지 않습니다."
+    }
+
+    val kernelDevice: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "本机架构"
+        AppLanguage.ENGLISH -> "Device architecture"
+        AppLanguage.ARABIC -> "معمارية الجهاز"
+        AppLanguage.PORTUGUESE -> "Arquitetura do dispositivo"
+        AppLanguage.SPANISH -> "Arquitectura del dispositivo"
+        AppLanguage.FRENCH -> "Architecture de l’appareil"
+        AppLanguage.GERMAN -> "Gerätearchitektur"
+        AppLanguage.RUSSIAN -> "Архитектура устройства"
+        AppLanguage.JAPANESE -> "端末のアーキテクチャ"
+        AppLanguage.KOREAN -> "기기 아키텍처"
+    }
+
+    val kernelFree: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可用空间"
+        AppLanguage.ENGLISH -> "Free space"
+        AppLanguage.ARABIC -> "المساحة المتاحة"
+        AppLanguage.PORTUGUESE -> "Espaço livre"
+        AppLanguage.SPANISH -> "Espacio libre"
+        AppLanguage.FRENCH -> "Espace libre"
+        AppLanguage.GERMAN -> "Freier Speicher"
+        AppLanguage.RUSSIAN -> "Свободное место"
+        AppLanguage.JAPANESE -> "空き容量"
+        AppLanguage.KOREAN -> "여유 공간"
+    }
+
+    val kernelNeedsUpdate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "版本不匹配"
+        AppLanguage.ENGLISH -> "Version mismatch"
+        AppLanguage.ARABIC -> "عدم تطابق الإصدار"
+        AppLanguage.PORTUGUESE -> "Versão incompatível"
+        AppLanguage.SPANISH -> "Versión incompatible"
+        AppLanguage.FRENCH -> "Version incompatible"
+        AppLanguage.GERMAN -> "Versionskonflikt"
+        AppLanguage.RUSSIAN -> "Версия не совпадает"
+        AppLanguage.JAPANESE -> "バージョン不一致"
+        AppLanguage.KOREAN -> "버전 불일치"
+    }
+
+    val kernelIncomplete: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件不完整"
+        AppLanguage.ENGLISH -> "Incomplete files"
+        AppLanguage.ARABIC -> "ملفات غير مكتملة"
+        AppLanguage.PORTUGUESE -> "Arquivos incompletos"
+        AppLanguage.SPANISH -> "Archivos incompletos"
+        AppLanguage.FRENCH -> "Fichiers incomplets"
+        AppLanguage.GERMAN -> "Dateien unvollständig"
+        AppLanguage.RUSSIAN -> "Неполный набор файлов"
+        AppLanguage.JAPANESE -> "ファイルが不完全です"
+        AppLanguage.KOREAN -> "파일 불완전"
+    }
+
+    val kernelExtraAbis: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "其他 APK 架构"
+        AppLanguage.ENGLISH -> "Additional APK architectures"
+        AppLanguage.ARABIC -> "معماريات APK إضافية"
+        AppLanguage.PORTUGUESE -> "Outras arquiteturas do APK"
+        AppLanguage.SPANISH -> "Otras arquitecturas del APK"
+        AppLanguage.FRENCH -> "Autres architectures APK"
+        AppLanguage.GERMAN -> "Weitere APK-Architekturen"
+        AppLanguage.RUSSIAN -> "Другие архитектуры APK"
+        AppLanguage.JAPANESE -> "その他の APK アーキテクチャ"
+        AppLanguage.KOREAN -> "추가 APK 아키텍처"
+    }
+
+    val kernelAbiHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "为其他设备导出 APK 时，按需下载对应架构。每个架构会额外占用空间。"
+        AppLanguage.ENGLISH -> "Download the target architecture for other devices. Each one needs additional storage."
+        AppLanguage.ARABIC -> "نزّل المعمارية المناسبة للأجهزة الأخرى. كل معمارية تحتاج إلى مساحة إضافية."
+        AppLanguage.PORTUGUESE -> "Baixe a arquitetura para outros dispositivos. Cada uma ocupa espaço extra."
+        AppLanguage.SPANISH -> "Descarga la arquitectura de otros dispositivos según necesites. Cada una ocupa espacio adicional."
+        AppLanguage.FRENCH -> "Téléchargez l’architecture des appareils ciblés. Chacune occupe de l’espace supplémentaire."
+        AppLanguage.GERMAN -> "Lade die Architektur anderer Zielgeräte herunter. Jede benötigt zusätzlichen Speicher."
+        AppLanguage.RUSSIAN -> "Загрузите архитектуру целевого устройства. Каждая занимает дополнительное место."
+        AppLanguage.JAPANESE -> "他の端末向けに必要なアーキテクチャを追加できます。追加ごとに空き容量が必要です。"
+        AppLanguage.KOREAN -> "다른 기기용 APK에 필요한 아키텍처를 다운로드하세요. 각각 추가 공간이 필요합니다."
+    }
+
+    val kernelRemoveAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将删除所有架构的 GeckoView 文件，已导出的 APK 不受影响。"
+        AppLanguage.ENGLISH -> "Remove GeckoView files for all architectures? Exported APKs are unaffected."
+        AppLanguage.ARABIC -> "هل تريد حذف ملفات GeckoView لكل المعماريات؟ لن تتأثر ملفات APK المصدّرة."
+        AppLanguage.PORTUGUESE -> "Remover GeckoView de todas as arquiteturas? Os APKs exportados não serão afetados."
+        AppLanguage.SPANISH -> "¿Eliminar GeckoView de todas las arquitecturas? Los APK exportados no se verán afectados."
+        AppLanguage.FRENCH -> "Supprimer GeckoView pour toutes les architectures ? Les APK exportés seront conservés."
+        AppLanguage.GERMAN -> "GeckoView für alle Architekturen löschen? Exportierte APKs bleiben unverändert."
+        AppLanguage.RUSSIAN -> "Удалить GeckoView для всех архитектур? Экспортированные APK останутся без изменений."
+        AppLanguage.JAPANESE -> "全アーキテクチャの GeckoView を削除しますか？ 出力済みの APK には影響しません。"
+        AppLanguage.KOREAN -> "모든 아키텍처의 GeckoView 파일을 삭제할까요? 내보낸 APK에는 영향이 없습니다."
+    }
+
+    val kernelCopyReport: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制内核信息"
+        AppLanguage.ENGLISH -> "Copy engine info"
+        AppLanguage.ARABIC -> "نسخ معلومات المحرّك"
+        AppLanguage.PORTUGUESE -> "Copiar dados do mecanismo"
+        AppLanguage.SPANISH -> "Copiar información del motor"
+        AppLanguage.FRENCH -> "Copier les infos du moteur"
+        AppLanguage.GERMAN -> "Engine-Infos kopieren"
+        AppLanguage.RUSSIAN -> "Копировать сведения о движке"
+        AppLanguage.JAPANESE -> "エンジン情報をコピー"
+        AppLanguage.KOREAN -> "엔진 정보 복사"
+    }
+
+    val kernelUpdated: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新时间"
+        AppLanguage.ENGLISH -> "Updated"
+        AppLanguage.ARABIC -> "آخر تحديث"
+        AppLanguage.PORTUGUESE -> "Atualização"
+        AppLanguage.SPANISH -> "Actualizado"
+        AppLanguage.FRENCH -> "Mise à jour"
+        AppLanguage.GERMAN -> "Aktualisiert"
+        AppLanguage.RUSSIAN -> "Обновлено"
+        AppLanguage.JAPANESE -> "更新日時"
+        AppLanguage.KOREAN -> "업데이트"
+    }
+
+    val kernelMissingSpace: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可用空间不足，请清理后重试。"
+        AppLanguage.ENGLISH -> "Not enough space. Free up storage and try again."
+        AppLanguage.ARABIC -> "المساحة غير كافية. حرّر مساحة وحاول مجددًا."
+        AppLanguage.PORTUGUESE -> "Espaço insuficiente. Libere espaço e tente novamente."
+        AppLanguage.SPANISH -> "Falta espacio. Libera espacio e inténtalo de nuevo."
+        AppLanguage.FRENCH -> "Espace insuffisant. Libérez de l’espace et réessayez."
+        AppLanguage.GERMAN -> "Zu wenig Speicher. Gib Speicher frei und versuche es erneut."
+        AppLanguage.RUSSIAN -> "Мало места. Освободите память и повторите попытку."
+        AppLanguage.JAPANESE -> "空き容量が不足しています。容量を確保して再試行してください。"
+        AppLanguage.KOREAN -> "여유 공간이 부족합니다. 공간을 확보한 후 다시 시도하세요."
+    }
+
     val fileManagerTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "文件管理"
         AppLanguage.ENGLISH -> "File Manager"
@@ -10653,6 +11797,2138 @@ object StringsE {
         AppLanguage.JAPANESE -> "ログが大きいため先頭のみ表示。必要なら完全なファイルを共有してください。"
         AppLanguage.KOREAN -> "로그가 커서 앞부분만 표시합니다. 필요하면 전체 파일을 공유하세요."
     }
+    val modifierSearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索应用名称或包名"
+        AppLanguage.ENGLISH -> "Search by app or package name"
+        AppLanguage.ARABIC -> "البحث باسم التطبيق أو الحزمة"
+        AppLanguage.PORTUGUESE -> "Buscar por app ou pacote"
+        AppLanguage.SPANISH -> "Buscar por aplicación o paquete"
+        AppLanguage.FRENCH -> "Nom d’application ou de paquet"
+        AppLanguage.GERMAN -> "App- oder Paketname suchen"
+        AppLanguage.RUSSIAN -> "Поиск по названию или пакету"
+        AppLanguage.JAPANESE -> "アプリ名・パッケージ名で検索"
+        AppLanguage.KOREAN -> "앱 또는 패키지 이름 검색"
+    }
+
+    val modifierLaunchers: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅显示有桌面入口的应用"
+        AppLanguage.ENGLISH -> "Only apps with a launcher icon"
+        AppLanguage.ARABIC -> "تطبيقات لها رمز تشغيل فقط"
+        AppLanguage.PORTUGUESE -> "Somente apps com ícone de inicialização"
+        AppLanguage.SPANISH -> "Solo apps con icono de inicio"
+        AppLanguage.FRENCH -> "Applications avec icône de lancement"
+        AppLanguage.GERMAN -> "Nur Apps mit Startsymbol"
+        AppLanguage.RUSSIAN -> "Только приложения со значком запуска"
+        AppLanguage.JAPANESE -> "起動アイコンがあるアプリのみ"
+        AppLanguage.KOREAN -> "실행 아이콘이 있는 앱만"
+    }
+
+    val modifierNoEntry: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此应用没有可用的启动入口，无法创建快捷方式。"
+        AppLanguage.ENGLISH -> "This app has no launch activity for a shortcut."
+        AppLanguage.ARABIC -> "لا يحتوي التطبيق على نشاط لبدء التشغيل عبر اختصار."
+        AppLanguage.PORTUGUESE -> "Este app não tem uma atividade de início para o atalho."
+        AppLanguage.SPANISH -> "Esta app no tiene una actividad de inicio para el acceso directo."
+        AppLanguage.FRENCH -> "Aucune activité de lancement disponible pour ce raccourci."
+        AppLanguage.GERMAN -> "Diese App hat kein Startziel für eine Verknüpfung."
+        AppLanguage.RUSSIAN -> "У приложения нет точки запуска для ярлыка."
+        AppLanguage.JAPANESE -> "このアプリにはショートカットから起動できる画面がありません。"
+        AppLanguage.KOREAN -> "바로가기로 실행할 수 있는 화면이 없습니다."
+    }
+
+    val modifierNoPin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前桌面不支持添加快捷方式"
+        AppLanguage.ENGLISH -> "Your launcher does not support pinned shortcuts"
+        AppLanguage.ARABIC -> "المشغّل لا يدعم تثبيت الاختصارات"
+        AppLanguage.PORTUGUESE -> "O iniciador não aceita atalhos fixados"
+        AppLanguage.SPANISH -> "El lanzador no admite fijar accesos directos"
+        AppLanguage.FRENCH -> "Le lanceur ne permet pas d’épingler des raccourcis"
+        AppLanguage.GERMAN -> "Der Launcher unterstützt keine angehefteten Verknüpfungen"
+        AppLanguage.RUSSIAN -> "Лаунчер не поддерживает закрепление ярлыков"
+        AppLanguage.JAPANESE -> "現在のホームではショートカットを追加できません"
+        AppLanguage.KOREAN -> "현재 런처는 바로가기 고정을 지원하지 않습니다"
+    }
+
+    val modifierRequested: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已向桌面发送添加请求"
+        AppLanguage.ENGLISH -> "Shortcut request sent to launcher"
+        AppLanguage.ARABIC -> "تم إرسال طلب الاختصار إلى المشغّل"
+        AppLanguage.PORTUGUESE -> "Solicitação de atalho enviada ao iniciador"
+        AppLanguage.SPANISH -> "Solicitud de acceso directo enviada al lanzador"
+        AppLanguage.FRENCH -> "Demande de raccourci envoyée au lanceur"
+        AppLanguage.GERMAN -> "Verknüpfung beim Launcher angefordert"
+        AppLanguage.RUSSIAN -> "Запрос на добавление ярлыка отправлен в лаунчер"
+        AppLanguage.JAPANESE -> "ホームに追加リクエストを送りました"
+        AppLanguage.KOREAN -> "런처에 바로가기 추가를 요청했습니다"
+    }
+
+    val modifierShortcut: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "快捷方式"
+        AppLanguage.ENGLISH -> "Shortcut"
+        AppLanguage.ARABIC -> "اختصار"
+        AppLanguage.PORTUGUESE -> "Atalho"
+        AppLanguage.SPANISH -> "Acceso directo"
+        AppLanguage.FRENCH -> "Raccourci"
+        AppLanguage.GERMAN -> "Verknüpfung"
+        AppLanguage.RUSSIAN -> "Ярлык"
+        AppLanguage.JAPANESE -> "ショートカット"
+        AppLanguage.KOREAN -> "바로가기"
+    }
+
+    val modifierPinFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法请求添加快捷方式，请检查桌面权限"
+        AppLanguage.ENGLISH -> "Could not request a shortcut. Check launcher permissions."
+        AppLanguage.ARABIC -> "تعذر طلب الاختصار. راجع أذونات المشغّل."
+        AppLanguage.PORTUGUESE -> "Falha ao solicitar atalho. Verifique as permissões do iniciador."
+        AppLanguage.SPANISH -> "No se pudo solicitar el acceso directo. Revisa los permisos del lanzador."
+        AppLanguage.FRENCH -> "Demande impossible. Vérifiez les autorisations du lanceur."
+        AppLanguage.GERMAN -> "Verknüpfung konnte nicht angefordert werden. Launcher-Berechtigungen prüfen."
+        AppLanguage.RUSSIAN -> "Не удалось запросить ярлык. Проверьте разрешения лаунчера."
+        AppLanguage.JAPANESE -> "追加をリクエストできません。ホームの権限を確認してください"
+        AppLanguage.KOREAN -> "바로가기를 요청할 수 없습니다. 런처 권한을 확인하세요"
+    }
+
+    val modifierGenerated: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "生成新包名"
+        AppLanguage.ENGLISH -> "Generate package name"
+        AppLanguage.ARABIC -> "إنشاء اسم حزمة"
+        AppLanguage.PORTUGUESE -> "Gerar nome de pacote"
+        AppLanguage.SPANISH -> "Generar nombre de paquete"
+        AppLanguage.FRENCH -> "Générer un nom de paquet"
+        AppLanguage.GERMAN -> "Paketnamen erzeugen"
+        AppLanguage.RUSSIAN -> "Создать имя пакета"
+        AppLanguage.JAPANESE -> "パッケージ名を生成"
+        AppLanguage.KOREAN -> "패키지 이름 생성"
+    }
+
+    val modifierInstalledAt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "安装时间"
+        AppLanguage.ENGLISH -> "Installed on"
+        AppLanguage.ARABIC -> "تاريخ التثبيت"
+        AppLanguage.PORTUGUESE -> "Instalado em"
+        AppLanguage.SPANISH -> "Instalada el"
+        AppLanguage.FRENCH -> "Installation"
+        AppLanguage.GERMAN -> "Installiert am"
+        AppLanguage.RUSSIAN -> "Установлено"
+        AppLanguage.JAPANESE -> "インストール日"
+        AppLanguage.KOREAN -> "설치일"
+    }
+
+    val modifierUpdatedAt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新时间"
+        AppLanguage.ENGLISH -> "Updated on"
+        AppLanguage.ARABIC -> "تاريخ التحديث"
+        AppLanguage.PORTUGUESE -> "Atualizado em"
+        AppLanguage.SPANISH -> "Actualizada el"
+        AppLanguage.FRENCH -> "Mise à jour"
+        AppLanguage.GERMAN -> "Aktualisiert am"
+        AppLanguage.RUSSIAN -> "Обновлено"
+        AppLanguage.JAPANESE -> "更新日"
+        AppLanguage.KOREAN -> "업데이트 날짜"
+    }
+
+    val modifierSplit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拆分 APK"
+        AppLanguage.ENGLISH -> "Split APK"
+        AppLanguage.ARABIC -> "APK مجزأ"
+        AppLanguage.PORTUGUESE -> "APK dividido"
+        AppLanguage.SPANISH -> "APK dividido"
+        AppLanguage.FRENCH -> "APK fractionné"
+        AppLanguage.GERMAN -> "Geteilte APK"
+        AppLanguage.RUSSIAN -> "Раздельный APK"
+        AppLanguage.JAPANESE -> "分割 APK"
+        AppLanguage.KOREAN -> "분할 APK"
+    }
+
+    val modifierSingle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "单个 APK"
+        AppLanguage.ENGLISH -> "Single APK"
+        AppLanguage.ARABIC -> "APK واحد"
+        AppLanguage.PORTUGUESE -> "APK único"
+        AppLanguage.SPANISH -> "APK único"
+        AppLanguage.FRENCH -> "APK unique"
+        AppLanguage.GERMAN -> "Einzelne APK"
+        AppLanguage.RUSSIAN -> "Единый APK"
+        AppLanguage.JAPANESE -> "単一 APK"
+        AppLanguage.KOREAN -> "단일 APK"
+    }
+
+    val modifierNoLauncher: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无桌面入口"
+        AppLanguage.ENGLISH -> "No launcher icon"
+        AppLanguage.ARABIC -> "بلا رمز تشغيل"
+        AppLanguage.PORTUGUESE -> "Sem ícone de início"
+        AppLanguage.SPANISH -> "Sin icono de inicio"
+        AppLanguage.FRENCH -> "Sans icône de lancement"
+        AppLanguage.GERMAN -> "Kein Startsymbol"
+        AppLanguage.RUSSIAN -> "Нет значка запуска"
+        AppLanguage.JAPANESE -> "起動アイコンなし"
+        AppLanguage.KOREAN -> "실행 아이콘 없음"
+    }
+
+    val modifierShortcutOnly: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自定义图标和启动配置只用于快捷方式。切回时保留设置。"
+        AppLanguage.ENGLISH -> "Custom icons and launch options apply only to shortcuts. Your settings are kept when switching."
+        AppLanguage.ARABIC -> "الأيقونة المخصصة وإعدادات البدء للاختصارات فقط. تُحفظ عند التبديل."
+        AppLanguage.PORTUGUESE -> "Ícones personalizados e opções de início só valem para atalhos. Os ajustes são mantidos ao alternar."
+        AppLanguage.SPANISH -> "El icono personalizado y las opciones de inicio solo se aplican al acceso directo. Se conservan al cambiar de modo."
+        AppLanguage.FRENCH -> "L’icône et les options de démarrage sont réservées au raccourci. Vos réglages sont conservés."
+        AppLanguage.GERMAN -> "Symbol und Startoptionen gelten nur für die Verknüpfung. Die Einstellungen bleiben beim Wechsel erhalten."
+        AppLanguage.RUSSIAN -> "Свой значок и параметры запуска применяются только к ярлыку. При переключении они сохраняются."
+        AppLanguage.JAPANESE -> "カスタムアイコンと起動設定はショートカット専用です。切り替えても設定は保持されます。"
+        AppLanguage.KOREAN -> "맞춤 아이콘과 시작 설정은 바로가기에만 적용되며 전환해도 유지됩니다."
+    }
+
+    val modifierReset: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "恢复原始设置？"
+        AppLanguage.ENGLISH -> "Reset all edits?"
+        AppLanguage.ARABIC -> "إعادة ضبط كل التعديلات؟"
+        AppLanguage.PORTUGUESE -> "Redefinir todas as edições?"
+        AppLanguage.SPANISH -> "¿Restablecer todos los cambios?"
+        AppLanguage.FRENCH -> "Réinitialiser les modifications ?"
+        AppLanguage.GERMAN -> "Alle Änderungen zurücksetzen?"
+        AppLanguage.RUSSIAN -> "Сбросить все изменения?"
+        AppLanguage.JAPANESE -> "すべての編集をリセットしますか？"
+        AppLanguage.KOREAN -> "모든 변경사항을 초기화할까요?"
+    }
+
+    val modifierNeedCode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请添加激活码或开启远程验证"
+        AppLanguage.ENGLISH -> "Add an activation code or enable remote verification"
+        AppLanguage.ARABIC -> "أضف رمز تفعيل أو فعّل التحقق عن بُعد"
+        AppLanguage.PORTUGUESE -> "Adicione um código ou ative a verificação remota"
+        AppLanguage.SPANISH -> "Añade un código o activa la verificación remota"
+        AppLanguage.FRENCH -> "Ajoutez un code ou activez la vérification à distance"
+        AppLanguage.GERMAN -> "Aktivierungscode hinzufügen oder Fernprüfung aktivieren"
+        AppLanguage.RUSSIAN -> "Добавьте код активации или включите удалённую проверку"
+        AppLanguage.JAPANESE -> "認証コードを追加するかリモート認証を有効にしてください"
+        AppLanguage.KOREAN -> "활성화 코드를 추가하거나 원격 인증을 켜세요"
+    }
+
+    val modifierNeedTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请填写公告标题"
+        AppLanguage.ENGLISH -> "Enter an announcement title"
+        AppLanguage.ARABIC -> "أدخل عنوان الإعلان"
+        AppLanguage.PORTUGUESE -> "Insira o título do aviso"
+        AppLanguage.SPANISH -> "Escribe el título del anuncio"
+        AppLanguage.FRENCH -> "Saisissez un titre pour l’annonce"
+        AppLanguage.GERMAN -> "Titel der Ankündigung eingeben"
+        AppLanguage.RUSSIAN -> "Укажите заголовок объявления"
+        AppLanguage.JAPANESE -> "お知らせのタイトルを入力してください"
+        AppLanguage.KOREAN -> "공지 제목을 입력하세요"
+    }
+
+    val modifierNeedMedia: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请为启动画面选择图片或视频"
+        AppLanguage.ENGLISH -> "Choose a splash image or video"
+        AppLanguage.ARABIC -> "اختر صورة أو فيديو لشاشة البدء"
+        AppLanguage.PORTUGUESE -> "Escolha imagem ou vídeo de abertura"
+        AppLanguage.SPANISH -> "Elige una imagen o vídeo de inicio"
+        AppLanguage.FRENCH -> "Choisissez une image ou vidéo de démarrage"
+        AppLanguage.GERMAN -> "Startbild oder Video auswählen"
+        AppLanguage.RUSSIAN -> "Выберите изображение или видео для заставки"
+        AppLanguage.JAPANESE -> "起動画面の画像または動画を選んでください"
+        AppLanguage.KOREAN -> "시작 화면 이미지 또는 동영상을 선택하세요"
+    }
+
+    val modifierShortcutHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在桌面创建新入口，可更换图标并设置启动画面、激活码和公告。原应用保持不变。"
+        AppLanguage.ENGLISH -> "Add a home screen shortcut with a custom icon, splash screen, activation and announcements. The original app stays unchanged."
+        AppLanguage.ARABIC -> "أضف اختصارًا بأيقونة وشاشة بدء وتفعيل وإعلانات مخصصة. لن يتغير التطبيق الأصلي."
+        AppLanguage.PORTUGUESE -> "Crie um atalho com ícone, abertura, ativação e avisos personalizados. O app original não muda."
+        AppLanguage.SPANISH -> "Crea un acceso directo con icono, inicio, activación y avisos personalizados. La app original no cambia."
+        AppLanguage.FRENCH -> "Créez un raccourci avec icône, écran de démarrage, activation et annonces. L’application d’origine reste intacte."
+        AppLanguage.GERMAN -> "Verknüpfung mit eigenem Symbol, Startbild, Aktivierung und Mitteilungen erstellen. Die Original-App bleibt unverändert."
+        AppLanguage.RUSSIAN -> "Создайте ярлык со значком, заставкой, активацией и объявлениями. Исходное приложение не меняется."
+        AppLanguage.JAPANESE -> "アイコン、起動画面、認証、お知らせを設定したショートカットを作成します。元のアプリは変更されません。"
+        AppLanguage.KOREAN -> "아이콘, 시작 화면, 활성화 및 공지를 설정한 바로가기를 만듭니다. 원본 앱은 변경되지 않습니다."
+    }
+
+    val modifierCopyHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用新包名生成独立 APK，保留原图标。部分应用可能因签名变化而无法运行。"
+        AppLanguage.ENGLISH -> "Build a separate APK with a new package name and the original icon. Some apps may not run after the signature changes."
+        AppLanguage.ARABIC -> "أنشئ APK مستقلًا باسم حزمة جديد والأيقونة الأصلية. قد لا تعمل بعض التطبيقات بعد تغيير التوقيع."
+        AppLanguage.PORTUGUESE -> "Gere um APK independente com novo pacote e ícone original. Alguns apps podem não funcionar com a nova assinatura."
+        AppLanguage.SPANISH -> "Genera un APK independiente con otro paquete y el icono original. Algunas apps pueden dejar de funcionar al cambiar la firma."
+        AppLanguage.FRENCH -> "Générez un APK distinct avec un autre nom de paquet et l’icône d’origine. Certaines applications peuvent ne plus fonctionner après le changement de signature."
+        AppLanguage.GERMAN -> "Separate APK mit neuem Paketnamen und ursprünglichem Symbol erstellen. Manche Apps funktionieren mit geänderter Signatur nicht."
+        AppLanguage.RUSSIAN -> "Создаётся отдельный APK с новым именем пакета и исходным значком. При смене подписи некоторые приложения могут не работать."
+        AppLanguage.JAPANESE -> "新しいパッケージ名と元のアイコンで別の APK を作成します。署名の変更により動作しない場合があります。"
+        AppLanguage.KOREAN -> "새 패키지 이름과 원본 아이콘으로 별도 APK를 만듭니다. 서명 변경으로 일부 앱은 실행되지 않을 수 있습니다."
+    }
+
+    val modifierPrepareIcon: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在准备图标…"
+        AppLanguage.ENGLISH -> "Preparing icon…"
+        AppLanguage.ARABIC -> "جارٍ تجهيز الأيقونة…"
+        AppLanguage.PORTUGUESE -> "Preparando ícone…"
+        AppLanguage.SPANISH -> "Preparando icono…"
+        AppLanguage.FRENCH -> "Préparation de l’icône…"
+        AppLanguage.GERMAN -> "Symbol wird vorbereitet…"
+        AppLanguage.RUSSIAN -> "Подготовка значка…"
+        AppLanguage.JAPANESE -> "アイコンを準備中…"
+        AppLanguage.KOREAN -> "아이콘 준비 중…"
+    }
+
+    val modifierSourceMissing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取原应用 APK"
+        AppLanguage.ENGLISH -> "Cannot read the original APK"
+        AppLanguage.ARABIC -> "تعذرت قراءة APK الأصلي"
+        AppLanguage.PORTUGUESE -> "Não foi possível ler o APK original"
+        AppLanguage.SPANISH -> "No se puede leer el APK original"
+        AppLanguage.FRENCH -> "Impossible de lire l’APK d’origine"
+        AppLanguage.GERMAN -> "Original-APK nicht lesbar"
+        AppLanguage.RUSSIAN -> "Не удалось прочитать исходный APK"
+        AppLanguage.JAPANESE -> "元の APK を読み取れません"
+        AppLanguage.KOREAN -> "원본 APK를 읽을 수 없습니다"
+    }
+
+    val modifierBuild: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在生成独立 APK…"
+        AppLanguage.ENGLISH -> "Building separate APK…"
+        AppLanguage.ARABIC -> "جارٍ إنشاء APK مستقل…"
+        AppLanguage.PORTUGUESE -> "Gerando APK independente…"
+        AppLanguage.SPANISH -> "Generando APK independiente…"
+        AppLanguage.FRENCH -> "Création d’un APK distinct…"
+        AppLanguage.GERMAN -> "Separate APK wird erstellt…"
+        AppLanguage.RUSSIAN -> "Создание отдельного APK…"
+        AppLanguage.JAPANESE -> "別の APK を作成中…"
+        AppLanguage.KOREAN -> "별도 APK 생성 중…"
+    }
+
+    val modifierSignFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "APK 签名失败"
+        AppLanguage.ENGLISH -> "APK signing failed"
+        AppLanguage.ARABIC -> "فشل توقيع APK"
+        AppLanguage.PORTUGUESE -> "Falha ao assinar APK"
+        AppLanguage.SPANISH -> "Error al firmar el APK"
+        AppLanguage.FRENCH -> "Échec de la signature APK"
+        AppLanguage.GERMAN -> "APK-Signierung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Не удалось подписать APK"
+        AppLanguage.JAPANESE -> "APK の署名に失敗しました"
+        AppLanguage.KOREAN -> "APK 서명 실패"
+    }
+
+    val modifierCheckPackage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在检查包名…"
+        AppLanguage.ENGLISH -> "Checking package name…"
+        AppLanguage.ARABIC -> "جارٍ فحص اسم الحزمة…"
+        AppLanguage.PORTUGUESE -> "Verificando nome do pacote…"
+        AppLanguage.SPANISH -> "Comprobando el paquete…"
+        AppLanguage.FRENCH -> "Vérification du nom de paquet…"
+        AppLanguage.GERMAN -> "Paketname wird geprüft…"
+        AppLanguage.RUSSIAN -> "Проверка имени пакета…"
+        AppLanguage.JAPANESE -> "パッケージ名を確認中…"
+        AppLanguage.KOREAN -> "패키지 이름 확인 중…"
+    }
+
+    val marketDiscover: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "发现"
+        AppLanguage.ENGLISH -> "Discover"
+        AppLanguage.ARABIC -> "استكشاف"
+        AppLanguage.PORTUGUESE -> "Descobrir"
+        AppLanguage.SPANISH -> "Descubrir"
+        AppLanguage.FRENCH -> "Découvrir"
+        AppLanguage.GERMAN -> "Entdecken"
+        AppLanguage.RUSSIAN -> "Обзор"
+        AppLanguage.JAPANESE -> "見つける"
+        AppLanguage.KOREAN -> "둘러보기"
+    }
+
+    val marketCommunity: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "社区插件"
+        AppLanguage.ENGLISH -> "Community plugins"
+        AppLanguage.ARABIC -> "إضافات المجتمع"
+        AppLanguage.PORTUGUESE -> "Plugins da comunidade"
+        AppLanguage.SPANISH -> "Complementos de la comunidad"
+        AppLanguage.FRENCH -> "Modules communautaires"
+        AppLanguage.GERMAN -> "Community-Plugins"
+        AppLanguage.RUSSIAN -> "Плагины сообщества"
+        AppLanguage.JAPANESE -> "コミュニティプラグイン"
+        AppLanguage.KOREAN -> "커뮤니티 플러그인"
+    }
+
+    val marketSearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索名称、功能或作者"
+        AppLanguage.ENGLISH -> "Search names, features or authors"
+        AppLanguage.ARABIC -> "ابحث بالاسم أو الميزة أو المطوّر"
+        AppLanguage.PORTUGUESE -> "Buscar nome, função ou autor"
+        AppLanguage.SPANISH -> "Buscar nombre, función o autor"
+        AppLanguage.FRENCH -> "Nom, fonction ou auteur"
+        AppLanguage.GERMAN -> "Name, Funktion oder Autor suchen"
+        AppLanguage.RUSSIAN -> "Название, функция или автор"
+        AppLanguage.JAPANESE -> "名前・機能・作者で検索"
+        AppLanguage.KOREAN -> "이름, 기능 또는 작성자 검색"
+    }
+
+    val marketSaved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "我的收藏"
+        AppLanguage.ENGLISH -> "Saved"
+        AppLanguage.ARABIC -> "المحفوظات"
+        AppLanguage.PORTUGUESE -> "Favoritos"
+        AppLanguage.SPANISH -> "Guardados"
+        AppLanguage.FRENCH -> "Favoris"
+        AppLanguage.GERMAN -> "Favoriten"
+        AppLanguage.RUSSIAN -> "Избранное"
+        AppLanguage.JAPANESE -> "お気に入り"
+        AppLanguage.KOREAN -> "즐겨찾기"
+    }
+
+    val marketBookmark: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "收藏插件"
+        AppLanguage.ENGLISH -> "Save plugin"
+        AppLanguage.ARABIC -> "حفظ الإضافة"
+        AppLanguage.PORTUGUESE -> "Salvar plugin"
+        AppLanguage.SPANISH -> "Guardar complemento"
+        AppLanguage.FRENCH -> "Ajouter aux favoris"
+        AppLanguage.GERMAN -> "Als Favorit speichern"
+        AppLanguage.RUSSIAN -> "В избранное"
+        AppLanguage.JAPANESE -> "お気に入りに追加"
+        AppLanguage.KOREAN -> "즐겨찾기에 추가"
+    }
+
+    val marketUnsave: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "取消收藏"
+        AppLanguage.ENGLISH -> "Remove from saved"
+        AppLanguage.ARABIC -> "إزالة من المحفوظات"
+        AppLanguage.PORTUGUESE -> "Remover dos favoritos"
+        AppLanguage.SPANISH -> "Quitar de guardados"
+        AppLanguage.FRENCH -> "Retirer des favoris"
+        AppLanguage.GERMAN -> "Aus Favoriten entfernen"
+        AppLanguage.RUSSIAN -> "Убрать из избранного"
+        AppLanguage.JAPANESE -> "お気に入りから削除"
+        AppLanguage.KOREAN -> "즐겨찾기에서 삭제"
+    }
+
+    val marketNoSaved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "还没有收藏的插件"
+        AppLanguage.ENGLISH -> "No saved plugins yet"
+        AppLanguage.ARABIC -> "لا توجد إضافات محفوظة"
+        AppLanguage.PORTUGUESE -> "Nenhum plugin salvo"
+        AppLanguage.SPANISH -> "Sin complementos guardados"
+        AppLanguage.FRENCH -> "Aucun favori"
+        AppLanguage.GERMAN -> "Noch keine Favoriten"
+        AppLanguage.RUSSIAN -> "Избранное пока пусто"
+        AppLanguage.JAPANESE -> "お気に入りはありません"
+        AppLanguage.KOREAN -> "즐겨찾는 플러그인이 없습니다"
+    }
+
+    val marketOffline: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "社区目录暂时无法加载"
+        AppLanguage.ENGLISH -> "Community catalog unavailable"
+        AppLanguage.ARABIC -> "دليل المجتمع غير متاح حاليًا"
+        AppLanguage.PORTUGUESE -> "Catálogo da comunidade indisponível"
+        AppLanguage.SPANISH -> "Catálogo de la comunidad no disponible"
+        AppLanguage.FRENCH -> "Catalogue communautaire indisponible"
+        AppLanguage.GERMAN -> "Community-Katalog nicht verfügbar"
+        AppLanguage.RUSSIAN -> "Каталог сообщества недоступен"
+        AppLanguage.JAPANESE -> "コミュニティ一覧を読み込めません"
+        AppLanguage.KOREAN -> "커뮤니티 목록을 불러올 수 없습니다"
+    }
+
+    val marketStale: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "刷新失败，正在显示上次保存的目录"
+        AppLanguage.ENGLISH -> "Refresh failed. Showing the last saved catalog."
+        AppLanguage.ARABIC -> "تعذر التحديث. يُعرض آخر دليل محفوظ."
+        AppLanguage.PORTUGUESE -> "Falha ao atualizar. Exibindo o último catálogo salvo."
+        AppLanguage.SPANISH -> "Error al actualizar. Se muestra el último catálogo guardado."
+        AppLanguage.FRENCH -> "Échec de l’actualisation. Dernier catalogue enregistré affiché."
+        AppLanguage.GERMAN -> "Aktualisierung fehlgeschlagen. Letzter gespeicherter Katalog wird angezeigt."
+        AppLanguage.RUSSIAN -> "Не удалось обновить. Показан сохранённый каталог."
+        AppLanguage.JAPANESE -> "更新できません。保存済みの一覧を表示中です。"
+        AppLanguage.KOREAN -> "새로고침 실패. 마지막으로 저장한 목록을 표시합니다."
+    }
+
+    val marketChromeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索扩展或粘贴商店链接、ID"
+        AppLanguage.ENGLISH -> "Search or paste a store link or ID"
+        AppLanguage.ARABIC -> "ابحث أو ألصق رابط المتجر أو المعرّف"
+        AppLanguage.PORTUGUESE -> "Buscar ou colar link da loja ou ID"
+        AppLanguage.SPANISH -> "Buscar o pegar enlace de tienda o ID"
+        AppLanguage.FRENCH -> "Rechercher ou coller un lien ou un ID"
+        AppLanguage.GERMAN -> "Suchen oder Store-Link bzw. ID einfügen"
+        AppLanguage.RUSSIAN -> "Поиск, ссылка на магазин или ID"
+        AppLanguage.JAPANESE -> "拡張機能を検索、リンクや ID を貼り付け"
+        AppLanguage.KOREAN -> "검색하거나 스토어 링크 또는 ID 붙여넣기"
+    }
+
+    val marketBadLink: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请输入有效的 Chrome 网上应用店链接或 32 位扩展 ID"
+        AppLanguage.ENGLISH -> "Enter a Chrome Web Store link or a 32-character extension ID"
+        AppLanguage.ARABIC -> "أدخل رابط متجر Chrome أو معرّف إضافة من 32 حرفًا"
+        AppLanguage.PORTUGUESE -> "Insira um link da Chrome Web Store ou um ID de 32 caracteres"
+        AppLanguage.SPANISH -> "Introduce un enlace de Chrome Web Store o un ID de 32 caracteres"
+        AppLanguage.FRENCH -> "Saisissez un lien Chrome Web Store ou un ID de 32 caractères"
+        AppLanguage.GERMAN -> "Chrome Web Store-Link oder 32-stellige Erweiterungs-ID eingeben"
+        AppLanguage.RUSSIAN -> "Введите ссылку на Chrome Web Store или ID из 32 символов"
+        AppLanguage.JAPANESE -> "Chrome ウェブストアのリンクか32文字の拡張機能 ID を入力してください"
+        AppLanguage.KOREAN -> "Chrome 웹 스토어 링크 또는 32자 확장 프로그램 ID를 입력하세요"
+    }
+
+    val marketCompatibility: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "部分浏览器扩展依赖 Chrome 专属功能，在 WebView 中可能无法完整运行。"
+        AppLanguage.ENGLISH -> "Extensions that rely on Chrome features may not work fully in WebView."
+        AppLanguage.ARABIC -> "قد لا تعمل الإضافات التي تعتمد على ميزات Chrome بالكامل في WebView."
+        AppLanguage.PORTUGUESE -> "Extensões que dependem de recursos do Chrome podem funcionar parcialmente no WebView."
+        AppLanguage.SPANISH -> "Las extensiones que usan funciones de Chrome pueden no funcionar por completo en WebView."
+        AppLanguage.FRENCH -> "Les fonctions propres à Chrome peuvent ne pas fonctionner dans WebView."
+        AppLanguage.GERMAN -> "Chrome-spezifische Funktionen laufen in WebView eventuell nur eingeschränkt."
+        AppLanguage.RUSSIAN -> "Функции расширений, зависящие от Chrome, могут не работать в WebView."
+        AppLanguage.JAPANESE -> "Chrome 固有の機能を使う拡張機能は WebView で一部動作しない場合があります。"
+        AppLanguage.KOREAN -> "Chrome 전용 기능을 사용하는 확장 프로그램은 WebView에서 일부 기능이 작동하지 않을 수 있습니다."
+    }
+
+    val marketSourceHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请核对来源。安装后，选择「全部插件」的项目会自动包含此插件。"
+        AppLanguage.ENGLISH -> "Check the source. Projects using all plugins will include this plugin automatically."
+        AppLanguage.ARABIC -> "تحقّق من المصدر. ستضيف المشاريع التي تستخدم كل الإضافات هذه الإضافة تلقائيًا."
+        AppLanguage.PORTUGUESE -> "Confira a origem. Projetos que usam todos os plugins incluirão este automaticamente."
+        AppLanguage.SPANISH -> "Verifica el origen. Los proyectos que usan todos los complementos incluirán este automáticamente."
+        AppLanguage.FRENCH -> "Vérifiez la source. Les projets utilisant tous les modules incluront celui-ci automatiquement."
+        AppLanguage.GERMAN -> "Quelle prüfen. Projekte mit allen Plugins übernehmen dieses Plugin automatisch."
+        AppLanguage.RUSSIAN -> "Проверьте источник. Проекты со всеми плагинами автоматически подключат этот плагин."
+        AppLanguage.JAPANESE -> "配布元を確認してください。「すべてのプラグイン」を使うプロジェクトに自動で追加されます。"
+        AppLanguage.KOREAN -> "출처를 확인하세요. 모든 플러그인을 사용하는 프로젝트에 자동으로 포함됩니다."
+    }
+
+    val marketNoCommunity: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "社区暂未收录插件"
+        AppLanguage.ENGLISH -> "No community plugins yet"
+        AppLanguage.ARABIC -> "لا توجد إضافات مجتمعية بعد"
+        AppLanguage.PORTUGUESE -> "Ainda não há plugins da comunidade"
+        AppLanguage.SPANISH -> "Aún no hay complementos de la comunidad"
+        AppLanguage.FRENCH -> "Aucun module communautaire pour le moment"
+        AppLanguage.GERMAN -> "Noch keine Community-Plugins"
+        AppLanguage.RUSSIAN -> "Плагинов сообщества пока нет"
+        AppLanguage.JAPANESE -> "コミュニティプラグインはまだありません"
+        AppLanguage.KOREAN -> "아직 커뮤니티 플러그인이 없습니다"
+    }
+
+    val marketSavedHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在插件详情里点书签，即可收藏到本机。"
+        AppLanguage.ENGLISH -> "Tap the bookmark in plugin details to save it on this device."
+        AppLanguage.ARABIC -> "اضغط على الإشارة في تفاصيل الإضافة لحفظها على هذا الجهاز."
+        AppLanguage.PORTUGUESE -> "Toque no marcador nos detalhes para salvar neste dispositivo."
+        AppLanguage.SPANISH -> "Toca el marcador en los detalles para guardar en este dispositivo."
+        AppLanguage.FRENCH -> "Touchez le signet dans les détails pour enregistrer sur cet appareil."
+        AppLanguage.GERMAN -> "Tippe in den Plugin-Details auf das Lesezeichen, um es lokal zu speichern."
+        AppLanguage.RUSSIAN -> "Нажмите значок закладки в описании плагина, чтобы сохранить его на устройстве."
+        AppLanguage.JAPANESE -> "プラグイン詳細でブックマークをタップすると、この端末に保存されます。"
+        AppLanguage.KOREAN -> "플러그인 상세 정보에서 북마크를 눌러 이 기기에 저장하세요."
+    }
+
+    val marketNoDownload: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此脚本暂无下载地址"
+        AppLanguage.ENGLISH -> "No download URL for this script"
+        AppLanguage.ARABIC -> "لا يوجد رابط لتنزيل هذا النص البرمجي"
+        AppLanguage.PORTUGUESE -> "Script sem link para download"
+        AppLanguage.SPANISH -> "Este script no tiene enlace de descarga"
+        AppLanguage.FRENCH -> "Aucun lien de téléchargement pour ce script"
+        AppLanguage.GERMAN -> "Kein Downloadlink für dieses Skript"
+        AppLanguage.RUSSIAN -> "У скрипта нет ссылки для скачивания"
+        AppLanguage.JAPANESE -> "このスクリプトのダウンロード先がありません"
+        AppLanguage.KOREAN -> "이 스크립트의 다운로드 링크가 없습니다"
+    }
+
+    val marketAboutDarkReader: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "为网页开启深色模式，自由调节亮度和对比度。"
+        AppLanguage.ENGLISH -> "Darken web pages and adjust brightness and contrast."
+        AppLanguage.ARABIC -> "فعّل الوضع الداكن واضبط السطوع والتباين."
+        AppLanguage.PORTUGUESE -> "Escureça páginas e ajuste brilho e contraste."
+        AppLanguage.SPANISH -> "Oscurece páginas y ajusta brillo y contraste."
+        AppLanguage.FRENCH -> "Assombrissez les pages et réglez la luminosité et le contraste."
+        AppLanguage.GERMAN -> "Dunkle Webseiten mit einstellbarer Helligkeit und Kontrast."
+        AppLanguage.RUSSIAN -> "Тёмные страницы с настройкой яркости и контраста."
+        AppLanguage.JAPANESE -> "ページを暗くし、明るさやコントラストを調整。"
+        AppLanguage.KOREAN -> "웹페이지에 다크 모드를 적용하고 밝기와 대비를 조절합니다."
+    }
+
+    val marketAboutBlockLite: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用轻量过滤规则拦截广告和跟踪器。"
+        AppLanguage.ENGLISH -> "Block ads and trackers with lightweight filters."
+        AppLanguage.ARABIC -> "احظر الإعلانات والمتتبعات بفلاتر خفيفة."
+        AppLanguage.PORTUGUESE -> "Bloqueie anúncios e rastreadores com filtros leves."
+        AppLanguage.SPANISH -> "Bloquea anuncios y rastreadores con filtros ligeros."
+        AppLanguage.FRENCH -> "Filtres légers contre les publicités et les traqueurs."
+        AppLanguage.GERMAN -> "Werbung und Tracker mit schlanken Filtern blockieren."
+        AppLanguage.RUSSIAN -> "Лёгкие фильтры для блокировки рекламы и трекеров."
+        AppLanguage.JAPANESE -> "軽量フィルターで広告やトラッカーをブロック。"
+        AppLanguage.KOREAN -> "가벼운 필터로 광고와 추적기를 차단합니다."
+    }
+
+    val marketAboutAdGuard: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "过滤网页广告、视频广告和跟踪器。"
+        AppLanguage.ENGLISH -> "Filter web ads, video ads and trackers."
+        AppLanguage.ARABIC -> "صفِّ إعلانات الويب والفيديو والمتتبعات."
+        AppLanguage.PORTUGUESE -> "Filtre anúncios da web, de vídeo e rastreadores."
+        AppLanguage.SPANISH -> "Filtra publicidad web, anuncios de vídeo y rastreadores."
+        AppLanguage.FRENCH -> "Filtrez les pubs web, vidéo et les traqueurs."
+        AppLanguage.GERMAN -> "Web- und Videowerbung sowie Tracker filtern."
+        AppLanguage.RUSSIAN -> "Фильтрация рекламы на сайтах и в видео, а также трекеров."
+        AppLanguage.JAPANESE -> "ウェブ広告、動画広告、トラッカーをフィルタリング。"
+        AppLanguage.KOREAN -> "웹 광고, 동영상 광고 및 추적기를 필터링합니다."
+    }
+
+    val marketAboutAdblockPlus: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拦截广告、弹窗和跟踪器。"
+        AppLanguage.ENGLISH -> "Block ads, pop-ups and trackers."
+        AppLanguage.ARABIC -> "احظر الإعلانات والنوافذ المنبثقة والمتتبعات."
+        AppLanguage.PORTUGUESE -> "Bloqueie anúncios, pop-ups e rastreadores."
+        AppLanguage.SPANISH -> "Bloquea anuncios, ventanas emergentes y rastreadores."
+        AppLanguage.FRENCH -> "Bloquez pubs, fenêtres intempestives et traqueurs."
+        AppLanguage.GERMAN -> "Werbung, Pop-ups und Tracker blockieren."
+        AppLanguage.RUSSIAN -> "Блокировка рекламы, всплывающих окон и трекеров."
+        AppLanguage.JAPANESE -> "広告、ポップアップ、トラッカーをブロック。"
+        AppLanguage.KOREAN -> "광고, 팝업 및 추적기를 차단합니다."
+    }
+
+    val marketAboutAdblock: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "减少网页和视频中的广告与弹窗。"
+        AppLanguage.ENGLISH -> "Reduce ads and pop-ups on pages and videos."
+        AppLanguage.ARABIC -> "قلّل الإعلانات والنوافذ المنبثقة على الويب وفي الفيديو."
+        AppLanguage.PORTUGUESE -> "Reduza anúncios e pop-ups em páginas e vídeos."
+        AppLanguage.SPANISH -> "Reduce anuncios y ventanas emergentes en páginas y vídeos."
+        AppLanguage.FRENCH -> "Réduisez les pubs et les fenêtres intempestives dans les pages et vidéos."
+        AppLanguage.GERMAN -> "Weniger Werbung und Pop-ups auf Seiten und in Videos."
+        AppLanguage.RUSSIAN -> "Меньше рекламы и всплывающих окон на сайтах и в видео."
+        AppLanguage.JAPANESE -> "ページや動画の広告とポップアップを削減。"
+        AppLanguage.KOREAN -> "웹페이지와 동영상의 광고와 팝업을 줄입니다."
+    }
+
+    val marketAboutPrivacyBadger: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动识别并阻止隐藏的跨站跟踪器。"
+        AppLanguage.ENGLISH -> "Detect and block hidden cross-site trackers."
+        AppLanguage.ARABIC -> "اكتشف متتبعات المواقع المخفية واحظرها."
+        AppLanguage.PORTUGUESE -> "Detecte e bloqueie rastreadores ocultos entre sites."
+        AppLanguage.SPANISH -> "Detecta y bloquea rastreadores ocultos entre sitios."
+        AppLanguage.FRENCH -> "Détectez et bloquez les traqueurs cachés entre sites."
+        AppLanguage.GERMAN -> "Versteckte seitenübergreifende Tracker erkennen und blockieren."
+        AppLanguage.RUSSIAN -> "Обнаружение и блокировка скрытых межсайтовых трекеров."
+        AppLanguage.JAPANESE -> "隠れたサイト間トラッカーを検出してブロック。"
+        AppLanguage.KOREAN -> "숨겨진 사이트 간 추적기를 찾아 차단합니다."
+    }
+
+    val marketAboutBlacklist: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从搜索结果中隐藏指定网站。"
+        AppLanguage.ENGLISH -> "Hide selected sites from search results."
+        AppLanguage.ARABIC -> "أخفِ مواقع محددة من نتائج البحث."
+        AppLanguage.PORTUGUESE -> "Oculte sites nos resultados de busca."
+        AppLanguage.SPANISH -> "Oculta sitios en los resultados de búsqueda."
+        AppLanguage.FRENCH -> "Masquez des sites dans les résultats de recherche."
+        AppLanguage.GERMAN -> "Bestimmte Websites in Suchergebnissen ausblenden."
+        AppLanguage.RUSSIAN -> "Скрывайте сайты в результатах поиска."
+        AppLanguage.JAPANESE -> "検索結果から指定したサイトを非表示に。"
+        AppLanguage.KOREAN -> "검색 결과에서 특정 사이트를 숨깁니다."
+    }
+
+    val marketAboutDislikes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在 YouTube 上显示估算的点踩数。"
+        AppLanguage.ENGLISH -> "Show estimated dislike counts on YouTube."
+        AppLanguage.ARABIC -> "اعرض العدد التقديري لعدم الإعجاب على YouTube."
+        AppLanguage.PORTUGUESE -> "Veja estimativas de descurtidas no YouTube."
+        AppLanguage.SPANISH -> "Muestra estimaciones de votos negativos en YouTube."
+        AppLanguage.FRENCH -> "Affichez une estimation des avis négatifs sur YouTube."
+        AppLanguage.GERMAN -> "Geschätzte Dislikes auf YouTube anzeigen."
+        AppLanguage.RUSSIAN -> "Приблизительное число дизлайков на YouTube."
+        AppLanguage.JAPANESE -> "YouTube の低評価数の推定値を表示。"
+        AppLanguage.KOREAN -> "YouTube의 예상 싫어요 수를 표시합니다."
+    }
+
+    val marketAboutSponsorBlock: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动跳过 YouTube 视频中的赞助片段和片头。"
+        AppLanguage.ENGLISH -> "Skip sponsor segments and intros on YouTube."
+        AppLanguage.ARABIC -> "تخطَّ فقرات الرعاية والمقدمات على YouTube."
+        AppLanguage.PORTUGUESE -> "Pule patrocínios e introduções no YouTube."
+        AppLanguage.SPANISH -> "Omite patrocinios e introducciones en YouTube."
+        AppLanguage.FRENCH -> "Passez les sponsors et les intros sur YouTube."
+        AppLanguage.GERMAN -> "Sponsorenabschnitte und Intros auf YouTube überspringen."
+        AppLanguage.RUSSIAN -> "Пропуск рекламы спонсоров и заставок на YouTube."
+        AppLanguage.JAPANESE -> "YouTube のスポンサー部分やイントロをスキップ。"
+        AppLanguage.KOREAN -> "YouTube의 스폰서 구간과 인트로를 건너뜁니다."
+    }
+
+    val marketAboutEnhancer: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自定义 YouTube 播放速度、音量和外观。"
+        AppLanguage.ENGLISH -> "Adjust YouTube speed, volume and appearance."
+        AppLanguage.ARABIC -> "خصّص سرعة YouTube والصوت والمظهر."
+        AppLanguage.PORTUGUESE -> "Ajuste velocidade, volume e aparência do YouTube."
+        AppLanguage.SPANISH -> "Ajusta velocidad, volumen y aspecto de YouTube."
+        AppLanguage.FRENCH -> "Réglez la vitesse, le volume et l’apparence de YouTube."
+        AppLanguage.GERMAN -> "Tempo, Lautstärke und Aussehen von YouTube anpassen."
+        AppLanguage.RUSSIAN -> "Настройка скорости, громкости и оформления YouTube."
+        AppLanguage.JAPANESE -> "YouTube の速度、音量、外観を調整。"
+        AppLanguage.KOREAN -> "YouTube 재생 속도, 볼륨 및 모양을 조정합니다."
+    }
+
+    val marketAboutSpeed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用快捷键控制 HTML5 视频的播放速度。"
+        AppLanguage.ENGLISH -> "Control HTML5 video speed with keyboard shortcuts."
+        AppLanguage.ARABIC -> "اضبط سرعة فيديو HTML5 باختصارات لوحة المفاتيح."
+        AppLanguage.PORTUGUESE -> "Controle a velocidade de vídeos HTML5 com atalhos."
+        AppLanguage.SPANISH -> "Controla la velocidad de vídeos HTML5 con atajos."
+        AppLanguage.FRENCH -> "Contrôlez la vitesse des vidéos HTML5 au clavier."
+        AppLanguage.GERMAN -> "HTML5-Videotempo per Tastatur steuern."
+        AppLanguage.RUSSIAN -> "Управление скоростью HTML5-видео горячими клавишами."
+        AppLanguage.JAPANESE -> "ショートカットで HTML5 動画の速度を調整。"
+        AppLanguage.KOREAN -> "단축키로 HTML5 동영상 속도를 제어합니다."
+    }
+
+    val marketAboutTranslate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "翻译选中的文字，或直接翻译整个网页。"
+        AppLanguage.ENGLISH -> "Translate a selection or an entire page."
+        AppLanguage.ARABIC -> "ترجم النص المحدد أو الصفحة بأكملها."
+        AppLanguage.PORTUGUESE -> "Traduza uma seleção ou a página inteira."
+        AppLanguage.SPANISH -> "Traduce una selección o toda la página."
+        AppLanguage.FRENCH -> "Traduisez une sélection ou une page entière."
+        AppLanguage.GERMAN -> "Auswahl oder ganze Seite übersetzen."
+        AppLanguage.RUSSIAN -> "Перевод выделенного текста или всей страницы."
+        AppLanguage.JAPANESE -> "選択したテキストやページ全体を翻訳。"
+        AppLanguage.KOREAN -> "선택한 텍스트나 전체 페이지를 번역합니다."
+    }
+
+    val marketAboutLanguage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查网页输入框中的拼写和语法。"
+        AppLanguage.ENGLISH -> "Check spelling and grammar in web forms."
+        AppLanguage.ARABIC -> "تحقّق من الإملاء والقواعد في نماذج الويب."
+        AppLanguage.PORTUGUESE -> "Revise ortografia e gramática em formulários."
+        AppLanguage.SPANISH -> "Revisa ortografía y gramática en formularios."
+        AppLanguage.FRENCH -> "Vérifiez l’orthographe et la grammaire dans les formulaires."
+        AppLanguage.GERMAN -> "Rechtschreibung und Grammatik in Webformularen prüfen."
+        AppLanguage.RUSSIAN -> "Проверка орфографии и грамматики в веб-формах."
+        AppLanguage.JAPANESE -> "入力欄のスペルや文法をチェック。"
+        AppLanguage.KOREAN -> "웹 양식의 맞춤법과 문법을 검사합니다."
+    }
+
+    val marketAboutRead: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隐藏页面杂项，专注阅读文章。"
+        AppLanguage.ENGLISH -> "Hide clutter for a clean reading view."
+        AppLanguage.ARABIC -> "أخفِ العناصر المشتتة لقراءة مريحة."
+        AppLanguage.PORTUGUESE -> "Oculte distrações para ler artigos."
+        AppLanguage.SPANISH -> "Oculta distracciones para leer artículos."
+        AppLanguage.FRENCH -> "Masquez les distractions pour mieux lire."
+        AppLanguage.GERMAN -> "Ablenkungen für eine klare Leseansicht ausblenden."
+        AppLanguage.RUSSIAN -> "Режим чтения без лишних элементов."
+        AppLanguage.JAPANESE -> "不要な要素を隠して記事に集中。"
+        AppLanguage.KOREAN -> "불필요한 요소를 숨기고 읽기에 집중합니다."
+    }
+
+    val marketAboutJson: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "格式化 JSON 响应并高亮语法。"
+        AppLanguage.ENGLISH -> "Format JSON responses with syntax highlighting."
+        AppLanguage.ARABIC -> "نسّق استجابات JSON مع تمييز الصياغة."
+        AppLanguage.PORTUGUESE -> "Formate respostas JSON com destaque de sintaxe."
+        AppLanguage.SPANISH -> "Formatea respuestas JSON con resaltado de sintaxis."
+        AppLanguage.FRENCH -> "Formatez les réponses JSON avec coloration syntaxique."
+        AppLanguage.GERMAN -> "JSON-Antworten mit Syntaxhervorhebung formatieren."
+        AppLanguage.RUSSIAN -> "Форматирование JSON с подсветкой синтаксиса."
+        AppLanguage.JAPANESE -> "JSON 応答を整形し構文を強調表示。"
+        AppLanguage.KOREAN -> "JSON 응답을 정리하고 구문을 강조합니다."
+    }
+
+    val marketAboutWappalyzer: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "识别网站使用的框架和技术。"
+        AppLanguage.ENGLISH -> "Identify frameworks and technologies used by websites."
+        AppLanguage.ARABIC -> "تعرّف على أطر العمل والتقنيات المستخدمة في المواقع."
+        AppLanguage.PORTUGUESE -> "Identifique tecnologias e frameworks de sites."
+        AppLanguage.SPANISH -> "Identifica tecnologías y frameworks de sitios web."
+        AppLanguage.FRENCH -> "Identifiez les technologies et frameworks des sites."
+        AppLanguage.GERMAN -> "Frameworks und Technologien von Websites erkennen."
+        AppLanguage.RUSSIAN -> "Определение технологий и фреймворков сайтов."
+        AppLanguage.JAPANESE -> "サイトで使われている技術を識別。"
+        AppLanguage.KOREAN -> "웹사이트에 사용된 프레임워크와 기술을 확인합니다."
+    }
+
+    val marketAboutColor: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从网页取色、选择颜色并生成渐变。"
+        AppLanguage.ENGLISH -> "Sample colors on a page and create gradients."
+        AppLanguage.ARABIC -> "التقط ألوان الصفحة وأنشئ التدرجات."
+        AppLanguage.PORTUGUESE -> "Capture cores e crie gradientes."
+        AppLanguage.SPANISH -> "Toma muestras de color y crea degradados."
+        AppLanguage.FRENCH -> "Prélevez des couleurs et créez des dégradés."
+        AppLanguage.GERMAN -> "Farben auf Webseiten aufnehmen und Verläufe erstellen."
+        AppLanguage.RUSSIAN -> "Пипетка для страниц и создание градиентов."
+        AppLanguage.JAPANESE -> "ページから色を取得してグラデーションを作成。"
+        AppLanguage.KOREAN -> "페이지에서 색상을 추출하고 그라디언트를 만듭니다."
+    }
+
+    val marketAboutStyles: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用自定义 CSS 改变网站外观。"
+        AppLanguage.ENGLISH -> "Restyle websites with custom CSS."
+        AppLanguage.ARABIC -> "غيّر مظهر المواقع باستخدام CSS مخصص."
+        AppLanguage.PORTUGUESE -> "Personalize sites com CSS."
+        AppLanguage.SPANISH -> "Personaliza sitios con CSS."
+        AppLanguage.FRENCH -> "Modifiez l’apparence des sites avec du CSS personnalisé."
+        AppLanguage.GERMAN -> "Websites mit eigenem CSS gestalten."
+        AppLanguage.RUSSIAN -> "Свои стили CSS для сайтов."
+        AppLanguage.JAPANESE -> "カスタム CSS でサイトの外観を変更。"
+        AppLanguage.KOREAN -> "맞춤 CSS로 웹사이트의 모양을 변경합니다."
+    }
+
+    val marketAboutScripts: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "集中管理在网页上运行的用户脚本。"
+        AppLanguage.ENGLISH -> "Manage userscripts that run on web pages."
+        AppLanguage.ARABIC -> "أدِر النصوص البرمجية التي تعمل على صفحات الويب."
+        AppLanguage.PORTUGUESE -> "Gerencie scripts de usuário em páginas web."
+        AppLanguage.SPANISH -> "Gestiona scripts de usuario de páginas web."
+        AppLanguage.FRENCH -> "Gérez les scripts utilisateur des pages web."
+        AppLanguage.GERMAN -> "Benutzerskripte für Webseiten verwalten."
+        AppLanguage.RUSSIAN -> "Управление пользовательскими скриптами на сайтах."
+        AppLanguage.JAPANESE -> "ウェブページで動くユーザースクリプトを管理。"
+        AppLanguage.KOREAN -> "웹페이지에서 실행하는 사용자 스크립트를 관리합니다."
+    }
+
+    val marketAboutGrammar: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在网页写作时检查语法、拼写和表达。"
+        AppLanguage.ENGLISH -> "Review grammar, spelling and clarity while writing online."
+        AppLanguage.ARABIC -> "راجع القواعد والإملاء والوضوح أثناء الكتابة."
+        AppLanguage.PORTUGUESE -> "Revise gramática, ortografia e clareza ao escrever."
+        AppLanguage.SPANISH -> "Revisa gramática, ortografía y claridad al escribir."
+        AppLanguage.FRENCH -> "Vérifiez grammaire, orthographe et clarté en ligne."
+        AppLanguage.GERMAN -> "Grammatik, Rechtschreibung und Ausdruck beim Schreiben prüfen."
+        AppLanguage.RUSSIAN -> "Проверка грамматики, орфографии и ясности текста."
+        AppLanguage.JAPANESE -> "オンラインでの文章の文法や表現をチェック。"
+        AppLanguage.KOREAN -> "온라인 작성 시 문법, 맞춤법 및 표현을 확인합니다."
+    }
+
+    val marketLicense: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "许可证"
+        AppLanguage.ENGLISH -> "License"
+        AppLanguage.ARABIC -> "الترخيص"
+        AppLanguage.PORTUGUESE -> "Licença"
+        AppLanguage.SPANISH -> "Licencia"
+        AppLanguage.FRENCH -> "Licence"
+        AppLanguage.GERMAN -> "Lizenz"
+        AppLanguage.RUSSIAN -> "Лицензия"
+        AppLanguage.JAPANESE -> "ライセンス"
+        AppLanguage.KOREAN -> "라이선스"
+    }
+
+    val marketCatalogStats: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "评分和用户数来自内置目录，可能与商店当前数据不同。"
+        AppLanguage.ENGLISH -> "Ratings and user counts are from the bundled catalog and may differ from the store."
+        AppLanguage.ARABIC -> "التقييمات وعدد المستخدمين من الدليل المضمّن وقد تختلف عن المتجر."
+        AppLanguage.PORTUGUESE -> "As avaliações e os usuários vêm do catálogo local e podem diferir da loja."
+        AppLanguage.SPANISH -> "Las valoraciones y cifras de usuarios del catálogo local pueden diferir de las de la tienda."
+        AppLanguage.FRENCH -> "Les notes et effectifs du catalogue intégré peuvent différer de ceux de la boutique."
+        AppLanguage.GERMAN -> "Bewertungen und Nutzerzahlen stammen aus dem lokalen Katalog und können vom Store abweichen."
+        AppLanguage.RUSSIAN -> "Оценки и число пользователей взяты из встроенного каталога и могут отличаться от данных магазина."
+        AppLanguage.JAPANESE -> "評価とユーザー数は内蔵カタログの値で、ストアと異なる場合があります。"
+        AppLanguage.KOREAN -> "평점과 사용자 수는 내장 목록 기준이며 스토어와 다를 수 있습니다."
+    }
+
+    val marketLocalMatches: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在线搜索暂不可用，已显示本地匹配项。"
+        AppLanguage.ENGLISH -> "Online search is unavailable. Showing local matches."
+        AppLanguage.ARABIC -> "البحث عبر الإنترنت غير متاح. تظهر النتائج المحلية."
+        AppLanguage.PORTUGUESE -> "Busca online indisponível. Exibindo resultados locais."
+        AppLanguage.SPANISH -> "Búsqueda en línea no disponible. Se muestran resultados locales."
+        AppLanguage.FRENCH -> "Recherche en ligne indisponible. Résultats locaux affichés."
+        AppLanguage.GERMAN -> "Onlinesuche nicht verfügbar. Lokale Treffer werden angezeigt."
+        AppLanguage.RUSSIAN -> "Поиск в сети недоступен. Показаны локальные результаты."
+        AppLanguage.JAPANESE -> "オンライン検索が利用できないため、端末内の結果を表示しています。"
+        AppLanguage.KOREAN -> "온라인 검색을 사용할 수 없어 로컬 결과를 표시합니다."
+    }
+
+    val editorPluginTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "编写"
+        AppLanguage.ENGLISH -> "Edit"
+        AppLanguage.ARABIC -> "تحرير"
+        AppLanguage.PORTUGUESE -> "Editar"
+        AppLanguage.SPANISH -> "Editar"
+        AppLanguage.FRENCH -> "Édition"
+        AppLanguage.GERMAN -> "Bearbeiten"
+        AppLanguage.RUSSIAN -> "Редактор"
+        AppLanguage.JAPANESE -> "編集"
+        AppLanguage.KOREAN -> "편집"
+    }
+
+    val editorPluginRun: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行规则"
+        AppLanguage.ENGLISH -> "Rules"
+        AppLanguage.ARABIC -> "قواعد التشغيل"
+        AppLanguage.PORTUGUESE -> "Regras"
+        AppLanguage.SPANISH -> "Reglas"
+        AppLanguage.FRENCH -> "Règles"
+        AppLanguage.GERMAN -> "Regeln"
+        AppLanguage.RUSSIAN -> "Правила"
+        AppLanguage.JAPANESE -> "実行条件"
+        AppLanguage.KOREAN -> "실행 규칙"
+    }
+
+    val editorPluginTemplate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "起始模板"
+        AppLanguage.ENGLISH -> "Starter template"
+        AppLanguage.ARABIC -> "قالب البداية"
+        AppLanguage.PORTUGUESE -> "Modelo inicial"
+        AppLanguage.SPANISH -> "Plantilla inicial"
+        AppLanguage.FRENCH -> "Modèle de départ"
+        AppLanguage.GERMAN -> "Startvorlage"
+        AppLanguage.RUSSIAN -> "Шаблон"
+        AppLanguage.JAPANESE -> "テンプレート"
+        AppLanguage.KOREAN -> "시작 템플릿"
+    }
+
+    val editorPluginBlank: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "空白"
+        AppLanguage.ENGLISH -> "Blank"
+        AppLanguage.ARABIC -> "فارغ"
+        AppLanguage.PORTUGUESE -> "Vazio"
+        AppLanguage.SPANISH -> "En blanco"
+        AppLanguage.FRENCH -> "Vide"
+        AppLanguage.GERMAN -> "Leer"
+        AppLanguage.RUSSIAN -> "Пустой"
+        AppLanguage.JAPANESE -> "空白"
+        AppLanguage.KOREAN -> "빈 템플릿"
+    }
+
+    val editorPluginScroll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "回到顶部"
+        AppLanguage.ENGLISH -> "To top"
+        AppLanguage.ARABIC -> "للأعلى"
+        AppLanguage.PORTUGUESE -> "Ao topo"
+        AppLanguage.SPANISH -> "Arriba"
+        AppLanguage.FRENCH -> "En haut"
+        AppLanguage.GERMAN -> "Nach oben"
+        AppLanguage.RUSSIAN -> "Наверх"
+        AppLanguage.JAPANESE -> "先頭へ"
+        AppLanguage.KOREAN -> "맨 위로"
+    }
+
+    val editorPluginPage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "页面信息"
+        AppLanguage.ENGLISH -> "Page info"
+        AppLanguage.ARABIC -> "معلومات الصفحة"
+        AppLanguage.PORTUGUESE -> "Página"
+        AppLanguage.SPANISH -> "Página"
+        AppLanguage.FRENCH -> "Infos page"
+        AppLanguage.GERMAN -> "Seiteninfo"
+        AppLanguage.RUSSIAN -> "О странице"
+        AppLanguage.JAPANESE -> "ページ情報"
+        AppLanguage.KOREAN -> "페이지 정보"
+    }
+
+    val editorPluginReading: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "阅读排版"
+        AppLanguage.ENGLISH -> "Reading"
+        AppLanguage.ARABIC -> "قراءة"
+        AppLanguage.PORTUGUESE -> "Leitura"
+        AppLanguage.SPANISH -> "Lectura"
+        AppLanguage.FRENCH -> "Lecture"
+        AppLanguage.GERMAN -> "Lesen"
+        AppLanguage.RUSSIAN -> "Чтение"
+        AppLanguage.JAPANESE -> "読書"
+        AppLanguage.KOREAN -> "읽기"
+    }
+
+    val editorPluginReplace: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换模板将替换当前代码和样式，是否继续？"
+        AppLanguage.ENGLISH -> "Switching templates will replace your code and styles. Continue?"
+        AppLanguage.ARABIC -> "سيؤدي تبديل القالب إلى استبدال الشفرة والأنماط. هل تريد المتابعة؟"
+        AppLanguage.PORTUGUESE -> "Trocar o modelo substituirá o código e os estilos. Continuar?"
+        AppLanguage.SPANISH -> "Al cambiar de plantilla se sustituirán el código y los estilos. ¿Continuar?"
+        AppLanguage.FRENCH -> "Changer de modèle remplacera votre code et vos styles. Continuer ?"
+        AppLanguage.GERMAN -> "Vorlagenwechsel ersetzt Code und Stile. Fortfahren?"
+        AppLanguage.RUSSIAN -> "При смене шаблона код и стили будут заменены. Продолжить?"
+        AppLanguage.JAPANESE -> "テンプレートを変更するとコードとスタイルが置き換わります。続けますか？"
+        AppLanguage.KOREAN -> "템플릿을 바꾸면 코드와 스타일이 교체됩니다. 계속할까요?"
+    }
+
+    val editorPluginPageCode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页脚本"
+        AppLanguage.ENGLISH -> "Page script"
+        AppLanguage.ARABIC -> "نص الصفحة"
+        AppLanguage.PORTUGUESE -> "Script da página"
+        AppLanguage.SPANISH -> "Script de página"
+        AppLanguage.FRENCH -> "Script de page"
+        AppLanguage.GERMAN -> "Seitenskript"
+        AppLanguage.RUSSIAN -> "Скрипт страницы"
+        AppLanguage.JAPANESE -> "ページスクリプト"
+        AppLanguage.KOREAN -> "페이지 스크립트"
+    }
+
+    val editorPluginPanel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "插件面板"
+        AppLanguage.ENGLISH -> "Plugin panel"
+        AppLanguage.ARABIC -> "لوحة الإضافة"
+        AppLanguage.PORTUGUESE -> "Painel do plugin"
+        AppLanguage.SPANISH -> "Panel del complemento"
+        AppLanguage.FRENCH -> "Panneau du module"
+        AppLanguage.GERMAN -> "Plugin-Panel"
+        AppLanguage.RUSSIAN -> "Панель плагина"
+        AppLanguage.JAPANESE -> "プラグインパネル"
+        AppLanguage.KOREAN -> "플러그인 패널"
+    }
+
+    val editorPluginCodeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "hcj/page 脚本在网页里执行，其余 HTML 用于插件面板。"
+        AppLanguage.ENGLISH -> "The hcj/page script runs on the page. The remaining HTML defines the plugin panel."
+        AppLanguage.ARABIC -> "يعمل نص hcj/page على الصفحة ويحدد باقي HTML لوحة الإضافة."
+        AppLanguage.PORTUGUESE -> "O script hcj/page roda na página. O restante do HTML define o painel."
+        AppLanguage.SPANISH -> "El script hcj/page se ejecuta en la página. El resto del HTML define el panel."
+        AppLanguage.FRENCH -> "Le script hcj/page s’exécute sur la page. Le reste du HTML définit le panneau."
+        AppLanguage.GERMAN -> "Das hcj/page-Skript läuft auf der Webseite. Das übrige HTML bildet das Plugin-Panel."
+        AppLanguage.RUSSIAN -> "Скрипт hcj/page работает на странице. Остальной HTML задаёт панель плагина."
+        AppLanguage.JAPANESE -> "hcj/page はページで実行され、残りの HTML はパネルに使われます。"
+        AppLanguage.KOREAN -> "hcj/page 스크립트는 웹페이지에서 실행되고 나머지 HTML은 패널을 구성합니다."
+    }
+
+    val editorPluginCssHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "这里的样式会应用到匹配的网页。清空后保存可移除样式。"
+        AppLanguage.ENGLISH -> "Styles apply to matching pages. Clear and save to remove them."
+        AppLanguage.ARABIC -> "تُطبّق الأنماط على الصفحات المطابقة. امسحها واحفظ لإزالتها."
+        AppLanguage.PORTUGUESE -> "Os estilos se aplicam às páginas correspondentes. Limpe e salve para removê-los."
+        AppLanguage.SPANISH -> "Los estilos se aplican a las páginas coincidentes. Borra y guarda para eliminarlos."
+        AppLanguage.FRENCH -> "Les styles s’appliquent aux pages correspondantes. Effacez et enregistrez pour les retirer."
+        AppLanguage.GERMAN -> "Stile gelten für passende Seiten. Zum Entfernen leeren und speichern."
+        AppLanguage.RUSSIAN -> "Стили применяются к подходящим страницам. Для удаления очистите поле и сохраните."
+        AppLanguage.JAPANESE -> "一致するページに適用します。空にして保存すると削除されます。"
+        AppLanguage.KOREAN -> "일치하는 페이지에 스타일을 적용합니다. 지우고 저장하면 삭제됩니다."
+    }
+
+    val editorPluginHomepage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目主页"
+        AppLanguage.ENGLISH -> "Homepage"
+        AppLanguage.ARABIC -> "الصفحة الرئيسية"
+        AppLanguage.PORTUGUESE -> "Página inicial"
+        AppLanguage.SPANISH -> "Página de inicio"
+        AppLanguage.FRENCH -> "Page d’accueil"
+        AppLanguage.GERMAN -> "Homepage"
+        AppLanguage.RUSSIAN -> "Домашняя страница"
+        AppLanguage.JAPANESE -> "ホームページ"
+        AppLanguage.KOREAN -> "홈페이지"
+    }
+
+    val editorPluginTest: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "测试网址"
+        AppLanguage.ENGLISH -> "Test URL"
+        AppLanguage.ARABIC -> "اختبار عنوان"
+        AppLanguage.PORTUGUESE -> "Testar URL"
+        AppLanguage.SPANISH -> "Probar URL"
+        AppLanguage.FRENCH -> "Tester une URL"
+        AppLanguage.GERMAN -> "URL testen"
+        AppLanguage.RUSSIAN -> "Проверить URL"
+        AppLanguage.JAPANESE -> "URL をテスト"
+        AppLanguage.KOREAN -> "URL 테스트"
+    }
+
+    val editorPluginTestHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅在本机检查匹配规则，不会访问该网址或运行代码。"
+        AppLanguage.ENGLISH -> "Checks the rules locally without loading the URL or running code."
+        AppLanguage.ARABIC -> "تُفحص القواعد محليًا دون فتح الرابط أو تشغيل الشفرة."
+        AppLanguage.PORTUGUESE -> "Verifica as regras localmente sem abrir o URL ou executar código."
+        AppLanguage.SPANISH -> "Comprueba las reglas localmente sin abrir la URL ni ejecutar código."
+        AppLanguage.FRENCH -> "Vérification locale sans ouvrir l’URL ni exécuter de code."
+        AppLanguage.GERMAN -> "Prüft Regeln lokal, ohne die URL zu öffnen oder Code auszuführen."
+        AppLanguage.RUSSIAN -> "Правила проверяются локально без загрузки страницы и запуска кода."
+        AppLanguage.JAPANESE -> "ページを開いたりコードを実行したりせず端末内で判定します。"
+        AppLanguage.KOREAN -> "주소를 열거나 코드를 실행하지 않고 기기에서 규칙을 확인합니다."
+    }
+
+    val editorPluginHit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "匹配生效规则"
+        AppLanguage.ENGLISH -> "Matches the rules"
+        AppLanguage.ARABIC -> "يطابق القواعد"
+        AppLanguage.PORTUGUESE -> "Corresponde às regras"
+        AppLanguage.SPANISH -> "Coincide con las reglas"
+        AppLanguage.FRENCH -> "Correspond aux règles"
+        AppLanguage.GERMAN -> "Entspricht den Regeln"
+        AppLanguage.RUSSIAN -> "Соответствует правилам"
+        AppLanguage.JAPANESE -> "ルールに一致"
+        AppLanguage.KOREAN -> "규칙과 일치합니다"
+    }
+
+    val editorPluginMiss: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不匹配生效规则"
+        AppLanguage.ENGLISH -> "Does not match the rules"
+        AppLanguage.ARABIC -> "لا يطابق القواعد"
+        AppLanguage.PORTUGUESE -> "Não corresponde às regras"
+        AppLanguage.SPANISH -> "No coincide con las reglas"
+        AppLanguage.FRENCH -> "Ne correspond pas aux règles"
+        AppLanguage.GERMAN -> "Entspricht den Regeln nicht"
+        AppLanguage.RUSSIAN -> "Не соответствует правилам"
+        AppLanguage.JAPANESE -> "ルールに不一致"
+        AppLanguage.KOREAN -> "규칙과 일치하지 않습니다"
+    }
+
+    val editorPluginExcluded: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已被排除规则拦截"
+        AppLanguage.ENGLISH -> "Excluded by a rule"
+        AppLanguage.ARABIC -> "مستبعد بقاعدة"
+        AppLanguage.PORTUGUESE -> "Excluído por uma regra"
+        AppLanguage.SPANISH -> "Excluida por una regla"
+        AppLanguage.FRENCH -> "Exclue par une règle"
+        AppLanguage.GERMAN -> "Durch eine Regel ausgeschlossen"
+        AppLanguage.RUSSIAN -> "Исключён правилом"
+        AppLanguage.JAPANESE -> "除外ルールに一致"
+        AppLanguage.KOREAN -> "제외 규칙에 해당합니다"
+    }
+
+    val editorPluginRegexError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正则表达式无效"
+        AppLanguage.ENGLISH -> "Invalid regular expression"
+        AppLanguage.ARABIC -> "تعبير نمطي غير صالح"
+        AppLanguage.PORTUGUESE -> "Expressão regular inválida"
+        AppLanguage.SPANISH -> "Expresión regular no válida"
+        AppLanguage.FRENCH -> "Expression régulière invalide"
+        AppLanguage.GERMAN -> "Ungültiger regulärer Ausdruck"
+        AppLanguage.RUSSIAN -> "Недопустимое регулярное выражение"
+        AppLanguage.JAPANESE -> "正規表現が無効です"
+        AppLanguage.KOREAN -> "잘못된 정규 표현식입니다"
+    }
+
+    val editorPluginRulesEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请填写匹配规则。匹配所有网址请明确填写 *。"
+        AppLanguage.ENGLISH -> "Enter a rule. Use * to match all URLs."
+        AppLanguage.ARABIC -> "أدخل قاعدة. استخدم * لمطابقة كل العناوين."
+        AppLanguage.PORTUGUESE -> "Informe uma regra. Use * para todos os URLs."
+        AppLanguage.SPANISH -> "Escribe una regla. Usa * para todas las URL."
+        AppLanguage.FRENCH -> "Indiquez une règle. Utilisez * pour toutes les URL."
+        AppLanguage.GERMAN -> "Regel eingeben. * gilt für alle URLs."
+        AppLanguage.RUSSIAN -> "Укажите правило. Для всех адресов введите *."
+        AppLanguage.JAPANESE -> "ルールを入力してください。すべての URL には * を使います。"
+        AppLanguage.KOREAN -> "규칙을 입력하세요. 모든 URL에는 *를 사용하세요."
+    }
+
+    val editorPluginPermissionsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅打开代码实际使用的权限。访问网页内容和修改样式无需额外授权。"
+        AppLanguage.ENGLISH -> "Enable only the permissions your code uses. Reading the page and styling it need no extra permissions."
+        AppLanguage.ARABIC -> "فعّل الأذونات اللازمة فقط. قراءة الصفحة وتنسيقها لا تتطلب أذونات إضافية."
+        AppLanguage.PORTUGUESE -> "Ative apenas as permissões usadas. Ler a página e alterar estilos não requer permissões extras."
+        AppLanguage.SPANISH -> "Activa solo los permisos necesarios. Leer y dar estilo a la página no requiere permisos adicionales."
+        AppLanguage.FRENCH -> "Activez uniquement les droits nécessaires. Lire et styliser la page ne demande aucun droit supplémentaire."
+        AppLanguage.GERMAN -> "Nur benötigte Rechte aktivieren. Lesen und Gestalten der Seite erfordert keine zusätzlichen Rechte."
+        AppLanguage.RUSSIAN -> "Включайте только нужные разрешения. Чтение и оформление страницы не требуют дополнительных прав."
+        AppLanguage.JAPANESE -> "必要な権限のみ有効にしてください。ページの読み取りやスタイル変更には追加の権限は不要です。"
+        AppLanguage.KOREAN -> "코드가 사용하는 권한만 켜세요. 페이지 읽기와 스타일 변경에는 추가 권한이 필요 없습니다."
+    }
+
+    val editorPluginBuiltIn: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存会在本机替代内置版本。删除本地版本即可恢复原版，也可以另存为副本。"
+        AppLanguage.ENGLISH -> "Saving overrides the built-in version locally. Delete the local version to restore the original, or save a separate copy."
+        AppLanguage.ARABIC -> "يستبدل الحفظ الإصدار المضمّن محليًا. احذف الإصدار المحلي للاستعادة أو احفظ نسخة منفصلة."
+        AppLanguage.PORTUGUESE -> "Salvar substitui a versão integrada localmente. Exclua a versão local para restaurar a original ou salve uma cópia."
+        AppLanguage.SPANISH -> "Guardar sustituye la versión integrada en este dispositivo. Elimina la versión local para restaurarla o guarda una copia."
+        AppLanguage.FRENCH -> "L’enregistrement remplace la version intégrée localement. Supprimez la version locale pour la restaurer ou enregistrez une copie."
+        AppLanguage.GERMAN -> "Speichern überschreibt die integrierte Version lokal. Zum Wiederherstellen lokale Version löschen oder separat speichern."
+        AppLanguage.RUSSIAN -> "Сохранение заменит встроенную версию локально. Удалите локальную версию для возврата оригинала или сохраните копию."
+        AppLanguage.JAPANESE -> "保存すると端末内で内蔵版を置き換えます。ローカル版を削除すると元に戻ります。別のコピーも保存できます。"
+        AppLanguage.KOREAN -> "저장하면 기기에서 내장 버전을 대체합니다. 로컬 버전을 삭제하면 원본이 복원되며 별도 사본으로 저장할 수도 있습니다."
+    }
+
+    val editorPluginSaveCopy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "另存为副本"
+        AppLanguage.ENGLISH -> "Save a copy"
+        AppLanguage.ARABIC -> "حفظ نسخة"
+        AppLanguage.PORTUGUESE -> "Salvar cópia"
+        AppLanguage.SPANISH -> "Guardar copia"
+        AppLanguage.FRENCH -> "Enregistrer une copie"
+        AppLanguage.GERMAN -> "Kopie speichern"
+        AppLanguage.RUSSIAN -> "Сохранить копию"
+        AppLanguage.JAPANESE -> "コピーを保存"
+        AppLanguage.KOREAN -> "사본 저장"
+    }
+
+    val editorPluginConflict: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "原插件已被修改或删除。请另存为副本以保留当前内容。"
+        AppLanguage.ENGLISH -> "The original plugin changed or was deleted. Save a copy to keep your edits."
+        AppLanguage.ARABIC -> "تغيرت الإضافة الأصلية أو حُذفت. احفظ نسخة للاحتفاظ بالتعديلات."
+        AppLanguage.PORTUGUESE -> "O plugin original foi alterado ou removido. Salve uma cópia para manter as alterações."
+        AppLanguage.SPANISH -> "El complemento cambió o se eliminó. Guarda una copia para conservar tus cambios."
+        AppLanguage.FRENCH -> "Le module a été modifié ou supprimé. Enregistrez une copie pour conserver vos changements."
+        AppLanguage.GERMAN -> "Das Original wurde geändert oder gelöscht. Speichere deine Änderungen als Kopie."
+        AppLanguage.RUSSIAN -> "Плагин изменён или удалён. Сохраните копию, чтобы не потерять правки."
+        AppLanguage.JAPANESE -> "元のプラグインが変更または削除されました。編集内容はコピーとして保存してください。"
+        AppLanguage.KOREAN -> "원본이 변경되었거나 삭제되었습니다. 수정 내용을 사본으로 저장하세요."
+    }
+
+    val editorPluginEmptyCode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请添加脚本、面板或网页样式。"
+        AppLanguage.ENGLISH -> "Add a script, panel or page styles."
+        AppLanguage.ARABIC -> "أضف نصًا برمجيًا أو لوحة أو أنماطًا."
+        AppLanguage.PORTUGUESE -> "Adicione um script, painel ou estilos."
+        AppLanguage.SPANISH -> "Añade un script, un panel o estilos."
+        AppLanguage.FRENCH -> "Ajoutez un script, un panneau ou des styles."
+        AppLanguage.GERMAN -> "Skript, Panel oder Seitenstile hinzufügen."
+        AppLanguage.RUSSIAN -> "Добавьте скрипт, панель или стили."
+        AppLanguage.JAPANESE -> "スクリプト、パネル、スタイルのいずれかを追加してください。"
+        AppLanguage.KOREAN -> "스크립트, 패널 또는 스타일을 추가하세요."
+    }
+
+    val editorPluginBadId: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "ID 已存在或格式无效，请使用字母、数字、点、短横线或下划线。"
+        AppLanguage.ENGLISH -> "ID taken or invalid. Use letters, digits, dots, hyphens or underscores."
+        AppLanguage.ARABIC -> "المعرّف مستخدم أو غير صالح. استخدم أحرفًا وأرقامًا ونقاطًا وشرطات وشرطات سفلية."
+        AppLanguage.PORTUGUESE -> "ID em uso ou inválido. Use letras, números, pontos, hífens ou sublinhados."
+        AppLanguage.SPANISH -> "ID ocupado o no válido. Usa letras, números, puntos o guiones."
+        AppLanguage.FRENCH -> "ID utilisé ou invalide. Utilisez lettres, chiffres, points, tirets ou tirets bas."
+        AppLanguage.GERMAN -> "ID belegt oder ungültig. Buchstaben, Ziffern, Punkte, Binde- und Unterstriche verwenden."
+        AppLanguage.RUSSIAN -> "ID занят или неверен. Используйте буквы, цифры, точки, дефисы или подчёркивания."
+        AppLanguage.JAPANESE -> "ID が重複しているか無効です。英数字、ピリオド、ハイフン、下線を使用してください。"
+        AppLanguage.KOREAN -> "ID가 중복되거나 잘못되었습니다. 영문, 숫자, 점, 하이픈 또는 밑줄을 사용하세요."
+    }
+
+    val editorPluginCodeSaved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "代码已应用到草稿，保存插件后生效。"
+        AppLanguage.ENGLISH -> "Code applied to the draft. Save the plugin to apply changes."
+        AppLanguage.ARABIC -> "طُبّقت الشفرة على المسودة. احفظ الإضافة لتفعيلها."
+        AppLanguage.PORTUGUESE -> "Código aplicado ao rascunho. Salve o plugin para aplicar as alterações."
+        AppLanguage.SPANISH -> "Código aplicado al borrador. Guarda el complemento para aplicar los cambios."
+        AppLanguage.FRENCH -> "Code appliqué au brouillon. Enregistrez le module pour valider."
+        AppLanguage.GERMAN -> "Code im Entwurf übernommen. Plugin speichern, um Änderungen anzuwenden."
+        AppLanguage.RUSSIAN -> "Код перенесён в черновик. Сохраните плагин для применения изменений."
+        AppLanguage.JAPANESE -> "コードを下書きに反映しました。保存すると有効になります。"
+        AppLanguage.KOREAN -> "코드를 초안에 적용했습니다. 플러그인을 저장하면 적용됩니다."
+    }
+
+    val editorPluginScrollDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点击插件入口，平滑滚动到网页顶部。"
+        AppLanguage.ENGLISH -> "Tap the plugin to scroll smoothly to the top of the page."
+        AppLanguage.ARABIC -> "اضغط على الإضافة للتمرير بسلاسة إلى أعلى الصفحة."
+        AppLanguage.PORTUGUESE -> "Toque no plugin para rolar suavemente até o topo da página."
+        AppLanguage.SPANISH -> "Toca el complemento para volver suavemente al inicio de la página."
+        AppLanguage.FRENCH -> "Touchez l’extension pour remonter en douceur en haut de la page."
+        AppLanguage.GERMAN -> "Tippe auf das Plugin, um sanft zum Seitenanfang zu scrollen."
+        AppLanguage.RUSSIAN -> "Нажмите на плагин, чтобы плавно прокрутить страницу вверх."
+        AppLanguage.JAPANESE -> "プラグインをタップすると、ページの先頭まで滑らかにスクロールします。"
+        AppLanguage.KOREAN -> "플러그인을 탭하면 페이지 맨 위로 부드럽게 스크롤합니다."
+    }
+
+    val editorPluginReadingDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "限制文章宽度，增加行距，让图片适应正文宽度。"
+        AppLanguage.ENGLISH -> "Limit article width, increase line spacing and fit images to the text column."
+        AppLanguage.ARABIC -> "تحديد عرض المقال وزيادة تباعد الأسطر وضبط الصور لتناسب عرض النص."
+        AppLanguage.PORTUGUESE -> "Limita a largura do artigo, aumenta o espaçamento entre linhas e ajusta as imagens ao texto."
+        AppLanguage.SPANISH -> "Limita el ancho del artículo, aumenta el interlineado y adapta las imágenes al texto."
+        AppLanguage.FRENCH -> "Limite la largeur de l’article, augmente l’interligne et ajuste les images à la largeur du texte."
+        AppLanguage.GERMAN -> "Begrenzt die Artikelbreite, erhöht den Zeilenabstand und passt Bilder an die Textbreite an."
+        AppLanguage.RUSSIAN -> "Ограничивает ширину статьи, увеличивает межстрочный интервал и подгоняет изображения под ширину текста."
+        AppLanguage.JAPANESE -> "記事の幅を制限し、行間を広げ、画像を本文の幅に合わせます。"
+        AppLanguage.KOREAN -> "글 너비를 제한하고 줄 간격을 넓히며 이미지를 본문 너비에 맞춥니다."
+    }
+
+    val editorPluginPageDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "打开插件面板，查看当前网页的标题和网址。"
+        AppLanguage.ENGLISH -> "Open the plugin panel to see the page title and URL."
+        AppLanguage.ARABIC -> "افتح لوحة الإضافة لعرض عنوان الصفحة ورابطها."
+        AppLanguage.PORTUGUESE -> "Abra o painel do plugin para ver o título e o URL da página."
+        AppLanguage.SPANISH -> "Abre el panel del complemento para ver el título y la URL de la página."
+        AppLanguage.FRENCH -> "Ouvrez le panneau de l’extension pour voir le titre et l’URL de la page."
+        AppLanguage.GERMAN -> "Öffne das Plugin-Fenster, um Titel und URL der Seite zu sehen."
+        AppLanguage.RUSSIAN -> "Откройте панель плагина, чтобы увидеть заголовок и адрес страницы."
+        AppLanguage.JAPANESE -> "プラグインパネルを開くと、ページのタイトルと URL を確認できます。"
+        AppLanguage.KOREAN -> "플러그인 패널에서 현재 페이지의 제목과 URL을 확인합니다."
+    }
+
+    val editorPluginId: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "插件 ID"
+        AppLanguage.ENGLISH -> "Plugin ID"
+        AppLanguage.ARABIC -> "معرّف الإضافة"
+        AppLanguage.PORTUGUESE -> "ID do plugin"
+        AppLanguage.SPANISH -> "ID del complemento"
+        AppLanguage.FRENCH -> "ID de l’extension"
+        AppLanguage.GERMAN -> "Plugin-ID"
+        AppLanguage.RUSSIAN -> "ID плагина"
+        AppLanguage.JAPANESE -> "プラグイン ID"
+        AppLanguage.KOREAN -> "플러그인 ID"
+    }
+
+    val pluginLibrarySearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索名称、作者、网址或 ID"
+        AppLanguage.ENGLISH -> "Search name, author, site or ID"
+        AppLanguage.ARABIC -> "البحث بالاسم أو المؤلف أو الموقع أو المعرّف"
+        AppLanguage.PORTUGUESE -> "Buscar nome, autor, site ou ID"
+        AppLanguage.SPANISH -> "Buscar nombre, autor, sitio o ID"
+        AppLanguage.FRENCH -> "Nom, auteur, site ou identifiant"
+        AppLanguage.GERMAN -> "Name, Autor, Website oder ID"
+        AppLanguage.RUSSIAN -> "Название, автор, сайт или ID"
+        AppLanguage.JAPANESE -> "名前・作者・サイト・ID を検索"
+        AppLanguage.KOREAN -> "이름, 작성자, 사이트 또는 ID 검색"
+    }
+
+    val pluginLibraryEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未找到匹配的插件"
+        AppLanguage.ENGLISH -> "No matching plugins"
+        AppLanguage.ARABIC -> "لا توجد إضافات مطابقة"
+        AppLanguage.PORTUGUESE -> "Nenhum plugin encontrado"
+        AppLanguage.SPANISH -> "No hay complementos que coincidan"
+        AppLanguage.FRENCH -> "Aucun module correspondant"
+        AppLanguage.GERMAN -> "Keine passenden Plugins"
+        AppLanguage.RUSSIAN -> "Нет подходящих плагинов"
+        AppLanguage.JAPANESE -> "一致するプラグインがありません"
+        AppLanguage.KOREAN -> "일치하는 플러그인 없음"
+    }
+
+    val pluginLibraryTypes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部类型"
+        AppLanguage.ENGLISH -> "All types"
+        AppLanguage.ARABIC -> "كل الأنواع"
+        AppLanguage.PORTUGUESE -> "Todos os tipos"
+        AppLanguage.SPANISH -> "Todos los tipos"
+        AppLanguage.FRENCH -> "Tous les types"
+        AppLanguage.GERMAN -> "Alle Typen"
+        AppLanguage.RUSSIAN -> "Все типы"
+        AppLanguage.JAPANESE -> "すべての種類"
+        AppLanguage.KOREAN -> "모든 유형"
+    }
+
+    val pluginLibraryProjects: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "关联项目"
+        AppLanguage.ENGLISH -> "Linked projects"
+        AppLanguage.ARABIC -> "المشاريع المرتبطة"
+        AppLanguage.PORTUGUESE -> "Projetos vinculados"
+        AppLanguage.SPANISH -> "Proyectos vinculados"
+        AppLanguage.FRENCH -> "Projets associés"
+        AppLanguage.GERMAN -> "Verknüpfte Projekte"
+        AppLanguage.RUSSIAN -> "Связанные проекты"
+        AppLanguage.JAPANESE -> "関連プロジェクト"
+        AppLanguage.KOREAN -> "연결된 프로젝트"
+    }
+
+    val pluginLibraryNoProjects: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "暂无关联项目"
+        AppLanguage.ENGLISH -> "No linked projects"
+        AppLanguage.ARABIC -> "لا توجد مشاريع مرتبطة"
+        AppLanguage.PORTUGUESE -> "Nenhum projeto vinculado"
+        AppLanguage.SPANISH -> "Sin proyectos vinculados"
+        AppLanguage.FRENCH -> "Aucun projet associé"
+        AppLanguage.GERMAN -> "Keine verknüpften Projekte"
+        AppLanguage.RUSSIAN -> "Нет связанных проектов"
+        AppLanguage.JAPANESE -> "関連プロジェクトなし"
+        AppLanguage.KOREAN -> "연결된 프로젝트 없음"
+    }
+
+    val pluginLibraryAuto: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部插件"
+        AppLanguage.ENGLISH -> "All plugins"
+        AppLanguage.ARABIC -> "كل الإضافات"
+        AppLanguage.PORTUGUESE -> "Todos os plugins"
+        AppLanguage.SPANISH -> "Todos los complementos"
+        AppLanguage.FRENCH -> "Tous les modules"
+        AppLanguage.GERMAN -> "Alle Plugins"
+        AppLanguage.RUSSIAN -> "Все плагины"
+        AppLanguage.JAPANESE -> "すべてのプラグイン"
+        AppLanguage.KOREAN -> "모든 플러그인"
+    }
+
+    val pluginLibraryExplicit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "单独选择"
+        AppLanguage.ENGLISH -> "Selected individually"
+        AppLanguage.ARABIC -> "محدد بشكل فردي"
+        AppLanguage.PORTUGUESE -> "Seleção individual"
+        AppLanguage.SPANISH -> "Selección individual"
+        AppLanguage.FRENCH -> "Sélection individuelle"
+        AppLanguage.GERMAN -> "Einzeln ausgewählt"
+        AppLanguage.RUSSIAN -> "Выбор вручную"
+        AppLanguage.JAPANESE -> "個別に選択"
+        AppLanguage.KOREAN -> "개별 선택"
+    }
+
+    val pluginLibraryScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在项目编辑页启用插件。关联项目按配置统计，实际运行取决于网址规则和浏览器内核。"
+        AppLanguage.ENGLISH -> "Enable plugins in the project editor. Linked projects reflect settings. Execution depends on URL rules and the browser engine."
+        AppLanguage.ARABIC -> "فعّل الإضافات في محرر المشروع. تعكس المشاريع المرتبطة الإعدادات، ويعتمد التشغيل على قواعد العناوين ومحرك المتصفح."
+        AppLanguage.PORTUGUESE -> "Ative plugins no editor do projeto. A lista reflete as configurações. A execução depende das URLs e do motor do navegador."
+        AppLanguage.SPANISH -> "Activa los complementos en el editor del proyecto. Los vínculos reflejan la configuración. La ejecución depende de las URL y del motor."
+        AppLanguage.FRENCH -> "Activez les modules dans l’éditeur du projet. Les associations reflètent les réglages. L’exécution dépend des URL et du moteur."
+        AppLanguage.GERMAN -> "Plugins im Projekteditor aktivieren. Die Liste zeigt die Konfiguration. Die Ausführung hängt von URL-Regeln und Browser-Engine ab."
+        AppLanguage.RUSSIAN -> "Включайте плагины в редакторе проекта. Список отражает настройки. Запуск зависит от правил URL и движка браузера."
+        AppLanguage.JAPANESE -> "プロジェクト編集画面で有効にします。関連は設定に基づき、実行は URL ルールとブラウザエンジンによります。"
+        AppLanguage.KOREAN -> "프로젝트 편집기에서 플러그인을 켜세요. 연결 목록은 설정 기준이며 실제 실행은 URL 규칙과 브라우저 엔진에 따라 달라집니다."
+    }
+
+    val pluginLibraryImpact: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此操作会影响关联项目的预览和下次导出，已导出的应用不受影响。"
+        AppLanguage.ENGLISH -> "This affects previews and future exports of linked projects. Existing exports are unchanged."
+        AppLanguage.ARABIC -> "يؤثر هذا على المعاينات والتصديرات القادمة للمشاريع المرتبطة فقط. لن تتغير التطبيقات المصدرة سابقًا."
+        AppLanguage.PORTUGUESE -> "Afeta as prévias e próximas exportações dos projetos vinculados. Exportações anteriores não mudam."
+        AppLanguage.SPANISH -> "Afecta a las vistas previas y futuras exportaciones de los proyectos vinculados. Las anteriores no cambian."
+        AppLanguage.FRENCH -> "Modifie les aperçus et futurs exports des projets associés. Les exports existants restent inchangés."
+        AppLanguage.GERMAN -> "Betrifft Vorschau und künftige Exporte verknüpfter Projekte. Bisherige Exporte bleiben unverändert."
+        AppLanguage.RUSSIAN -> "Изменятся предпросмотр и будущие сборки связанных проектов. Готовые сборки не изменятся."
+        AppLanguage.JAPANESE -> "関連プロジェクトのプレビューと今後の書き出しに影響します。既存のアプリには影響しません。"
+        AppLanguage.KOREAN -> "연결된 프로젝트의 미리보기와 이후 내보내기에 적용됩니다. 이미 내보낸 앱은 변경되지 않습니다."
+    }
+
+    val pluginLibraryHidden: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已隐藏"
+        AppLanguage.ENGLISH -> "Hidden"
+        AppLanguage.ARABIC -> "مخفية"
+        AppLanguage.PORTUGUESE -> "Ocultos"
+        AppLanguage.SPANISH -> "Ocultos"
+        AppLanguage.FRENCH -> "Masqués"
+        AppLanguage.GERMAN -> "Ausgeblendet"
+        AppLanguage.RUSSIAN -> "Скрытые"
+        AppLanguage.JAPANESE -> "非表示"
+        AppLanguage.KOREAN -> "숨김"
+    }
+
+    val pluginLibraryRestore: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "恢复"
+        AppLanguage.ENGLISH -> "Restore"
+        AppLanguage.ARABIC -> "استعادة"
+        AppLanguage.PORTUGUESE -> "Restaurar"
+        AppLanguage.SPANISH -> "Restaurar"
+        AppLanguage.FRENCH -> "Restaurer"
+        AppLanguage.GERMAN -> "Einblenden"
+        AppLanguage.RUSSIAN -> "Восстановить"
+        AppLanguage.JAPANESE -> "復元"
+        AppLanguage.KOREAN -> "복원"
+    }
+
+    val pluginLibraryRestoreAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部恢复"
+        AppLanguage.ENGLISH -> "Restore all"
+        AppLanguage.ARABIC -> "استعادة الكل"
+        AppLanguage.PORTUGUESE -> "Restaurar todos"
+        AppLanguage.SPANISH -> "Restaurar todos"
+        AppLanguage.FRENCH -> "Tout restaurer"
+        AppLanguage.GERMAN -> "Alle einblenden"
+        AppLanguage.RUSSIAN -> "Восстановить все"
+        AppLanguage.JAPANESE -> "すべて復元"
+        AppLanguage.KOREAN -> "모두 복원"
+    }
+
+    val pluginLibraryRestored: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已恢复内置插件"
+        AppLanguage.ENGLISH -> "Built-in plugins restored"
+        AppLanguage.ARABIC -> "تمت استعادة الإضافات المدمجة"
+        AppLanguage.PORTUGUESE -> "Plugins integrados restaurados"
+        AppLanguage.SPANISH -> "Complementos integrados restaurados"
+        AppLanguage.FRENCH -> "Modules intégrés restaurés"
+        AppLanguage.GERMAN -> "Integrierte Plugins wieder eingeblendet"
+        AppLanguage.RUSSIAN -> "Встроенные плагины восстановлены"
+        AppLanguage.JAPANESE -> "内蔵プラグインを復元しました"
+        AppLanguage.KOREAN -> "내장 플러그인을 복원했습니다"
+    }
+
+    val pluginLibraryRemoved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已删除插件"
+        AppLanguage.ENGLISH -> "Plugin deleted"
+        AppLanguage.ARABIC -> "تم حذف الإضافة"
+        AppLanguage.PORTUGUESE -> "Plugin excluído"
+        AppLanguage.SPANISH -> "Complemento eliminado"
+        AppLanguage.FRENCH -> "Module supprimé"
+        AppLanguage.GERMAN -> "Plugin gelöscht"
+        AppLanguage.RUSSIAN -> "Плагин удалён"
+        AppLanguage.JAPANESE -> "プラグインを削除しました"
+        AppLanguage.KOREAN -> "플러그인을 삭제했습니다"
+    }
+
+    val pluginLibraryReorder: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "调整顺序"
+        AppLanguage.ENGLISH -> "Reorder"
+        AppLanguage.ARABIC -> "إعادة الترتيب"
+        AppLanguage.PORTUGUESE -> "Reordenar"
+        AppLanguage.SPANISH -> "Reordenar"
+        AppLanguage.FRENCH -> "Réorganiser"
+        AppLanguage.GERMAN -> "Reihenfolge ändern"
+        AppLanguage.RUSSIAN -> "Изменить порядок"
+        AppLanguage.JAPANESE -> "並べ替え"
+        AppLanguage.KOREAN -> "순서 변경"
+    }
+
+    val pluginLibraryOrderHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "长按图标拖动，或点箭头在组内调整顺序。"
+        AppLanguage.ENGLISH -> "Hold and drag an icon or use the arrows to reorder within a group."
+        AppLanguage.ARABIC -> "اضغط مطولاً واسحب الأيقونة أو استخدم الأسهم للترتيب داخل المجموعة."
+        AppLanguage.PORTUGUESE -> "Segure e arraste o ícone ou use as setas para reordenar no grupo."
+        AppLanguage.SPANISH -> "Mantén pulsado y arrastra el icono o usa las flechas para ordenar el grupo."
+        AppLanguage.FRENCH -> "Maintenez et déplacez l’icône ou utilisez les flèches pour réorganiser le groupe."
+        AppLanguage.GERMAN -> "Symbol gedrückt halten und ziehen oder mit den Pfeilen die Gruppe umsortieren."
+        AppLanguage.RUSSIAN -> "Удерживайте и перетаскивайте значок или меняйте порядок в группе стрелками."
+        AppLanguage.JAPANESE -> "アイコンを長押ししてドラッグするか、矢印でグループ内の順番を変更できます。"
+        AppLanguage.KOREAN -> "아이콘을 길게 눌러 끌거나 화살표로 그룹 내 순서를 변경하세요."
+    }
+
+    val pluginLibraryImportHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅导入可信来源的插件。使用全部插件的项目会自动包含新插件。"
+        AppLanguage.ENGLISH -> "Only import plugins you trust. Projects using all plugins include new imports automatically."
+        AppLanguage.ARABIC -> "استورد الإضافات الموثوقة فقط. تُضمّن الإضافات الجديدة تلقائيًا في المشاريع التي تستخدم كل الإضافات."
+        AppLanguage.PORTUGUESE -> "Importe apenas plugins confiáveis. Projetos que usam todos os plugins incluem os novos automaticamente."
+        AppLanguage.SPANISH -> "Importa solo complementos de confianza. Los proyectos que usan todos los complementos incluyen los nuevos automáticamente."
+        AppLanguage.FRENCH -> "N’importez que des modules fiables. Les projets utilisant tous les modules incluent automatiquement les nouveaux."
+        AppLanguage.GERMAN -> "Nur vertrauenswürdige Plugins importieren. Projekte mit allen Plugins schließen neue automatisch ein."
+        AppLanguage.RUSSIAN -> "Импортируйте только проверенные плагины. Проекты со всеми плагинами автоматически подключают новые."
+        AppLanguage.JAPANESE -> "信頼できるプラグインのみ取り込んでください。すべてを使用するプロジェクトには自動で追加されます。"
+        AppLanguage.KOREAN -> "신뢰할 수 있는 플러그인만 가져오세요. 모든 플러그인을 사용하는 프로젝트에는 자동으로 추가됩니다."
+    }
+
+    val pluginLibraryOverwrite: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "相同 ID 的插件已存在，继续将替换当前版本。"
+        AppLanguage.ENGLISH -> "A plugin with this ID exists. Continuing replaces the current version."
+        AppLanguage.ARABIC -> "توجد إضافة بنفس المعرّف. ستستبدل المتابعة الإصدار الحالي."
+        AppLanguage.PORTUGUESE -> "Este ID já existe. Continuar substitui a versão atual."
+        AppLanguage.SPANISH -> "Ya existe un complemento con este ID. Continuar reemplaza la versión actual."
+        AppLanguage.FRENCH -> "Cet identifiant existe déjà. Continuer remplacera la version actuelle."
+        AppLanguage.GERMAN -> "Diese ID ist schon vorhanden. Fortfahren ersetzt die aktuelle Version."
+        AppLanguage.RUSSIAN -> "Такой ID уже есть. Текущая версия будет заменена."
+        AppLanguage.JAPANESE -> "同じ ID のプラグインがあります。続行すると現在の版を置き換えます。"
+        AppLanguage.KOREAN -> "같은 ID가 있습니다. 계속하면 현재 버전을 교체합니다."
+    }
+
+    val pluginLibraryBadFile: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取插件，请检查文件格式和大小。支持 .hcj、.js、.crx 和 .zip。"
+        AppLanguage.ENGLISH -> "Cannot read plugin. Check the file format and size. Supported files include .hcj, .js, .crx and .zip."
+        AppLanguage.ARABIC -> "تعذرت قراءة الإضافة. تحقق من الحجم والصيغة. الصيغ المدعومة .hcj و.js و.crx و.zip."
+        AppLanguage.PORTUGUESE -> "Não foi possível ler o plugin. Confira o tamanho e o formato (.hcj, .js, .crx, .zip)."
+        AppLanguage.SPANISH -> "No se puede leer el complemento. Comprueba el tamaño y formato (.hcj, .js, .crx, .zip)."
+        AppLanguage.FRENCH -> "Lecture impossible. Vérifiez la taille et le format (.hcj, .js, .crx, .zip)."
+        AppLanguage.GERMAN -> "Plugin nicht lesbar. Größe und Format prüfen (.hcj, .js, .crx, .zip)."
+        AppLanguage.RUSSIAN -> "Не удалось прочитать плагин. Проверьте размер и формат (.hcj, .js, .crx, .zip)."
+        AppLanguage.JAPANESE -> "読み込めません。形式とサイズを確認してください（.hcj、.js、.crx、.zip）。"
+        AppLanguage.KOREAN -> "파일 크기와 형식을 확인하세요. .hcj, .js, .crx, .zip 파일을 지원합니다."
+    }
+
+    val pluginLibraryExportError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法导出插件，请检查文件和存储空间"
+        AppLanguage.ENGLISH -> "Could not export plugin. Check the files and available storage."
+        AppLanguage.ARABIC -> "تعذر تصدير الإضافة. تحقق من الملفات والمساحة المتاحة."
+        AppLanguage.PORTUGUESE -> "Falha ao exportar. Confira os arquivos e o espaço disponível."
+        AppLanguage.SPANISH -> "Error al exportar. Comprueba los archivos y el espacio disponible."
+        AppLanguage.FRENCH -> "Échec de l’export. Vérifiez les fichiers et l’espace disponible."
+        AppLanguage.GERMAN -> "Export fehlgeschlagen. Dateien und freien Speicher prüfen."
+        AppLanguage.RUSSIAN -> "Не удалось экспортировать. Проверьте файлы и свободное место."
+        AppLanguage.JAPANESE -> "書き出せません。ファイルと空き容量を確認してください"
+        AppLanguage.KOREAN -> "내보낼 수 없습니다. 파일과 저장 공간을 확인하세요"
+    }
+
+    val pluginLibraryDetails: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "插件详情"
+        AppLanguage.ENGLISH -> "Plugin details"
+        AppLanguage.ARABIC -> "تفاصيل الإضافة"
+        AppLanguage.PORTUGUESE -> "Detalhes do plugin"
+        AppLanguage.SPANISH -> "Detalles del complemento"
+        AppLanguage.FRENCH -> "Détails du module"
+        AppLanguage.GERMAN -> "Plugin-Details"
+        AppLanguage.RUSSIAN -> "Сведения о плагине"
+        AppLanguage.JAPANESE -> "プラグインの詳細"
+        AppLanguage.KOREAN -> "플러그인 세부정보"
+    }
+
+    val pluginLibraryAllUrls: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "所有网址"
+        AppLanguage.ENGLISH -> "All URLs"
+        AppLanguage.ARABIC -> "كل العناوين"
+        AppLanguage.PORTUGUESE -> "Todos os URLs"
+        AppLanguage.SPANISH -> "Todas las URL"
+        AppLanguage.FRENCH -> "Toutes les URL"
+        AppLanguage.GERMAN -> "Alle URLs"
+        AppLanguage.RUSSIAN -> "Все адреса"
+        AppLanguage.JAPANESE -> "すべての URL"
+        AppLanguage.KOREAN -> "모든 URL"
+    }
+
+    val pluginLibraryInstallError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法安装插件，请检查插件内容和可用存储空间。"
+        AppLanguage.ENGLISH -> "Couldn’t install the plugin. Check its contents and available storage."
+        AppLanguage.ARABIC -> "تعذّر تثبيت الإضافة. تحقق من محتواها ومن مساحة التخزين المتاحة."
+        AppLanguage.PORTUGUESE -> "Não foi possível instalar o plugin. Verifique o conteúdo e o espaço disponível."
+        AppLanguage.SPANISH -> "No se pudo instalar el complemento. Revisa el contenido y el espacio disponible."
+        AppLanguage.FRENCH -> "Installation impossible. Vérifiez le contenu du module et l’espace disponible."
+        AppLanguage.GERMAN -> "Installation fehlgeschlagen. Prüfe den Inhalt des Plugins und den freien Speicher."
+        AppLanguage.RUSSIAN -> "Не удалось установить плагин. Проверьте его содержимое и свободное место."
+        AppLanguage.JAPANESE -> "プラグインをインストールできません。内容と空き容量を確認してください。"
+        AppLanguage.KOREAN -> "플러그인을 설치할 수 없습니다. 내용과 저장 공간을 확인하세요."
+    }
+
+    val usageOverview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用使用"
+        AppLanguage.ENGLISH -> "App usage"
+        AppLanguage.ARABIC -> "استخدام التطبيقات"
+        AppLanguage.PORTUGUESE -> "Uso dos apps"
+        AppLanguage.SPANISH -> "Uso de apps"
+        AppLanguage.FRENCH -> "Utilisation"
+        AppLanguage.GERMAN -> "App-Nutzung"
+        AppLanguage.RUSSIAN -> "Использование"
+        AppLanguage.JAPANESE -> "アプリの使用"
+        AppLanguage.KOREAN -> "앱 사용"
+    }
+
+    val usageAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "累计"
+        AppLanguage.ENGLISH -> "All time"
+        AppLanguage.ARABIC -> "كل الوقت"
+        AppLanguage.PORTUGUESE -> "Total"
+        AppLanguage.SPANISH -> "Total"
+        AppLanguage.FRENCH -> "Depuis le début"
+        AppLanguage.GERMAN -> "Gesamt"
+        AppLanguage.RUSSIAN -> "За всё время"
+        AppLanguage.JAPANESE -> "累計"
+        AppLanguage.KOREAN -> "누적"
+    }
+
+    val usageWeek: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "近 7 天"
+        AppLanguage.ENGLISH -> "Last 7 days"
+        AppLanguage.ARABIC -> "آخر 7 أيام"
+        AppLanguage.PORTUGUESE -> "Últimos 7 dias"
+        AppLanguage.SPANISH -> "Últimos 7 días"
+        AppLanguage.FRENCH -> "7 derniers jours"
+        AppLanguage.GERMAN -> "Letzte 7 Tage"
+        AppLanguage.RUSSIAN -> "За 7 дней"
+        AppLanguage.JAPANESE -> "過去7日間"
+        AppLanguage.KOREAN -> "최근 7일"
+    }
+
+    val usageTrend: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "七日趋势"
+        AppLanguage.ENGLISH -> "7-day trend"
+        AppLanguage.ARABIC -> "اتجاه 7 أيام"
+        AppLanguage.PORTUGUESE -> "Tendência de 7 dias"
+        AppLanguage.SPANISH -> "Tendencia de 7 días"
+        AppLanguage.FRENCH -> "Tendance sur 7 jours"
+        AppLanguage.GERMAN -> "7-Tage-Verlauf"
+        AppLanguage.RUSSIAN -> "Динамика за 7 дней"
+        AppLanguage.JAPANESE -> "7日間の推移"
+        AppLanguage.KOREAN -> "7일 추이"
+    }
+
+    val usageTime: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用时长"
+        AppLanguage.ENGLISH -> "Usage time"
+        AppLanguage.ARABIC -> "مدة الاستخدام"
+        AppLanguage.PORTUGUESE -> "Tempo de uso"
+        AppLanguage.SPANISH -> "Tiempo de uso"
+        AppLanguage.FRENCH -> "Durée d’utilisation"
+        AppLanguage.GERMAN -> "Nutzungsdauer"
+        AppLanguage.RUSSIAN -> "Время использования"
+        AppLanguage.JAPANESE -> "使用時間"
+        AppLanguage.KOREAN -> "사용 시간"
+    }
+
+    val usageOpens: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启动次数"
+        AppLanguage.ENGLISH -> "Launches"
+        AppLanguage.ARABIC -> "مرات التشغيل"
+        AppLanguage.PORTUGUESE -> "Aberturas"
+        AppLanguage.SPANISH -> "Aperturas"
+        AppLanguage.FRENCH -> "Ouvertures"
+        AppLanguage.GERMAN -> "Starts"
+        AppLanguage.RUSSIAN -> "Запуски"
+        AppLanguage.JAPANESE -> "起動回数"
+        AppLanguage.KOREAN -> "실행 횟수"
+    }
+
+    val usageLast: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "上次会话"
+        AppLanguage.ENGLISH -> "Last session"
+        AppLanguage.ARABIC -> "الجلسة الأخيرة"
+        AppLanguage.PORTUGUESE -> "Última sessão"
+        AppLanguage.SPANISH -> "Última sesión"
+        AppLanguage.FRENCH -> "Dernière session"
+        AppLanguage.GERMAN -> "Letzte Sitzung"
+        AppLanguage.RUSSIAN -> "Последний сеанс"
+        AppLanguage.JAPANESE -> "前回の使用時間"
+        AppLanguage.KOREAN -> "마지막 세션"
+    }
+
+    val usageClearOne: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "清除该应用的统计"
+        AppLanguage.ENGLISH -> "Clear usage for this app"
+        AppLanguage.ARABIC -> "مسح استخدام هذا التطبيق"
+        AppLanguage.PORTUGUESE -> "Limpar uso deste app"
+        AppLanguage.SPANISH -> "Borrar uso de esta app"
+        AppLanguage.FRENCH -> "Effacer les données de cette appli"
+        AppLanguage.GERMAN -> "Nutzung dieser App löschen"
+        AppLanguage.RUSSIAN -> "Сбросить статистику приложения"
+        AppLanguage.JAPANESE -> "このアプリの統計を消去"
+        AppLanguage.KOREAN -> "이 앱의 통계 지우기"
+    }
+
+    val usageClearHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将永久清除该应用的累计和每日使用记录，保留网站健康记录。"
+        AppLanguage.ENGLISH -> "Permanently clear totals and daily usage for this app? Website checks will be kept."
+        AppLanguage.ARABIC -> "هل تريد حذف إجماليات الاستخدام وسجلاته اليومية لهذا التطبيق نهائيًا؟ ستبقى فحوص الموقع."
+        AppLanguage.PORTUGUESE -> "Apagar o uso total e diário deste app para sempre? As verificações do site serão mantidas."
+        AppLanguage.SPANISH -> "¿Borrar para siempre el uso total y diario de esta app? Se conservarán las comprobaciones del sitio."
+        AppLanguage.FRENCH -> "Effacer définitivement les totaux et l’usage quotidien de cette appli ? Les contrôles du site seront conservés."
+        AppLanguage.GERMAN -> "Gesamt- und Tageswerte dieser App dauerhaft löschen? Website-Prüfungen bleiben erhalten."
+        AppLanguage.RUSSIAN -> "Удалить общую и ежедневную статистику приложения навсегда? Проверки сайта сохранятся."
+        AppLanguage.JAPANESE -> "このアプリの累計と日別の使用履歴を完全に削除します。サイトのチェック履歴は残ります。"
+        AppLanguage.KOREAN -> "앱의 누적 및 일별 사용 기록을 영구 삭제합니다. 사이트 점검 기록은 유지됩니다."
+    }
+
+    val usageEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从主页打开应用预览，返回后即可查看启动次数和前台使用时长。"
+        AppLanguage.ENGLISH -> "Open an app preview from Home, then return to see launches and foreground time."
+        AppLanguage.ARABIC -> "افتح معاينة تطبيق من الصفحة الرئيسية ثم عد لرؤية مرات التشغيل ومدة الاستخدام في المقدمة."
+        AppLanguage.PORTUGUESE -> "Abra a prévia de um app no início e volte para ver as aberturas e o tempo em primeiro plano."
+        AppLanguage.SPANISH -> "Abre una vista previa desde Inicio y vuelve para ver las aperturas y el tiempo en primer plano."
+        AppLanguage.FRENCH -> "Ouvrez un aperçu depuis l’accueil puis revenez pour voir les lancements et la durée au premier plan."
+        AppLanguage.GERMAN -> "Öffne auf der Startseite eine App-Vorschau und kehre zurück, um Starts und Vordergrundzeit zu sehen."
+        AppLanguage.RUSSIAN -> "Откройте предпросмотр приложения на главной странице и вернитесь, чтобы увидеть запуски и время на экране."
+        AppLanguage.JAPANESE -> "ホームでアプリをプレビューしてから戻ると、起動回数とフォアグラウンドの使用時間が表示されます。"
+        AppLanguage.KOREAN -> "홈에서 앱 미리보기를 열고 돌아오면 실행 횟수와 포그라운드 사용 시간이 표시됩니다."
+    }
+
+    val usageScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅统计本机的 WebView 预览。按天记录从本次升级开始，旧数据保留在累计中。"
+        AppLanguage.ENGLISH -> "Only local WebView previews are counted. Daily tracking starts with this update. Older usage stays in the totals."
+        AppLanguage.ARABIC -> "تُحسب معاينات WebView المحلية فقط. يبدأ التتبع اليومي مع هذا التحديث وتبقى السجلات السابقة ضمن الإجمالي."
+        AppLanguage.PORTUGUESE -> "Só as prévias locais do WebView são contadas. O registro diário começa nesta atualização. O uso anterior permanece no total."
+        AppLanguage.SPANISH -> "Solo se cuentan las vistas previas locales de WebView. El registro diario empieza con esta actualización. El uso anterior se conserva en el total."
+        AppLanguage.FRENCH -> "Seuls les aperçus WebView locaux sont comptés. Le suivi quotidien commence avec cette mise à jour. Les totaux incluent les données antérieures."
+        AppLanguage.GERMAN -> "Nur lokale WebView-Vorschauen zählen. Tageswerte beginnen mit diesem Update. Frühere Daten bleiben in den Gesamtwerten."
+        AppLanguage.RUSSIAN -> "Учитывается только локальный предпросмотр WebView. Ежедневная статистика ведётся с этого обновления. Старые данные входят в итог."
+        AppLanguage.JAPANESE -> "この端末の WebView プレビューのみが対象です。日別の記録は今回の更新から始まり、以前の記録は累計に残ります。"
+        AppLanguage.KOREAN -> "이 기기의 WebView 미리보기만 집계합니다. 일별 기록은 이번 업데이트부터 시작하며 기존 기록은 누적에 유지됩니다."
+    }
+
+    val usageCheckAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部检测"
+        AppLanguage.ENGLISH -> "Check all"
+        AppLanguage.ARABIC -> "فحص الكل"
+        AppLanguage.PORTUGUESE -> "Verificar todos"
+        AppLanguage.SPANISH -> "Comprobar todo"
+        AppLanguage.FRENCH -> "Tout vérifier"
+        AppLanguage.GERMAN -> "Alle prüfen"
+        AppLanguage.RUSSIAN -> "Проверить все"
+        AppLanguage.JAPANESE -> "すべて確認"
+        AppLanguage.KOREAN -> "모두 점검"
+    }
+
+    val usageChecking: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在检测"
+        AppLanguage.ENGLISH -> "Checking"
+        AppLanguage.ARABIC -> "جارٍ الفحص"
+        AppLanguage.PORTUGUESE -> "Verificando"
+        AppLanguage.SPANISH -> "Comprobando"
+        AppLanguage.FRENCH -> "Vérification"
+        AppLanguage.GERMAN -> "Prüfung läuft"
+        AppLanguage.RUSSIAN -> "Проверка"
+        AppLanguage.JAPANESE -> "確認中"
+        AppLanguage.KOREAN -> "점검 중"
+    }
+
+    val usageCheckDone: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检测完成"
+        AppLanguage.ENGLISH -> "Check complete"
+        AppLanguage.ARABIC -> "اكتمل الفحص"
+        AppLanguage.PORTUGUESE -> "Verificação concluída"
+        AppLanguage.SPANISH -> "Comprobación completada"
+        AppLanguage.FRENCH -> "Vérification terminée"
+        AppLanguage.GERMAN -> "Prüfung abgeschlossen"
+        AppLanguage.RUSSIAN -> "Проверка завершена"
+        AppLanguage.JAPANESE -> "確認完了"
+        AppLanguage.KOREAN -> "점검 완료"
+    }
+
+    val usageCheckFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未能完成检测，请重试"
+        AppLanguage.ENGLISH -> "Could not finish checking. Try again."
+        AppLanguage.ARABIC -> "تعذر إكمال الفحص. أعد المحاولة."
+        AppLanguage.PORTUGUESE -> "Não foi possível concluir a verificação. Tente novamente."
+        AppLanguage.SPANISH -> "No se pudo completar la comprobación. Inténtalo de nuevo."
+        AppLanguage.FRENCH -> "Vérification incomplète. Réessayez."
+        AppLanguage.GERMAN -> "Prüfung fehlgeschlagen. Erneut versuchen."
+        AppLanguage.RUSSIAN -> "Не удалось завершить проверку. Повторите попытку."
+        AppLanguage.JAPANESE -> "確認できませんでした。もう一度お試しください。"
+        AppLanguage.KOREAN -> "점검을 마치지 못했습니다. 다시 시도하세요."
+    }
+
+    val usageNoSites: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "暂无可检测的网站"
+        AppLanguage.ENGLISH -> "No websites to check"
+        AppLanguage.ARABIC -> "لا توجد مواقع للفحص"
+        AppLanguage.PORTUGUESE -> "Nenhum site para verificar"
+        AppLanguage.SPANISH -> "No hay sitios para comprobar"
+        AppLanguage.FRENCH -> "Aucun site à vérifier"
+        AppLanguage.GERMAN -> "Keine Websites zum Prüfen"
+        AppLanguage.RUSSIAN -> "Нет сайтов для проверки"
+        AppLanguage.JAPANESE -> "確認できるサイトはありません"
+        AppLanguage.KOREAN -> "점검할 사이트 없음"
+    }
+
+    val usageSitesHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅检测 HTTP 和 HTTPS 网页应用。响应达到 2 秒标为慢速。"
+        AppLanguage.ENGLISH -> "Only HTTP and HTTPS web apps are checked. Responses taking 2 seconds or more are marked slow."
+        AppLanguage.ARABIC -> "يتم فحص تطبيقات HTTP وHTTPS فقط. تُعد الاستجابة التي تستغرق ثانيتين أو أكثر بطيئة."
+        AppLanguage.PORTUGUESE -> "Só os apps Web HTTP e HTTPS são verificados. Respostas de 2 segundos ou mais são lentas."
+        AppLanguage.SPANISH -> "Solo se comprueban apps web HTTP y HTTPS. Una respuesta de 2 segundos o más se marca como lenta."
+        AppLanguage.FRENCH -> "Seules les applis Web HTTP et HTTPS sont vérifiées. Une réponse de 2 secondes ou plus est lente."
+        AppLanguage.GERMAN -> "Nur HTTP- und HTTPS-Web-Apps werden geprüft. Ab 2 Sekunden gilt eine Antwort als langsam."
+        AppLanguage.RUSSIAN -> "Проверяются только веб-приложения HTTP и HTTPS. Ответ от 2 секунд считается медленным."
+        AppLanguage.JAPANESE -> "HTTP と HTTPS のウェブアプリのみ対象です。応答が2秒以上なら低速と表示します。"
+        AppLanguage.KOREAN -> "HTTP 및 HTTPS 웹 앱만 점검합니다. 응답이 2초 이상 걸리면 느림으로 표시합니다."
+    }
+
+    val usageHistory: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检测记录"
+        AppLanguage.ENGLISH -> "Check history"
+        AppLanguage.ARABIC -> "سجل الفحوص"
+        AppLanguage.PORTUGUESE -> "Histórico de verificações"
+        AppLanguage.SPANISH -> "Historial de comprobaciones"
+        AppLanguage.FRENCH -> "Historique des contrôles"
+        AppLanguage.GERMAN -> "Prüfverlauf"
+        AppLanguage.RUSSIAN -> "История проверок"
+        AppLanguage.JAPANESE -> "確認履歴"
+        AppLanguage.KOREAN -> "점검 기록"
+    }
+
+    val usageSuccess24: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "近 24 小时检测成功率"
+        AppLanguage.ENGLISH -> "Successful checks in 24 h"
+        AppLanguage.ARABIC -> "نسبة نجاح الفحوص خلال 24 ساعة"
+        AppLanguage.PORTUGUESE -> "Sucesso nas últimas 24 h"
+        AppLanguage.SPANISH -> "Éxito en las últimas 24 h"
+        AppLanguage.FRENCH -> "Contrôles réussis sur 24 h"
+        AppLanguage.GERMAN -> "Erfolgreiche Prüfungen in 24 Std."
+        AppLanguage.RUSSIAN -> "Успешные проверки за 24 ч"
+        AppLanguage.JAPANESE -> "過去24時間の確認成功率"
+        AppLanguage.KOREAN -> "최근 24시간 점검 성공률"
+    }
+
+    val usageRequests: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检测结果"
+        AppLanguage.ENGLISH -> "Check results"
+        AppLanguage.ARABIC -> "نتائج الفحص"
+        AppLanguage.PORTUGUESE -> "Resultados"
+        AppLanguage.SPANISH -> "Resultados"
+        AppLanguage.FRENCH -> "Résultats"
+        AppLanguage.GERMAN -> "Prüfergebnisse"
+        AppLanguage.RUSSIAN -> "Результаты"
+        AppLanguage.JAPANESE -> "確認結果"
+        AppLanguage.KOREAN -> "점검 결과"
+    }
+
+    val usageScopeTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "统计范围"
+        AppLanguage.ENGLISH -> "What’s counted"
+        AppLanguage.ARABIC -> "نطاق الإحصاءات"
+        AppLanguage.PORTUGUESE -> "O que é contado"
+        AppLanguage.SPANISH -> "Qué se cuenta"
+        AppLanguage.FRENCH -> "Données comptées"
+        AppLanguage.GERMAN -> "Was erfasst wird"
+        AppLanguage.RUSSIAN -> "Что учитывается"
+        AppLanguage.JAPANESE -> "集計対象"
+        AppLanguage.KOREAN -> "집계 범위"
+    }
+
+    val playBundleTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "签名应用包"
+        AppLanguage.ENGLISH -> "Signed app bundle"
+        AppLanguage.ARABIC -> "حزمة تطبيق موقّعة"
+        AppLanguage.PORTUGUESE -> "Pacote de app assinado"
+        AppLanguage.SPANISH -> "Paquete firmado"
+        AppLanguage.FRENCH -> "Bundle signé"
+        AppLanguage.GERMAN -> "Signiertes App Bundle"
+        AppLanguage.RUSSIAN -> "Подписанный пакет"
+        AppLanguage.JAPANESE -> "署名済みアプリバンドル"
+        AppLanguage.KOREAN -> "서명된 앱 번들"
+    }
+
+    val playNewProject: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "创建网页应用"
+        AppLanguage.ENGLISH -> "Create web app"
+        AppLanguage.ARABIC -> "إنشاء تطبيق ويب"
+        AppLanguage.PORTUGUESE -> "Criar app da Web"
+        AppLanguage.SPANISH -> "Crear aplicación web"
+        AppLanguage.FRENCH -> "Créer une appli Web"
+        AppLanguage.GERMAN -> "Web-App erstellen"
+        AppLanguage.RUSSIAN -> "Создать веб-приложение"
+        AppLanguage.JAPANESE -> "ウェブアプリを作成"
+        AppLanguage.KOREAN -> "웹 앱 만들기"
+    }
+
+    val playStartHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "先创建应用，再检查配置并导出 AAB。文件保存在本机，上传由你在 Play Console 中完成。"
+        AppLanguage.ENGLISH -> "Create an app, check its settings and export an AAB. The file stays on this device until you upload it in Play Console."
+        AppLanguage.ARABIC -> "أنشئ تطبيقًا وراجع إعداداته وصدّر ملف AAB. يبقى الملف على الجهاز حتى ترفعه في Play Console."
+        AppLanguage.PORTUGUESE -> "Crie um app, confira as opções e exporte um AAB. O arquivo fica no dispositivo até você enviá-lo pelo Play Console."
+        AppLanguage.SPANISH -> "Crea una aplicación, revisa los ajustes y exporta un AAB. El archivo queda en el dispositivo hasta que lo subas a Play Console."
+        AppLanguage.FRENCH -> "Créez une appli, vérifiez ses réglages et exportez un AAB. Le fichier reste sur cet appareil jusqu’à son envoi via la Play Console."
+        AppLanguage.GERMAN -> "Erstelle eine App, prüfe die Einstellungen und exportiere ein AAB. Die Datei bleibt bis zum Upload in der Play Console auf diesem Gerät."
+        AppLanguage.RUSSIAN -> "Создайте приложение, проверьте настройки и экспортируйте AAB. Файл останется на устройстве до загрузки в Play Console."
+        AppLanguage.JAPANESE -> "アプリを作成し、設定を確認して AAB を書き出します。Play Console にアップロードするまでファイルは端末に保存されます。"
+        AppLanguage.KOREAN -> "앱을 만들고 설정을 확인한 후 AAB를 내보내세요. Play Console에 직접 업로드할 때까지 파일은 기기에 저장됩니다."
+    }
+
+    val playReady: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可导出"
+        AppLanguage.ENGLISH -> "Ready to export"
+        AppLanguage.ARABIC -> "جاهز للتصدير"
+        AppLanguage.PORTUGUESE -> "Pronto para exportar"
+        AppLanguage.SPANISH -> "Listo para exportar"
+        AppLanguage.FRENCH -> "Export possible"
+        AppLanguage.GERMAN -> "Export möglich"
+        AppLanguage.RUSSIAN -> "Можно экспортировать"
+        AppLanguage.JAPANESE -> "書き出し可能"
+        AppLanguage.KOREAN -> "내보내기 가능"
+    }
+
+    val playBlock: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "需修复"
+        AppLanguage.ENGLISH -> "Blocked"
+        AppLanguage.ARABIC -> "يتطلب إصلاحًا"
+        AppLanguage.PORTUGUESE -> "Corrigir"
+        AppLanguage.SPANISH -> "Corregir"
+        AppLanguage.FRENCH -> "À corriger"
+        AppLanguage.GERMAN -> "Zu beheben"
+        AppLanguage.RUSSIAN -> "Исправить"
+        AppLanguage.JAPANESE -> "要修正"
+        AppLanguage.KOREAN -> "수정 필요"
+    }
+
+    val playReview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "建议检查"
+        AppLanguage.ENGLISH -> "Review"
+        AppLanguage.ARABIC -> "للمراجعة"
+        AppLanguage.PORTUGUESE -> "Revisar"
+        AppLanguage.SPANISH -> "Revisar"
+        AppLanguage.FRENCH -> "À vérifier"
+        AppLanguage.GERMAN -> "Überprüfen"
+        AppLanguage.RUSSIAN -> "Проверить"
+        AppLanguage.JAPANESE -> "要確認"
+        AppLanguage.KOREAN -> "검토 권장"
+    }
+
+    val playNote: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "提示"
+        AppLanguage.ENGLISH -> "Note"
+        AppLanguage.ARABIC -> "ملاحظة"
+        AppLanguage.PORTUGUESE -> "Nota"
+        AppLanguage.SPANISH -> "Nota"
+        AppLanguage.FRENCH -> "Note"
+        AppLanguage.GERMAN -> "Hinweis"
+        AppLanguage.RUSSIAN -> "Подсказка"
+        AppLanguage.JAPANESE -> "ヒント"
+        AppLanguage.KOREAN -> "참고"
+    }
+
+    val playClean: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未发现阻止导出的配置。"
+        AppLanguage.ENGLISH -> "No settings block export."
+        AppLanguage.ARABIC -> "لا توجد إعدادات تمنع التصدير."
+        AppLanguage.PORTUGUESE -> "Nenhuma configuração impede a exportação."
+        AppLanguage.SPANISH -> "Ningún ajuste impide la exportación."
+        AppLanguage.FRENCH -> "Aucun réglage ne bloque l’export."
+        AppLanguage.GERMAN -> "Keine Einstellung verhindert den Export."
+        AppLanguage.RUSSIAN -> "Настройки не препятствуют экспорту."
+        AppLanguage.JAPANESE -> "書き出しを妨げる設定はありません。"
+        AppLanguage.KOREAN -> "내보내기를 막는 설정이 없습니다."
+    }
+
+    val playLocalHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查仅依据当前项目配置，审核结果以 Google Play 为准。"
+        AppLanguage.ENGLISH -> "This check covers local project settings only. Google Play reviews your submission separately."
+        AppLanguage.ARABIC -> "يقتصر الفحص على إعدادات المشروع المحلية. يراجع Google Play طلبك بشكل مستقل."
+        AppLanguage.PORTUGUESE -> "A verificação só cobre as opções locais do projeto. O Google Play avalia o envio separadamente."
+        AppLanguage.SPANISH -> "Solo se comprueban los ajustes locales. Google Play revisa el envío por separado."
+        AppLanguage.FRENCH -> "Seuls les réglages locaux sont vérifiés. Google Play examine votre envoi séparément."
+        AppLanguage.GERMAN -> "Geprüft werden nur lokale Projekteinstellungen. Google Play prüft die Einreichung separat."
+        AppLanguage.RUSSIAN -> "Проверяются только локальные настройки проекта. Google Play отдельно проверяет заявку."
+        AppLanguage.JAPANESE -> "この確認はプロジェクトの設定のみが対象です。Google Play の審査は別途行われます。"
+        AppLanguage.KOREAN -> "로컬 프로젝트 설정만 확인합니다. Google Play 심사는 별도로 진행됩니다."
+    }
+
+    val playKeyShared: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "默认签名"
+        AppLanguage.ENGLISH -> "Default key"
+        AppLanguage.ARABIC -> "المفتاح الافتراضي"
+        AppLanguage.PORTUGUESE -> "Chave padrão"
+        AppLanguage.SPANISH -> "Clave predeterminada"
+        AppLanguage.FRENCH -> "Clé par défaut"
+        AppLanguage.GERMAN -> "Standardschlüssel"
+        AppLanguage.RUSSIAN -> "Ключ по умолчанию"
+        AppLanguage.JAPANESE -> "デフォルトの鍵"
+        AppLanguage.KOREAN -> "기본 키"
+    }
+
+    val playKeySeparate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "独立签名"
+        AppLanguage.ENGLISH -> "App-specific key"
+        AppLanguage.ARABIC -> "مفتاح خاص بالتطبيق"
+        AppLanguage.PORTUGUESE -> "Chave do app"
+        AppLanguage.SPANISH -> "Clave de la aplicación"
+        AppLanguage.FRENCH -> "Clé de l’appli"
+        AppLanguage.GERMAN -> "App-Schlüssel"
+        AppLanguage.RUSSIAN -> "Ключ приложения"
+        AppLanguage.JAPANESE -> "アプリ専用の鍵"
+        AppLanguage.KOREAN -> "앱 전용 키"
+    }
+
+    val playTarget: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "目标 API"
+        AppLanguage.ENGLISH -> "Target API"
+        AppLanguage.ARABIC -> "واجهة API المستهدفة"
+        AppLanguage.PORTUGUESE -> "API de destino"
+        AppLanguage.SPANISH -> "API de destino"
+        AppLanguage.FRENCH -> "API cible"
+        AppLanguage.GERMAN -> "Ziel-API"
+        AppLanguage.RUSSIAN -> "Целевой API"
+        AppLanguage.JAPANESE -> "対象 API"
+        AppLanguage.KOREAN -> "대상 API"
+    }
+
+    val playVerify: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在校验 AAB"
+        AppLanguage.ENGLISH -> "Checking AAB"
+        AppLanguage.ARABIC -> "جارٍ التحقق من AAB"
+        AppLanguage.PORTUGUESE -> "Verificando AAB"
+        AppLanguage.SPANISH -> "Verificando AAB"
+        AppLanguage.FRENCH -> "Vérification de l’AAB"
+        AppLanguage.GERMAN -> "AAB wird geprüft"
+        AppLanguage.RUSSIAN -> "Проверка AAB"
+        AppLanguage.JAPANESE -> "AAB を確認中"
+        AppLanguage.KOREAN -> "AAB 확인 중"
+    }
+
+    val playInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "AAB 校验失败"
+        AppLanguage.ENGLISH -> "AAB validation failed"
+        AppLanguage.ARABIC -> "فشل التحقق من AAB"
+        AppLanguage.PORTUGUESE -> "Falha ao verificar o AAB"
+        AppLanguage.SPANISH -> "Error al verificar el AAB"
+        AppLanguage.FRENCH -> "Échec de la vérification de l’AAB"
+        AppLanguage.GERMAN -> "AAB-Prüfung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Ошибка проверки AAB"
+        AppLanguage.JAPANESE -> "AAB の検証に失敗しました"
+        AppLanguage.KOREAN -> "AAB 검증 실패"
+    }
+
+    val playStopping: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在取消导出…"
+        AppLanguage.ENGLISH -> "Cancelling export…"
+        AppLanguage.ARABIC -> "جارٍ إلغاء التصدير…"
+        AppLanguage.PORTUGUESE -> "Cancelando exportação…"
+        AppLanguage.SPANISH -> "Cancelando exportación…"
+        AppLanguage.FRENCH -> "Annulation de l’export…"
+        AppLanguage.GERMAN -> "Export wird abgebrochen…"
+        AppLanguage.RUSSIAN -> "Отмена экспорта…"
+        AppLanguage.JAPANESE -> "書き出しをキャンセル中…"
+        AppLanguage.KOREAN -> "내보내기 취소 중…"
+    }
+
+    val playGuide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "发布指南"
+        AppLanguage.ENGLISH -> "Publishing guide"
+        AppLanguage.ARABIC -> "دليل النشر"
+        AppLanguage.PORTUGUESE -> "Guia de publicação"
+        AppLanguage.SPANISH -> "Guía de publicación"
+        AppLanguage.FRENCH -> "Guide de publication"
+        AppLanguage.GERMAN -> "Veröffentlichung"
+        AppLanguage.RUSSIAN -> "Как опубликовать"
+        AppLanguage.JAPANESE -> "公開ガイド"
+        AppLanguage.KOREAN -> "게시 가이드"
+    }
+
+    val playIdentityStep: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "核对包名与版本"
+        AppLanguage.ENGLISH -> "Check package and version"
+        AppLanguage.ARABIC -> "تحقق من اسم الحزمة والإصدار"
+        AppLanguage.PORTUGUESE -> "Confira o pacote e a versão"
+        AppLanguage.SPANISH -> "Comprueba el paquete y la versión"
+        AppLanguage.FRENCH -> "Vérifier le package et la version"
+        AppLanguage.GERMAN -> "Paket und Version prüfen"
+        AppLanguage.RUSSIAN -> "Проверьте пакет и версию"
+        AppLanguage.JAPANESE -> "パッケージとバージョンを確認"
+        AppLanguage.KOREAN -> "패키지 및 버전 확인"
+    }
+
+    val playIdentityHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新已有应用时，沿用原包名，并确认版本号高于上一次上传的版本。"
+        AppLanguage.ENGLISH -> "For an update, keep the package name and use a higher version code than the last upload."
+        AppLanguage.ARABIC -> "للتحديث، احتفظ باسم الحزمة واستخدم رمز إصدار أعلى من آخر رفع."
+        AppLanguage.PORTUGUESE -> "Para atualizar, mantenha o nome do pacote e aumente o código da versão em relação ao último envio."
+        AppLanguage.SPANISH -> "Para actualizar, mantén el nombre del paquete y usa un código de versión superior al anterior."
+        AppLanguage.FRENCH -> "Pour une mise à jour, gardez le nom du package et augmentez le code de version par rapport au dernier envoi."
+        AppLanguage.GERMAN -> "Bei Updates den Paketnamen beibehalten und den Versionscode gegenüber dem letzten Upload erhöhen."
+        AppLanguage.RUSSIAN -> "При обновлении сохраните имя пакета и увеличьте код версии относительно последней загрузки."
+        AppLanguage.JAPANESE -> "更新時はパッケージ名を変えず、前回より大きいバージョンコードを使用します。"
+        AppLanguage.KOREAN -> "업데이트 시 패키지 이름을 유지하고 이전에 업로드한 버전보다 높은 버전 코드를 사용하세요."
+    }
+
+    val playKeyStep: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "备份独立签名密钥"
+        AppLanguage.ENGLISH -> "Back up app-specific keys"
+        AppLanguage.ARABIC -> "انسخ مفاتيح التطبيق احتياطيًا"
+        AppLanguage.PORTUGUESE -> "Fazer backup das chaves do app"
+        AppLanguage.SPANISH -> "Copia las claves de la aplicación"
+        AppLanguage.FRENCH -> "Sauvegarder les clés de l’appli"
+        AppLanguage.GERMAN -> "App-Schlüssel sichern"
+        AppLanguage.RUSSIAN -> "Сохраните ключи приложения"
+        AppLanguage.JAPANESE -> "アプリ専用の鍵をバックアップ"
+        AppLanguage.KOREAN -> "앱 전용 키 백업"
+    }
+
+    val playKeyHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用独立签名时，在数据备份中加密保存密钥，换设备后可恢复。"
+        AppLanguage.ENGLISH -> "If you use an app-specific key, encrypt it in Data backup to restore it on another device."
+        AppLanguage.ARABIC -> "عند استخدام مفتاح خاص بالتطبيق، احفظه مشفّرًا في النسخة الاحتياطية لاستعادته على جهاز آخر."
+        AppLanguage.PORTUGUESE -> "Se usar uma chave própria do app, inclua-a criptografada no backup para restaurá-la em outro dispositivo."
+        AppLanguage.SPANISH -> "Si usas una clave propia de la aplicación, guárdala cifrada en la copia para restaurarla en otro dispositivo."
+        AppLanguage.FRENCH -> "Si vous utilisez une clé propre à l’appli, chiffrez-la dans la sauvegarde pour la restaurer sur un autre appareil."
+        AppLanguage.GERMAN -> "App-Schlüssel verschlüsselt in der Datensicherung speichern und auf einem anderen Gerät wiederherstellen."
+        AppLanguage.RUSSIAN -> "Если у приложения свой ключ, сохраните его в зашифрованной резервной копии для переноса на другое устройство."
+        AppLanguage.JAPANESE -> "アプリ専用の署名鍵はデータバックアップで暗号化して保存し、別の端末で復元できます。"
+        AppLanguage.KOREAN -> "앱 전용 서명 키를 사용하는 경우 데이터 백업에 암호화하여 저장하면 다른 기기에서 복원할 수 있습니다."
+    }
+
+    val playTestStep: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "上传并内部测试"
+        AppLanguage.ENGLISH -> "Upload and test internally"
+        AppLanguage.ARABIC -> "ارفع واختبر داخليًا"
+        AppLanguage.PORTUGUESE -> "Enviar e testar internamente"
+        AppLanguage.SPANISH -> "Subir y probar internamente"
+        AppLanguage.FRENCH -> "Importer et tester en interne"
+        AppLanguage.GERMAN -> "Hochladen und intern testen"
+        AppLanguage.RUSSIAN -> "Загрузите и протестируйте"
+        AppLanguage.JAPANESE -> "アップロードして内部テスト"
+        AppLanguage.KOREAN -> "업로드 및 내부 테스트"
+    }
+
+    val playTestHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将 AAB 另存到便于查找的位置，再到 Play Console 创建内部测试版本。"
+        AppLanguage.ENGLISH -> "Save a copy of the AAB somewhere easy to find, then create an internal test release in Play Console."
+        AppLanguage.ARABIC -> "احفظ نسخة من AAB في مكان يسهل العثور عليه، ثم أنشئ إصدار اختبار داخلي في Play Console."
+        AppLanguage.PORTUGUESE -> "Salve o AAB em um local fácil de encontrar e crie uma versão de teste interno no Play Console."
+        AppLanguage.SPANISH -> "Guarda el AAB en una ubicación accesible y crea una versión de prueba interna en Play Console."
+        AppLanguage.FRENCH -> "Enregistrez l’AAB à un emplacement accessible et créez une version de test interne dans la Play Console."
+        AppLanguage.GERMAN -> "Speichere das AAB an einem gut zugänglichen Ort und erstelle einen internen Testrelease in der Play Console."
+        AppLanguage.RUSSIAN -> "Сохраните AAB в удобном месте и создайте выпуск для внутреннего тестирования в Play Console."
+        AppLanguage.JAPANESE -> "AAB を見つけやすい場所に保存し、Play Console で内部テスト用のリリースを作成します。"
+        AppLanguage.KOREAN -> "찾기 쉬운 위치에 AAB를 저장하고 Play Console에서 내부 테스트 버전을 만드세요."
+    }
+
+    val playNoHistory: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "还没有导出的 AAB"
+        AppLanguage.ENGLISH -> "No AAB exports yet"
+        AppLanguage.ARABIC -> "لم يتم تصدير ملفات AAB بعد"
+        AppLanguage.PORTUGUESE -> "Nenhum AAB exportado"
+        AppLanguage.SPANISH -> "Aún no hay AAB exportados"
+        AppLanguage.FRENCH -> "Aucun AAB exporté"
+        AppLanguage.GERMAN -> "Noch keine AABs exportiert"
+        AppLanguage.RUSSIAN -> "Нет экспортированных AAB"
+        AppLanguage.JAPANESE -> "書き出した AAB はありません"
+        AppLanguage.KOREAN -> "아직 내보낸 AAB가 없습니다"
+    }
+
+    val playConsole: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Play Console"
+        AppLanguage.ENGLISH -> "Play Console"
+        AppLanguage.ARABIC -> "Play Console"
+        AppLanguage.PORTUGUESE -> "Play Console"
+        AppLanguage.SPANISH -> "Play Console"
+        AppLanguage.FRENCH -> "Play Console"
+        AppLanguage.GERMAN -> "Play Console"
+        AppLanguage.RUSSIAN -> "Play Console"
+        AppLanguage.JAPANESE -> "Play Console"
+        AppLanguage.KOREAN -> "Play Console"
+    }
+
+    val playLinkFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法打开 Play Console"
+        AppLanguage.ENGLISH -> "Could not open Play Console"
+        AppLanguage.ARABIC -> "تعذّر فتح Play Console"
+        AppLanguage.PORTUGUESE -> "Não foi possível abrir o Play Console"
+        AppLanguage.SPANISH -> "No se pudo abrir Play Console"
+        AppLanguage.FRENCH -> "Impossible d’ouvrir la Play Console"
+        AppLanguage.GERMAN -> "Play Console konnte nicht geöffnet werden"
+        AppLanguage.RUSSIAN -> "Не удалось открыть Play Console"
+        AppLanguage.JAPANESE -> "Play Console を開けませんでした"
+        AppLanguage.KOREAN -> "Play Console을 열 수 없습니다"
+    }
+
     val playStoreTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "导出 AAB"
         AppLanguage.ENGLISH -> "Export AAB"
@@ -11862,16 +15138,16 @@ object StringsE {
     }
 
     val ruleFixApkEncryption: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "关闭「APK 加密」。Play 要求应用代码可被审核，加密后的 APK 会被识别为隐藏意图。"
-        AppLanguage.ENGLISH -> "Disable APK Encryption. Play requires app code to be auditable; encrypted APKs are flagged as concealing intent."
-        AppLanguage.ARABIC -> "عطّل تشفير APK. تتطلب Play أن يكون كود التطبيق قابلاً للتدقيق؛ يتم وضع علامة على APKs المشفرة على أنها تخفي النية."
-        AppLanguage.PORTUGUESE -> "Desative a Criptografia de APK. O Play exige que o código do app seja auditável; APKs criptografados são sinalizados como ocultando intenção."
-        AppLanguage.SPANISH -> "Desactiva el Cifrado de APK. Play requiere que el código de la app sea auditable; los APK cifrados se marcan como ocultamiento de intenciones."
-        AppLanguage.FRENCH -> "Désactivez le chiffrement APK. Play exige que le code de l'app soit auditable ; les APK chiffrés sont signalés comme masquant une intention."
-        AppLanguage.GERMAN -> "APK-Verschlüsselung deaktivieren. Play verlangt prüfbaren App-Code; verschlüsselte APKs werden als verschleiernd markiert."
-        AppLanguage.RUSSIAN -> "Отключите шифрование APK. Play требует, чтобы код приложения был проверяем; зашифрованные APK помечаются как скрывающие намерения."
-        AppLanguage.JAPANESE -> "APK 暗号化を無効化してください。Play はアプリコードが監査可能であることを要求します。暗号化された APK は意図の隠蔽としてフラグ付けされます。"
-        AppLanguage.KOREAN -> "APK 암호화를 비활성화하세요. Play는 앱 코드가 감사 가능해야 합니다. 암호화된 APK는 의도 은닉으로 플래그 지정됩니다."
+        AppLanguage.CHINESE -> "重新签名后，绑定原签名的资源可能无法解密。请改用内嵌密钥或关闭 APK 加密。"
+        AppLanguage.ENGLISH -> "Resources tied to the original signature may fail to decrypt after re-signing. Use an embedded key or disable APK encryption."
+        AppLanguage.ARABIC -> "قد يتعذر فك تشفير الموارد بعد إعادة التوقيع. استخدم مفتاحًا مضمّنًا أو عطّل تشفير APK."
+        AppLanguage.PORTUGUESE -> "Recursos ligados à assinatura original podem não ser decifrados após nova assinatura. Use uma chave incorporada ou desative a criptografia do APK."
+        AppLanguage.SPANISH -> "Los recursos vinculados a la firma original podrían no descifrarse tras volver a firmar. Usa una clave integrada o desactiva el cifrado del APK."
+        AppLanguage.FRENCH -> "Les ressources liées à la signature initiale risquent de ne plus être lisibles après signature. Utilisez une clé intégrée ou désactivez le chiffrement APK."
+        AppLanguage.GERMAN -> "Nach erneuter Signatur lassen sich gebundene Ressourcen eventuell nicht entschlüsseln. Nutze einen eingebetteten Schlüssel oder deaktiviere die APK-Verschlüsselung."
+        AppLanguage.RUSSIAN -> "При смене подписи ресурсы могут не расшифроваться. Используйте встроенный ключ или отключите шифрование APK."
+        AppLanguage.JAPANESE -> "再署名すると元の署名に紐づいたリソースを復号できない場合があります。鍵を埋め込むか APK の暗号化を無効にしてください。"
+        AppLanguage.KOREAN -> "다시 서명하면 기존 서명에 연결된 리소스를 복호화하지 못할 수 있습니다. 내장 키를 사용하거나 APK 암호화를 끄세요."
     }
 
     val rulePathSslIgnore: String get() = when (Strings.lang) {
@@ -11901,16 +15177,16 @@ object StringsE {
     }
 
     val ruleFixSslIgnore: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "为上架 Play 关闭「忽略 SSL 证书错误」。该功能会无条件放行证书校验失败(含过期/域名不匹配/不受信任),属于 Play 政策明确列出的不安全实现,审核大概率被拒。仅侧载分发时无此限制。"
-        AppLanguage.ENGLISH -> "Disable Ignore SSL certificate errors before publishing to Play. Proceeding past all certificate failures (expired, mismatched, untrusted) is an unsafe implementation explicitly called out by Play policy and will most likely be rejected. Sideload-only distribution is unaffected."
-        AppLanguage.ARABIC -> "عطّل تجاهل أخطاء شهادة SSL قبل النشر على Play. تجاوز جميع حالات فشل الشهادة (منتهية، غير مطابقة، غير موثوقة) تنفيذ غير آمن تنص عليه سياسة Play صراحةً وسيُرفض على الأرجح. التوزيع بالتثبيت الجانبي غير متأثر."
-        AppLanguage.PORTUGUESE -> "Desative Ignorar erros de certificado SSL antes de publicar no Play. Prosseguir além de todas as falhas de certificado (expirado, incompatível, não confiável) é uma implementação insegura explicitamente citada pela política do Play e provavelmente será rejeitada. Distribuição apenas por sideload não é afetada."
-        AppLanguage.SPANISH -> "Desactiva Ignorar errores de certificado SSL antes de publicar en Play. Continuar ante cualquier fallo de certificado (caducado, no coincidente, no confiable) es una implementación insegura señalada expresamente por la política de Play y lo más probable es que se rechace. La distribución solo por instalación lateral no se ve afectada."
-        AppLanguage.FRENCH -> "Désactivez Ignorer les erreurs de certificat SSL avant de publier sur Play. Passer outre tous les échecs de certificat (expiré, non concordant, non fiable) est une implémentation non sécurisée explicitement visée par la politique Play et sera très probablement rejetée. La distribution par chargement latéral n'est pas concernée."
-        AppLanguage.GERMAN -> "Deaktivieren Sie SSL-Zertifikatsfehler ignorieren, bevor Sie bei Play veröffentlichen. Das Fortfahren trotz aller Zertifikatsfehler (abgelaufen, nicht übereinstimmend, nicht vertrauenswürdig) ist eine unsichere Implementierung, die von der Play-Richtlinie ausdrücklich genannt wird, und wird höchstwahrscheinlich abgelehnt. Reine Sideload-Verteilung ist davon nicht betroffen."
-        AppLanguage.RUSSIAN -> "Отключите «Игнорировать ошибки SSL-сертификата» перед публикацией в Play. Игнорирование всех ошибок сертификата (просрочен, не совпадает, недоверен) — небезопасная реализация, прямо названная политикой Play, и она почти наверняка будет отклонена. Распространение только через sideload не затронуто."
-        AppLanguage.JAPANESE -> "Play で公開する前に「SSL 証明書エラーを無視」を無効化してください。証明書の検証失敗(期限切れ・不一致・信頼不可)をすべて通過させるのは、Play ポリシーが明示する安全でない実装であり、審査落ちする可能性が高いです。サイドロードのみの配布には影響しません。"
-        AppLanguage.KOREAN -> "Play에 게시하기 전에 SSL 인증서 오류 무시를 비활성화하세요. 인증서 검증 실패(만료, 불일치, 신뢰 불가)를 모두 통과시키는 것은 Play 정책이 명시하는 안전하지 않은 구현이며 심사 거절 가능성이 높습니다. 사이드로드 전용 배포에는 영향이 없습니다."
+        AppLanguage.CHINESE -> "关闭忽略证书错误，检查网站证书是否有效。"
+        AppLanguage.ENGLISH -> "Stop ignoring certificate errors and check the site certificate."
+        AppLanguage.ARABIC -> "أوقف تجاهل أخطاء الشهادات وتحقق من شهادة الموقع."
+        AppLanguage.PORTUGUESE -> "Não ignore erros de certificado e confira o certificado do site."
+        AppLanguage.SPANISH -> "Desactiva la opción de ignorar errores y revisa el certificado del sitio."
+        AppLanguage.FRENCH -> "Désactivez l’option d’ignorance des erreurs et vérifiez le certificat du site."
+        AppLanguage.GERMAN -> "Zertifikatsfehler nicht ignorieren und das Website-Zertifikat prüfen."
+        AppLanguage.RUSSIAN -> "Отключите игнорирование ошибок и проверьте сертификат сайта."
+        AppLanguage.JAPANESE -> "証明書エラーの無視をオフにして、サイトの証明書を確認します。"
+        AppLanguage.KOREAN -> "인증서 오류 무시를 끄고 사이트 인증서를 확인하세요."
     }
 
     val rulePathBrowserDisguise: String get() = when (Strings.lang) {
@@ -11940,16 +15216,16 @@ object StringsE {
     }
 
     val ruleFixBrowserDisguise: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "建议关闭浏览器指纹伪装。如果你的应用确实需要伪装来访问目标站点，可保留，但 Play 审核可能会问询用途。"
-        AppLanguage.ENGLISH -> "Consider disabling browser fingerprint disguise. If your app legitimately needs it for site access, keep it but be ready to justify during Play review."
-        AppLanguage.ARABIC -> "فكر في تعطيل تمويه بصمة المتصفح. إذا كان تطبيقك يحتاجه فعلاً للوصول إلى المواقع، احتفظ به لكن استعد لتبريره أثناء مراجعة Play."
-        AppLanguage.PORTUGUESE -> "Considere desativar o disfarce de impressão digital do navegador. Se o seu app legitimamente precisar disso para acesso ao site, mantenha, mas esteja pronto para justificar durante a revisão do Play."
-        AppLanguage.SPANISH -> "Considera desactivar el disfraz de huella del navegador. Si tu app legítimamente lo necesita para acceder al sitio, manténlo, pero prepárate para justificarlo durante la revisión de Play."
-        AppLanguage.FRENCH -> "Envisagez de désactiver le déguisement d'empreinte navigateur. Si votre app en a légitimement besoin pour l'accès au site, conservez-le mais soyez prêt à le justifier lors de la révision Play."
-        AppLanguage.GERMAN -> "Erwägen Sie, die Browser-Fingerprint-Tarnung zu deaktivieren. Wenn Ihre App sie legitimerweise für den Seitenzugriff braucht, behalten Sie sie bei, seien Sie aber bereit, dies bei der Play-Prüfung zu begründen."
-        AppLanguage.RUSSIAN -> "Подумайте об отключении маскировки отпечатка браузера. Если ваше приложение обоснованно нуждается в ней для доступа к сайту, оставьте, но будьте готовы обосновать это при проверке Play."
-        AppLanguage.JAPANESE -> "ブラウザフィンガープリント偽装の無効化を検討してください。サイトアクセスのために正当に必要な場合は残しても構いませんが、Play 審査で理由を説明できるように準備してください。"
-        AppLanguage.KOREAN -> "브라우저 핑거프린트 위장 비활성화를 고려하세요. 사이트 접근을 위해 정당하게 필요하다면 유지하되, Play 심사 중에 이를 정당화할 준비를 하세요."
+        AppLanguage.CHINESE -> "确认站点是否依赖浏览器伪装，无需伪装时将其关闭。"
+        AppLanguage.ENGLISH -> "Check whether the site needs browser spoofing. Turn it off if unnecessary."
+        AppLanguage.ARABIC -> "تحقق مما إذا كان الموقع يحتاج إلى محاكاة المتصفح وأوقفها إن لم تلزم."
+        AppLanguage.PORTUGUESE -> "Confira se o site precisa da simulação do navegador. Desative-a se for desnecessária."
+        AppLanguage.SPANISH -> "Comprueba si el sitio necesita simular otro navegador. Desactívalo si no hace falta."
+        AppLanguage.FRENCH -> "Vérifiez si le site exige de simuler un autre navigateur. Sinon, désactivez cette option."
+        AppLanguage.GERMAN -> "Prüfe, ob die Website die Browser-Tarnung benötigt. Deaktiviere sie andernfalls."
+        AppLanguage.RUSSIAN -> "Проверьте, нужна ли сайту подмена браузера. Если нет, отключите её."
+        AppLanguage.JAPANESE -> "サイトにブラウザの偽装が必要か確認し、不要ならオフにします。"
+        AppLanguage.KOREAN -> "사이트에 브라우저 위장이 필요한지 확인하고 불필요하면 끄세요."
     }
 
     val rulePathDeviceDisguise: String get() = when (Strings.lang) {
@@ -11979,16 +15255,16 @@ object StringsE {
     }
 
     val ruleFixDeviceDisguise: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "关闭「设备伪装」。把 Android 设备伪装成 iPhone / 桌面浏览器等通常会被 Play 视为误导。"
-        AppLanguage.ENGLISH -> "Disable Device Disguise. Disguising an Android device as iPhone/Desktop browser is generally treated as misrepresentation by Play."
-        AppLanguage.ARABIC -> "عطّل تمويه الجهاز. تمويه جهاز Android كـ iPhone/متصفح سطح المكتب يُعتبر عادةً تضليلاً من قبل Play."
-        AppLanguage.PORTUGUESE -> "Desative o Disfarce de Dispositivo. Disfarçar um dispositivo Android como iPhone/navegador de desktop geralmente é tratado como deturpação pelo Play."
-        AppLanguage.SPANISH -> "Desactiva el Disfraz de Dispositivo. Disfrazar un dispositivo Android como iPhone/navegador de escritorio generalmente se considera tergiversación por Play."
-        AppLanguage.FRENCH -> "Désactivez le déguisement d'appareil. Déguiser un appareil Android en iPhone/navigateur de bureau est généralement considéré comme une fausse déclaration par Play."
-        AppLanguage.GERMAN -> "Gerätetarnung deaktivieren. Ein Android-Gerät als iPhone/Desktop-Browser auszugeben, gilt bei Play im Allgemeinen als Irreführung."
-        AppLanguage.RUSSIAN -> "Отключите маскировку устройства. Маскировка Android-устройства под iPhone/десктопный браузер обычно расценивается Play как введение в заблуждение."
-        AppLanguage.JAPANESE -> "デバイス偽装を無効化してください。Android デバイスを iPhone/デスクトップブラウザに偽装することは、通常 Play により誤表示とみなされます。"
-        AppLanguage.KOREAN -> "기기 위장을 비활성화하세요. Android 기기를 iPhone/데스크톱 브라우저로 위장하는 것은 일반적으로 Play에서 허위 표현으로 간주됩니다."
+        AppLanguage.CHINESE -> "检查模拟的设备信息，移除不必要的覆盖项。"
+        AppLanguage.ENGLISH -> "Review simulated device details and remove unnecessary overrides."
+        AppLanguage.ARABIC -> "راجع بيانات الجهاز المحاكية وأزل التعديلات غير الضرورية."
+        AppLanguage.PORTUGUESE -> "Revise os dados simulados do dispositivo e remova substituições desnecessárias."
+        AppLanguage.SPANISH -> "Revisa los datos simulados del dispositivo y elimina los cambios innecesarios."
+        AppLanguage.FRENCH -> "Vérifiez les paramètres simulés et retirez les modifications inutiles."
+        AppLanguage.GERMAN -> "Simulierte Gerätedaten prüfen und unnötige Änderungen entfernen."
+        AppLanguage.RUSSIAN -> "Проверьте подмену данных устройства и удалите лишние настройки."
+        AppLanguage.JAPANESE -> "シミュレートする端末情報を確認し、不要な変更を削除します。"
+        AppLanguage.KOREAN -> "가상 기기 정보를 확인하고 불필요한 재정의를 제거하세요."
     }
 
     val rulePathExtensions: String get() = when (Strings.lang) {
@@ -12018,16 +15294,16 @@ object StringsE {
     }
 
     val ruleFixExtensions: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "移除所有外部扩展模块。Play 6.1 政策禁止应用执行非 Play 提供的代码，但来自模块市场的代码也算外部代码。"
-        AppLanguage.ENGLISH -> "Remove all external extension modules. Play policy 6.1 prohibits apps from executing code not delivered by Play, including module-market modules."
-        AppLanguage.ARABIC -> "أزل جميع وحدات الامتدادات الخارجية. تحظر سياسة Play 6.1 التطبيقات من تنفيذ التعليمات البرمجية التي لم تقدمها Play."
-        AppLanguage.PORTUGUESE -> "Remova todos os módulos de extensão externos. A política 6.1 do Play proíbe apps de executar código não entregue pelo Play, incluindo módulos do mercado de módulos."
-        AppLanguage.SPANISH -> "Elimina todos los módulos de extensión externos. La política 6.1 de Play prohíbe a las apps ejecutar código no entregado por Play, incluidos los módulos del mercado de módulos."
-        AppLanguage.FRENCH -> "Supprimez tous les modules d'extension externes. La politique Play 6.1 interdit aux apps d'exécuter du code non fourni par Play, y compris les modules du marché de modules."
-        AppLanguage.GERMAN -> "Alle externen Erweiterungsmodule entfernen. Play-Richtlinie 6.1 verbietet Apps, Code auszuführen, der nicht über Play ausgeliefert wurde, einschließlich Module-Market-Module."
-        AppLanguage.RUSSIAN -> "Удалите все внешние модули расширения. Политика Play 6.1 запрещает приложениям выполнять код, не предоставленный Play, включая модули из рынка модулей."
-        AppLanguage.JAPANESE -> "すべての外部拡張モジュールを削除してください。Play ポリシー 6.1 は、Play 経由で配信されていないコード（モジュールマーケットのモジュールを含む）の実行を禁止しています。"
-        AppLanguage.KOREAN -> "모든 외부 확장 모듈을 제거하세요. Play 정책 6.1은 모듈 마켓 모듈을 포함하여 Play가 제공하지 않은 코드의 실행을 금지합니다."
+        AppLanguage.CHINESE -> "逐个检查已启用模块的来源、用途和访问范围。"
+        AppLanguage.ENGLISH -> "Review the source, purpose and access of each enabled module."
+        AppLanguage.ARABIC -> "راجع مصدر كل وحدة مفعلة وغرضها ونطاق وصولها."
+        AppLanguage.PORTUGUESE -> "Confira a origem, finalidade e acesso de cada módulo ativo."
+        AppLanguage.SPANISH -> "Revisa el origen, el uso y el acceso de cada módulo activo."
+        AppLanguage.FRENCH -> "Vérifiez la source, la fonction et les accès de chaque module actif."
+        AppLanguage.GERMAN -> "Quelle, Zweck und Zugriff jedes aktiven Moduls prüfen."
+        AppLanguage.RUSSIAN -> "Проверьте источник, назначение и доступ каждого включённого модуля."
+        AppLanguage.JAPANESE -> "有効な各モジュールの提供元、用途、アクセス範囲を確認します。"
+        AppLanguage.KOREAN -> "활성 모듈별 출처, 용도, 접근 범위를 확인하세요."
     }
 
     val rulePathAutostart: String get() = when (Strings.lang) {
@@ -12057,16 +15333,16 @@ object StringsE {
     }
 
     val ruleFixAutostart: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "关闭「自启动」或「后台运行」其中一项。开机自启 + 持续后台 的组合在 Play 上需要明确的功能正当理由。"
-        AppLanguage.ENGLISH -> "Disable either Auto-start or Background Run. The combination of boot-start + persistent background requires a clear functional justification on Play."
-        AppLanguage.ARABIC -> "عطّل إما التشغيل التلقائي أو التشغيل في الخلفية. مزيج بدء التشغيل + الخلفية المستمرة يتطلب تبريرًا وظيفيًا واضحًا في Play."
-        AppLanguage.PORTUGUESE -> "Desative o Início Automático ou a Execução em Segundo Plano. A combinação de início no boot + segundo plano persistente requer uma justificativa funcional clara no Play."
-        AppLanguage.SPANISH -> "Desactiva el Inicio Automático o la Ejecución en Segundo Plano. La combinación de inicio en arranque + segundo plano persistente requiere una justificación funcional clara en Play."
-        AppLanguage.FRENCH -> "Désactivez soit le Démarrage auto, soit l'Exécution en arrière-plan. La combinaison démarrage au boot + arrière-plan persistant requiert une justification fonctionnelle claire sur Play."
-        AppLanguage.GERMAN -> "Autostart oder Hintergrundausführung deaktivieren. Die Kombination aus Boot-Start + dauerhaftem Hintergrund erfordert auf Play eine klare funktionale Begründung."
-        AppLanguage.RUSSIAN -> "Отключите либо Автозапуск, либо Работу в фоне. Комбинация запуска при загрузке + постоянного фона требует чёткого функционального обоснования в Play."
-        AppLanguage.JAPANESE -> "「自動起動」か「バックグラウンド実行」のいずれかを無効化してください。起動時開始 + 持続的バックグラウンドの組み合わせは、Play で明確な機能的正当理由が必要です。"
-        AppLanguage.KOREAN -> "자동 시작 또는 백그라운드 실행 중 하나를 비활성화하세요. 부팅 시 시작 + 지속적 백그라운드 조합은 Play에서 명확한 기능적 정당성이 필요합니다."
+        AppLanguage.CHINESE -> "检查是否同时需要开机自启和后台运行，关闭不需要的选项。"
+        AppLanguage.ENGLISH -> "Check whether both startup and background operation are needed. Disable unused options."
+        AppLanguage.ARABIC -> "تحقق من الحاجة إلى التشغيل التلقائي والعمل في الخلفية وأوقف ما لا يلزم."
+        AppLanguage.PORTUGUESE -> "Confira se precisa de inicialização automática e execução em segundo plano. Desative o que não usar."
+        AppLanguage.SPANISH -> "Revisa si necesitas el inicio automático y la ejecución en segundo plano. Desactiva lo innecesario."
+        AppLanguage.FRENCH -> "Vérifiez si le démarrage automatique et l’exécution en arrière-plan sont tous deux nécessaires."
+        AppLanguage.GERMAN -> "Prüfe, ob Autostart und Hintergrundbetrieb nötig sind. Deaktiviere ungenutzte Optionen."
+        AppLanguage.RUSSIAN -> "Проверьте необходимость автозапуска и фоновой работы. Отключите лишнее."
+        AppLanguage.JAPANESE -> "自動起動とバックグラウンド動作が両方必要か確認し、不要な方をオフにします。"
+        AppLanguage.KOREAN -> "자동 시작과 백그라운드 실행이 모두 필요한지 확인하고 불필요한 옵션을 끄세요."
     }
 
     val rulePathUserScripts: String get() = when (Strings.lang) {
@@ -12096,16 +15372,16 @@ object StringsE {
     }
 
     val ruleFixUserScripts: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "确保你注入的 JS/CSS 不含恶意行为（追踪、键盘记录、密码窃取等）。Play 审核会扫描这些脚本。"
-        AppLanguage.ENGLISH -> "Ensure your injected JS/CSS contains no malicious behavior (tracking, keylogging, credential theft). Play review will scan these scripts."
-        AppLanguage.ARABIC -> "تأكد من أن JS/CSS المحقون لا يحتوي على سلوك ضار (تتبع، تسجيل المفاتيح، سرقة بيانات الاعتماد). ستقوم مراجعة Play بفحص هذه النصوص."
-        AppLanguage.PORTUGUESE -> "Garanta que o JS/CSS injetado não contenha comportamento malicioso (rastreamento, keylogging, roubo de credenciais). A revisão do Play examinará esses scripts."
-        AppLanguage.SPANISH -> "Asegúrate de que el JS/CSS inyectado no contenga comportamiento malicioso (rastreo, keylogging, robo de credenciales). La revisión de Play escaneará estos scripts."
-        AppLanguage.FRENCH -> "Assurez-vous que le JS/CSS injecté ne contient pas de comportement malveillant (suivi, keylogging, vol d'identifiants). La révision Play scanner ces scripts."
-        AppLanguage.GERMAN -> "Stellen Sie sicher, dass Ihr injiziertes JS/CSS kein bösartiges Verhalten enthält (Tracking, Keylogging, Datendiebstahl). Die Play-Prüfung wird diese Skripte scannen."
-        AppLanguage.RUSSIAN -> "Убедитесь, что внедрённый JS/CSS не содержит вредоносного поведения (отслеживание, кейлоггинг, кража учётных данных). Проверка Play просканирует эти скрипты."
-        AppLanguage.JAPANESE -> "注入した JS/CSS に悪意ある振る舞い（トラッキング、キーロギング、資格情報の盗難）が含まれていないことを確認してください。Play 審査でこれらのスクリプトがスキャンされます。"
-        AppLanguage.KOREAN -> "주입한 JS/CSS에 악의적 행동(추적, 키로깅, 자격증명 탈취)이 없는지 확인하세요. Play 심사에서 이 스크립트들을 스캔합니다."
+        AppLanguage.CHINESE -> "检查脚本执行的页面和读取的数据，移除调试脚本。"
+        AppLanguage.ENGLISH -> "Check which pages and data the scripts access. Remove debug scripts."
+        AppLanguage.ARABIC -> "راجع الصفحات والبيانات التي تصل إليها النصوص البرمجية وأزل نصوص التصحيح."
+        AppLanguage.PORTUGUESE -> "Confira as páginas e os dados acessados e remova scripts de depuração."
+        AppLanguage.SPANISH -> "Revisa las páginas y los datos a los que acceden los scripts. Quita los scripts de depuración."
+        AppLanguage.FRENCH -> "Vérifiez les pages et les données consultées. Retirez les scripts de débogage."
+        AppLanguage.GERMAN -> "Seiten und Datenzugriffe der Skripte prüfen. Debug-Skripte entfernen."
+        AppLanguage.RUSSIAN -> "Проверьте доступ скриптов к страницам и данным. Удалите отладочные скрипты."
+        AppLanguage.JAPANESE -> "スクリプトがアクセスするページとデータを確認し、デバッグ用スクリプトを削除します。"
+        AppLanguage.KOREAN -> "스크립트가 접근하는 페이지와 데이터를 확인하고 디버그 스크립트를 제거하세요."
     }
 
     val rulePathPackageName: String get() = when (Strings.lang) {
@@ -12174,16 +15450,16 @@ object StringsE {
     }
 
     val ruleFixActivation: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Play 上付费墙必须使用 Play Billing。如果你用激活码解锁付费内容，需要改成 Play 内购，否则可能违反「支付」政策。"
-        AppLanguage.ENGLISH -> "Paywalls on Play must use Play Billing. If activation codes unlock paid content, switch to Play in-app purchase or you may violate Payments policy."
-        AppLanguage.ARABIC -> "يجب أن تستخدم البوابات المدفوعة على Play خدمة Play Billing. إذا كانت رموز التفعيل تفتح محتوى مدفوعًا، فقم بالتبديل إلى الشراء داخل تطبيق Play."
-        AppLanguage.PORTUGUESE -> "Paywalls no Play devem usar o Play Billing. Se códigos de ativação desbloqueiam conteúdo pago, mude para compra no app do Play ou você pode violar a política de Pagamentos."
-        AppLanguage.SPANISH -> "Los muros de pago en Play deben usar Play Billing. Si los códigos de activación desbloquean contenido de pago, cambia a compra integrada de Play o podrías violar la política de Pagos."
-        AppLanguage.FRENCH -> "Les paywalls sur Play doivent utiliser Play Billing. Si les codes d'activation déverrouillent du contenu payant, passez à l'achat intégré Play, sinon vous risquez d'enfreindre la politique Paiements."
-        AppLanguage.GERMAN -> "Paywalls bei Play müssen Play Billing verwenden. Wenn Aktivierungscodes kostenpflichtige Inhalte freischalten, wechseln Sie zu Play-In-App-Kauf, da Sie sonst gegen die Zahlungsrichtlinie verstoßen könnten."
-        AppLanguage.RUSSIAN -> "Пейволы в Play должны использовать Play Billing. Если коды активации разблокируют платный контент, перейдите на встроенную покупку Play, иначе можете нарушить политику платежей."
-        AppLanguage.JAPANESE -> "Play のペイウォールは Play Billing を使用する必要があります。アクティベーションコードで有料コンテンツをアンロックしている場合、Play アプリ内課金に切り替えてください。そうしないと支払いポリシーに違反する可能性があります。"
-        AppLanguage.KOREAN -> "Play의 페이월은 Play 결제를 사용해야 합니다. 활성화 코드가 유료 콘텐츠를 잠금 해제한다면 Play 인앱 구매로 전환하세요. 그렇지 않으면 결제 정책을 위반할 수 있습니다."
+        AppLanguage.CHINESE -> "测试首次激活流程，并为审核人员准备可用的访问说明。"
+        AppLanguage.ENGLISH -> "Test activation on first launch and prepare access instructions for reviewers."
+        AppLanguage.ARABIC -> "اختبر التفعيل عند التشغيل الأول وأعد تعليمات الوصول للمراجعين."
+        AppLanguage.PORTUGUESE -> "Teste a ativação inicial e prepare instruções de acesso para a análise."
+        AppLanguage.SPANISH -> "Prueba la activación inicial y prepara instrucciones de acceso para los revisores."
+        AppLanguage.FRENCH -> "Testez l’activation initiale et préparez les instructions d’accès pour l’examen."
+        AppLanguage.GERMAN -> "Erstaktivierung testen und Zugangshinweise für die Prüfung vorbereiten."
+        AppLanguage.RUSSIAN -> "Проверьте первую активацию и подготовьте инструкции по доступу для проверяющих."
+        AppLanguage.JAPANESE -> "初回起動時の認証をテストし、審査用のアクセス手順を用意します。"
+        AppLanguage.KOREAN -> "첫 실행 시 활성화를 테스트하고 검토자를 위한 접근 안내를 준비하세요."
     }
 
     val rulePathServerRuntime: String get() = when (Strings.lang) {
@@ -12213,16 +15489,16 @@ object StringsE {
     }
 
     val ruleFixServerRuntime: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "此应用类型依赖 fork+exec 应用数据目录里的 ELF 二进制（PHP/Node/Python/Go 解释器、WordPress 用的 PHP）。Play 当前要求 targetSdk ≥ 36，但 Android 10 起 SELinux 不允许这种 exec，应用安装后无法启动。请把应用类型改为 Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web 等纯前端类型，再考虑上架 Play。"
-        AppLanguage.ENGLISH -> "This app type depends on fork+exec of ELF binaries inside the app data directory (PHP/Node/Python/Go interpreters, WordPress's bundled PHP). Play requires targetSdk ≥ 36, but Android 10+ SELinux blocks that exec — installed apps will fail to start. Switch the app type to a pure frontend (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) before targeting Play."
-        AppLanguage.ARABIC -> "يعتمد نوع التطبيق هذا على fork+exec للملفات الثنائية ELF داخل دليل بيانات التطبيق (PHP/Node/Python/Go، PHP المضمن في WordPress). يتطلب Play الآن targetSdk ≥ 36، لكن SELinux في Android 10+ يحظر ذلك — لن يتمكن المستخدمون من تشغيل التطبيق بعد التثبيت. غيّر نوع التطبيق إلى أحد الأنواع الأمامية الخالصة (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) قبل التفكير في النشر على Play."
-        AppLanguage.PORTUGUESE -> "Este tipo de app depende do fork+exec de binários ELF dentro do diretório de dados do app (interpretadores PHP/Node/Python/Go, PHP embutido do WordPress). O Play exige targetSdk ≥ 36, mas o SELinux do Android 10+ bloqueia esse exec — apps instalados falham ao iniciar. Mude o tipo de app para um frontend puro (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) antes de publicar no Play."
-        AppLanguage.SPANISH -> "Este tipo de app depende de fork+exec de binarios ELF dentro del directorio de datos de la app (intérpretes PHP/Node/Python/Go, PHP integrado de WordPress). Play exige targetSdk ≥ 36, pero SELinux de Android 10+ bloquea ese exec — las apps instaladas no arrancarán. Cambia el tipo de app a un frontend puro (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) antes de publicar en Play."
-        AppLanguage.FRENCH -> "Ce type d'app dépend du fork+exec de binaires ELF dans le répertoire de données de l'app (interpréteurs PHP/Node/Python/Go, PHP inclus de WordPress). Play exige targetSdk ≥ 36, mais SELinux d'Android 10+ bloque cet exec — les apps installées ne démarreront pas. Changez le type d'app vers un frontend pur (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) avant de viser Play."
-        AppLanguage.GERMAN -> "Dieser App-Typ hängt vom fork+exec von ELF-Binärdateien im App-Datenverzeichnis ab (PHP/Node/Python/Go-Interpreter, WordPress' beiliegendes PHP). Play verlangt targetSdk ≥ 36, aber Android 10+ SELinux blockiert diesen exec — installierte Apps starten nicht. Wechseln Sie den App-Typ zu einem reinen Frontend (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web), bevor Sie Play anvisieren."
-        AppLanguage.RUSSIAN -> "Этот тип приложения зависит от fork+exec ELF-бинарников внутри каталога данных приложения (интерпретаторы PHP/Node/Python/Go, встроенный PHP WordPress). Play требует targetSdk ≥ 36, но SELinux Android 10+ блокирует этот exec — установленные приложения не запустятся. Переключите тип приложения на чистый фронтенд (Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web) перед публикацией в Play."
-        AppLanguage.JAPANESE -> "このアプリタイプはアプリデータディレクトリ内の ELF バイナリの fork+exec に依存しています（PHP/Node/Python/Go インタープリタ、WordPress 同梱の PHP）。Play は targetSdk ≥ 36 を要求しますが、Android 10+ の SELinux がこの exec をブロックするため、インストールしたアプリは起動しません。Play を目指す前に、アプリタイプを純粋なフロントエンド（Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web）に切り替えてください。"
-        AppLanguage.KOREAN -> "이 앱 유형은 앱 데이터 디렉터리 내 ELF 바이너리의 fork+exec에 의존합니다 (PHP/Node/Python/Go 인터프리터, WordPress에 포함된 PHP). Play는 targetSdk ≥ 36를 요구하지만 Android 10+ SELinux가 이 exec를 차단하여 설치된 앱이 시작되지 않습니다. Play를 겨냥하기 전에 앱 유형을 순수 프론트엔드(Website / HTML / React / Vue / Image / Video / Gallery / Multi-Web)로 전환하세요."
+        AppLanguage.CHINESE -> "此类型依赖本地进程，无法导出为 AAB。请选择网页或纯前端项目，或改为导出 APK。"
+        AppLanguage.ENGLISH -> "This project needs a local process. Choose a web or frontend project for AAB export, or build an APK instead."
+        AppLanguage.ARABIC -> "يتطلب هذا المشروع عملية محلية. اختر مشروع ويب أو واجهة أمامية لتصدير AAB أو أنشئ APK."
+        AppLanguage.PORTUGUESE -> "O projeto exige um processo local. Para exportar AAB, escolha um projeto Web ou front-end, ou gere um APK."
+        AppLanguage.SPANISH -> "El proyecto requiere un proceso local. Elige un proyecto web o de interfaz para AAB, o crea un APK."
+        AppLanguage.FRENCH -> "Ce projet nécessite un processus local. Pour un AAB, choisissez un projet Web ou frontal, ou créez un APK."
+        AppLanguage.GERMAN -> "Dieses Projekt benötigt einen lokalen Prozess. Wähle für AAB ein Web- oder Frontend-Projekt oder erstelle ein APK."
+        AppLanguage.RUSSIAN -> "Нужен локальный процесс. Выберите веб-проект или фронтенд для AAB либо соберите APK."
+        AppLanguage.JAPANESE -> "この形式はローカルプロセスが必要です。AAB にはウェブまたはフロントエンドを選ぶか、APK を作成してください。"
+        AppLanguage.KOREAN -> "로컬 프로세스가 필요합니다. AAB는 웹 또는 프런트엔드 프로젝트를 선택하거나 APK를 빌드하세요."
     }
 
     val appModifierSubtitle: String get() = when (Strings.lang) {
@@ -15340,7 +18616,7 @@ object StringsE {
     }
 
     val pluginPermStorage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "存储（hcj.config)"
+        AppLanguage.CHINESE -> "存储（hcj.config）"
         AppLanguage.ENGLISH -> "Storage (hcj.config)"
         AppLanguage.ARABIC -> "التخزين (hcj.config)"
         AppLanguage.PORTUGUESE -> "Armazenamento (hcj.config)"
@@ -15353,7 +18629,7 @@ object StringsE {
     }
 
     val pluginPermFetch: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "跨域请求（hcj.fetch)"
+        AppLanguage.CHINESE -> "跨域请求（hcj.fetch）"
         AppLanguage.ENGLISH -> "Cross-origin fetch (hcj.fetch)"
         AppLanguage.ARABIC -> "طلبات عبر المصادر (hcj.fetch)"
         AppLanguage.PORTUGUESE -> "Requisições entre origens (hcj.fetch)"
@@ -15366,7 +18642,7 @@ object StringsE {
     }
 
     val pluginPermNotify: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "通知（hcj.notify)"
+        AppLanguage.CHINESE -> "通知（hcj.notify）"
         AppLanguage.ENGLISH -> "Notifications (hcj.notify)"
         AppLanguage.ARABIC -> "الإشعارات (hcj.notify)"
         AppLanguage.PORTUGUESE -> "Notificações (hcj.notify)"
@@ -15379,7 +18655,7 @@ object StringsE {
     }
 
     val pluginPermBadge: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "工具栏角标（hcj.badge)"
+        AppLanguage.CHINESE -> "工具栏角标（hcj.badge）"
         AppLanguage.ENGLISH -> "Toolbar badge (hcj.badge)"
         AppLanguage.ARABIC -> "شارة شريط الأدوات (hcj.badge)"
         AppLanguage.PORTUGUESE -> "Emblema da barra (hcj.badge)"
@@ -15392,7 +18668,7 @@ object StringsE {
     }
 
     val pluginPermClipboard: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "剪贴板（hcj.clipboard)"
+        AppLanguage.CHINESE -> "剪贴板（hcj.clipboard）"
         AppLanguage.ENGLISH -> "Clipboard (hcj.clipboard)"
         AppLanguage.ARABIC -> "الحافظة (hcj.clipboard)"
         AppLanguage.PORTUGUESE -> "Área de transferência (hcj.clipboard)"
@@ -15405,7 +18681,7 @@ object StringsE {
     }
 
     val pluginPermDownload: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "下载（hcj.download)"
+        AppLanguage.CHINESE -> "下载（hcj.download）"
         AppLanguage.ENGLISH -> "Downloads (hcj.download)"
         AppLanguage.ARABIC -> "التنزيلات (hcj.download)"
         AppLanguage.PORTUGUESE -> "Downloads (hcj.download)"
@@ -15418,7 +18694,7 @@ object StringsE {
     }
 
     val pluginPermShare: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "分享（hcj.share)"
+        AppLanguage.CHINESE -> "分享（hcj.share）"
         AppLanguage.ENGLISH -> "Share (hcj.share)"
         AppLanguage.ARABIC -> "مشاركة (hcj.share)"
         AppLanguage.PORTUGUESE -> "Compartilhar (hcj.share)"
@@ -15431,7 +18707,7 @@ object StringsE {
     }
 
     val pluginPermOpenExternal: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "外部打开（hcj.openExternal)"
+        AppLanguage.CHINESE -> "外部打开（hcj.openExternal）"
         AppLanguage.ENGLISH -> "Open externally (hcj.openExternal)"
         AppLanguage.ARABIC -> "فتح خارجيًا (hcj.openExternal)"
         AppLanguage.PORTUGUESE -> "Abrir externamente (hcj.openExternal)"
@@ -15444,7 +18720,7 @@ object StringsE {
     }
 
     val pluginPermClearData: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "清除数据（hcj.clearData)"
+        AppLanguage.CHINESE -> "清除数据（hcj.clearData）"
         AppLanguage.ENGLISH -> "Clear data (hcj.clearData)"
         AppLanguage.ARABIC -> "مسح البيانات (hcj.clearData)"
         AppLanguage.PORTUGUESE -> "Limpar dados (hcj.clearData)"
@@ -15457,7 +18733,7 @@ object StringsE {
     }
 
     val pluginPermExitApp: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "退出应用（hcj.exitApp)"
+        AppLanguage.CHINESE -> "退出应用（hcj.exitApp）"
         AppLanguage.ENGLISH -> "Exit app (hcj.exitApp)"
         AppLanguage.ARABIC -> "إنهاء التطبيق (hcj.exitApp)"
         AppLanguage.PORTUGUESE -> "Sair do app (hcj.exitApp)"
@@ -16028,4 +19304,289 @@ object StringsE {
         AppLanguage.KOREAN -> "다른 키워드를 시도해 보세요"
     }
 
+    val appearanceTheme: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用主题"
+        AppLanguage.ENGLISH -> "App theme"
+        AppLanguage.ARABIC -> "مظهر التطبيق"
+        AppLanguage.PORTUGUESE -> "Tema do app"
+        AppLanguage.SPANISH -> "Tema de la app"
+        AppLanguage.FRENCH -> "Thème de l’appli"
+        AppLanguage.GERMAN -> "App-Design"
+        AppLanguage.RUSSIAN -> "Тема приложения"
+        AppLanguage.JAPANESE -> "アプリのテーマ"
+        AppLanguage.KOREAN -> "앱 테마"
+    }
+
+    val appearanceLight: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浅色"
+        AppLanguage.ENGLISH -> "Light"
+        AppLanguage.ARABIC -> "فاتح"
+        AppLanguage.PORTUGUESE -> "Claro"
+        AppLanguage.SPANISH -> "Claro"
+        AppLanguage.FRENCH -> "Clair"
+        AppLanguage.GERMAN -> "Hell"
+        AppLanguage.RUSSIAN -> "Светлая"
+        AppLanguage.JAPANESE -> "ライト"
+        AppLanguage.KOREAN -> "라이트"
+    }
+
+    val appearanceDark: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "深色"
+        AppLanguage.ENGLISH -> "Dark"
+        AppLanguage.ARABIC -> "داكن"
+        AppLanguage.PORTUGUESE -> "Escuro"
+        AppLanguage.SPANISH -> "Oscuro"
+        AppLanguage.FRENCH -> "Sombre"
+        AppLanguage.GERMAN -> "Dunkel"
+        AppLanguage.RUSSIAN -> "Тёмная"
+        AppLanguage.JAPANESE -> "ダーク"
+        AppLanguage.KOREAN -> "다크"
+    }
+
+    val paletteMint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浅绿"
+        AppLanguage.ENGLISH -> "Mint"
+        AppLanguage.ARABIC -> "نعناعي"
+        AppLanguage.PORTUGUESE -> "Menta"
+        AppLanguage.SPANISH -> "Menta"
+        AppLanguage.FRENCH -> "Menthe"
+        AppLanguage.GERMAN -> "Minze"
+        AppLanguage.RUSSIAN -> "Мята"
+        AppLanguage.JAPANESE -> "ミント"
+        AppLanguage.KOREAN -> "민트"
+    }
+
+    val paletteBlush: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浅粉"
+        AppLanguage.ENGLISH -> "Blush"
+        AppLanguage.ARABIC -> "وردي"
+        AppLanguage.PORTUGUESE -> "Rosa"
+        AppLanguage.SPANISH -> "Rosa"
+        AppLanguage.FRENCH -> "Rose"
+        AppLanguage.GERMAN -> "Rosa"
+        AppLanguage.RUSSIAN -> "Розовый"
+        AppLanguage.JAPANESE -> "ピンク"
+        AppLanguage.KOREAN -> "연분홍"
+    }
+
+    val paletteLavender: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "烟紫"
+        AppLanguage.ENGLISH -> "Lilac"
+        AppLanguage.ARABIC -> "ليلكي"
+        AppLanguage.PORTUGUESE -> "Lilás"
+        AppLanguage.SPANISH -> "Lila"
+        AppLanguage.FRENCH -> "Lilas"
+        AppLanguage.GERMAN -> "Flieder"
+        AppLanguage.RUSSIAN -> "Сирень"
+        AppLanguage.JAPANESE -> "藤色"
+        AppLanguage.KOREAN -> "연보라"
+    }
+
+    val paletteIvory: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "米白"
+        AppLanguage.ENGLISH -> "Ivory"
+        AppLanguage.ARABIC -> "عاجي"
+        AppLanguage.PORTUGUESE -> "Marfim"
+        AppLanguage.SPANISH -> "Marfil"
+        AppLanguage.FRENCH -> "Ivoire"
+        AppLanguage.GERMAN -> "Elfenbein"
+        AppLanguage.RUSSIAN -> "Айвори"
+        AppLanguage.JAPANESE -> "アイボリー"
+        AppLanguage.KOREAN -> "아이보리"
+    }
+
+    val appearanceTint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "底色浓度"
+        AppLanguage.ENGLISH -> "Background tint"
+        AppLanguage.ARABIC -> "كثافة لون الخلفية"
+        AppLanguage.PORTUGUESE -> "Tom do fundo"
+        AppLanguage.SPANISH -> "Tinte del fondo"
+        AppLanguage.FRENCH -> "Teinte du fond"
+        AppLanguage.GERMAN -> "Hintergrundtönung"
+        AppLanguage.RUSSIAN -> "Оттенок фона"
+        AppLanguage.JAPANESE -> "背景の濃さ"
+        AppLanguage.KOREAN -> "배경 농도"
+    }
+
+    val tintSoft: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "柔和"
+        AppLanguage.ENGLISH -> "Soft"
+        AppLanguage.ARABIC -> "خفيف"
+        AppLanguage.PORTUGUESE -> "Suave"
+        AppLanguage.SPANISH -> "Suave"
+        AppLanguage.FRENCH -> "Douce"
+        AppLanguage.GERMAN -> "Sanft"
+        AppLanguage.RUSSIAN -> "Мягкий"
+        AppLanguage.JAPANESE -> "淡い"
+        AppLanguage.KOREAN -> "은은하게"
+    }
+
+    val tintRich: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浓郁"
+        AppLanguage.ENGLISH -> "Rich"
+        AppLanguage.ARABIC -> "غني"
+        AppLanguage.PORTUGUESE -> "Intenso"
+        AppLanguage.SPANISH -> "Intenso"
+        AppLanguage.FRENCH -> "Intense"
+        AppLanguage.GERMAN -> "Kräftig"
+        AppLanguage.RUSSIAN -> "Насыщенный"
+        AppLanguage.JAPANESE -> "濃い"
+        AppLanguage.KOREAN -> "진하게"
+    }
+
+    val appearanceMiSans: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "MiSans"
+        AppLanguage.ENGLISH -> "MiSans"
+        AppLanguage.ARABIC -> "MiSans"
+        AppLanguage.PORTUGUESE -> "MiSans"
+        AppLanguage.SPANISH -> "MiSans"
+        AppLanguage.FRENCH -> "MiSans"
+        AppLanguage.GERMAN -> "MiSans"
+        AppLanguage.RUSSIAN -> "MiSans"
+        AppLanguage.JAPANESE -> "MiSans"
+        AppLanguage.KOREAN -> "MiSans"
+    }
+
+    val appearanceLetterSample: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Aa"
+        AppLanguage.ENGLISH -> "Aa"
+        AppLanguage.ARABIC -> "Aa"
+        AppLanguage.PORTUGUESE -> "Aa"
+        AppLanguage.SPANISH -> "Aa"
+        AppLanguage.FRENCH -> "Aa"
+        AppLanguage.GERMAN -> "Aa"
+        AppLanguage.RUSSIAN -> "Aa"
+        AppLanguage.JAPANESE -> "Aa"
+        AppLanguage.KOREAN -> "Aa"
+    }
+
+    val appearanceFont: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "界面字体"
+        AppLanguage.ENGLISH -> "Interface font"
+        AppLanguage.ARABIC -> "خط الواجهة"
+        AppLanguage.PORTUGUESE -> "Fonte da interface"
+        AppLanguage.SPANISH -> "Fuente de la interfaz"
+        AppLanguage.FRENCH -> "Police de l’interface"
+        AppLanguage.GERMAN -> "Schriftart"
+        AppLanguage.RUSSIAN -> "Шрифт интерфейса"
+        AppLanguage.JAPANESE -> "画面のフォント"
+        AppLanguage.KOREAN -> "화면 글꼴"
+    }
+
+    val appearanceImport: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导入字体"
+        AppLanguage.ENGLISH -> "Import font"
+        AppLanguage.ARABIC -> "استيراد خط"
+        AppLanguage.PORTUGUESE -> "Importar fonte"
+        AppLanguage.SPANISH -> "Importar fuente"
+        AppLanguage.FRENCH -> "Importer une police"
+        AppLanguage.GERMAN -> "Schrift importieren"
+        AppLanguage.RUSSIAN -> "Импорт шрифта"
+        AppLanguage.JAPANESE -> "フォントを読み込む"
+        AppLanguage.KOREAN -> "글꼴 가져오기"
+    }
+
+    val appearanceSystem: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统默认"
+        AppLanguage.ENGLISH -> "System default"
+        AppLanguage.ARABIC -> "افتراضي النظام"
+        AppLanguage.PORTUGUESE -> "Padrão do sistema"
+        AppLanguage.SPANISH -> "Del sistema"
+        AppLanguage.FRENCH -> "Par défaut"
+        AppLanguage.GERMAN -> "Systemstandard"
+        AppLanguage.RUSSIAN -> "Системный"
+        AppLanguage.JAPANESE -> "システム標準"
+        AppLanguage.KOREAN -> "시스템 기본값"
+    }
+
+    val appearanceImported: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已导入"
+        AppLanguage.ENGLISH -> "Imported"
+        AppLanguage.ARABIC -> "مستورد"
+        AppLanguage.PORTUGUESE -> "Importada"
+        AppLanguage.SPANISH -> "Importada"
+        AppLanguage.FRENCH -> "Importée"
+        AppLanguage.GERMAN -> "Importiert"
+        AppLanguage.RUSSIAN -> "Свой"
+        AppLanguage.JAPANESE -> "読み込み済み"
+        AppLanguage.KOREAN -> "가져온 글꼴"
+    }
+
+    val appearanceFontError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法加载字体，请选择有效的 TTF、OTF 或 TTC 文件（最大 64 MB）。"
+        AppLanguage.ENGLISH -> "Choose a valid TTF, OTF or TTC font up to 64 MB."
+        AppLanguage.ARABIC -> "اختر خط TTF أو OTF أو TTC صالحًا بحجم لا يتجاوز 64 ميغابايت."
+        AppLanguage.PORTUGUESE -> "Escolha uma fonte TTF, OTF ou TTC válida de até 64 MB."
+        AppLanguage.SPANISH -> "Elige una fuente TTF, OTF o TTC válida de hasta 64 MB."
+        AppLanguage.FRENCH -> "Choisissez une police TTF, OTF ou TTC valide de 64 Mo maximum."
+        AppLanguage.GERMAN -> "Gültige TTF-, OTF- oder TTC-Datei bis 64 MB wählen."
+        AppLanguage.RUSSIAN -> "Выберите файл TTF, OTF или TTC размером до 64 МБ."
+        AppLanguage.JAPANESE -> "64 MB 以下の有効な TTF、OTF、TTC ファイルを選択してください。"
+        AppLanguage.KOREAN -> "64MB 이하의 올바른 TTF, OTF 또는 TTC 파일을 선택하세요."
+    }
+
+    val appearanceSample: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目文档 · WebToApp 3.0 · 0123456789"
+        AppLanguage.ENGLISH -> "Project docs · WebToApp 3.0 · 0123456789"
+        AppLanguage.ARABIC -> "وثائق المشروع · WebToApp 3.0 · 0123456789"
+        AppLanguage.PORTUGUESE -> "Documentação · WebToApp 3.0 · 0123456789"
+        AppLanguage.SPANISH -> "Documentación · WebToApp 3.0 · 0123456789"
+        AppLanguage.FRENCH -> "Documentation · WebToApp 3.0 · 0123456789"
+        AppLanguage.GERMAN -> "Projektdoku · WebToApp 3.0 · 0123456789"
+        AppLanguage.RUSSIAN -> "Документы · WebToApp 3.0 · 0123456789"
+        AppLanguage.JAPANESE -> "プロジェクト資料 · WebToApp 3.0 · 0123456789"
+        AppLanguage.KOREAN -> "프로젝트 문서 · WebToApp 3.0 · 0123456789"
+    }
+
+    val appearanceSize: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "字号"
+        AppLanguage.ENGLISH -> "Size"
+        AppLanguage.ARABIC -> "الحجم"
+        AppLanguage.PORTUGUESE -> "Tamanho"
+        AppLanguage.SPANISH -> "Tamaño"
+        AppLanguage.FRENCH -> "Taille"
+        AppLanguage.GERMAN -> "Größe"
+        AppLanguage.RUSSIAN -> "Размер"
+        AppLanguage.JAPANESE -> "サイズ"
+        AppLanguage.KOREAN -> "크기"
+    }
+
+    val appearanceHue: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "色相"
+        AppLanguage.ENGLISH -> "Hue"
+        AppLanguage.ARABIC -> "تدرج اللون"
+        AppLanguage.PORTUGUESE -> "Matiz"
+        AppLanguage.SPANISH -> "Matiz"
+        AppLanguage.FRENCH -> "Teinte"
+        AppLanguage.GERMAN -> "Farbton"
+        AppLanguage.RUSSIAN -> "Тон"
+        AppLanguage.JAPANESE -> "色相"
+        AppLanguage.KOREAN -> "색상"
+    }
+
+    val appearanceMore: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更多配色"
+        AppLanguage.ENGLISH -> "More colors"
+        AppLanguage.ARABIC -> "مزيد من الألوان"
+        AppLanguage.PORTUGUESE -> "Mais cores"
+        AppLanguage.SPANISH -> "Más colores"
+        AppLanguage.FRENCH -> "Plus de couleurs"
+        AppLanguage.GERMAN -> "Mehr Farben"
+        AppLanguage.RUSSIAN -> "Другие цвета"
+        AppLanguage.JAPANESE -> "その他の色"
+        AppLanguage.KOREAN -> "더 많은 색상"
+    }
+
+    val appearanceApply: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用"
+        AppLanguage.ENGLISH -> "Apply"
+        AppLanguage.ARABIC -> "تطبيق"
+        AppLanguage.PORTUGUESE -> "Aplicar"
+        AppLanguage.SPANISH -> "Aplicar"
+        AppLanguage.FRENCH -> "Appliquer"
+        AppLanguage.GERMAN -> "Anwenden"
+        AppLanguage.RUSSIAN -> "Применить"
+        AppLanguage.JAPANESE -> "適用"
+        AppLanguage.KOREAN -> "적용"
+    }
 }

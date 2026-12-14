@@ -8,7 +8,7 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.i18n.Strings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,7 +29,7 @@ object IconLibraryStorage {
     private const val LIBRARY_DIR = "icon_library"
     private val filesLock = Mutex()
     private val _iconsFlow = MutableStateFlow<List<IconLibraryItem>>(emptyList())
-    val iconsFlow: Flow<List<IconLibraryItem>> = _iconsFlow
+    val iconsFlow = _iconsFlow.asStateFlow()
 
     suspend fun initialize(context: Context) = withContext(Dispatchers.IO) {
         filesLock.withLock {
@@ -104,12 +104,13 @@ object IconLibraryStorage {
         item
     }
 
-    suspend fun delete(item: IconLibraryItem) = withContext(Dispatchers.IO) {
+    suspend fun delete(item: IconLibraryItem): Boolean = withContext(Dispatchers.IO) {
         filesLock.withLock {
             val file = File(item.path)
             if (file.delete() || !file.exists()) {
                 _iconsFlow.value = _iconsFlow.value.filter { it.id != item.id }
-            }
+                true
+            } else false
         }
     }
 

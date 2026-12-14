@@ -2,6 +2,7 @@ package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import com.webtoapp.ui.design.WtaChip
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaSwitch
 import androidx.compose.foundation.background
@@ -29,9 +30,7 @@ fun EncryptionConfigCard(
 ) {
     val primary = MaterialTheme.colorScheme.primary
 
-    EnhancedElevatedCard(
-        modifier = modifier.fillMaxWidth()
-    ) {
+    WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {

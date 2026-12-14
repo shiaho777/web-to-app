@@ -1,6 +1,7 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.components.PremiumButton
+import com.webtoapp.ui.animation.projectCardBounds
+import com.webtoapp.data.model.WebApp
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,22 +30,24 @@ import com.webtoapp.core.golang.GoSampleManager
 import com.webtoapp.data.model.GoAppConfig
 import com.webtoapp.ui.components.TypedSampleProjectsCard
 import com.webtoapp.ui.components.*
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import com.webtoapp.ui.screens.create.runtime.GoProjectSourceLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.first
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CreateGoAppScreen(
-    existingAppId: Long = 0L,
+    existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
         name: String,
@@ -55,10 +58,10 @@ fun CreateGoAppScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val isEdit = existingAppId > 0L
+    val isEdit = existingApp != null
 
-    var appName by remember { mutableStateOf("") }
-    var appIcon by remember { mutableStateOf<Uri?>(null) }
+    var appName by remember { mutableStateOf(existingApp?.name.orEmpty()) }
+    var appIcon by remember { mutableStateOf(existingApp?.iconPath?.let(Uri::parse)) }
 
     var binaryName by remember { mutableStateOf("") }
     var staticDir by remember { mutableStateOf("") }
@@ -70,7 +73,7 @@ fun CreateGoAppScreen(
 
     var selectedProjectDir by remember { mutableStateOf<String?>(null) }
     var buildProjectDir by remember { mutableStateOf<String?>(null) }
-    var detectedFramework by remember { mutableStateOf<String?>(null) }
+    var detectedFramework by remember { mutableStateOf(existingApp?.goAppConfig?.framework) }
     var projectId by remember { mutableStateOf<String?>(null) }
 
     var goModulePath by remember { mutableStateOf<String?>(null) }
@@ -84,7 +87,7 @@ fun CreateGoAppScreen(
     var goToolchainReady by remember {
         mutableStateOf(com.webtoapp.core.golang.GoDependencyManager.isGoToolchainReady(context))
     }
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
@@ -104,29 +107,20 @@ fun CreateGoAppScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorThrowable by remember { mutableStateOf<Throwable?>(null) }
 
-    LaunchedEffect(existingAppId) {
-        if (existingAppId > 0L) {
-            val existingApp = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(com.webtoapp.data.repository.WebAppRepository::class.java)
-                .getWebAppById(existingAppId).first()
-            existingApp?.let { app ->
-                appName = app.name
-                app.iconPath?.let { appIcon = android.net.Uri.parse(it) }
-                app.goAppConfig?.let { config ->
-                    binaryName = config.binaryName
-                    staticDir = config.staticDir
-                    serverPort = config.serverPort
-                    portConflictMode = config.portConflictMode
-                    envVars = config.envVars.toMutableMap()
-                    detectedFramework = config.framework
-                    projectId = config.projectId
+    LaunchedEffect(existingApp) {
+        existingApp?.goAppConfig?.let { config ->
+            binaryName = config.binaryName
+            staticDir = config.staticDir
+            serverPort = config.serverPort
+            portConflictMode = config.portConflictMode
+            envVars = config.envVars.toMutableMap()
+            projectId = config.projectId
 
-                    val localProjectDir = GoRuntime(context).getProjectDir(config.projectId).absolutePath
-                    selectedProjectDir = localProjectDir
-                    buildProjectDir = localProjectDir
-                    targetArch = config.targetArch
-                    binaryDetected = config.binaryName.isNotBlank()
-                }
-            }
+            val localProjectDir = GoRuntime(context).getProjectDir(config.projectId).absolutePath
+            selectedProjectDir = localProjectDir
+            buildProjectDir = localProjectDir
+            targetArch = config.targetArch
+            binaryDetected = config.binaryName.isNotBlank()
         }
     }
 
@@ -282,6 +276,7 @@ fun CreateGoAppScreen(
             WtaCreateFlowSection(title = Strings.importProject) {
 
             GoHeroSection(
+                modifier = Modifier.projectCardBounds(existingApp),
                 detectedFramework = detectedFramework,
                 accentColor = accentColor,
                 goVersion = goVersion
@@ -331,14 +326,14 @@ fun CreateGoAppScreen(
             }
 
             if (!isEdit) {
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Settings,
                         title = Strings.njsBasicConfig
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    PremiumTextField(
+                    WtaTextField(
                         value = appName,
                         onValueChange = { appName = it },
                         label = { Text(Strings.labelAppName) },
@@ -354,7 +349,7 @@ fun CreateGoAppScreen(
             )
             }
 
-            EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     RuntimeSectionHeader(
                         icon = Icons.Outlined.Folder,
@@ -405,7 +400,7 @@ fun CreateGoAppScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    PremiumButton(
+                    WtaButton(
                         onClick = { folderPickerLauncher.launch(null) },
                         enabled = !isCreating,
                         modifier = Modifier.fillMaxWidth()
@@ -524,6 +519,7 @@ fun CreateGoAppScreen(
 
 @Composable
 private fun GoHeroSection(
+    modifier: Modifier,
     detectedFramework: String?,
     accentColor: Color,
     goVersion: String?
@@ -537,6 +533,7 @@ private fun GoHeroSection(
     }
 
     RuntimeHeroSection(
+        modifier = modifier,
         icon = Icons.Outlined.Code,
         title = title,
         subtitle = Strings.goHeroDesc.ifDescriptionsShown(),
@@ -552,7 +549,7 @@ private fun GoModuleInfoCard(
     depCount: Int,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Info,
@@ -610,7 +607,7 @@ private fun GoBinaryDetectionCard(
 
     val showManualPrompt = !binaryDetected && !toolchainReady
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Memory,
@@ -685,7 +682,7 @@ private fun GoBinaryDetectionCard(
 
             if (showManualPrompt) {
                 Spacer(modifier = Modifier.height(8.dp))
-                PremiumTextField(
+                WtaTextField(
                     value = binaryName,
                     onValueChange = onBinaryNameChange,
                     label = { Text(Strings.goSelectBinary) },
@@ -710,7 +707,7 @@ private fun GoTargetArchCard(
         "x86_64" to "x86_64"
     )
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.DeveloperBoard,
@@ -740,7 +737,7 @@ private fun GoStaticFilesCard(
     staticDir: String,
     onStaticDirChange: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Folder,
@@ -755,7 +752,7 @@ private fun GoStaticFilesCard(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = staticDir,
                 onValueChange = onStaticDirChange,
                 label = { Text(Strings.goStaticFiles) },
@@ -772,14 +769,14 @@ private fun GoHealthCheckCard(
     endpoint: String,
     onEndpointChange: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.MonitorHeart,
                 title = Strings.goHealthCheck
             )
             Spacer(modifier = Modifier.height(12.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = endpoint,
                 onValueChange = onEndpointChange,
                 label = { Text(Strings.goHealthCheckEndpoint) },
@@ -798,7 +795,7 @@ private fun GoDepsCard(
     onToggleShowAll: () -> Unit,
     accentColor: Color
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -876,7 +873,7 @@ private fun GoBuildInAppCard(
     val buildLog = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     var lastResult by remember { mutableStateOf<Pair<Boolean, String?>?>(null) }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Build,
@@ -916,9 +913,9 @@ private fun GoBuildInAppCard(
                     }
                 }
             } else {
-                PremiumButton(
+                WtaButton(
                     onClick = {
-                        if (building) return@PremiumButton
+                        if (building) return@WtaButton
                         building = true
                         buildLog.clear()
                         lastResult = null

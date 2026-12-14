@@ -2,7 +2,7 @@ package com.webtoapp.ui.screens
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-import com.webtoapp.ui.components.PremiumButton
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +32,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.window.Dialog
 import com.webtoapp.core.ai.AiApiClient
 import com.webtoapp.core.ai.AiConfigManager
@@ -35,6 +42,7 @@ import com.webtoapp.core.ai.ApiKeyRotation
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.components.*
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
@@ -44,6 +52,11 @@ import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaScreen
+import com.webtoapp.ui.design.WtaExpandIn
+import com.webtoapp.ui.design.WtaShrinkOut
+import com.webtoapp.ui.design.disclosureRotation
+import com.webtoapp.ui.design.progressMotionEnabled
+import com.webtoapp.ui.animation.DialogBackdrop
 import com.webtoapp.ui.design.WtaSection
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.theme.ifDescriptionsShown
@@ -71,7 +84,35 @@ fun AiSettingsScreen(
     var deletingModel by remember { mutableStateOf<SavedModel?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState { 3 }
+    val selectedTab = pager.currentPage
+    val motion = MaterialTheme.motionScheme
+    val snapSpec = motion.defaultSpatialSpec<Float>()
+    val animated = progressMotionEnabled()
+    val keysById = remember(apiKeys) { apiKeys.associateBy { it.id } }
+    val checks = remember(apiKeys) { mutableStateMapOf<String, ConnectionCheck>() }
+
+    fun selectTab(index: Int) {
+        scope.launch {
+            if (animated) pager.animateScrollToPage(index, animationSpec = snapSpec)
+            else pager.scrollToPage(index)
+        }
+    }
+
+    fun test(id: String, key: ApiKeyConfig?, model: AiModel? = null) {
+        if (checks[id]?.running == true) return
+        if (key == null) {
+            checks[id] = ConnectionCheck(false, Strings.agentMissingApiKey)
+            return
+        }
+        checks[id] = ConnectionCheck()
+        scope.launch {
+            val result = if (model == null) apiClient.testConnection(key) else apiClient.testModel(key, model)
+            ensureActive()
+            checks[id] = result.toConnectionCheck()
+        }
+    }
+
     var startModelSetup by rememberSaveable { mutableStateOf(startAddingModel) }
     var addModelAfterKey by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startModelSetup) {
@@ -81,7 +122,7 @@ fun AiSettingsScreen(
                 addModelAfterKey = true
                 showAddApiKeyDialog = true
             } else {
-                selectedTab = 1
+                pager.scrollToPage(1)
                 showAddModelDialog = true
             }
             startModelSetup = false
@@ -97,95 +138,127 @@ fun AiSettingsScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SecondaryTabRow(selectedTabIndex = selectedTab) {
+            SecondaryTabRow(
+                selectedTabIndex = selectedTab,
+                indicator = {
+                    TabRowDefaults.SecondaryIndicator(
+                        modifier = Modifier.tabIndicatorLayout { measurable, constraints, positions ->
+                            val width = positions.first().width.roundToPx()
+                            val indicator = measurable.measure(Constraints.fixedWidth(width))
+                            layout(constraints.maxWidth, indicator.height) {
+                                val page = pager.currentPage + pager.currentPageOffsetFraction
+                                indicator.placeRelative((width * page).roundToInt(), 0)
+                            }
+                        }
+                    )
+                }
+            ) {
                 AiSettingsTab(
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    onClick = { selectTab(0) },
                     icon = Icons.Outlined.Key,
                     label = Strings.apiKeys,
                     count = apiKeys.size
                 )
                 AiSettingsTab(
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    onClick = { selectTab(1) },
                     icon = Icons.Outlined.SmartToy,
                     label = Strings.savedModels,
                     count = savedModels.size
                 )
                 AiSettingsTab(
                     selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
+                    onClick = { selectTab(2) },
                     icon = Icons.Outlined.GridView,
                     label = Strings.aiModelCatalog,
                     count = null
                 )
             }
-            when (selectedTab) {
-                0 -> LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = WtaSpacing.ScreenHorizontal),
+            HorizontalPager(
+                state = pager,
+                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = snapSpec),
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            ) { page ->
+                if (page == 2) {
+                    ModelCatalogSection(
+                        repo = catalogRepo,
+                        state = catalogState,
+                        apiKeys = apiKeys,
+                        configManager = configManager,
+                        scope = scope,
+                        snackbarHostState = snackbarHostState
+                    )
+                    return@HorizontalPager
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = WtaSpacing.ScreenHorizontal),
                     contentPadding = PaddingValues(vertical = WtaSpacing.ScreenVertical),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                 ) {
-                    item {
-                        ApiKeysSection(
-                            apiKeys = apiKeys,
-                            onAddClick = { showAddApiKeyDialog = true },
-                            onEditClick = { editingApiKey = it },
-                            onDeleteClick = { key -> deletingApiKey = key },
-                            onTestClick = { key ->
-                                scope.launch {
-                                    val result = apiClient.testConnection(key)
-                                    result.onSuccess {
-                                        snackbarHostState.showSnackbar(
-                                            message = Strings.aiConnectionOk.format(key.provider.name),
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }.onFailure { error ->
-                                        snackbarHostState.showSnackbar(
-                                            message = Strings.aiConnectionFail.format(error.message),
-                                            duration = SnackbarDuration.Long
-                                        )
+                    val keysPage = page == 0
+                    item(key = "section") {
+                        WtaSection(
+                            title = if (keysPage) Strings.apiKeys else Strings.savedModels,
+                            description = if (keysPage) null else Strings.configModelCapabilities.ifDescriptionsShown(),
+                            trailing = {
+                                IconButton(
+                                    enabled = keysPage || apiKeys.isNotEmpty(),
+                                    onClick = {
+                                        if (keysPage) showAddApiKeyDialog = true
+                                        else {
+                                            selectedApiKey = null
+                                            showAddModelDialog = true
+                                        }
                                     }
+                                ) {
+                                    Icon(Icons.Default.Add, Strings.add)
                                 }
                             }
-                        )
+                        ) {}
+                    }
+                    if (keysPage && apiKeys.isEmpty()) {
+                        item { AiEmptyCard(Icons.Outlined.KeyOff, Strings.noApiKeysHint) }
+                    } else if (!keysPage && savedModels.isEmpty()) {
+                        item {
+                            AiEmptyCard(
+                                icon = if (apiKeys.isEmpty()) Icons.Outlined.KeyOff else Icons.Outlined.SmartToy,
+                                text = if (apiKeys.isEmpty()) Strings.pleaseAddApiKeyFirst else Strings.noSavedModelsHint
+                            )
+                        }
+                    } else if (keysPage) {
+                        items(apiKeys, key = { "key-" + it.id }) { key ->
+                            val id = "key-" + key.id
+                            ApiKeyItem(
+                                config = key,
+                                check = checks[id],
+                                modifier = Modifier.animateItem(
+                                    motion.fastEffectsSpec(), motion.fastSpatialSpec(), motion.fastEffectsSpec()
+                                ),
+                                onEdit = { editingApiKey = key },
+                                onDelete = { deletingApiKey = key },
+                                onTest = { test(id, key) }
+                            )
+                        }
+                    } else {
+                        items(savedModels, key = { "model-" + it.id }) { model ->
+                            val key = keysById[model.apiKeyId]
+                            val id = "model-" + model.id
+                            SavedModelItem(
+                                model = model,
+                                apiKeyName = key?.displayName,
+                                check = checks[id],
+                                modifier = Modifier.animateItem(
+                                    motion.fastEffectsSpec(), motion.fastSpatialSpec(), motion.fastEffectsSpec()
+                                ),
+                                onTest = { test(id, key, model.model) },
+                                onEdit = { editingModel = model },
+                                onDelete = { deletingModel = model },
+                                onSetDefault = { scope.launch { configManager.setDefaultModel(model.id) } }
+                            )
+                        }
                     }
                 }
-                1 -> LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = WtaSpacing.ScreenHorizontal),
-                    contentPadding = PaddingValues(vertical = WtaSpacing.ScreenVertical),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-                ) {
-                    item {
-                        SavedModelsSection(
-                            models = savedModels,
-                            apiKeys = apiKeys,
-                            onAddClick = {
-                                if (apiKeys.isNotEmpty()) {
-                                    selectedApiKey = null
-                                    showAddModelDialog = true
-                                }
-                            },
-                            onEditClick = { editingModel = it },
-                            onDeleteClick = { model -> deletingModel = model },
-                            onSetDefaultClick = { model ->
-                                scope.launch { configManager.setDefaultModel(model.id) }
-                            }
-                        )
-                    }
-                }
-                2 -> ModelCatalogSection(
-                    repo = catalogRepo,
-                    state = catalogState,
-                    apiKeys = apiKeys,
-                    configManager = configManager,
-                    scope = scope,
-                    snackbarHostState = snackbarHostState
-                )
             }
         }
 
@@ -205,7 +278,7 @@ fun AiSettingsScreen(
                         showAddApiKeyDialog = false
                         if (addModelAfterKey) {
                             addModelAfterKey = false
-                            selectedTab = 1
+                            pager.scrollToPage(1)
                             showAddModelDialog = true
                         }
                     } else {
@@ -216,9 +289,7 @@ fun AiSettingsScreen(
                     }
                 }
             },
-            onTest = { config ->
-                scope.launch { apiClient.testConnection(config) }
-            }
+            onTest = apiClient::testConnection
         )
     }
 
@@ -248,9 +319,7 @@ fun AiSettingsScreen(
                     }
                 }
             },
-            onTest = { config ->
-                scope.launch { apiClient.testConnection(config) }
-            }
+            onTest = apiClient::testConnection
         )
     }
 
@@ -413,35 +482,36 @@ private fun AiEmptyCard(icon: ImageVector, text: String) {
 private fun String.stripResultTag(): String =
     removePrefix("[OK] ").removePrefix("[FAIL] ")
 
+private data class ConnectionCheck(val success: Boolean? = null, val message: String? = null) {
+    val running: Boolean get() = success == null
+}
+
+private fun Result<*>.toConnectionCheck() = ConnectionCheck(
+    success = isSuccess,
+    message = if (isSuccess) Strings.connectionSuccess
+        else Strings.connectionFailed.format(exceptionOrNull()?.message.orEmpty())
+)
+
 @Composable
-private fun ApiKeysSection(
-    apiKeys: List<ApiKeyConfig>,
-    onAddClick: () -> Unit,
-    onEditClick: (ApiKeyConfig) -> Unit,
-    onDeleteClick: (ApiKeyConfig) -> Unit,
-    onTestClick: (ApiKeyConfig) -> Unit
-) {
-    WtaSection(
-        title = Strings.apiKeys,
-        trailing = {
-            IconButton(onClick = onAddClick) {
-                Icon(Icons.Default.Add, Strings.add)
-            }
-        }
-    ) {
-        if (apiKeys.isEmpty()) {
-            AiEmptyCard(icon = Icons.Outlined.KeyOff, text = Strings.noApiKeysHint)
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                apiKeys.forEach { key ->
-                    ApiKeyItem(
-                        config = key,
-                        onEdit = { onEditClick(key) },
-                        onDelete = { onDeleteClick(key) },
-                        onTest = { onTestClick(key) }
-                    )
+private fun ConnectionResult(check: ConnectionCheck?) {
+    val enter = WtaExpandIn
+    val exit = WtaShrinkOut
+    AnimatedContent(
+        targetState = check?.takeIf { it.message != null },
+        contentKey = { it != null },
+        transitionSpec = { (enter togetherWith exit).using(null) },
+        label = "connectionResult"
+    ) { result ->
+        if (result != null) {
+            Text(
+                result.message.orEmpty().stripResultTag(),
+                style = MaterialTheme.typography.bodySmall,
+                color = when (result.success) {
+                    true -> MaterialTheme.colorScheme.primary
+                    false -> MaterialTheme.colorScheme.error
+                    null -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
-            }
+            )
         }
     }
 }
@@ -449,21 +519,18 @@ private fun ApiKeysSection(
 @Composable
 private fun ApiKeyItem(
     config: ApiKeyConfig,
+    check: ConnectionCheck?,
+    modifier: Modifier,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onTest: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var isTesting by remember { mutableStateOf(false) }
-    var testOk by remember { mutableStateOf<Boolean?>(null) }
-    var testResult by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val apiClient = remember { AiApiClient(context) }
+    val isTesting = check?.running == true
 
     WtaCard(
         onClick = onEdit,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -509,29 +576,11 @@ private fun ApiKeyItem(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                testResult?.let {
-                    Text(
-                        it.stripResultTag(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (testOk == true) MaterialTheme.colorScheme.primary
-                               else MaterialTheme.colorScheme.error
-                    )
-                }
+                ConnectionResult(check)
             }
 
             TextButton(
-                onClick = {
-                    scope.launch {
-                        isTesting = true
-                        testOk = null
-                        testResult = null
-                        val result = apiClient.testConnection(config)
-                        testOk = result.isSuccess
-                        testResult = if (result.isSuccess) Strings.connectionSuccess
-                            else Strings.connectionFailed.format(result.exceptionOrNull()?.message ?: "")
-                        isTesting = false
-                    }
-                },
+                onClick = onTest,
                 enabled = !isTesting
             ) {
                 if (isTesting) {
@@ -566,66 +615,18 @@ private fun ApiKeyItem(
 }
 
 @Composable
-private fun SavedModelsSection(
-    models: List<SavedModel>,
-    apiKeys: List<ApiKeyConfig>,
-    onAddClick: () -> Unit,
-    onEditClick: (SavedModel) -> Unit,
-    onDeleteClick: (SavedModel) -> Unit,
-    onSetDefaultClick: (SavedModel) -> Unit
-) {
-    WtaSection(
-        title = Strings.savedModels,
-        description = Strings.configModelCapabilities,
-        trailing = {
-            IconButton(
-                onClick = onAddClick,
-                enabled = apiKeys.isNotEmpty()
-            ) {
-                Icon(Icons.Default.Add, Strings.add)
-            }
-        }
-    ) {
-        if (models.isEmpty()) {
-            AiEmptyCard(
-                icon = if (apiKeys.isEmpty()) Icons.Outlined.KeyOff else Icons.Outlined.SmartToy,
-                text = if (apiKeys.isEmpty()) Strings.pleaseAddApiKeyFirst else Strings.noSavedModelsHint
-            )
-        } else {
-            val apiKeyMap = apiKeys.associateBy { it.id }
-            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                models.forEach { model ->
-                    val apiKey = apiKeyMap[model.apiKeyId]
-                    SavedModelItem(
-                        model = model,
-                        apiKey = apiKey,
-                        apiKeyName = apiKey?.displayName,
-                        onEdit = { onEditClick(model) },
-                        onDelete = { onDeleteClick(model) },
-                        onSetDefault = { onSetDefaultClick(model) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SavedModelItem(
     model: SavedModel,
-    apiKey: ApiKeyConfig? = null,
-    apiKeyName: String? = null,
+    apiKeyName: String?,
+    check: ConnectionCheck?,
+    modifier: Modifier,
+    onTest: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onSetDefault: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var isTesting by remember { mutableStateOf(false) }
-    var testOk by remember { mutableStateOf<Boolean?>(null) }
-    var testResult by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val apiClient = remember { AiApiClient(context) }
+    val isTesting = check?.running == true
 
     val category = model.capabilities.firstOrNull() ?: ModelCapability.TEXT
     val capIcon = when (category) {
@@ -646,7 +647,7 @@ private fun SavedModelItem(
 
     WtaCard(
         onClick = onEdit,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(12.dp)
     ) {
         Column {
@@ -702,34 +703,11 @@ private fun SavedModelItem(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    testResult?.let {
-                        Text(
-                            it.stripResultTag(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (testOk == true) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error
-                        )
-                    }
+                    ConnectionResult(check)
                 }
 
                 TextButton(
-                    onClick = {
-                        scope.launch {
-                            isTesting = true
-                            testOk = null
-                            testResult = null
-                            if (apiKey == null) {
-                                testOk = false
-                                testResult = Strings.agentMissingApiKey
-                            } else {
-                                val result = apiClient.testModel(apiKey, model.model)
-                                testOk = result.isSuccess
-                                testResult = if (result.isSuccess) Strings.connectionSuccess
-                                    else Strings.connectionFailed.format(result.exceptionOrNull()?.message ?: "")
-                            }
-                            isTesting = false
-                        }
-                    },
+                    onClick = onTest,
                     enabled = !isTesting
                 ) {
                     if (isTesting) {
@@ -841,7 +819,7 @@ private fun AddApiKeyDialog(
     initialConfig: ApiKeyConfig? = null,
     onDismiss: () -> Unit,
     onConfirm: (List<ApiKeyConfig>) -> Unit,
-    onTest: (ApiKeyConfig) -> Unit
+    onTest: suspend (ApiKeyConfig) -> Result<Boolean>
 ) {
     var selectedProvider by remember { mutableStateOf(initialConfig?.provider ?: AiProvider.GOOGLE) }
     var apiKey by remember { mutableStateOf(initialConfig?.apiKey ?: "") }
@@ -856,14 +834,14 @@ private fun AddApiKeyDialog(
     }
     var alias by remember { mutableStateOf(initialConfig?.alias ?: "") }
     var showApiKey by remember { mutableStateOf(false) }
-    var testResult by remember { mutableStateOf<String?>(null) }
-    var isTesting by remember { mutableStateOf(false) }
     var showAdvancedOptions by remember { mutableStateOf(initialConfig?.customModelsEndpoint != null || initialConfig?.customChatEndpoint != null) }
     val keyHint = Strings.apiKeyMultiHint.ifDescriptionsShown()
     val parsedSecrets = ApiKeyRotation.splitSecrets(apiKey)
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val apiClient = remember { AiApiClient(context) }
+    val test = key(selectedProvider, apiKey, customBaseUrl, customModelsEndpoint, customChatEndpoint, selectedApiFormat) {
+        rememberCoroutineScope() to remember { mutableStateOf<ConnectionCheck?>(null) }
+    }
+    val (testScope, status) = test
+    val isTesting = status.value?.running == true
     val uriHandler = LocalUriHandler.current
 
     WtaAlertDialog(
@@ -1043,15 +1021,15 @@ private fun AddApiKeyDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            if (showAdvancedOptions) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            Icons.Default.ExpandMore,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp).disclosureRotation(showAdvancedOptions)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(Strings.advancedOptions)
                     }
 
-                    AnimatedVisibility(visible = showAdvancedOptions) {
+                    AnimatedVisibility(visible = showAdvancedOptions, enter = WtaExpandIn, exit = WtaShrinkOut) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedTextField(
                                 value = customModelsEndpoint,
@@ -1076,14 +1054,7 @@ private fun AddApiKeyDialog(
                     }
                 }
 
-                testResult?.let {
-                    Text(
-                        it.stripResultTag(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (it.startsWith("[OK]")) MaterialTheme.colorScheme.primary
-                               else MaterialTheme.colorScheme.error
-                    )
-                }
+                ConnectionResult(status.value)
             }
         },
         confirmButton = {
@@ -1101,12 +1072,12 @@ private fun AddApiKeyDialog(
                             format = selectedApiFormat,
                             alias = alias
                         ).firstOrNull() ?: return@TextButton
-                        scope.launch {
-                            isTesting = true
-                            testResult = Strings.testing
-                            val result = apiClient.testConnection(config)
-                            testResult = if (result.isSuccess) Strings.connectionSuccess else Strings.connectionFailed.format(result.exceptionOrNull()?.message ?: "")
-                            isTesting = false
+                        if (status.value?.running == true) return@TextButton
+                        status.value = ConnectionCheck(message = Strings.testing)
+                        testScope.launch {
+                            val result = onTest(config)
+                            ensureActive()
+                            status.value = result.toConnectionCheck()
                         }
                     },
                     enabled = (parsedSecrets.isNotEmpty() || !selectedProvider.requiresApiKey) && !isTesting
@@ -1120,7 +1091,7 @@ private fun AddApiKeyDialog(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                PremiumButton(
+                WtaButton(
                     onClick = {
                         val configs = buildApiKeyConfigs(
                             initial = initialConfig,
@@ -1173,10 +1144,9 @@ private fun AddModelDialog(
         val filtered = if (searchQuery.isBlank()) {
             models
         } else {
-            val query = searchQuery.lowercase()
             models.filter {
-                it.name.lowercase().contains(query) ||
-                it.id.lowercase().contains(query)
+                it.name.contains(searchQuery, ignoreCase = true) ||
+                    it.id.contains(searchQuery, ignoreCase = true)
             }
         }
         filtered.sortedBy { it.name }
@@ -1186,6 +1156,7 @@ private fun AddModelDialog(
         isLoading = true
         selectedModels = emptySet()
         val result = apiClient.fetchModels(selectedApiKey)
+        ensureActive()
         if (result.isSuccess) {
             models = result.getOrNull() ?: emptyList()
             errorMessage = null
@@ -1197,6 +1168,7 @@ private fun AddModelDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
+        DialogBackdrop()
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
@@ -1473,7 +1445,7 @@ private fun AddModelDialog(
                         Text(Strings.btnCancel)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    PremiumButton(
+                    WtaButton(
                         onClick = {
                             val modelsToSave = if (isBatchMode && selectedModels.isNotEmpty()) {
 
@@ -1544,6 +1516,7 @@ private fun EditModelDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
+        DialogBackdrop()
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
@@ -1630,7 +1603,7 @@ private fun EditModelDialog(
                         Text(Strings.btnCancel)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    PremiumButton(
+                    WtaButton(
                         onClick = {
                             val defaultMappings = mapOf(selectedCategory to AiFeature.entries.filter { feature ->
                                 feature.defaultCapabilities.contains(selectedCategory)
@@ -1648,22 +1621,5 @@ private fun EditModelDialog(
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FlowRow(
-    modifier: Modifier = Modifier,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
-    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
-    content: @Composable () -> Unit
-) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = modifier,
-        horizontalArrangement = horizontalArrangement,
-        verticalArrangement = verticalArrangement
-    ) {
-        content()
     }
 }

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.wtaSettingChildrenVisible
 import com.webtoapp.ui.design.wtaSettingAnchor
@@ -191,6 +192,7 @@ fun ActivationCodeCard(
                                     horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                                 ) {
                                     WtaButton(
+                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                                         onClick = { showAddDialog = true },
                                         modifier = Modifier.weight(1f)
                                     ) {
@@ -199,6 +201,7 @@ fun ActivationCodeCard(
                                         Text(Strings.addActivationCode, modifier = Modifier.wtaSettingAnchor(Strings.addActivationCode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     WtaButton(
+                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                                         onClick = { showBatchDialog = true },
                                         variant = WtaButtonVariant.Outlined
                                     ) {
@@ -208,6 +211,7 @@ fun ActivationCodeCard(
                                     }
                                 }
                                 WtaButton(
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                                     onClick = { showBatchImportDialog = true },
                                     variant = WtaButtonVariant.Outlined,
                                     modifier = Modifier.fillMaxWidth()
@@ -306,7 +310,7 @@ fun ActivationCodeCard(
                             ),
                             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                         ) {
-                            PremiumTextField(
+                            WtaTextField(
                                 value = dialogConfig.title,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(title = it)) },
                                 label = { Text(Strings.dialogTitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogTitle)) },
@@ -314,7 +318,7 @@ fun ActivationCodeCard(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            PremiumTextField(
+                            WtaTextField(
                                 value = dialogConfig.subtitle,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(subtitle = it)) },
                                 label = { Text(Strings.dialogSubtitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogSubtitle)) },
@@ -322,7 +326,7 @@ fun ActivationCodeCard(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            PremiumTextField(
+                            WtaTextField(
                                 value = dialogConfig.inputLabel,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(inputLabel = it)) },
                                 label = { Text(Strings.dialogInputLabel, modifier = Modifier.wtaSettingAnchor(Strings.dialogInputLabel)) },
@@ -330,7 +334,7 @@ fun ActivationCodeCard(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            PremiumTextField(
+                            WtaTextField(
                                 value = dialogConfig.buttonText,
                                 onValueChange = { onDialogConfigChange(dialogConfig.copy(buttonText = it)) },
                                 label = { Text(Strings.dialogButtonText, modifier = Modifier.wtaSettingAnchor(Strings.dialogButtonText)) },
@@ -436,7 +440,7 @@ private fun RemoteActivationSection(
         ),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
     ) {
-        PremiumTextField(
+        WtaTextField(
             value = remoteConfig.verifyUrl,
             onValueChange = {
                 certificateFetchError = null
@@ -450,7 +454,7 @@ private fun RemoteActivationSection(
                 !remoteConfig.verifyUrl.startsWith("https://", ignoreCase = true),
             modifier = Modifier.fillMaxWidth()
         )
-        PremiumTextField(
+        WtaTextField(
             value = remoteConfig.publicKeyBase64,
             onValueChange = { onRemoteConfigChange(remoteConfig.copy(publicKeyBase64 = it.trim())) },
             label = { Text(Strings.remoteActivationPublicKeyLabel, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationPublicKeyLabel)) },
@@ -517,7 +521,7 @@ private fun RemoteActivationSection(
                     ActivationCertPin.resolveFingerprint(remoteConfig.pinnedCertificate) != null
                 val hostMatches = currentHost != null &&
                     remoteConfig.pinnedCertHost.equals(currentHost, ignoreCase = true)
-                PremiumTextField(
+                WtaTextField(
                     value = remoteConfig.pinnedCertificate,
                     onValueChange = {
                         onRemoteConfigChange(
@@ -553,7 +557,8 @@ private fun RemoteActivationSection(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                PremiumOutlinedButton(
+                WtaButton(
+                    variant = WtaButtonVariant.Outlined,
                     onClick = {
                         certificateFetchError = null
                         fetchingCertificate = true
@@ -649,7 +654,7 @@ private fun RemoteActivationSection(
                     enter = CardExpandTransition,
                     exit = CardCollapseTransition
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = remoteConfig.aesKeyBase64,
                         onValueChange = {
                             onRemoteConfigChange(remoteConfig.copy(aesKeyBase64 = it.trim()))
@@ -668,7 +673,8 @@ private fun RemoteActivationSection(
             }
         }
 
-        PremiumOutlinedButton(
+        WtaButton(
+            variant = WtaButtonVariant.Outlined,
             onClick = onShowGuide,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
@@ -1367,7 +1373,7 @@ private fun AddActivationCodeDialog(
 
                 AnimatedVisibility(visible = useCustomCode) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PremiumTextField(
+                        WtaTextField(
                             value = customCode,
                             onValueChange = {
 
@@ -1425,7 +1431,7 @@ private fun AddActivationCodeDialog(
                     visible = codeType.offersRemainingDays()
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PremiumTextField(
+                        WtaTextField(
                             value = timeLimitDays,
                             onValueChange = {
                                 if (it.all { char -> char.isDigit() }) {
@@ -1454,7 +1460,7 @@ private fun AddActivationCodeDialog(
                     visible = codeType == ActivationCodeType.USAGE_LIMITED ||
                         codeType == ActivationCodeType.COMBINED
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = usageLimit,
                         onValueChange = {
                             if (it.all { char -> char.isDigit() }) {
@@ -1474,7 +1480,7 @@ private fun AddActivationCodeDialog(
                     )
                 }
 
-                PremiumTextField(
+                WtaTextField(
                     value = expiryDays,
                     onValueChange = {
                         if (it.all { char -> char.isDigit() }) {
@@ -1493,7 +1499,7 @@ private fun AddActivationCodeDialog(
                     )
                 )
 
-                PremiumTextField(
+                WtaTextField(
                     value = note,
                     onValueChange = { note = it },
                     label = { Text(Strings.noteOptional) },
@@ -1507,7 +1513,7 @@ private fun AddActivationCodeDialog(
             }
         },
         confirmButton = {
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val timeLimitMs = when (codeType) {
                         ActivationCodeType.TIME_LIMITED, ActivationCodeType.COMBINED -> {
@@ -1534,7 +1540,7 @@ private fun AddActivationCodeDialog(
                         val trimmed = customCode.trim()
                         if (trimmed.length < com.webtoapp.core.activation.ActivationManager.MIN_CODE_LENGTH) {
                             codeLengthError = Strings.codeTooShort
-                            return@PremiumButton
+                            return@WtaButton
                         }
                         ActivationCode(
                             code = trimmed,
@@ -1600,7 +1606,7 @@ private fun BatchGenerateDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
-                PremiumTextField(
+                WtaTextField(
                     value = batchCount,
                     onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) batchCount = it },
                     label = { Text(Strings.batchCount) },
@@ -1673,7 +1679,7 @@ private fun BatchGenerateDialog(
                     visible = codeType.offersRemainingDays()
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PremiumTextField(
+                        WtaTextField(
                             value = timeLimitDays,
                             onValueChange = { if (it.all { c -> c.isDigit() }) timeLimitDays = it },
                             label = { Text(Strings.validityDays) },
@@ -1694,7 +1700,7 @@ private fun BatchGenerateDialog(
                 AnimatedVisibility(
                     visible = codeType == ActivationCodeType.USAGE_LIMITED || codeType == ActivationCodeType.COMBINED
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = usageLimit,
                         onValueChange = { if (it.all { c -> c.isDigit() }) usageLimit = it },
                         label = { Text(Strings.usageCount) },
@@ -1707,7 +1713,7 @@ private fun BatchGenerateDialog(
                     )
                 }
 
-                PremiumTextField(
+                WtaTextField(
                     value = expiryDays,
                     onValueChange = { if (it.all { c -> c.isDigit() }) expiryDays = it },
                     label = { Text(Strings.activationCodeExpiryDays) },
@@ -1721,7 +1727,7 @@ private fun BatchGenerateDialog(
             }
         },
         confirmButton = {
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val count = batchCount.toIntOrNull()?.coerceIn(1, 100) ?: 5
                     val timeLimitMs = when (codeType) {
@@ -1829,7 +1835,7 @@ private fun BatchImportDialog(
                     )
                 }
 
-                PremiumTextField(
+                WtaTextField(
                     value = input,
                     onValueChange = {
                         input = it
@@ -1855,12 +1861,12 @@ private fun BatchImportDialog(
             }
         },
         confirmButton = {
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val codes = parseBatchImportCodes(input, existingCodes)
                     if (codes.isEmpty()) {
                         errorText = Strings.batchImportEmpty
-                        return@PremiumButton
+                        return@WtaButton
                     }
                     onConfirm(codes)
                 }

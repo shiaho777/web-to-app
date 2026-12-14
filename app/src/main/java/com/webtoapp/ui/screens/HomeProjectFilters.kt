@@ -1,6 +1,12 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,23 +51,45 @@ internal fun rememberProjectIndex(apps: List<WebAppSummary>, categories: List<Ap
 
 @Composable
 internal fun HomeActiveFilters(filter: ProjectFilter, onChange: (ProjectFilter) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            .padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Tiny),
-        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-    ) {
-        @Composable
-        fun Tag(label: String, remove: () -> Unit) {
-            WtaChip(
-                selected = true,
-                onClick = remove,
-                label = label,
-                showSelectedCheck = false,
-                trailingContent = { Icon(Icons.Outlined.Close, Strings.clearText, Modifier.size(WtaSize.IconSmall)) }
-            )
+    val enter = WtaExpandIn
+    val exit = WtaShrinkOut
+    val scheme = MaterialTheme.motionScheme
+    val fade = scheme.fastEffectsSpec<Float>()
+    val placement = scheme.fastSpatialSpec<IntOffset>()
+    AnimatedContent(
+        targetState = filter,
+        contentKey = { it.active },
+        transitionSpec = {
+            if (targetState.active) (enter togetherWith ExitTransition.None).using(null)
+            else (EnterTransition.None togetherWith exit).using(null)
+        },
+        label = "homeFilters"
+    ) { shown ->
+        if (!shown.active) return@AnimatedContent
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Tiny),
+            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            @Composable
+            fun LazyItemScope.Tag(label: String, remove: () -> Unit) {
+                WtaChip(
+                    selected = true,
+                    enabled = filter.active,
+                    modifier = Modifier.animateItem(fade, placement, fade),
+                    onClick = remove,
+                    label = label,
+                    showSelectedCheck = false,
+                    trailingContent = { Icon(Icons.Outlined.Close, Strings.clearText, Modifier.size(WtaSize.IconSmall)) }
+                )
+            }
+            for (type in shown.types) item(key = type) {
+                Tag(type.homeTypePresentation().second) { onChange(shown.toggle(type)) }
+            }
+            for (feature in shown.features) item(key = feature) {
+                Tag(feature.presentation().second) { onChange(shown.toggle(feature)) }
+            }
         }
-        for (type in filter.types) Tag(type.homeTypePresentation().second) { onChange(filter.toggle(type)) }
-        for (feature in filter.features) Tag(feature.presentation().second) { onChange(filter.toggle(feature)) }
     }
 }
 
@@ -73,16 +101,12 @@ private fun HomeReviewSheet(
     action: String,
     onApply: () -> Unit,
     secondary: String,
-    onSecondary: () -> Unit,
+    onSecondary: (() -> Unit)? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    HostModalSheet(onDismiss) { closeWith ->
         Column(Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -90,7 +114,7 @@ private fun HomeReviewSheet(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f).semantics { heading() }
                 )
-                WtaIconButton(onDismiss, Icons.Outlined.Close, Strings.btnCancel)
+                WtaIconButton({ closeWith(onDismiss) }, Icons.Outlined.Close, Strings.btnCancel)
             }
             content()
             Row(
@@ -99,14 +123,14 @@ private fun HomeReviewSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 WtaButton(
-                    onSecondary,
+                    onSecondary ?: { closeWith(onDismiss) },
                     secondary,
                     variant = WtaButtonVariant.Text,
                     contentPadding = PaddingValues(horizontal = WtaSpacing.Small),
                     modifier = Modifier.weight(1f)
                 )
                 WtaButton(
-                    onApply,
+                    { closeWith(onApply) },
                     action,
                     enabled = enabled,
                     variant = if (destructive) WtaButtonVariant.Destructive else WtaButtonVariant.Primary,
@@ -208,9 +232,8 @@ internal fun HomeSelectionSheet(
         enabled = !deleting || keep.isNotEmpty(),
         onApply = { onApply(keep) },
         secondary = if (deleting) Strings.btnCancel else if (keep.isEmpty()) Strings.selectAll else Strings.deselectAll,
-        onSecondary = {
-            if (deleting) onDismiss()
-            else excluded = if (keep.isEmpty()) longArrayOf() else selection.apps.map { it.id }.toLongArray()
+        onSecondary = if (deleting) null else {
+            { excluded = if (keep.isEmpty()) longArrayOf() else selection.apps.map { it.id }.toLongArray() }
         }
     ) {
         LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {

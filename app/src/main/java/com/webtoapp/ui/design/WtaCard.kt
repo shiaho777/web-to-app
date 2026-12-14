@@ -6,12 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +18,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.webtoapp.ui.theme.LocalIsDarkTheme
+
+internal val LocalTonalCards = staticCompositionLocalOf { false }
 
 enum class WtaCardTone {
 
@@ -36,7 +37,7 @@ fun WtaCard(
     modifier: Modifier = Modifier,
     tone: WtaCardTone = WtaCardTone.Surface,
     contentPadding: PaddingValues = PaddingValues(WtaSpacing.Large),
-    shape: Shape = RoundedCornerShape(WtaRadius.Card),
+    shape: Shape = MaterialTheme.shapes.large,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -46,27 +47,14 @@ fun WtaCard(
         contentColor = spec.content
     )
     val elevation = CardDefaults.cardElevation(defaultElevation = spec.elevation)
-    val resolvedBorder = border ?: spec.border
-
-    if (resolvedBorder != null) {
-        OutlinedCard(
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            border = resolvedBorder,
-            elevation = elevation
-        ) {
-            Column(modifier = Modifier.padding(contentPadding), content = content)
-        }
-    } else {
-        Card(
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            elevation = elevation
-        ) {
-            Column(modifier = Modifier.padding(contentPadding), content = content)
-        }
+    Card(
+        modifier = modifier,
+        shape = shape,
+        colors = colors,
+        border = border ?: spec.border,
+        elevation = elevation
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
 
@@ -77,7 +65,7 @@ fun WtaCard(
     tone: WtaCardTone = WtaCardTone.Surface,
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(WtaSpacing.Large),
-    shape: Shape = RoundedCornerShape(WtaRadius.Card),
+    shape: Shape = MaterialTheme.shapes.large,
     border: BorderStroke? = null,
     pressScale: Float? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -94,39 +82,20 @@ fun WtaCard(
         focusedElevation = spec.elevation,
         hoveredElevation = if (spec.elevation > 0.dp) spec.elevation + 1.dp else 1.dp
     )
-    val resolvedBorder = border ?: spec.border
-    val interactionSource = remember { MutableInteractionSource() }
-    val cardModifier = if (pressScale != null) {
-        modifier.wtaPressScale(interactionSource, pressedScale = pressScale, enabled = true)
-    } else {
-        modifier
-    }
-
-    if (resolvedBorder != null) {
-        OutlinedCard(
-            onClick = hapticClick,
-            modifier = cardModifier,
-            enabled = enabled,
-            shape = shape,
-            colors = colors,
-            border = resolvedBorder,
-            elevation = elevation,
-            interactionSource = interactionSource,
-        ) {
-            Column(modifier = Modifier.padding(contentPadding), content = content)
-        }
-    } else {
-        Card(
-            onClick = hapticClick,
-            modifier = cardModifier,
-            enabled = enabled,
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-            interactionSource = interactionSource,
-        ) {
-            Column(modifier = Modifier.padding(contentPadding), content = content)
-        }
+    val interactions = if (pressScale != null && enabled) remember { MutableInteractionSource() } else null
+    Card(
+        onClick = hapticClick,
+        modifier = if (interactions != null && pressScale != null) {
+            modifier.wtaPressScale(interactions, pressScale)
+        } else modifier,
+        enabled = enabled,
+        shape = shape,
+        colors = colors,
+        border = border ?: spec.border,
+        elevation = elevation,
+        interactionSource = interactions
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
 
@@ -150,7 +119,7 @@ private fun resolveTone(tone: WtaCardTone): WtaCardSpec {
         WtaCardTone.Surface -> WtaCardSpec(
             container = colors.surface,
             content = colors.onSurface,
-            border = BorderStroke(1.dp, hairline),
+            border = if (LocalTonalCards.current) null else BorderStroke(1.dp, hairline),
             elevation = WtaElevation.Level0
         )
         WtaCardTone.Elevated -> WtaCardSpec(

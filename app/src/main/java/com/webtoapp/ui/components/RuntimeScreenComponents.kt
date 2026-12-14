@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import com.webtoapp.ui.design.WtaSettingCard
 import java.io.File
 
 @Composable
@@ -68,11 +69,12 @@ fun RuntimeHeroSection(
     subtitle: String?,
     @Suppress("UNUSED_PARAMETER")
     brandColor: Color,
-    tags: List<Pair<String, Color>> = emptyList()
+    tags: List<Pair<String, Color>> = emptyList(),
+    modifier: Modifier = Modifier
 ) {
     val accent = runtimeAccentColor()
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent
     ) {
@@ -146,7 +148,8 @@ fun RuntimeSuccessCard(
     brandColor: Color = MaterialTheme.colorScheme.primary
 ) {
     val accent = runtimeAccentColor()
-    EnhancedElevatedCard(
+    Card(
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
     ) {
@@ -184,7 +187,8 @@ fun RuntimeBrandedLoadingCard(
     brandColor: Color
 ) {
     val accent = runtimeAccentColor()
-    EnhancedElevatedCard(
+    Card(
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
     ) {
@@ -203,7 +207,8 @@ fun RuntimeBrandedErrorCard(
     scope: String = "Runtime",
     throwable: Throwable? = null
 ) {
-    EnhancedElevatedCard(
+    Card(
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
     ) {
@@ -226,13 +231,15 @@ fun RuntimeBrandedErrorCard(
 fun RuntimeIconPickerCard(
     appIcon: Uri?,
     onIconSelected: (Uri) -> Unit,
+    iconModifier: Modifier = Modifier,
     preserveIconShape: Boolean = false,
     onPreserveIconShapeChange: ((Boolean) -> Unit)? = null
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Box(modifier = Modifier.padding(16.dp)) {
             IconPickerWithLibrary(
                 iconUri = appIcon,
+                iconModifier = iconModifier,
                 preserveIconShape = preserveIconShape,
                 onPreserveIconShapeChange = onPreserveIconShapeChange,
                 onSelectFromLibrary = { onIconSelected(Uri.fromFile(File(it))) }
@@ -251,7 +258,7 @@ fun RuntimeEnvVarsCard(
     onAdd: () -> Unit,
     onRemove: (String) -> Unit
 ) {
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Terminal,

@@ -29,11 +29,13 @@ import com.webtoapp.core.activation.ActivationCodeType
 import com.webtoapp.core.activation.ActivationStatus
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaShrinkOut
+import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.util.threadLocalCompat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -83,7 +85,7 @@ fun EnhancedActivationDialog(
                     enter = WtaExpandIn,
                     exit = WtaShrinkOut
                 ) {
-                    PremiumTextField(
+                    WtaTextField(
                         value = code,
                         onValueChange = {
                             code = it.filter { c -> c.isLetterOrDigit() }
@@ -120,7 +122,7 @@ fun EnhancedActivationDialog(
                 enter = WtaFadeIn,
                 exit = WtaFadeOut
             ) {
-                PremiumButton(
+                WtaButton(
                     onClick = {
                         if (code.isBlank()) {
                             error = Strings.pleaseEnterActivationCode
@@ -396,9 +398,6 @@ private fun ActivationResultCard(result: ActivationResult) {
 private fun EnhancedActivationStatusCard(status: ActivationStatus) {
     val isValid = status.isValid
     val semantic = com.webtoapp.ui.design.WtaColors.semantic
-    // A still-valid grant inside a code prompt is not "done" — the launch gate
-    // just refused it (re-verify required, card revoked, remote recheck failed).
-    // Show the record for context but label it honestly instead of "已激活".
     val primaryColor = when {
         isValid -> semantic.warning
         else -> MaterialTheme.colorScheme.error

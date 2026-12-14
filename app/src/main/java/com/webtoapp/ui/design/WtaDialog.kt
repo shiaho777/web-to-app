@@ -8,13 +8,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+
+internal val LocalDialogBackdrop = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
 fun WtaAlertDialog(
@@ -40,7 +41,10 @@ fun WtaAlertDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = {
+            LocalDialogBackdrop.current?.invoke()
+            confirmButton()
+        },
         modifier = modifier.widthIn(max = 400.dp),
         dismissButton = dismissButton,
         icon = icon?.let { iconVector ->
@@ -48,7 +52,7 @@ fun WtaAlertDialog(
                 Box(
                     modifier = Modifier
                         .size(WtaSize.IconPlateLarge)
-                        .clip(RoundedCornerShape(WtaRadius.IconPlate))
+                        .clip(MaterialTheme.shapes.medium)
                         .background(resolvedIconTint.copy(alpha = WtaAlpha.MutedContainer)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -91,12 +95,12 @@ fun WtaAlertDialog(
             }
             else -> null
         },
-        shape = AlertDialogDefaults.shape,
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = WtaDefaults.floatingContainer,
+        tonalElevation = WtaElevation.Level0,
         iconContentColor = resolvedIconTint,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = 0.dp,
         properties = properties,
     )
 }

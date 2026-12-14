@@ -3,6 +3,7 @@ package com.webtoapp.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,8 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.CustomPhpExtension
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.components.RuntimeSectionHeader
+import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaTextField
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +53,7 @@ fun PhpExtensionsCard(
     var newExtKind by remember { mutableStateOf(CustomPhpExtension.Kind.EXTENSION) }
     var newExtOrder by remember { mutableStateOf("0") }
 
-    EnhancedElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Extension,
@@ -104,7 +108,7 @@ fun PhpExtensionsCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(Strings.phpAddCustomExtension, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtName,
                 onValueChange = { newExtName = it },
                 label = { Text(Strings.phpCustomExtensionName) },
@@ -113,7 +117,7 @@ fun PhpExtensionsCard(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumTextField(
+            WtaTextField(
                 value = newExtSoName,
                 onValueChange = { newExtSoName = it },
                 label = { Text(Strings.phpCustomExtensionSoName) },
@@ -127,7 +131,7 @@ fun PhpExtensionsCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PremiumTextField(
+                WtaTextField(
                     value = newExtOrder,
                     onValueChange = { newExtOrder = it.filter { c -> c.isDigit() } },
                     label = { Text(Strings.phpCustomExtensionOrder) },
@@ -146,7 +150,7 @@ fun PhpExtensionsCard(
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            PremiumButton(
+            WtaButton(
                 onClick = {
                     val name = newExtName.trim()
                     if (name.isNotBlank() && customExtensions.none { it.name == name }) {

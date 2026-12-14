@@ -4,6 +4,12 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -24,16 +30,20 @@ import com.webtoapp.ui.agent.components.ChoiceBottomSheet
 import com.webtoapp.ui.agent.components.PermissionDialog
 import com.webtoapp.ui.components.FirstLaunchLanguageScreen
 import com.webtoapp.ui.components.HostStartupPermissionGuide
+import com.webtoapp.ui.animation.DialogBackdrop
+import com.webtoapp.ui.design.LocalDialogBackdrop
 import com.webtoapp.ui.navigation.AppNavigation
 import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.ShellActivity
 import com.webtoapp.ui.theme.CircularRevealOverlay
 import com.webtoapp.ui.theme.LocalThemeRevealState
-import com.webtoapp.ui.theme.WebToAppTheme
+import com.webtoapp.ui.appearance.HostAppearanceTheme
 import com.webtoapp.ui.theme.rememberThemeRevealState
 import com.webtoapp.ui.webview.WebViewActivity
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private enum class StartupPage { Loading, Language, Onboarding, Home }
 
 class MainActivity : ComponentActivity() {
 
@@ -95,7 +105,7 @@ class MainActivity : ComponentActivity() {
             val hasSelectedLanguage = InitializeLanguage()
             val themeRevealState = rememberThemeRevealState()
 
-            WebToAppTheme { isDarkTheme ->
+            HostAppearanceTheme { isDarkTheme ->
 
                 val themeColors = MaterialTheme.colorScheme
                 LaunchedEffect(isDarkTheme, themeColors.background) {
@@ -115,8 +125,15 @@ class MainActivity : ComponentActivity() {
                 }.collectAsState(initial = null)
                 val onboardingScope = rememberCoroutineScope()
                 val startupReady = hasSelectedLanguage == true && onboardingCompleted == true
+                val startupPage = when {
+                    hasSelectedLanguage == false -> StartupPage.Language
+                    hasSelectedLanguage == true && onboardingCompleted == false -> StartupPage.Onboarding
+                    startupReady -> StartupPage.Home
+                    else -> StartupPage.Loading
+                }
 
                 CompositionLocalProvider(
+                    LocalDialogBackdrop provides @Composable { DialogBackdrop() },
                     LocalThemeRevealState provides themeRevealState
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -125,16 +142,29 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
                         ) {
-                            if (hasSelectedLanguage == false) {
-                                FirstLaunchLanguageScreen()
-                            } else if (hasSelectedLanguage == true && onboardingCompleted == false) {
-                                com.webtoapp.ui.components.OnboardingScreen(
-                                    onFinished = {
-                                        onboardingScope.launch { onboardingPrefs.setCompleted(true) }
+                            val motion = MaterialTheme.motionScheme
+                            AnimatedContent(
+                                targetState = startupPage,
+                                transitionSpec = {
+                                    if (initialState == StartupPage.Loading || targetState == StartupPage.Loading) {
+                                        (EnterTransition.None togetherWith ExitTransition.None).using(null)
+                                    } else {
+                                        (fadeIn(motion.defaultEffectsSpec()) togetherWith
+                                            fadeOut(motion.fastEffectsSpec())).using(null)
                                     }
-                                )
-                            } else if (startupReady) {
-                                AppNavigation()
+                                },
+                                label = "startupPage"
+                            ) { page ->
+                                when (page) {
+                                    StartupPage.Loading -> Unit
+                                    StartupPage.Language -> FirstLaunchLanguageScreen()
+                                    StartupPage.Onboarding -> com.webtoapp.ui.components.OnboardingScreen(
+                                        onFinished = {
+                                            onboardingScope.launch { onboardingPrefs.setCompleted(true) }
+                                        }
+                                    )
+                                    StartupPage.Home -> AppNavigation()
+                                }
                             }
                         }
 

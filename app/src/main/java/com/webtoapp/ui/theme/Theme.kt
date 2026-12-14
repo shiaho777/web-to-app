@@ -13,10 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.design.WtaMotion
+import com.webtoapp.ui.design.motionSchemeFor
 
 val LocalAppTheme = staticCompositionLocalOf { AppThemes.Default }
 
@@ -107,6 +110,9 @@ fun WebToAppTheme(
 fun WebToAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    lightOverride: ColorScheme? = null,
+    darkOverride: ColorScheme? = null,
+    family: FontFamily = FontFamily.Default,
     content: @Composable (isDarkTheme: Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -133,7 +139,7 @@ fun WebToAppTheme(
 
     val baseScheme = if (useDarkTheme) currentTheme.darkColors else currentTheme.lightColors
 
-    val colorScheme = when {
+    val colorScheme = (if (useDarkTheme) darkOverride else lightOverride) ?: when {
         (dynamicColor || accent == AppAccent.DYNAMIC) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (useDarkTheme) dynamicDarkColorScheme(context)
             else dynamicLightColorScheme(context)
@@ -141,15 +147,11 @@ fun WebToAppTheme(
         else -> AppAccentPalettes.scheme(accent, useDarkTheme).applyTo(baseScheme)
     }
 
-    val animationSettings = AnimationSettings(
-        enabled = enableAnimations,
-        hapticsEnabled = enableHaptics
-    )
-
-    SideEffect {
-        com.webtoapp.ui.design.WtaMotion.durationScale = animationSpeed.multiplier
-        com.webtoapp.ui.design.WtaMotion.motionEnabled = enableAnimations
-    }
+    val animate = enableAnimations && animationSpeed != ThemeManager.AnimationSpeed.INSTANT
+    val durationScale = if (animate) animationSpeed.multiplier else 0f
+    val scheme = remember(durationScale) { motionSchemeFor(durationScale) }
+    val animationSettings = AnimationSettings(enabled = animate, hapticsEnabled = enableHaptics)
+    SideEffect { WtaMotion.applyScheme(durationScale, scheme) }
 
     val themeShapes = Shapes(
 
@@ -177,9 +179,9 @@ fun WebToAppTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = WtaTypography.withFontScale(fontSize.scale),
+            typography = remember(fontSize, family) { WtaTypography.withFontScale(fontSize.scale, family) },
             shapes = themeShapes,
-            motionScheme = if (enableAnimations) MotionScheme.expressive() else MotionScheme.standard()
+            motionScheme = scheme
         ) {
             if (settingsLoaded) {
                 content(useDarkTheme)
