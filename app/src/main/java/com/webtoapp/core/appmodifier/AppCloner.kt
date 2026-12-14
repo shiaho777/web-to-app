@@ -97,12 +97,19 @@ class AppCloner(private val context: Context) {
         }
 
         try {
-            safeProgress(10, "准备图标...")
-
+            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
+                return@withContext AppModifyResult.Error(Strings.modifierNoPin)
+            }
+            val target = context.packageManager.getLaunchIntentForPackage(config.originalApp.packageName)
+                ?: return@withContext AppModifyResult.Error(Strings.modifierNoEntry)
+            if (config.splashEnabled && !File(config.splashConfig.mediaPath.orEmpty()).isFile) {
+                return@withContext AppModifyResult.Error(Strings.modifierNeedMedia)
+            }
+            safeProgress(10, Strings.modifierPrepareIcon)
             val iconBitmap = prepareIcon(config)
+                ?: return@withContext AppModifyResult.Error(Strings.iconEditorLoadFailed)
             val icon = IconCompat.createWithBitmap(iconBitmap)
-
-            safeProgress(50, "创建快捷方式...")
+            safeProgress(50, Strings.btnShortcut)
 
             val payload = AppModifyPayload(
                 targetPackage = config.originalApp.packageName,
@@ -117,25 +124,7 @@ class AppCloner(private val context: Context) {
                 announcement = config.announcement
             )
 
-            val needsSplashLauncher = payload.needsLauncher() &&
-                run {
-
-                    val sp = config.splashConfig.mediaPath
-                    val splashOk = !config.splashEnabled ||
-                        (!sp.isNullOrBlank() && java.io.File(sp).exists())
-                    splashOk
-                }
-
-            AppLogger.d(
-                "AppCloner",
-                "Shortcut config: splashEnabled=${config.splashEnabled}, " +
-                    "activationEnabled=${config.activationEnabled} (${config.activationCodes.size} codes), " +
-                    "announcementEnabled=${config.announcementEnabled}, " +
-                    "needsSplashLauncher=$needsSplashLauncher"
-            )
-
-            val launchIntent = if (needsSplashLauncher) {
-
+            val launchIntent = if (payload.needsLauncher()) {
                 Intent(context, SplashLauncherActivity::class.java).apply {
 
                     action = Intent.ACTION_VIEW
@@ -150,25 +139,21 @@ class AppCloner(private val context: Context) {
                 }
             } else {
 
-                context.packageManager.getLaunchIntentForPackage(config.originalApp.packageName)?.apply {
+                target.apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                } ?: return@withContext AppModifyResult.Error("无法获取应用启动 Intent")
-            }
-
-            if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
-                return@withContext AppModifyResult.Error("当前启动器不支持创建快捷方式")
+                }
             }
 
             val shortcutId = "modified_${config.originalApp.packageName}_${System.currentTimeMillis()}"
             val shortcutInfo = ShortcutInfoCompat.Builder(context, shortcutId)
-                .setShortLabel(config.newAppName.take(10))
-                .setLongLabel(config.newAppName.take(25))
+                .setShortLabel(config.newAppName)
+                .setLongLabel(config.newAppName)
                 .setIcon(icon)
                 .setIntent(launchIntent)
                 .build()
 
-            safeProgress(80, "请求创建...")
+            safeProgress(80, Strings.btnShortcut)
 
             val result = withContext(Dispatchers.Main) {
                 ShortcutManagerCompat.requestPinShortcut(context, shortcutInfo, null)
@@ -177,23 +162,24 @@ class AppCloner(private val context: Context) {
             iconBitmap.recycle()
 
             if (result) {
-                safeProgress(100, "Done")
+                safeProgress(100, Strings.done)
                 AppModifyResult.ShortcutSuccess
             } else {
-                AppModifyResult.Error("创建快捷方式失败，请检查权限设置")
+                AppModifyResult.Error(Strings.modifierPinFailed)
             }
 
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.e("AppCloner", "Failed to create shortcut", e)
-            AppLogger.e("AppCloner", "Operation failed", e)
-            AppModifyResult.Error(e.message ?: "创建快捷方式失败")
+            AppModifyResult.Error(Strings.modifierPinFailed)
         }
     }
 
-    private fun prepareIcon(config: AppModifyConfig): Bitmap {
+    private fun prepareIcon(config: AppModifyConfig): Bitmap? {
 
         config.newIconPath?.let { path ->
-            loadBitmapFromPath(path)?.let { return it }
+            return loadBitmapFromPath(path)
         }
 
         config.originalApp.icon?.let { drawable ->
@@ -262,12 +248,12 @@ class AppCloner(private val context: Context) {
                 return@withContext AppModifyResult.Error(Strings.appModifierSplitApkUnsupported)
             }
             AppLogger.d("AppCloner", "Starting clone: ${config.originalApp.packageName}")
-            safeProgress(0, "准备克隆...")
+            safeProgress(0, Strings.appModifierWorking)
 
             val sourceApk = File(config.originalApp.apkPath)
             if (!sourceApk.exists()) {
                 AppLogger.e("AppCloner", "Source APK not found: ${config.originalApp.apkPath}")
-                return@withContext AppModifyResult.Error("无法访问原应用 APK")
+                return@withContext AppModifyResult.Error(Strings.modifierSourceMissing)
             }
 
             AppLogger.d("AppCloner", "Source APK size: ${sourceApk.length()} bytes")
@@ -286,7 +272,7 @@ class AppCloner(private val context: Context) {
             val hasModifications = CloneConfigBuilder.hasAnyModification(config)
             AppLogger.d("AppCloner", "Has modifications: $hasModifications")
 
-            safeProgress(10, "复制 APK...")
+            safeProgress(10, Strings.modifierBuild)
 
             val unsignedApk = File(tempDir, "clone_unsigned.apk")
             val signedApk = File(outputDir, "${sanitizeFileName(config.newAppName)}_clone.APK")
@@ -294,13 +280,13 @@ class AppCloner(private val context: Context) {
             unsignedApk.delete()
             signedApk.delete()
 
-            safeProgress(20, "修改包名和应用名...")
+            safeProgress(20, Strings.modifierBuild)
 
             val cloneHostDex = loadCloneHostDex()
             if (hasModifications && cloneHostDex == null) {
                 AppLogger.w("AppCloner", "Clone-host enhancements requested but clone_host.dex is unavailable")
                 return@withContext AppModifyResult.Error(
-                    "启动页、激活和公告增强当前不可用；请移除这些增强设置后重试"
+                    Strings.appModifierCloneNoEnhancements
                 )
             }
 
@@ -344,21 +330,21 @@ class AppCloner(private val context: Context) {
 
             iconBitmap?.recycle()
 
-            safeProgress(70, "签名 APK...")
+            safeProgress(70, Strings.signingApk)
 
             AppLogger.d("AppCloner", "Signing...")
             val signSuccess = signer.sign(unsignedApk, signedApk)
             if (!signSuccess) {
                 AppLogger.e("AppCloner", "Signing failed")
                 unsignedApk.delete()
-                return@withContext AppModifyResult.Error("APK 签名失败")
+                return@withContext AppModifyResult.Error(Strings.modifierSignFailed)
             }
 
             AppLogger.d("AppCloner", "Signing complete, final size: ${signedApk.length()} bytes")
 
             debugApkStructure(signedApk)
 
-            safeProgress(90, "准备安装...")
+            safeProgress(90, Strings.install)
 
             unsignedApk.delete()
 
@@ -366,13 +352,14 @@ class AppCloner(private val context: Context) {
                 ApkInstaller.install(context, signedApk)
             }
 
-            safeProgress(100, "Done")
+            safeProgress(100, Strings.done)
             AppModifyResult.CloneSuccess(signedApk.absolutePath, installerLaunched)
 
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.e("AppCloner", "Cloning failed", e)
-            AppLogger.e("AppCloner", "Operation failed", e)
-            AppModifyResult.Error(e.message ?: "克隆失败: ${e.javaClass.simpleName}")
+            AppModifyResult.Error(e.message ?: Strings.failed)
         }
     }
 
@@ -496,7 +483,7 @@ class AppCloner(private val context: Context) {
                                 writeEntryDeflated(zipOut, entry.name, modifiedData)
                             } catch (e: Exception) {
                                 AppLogger.e("AppCloner", "Failed to modify AndroidManifest.xml", e)
-                                throw IllegalStateException("AndroidManifest.xml 修改失败: ${e.message}", e)
+                                throw IllegalStateException("AndroidManifest.xml · ${Strings.failed}", e)
                             }
                         }
 

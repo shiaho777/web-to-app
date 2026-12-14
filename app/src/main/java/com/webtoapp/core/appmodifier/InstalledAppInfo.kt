@@ -17,7 +17,8 @@ data class InstalledAppInfo(
     val installedTime: Long,
     val updatedTime: Long,
     val apkSize: Long,
-    val hasSplitApks: Boolean = false
+    val hasSplitApks: Boolean = false,
+    val hasLauncher: Boolean = false
 ) {
 
     val formattedSize: String
