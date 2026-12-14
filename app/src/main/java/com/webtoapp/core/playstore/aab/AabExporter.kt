@@ -22,6 +22,7 @@ class AabExporter(
         ASSEMBLING,
         ASSEMBLED,
         SIGNING,
+        VALIDATING,
         SIGNED;
     }
 
@@ -42,9 +43,8 @@ class AabExporter(
         }
         outputAab.parentFile?.mkdirs()
 
-        val unsignedAab = File(context.cacheDir, "aab_export_unsigned_${System.currentTimeMillis()}.aab")
-        if (unsignedAab.exists()) unsignedAab.delete()
-
+        val unsignedAab = File.createTempFile("aab-export-", ".tmp", context.cacheDir)
+        var staged: File? = null
         try {
 
             onProgress?.invoke(Stage.ASSEMBLING, scaled(10))
@@ -65,8 +65,10 @@ class AabExporter(
             onProgress?.invoke(Stage.SIGNING, scaled(75))
             AppLogger.d(TAG, "Stage 2: signing AAB")
 
+            val candidate = File.createTempFile(".aab-", ".part", outputAab.absoluteFile.parentFile)
+            staged = candidate
             val signed = try {
-                AabSigner(context).sign(unsignedAab, outputAab, signingIdentity)
+                AabSigner(context).sign(unsignedAab, candidate, signingIdentity)
             } catch (e: Exception) {
                 throw AabExportException(
                     failureStage = FailureStage.SIGN,
@@ -80,28 +82,23 @@ class AabExporter(
                     message = "AAB signer returned false (see log for details)"
                 )
             }
-            onProgress?.invoke(Stage.SIGNED, scaled(100))
-
-            // Validate the signed AAB to ensure all resources are present
-            // This prevents Google Play Console rejection due to missing resource files
-            val validationResult = AabValidationHelper.validateAab(outputAab)
+            onProgress?.invoke(Stage.VALIDATING, scaled(95))
+            val validationResult = AabValidationHelper.validateAab(candidate)
             if (!validationResult.isValid) {
                 throw AabExportException(
-                    failureStage = FailureStage.ASSEMBLE,
-                    message = "AAB validation failed: ${validationResult.issues.joinToString(", ")}",
-                    cause = null
+                    failureStage = FailureStage.VALIDATE,
+                    message = validationResult.issues.joinToString(", ")
                 )
             }
 
+            onProgress?.invoke(Stage.SIGNED, scaled(100))
+            if (!candidate.renameTo(outputAab)) {
+                throw AabExportException(FailureStage.SAVE, outputAab.name)
+            }
             return Result(signedAab = outputAab, assembleStats = stats)
         } finally {
-
-            if (unsignedAab.exists()) {
-                try {
-                    unsignedAab.delete()
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Failed to delete unsigned AAB temp", e)
-                }
+            for (temporary in listOfNotNull(unsignedAab, staged)) {
+                if (temporary.exists() && !temporary.delete()) AppLogger.w(TAG, temporary.name)
             }
         }
     }
@@ -111,7 +108,8 @@ enum class FailureStage {
     BUILD_APK,
     ASSEMBLE,
     SIGN,
-
+    VALIDATE,
+    SAVE,
     UNKNOWN,
 }
 

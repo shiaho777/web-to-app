@@ -1,745 +1,343 @@
 package com.webtoapp.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webtoapp.core.apkbuilder.ApkBuilder
+import com.webtoapp.core.host.AdvancedAppTypes
+import com.webtoapp.core.host.files.*
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.playstore.PlayPolicyChecker
-import com.webtoapp.core.playstore.aab.AabExportException
-import com.webtoapp.core.playstore.aab.AabExporter
 import com.webtoapp.core.playstore.aab.AabExportCoordinator
-import com.webtoapp.core.playstore.aab.FailureStage
+import com.webtoapp.core.playstore.aab.axml.ProtoManifestRewriter
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.components.WtaAppIcon
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaColors
-import com.webtoapp.ui.design.WtaExpandIn
-import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaScreen
-import com.webtoapp.ui.design.WtaShrinkOut
-import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.*
+import com.webtoapp.ui.screens.files.rememberDocumentSaver
+import com.webtoapp.ui.screens.files.sendFiles
+import com.webtoapp.ui.screens.files.userMessage
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.viewmodel.MainViewModel
-import java.io.File
-import java.text.DateFormat
-import java.util.Date
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
+
+internal data class PlayReview(
+    val app: WebApp,
+    val report: PlayPolicyChecker.Report,
+    val usable: Boolean,
+    val packageName: String,
+    val version: String,
+    val versionCode: Int
+) {
+    val canExport get() = usable && report.blockerCount == 0
+}
 
 @Composable
 fun PlayStoreScreen(
     onBack: () -> Unit,
+    onCreate: () -> Unit,
+    onEdit: (Long) -> Unit,
+    onConfigure: (Long) -> Unit,
+    onBackup: () -> Unit,
+    onAbout: () -> Unit,
     initialAppId: Long? = null,
     autoStartExport: Boolean = false,
     viewModel: MainViewModel = koinViewModel()
 ) {
-    val webApps by viewModel.webApps.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val coordinator = remember(context) {
-        AabExportCoordinator(context.applicationContext)
+    val appContext = context.applicationContext
+    val apps by viewModel.webApps.collectAsStateWithLifecycle()
+    val coordinator = remember(appContext) { AabExportCoordinator(appContext) }
+    val session = androidx.lifecycle.viewmodel.compose.viewModel<AabExportSession>()
+    val state = session.state
+    var selectedId by rememberSaveable(initialAppId) { mutableStateOf(initialAppId) }
+    var autoStart by rememberSaveable(initialAppId) { mutableStateOf(autoStartExport) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var revision by remember { mutableIntStateOf(0) }
+    var history by remember { mutableStateOf<List<DocumentSource>?>(null) }
+    var historyError by remember { mutableStateOf<String?>(null) }
+    var inspecting by rememberSaveable { mutableStateOf<DocumentSource?>(null) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val saveAs = rememberDocumentSaver { revision++ }
+    val library = remember(appContext) {
+        ManagedFileLibrary(appContext.filesDir, appContext.getExternalFilesDir(null))
     }
 
-    var selectedAppId by remember { mutableStateOf(initialAppId) }
-    var exportState by remember { mutableStateOf<ExportState>(ExportState.Idle) }
-    var pickerExpanded by rememberSaveable { mutableStateOf(false) }
-    var exportJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var appQuery by rememberSaveable { mutableStateOf("") }
-    var recentAabs by remember { mutableStateOf<List<File>>(emptyList()) }
+    fun notify(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
-    val selectedApp = webApps.firstOrNull { it.id == selectedAppId }
-    val blockers = remember(selectedApp) {
-        selectedApp?.let { app ->
-            PlayPolicyChecker.check(app).violations.filter { it.severity == PlayPolicyChecker.Severity.BLOCKER }
-        }.orEmpty()
-    }
-    val filteredApps = remember(webApps, appQuery) {
-        val q = appQuery.trim()
-        if (q.isEmpty()) webApps
-        else webApps.filter {
-            it.name.contains(q, ignoreCase = true) ||
-                it.url.contains(q, ignoreCase = true) ||
-                it.appType.name.contains(q, ignoreCase = true)
+    fun share(file: DocumentSource) {
+        try {
+            file.checkCurrent(library)
+            context.sendFiles(library, listOf(file.file), true)
+        } catch (error: Exception) {
+            notify(error.userMessage())
+            revision++
         }
     }
 
-    fun refreshRecentAabs() {
-        recentAabs = coordinator.listExportedAabs().take(8)
+    fun openConsole() {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/console/")))
+        } catch (error: ActivityNotFoundException) {
+            notify(Strings.playLinkFailed)
+        } catch (error: SecurityException) {
+            notify(Strings.playLinkFailed)
+        }
     }
 
-    LaunchedEffect(Unit) {
-        refreshRecentAabs()
+    LifecycleResumeEffect(Unit) {
+        revision++
+        onPauseOrDispose {}
     }
 
-    LaunchedEffect(webApps) {
-        if (selectedAppId == null && webApps.isNotEmpty()) {
-            selectedAppId = if (initialAppId != null && webApps.any { it.id == initialAppId }) {
-                initialAppId
-            } else {
-                webApps.first().id
+    val completed = (state as? ExportState.Success)?.source
+    LaunchedEffect(revision, completed) {
+        try {
+            val files = withContext(Dispatchers.IO) {
+                library.list(LibraryArea.AAB).sortedByDescending { it.modified }.map { DocumentSource(it) }
             }
-        }
-        if (selectedAppId != null && webApps.none { it.id == selectedAppId }) {
-            selectedAppId = webApps.firstOrNull()?.id
-        }
-    }
-
-    fun runExport(app: WebApp) {
-        if (exportState is ExportState.Running || blockers.isNotEmpty()) return
-        exportJob?.cancel()
-        exportJob = scope.launch {
-            exportState = ExportState.Running(AabExporter.Stage.STARTING, 0)
-            exportState = withContext(Dispatchers.IO) {
-                try {
-                    var lastPercent = 0
-                    val result = coordinator.export(app) { stage, percent ->
-                        lastPercent = maxOf(lastPercent, percent.coerceIn(0, 100))
-                        exportState = ExportState.Running(stage, lastPercent)
-                    }
-                    refreshRecentAabs()
-                    ExportState.Success(result.signedAab.absolutePath)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    ExportState.Cancelled
-                } catch (e: AabExportException) {
-                    ExportState.Failed(
-                        failureStage = e.failureStage,
-                        technicalDetails = e.message ?: e.javaClass.simpleName,
-                        throwable = e
-                    )
-                } catch (e: Exception) {
-                    ExportState.Failed(
-                        failureStage = FailureStage.UNKNOWN,
-                        technicalDetails = e.message ?: e.javaClass.simpleName,
-                        throwable = e
-                    )
-                }
-            }
+            history = files
+            historyError = null
+            if (completed != null && completed !in files) session.select(null)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            historyError = error.userMessage()
         }
     }
 
-    fun cancelExport() {
-        exportJob?.cancel()
-        exportJob = null
-        exportState = ExportState.Cancelled
+    val active = session.project?.takeIf { it.id == selectedId && (autoStart || session.busy) }
+        ?: apps.firstOrNull { it.id == selectedId }
+    LaunchedEffect(apps, selectedId, session.busy) {
+        if (active == null && !session.busy && apps.isNotEmpty()) {
+            if (selectedId != null) notify(Strings.appNotFound)
+            selectedId = apps.first().id
+            session.select(null)
+            autoStart = false
+        }
+    }
+    val review by produceState<PlayReview?>(null, active, revision) {
+        val app = active
+        if (app == null) {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) {
+            val options = ApkBuilder.withInstallAwareVersion(appContext, app).apkExportConfig
+            PlayReview(
+                app, PlayPolicyChecker.check(app), AdvancedAppTypes.isUsable(appContext, app.appType),
+                ApkBuilder.resolvePackageName(app),
+                options?.customVersionName?.takeIf { it.isNotBlank() } ?: "1.0.0",
+                options?.customVersionCode ?: 1
+            )
+        }
+    }
+    val current = review?.takeIf { it.app == active }
+
+    fun export() {
+        val checked = current ?: return
+        if (session.busy || !checked.canExport) return
+        picking = false
+        session.start(checked.app, coordinator)
     }
 
-    LaunchedEffect(autoStartExport, selectedApp?.id) {
-        if (autoStartExport && selectedApp != null && exportState is ExportState.Idle) {
-            runExport(selectedApp)
+    LaunchedEffect(autoStart, current) {
+        if (autoStart && current != null && current.app.id == initialAppId) {
+            autoStart = false
+            if (state is ExportState.Idle) export()
         }
     }
 
     WtaScreen(
-        title = Strings.playStoreTitle,
-        subtitle = Strings.playStoreSubtitle,
+        title = Strings.menuGooglePlay,
+        subtitle = Strings.playStoreSubtitle.ifDescriptionsShown(),
         onBack = onBack,
-        snackbarHostState = snackbarHostState
-    ) { _ ->
+        actions = {
+            WtaIconButton(::openConsole, Icons.AutoMirrored.Outlined.OpenInNew, Strings.playConsole)
+        }
+    ) {
+        val motion = MaterialTheme.motionScheme
+        val fade = motion.fastEffectsSpec<Float>()
+        val placement = motion.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+        val previous = remember(history, completed) { history.orEmpty().filterNot { it.file == completed?.file } }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Medium),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
         ) {
-            item {
-                ExportAppCard(
-                    app = selectedApp,
-                    apps = filteredApps,
-                    totalCount = webApps.size,
-                    query = appQuery,
-                    onQueryChange = { appQuery = it },
-                    selectedAppId = selectedAppId,
-                    pickerExpanded = pickerExpanded,
-                    onTogglePicker = { pickerExpanded = !pickerExpanded },
-                    onSelectApp = { id ->
-                        selectedAppId = id
-                        pickerExpanded = false
-                        if (exportState !is ExportState.Running) {
-                            exportState = ExportState.Idle
-                        }
-                    },
-                    blockers = blockers,
-                    isRunning = exportState is ExportState.Running,
-                    onExport = { selectedApp?.let { runExport(it) } }
-                )
-            }
-
-            if (selectedApp != null && exportState !is ExportState.Idle) {
-                item {
-                    ExportStateCard(
-                        state = exportState,
-                        onShare = { path ->
-                            shareAab(context, File(path), snackbarHostState, scope)
-                        },
-                        onCancel = { cancelExport() }
+            item("project") {
+                when {
+                    active == null && apps.isEmpty() -> NewPlayProject(onCreate)
+                    current == null -> WtaLoadingState()
+                    else -> PlayProjectCard(
+                        review = current,
+                        sourceId = initialAppId?.takeIf { it == current.app.id },
+                        count = apps.size,
+                        state = state,
+                        cancelling = session.cancelling,
+                        pick = { picking = true },
+                        edit = { session.select(null); onEdit(current.app.id) },
+                        configure = { session.select(null); onConfigure(current.app.id) },
+                        about = onAbout,
+                        export = ::export,
+                        cancel = session::cancel,
+                        save = saveAs,
+                        inspect = { inspecting = it },
+                        share = ::share
                     )
                 }
             }
-
-            if (recentAabs.isNotEmpty()) {
-                item {
-                    RecentAabCard(
-                        files = recentAabs,
-                        onShare = { file ->
-                            shareAab(context, file, snackbarHostState, scope)
+            item("guide") {
+                PlayGuide(active == null && apps.isEmpty(), onBackup, ::openConsole)
+            }
+            if (historyError != null) {
+                item("historyError") {
+                    WtaSettingCard {
+                        WtaSettingRow(title = historyError.orEmpty(), icon = Icons.Outlined.ErrorOutline) {
+                            WtaIconButton({ revision++ }, Icons.Outlined.Refresh, Strings.retry)
                         }
-                    )
+                    }
+                }
+            } else if (previous.isNotEmpty()) {
+                item("history") {
+                    WtaSettingCard {
+                        WtaSettingRow(Strings.playStoreRecentAabs, icon = Icons.Outlined.History) {
+                            WtaBadge(previous.size.toString())
+                        }
+                        previous.take(3).forEach { file ->
+                            WtaSectionDivider()
+                            PlayFileRow(file, saveAs, ::share) { inspecting = file }
+                        }
+                        if (previous.size > 3) {
+                            WtaSectionDivider()
+                            WtaChoiceRow(Strings.fileLibraryAll, previous.size.toString(),
+                                isExpanded = showAll, onClick = { showAll = !showAll })
+                        }
+                    }
+                }
+                if (showAll) {
+                    items(previous.drop(3), key = { it.file.path }) { file ->
+                        WtaCard(Modifier.fillMaxWidth().animateItem(fade, placement, fade), contentPadding = PaddingValues(0.dp)) {
+                            PlayFileRow(file, saveAs, ::share) { inspecting = file }
+                        }
+                    }
+                }
+            } else if (completed == null && history != null && active != null) {
+                item("emptyHistory") {
+                    WtaSettingCard {
+                        WtaSettingRow(Strings.playNoHistory, icon = Icons.Outlined.History)
+                    }
                 }
             }
+        }
+    }
+    inspecting?.let { PlayBundleDetails(it) { inspecting = null } }
+    if (picking && !session.busy) PlayProjectPicker(apps, selectedId, { picking = false }) { app ->
+        picking = false
+        if (app.id != selectedId) {
+            autoStart = false
+            session.select(null)
+            selectedId = app.id
         }
     }
 }
 
 @Composable
-private fun ExportAppCard(
-    app: WebApp?,
-    apps: List<WebApp>,
-    totalCount: Int,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    selectedAppId: Long?,
-    pickerExpanded: Boolean,
-    onTogglePicker: () -> Unit,
-    onSelectApp: (Long) -> Unit,
-    blockers: List<PlayPolicyChecker.Violation>,
-    isRunning: Boolean,
-    onExport: () -> Unit
-) {
-    WtaCard(tone = WtaCardTone.Surface) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (app == null) {
-                Text(
-                    text = Strings.playStoreNoAppsHint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Surface(
-                    onClick = onTogglePicker,
-                    enabled = totalCount > 1,
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.Transparent
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        WtaAppIcon(app, size = 44.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = app.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val subtitle = app.url.ifBlank { app.appType.name }
-                            if (subtitle.isNotBlank()) {
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        if (totalCount > 1) {
-                            Text(
-                                text = Strings.playStoreAppCount(totalCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Icon(
-                                if (pickerExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                contentDescription = Strings.playStoreChangeApp,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = pickerExpanded && totalCount > 1,
-                    enter = WtaExpandIn,
-                    exit = WtaShrinkOut
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (totalCount > 6) {
-                            WtaTextField(
-                                value = query,
-                                onValueChange = onQueryChange,
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = Strings.search,
-                                leadingIcon = Icons.Outlined.Search,
-                                singleLine = true,
-                                trailingIcon = if (query.isNotEmpty()) {
-                                    {
-                                        IconButton(onClick = { onQueryChange("") }) {
-                                            Icon(Icons.Outlined.Clear, contentDescription = Strings.clear)
-                                        }
-                                    }
-                                } else null
-                            )
-                        }
-                        if (apps.isEmpty()) {
-                            Text(
-                                text = Strings.playStoreNoMatch,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 280.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(apps, key = { it.id }) { item ->
-                                    AppRow(
-                                        app = item,
-                                        isSelected = item.id == selectedAppId,
-                                        onClick = { onSelectApp(item.id) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                blockers.forEach { violation ->
-                    ViolationRow(violation)
-                }
-
-                WtaButton(
-                    onClick = onExport,
-                    text = when {
-                        isRunning -> Strings.playStoreExportRunning
-                        blockers.isNotEmpty() -> Strings.playStoreFixBeforeExport
-                        else -> Strings.playStoreExportAabButton
-                    },
-                    variant = if (blockers.isNotEmpty()) WtaButtonVariant.Outlined else WtaButtonVariant.Primary,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isRunning && blockers.isEmpty(),
-                    leadingIcon = Icons.Outlined.PlayCircleOutline
-                )
+private fun NewPlayProject(create: () -> Unit) {
+    WtaCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WtaIconPlate(Modifier.size(WtaSize.IconPlateLarge)) {
+                Icon(Icons.Outlined.Inventory2, null, Modifier.size(WtaSize.IconLarge), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(WtaSpacing.IconTextGap))
+            Column(Modifier.weight(1f)) {
+                Text(Strings.playBundleTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("AAB · API ${ProtoManifestRewriter.DEFAULT_PLAY_TARGET_SDK}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (LocalShowDescriptions.current) {
+            Spacer(Modifier.height(WtaSpacing.Medium))
+            Text(Strings.playStartHint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(WtaSpacing.Large))
+        WtaButton(create, Strings.playNewProject, Modifier.fillMaxWidth(), leadingIcon = Icons.Outlined.Add)
     }
 }
 
 @Composable
-private fun AppRow(
-    app: WebApp,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val container = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val onContainer = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = container,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            WtaAppIcon(app, size = 38.dp)
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = app.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = onContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val subtitle = app.url.ifBlank { app.appType.name }
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onContainer.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+private fun PlayGuide(empty: Boolean, backup: () -> Unit, console: () -> Unit) {
+    var expanded by rememberSaveable(empty) { mutableStateOf(empty) }
+    WtaSettingCard {
+        WtaChoiceRow(Strings.playGuide, "", icon = Icons.Outlined.Route, isExpanded = expanded, onClick = { expanded = !expanded })
+        AnimatedVisibility(expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
+            Column {
+                WtaSectionDivider()
+                WtaSettingRow(Strings.playIdentityStep, subtitle = Strings.playIdentityHint.ifDescriptionsShown(),
+                    icon = Icons.Outlined.AssignmentTurnedIn, showIconPlate = false, subtitleMaxLines = Int.MAX_VALUE)
+                WtaSettingRow(Strings.playKeyStep, subtitle = Strings.playKeyHint.ifDescriptionsShown(),
+                    icon = Icons.Outlined.Key, showIconPlate = false, subtitleMaxLines = Int.MAX_VALUE, onClick = backup) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
                 }
-            }
-            if (isSelected) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+                WtaSettingRow(Strings.playTestStep, subtitle = Strings.playTestHint.ifDescriptionsShown(),
+                    icon = Icons.Outlined.Science, showIconPlate = false, subtitleMaxLines = Int.MAX_VALUE, onClick = console) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, Strings.playConsole)
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecentAabCard(
-    files: List<File>,
-    onShare: (File) -> Unit
-) {
-    val formatter = remember {
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+private fun PlayProjectPicker(apps: List<WebApp>, selected: Long?, dismiss: () -> Unit, select: (WebApp) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(apps, query) {
+        val term = query.trim()
+        if (term.isEmpty()) apps else apps.filter { app ->
+            app.name.contains(term, true) || app.url.contains(term, true) || app.appType.name.contains(term, true) ||
+                ApkBuilder.resolvePackageName(app).contains(term, true)
+        }
     }
-    WtaCard(tone = WtaCardTone.Surface) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = Strings.playStoreRecentAabs,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            files.forEach { file ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = file.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = formatter.format(Date(file.lastModified())) +
-                                " · " + formatFileSize(file.length()),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = { onShare(file) }) {
-                        Icon(Icons.Outlined.Share, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(Strings.playStoreExportShare)
-                    }
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(Strings.playStoreChangeApp, Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+            style = MaterialTheme.typography.titleLarge)
+        WtaTextField(query, { query = it }, Modifier.fillMaxWidth().padding(WtaSpacing.Large),
+            placeholder = Strings.search, leadingIcon = Icons.Outlined.Search, singleLine = true,
+            trailingIcon = if (query.isEmpty()) null else {
+                { WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clear) }
+            })
+        LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(.65f).imePadding()) {
+            if (filtered.isEmpty()) item { WtaSettingRow(Strings.playStoreNoMatch, icon = Icons.Outlined.SearchOff) }
+            items(filtered, key = { it.id }) { app ->
+                WtaSettingRow(title = app.name, subtitle = ApkBuilder.resolvePackageName(app),
+                    iconContent = { WtaAppIcon(app, size = WtaSize.IconPlate) },
+                    showIconPlate = false, onClick = { select(app) }) {
+                    if (app.id == selected) Icon(Icons.Outlined.CheckCircle, Strings.selected, tint = WtaColors.semantic.success)
                 }
             }
         }
-    }
-}
-
-private fun formatFileSize(bytes: Long): String {
-    if (bytes < 1024) return "${bytes}B"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return String.format("%.1fKB", kb)
-    val mb = kb / 1024.0
-    return String.format("%.1fMB", mb)
-}
-
-@Composable
-private fun ViolationRow(violation: PlayPolicyChecker.Violation) {
-    val resolved = PlayPolicyChecker.resolveViolation(violation)
-    Column {
-        Text(
-            text = resolved.featurePath,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = resolved.policyArea,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = resolved.fixHint,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-internal sealed interface ExportState {
-    data object Idle : ExportState
-
-    data class Running(
-        val stage: AabExporter.Stage,
-        val percent: Int
-    ) : ExportState
-
-    data class Success(val aabPath: String) : ExportState
-
-    data object Cancelled : ExportState
-
-    data class Failed(
-        val failureStage: FailureStage,
-        val technicalDetails: String,
-        val throwable: Throwable? = null
-    ) : ExportState
-}
-
-@Composable
-private fun ExportStateCard(
-    state: ExportState,
-    onShare: (path: String) -> Unit,
-    onCancel: () -> Unit
-) {
-    when (state) {
-        is ExportState.Idle -> Unit
-
-        is ExportState.Running -> {
-            WtaCard(tone = WtaCardTone.Highlighted) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WtaLoadingIndicator(size = 20.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = Strings.playStoreExportRunning,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "${stageLabel(state.stage)} (${state.percent}%)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { state.percent / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onCancel) {
-                            Text(Strings.btnCancel)
-                        }
-                    }
-                }
-            }
-        }
-
-        is ExportState.Success -> {
-            WtaCard(tone = WtaCardTone.Highlighted) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = WtaColors.semantic.success,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = Strings.playStoreExportSuccess,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Text(
-                        text = Strings.playStoreExportSuccessDesc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = state.aabPath,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = Strings.playStoreExportPreUploadHint,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    WtaButton(
-                        onClick = { onShare(state.aabPath) },
-                        text = Strings.playStoreExportShare,
-                        variant = WtaButtonVariant.Tonal,
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = Icons.Outlined.Share
-                    )
-                }
-            }
-        }
-
-        is ExportState.Cancelled -> {
-            WtaCard(tone = WtaCardTone.Elevated) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = Strings.playStoreExportCancelled,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-
-        is ExportState.Failed -> {
-            WtaCard(tone = WtaCardTone.Critical) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.ErrorOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = failureStageLabel(state.failureStage),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                    if (state.technicalDetails.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = Strings.playStoreExportTechnicalDetails,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = state.technicalDetails,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    val report = remember(state.failureStage, state.technicalDetails, state.throwable) {
-                        com.webtoapp.ui.components.buildErrorReport(
-                            scope = "AAB export",
-                            message = state.technicalDetails,
-                            throwable = state.throwable,
-                            contextLines = listOf("failureStage=${state.failureStage.name}")
-                        )
-                    }
-                    com.webtoapp.ui.components.WtaErrorDetailsSection(
-                        report = report,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun shareAab(
-    context: android.content.Context,
-    aab: File,
-    snackbarHostState: SnackbarHostState,
-    scope: kotlinx.coroutines.CoroutineScope
-) {
-    try {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            context,
-            context.packageName + ".fileprovider",
-            aab
-        )
-        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "application/octet-stream"
-            putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            putExtra(android.content.Intent.EXTRA_SUBJECT, aab.name)
-            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val chooser = android.content.Intent.createChooser(intent, Strings.playStoreExportShare)
-            .apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK) }
-        context.startActivity(chooser)
-    } catch (e: Exception) {
-        scope.launch {
-            snackbarHostState.showSnackbar(e.message ?: e.javaClass.simpleName)
-        }
-    }
-}
-
-private fun stageLabel(stage: AabExporter.Stage): String {
-    return when (stage) {
-        AabExporter.Stage.STARTING -> Strings.playStoreExportStageStarting
-        AabExporter.Stage.BUILDING_APK -> Strings.playStoreExportStageBuildingApk
-        AabExporter.Stage.ASSEMBLING -> Strings.playStoreExportStageAssembling
-        AabExporter.Stage.ASSEMBLED -> Strings.playStoreExportStageAssembled
-        AabExporter.Stage.SIGNING -> Strings.playStoreExportStageSigning
-        AabExporter.Stage.SIGNED -> Strings.playStoreExportStageSigned
-    }
-}
-
-private fun failureStageLabel(stage: FailureStage): String {
-    return when (stage) {
-        FailureStage.BUILD_APK -> Strings.playStoreExportFailureBuildApk
-        FailureStage.ASSEMBLE -> Strings.playStoreExportFailureAssemble
-        FailureStage.SIGN -> Strings.playStoreExportFailureSign
-        FailureStage.UNKNOWN -> Strings.playStoreExportFailureUnknown
     }
 }

@@ -57,7 +57,8 @@ class AabExportCoordinator(private val context: Context) {
             ?: webApp.apkExportConfig?.customVersionName?.takeIf { it.isNotBlank() }
             ?: DEFAULT_VERSION_NAME
         val safeName = sanitizeFileName(webApp.name)
-        val outputAab = File(builtAabDir, "${safeName}_v${versionName}.aab")
+        val safeVersion = versionName.replace(Regex("[^A-Za-z0-9._+-]"), "_").take(64)
+        val outputAab = File(builtAabDir, "${safeName}_v${safeVersion}.aab")
         AppLogger.d(TAG, "Target AAB: ${outputAab.absolutePath}")
 
         val signingIdentity = if (webApp.apkExportConfig?.perAppSigningEnabled == true) {
@@ -139,6 +140,8 @@ class AabExportCoordinator(private val context: Context) {
                     (percent.coerceIn(0, 100) * BUILD_PROGRESS_WEIGHT / 100)
                 )
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             throw AabExportException(
                 failureStage = FailureStage.BUILD_APK,
