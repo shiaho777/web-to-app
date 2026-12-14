@@ -51,6 +51,10 @@ class EngineFileManagerTest {
 
         manager.getOmniJaFile(EngineType.GECKOVIEW).writeBytes(byteArrayOf(4, 5, 6))
 
+        assertThat(manager.isAbiDownloaded(EngineType.GECKOVIEW, abi)).isFalse()
+        assertThat(manager.isEngineDownloaded(EngineType.GECKOVIEW)).isFalse()
+        File(abiDir, "libmozglue.so").writeBytes(byteArrayOf(1))
+
         assertThat(manager.isAbiDownloaded(EngineType.GECKOVIEW, abi)).isTrue()
         assertThat(manager.isEngineDownloaded(EngineType.GECKOVIEW)).isTrue()
     }
@@ -82,11 +86,14 @@ class EngineFileManagerTest {
         File(abiDirA, "libmozglue.so").writeBytes(byteArrayOf(9))
         File(abiDirB, "libxul.so").writeBytes(byteArrayOf(5, 6))
 
+        assertThat(manager.listEngineNativeLibs(EngineType.GECKOVIEW).keys).containsExactly("arm64-v8a")
+        File(abiDirB, "libmozglue.so").writeBytes(byteArrayOf(9))
+
         val libs = manager.listEngineNativeLibs(EngineType.GECKOVIEW)
 
         assertThat(libs.keys).containsExactly("arm64-v8a", "x86_64")
         assertThat(libs["arm64-v8a"]!!.map { it.name }).containsAtLeast("libxul.so", "libmozglue.so")
-        assertThat(manager.getEngineSize(EngineType.GECKOVIEW)).isEqualTo(7L)
+        assertThat(manager.getEngineSize(EngineType.GECKOVIEW)).isEqualTo(8L)
     }
 
     @Test
