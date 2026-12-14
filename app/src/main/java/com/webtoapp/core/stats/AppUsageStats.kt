@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.TypeConverters
 import com.webtoapp.data.model.WebApp
 
 @Entity(
@@ -22,6 +23,7 @@ import com.webtoapp.data.model.WebApp
         )
     ]
 )
+@TypeConverters(UsageDayConverter::class)
 data class AppUsageStats(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -30,7 +32,8 @@ data class AppUsageStats(
     val totalUsageMs: Long = 0,
     val lastUsedAt: Long = 0,
     val lastSessionDurationMs: Long = 0,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val daily: List<UsageDay>? = null
 ) {
 
     val formattedTotalUsage: String

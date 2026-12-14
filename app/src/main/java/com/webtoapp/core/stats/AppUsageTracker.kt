@@ -1,55 +1,72 @@
 package com.webtoapp.core.stats
 
+import android.os.SystemClock
 import com.webtoapp.core.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
+import java.util.TimeZone
 
-class AppUsageTracker(
-    private val repository: AppStatsRepository
-) {
-    companion object {
-        private const val TAG = "AppUsageTracker"
+internal class ForegroundSession(start: Long) {
+    private var resumedAt: Long? = start
+    var elapsed: Long = 0
+        private set
+
+    fun resume(now: Long) {
+        if (resumedAt == null) resumedAt = now
     }
 
+    fun pause(now: Long): Long {
+        val start = resumedAt ?: return 0
+        resumedAt = null
+        val delta = (now - start).coerceAtLeast(0)
+        elapsed += delta
+        return delta
+    }
+}
+
+class AppUsageTracker(private val repository: AppStatsRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessions = mutableMapOf<Long, ForegroundSession>()
 
-    private val activeSessions = ConcurrentHashMap<Long, Long>()
-
+    @Synchronized
     fun trackLaunch(appId: Long) {
-        activeSessions[appId] = System.currentTimeMillis()
-        scope.launch {
-            repository.recordLaunch(appId)
-        }
-        AppLogger.d(TAG, "trackLaunch: appId=$appId")
+        sessions[appId] = ForegroundSession(SystemClock.elapsedRealtime())
+        save { time, zone -> repository.recordLaunch(appId, time, zone) }
     }
 
+    @Synchronized
     fun trackClose(appId: Long) {
-        val startTime = activeSessions.remove(appId) ?: return
-        val duration = System.currentTimeMillis() - startTime
-        if (duration > 1000) {
-            scope.launch {
-                repository.recordUsageDuration(appId, duration)
-            }
-            AppLogger.d(TAG, "trackClose: appId=$appId, duration=${duration}ms")
-        }
+        trackPause(appId)
+        sessions.remove(appId)
     }
 
+    @Synchronized
     fun trackPause(appId: Long) {
-        val startTime = activeSessions[appId] ?: return
-        val duration = System.currentTimeMillis() - startTime
-        if (duration > 1000) {
-            scope.launch {
-                repository.recordUsageDuration(appId, duration)
-            }
-        }
-
-        activeSessions[appId] = System.currentTimeMillis()
+        val session = sessions[appId] ?: return
+        val delta = session.pause(SystemClock.elapsedRealtime())
+        val total = session.elapsed
+        if (delta > 0) save { time, zone -> repository.recordUsageDuration(appId, delta, time, total, zone) }
     }
 
+    @Synchronized
     fun trackResume(appId: Long) {
-        activeSessions[appId] = System.currentTimeMillis()
+        sessions[appId]?.resume(SystemClock.elapsedRealtime())
+    }
+
+    private fun save(write: suspend (Long, TimeZone) -> Unit) {
+        val time = System.currentTimeMillis()
+        val zone = TimeZone.getDefault()
+        scope.launch {
+            try {
+                write(time, zone)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                AppLogger.e("AppUsageTracker", "Failed to record usage", error)
+            }
+        }
     }
 }

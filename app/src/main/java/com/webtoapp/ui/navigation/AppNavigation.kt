@@ -21,7 +21,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import com.webtoapp.ui.animation.ProjectPage
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -443,46 +442,8 @@ fun AppNavigation() {
             }
 
             composable(Routes.STATS) {
-                val statsRepository: com.webtoapp.core.stats.AppStatsRepository =
-                    org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.AppStatsRepository::class.java)
-                val healthMonitor: com.webtoapp.core.stats.AppHealthMonitor =
-                    org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.AppHealthMonitor::class.java)
-                val statsScope = androidx.compose.runtime.rememberCoroutineScope()
-
-                val apps by viewModel.webApps.collectAsStateWithLifecycle()
-                val allStats by statsRepository.allStats.collectAsState(initial = emptyList())
-                val healthRecords by healthMonitor.allHealthRecords.collectAsState(initial = emptyList())
-                val overallStats = remember { androidx.compose.runtime.mutableStateOf(com.webtoapp.core.stats.OverallStats()) }
-
-                LaunchedEffect(Unit) {
-                    overallStats.value = statsRepository.getOverallStats()
-                }
-
-                StatsScreen(
-                    apps = apps,
-                    allStats = allStats,
-                    healthRecords = healthRecords,
-                    overallStats = overallStats.value,
-                    onBack = { navController.popBackStackSafely() },
-                    onCheckHealth = { app ->
-                        statsScope.launch {
-                            healthMonitor.checkUrl(app.id, app.url)
-                        }
-                    },
-                    onCheckAllHealth = {
-                        statsScope.launch {
-                            healthMonitor.checkApps(apps)
-                            overallStats.value = statsRepository.getOverallStats()
-                        }
-                    },
-                    onClearAllStats = {
-                        statsRepository.clearAllStats()
-                        overallStats.value = statsRepository.getOverallStats()
-                    },
-                    onRefreshOverall = {
-                        overallStats.value = statsRepository.getOverallStats()
-                    }
-                )
+                val apps by viewModel.webAppSummaries.collectAsStateWithLifecycle()
+                StatsScreen(apps = apps, onBack = { navController.popBackStackSafely() })
             }
 
             composable(Routes.CREATE_APP) { entry ->
