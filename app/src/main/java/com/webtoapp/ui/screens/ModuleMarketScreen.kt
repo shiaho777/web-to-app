@@ -1,124 +1,41 @@
 package com.webtoapp.ui.screens
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.webtoapp.core.market.BrowserExtensionStore
+import com.webtoapp.core.market.BrowserExtensionStore.Category
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.market.GfBrowseCategory
-import com.webtoapp.core.market.GfSearchResult
-import com.webtoapp.core.market.GfSort
-import com.webtoapp.core.market.GreasyForkSearch
-import com.webtoapp.core.market.InstallProgress
-import com.webtoapp.core.market.MarketInstallState
-import com.webtoapp.core.market.MarketModuleView
-import com.webtoapp.core.market.MarketState
-import com.webtoapp.core.market.ModuleMarketEntry
-import com.webtoapp.core.market.ModuleMarketRepository
-import com.webtoapp.core.market.ChromeWebStoreSearch
-import com.webtoapp.core.market.CwsSearchResult
-import com.webtoapp.core.extension.BrowserExtensionStore
-import androidx.compose.material3.OutlinedTextField
-import com.webtoapp.ui.components.GreasyForkSearchContent
-import com.webtoapp.ui.components.installGreasyForkScript
-import com.webtoapp.ui.design.WtaBackground
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaIconButton
-import com.webtoapp.ui.design.WtaIconPlate
-import com.webtoapp.ui.design.WtaInfoChip
-import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaMorphingShape
-import com.webtoapp.ui.design.WtaPopIn
-import com.webtoapp.ui.design.WtaPopOut
-import com.webtoapp.ui.design.WtaRadius
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaTab
-import com.webtoapp.ui.design.WtaTabRow
-import com.webtoapp.ui.design.WtaFadeIn
-import com.webtoapp.ui.design.WtaFadeOut
-import coil.compose.rememberAsyncImagePainter
-import coil.compose.AsyncImagePainter
-import coil.request.ImageRequest
-import kotlinx.coroutines.flow.collectLatest
+import com.webtoapp.core.market.*
+import com.webtoapp.core.plugin.PluginStore
+import com.webtoapp.ui.components.GreasyForkFilters
+import com.webtoapp.ui.components.rememberSearchListState
+import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.viewmodel.ModuleMarketViewModel
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModuleMarketScreen(
     onNavigateBack: () -> Unit,
@@ -126,1215 +43,294 @@ fun ModuleMarketScreen(
     onOpenHostsAdBlock: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    val pluginStore = remember { com.webtoapp.core.plugin.PluginStore.getInstance(context) }
-    val repo = remember { ModuleMarketRepository.getInstance(context) }
-
-    val state by repo.state.collectAsState()
-    var views by remember { mutableStateOf<List<MarketModuleView>>(emptyList()) }
-    val installedModules by pluginStore.plugins.collectAsState()
-
-    LaunchedEffect(repo) {
-        repo.views.collectLatest { views = it }
+    val store = remember(context) { PluginStore.getInstance(context) }
+    val market = viewModel<ModuleMarketViewModel>()
+    val repo = market.repository
+    val state by repo.state.collectAsStateWithLifecycle()
+    val installed by store.plugins.collectAsStateWithLifecycle()
+    val builtIns by store.builtInPlugins.collectAsStateWithLifecycle()
+    val loading by store.isLoading.collectAsStateWithLifecycle()
+    val index = remember(installed, builtIns) { MarketIndex(installed + builtIns) }
+    val installs by market.installs.collectAsStateWithLifecycle()
+    val saved by market.bookmarks.collectAsStateWithLifecycle()
+    val keys = remember(saved) { saved.mapTo(hashSetOf()) { it.key } }
+    val snackbar = remember { SnackbarHostState() }
+    val pager = rememberPagerState(initialPage = initialTab.coerceIn(0, 2)) { 3 }
+    var favorites by rememberSaveable { mutableStateOf(false) }
+    val tab = if (favorites) 3 else pager.currentPage
+    val queries = List(4) { rememberSaveable { mutableStateOf("") } }
+    val search = queries[tab]
+    val discoverQuery = queries[0].value.trim()
+    val chromeQuery = queries[1].value.trim()
+    val scriptQuery = queries[2].value.trim()
+    val favoritesQuery = queries[3].value.trim()
+    var category by rememberSaveable { mutableStateOf(Category.FEATURED) }
+    var scriptCategory by rememberSaveable { mutableStateOf(GfBrowseCategory.HOT) }
+    var sort by rememberSaveable { mutableStateOf(GfSort.DAILY) }
+    val discoverList = rememberSearchListState(discoverQuery)
+    val chromeBrowse = rememberLazyListState()
+    val chromeList = if (chromeQuery.isEmpty()) chromeBrowse else key(chromeQuery) { rememberLazyListState() }
+    val categoryList = rememberLazyListState()
+    val scriptList = rememberSearchListState(scriptQuery)
+    val favoritesList = rememberSearchListState(favoritesQuery)
+    var detail by remember { mutableStateOf<MarketModuleView?>(null) }
+    val language = Strings.lang
+    val community = remember(state) { state.communityListings() }
+    val catalog = remember(language) { BrowserExtensionStore.catalog.associateBy { it.storeId } }
+    val bundled = remember(catalog) { catalog.mapValues { chromeListing(it.key, it.value) } }
+    val featured = remember(bundled, community) {
+        val existing = community.mapTo(hashSetOf()) { it.key }
+        val byName = bundled.values.associateBy { it.entry.name }
+        listOf("Dark Reader", "Google Translate", "Just Read", "Privacy Badger", "Stylus", "JSON Formatter").mapNotNull(byName::get).filterNot { it.key in existing }
     }
-
-    LaunchedEffect(repo) {
-        repo.refresh(force = false)
+    val discover = remember(community, bundled, discoverQuery) {
+        (community + bundled.values).distinctBy { it.key }.filter { it.matches(discoverQuery) }
     }
-
-    val snackbarHostState = remember { SnackbarHostState() }
-    var searchQuery by remember { mutableStateOf("") }
-    var installingId by remember { mutableStateOf<String?>(null) }
-    var installProgress by remember { mutableStateOf<InstallProgress?>(null) }
-
-    val filtered = remember(views, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isBlank()) views else views.filter { v ->
-            v.entry.name.contains(q, ignoreCase = true) ||
-                v.entry.description.contains(q, ignoreCase = true)
+    val chrome = rememberChromeResults(chromeQuery, catalog, !favorites && pager.settledPage == 1)
+    val scripts = rememberScriptResults(scriptQuery, sort, scriptCategory, !favorites && pager.settledPage == 2)
+    val browsing = remember(bundled, category) {
+        bundled.filterKeys { category in catalog.getValue(it).categories }.values.toList()
+    }
+    val latest = remember(bundled, community, chrome.items, scripts.items) {
+        (bundled.values + community + chrome.items + scripts.items).associateBy { it.key }
+    }
+    val bookmarks = remember(saved, latest, favoritesQuery) {
+        saved.map { latest[it.key] ?: it }.filter { it.matches(favoritesQuery) }
+    }
+    val openItem: (MarketModuleView) -> Unit = { focus.clearFocus(); detail = it }
+    val pageMotion = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val descriptions = LocalShowDescriptions.current
+    fun changeCategory(value: Category) {
+        focus.clearFocus()
+        queries[1].value = ""
+        category = value
+        chromeBrowse.requestScrollToItem(0)
+        categoryList.requestScrollToItem((value.ordinal - 1).coerceAtLeast(0))
+        if (pager.currentPage != 1) scope.launch {
+            pager.animateScrollToPage(1, animationSpec = pageMotion)
         }
     }
-
-    var selectedTab by remember { mutableStateOf(initialTab.coerceIn(0, 2)) }
-    val filteredCustom = filtered.filter { it.entry.sourceType != "CHROME_EXTENSION" }
-    val filteredChromeExt = filtered.filter { it.entry.sourceType == "CHROME_EXTENSION" }
-
-    var cwsResults by remember { mutableStateOf<List<CwsSearchResult>>(emptyList()) }
-    var cwsSearching by remember { mutableStateOf(false) }
-    var cwsError by remember { mutableStateOf<String?>(null) }
-    var cwsHasSearched by remember { mutableStateOf(false) }
-    var cwsQuery by remember { mutableStateOf("") }
-
-    var gfResults by remember { mutableStateOf<List<GfSearchResult>>(emptyList()) }
-    var gfSearching by remember { mutableStateOf(false) }
-    var gfError by remember { mutableStateOf<String?>(null) }
-    var gfHasSearched by remember { mutableStateOf(false) }
-    var gfQuery by remember { mutableStateOf("") }
-    var gfSort by remember { mutableStateOf(GfSort.DAILY) }
-    var gfBrowseCategory by remember { mutableStateOf(GfBrowseCategory.HOT) }
-
-    val currentLocale = remember {
-        val tag = java.util.Locale.getDefault().language
-        if (tag.startsWith("zh")) "zh-CN" else if (tag.startsWith("ar")) "ar" else "en"
+    fun closeFavorites() {
+        favorites = false
+        queries[3].value = ""
+        focus.clearFocus()
     }
-
-    LaunchedEffect(searchQuery, selectedTab) {
-        if (selectedTab != 1) return@LaunchedEffect
-        val trimmed = searchQuery.trim()
-        cwsQuery = trimmed
-        if (trimmed.isEmpty()) {
-            cwsResults = emptyList()
-            cwsSearching = false
-            cwsError = null
-            cwsHasSearched = false
-            return@LaunchedEffect
-        }
-        kotlinx.coroutines.delay(450)
-        cwsSearching = true
-        cwsError = null
-        val result = ChromeWebStoreSearch.search(trimmed, currentLocale)
-        if (cwsQuery != trimmed) return@LaunchedEffect
-        result.onSuccess { base ->
-            cwsResults = base
-            cwsSearching = false
-            cwsHasSearched = true
-            val enriched = ChromeWebStoreSearch.enrichResults(base, currentLocale)
-            if (cwsQuery == trimmed) {
-                cwsResults = enriched
-            }
-        }.onFailure {
-            cwsSearching = false
-            cwsHasSearched = true
-            cwsError = it.message ?: Strings.cwsSearchFailed
+    BackHandler(favorites) { closeFavorites() }
+    LaunchedEffect(tab) { focus.clearFocus() }
+    LaunchedEffect(market) {
+        market.notices.collect { notice ->
+            snackbar.currentSnackbarData?.dismiss()
+            launch { snackbar.showSnackbar(notice.message) }
         }
     }
-
-    LaunchedEffect(searchQuery, selectedTab, gfSort, gfBrowseCategory) {
-        if (selectedTab != 2) return@LaunchedEffect
-        val trimmed = searchQuery.trim()
-        gfQuery = trimmed
-        if (trimmed.isEmpty()) {
-            gfSearching = true
-            gfError = null
-            val category = gfBrowseCategory
-            val sort = gfSort
-            val result = GreasyForkSearch.browse(currentLocale, sort, category)
-            if (gfQuery != trimmed || gfBrowseCategory != category || gfSort != sort) return@LaunchedEffect
-            result.onSuccess { list ->
-                gfResults = list
-                gfSearching = false
-                gfHasSearched = true
-            }.onFailure {
-                gfResults = emptyList()
-                gfSearching = false
-                gfHasSearched = true
-                gfError = it.message ?: Strings.gfSearchFailed
-            }
-            return@LaunchedEffect
-        }
-        kotlinx.coroutines.delay(450)
-        gfSearching = true
-        gfError = null
-        val result = GreasyForkSearch.search(trimmed, currentLocale, gfSort)
-        if (gfQuery != trimmed) return@LaunchedEffect
-        result.onSuccess { list ->
-            gfResults = list
-            gfSearching = false
-            gfHasSearched = true
-        }.onFailure {
-            gfResults = emptyList()
-            gfSearching = false
-            gfHasSearched = true
-            gfError = it.message ?: Strings.gfSearchFailed
-        }
-    }
-
-    val cwsViews = remember(cwsResults, installedModules) {
-        cwsResults.map { r ->
-            val entry = ModuleMarketEntry(
-                id = "cws-${r.storeId}",
-                path = "",
-                name = r.name,
-                description = "",
-                icon = "package",
-                category = "OTHER",
-                iconUrl = r.iconUrl,
-                sourceType = "CHROME_EXTENSION",
-                storeId = r.storeId,
-                homepage = BrowserExtensionStore.storePageUrl(r.storeId)
-            )
-            val installed = installedModules.firstOrNull {
-                it.kind == com.webtoapp.core.plugin.PluginKind.CHROME_EXTENSION && it.chromeExtId == r.storeId
-            }
-            MarketModuleView(
-                entry = entry,
-                state = if (installed != null) MarketInstallState.UpToDate else MarketInstallState.NotInstalled,
-                installedVersion = installed?.versionName,
-                submission = null,
-                ratingValue = r.ratingValue,
-                ratingCount = r.ratingCount,
-                userCountValue = r.userCountValue,
-                ratingLabel = r.rating,
-                ratingCountLabel = r.ratingCountLabel,
-                userCountLabel = r.userCount
-            )
-        }
-    }
-
-    val listState = rememberLazyListState()
-
-    fun installEntry(entry: ModuleMarketEntry) {
-        installingId = entry.id
-        installProgress = null
-        scope.launch {
-            installModule(entry, repo, snackbarHostState, context.applicationContext) { progress ->
-                installProgress = progress
-            }
-            installingId = null
-            installProgress = null
-        }
-    }
-
-    Scaffold(
-        containerColor = Color.Transparent,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WtaIconPlate(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Storefront,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = Strings.communityExtStoreTitle,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+    WtaScreen(
+        title = if (favorites) Strings.marketSaved else Strings.communityExtStoreTitle,
+        onBack = { if (favorites) closeFavorites() else onNavigateBack() },
+        snackbarHostState = snackbar,
+        actions = {
+            if (!favorites) {
+                WtaIconButton({ favorites = true }, Icons.Outlined.Bookmarks, Strings.marketSaved)
+                when {
+                    tab == 0 -> {
+                        val refreshing = state is MarketState.Loading || (state as? MarketState.Loaded)?.refreshing == true
+                        WtaIconButton({ market.refresh() }, Icons.Outlined.Refresh, Strings.refresh, enabled = !refreshing)
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = Strings.back)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo.contributingUrl)))
-                    }) {
-                        Icon(Icons.Rounded.OpenInNew, contentDescription = Strings.moduleMarketContribute)
-                    }
-                    IconButton(onClick = {
-                        scope.launch { repo.refresh(force = true) }
-                    }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = Strings.refresh)
-                    }
+                    tab == 1 && chrome.retry != null ->
+                        WtaIconButton(chrome.retry, Icons.Outlined.Refresh, Strings.refresh, enabled = !chrome.loading)
+                    tab == 2 && scripts.retry != null -> WtaIconButton(scripts.retry, Icons.Outlined.Refresh, Strings.refresh, enabled = !scripts.loading)
                 }
-            )
+            }
         }
-    ) { padding ->
-        WtaBackground(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(modifier = Modifier.fillMaxSize()) {
-
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = {
-                        Text(
-                            when (selectedTab) {
-                                1 -> Strings.cwsSearchHint
-                                2 -> Strings.gfSearchHint
-                                else -> Strings.moduleMarketSearchHint
-                            }
-                        )
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            WtaCard(
+                Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                contentPadding = PaddingValues(WtaSpacing.Medium)
+            ) {
+                if (!favorites) {
+                    WtaTabRow(listOf(WtaTab(Strings.marketDiscover), WtaTab(Strings.browserExtTab), WtaTab(Strings.greasyForkTab)), pager)
+                    Spacer(Modifier.height(WtaSpacing.Small))
+                }
+                WtaTextField(
+                    value = search.value, onValueChange = { search.value = it }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = when (tab) {
+                        1 -> Strings.marketChromeHint
+                        2 -> Strings.gfSearchHint
+                        else -> Strings.marketSearch
                     },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = Strings.clear)
-                            }
+                    leadingIcon = Icons.Outlined.Search, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    trailingIcon = if (search.value.isEmpty()) null else {
+                        { WtaIconButton({ search.value = "" }, Icons.Outlined.Clear, Strings.clear) }
+                    }
+                )
+            }
+            val rows = MarketRows(index, keys, installs, openItem)
+            if (favorites) {
+                MarketList(favoritesList) {
+                    if (saved.isEmpty()) item {
+                        WtaFullEmptyState(Strings.marketNoSaved, message = Strings.marketSavedHint.takeIf { descriptions },
+                            icon = Icons.Outlined.Bookmarks, fillMaxSize = false)
+                    } else if (bookmarks.isEmpty()) noResults(Strings.pluginLibraryEmpty) { search.value = "" }
+                    else rows.render(this, bookmarks)
+                }
+            } else HorizontalPager(
+                state = pager, modifier = Modifier.fillMaxWidth().weight(1f),
+                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = pageMotion)
+            ) { page ->
+                when (page) {
+                    0 -> MarketList(discoverList) {
+                        val loaded = state as? MarketState.Loaded
+                        if (state is MarketState.Loading || loaded?.refreshing == true) item("refresh") {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(WtaRadius.Button)
-                )
-
-                WtaTabRow(
-                    tabs = listOf(
-                        WtaTab(Strings.extensionModulesTab, filteredCustom.size),
-                        WtaTab(Strings.browserExtTab, filteredChromeExt.size),
-                        WtaTab(Strings.greasyForkTab, gfResults.size)
-                    ),
-                    selectedIndex = selectedTab,
-                    onTabSelected = { selectedTab = it },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-
-                AnimatedContent(
-                    targetState = selectedTab,
-                    transitionSpec = {
-                        WtaFadeIn togetherWith WtaFadeOut
-                    },
-                    label = "marketTabContent"
-                ) { tab ->
-                    when (tab) {
-                        2 -> GreasyForkSearchContent(
-                            query = searchQuery.trim(),
-                            results = gfResults,
-                            isSearching = gfSearching,
-                            hasSearched = gfHasSearched,
-                            errorMessage = gfError,
-                            sortMode = gfSort,
-                            onSortModeChange = { gfSort = it },
-                            browseCategory = gfBrowseCategory,
-                            onBrowseCategoryChange = { gfBrowseCategory = it },
-                            installingId = installingId,
-                            installProgress = installProgress,
-                            installedUserScriptNames = installedModules
-                                .filter { it.kind == com.webtoapp.core.plugin.PluginKind.USERSCRIPT }
-                                .map { it.name }
-                                .toSet(),
-                            onInstall = { result ->
-                                val id = "gf-${result.id}"
-                                installingId = id
-                                installProgress = null
-                                scope.launch {
-                                    installGreasyForkScript(
-                                        result = result,
-                                        appContext = context.applicationContext,
-                                        snackbar = snackbarHostState,
-                                        onProgress = { progress -> installProgress = progress }
-                                    )
-                                    installingId = null
-                                    installProgress = null
-                                }
-                            },
-                            onOpenSource = { result ->
-                                if (result.pageUrl.isNotBlank()) {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(result.pageUrl))
-                                        )
+                        if (discoverQuery.isBlank()) {
+                            item("categories") { DiscoveryCategories(::changeCategory) }
+                            if (community.isNotEmpty()) {
+                                item("communityTitle") { MarketHeading(Strings.marketCommunity) }
+                                rows.render(this, community)
+                            }
+                            item("featuredTitle") {
+                                MarketHeading(Strings.cwsFeaturedTitle, Strings.agentHomeRecentSeeAll) { changeCategory(Category.FEATURED) }
+                            }
+                            rows.render(this, featured)
+                        } else {
+                            rows.render(this, discover)
+                            if (discover.isEmpty() && loaded?.refreshing != true && state !is MarketState.Loading) {
+                                noResults(Strings.pluginLibraryEmpty) { queries[0].value = "" }
+                            }
+                            item("searchElsewhere") {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                    listOf(Strings.browserExtTab, Strings.greasyForkTab).forEachIndexed { i, label ->
+                                        WtaButton({
+                                            queries[i + 1].value = discoverQuery
+                                            scope.launch { pager.animateScrollToPage(i + 1, animationSpec = pageMotion) }
+                                        }, label, Modifier.weight(1f), WtaButtonVariant.Tonal, leadingIcon = Icons.Outlined.Search)
                                     }
                                 }
-                            },
-                            listState = listState
-                        )
-                        1 -> Column(modifier = Modifier.fillMaxSize()) {
-                            WtaButton(
-                                text = Strings.menuHostsAdBlock,
-                                onClick = onOpenHostsAdBlock,
-                                variant = WtaButtonVariant.Text,
-                                size = WtaButtonSize.Small,
-                                modifier = Modifier.align(Alignment.End).padding(horizontal = WtaSpacing.ScreenHorizontal)
-                            )
-                            CwsSearchContent(
-                                query = searchQuery.trim(),
-                                results = cwsViews,
-                                isSearching = cwsSearching,
-                                hasSearched = cwsHasSearched,
-                                errorMessage = cwsError,
-                                installingId = installingId,
-                                installProgress = installProgress,
-                                onInstall = ::installEntry,
-                                onOpenSource = { entry ->
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(repo.githubUrl(entry)))
-                                    )
-                                },
-                                onInstallById = { storeId ->
-                                    installEntry(
-                                        ModuleMarketEntry(
-                                            id = "cws-$storeId",
-                                            path = "",
-                                            name = storeId,
-                                            description = "",
-                                            icon = "package",
-                                            category = "OTHER",
-                                            sourceType = "CHROME_EXTENSION",
-                                            storeId = storeId
-                                        )
-                                    )
-                                },
-                                listState = listState
-                            )
-                        }
-                        else -> when (val s = state) {
-                            is MarketState.Idle, is MarketState.Loading -> {
-                                if (views.isEmpty()) {
-                                    MarketLoadingHero(message = Strings.moduleMarketLoading)
-                                } else {
-                                    ModuleListContent(
-                                        items = filteredCustom,
-                                        installingId = installingId,
-                                        installProgress = installProgress,
-                                        onInstall = ::installEntry,
-                                        onOpenSource = { entry ->
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse(repo.githubUrl(entry)))
-                                            )
-                                        },
-                                        resolveIcon = { entry -> repo.resolveIconUrl(entry) },
-                                        listState = listState
-                                    )
-                                }
-                            }
-                            is MarketState.Loaded -> {
-                                if (filteredCustom.isEmpty()) {
-                                    EmptyState(
-                                        searchQuery = searchQuery,
-                                        onOpenContributing = {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo.contributingUrl)))
-                                        }
-                                    )
-                                } else {
-                                    ModuleListContent(
-                                        items = filteredCustom,
-                                        installingId = installingId,
-                                        installProgress = installProgress,
-                                        onInstall = ::installEntry,
-                                        onOpenSource = { entry ->
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse(repo.githubUrl(entry)))
-                                            )
-                                        },
-                                        resolveIcon = { entry -> repo.resolveIconUrl(entry) },
-                                        listState = listState
-                                    )
-                                }
-                            }
-                            is MarketState.Error -> {
-                                ErrorState(message = s.message, onRetry = {
-                                    scope.launch { repo.refresh(force = true) }
-                                })
                             }
                         }
+                        if (state is MarketState.Error || loaded?.stale == true) item("failure") {
+                            MarketRetry(if (loaded?.stale == true) Strings.marketStale else Strings.marketOffline) { market.refresh() }
+                        }
+                        if (discoverQuery.isBlank()) item("contribute") {
+                            WtaCard({ context.openUrl(repo.contributingUrl) }, Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                                WtaSettingRow(Strings.moduleMarketContribute, icon = Icons.Outlined.Code,
+                                    subtitle = Strings.marketNoCommunity.takeIf { descriptions && loaded != null && community.isEmpty() && !loaded.stale }) {
+                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null)
+                                }
+                            }
+                        }
+                    }
+                    1 -> MarketList(chromeList) {
+                        if (chromeQuery.isBlank()) {
+                            item("categories") {
+                                LazyRow(state = categoryList, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                    items(BrowserExtensionStore.browseCategories(), key = { it.name }) { option ->
+                                        WtaChip(category == option, { changeCategory(option) }, option.label(), showSelectedCheck = false)
+                                    }
+                                }
+                            }
+                            item("title") {
+                                MarketHeading(if (category == Category.FEATURED) Strings.cwsFeaturedTitle else category.label(),
+                                    Strings.menuHostsAdBlock, onOpenHostsAdBlock)
+                            }
+                            rows.render(this, browsing)
+                        } else {
+                            remoteStatus(chrome, Strings.cwsSearching, Strings.cwsNoResults) { queries[1].value = "" }
+                            rows.render(this, chrome.items)
+                        }
+                    }
+                    2 -> MarketList(scriptList) {
+                        item("filters") {
+                            GreasyForkFilters(scriptQuery.isEmpty(), scriptCategory, sort,
+                                { scriptCategory = it; scriptList.requestScrollToItem(0) },
+                                { sort = it; scriptList.requestScrollToItem(0) })
+                        }
+                        remoteStatus(scripts, Strings.gfSearching, Strings.gfNoResults) { queries[2].value = "" }
+                        rows.render(this, scripts.items)
                     }
                 }
             }
         }
     }
-}
-
-private suspend fun installModule(
-    entry: ModuleMarketEntry,
-    repo: ModuleMarketRepository,
-    snackbar: SnackbarHostState,
-    appContext: android.content.Context,
-    onProgress: (InstallProgress) -> Unit
-) {
-    val result = repo.install(entry, onProgress)
-    result.onSuccess {
-        Toast.makeText(appContext, Strings.moduleMarketInstalled.replace("%s", entry.name), Toast.LENGTH_SHORT).show()
-    }.onFailure { e ->
-        snackbar.showSnackbar(Strings.moduleMarketInstallFailed.replace("%s", e.message ?: "unknown"))
+    detail?.let { selected ->
+        val item = index.resolve(latest[selected.key] ?: selected)
+        val source = item.script?.pageUrl ?: repo.githubUrl(item.entry)
+        MarketDetails(
+            item, item.key in keys, installs[item.key], loading,
+            dismiss = { detail = null },
+            toggleSaved = { market.toggleBookmark(item) },
+            install = { market.install(item); detail = null },
+            openSource = { context.openUrl(source) },
+            copyLink = { context.copyToClipboard(item.entry.name, source) },
+            iconUrl = repo.resolveIconUrl(item.entry)
+        )
     }
 }
 
 @Composable
-private fun ModuleListContent(
-    items: List<MarketModuleView>,
-    installingId: String?,
-    installProgress: InstallProgress?,
-    onInstall: (ModuleMarketEntry) -> Unit,
-    onOpenSource: (ModuleMarketEntry) -> Unit,
-    resolveIcon: (ModuleMarketEntry) -> String?,
-    listState: androidx.compose.foundation.lazy.LazyListState
-) {
+private fun MarketList(state: LazyListState, content: LazyListScope.() -> Unit) {
     LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(items, key = { _, view -> view.entry.id }) { index, view ->
-            MarketModuleCard(
-                view = view,
-                isInstalling = installingId == view.entry.id,
-                installProgress = if (installingId == view.entry.id) installProgress else null,
-                iconUrl = resolveIcon(view.entry),
-                onInstall = { onInstall(view.entry) },
-                onOpenSource = { onOpenSource(view.entry) },
-                shapeIndex = index,
-                modifier = Modifier.animateItem(),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CwsSearchContent(
-    query: String,
-    results: List<MarketModuleView>,
-    isSearching: Boolean,
-    hasSearched: Boolean,
-    errorMessage: String?,
-    installingId: String?,
-    installProgress: InstallProgress?,
-    onInstall: (ModuleMarketEntry) -> Unit,
-    onOpenSource: (ModuleMarketEntry) -> Unit,
-    onInstallById: (String) -> Unit,
-    listState: androidx.compose.foundation.lazy.LazyListState
-) {
-    val context = LocalContext.current
-    val pluginStore = remember(context) { com.webtoapp.core.plugin.PluginStore.getInstance(context) }
-    val installedModules by pluginStore.plugins.collectAsState()
-    val builtIn by pluginStore.builtInPlugins.collectAsState()
-    val allInstalled = remember(installedModules, builtIn) { installedModules + builtIn }
-
-    var browseCategory by remember {
-        mutableStateOf(BrowserExtensionStore.Category.FEATURED)
-    }
-
-    val catalogViews = remember(browseCategory, allInstalled) {
-        BrowserExtensionStore.byCategory(browseCategory).map { entry ->
-            storeEntryToView(entry, allInstalled)
-        }
-    }
-
-    val showBrowse = query.isBlank() && !isSearching && errorMessage == null
-
-    if (isSearching) {
-        MarketLoadingHero(message = Strings.cwsSearching)
-        return
-    }
-
-    if (errorMessage != null) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            WtaIconPlate(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CloudOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(30.dp),
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-            Text(
-                text = Strings.cwsSearchFailed,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.error
-            )
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            CwsInstallByIdRow(onInstallById = onInstallById)
-        }
-        return
-    }
-
-    if (showBrowse) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item(key = "cws-intro") {
-                Text(
-                    text = Strings.cwsBrowseIntro,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            item(key = "cws-categories") {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
-                ) {
-                    items(BrowserExtensionStore.browseCategories(), key = { it.name }) { category ->
-                        WtaChip(
-                            selected = browseCategory == category,
-                            onClick = { browseCategory = category },
-                            label = cwsCategoryLabel(category),
-                            showSelectedCheck = false
-                        )
-                    }
-                }
-            }
-            item(key = "cws-section-title") {
-                Text(
-                    text = if (browseCategory == BrowserExtensionStore.Category.FEATURED) {
-                        Strings.cwsFeaturedTitle
-                    } else {
-                        cwsCategoryLabel(browseCategory)
-                    },
-                    style = MaterialTheme.typography.titleSmallEmphasized
-                )
-            }
-            itemsIndexed(catalogViews, key = { _, view -> view.entry.id }) { index, view ->
-                CwsResultCard(
-                    view = view,
-                    isInstalling = installingId == view.entry.id,
-                    installProgress = if (installingId == view.entry.id) installProgress else null,
-                    onInstall = { onInstall(view.entry) },
-                    onOpenSource = { onOpenSource(view.entry) },
-                    shapeIndex = index,
-                    modifier = Modifier.animateItem()
-                )
-            }
-            item(key = "cws-install-by-id") {
-                CwsInstallByIdRow(onInstallById = onInstallById)
-            }
-        }
-        return
-    }
-
-    if (hasSearched && results.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            WtaIconPlate(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SearchOff,
-                    contentDescription = null,
-                    modifier = Modifier.size(30.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-            Text(
-                text = Strings.cwsNoResults,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            CwsInstallByIdRow(onInstallById = onInstallById)
-        }
-        return
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(results, key = { _, view -> view.entry.id }) { index, view ->
-            CwsResultCard(
-                view = view,
-                isInstalling = installingId == view.entry.id,
-                installProgress = if (installingId == view.entry.id) installProgress else null,
-                onInstall = { onInstall(view.entry) },
-                onOpenSource = { onOpenSource(view.entry) },
-                shapeIndex = index,
-                modifier = Modifier.animateItem()
-            )
-        }
-        item(key = "cws-install-by-id-search") {
-            CwsInstallByIdRow(onInstallById = onInstallById)
-        }
-    }
-}
-
-private fun storeEntryToView(
-    entry: BrowserExtensionStore.StoreEntry,
-    installedModules: List<com.webtoapp.core.plugin.Plugin>
-): MarketModuleView {
-    val marketEntry = ModuleMarketEntry(
-        id = "cws-${entry.storeId}",
-        path = "",
-        name = entry.name,
-        description = entry.description,
-        icon = "package",
-        category = "OTHER",
-        iconUrl = entry.iconUrl,
-        sourceType = "CHROME_EXTENSION",
-        storeId = entry.storeId,
-        homepage = BrowserExtensionStore.storePageUrl(entry.storeId)
-    )
-    val installed = installedModules.firstOrNull {
-        it.kind == com.webtoapp.core.plugin.PluginKind.CHROME_EXTENSION && it.chromeExtId == entry.storeId
-    }
-    return MarketModuleView(
-        entry = marketEntry,
-        state = if (installed != null) MarketInstallState.UpToDate else MarketInstallState.NotInstalled,
-        installedVersion = installed?.versionName,
-        submission = null
+        Modifier.fillMaxSize(), state = state,
+        contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
+            top = WtaSpacing.Small, bottom = WtaSpacing.Large),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap), content = content
     )
 }
 
-@Composable
-private fun CwsInstallByIdRow(onInstallById: (String) -> Unit) {
-    var idInput by remember { mutableStateOf("") }
-    val cleanId = idInput.trim().lowercase()
-    val extracted = extractStoreId(cleanId)
-    val canInstall = extracted.length == 32 && extracted.all { it.isLetterOrDigit() }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        OutlinedTextField(
-            value = idInput,
-            onValueChange = { idInput = it },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(Strings.browserExtStoreInstallByIdHint) },
-            singleLine = true,
-            shape = RoundedCornerShape(WtaRadius.Button)
-        )
-        WtaButton(
-            onClick = {
-                if (canInstall) {
-                    onInstallById(extracted)
-                    idInput = ""
-                }
-            },
-            text = Strings.moduleMarketInstall,
-            variant = WtaButtonVariant.Primary,
-            size = WtaButtonSize.Small,
-            enabled = canInstall,
-            leadingIcon = Icons.Rounded.CloudDownload
-        )
-    }
-}
-
-private fun extractStoreId(input: String): String {
-    if (input.length == 32 && input.all { it.isLetterOrDigit() }) return input
-    val patterns = listOf(
-        Regex("/detail/[^/]*/([a-z]{32})"),
-        Regex("([a-z]{32})")
-    )
-    for (pattern in patterns) {
-        pattern.find(input)?.let { return it.groupValues[1] }
-    }
-    return input
-}
-
-@Composable
-private fun CwsResultCard(
-    view: MarketModuleView,
-    isInstalling: Boolean,
-    installProgress: InstallProgress?,
-    onInstall: () -> Unit,
-    onOpenSource: () -> Unit,
-    shapeIndex: Int,
-    modifier: Modifier = Modifier
+private class MarketRows(
+    val index: MarketIndex, val saved: Set<String>, val progress: Map<String, InstallProgress>,
+    val open: (MarketModuleView) -> Unit
 ) {
-    val ratingLabel = view.ratingLabel.ifBlank {
-        if (view.ratingValue > 0.0) String.format(java.util.Locale.US, "%.1f", view.ratingValue) else ""
-    }
-    val usersLabel = view.userCountLabel.ifBlank {
-        ChromeWebStoreSearch.formatUserCount(view.userCountValue)
-    }
-    WtaCard(
-        modifier = modifier.fillMaxWidth(),
-        tone = WtaCardTone.Surface,
-        contentPadding = PaddingValues(WtaSpacing.Large)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ModuleIcon(
-                iconUrl = view.entry.iconUrl,
-                fallbackLetter = view.entry.name.take(1).uppercase(),
-                shapeIndex = shapeIndex,
-                size = 44.dp
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    view.entry.name,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (view.entry.description.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        view.entry.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+    fun render(scope: LazyListScope, entries: List<MarketModuleView>) {
+        scope.items(entries, key = { it.key }, contentType = { "listing" }) { entry ->
+            val view = index.resolve(entry)
+            MarketCard(view, view.key in saved, progress[view.key], { open(view) }, Modifier.animateItem(
+                MaterialTheme.motionScheme.fastEffectsSpec(), MaterialTheme.motionScheme.fastSpatialSpec(),
+                MaterialTheme.motionScheme.fastEffectsSpec()
+            ))
         }
-        if (ratingLabel.isNotBlank() || usersLabel.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (ratingLabel.isNotBlank()) {
-                    WtaInfoChip(
-                        label = ratingLabel,
-                        icon = Icons.Rounded.Star,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        emphasized = true
-                    )
-                }
-                if (usersLabel.isNotBlank()) {
-                    WtaInfoChip(
-                        label = usersLabel,
-                        icon = Icons.Rounded.Group,
-                        emphasized = true,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        InstallActionRow(
-            state = view.state,
-            isInstalling = isInstalling,
-            installProgress = installProgress,
-            onOpenSource = onOpenSource,
-            onInstall = onInstall
-        )
+    }
+}
+
+private fun LazyListScope.noResults(message: String, reset: () -> Unit) {
+    item("empty") {
+        WtaFullEmptyState(message, icon = Icons.Outlined.SearchOff, fillMaxSize = false,
+            action = { WtaButton(reset, Strings.projectResetSearch, variant = WtaButtonVariant.Tonal) })
+    }
+}
+
+private fun LazyListScope.remoteStatus(results: MarketResults, progress: String, empty: String, reset: () -> Unit) {
+    when {
+        results.loading && results.items.isEmpty() -> item("busy") { WtaLoadingState(message = progress, fillMaxSize = false) }
+        results.loading -> item("refresh") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        results.error != null -> item("error") { MarketRetry(results.error, if (results.retry == null) Strings.clear else Strings.retry, results.retry ?: reset) }
+        results.items.isEmpty() -> noResults(empty, reset)
     }
 }
 
 @Composable
-private fun MarketModuleCard(
-    view: MarketModuleView,
-    isInstalling: Boolean,
-    installProgress: InstallProgress?,
-    iconUrl: String?,
-    onInstall: () -> Unit,
-    onOpenSource: () -> Unit,
-    shapeIndex: Int,
-    modifier: Modifier = Modifier,
-) {
-    WtaCard(
-        modifier = modifier.fillMaxWidth(),
-        tone = WtaCardTone.Surface,
-        contentPadding = PaddingValues(WtaSpacing.Large)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ModuleIcon(
-                iconUrl = iconUrl,
-                fallbackLetter = view.entry.name.take(1).uppercase(),
-                shapeIndex = shapeIndex
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    view.entry.name,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (view.entry.description.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        view.entry.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            WtaInfoChip(
-                label = "v${view.entry.version}",
-                icon = Icons.Rounded.Tag,
-                emphasized = true
-            )
-            val authorName = view.entry.author?.name
-            if (!authorName.isNullOrBlank()) {
-                WtaInfoChip(
-                    label = authorName,
-                    icon = Icons.Rounded.Person,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        InstallActionRow(
-            state = view.state,
-            isInstalling = isInstalling,
-            installProgress = installProgress,
-            onOpenSource = onOpenSource,
-            onInstall = onInstall
-        )
-    }
-}
-
-@Composable
-private fun InstallActionRow(
-    state: MarketInstallState,
-    isInstalling: Boolean,
-    installProgress: InstallProgress?,
-    onOpenSource: () -> Unit,
-    onInstall: () -> Unit
-) {
-    val showProgress = isInstalling && installProgress != null
-    var cachedProgress by remember { mutableStateOf<InstallProgress?>(null) }
-    LaunchedEffect(installProgress) {
-        if (installProgress != null) cachedProgress = installProgress
-    }
-    AnimatedContent(
-        targetState = showProgress,
-        transitionSpec = { WtaPopIn togetherWith WtaPopOut },
-        label = "installAction"
-    ) { progressVisible ->
-        val progress = cachedProgress
-        if (progressVisible && progress != null) {
-            InstallProgressCard(progress = progress)
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WtaIconButton(
-                    onClick = onOpenSource,
-                    icon = Icons.Rounded.OpenInNew,
-                    contentDescription = Strings.moduleMarketViewSource,
-                    modifier = Modifier.size(36.dp),
-                    tonal = true
-                )
-                Spacer(Modifier.weight(1f))
-                InstallButton(
-                    state = state,
-                    isInstalling = isInstalling,
-                    onClick = onInstall
-                )
-            }
+private fun MarketHeading(title: String, action: String? = null, onClick: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = WtaSpacing.Small), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmallEmphasized)
+        if (action != null) TextButton(onClick) {
+            Text(action)
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(WtaSize.IconSmall))
         }
     }
 }
 
 @Composable
-internal fun InstallProgressCard(progress: InstallProgress, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(WtaRadius.Control),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WtaLoadingIndicator(size = 16.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    progress.label,
-                    style = MaterialTheme.typography.labelMediumEmphasized,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (progress.hasByteProgress && progress.speedBytesPerSec >= 0) {
-                    Text(
-                        "${formatBytes(progress.downloadedBytes)} / ${formatBytes(progress.totalBytes)}  ·  ${formatSpeed(progress.speedBytesPerSec)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (progress.hasByteProgress) {
-                LinearProgressIndicator(
-                    progress = { progress.byteFraction },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                    gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
-                )
-            }
+private fun MarketRetry(message: String, label: String = Strings.retry, retry: () -> Unit) {
+    WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(WtaSpacing.Medium)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            Icon(Icons.Outlined.CloudOff, null)
+            Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(retry) { Text(label) }
         }
     }
-}
-
-@Composable
-private fun ModuleIcon(
-    iconUrl: String?,
-    fallbackLetter: String,
-    shapeIndex: Int,
-    size: Dp = 44.dp
-) {
-    val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val tone = shapeIndex % 3
-    val container = when (tone) {
-        0 -> colors.primaryContainer
-        1 -> colors.secondaryContainer
-        else -> colors.tertiaryContainer
-    }
-    val onContainer = when (tone) {
-        0 -> colors.onPrimaryContainer
-        1 -> colors.onSecondaryContainer
-        else -> colors.onTertiaryContainer
-    }
-    val painter = rememberAsyncImagePainter(
-        model = if (!iconUrl.isNullOrBlank()) {
-            ImageRequest.Builder(context).data(iconUrl).crossfade(true).build()
-        } else null
-    )
-    if (painter.state is AsyncImagePainter.State.Success) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(WtaRadius.IconPlate))
-                .background(container),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painter,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(WtaRadius.IconPlate)),
-                contentScale = ContentScale.Crop
-            )
-        }
-    } else {
-        WtaIconPlate(
-            toneIndex = shapeIndex,
-            modifier = Modifier.size(size)
-        ) {
-            Text(
-                text = fallbackLetter,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = onContainer
-            )
-        }
-    }
-}
-
-@Composable
-private fun InstallButton(
-    state: MarketInstallState,
-    isInstalling: Boolean,
-    onClick: () -> Unit
-) {
-    if (isInstalling) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            WtaLoadingIndicator(size = 18.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                Strings.moduleMarketInstalling,
-                style = MaterialTheme.typography.labelMediumEmphasized
-            )
-        }
-        return
-    }
-    AnimatedContent(
-        targetState = state,
-        transitionSpec = { WtaPopIn togetherWith WtaPopOut },
-        label = "installState"
-    ) { target ->
-        when (target) {
-            MarketInstallState.NotInstalled -> WtaButton(
-                onClick = onClick,
-                text = Strings.moduleMarketInstall,
-                variant = WtaButtonVariant.Primary,
-                size = WtaButtonSize.Small,
-                leadingIcon = Icons.Rounded.CloudDownload
-            )
-            MarketInstallState.UpdateAvailable -> WtaButton(
-                onClick = onClick,
-                text = Strings.moduleMarketUpdate,
-                variant = WtaButtonVariant.Tonal,
-                size = WtaButtonSize.Small,
-                leadingIcon = Icons.Rounded.SystemUpdate
-            )
-            MarketInstallState.UpToDate -> WtaInfoChip(
-                label = Strings.moduleMarketInstalled.replace("%s", "").trim(),
-                icon = Icons.Rounded.CheckCircle,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                emphasized = true
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun MarketLoadingHero(message: String, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier.size(160.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                WtaMorphingShape(
-                    startPolygon = MaterialShapes.Puffy,
-                    endPolygon = MaterialShapes.Flower,
-                    color = colors.primaryContainer,
-                    modifier = Modifier.size(132.dp)
-                )
-                WtaLoadingIndicator(size = 40.dp)
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(
-                message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyState(searchQuery: String, onOpenContributing: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(24.dp)
-        ) {
-            WtaIconPlate(
-                containerColor = colors.secondaryContainer,
-                modifier = Modifier.size(92.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Storefront,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = colors.onSecondaryContainer
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(
-                if (searchQuery.isNotBlank()) Strings.moduleMarketNoResults else Strings.moduleMarketGuideEmptyCta,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = colors.onSurface,
-                textAlign = TextAlign.Center
-            )
-            if (searchQuery.isBlank()) {
-                Spacer(Modifier.height(16.dp))
-                WtaButton(
-                    onClick = onOpenContributing,
-                    text = Strings.moduleMarketGuideOpenRepo,
-                    variant = WtaButtonVariant.Tonal,
-                    size = WtaButtonSize.Small,
-                    leadingIcon = Icons.Rounded.OpenInNew
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ErrorState(message: String, onRetry: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        WtaCard(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            tone = WtaCardTone.Surface,
-            contentPadding = PaddingValues(24.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                WtaIconPlate(
-                    containerColor = colors.errorContainer,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloudOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                        tint = colors.onErrorContainer
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(16.dp))
-                WtaButton(
-                    onClick = onRetry,
-                    text = Strings.retry,
-                    variant = WtaButtonVariant.Tonal,
-                    size = WtaButtonSize.Small,
-                    leadingIcon = Icons.Rounded.Refresh
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MarketShapeIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    shapeIndex: Int,
-    modifier: Modifier = Modifier,
-    plateSize: Dp = 44.dp,
-    iconSize: Dp = 22.dp
-) {
-    val colors = MaterialTheme.colorScheme
-    val onContainer = when (shapeIndex % 3) {
-        0 -> colors.onPrimaryContainer
-        1 -> colors.onSecondaryContainer
-        else -> colors.onTertiaryContainer
-    }
-    WtaIconPlate(
-        modifier = modifier.size(plateSize),
-        toneIndex = shapeIndex
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(iconSize),
-            tint = onContainer
-        )
-    }
-}
-
-private fun cwsCategoryLabel(category: BrowserExtensionStore.Category): String {
-    return when (category) {
-        BrowserExtensionStore.Category.FEATURED -> Strings.cwsCategoryFeatured
-        BrowserExtensionStore.Category.AD_BLOCKING -> Strings.cwsCategoryAdBlocking
-        BrowserExtensionStore.Category.PRIVACY -> Strings.cwsCategoryPrivacy
-        BrowserExtensionStore.Category.YOUTUBE -> Strings.cwsCategoryYoutube
-        BrowserExtensionStore.Category.PRODUCTIVITY -> Strings.cwsCategoryProductivity
-        BrowserExtensionStore.Category.DEVELOPER -> Strings.cwsCategoryDeveloper
-        BrowserExtensionStore.Category.STYLING -> Strings.cwsCategoryStyling
-    }
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes < 1024) return "${bytes}B"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return String.format(java.util.Locale.US, "%.1fKB", kb)
-    val mb = kb / 1024.0
-    return String.format(java.util.Locale.US, "%.1fMB", mb)
-}
-
-private fun formatSpeed(bytesPerSec: Long): String {
-    if (bytesPerSec < 1024) return "${bytesPerSec}B/s"
-    val kb = bytesPerSec / 1024.0
-    if (kb < 1024) return String.format(java.util.Locale.US, "%.0fKB/s", kb)
-    val mb = kb / 1024.0
-    return String.format(java.util.Locale.US, "%.1fMB/s", mb)
 }
