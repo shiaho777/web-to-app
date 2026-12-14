@@ -8399,16 +8399,16 @@ object StringsA {
     }
 
     val aboutAppDescription: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "安卓上功能最完善的WEB转APK工具型应用。"
-        AppLanguage.ENGLISH -> "The most full-featured Web-to-APK utility app on Android."
-        AppLanguage.ARABIC -> "تطبيق أدوات Web-to-APK الأكثر اكتمالاً على Android."
-        AppLanguage.PORTUGUESE -> "O app utilitário de Web-para-APK mais completo no Android."
-        AppLanguage.SPANISH -> "La app utilitaria de Web-a-APK más completa en Android."
-        AppLanguage.FRENCH -> "L'app utilitaire Web-vers-APK la plus complète sur Android."
-        AppLanguage.GERMAN -> "Die funktionsreichste Web-zu-APK-Utility-App auf Android."
-        AppLanguage.RUSSIAN -> "Самое многофункциональное приложение Web-to-APK на Android."
-        AppLanguage.JAPANESE -> "Androidで最も多機能なWeb-to-APKユーティリティアプリ。"
-        AppLanguage.KOREAN -> "Android에서 가장 기능이 풍부한 Web-to-APK 유틸리티 앱."
+        AppLanguage.CHINESE -> "把网站、网页项目和本地内容打包成 Android 应用。"
+        AppLanguage.ENGLISH -> "Turn websites, web projects and local content into Android apps."
+        AppLanguage.ARABIC -> "حوّل المواقع ومشاريع الويب والمحتوى المحلي إلى تطبيقات Android."
+        AppLanguage.PORTUGUESE -> "Transforme sites, projetos web e conteúdo local em apps Android."
+        AppLanguage.SPANISH -> "Convierte sitios web, proyectos web y contenido local en apps para Android."
+        AppLanguage.FRENCH -> "Transformez sites, projets web et contenus locaux en applications Android."
+        AppLanguage.GERMAN -> "Websites, Webprojekte und lokale Inhalte als Android-Apps verpacken."
+        AppLanguage.RUSSIAN -> "Создавайте приложения Android из сайтов, веб-проектов и локальных файлов."
+        AppLanguage.JAPANESE -> "サイトやウェブプロジェクト、端末内のコンテンツを Android アプリに変換できます。"
+        AppLanguage.KOREAN -> "웹사이트, 웹 프로젝트, 로컬 콘텐츠를 Android 앱으로 만들 수 있습니다."
     }
 
     val showDescriptions: String get() = when (Strings.lang) {

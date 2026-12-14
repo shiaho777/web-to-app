@@ -21,10 +21,8 @@ import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,15 +40,21 @@ import com.webtoapp.core.legal.LicenseEntry
 import com.webtoapp.core.legal.ThirdPartyLicenseCatalog
 import com.webtoapp.core.legal.ThirdPartyLicenses
 import com.webtoapp.ui.agent.components.MarkdownText
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.webtoapp.ui.design.WtaExpandIn
+import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal enum class AboutLicense { Project, Dependencies }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ThirdPartyLicensesSheet(onDismiss: () -> Unit) {
+internal fun AboutLicenseSheet(license: AboutLicense, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val catalogResult by produceState<Result<ThirdPartyLicenseCatalog>?>(initialValue = null, appContext) {
@@ -58,18 +62,13 @@ internal fun ThirdPartyLicensesSheet(onDismiss: () -> Unit) {
             runCatching { ThirdPartyLicenses.load(appContext) }
         }
     }
-    var expandedKey by remember { mutableStateOf<String?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun toggle(key: String) {
         expandedKey = if (expandedKey == key) null else key
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    HostModalSheet(onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
@@ -83,7 +82,7 @@ internal fun ThirdPartyLicensesSheet(onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    Strings.thirdPartyLicenses,
+                    if (license == AboutLicense.Project) Strings.projectLicenseSection else Strings.thirdPartyLicenses,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -108,29 +107,28 @@ internal fun ThirdPartyLicensesSheet(onDismiss: () -> Unit) {
                 ) {
                     WtaLoadingIndicator(size = 28.dp)
                 }
+            } else if (license == AboutLicense.Project) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+                ) {
+                    item {
+                        LicenseSectionCard(title = loaded.projectLicense.spdx) {
+                            LicenseFullText(loaded.projectLicense.textAsset)
+                            TextButton(onClick = { context.openUrl(loaded.projectLicense.url) }) {
+                                Text(Strings.openInBrowser)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Outlined.NorthEast, null, Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item(key = "project") {
-                        LicenseSectionCard(title = Strings.projectLicenseSection) {
-                            LicenseEntryRow(
-                                entry = LicenseEntry(
-                                    name = "WebToApp",
-                                    version = null,
-                                    spdx = loaded.projectLicense.spdx,
-                                    spdxNote = null,
-                                    url = loaded.projectLicense.url
-                                ),
-                                licenseText = loaded.projectLicense.textAsset,
-                                fallbackUrl = loaded.projectLicense.url,
-                                expanded = expandedKey == "project",
-                                onToggle = { toggle("project") }
-                            )
-                        }
-                    }
                     item(key = "libraries") {
                         LicenseSectionCard(title = Strings.bundledLibrariesSection) {
                             loaded.libraries.forEachIndexed { index, entry ->
@@ -148,11 +146,13 @@ internal fun ThirdPartyLicensesSheet(onDismiss: () -> Unit) {
                     }
                     item(key = "runtimes") {
                         LicenseSectionCard(title = Strings.runtimeLicensesSection) {
-                            Text(
-                                Strings.runtimeLicenseNote.ifDescriptionsShown() ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Strings.runtimeLicenseNote.ifDescriptionsShown()?.let { note ->
+                                Text(
+                                    note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             loaded.runtimes.forEachIndexed { index, entry ->
                                 Spacer(Modifier.height(10.dp))
                                 val text = loaded.licenseTexts.firstOrNull { it.spdx == entry.spdx }
@@ -226,7 +226,7 @@ private fun LicenseEntryRow(
             }
             if (licenseText != null) {
                 TextButton(onClick = onToggle) {
-                    Text(Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
+                    Text(if (expanded) Strings.collapse else Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
                 }
             } else {
                 TextButton(onClick = { context.openUrl(fallbackUrl) }) {
@@ -247,8 +247,10 @@ private fun LicenseEntryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (expanded && licenseText != null) {
-            LicenseFullText(assetPath = licenseText)
+        if (licenseText != null) {
+            AnimatedVisibility(visible = expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                LicenseFullText(assetPath = licenseText)
+            }
         }
     }
 }
@@ -272,7 +274,7 @@ private fun LicenseTextRow(
             )
             if (asset != null) {
                 TextButton(onClick = onToggle) {
-                    Text(Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
+                    Text(if (expanded) Strings.collapse else Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
                 }
             } else {
                 TextButton(onClick = { context.openUrl(url) }) {
@@ -286,8 +288,10 @@ private fun LicenseTextRow(
                 }
             }
         }
-        if (expanded && asset != null) {
-            LicenseFullText(assetPath = asset)
+        if (asset != null) {
+            AnimatedVisibility(visible = expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                LicenseFullText(assetPath = asset)
+            }
         }
     }
 }
@@ -296,13 +300,15 @@ private fun LicenseTextRow(
 private fun LicenseFullText(assetPath: String) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val text by produceState<String?>(initialValue = null, assetPath) {
+    val text by produceState<Result<String>?>(initialValue = null, assetPath) {
         value = withContext(Dispatchers.IO) {
-            runCatching { ThirdPartyLicenses.readLicenseText(appContext, assetPath) }.getOrNull()
+            runCatching { ThirdPartyLicenses.readLicenseText(appContext, assetPath) }
         }
     }
-    val loaded = text
-    if (loaded == null) {
+    val loaded = text?.getOrNull()
+    if (text?.isFailure == true) {
+        Text(Strings.licensesLoadFailed, color = MaterialTheme.colorScheme.error)
+    } else if (loaded == null) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
@@ -325,18 +331,13 @@ private fun LicenseFullText(assetPath: String) {
 @Composable
 internal fun PrivacyStatementSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val policyUrl = if (Strings.currentLanguage.value == AppLanguage.CHINESE) {
         ThirdPartyLicenses.DOCS_PRIVACY_URL_ZH
     } else {
         ThirdPartyLicenses.DOCS_PRIVACY_URL_EN
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    HostModalSheet(onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
