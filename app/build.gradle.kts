@@ -807,6 +807,7 @@ val releaseVersionInputs = listOf(
 val releaseChangelogDir = rootProject.file("fastlane/metadata/android/en-US/changelogs")
 
 tasks.withType<Test>().configureEach {
+    maxHeapSize = "1g"
     inputs.files(releaseVersionInputs)
     inputs.dir(releaseChangelogDir)
 }
