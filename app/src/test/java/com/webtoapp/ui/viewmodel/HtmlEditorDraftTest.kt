@@ -58,8 +58,16 @@ class HtmlEditorDraftTest {
 
     @After
     fun tearDown() {
-        draft.viewModelScope.cancel()
-        Dispatchers.resetMain()
+        try {
+            runBlocking { draft.release() }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private suspend fun HtmlEditorDraft.release() {
+        viewModelScope.cancel()
+        withTimeout(5000) { cleanup.join() }
     }
 
     private suspend fun awaitIdle(target: HtmlEditorDraft = draft) = withTimeout(5000) {
@@ -96,6 +104,7 @@ class HtmlEditorDraftTest {
         try {
             awaitIdle(restored)
             assertThat(restored.recovered).isTrue()
+            draft.release()
             val document = checkNotNull(restored.document)
             assertThat(document.initial).isEqualTo("staged")
             assertThat(document.editor.value.value).isEqualTo(input)
@@ -108,7 +117,7 @@ class HtmlEditorDraftTest {
             assertThat(File(restored.files.single().path).readText()).isEqualTo("staged")
             assertThat(source.readText()).isEqualTo("original")
         } finally {
-            restored.viewModelScope.cancel()
+            restored.release()
         }
     }
 
@@ -129,7 +138,7 @@ class HtmlEditorDraftTest {
             assertThat(restored.appName.value).isEqualTo(project.name)
             assertThat(source.readText()).isEqualTo("original")
         } finally {
-            restored.viewModelScope.cancel()
+            restored.release()
         }
     }
 
@@ -144,8 +153,8 @@ class HtmlEditorDraftTest {
         val copy = File(draft.files.single().path)
         assertThat(copy.readText()).isEqualTo("edited")
         assertThat(draft.modified).isTrue()
-        draft.viewModelScope.cancel()
-        withTimeout(5000) { while (copy.exists()) delay(5) }
+        draft.release()
+        assertThat(copy.exists()).isFalse()
         assertThat(source.readText()).isEqualTo("original")
     }
 

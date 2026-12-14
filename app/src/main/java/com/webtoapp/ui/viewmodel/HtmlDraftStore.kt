@@ -72,7 +72,7 @@ internal fun HtmlDocument.snapshot(): HtmlDocumentSnapshot {
 
 internal class HtmlDraftStore(context: Context, handle: SavedStateHandle) {
     private companion object {
-        val activeIds = mutableSetOf<String>()
+        val owners = mutableMapOf<String, Int>()
     }
 
     private val root = File(context.noBackupFilesDir, "html_editor")
@@ -85,12 +85,28 @@ internal class HtmlDraftStore(context: Context, handle: SavedStateHandle) {
     private val gson by lazy { Gson() }
 
     init {
-        synchronized(activeIds) { activeIds.add(id) }
+        synchronized(owners) { owners[id] = (owners[id] ?: 0) + 1 }
     }
 
     fun close() {
-        if (!directory.deleteRecursively()) AppLogger.w("HtmlEditor", "Could not remove editor drafts")
-        synchronized(activeIds) { activeIds.remove(id) }
+        val retired = synchronized(owners) {
+            val count = owners.getValue(id)
+            if (count > 1) {
+                owners[id] = count - 1
+                return
+            }
+            owners.remove(id)
+            retire(directory)
+        }
+        if (retired != null && !retired.deleteRecursively()) AppLogger.w("HtmlEditor", "Could not remove editor drafts")
+    }
+
+    private fun retire(folder: File): File? {
+        if (!folder.isDirectory) return null
+        val target = File(root, ".discard-${UUID.randomUUID()}")
+        if (folder.renameTo(target)) return target
+        AppLogger.w("HtmlEditor", "Could not retire draft directory")
+        return null
     }
 
     fun read(project: String): HtmlRecovery? {
@@ -126,9 +142,10 @@ internal class HtmlDraftStore(context: Context, handle: SavedStateHandle) {
     fun cleanExpired() {
         val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
         root.listFiles()?.forEach { folder ->
-            if (folder.isDirectory && folder.lastModified() < cutoff && synchronized(activeIds) { folder.name !in activeIds }) {
-                if (!folder.deleteRecursively()) AppLogger.w("HtmlEditor", "Could not remove an expired draft")
+            val retired = synchronized(owners) {
+                if (folder.name in owners || folder.lastModified() >= cutoff) null else retire(folder)
             }
+            if (retired != null && !retired.deleteRecursively()) AppLogger.w("HtmlEditor", "Could not remove an expired draft")
         }
     }
 }

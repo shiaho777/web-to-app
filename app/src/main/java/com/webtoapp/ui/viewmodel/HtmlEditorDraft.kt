@@ -21,6 +21,7 @@ import com.webtoapp.data.model.PortConflictMode
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.components.CodeEditorDraft
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,7 +33,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import kotlin.coroutines.EmptyCoroutineContext
 
 internal data class HtmlEditorStateSnapshot(
     val appName: String = "",
@@ -155,10 +155,14 @@ internal class HtmlEditorDraft(
     val awaitingRecovery: Boolean get() = recoveryPending && !initialized
     val modified: Boolean get() = initialized && currentState() != baseline
 
+    internal val cleanup: Job
+
     init {
         val draftStore = store
-        viewModelScope.coroutineContext[Job]?.invokeOnCompletion {
-            Dispatchers.IO.dispatch(EmptyCoroutineContext, Runnable { draftStore.close() })
+        val owner = checkNotNull(viewModelScope.coroutineContext[Job])
+        cleanup = CoroutineScope(Dispatchers.IO).launch {
+            owner.join()
+            draftStore.close()
         }
         viewModelScope.launch(Dispatchers.IO) { store.cleanExpired() }
         if (!initialized) restore()
