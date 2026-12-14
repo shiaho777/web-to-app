@@ -1,444 +1,297 @@
 package com.webtoapp.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Badge
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FormatLineSpacing
-import androidx.compose.material.icons.rounded.Subject
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.plugin.PluginKind
-import com.webtoapp.core.plugin.PluginManifest
-import com.webtoapp.core.plugin.PluginPermission
-import com.webtoapp.core.plugin.PluginRunAt
-import com.webtoapp.core.plugin.PluginStore
-import com.webtoapp.core.plugin.buildPluginHtml
+import com.webtoapp.core.plugin.*
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
-import androidx.compose.material3.OutlinedTextField
 import com.webtoapp.ui.components.WtaCodeEditorDialog
-import com.webtoapp.ui.design.WtaBackground
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaChoiceRow
-import com.webtoapp.ui.design.WtaInfoChip
-import com.webtoapp.ui.design.WtaRadius
-import com.webtoapp.ui.design.WtaSegmentedRow
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaIconPlate
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaToggleRow
+import com.webtoapp.ui.design.*
+import com.webtoapp.ui.plugin.kindLabel
+import com.webtoapp.ui.plugin.pluginIcon
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PluginEditorScreen(
-    pluginId: String?,
-    onNavigateBack: () -> Unit,
-) {
+fun PluginEditorScreen(pluginId: String?, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
+    val model = viewModel(key = pluginId) { PluginEditorModel(PluginStore.getInstance(context.applicationContext), pluginId) }
+    val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    val store = remember { PluginStore.getInstance(context) }
-
-    var isNew by remember { mutableStateOf(pluginId == null) }
-    var kind by remember { mutableStateOf(PluginKind.HCJ) }
-
-    var id by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var version by remember { mutableStateOf("1.0.0") }
-    var author by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var homepage by remember { mutableStateOf("") }
-    var matches by remember { mutableStateOf("*") }
-    var excludeMatches by remember { mutableStateOf("") }
-    var runAt by remember { mutableStateOf(PluginRunAt.DOCUMENT_END) }
-    var permissions by remember { mutableStateOf(PluginPermission.values().toSet()) }
-    var showEntry by remember { mutableStateOf(true) }
-
-    var pluginHtml by remember { mutableStateOf("") }
-    var css by remember { mutableStateOf("") }
-    var extraFiles by remember { mutableStateOf(mapOf<String, String>()) }
-
-    var showCodeEditor by remember { mutableStateOf(false) }
-    var nameError by remember { mutableStateOf(false) }
-    var advancedExpanded by remember { mutableStateOf(false) }
-    var preservedManifest by remember { mutableStateOf<PluginManifest?>(null) }
-
-    LaunchedEffect(pluginId) {
-        if (pluginId == null) {
-            pluginHtml = NEW_PLUGIN_STUB
-            return@LaunchedEffect
-        }
-        val plugin = store.getPlugin(pluginId) ?: run { onNavigateBack(); return@LaunchedEffect }
-        kind = plugin.kind
-        id = plugin.id
-        name = plugin.name
-        version = plugin.versionName
-        author = plugin.authorName
-        description = plugin.description
-        homepage = plugin.homepage
-        matches = plugin.matches.filter { !it.exclude }.joinToString("\n") {
-            if (it.isRegex) "/${it.pattern}/" else it.pattern
-        }.ifBlank { "*" }
-        excludeMatches = plugin.matches.filter { it.exclude }.joinToString("\n") {
-            if (it.isRegex) "/${it.pattern}/" else it.pattern
-        }
-        runAt = plugin.runAt
-        permissions = plugin.permissions.toSet()
-        showEntry = plugin.showInToolbar
-
-        val files = store.readPackageFiles(plugin.id)
-        val rawManifest = files[PluginStore.MANIFEST_FILE]
-            ?.let { PluginManifest.fromJson(it) }
-        preservedManifest = rawManifest
-        if (rawManifest != null) {
-            matches = rawManifest.matches.joinToString("\n").ifBlank { "*" }
-            excludeMatches = rawManifest.excludeMatches.joinToString("\n")
-            runAt = rawManifest.resolvedRunAt()
-            permissions = rawManifest.resolvedPermissions()
-            showEntry = rawManifest.toolbar
-            homepage = rawManifest.homepage
-        }
-        pluginHtml = files[PluginStore.PLUGIN_FILE]
-            ?: buildPluginHtml(
-                files[PluginStore.MAIN_FILE].orEmpty(),
-                files[PluginStore.PANEL_FILE].orEmpty()
-            )
-        css = files[PluginStore.CSS_FILE].orEmpty()
-        extraFiles = files - PluginStore.MANIFEST_FILE - PluginStore.MAIN_FILE -
-            PluginStore.CSS_FILE - PluginStore.PANEL_FILE - PluginStore.PLUGIN_FILE
+    val snackbar = remember { SnackbarHostState() }
+    val pager = rememberPagerState { 3 }
+    val motion = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val draft = model.draft
+    val error = model.problem
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    var confirmBuiltIn by rememberSaveable { mutableStateOf(false) }
+    var template by rememberSaveable { mutableStateOf<PluginStarter?>(null) }
+    var iconPicker by rememberSaveable { mutableStateOf(false) }
+    var file by rememberSaveable { mutableStateOf<String?>(null) }
+    val editScroll = rememberScrollState()
+    val ruleScroll = rememberScrollState()
+    val permissionScroll = rememberScrollState()
+    fun leave() {
+        if (model.busy || model.saved) return
+        if (model.dirty) leaving = true else onNavigateBack()
     }
-
     fun save() {
-        if (name.isBlank()) {
-            nameError = true
-            return
-        }
-        val manifest = PluginManifest(
-            id = if (isNew) id.ifBlank { slugFor(name) } else id,
-            name = name.trim(),
-            version = version.ifBlank { "1.0.0" },
-            description = description.trim(),
-            author = author.trim(),
-            homepage = homepage.trim(),
-            matches = matches.lines().map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("*") },
-            excludeMatches = excludeMatches.lines().map { it.trim() }.filter { it.isNotEmpty() },
-            runAt = runAt.name.lowercase(),
-            permissions = permissions.map { it.name },
-            toolbar = showEntry,
-            preferredEntry = preservedManifest?.preferredEntry.orEmpty(),
-            preferredPanel = preservedManifest?.preferredPanel.orEmpty(),
-            gmGrants = preservedManifest?.gmGrants.orEmpty(),
-            requireUrls = preservedManifest?.requireUrls.orEmpty(),
-            resources = preservedManifest?.resources.orEmpty(),
-            noframes = preservedManifest?.noframes ?: false,
-            legacyCompat = preservedManifest?.legacyCompat ?: false
-        )
-        val files = buildMap {
-            put(PluginStore.PLUGIN_FILE, pluginHtml)
-            if (css.isNotBlank()) put(PluginStore.CSS_FILE, css)
-            putAll(extraFiles)
-        }
-        scope.launch {
-            val result = store.installPackage(manifest, kind, files)
-            result.onSuccess {
-                Toast.makeText(context, Strings.saveSuccess, Toast.LENGTH_SHORT).show()
-                onNavigateBack()
-            }.onFailure {
-                Toast.makeText(context, Strings.saveFailed, Toast.LENGTH_SHORT).show()
-            }
+        focus.clearFocus()
+        leaving = false
+        if (model.builtIn) confirmBuiltIn = true else model.save()
+    }
+    fun selectTemplate(next: PluginStarter) {
+        val current = model.draft ?: return
+        model.update(current.choose(next))
+        file = if (next == PluginStarter.READING) PluginStore.CSS_FILE else PluginStore.PLUGIN_FILE
+        template = null
+    }
+    BackHandler(enabled = (model.busy || model.dirty) && !model.saved) { leave() }
+    LaunchedEffect(model.saved) {
+        if (model.saved) {
+            Toast.makeText(context, Strings.saveSuccess, Toast.LENGTH_SHORT).show()
+            onNavigateBack()
         }
     }
-
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WtaIconPlate(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Code,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = if (isNew) Strings.pluginNew else Strings.pluginEditorEdit,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = Strings.back)
-                    }
-                },
-                actions = {
-                    WtaButton(
-                        onClick = ::save,
-                        text = Strings.save,
-                        variant = WtaButtonVariant.Primary,
-                        size = WtaButtonSize.Small,
-                        leadingIcon = Icons.Rounded.Check,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                }
-            )
+    LaunchedEffect(pager.currentPage) { focus.clearFocus() }
+    LaunchedEffect(error) {
+        if (error == null) return@LaunchedEffect
+        pager.animateScrollToPage(error.tab, animationSpec = motion)
+        if (error.tab == 0) editScroll.scrollTo(0) else ruleScroll.scrollTo(0)
+    }
+    WtaScreen(
+        title = if (model.new) Strings.pluginNew else Strings.pluginEditorEdit,
+        onBack = ::leave, snackbarHostState = snackbar,
+        actions = {
+            if (!model.new && draft != null) {
+                WtaIconButton({ model.save(copy = true) }, Icons.Outlined.FileCopy, Strings.editorPluginSaveCopy,
+                    enabled = !model.busy)
+            }
+            WtaButton(::save, if (model.busy) Strings.saving else Strings.save,
+                modifier = Modifier.padding(end = WtaSpacing.Small), size = WtaButtonSize.Small,
+                enabled = draft != null && !model.busy && (model.new || model.dirty),
+                leadingIcon = Icons.Outlined.Check)
         }
-    ) { padding ->
-        WtaBackground(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(WtaSpacing.ScreenHorizontal),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-            ) {
-                WtaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    tone = WtaCardTone.Surface,
-                    contentPadding = PaddingValues(WtaSpacing.Large)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it; nameError = false },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(Strings.pluginFieldName) },
-                            placeholder = { Text(Strings.pluginNamePlaceholder) },
-                            leadingIcon = { Icon(Icons.Rounded.Badge, contentDescription = null) },
-                            singleLine = true,
-                            isError = nameError,
-                            supportingText = if (nameError) {
-                                { Text(Strings.pluginNameRequired) }
-                            } else null,
-                            shape = RoundedCornerShape(WtaRadius.Control)
-                        )
-                        OutlinedTextField(
-                            value = description,
-                            onValueChange = { description = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(Strings.description) },
-                            placeholder = { Text(Strings.pluginDescriptionPlaceholder) },
-                            leadingIcon = { Icon(Icons.Rounded.Subject, contentDescription = null) },
-                            minLines = 2,
-                            shape = RoundedCornerShape(WtaRadius.Control)
-                        )
-                    }
+    ) {
+        when {
+            model.loadingFailed -> WtaFullEmptyState(Strings.loadFailed, icon = Icons.Outlined.ErrorOutline,
+                action = { WtaButton(model::load, Strings.retry) })
+            draft == null -> WtaLoadingState(message = Strings.loading)
+            else -> Column(Modifier.fillMaxSize().imePadding()) {
+                WtaCard(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                    contentPadding = PaddingValues(WtaSpacing.Tiny)) {
+                    WtaTabRow(listOf(
+                        WtaTab(Strings.editorPluginTitle),
+                        WtaTab(Strings.editorPluginRun),
+                        WtaTab(Strings.pluginFieldPermissions, draft.manifest.resolvedPermissions().size)
+                    ), pager)
                 }
-
-                CodeCard(
-                    content = pluginHtml,
-                    onEdit = { showCodeEditor = true }
-                )
-
-                WtaSettingCard {
-                    Column {
-                        WtaChoiceRow(
-                            title = Strings.advancedSettings,
-                            value = "",
-                            icon = Icons.Rounded.Tune,
-                            isExpanded = advancedExpanded,
-                            onClick = { advancedExpanded = !advancedExpanded }
-                        )
-                        AnimatedVisibility(
-                            visible = advancedExpanded,
-                            enter = CardExpandTransition,
-                            exit = CardCollapseTransition
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(
-                                    horizontal = WtaSpacing.RowHorizontal,
-                                    vertical = WtaSpacing.ContentGap
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                            ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                                    OutlinedTextField(
-                                        value = version,
-                                        onValueChange = { version = it },
-                                        modifier = Modifier.weight(1f),
-                                        label = { Text(Strings.pluginFieldVersion) },
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = FontFamily.Monospace
-                                        ),
-                                        shape = RoundedCornerShape(WtaRadius.Control)
-                                    )
-                                    OutlinedTextField(
-                                        value = author,
-                                        onValueChange = { author = it },
-                                        modifier = Modifier.weight(1f),
-                                        label = { Text(Strings.author) },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(WtaRadius.Control)
-                                    )
-                                }
-                                OutlinedTextField(
-                                    value = matches,
-                                    onValueChange = { matches = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(Strings.moduleMarketUrlMatches) },
-                                    minLines = 2,
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontFamily.Monospace
-                                    ),
-                                    supportingText = if (LocalShowDescriptions.current) {
-                                        { Text(Strings.pluginMatchesHint) }
-                                    } else null,
-                                    shape = RoundedCornerShape(WtaRadius.Control)
-                                )
-                                OutlinedTextField(
-                                    value = excludeMatches,
-                                    onValueChange = { excludeMatches = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(Strings.pluginExcludeMatches) },
-                                    minLines = 2,
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontFamily.Monospace
-                                    ),
-                                    supportingText = if (LocalShowDescriptions.current) {
-                                        { Text(Strings.pluginExcludeMatchesHint) }
-                                    } else null,
-                                    shape = RoundedCornerShape(WtaRadius.Control)
-                                )
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        Strings.pluginFieldRunAt,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    WtaSegmentedRow(
-                                        options = listOf(
-                                            Strings.runAtStart,
-                                            Strings.runAtEnd,
-                                            Strings.runAtIdle
-                                        ),
-                                        selectedIndex = runAt.ordinal,
-                                        onSelect = { runAt = PluginRunAt.entries[it] }
-                                    )
-                                }
-                                WtaToggleRow(
-                                    title = Strings.pluginShowEntry,
-                                    checked = showEntry,
-                                    onCheckedChange = { showEntry = it }
-                                )
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        Strings.pluginFieldPermissions,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap),
-                                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                                    ) {
-                                        PluginPermission.entries.forEach { permission ->
-                                            WtaChip(
-                                                selected = permission in permissions,
-                                                onClick = {
-                                                    permissions = if (permission in permissions) {
-                                                        permissions - permission
-                                                    } else {
-                                                        permissions + permission
-                                                    }
-                                                },
-                                                label = permissionLabel(permission)
-                                            )
-                                        }
+                if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (error != null) {
+                    Text(error.message, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                HorizontalPager(
+                    state = pager, modifier = Modifier.fillMaxWidth().weight(1f),
+                    flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = motion)
+                ) { page ->
+                    val scroll = when (page) { 1 -> ruleScroll; 2 -> permissionScroll; else -> editScroll }
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(scroll)
+                            .padding(horizontal = WtaSpacing.ScreenHorizontal).padding(top = WtaSpacing.Small, bottom = WtaSpacing.Large),
+                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
+                    ) {
+                        val update: (PluginManifest) -> Unit = { model.update(draft.copy(manifest = it)) }
+                        when (page) {
+                            0 -> {
+                                if (draft.starter != null) StarterCard(draft.starter) { next ->
+                                    if (next != draft.starter) {
+                                        if (draft.files == draft.starter.files) selectTemplate(next) else template = next
                                     }
                                 }
+                                PluginIdentityCard(draft.manifest, model.new, model.builtIn, model.kind, error,
+                                    pickIcon = { iconPicker = true }, update = update)
+                                PluginFilesCard(draft, file, { file = it }, model::editFile)
                             }
+                            1 -> PluginRuleCards(draft.manifest, error, update)
+                            2 -> PluginPermissionCards(draft.manifest, update)
                         }
                     }
                 }
             }
         }
     }
-
-    if (showCodeEditor) {
+    if (draft == null) return
+    if (leaving) WtaAlertDialog(
+        onDismissRequest = { leaving = false }, title = Strings.unsavedChangesTitle,
+        icon = Icons.Outlined.Save, text = Strings.editorLeavePrompt,
+        confirmButton = { WtaButton(::save, Strings.save, size = WtaButtonSize.Small) },
+        dismissButton = {
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                TextButton({ leaving = false; onNavigateBack() }) { Text(Strings.discardChanges, color = MaterialTheme.colorScheme.error) }
+                TextButton({ leaving = false }) { Text(Strings.keepEditing) }
+            }
+        }
+    )
+    if (confirmBuiltIn) WtaAlertDialog(
+        onDismissRequest = { confirmBuiltIn = false }, title = Strings.pluginSectionBuiltIn,
+        icon = Icons.Outlined.Save, text = Strings.editorPluginBuiltIn,
+        confirmButton = { TextButton({ confirmBuiltIn = false; model.save() }) { Text(Strings.save) } },
+        dismissButton = {
+            FlowRow {
+                TextButton({ confirmBuiltIn = false }) { Text(Strings.cancel) }
+                TextButton({ confirmBuiltIn = false; model.save(copy = true) }) { Text(Strings.editorPluginSaveCopy) }
+            }
+        }
+    )
+    template?.let { next ->
+        WtaAlertDialog(onDismissRequest = { template = null }, title = next.label, text = Strings.editorPluginReplace,
+            confirmButton = { TextButton({ selectTemplate(next) }) { Text(Strings.confirm) } },
+            dismissButton = { TextButton({ template = null }) { Text(Strings.cancel) } })
+    }
+    if (iconPicker) PluginIconPicker(draft.manifest.icon, { iconPicker = false }) { selected ->
+        model.update(draft.copy(manifest = draft.manifest.copy(icon = selected)))
+        iconPicker = false
+    }
+    model.code?.let { (path, editor) ->
+        val previous = draft.files[path].orEmpty()
         WtaCodeEditorDialog(
-            language = "HTML",
-            initialContent = pluginHtml,
-            placeholder = HTML_PLACEHOLDER,
-            onSave = { newCode ->
-                pluginHtml = newCode
-                showCodeEditor = false
-            },
-            onDismiss = { showCodeEditor = false }
+            language = pluginFileLanguage(path), initialContent = previous, placeholder = path,
+            canSaveEmpty = true, draft = editor,
+            onDismiss = { model.closeFile() },
+            onSave = { text ->
+                model.closeFile(text)
+                if (text != previous) scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(Strings.editorPluginCodeSaved)
+                }
+            }
         )
     }
 }
 
-private fun slugFor(name: String): String =
-    name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "my-plugin" }
+@Composable
+private fun StarterCard(selected: PluginStarter, select: (PluginStarter) -> Unit) {
+    WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(WtaSpacing.Medium)) {
+        Text(Strings.editorPluginTemplate, style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(WtaSpacing.Small))
+        WtaSelectionStrip(PluginStarter.entries.size, selected.ordinal, { select(PluginStarter.entries[it]) }) { index, _ ->
+            val template = PluginStarter.entries[index]
+            Icon(when (template) {
+                PluginStarter.BLANK -> Icons.AutoMirrored.Outlined.InsertDriveFile
+                PluginStarter.TOP -> Icons.Outlined.VerticalAlignTop
+                PluginStarter.READING -> Icons.AutoMirrored.Outlined.Article
+                PluginStarter.INFO -> Icons.Outlined.Info
+            }, null, Modifier.size(21.dp))
+            Text(template.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
 
-private fun permissionLabel(permission: PluginPermission): String = when (permission) {
+@Composable
+private fun PluginIdentityCard(
+    data: PluginManifest, new: Boolean, builtIn: Boolean, kind: PluginKind, problem: PluginProblem?,
+    pickIcon: () -> Unit, update: (PluginManifest) -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(problem) { if (problem == PluginProblem.ID) expanded = true }
+    val open = expanded
+    val context = LocalContext.current
+    WtaSettingCard {
+        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
+                Surface(onClick = pickIcon, modifier = Modifier.size(56.dp), shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.primaryContainer) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(pluginIcon(data.icon), Strings.icon, Modifier.size(28.dp))
+                        Icon(Icons.Outlined.Edit, null, Modifier.align(Alignment.BottomEnd).padding(5.dp).size(13.dp))
+                    }
+                }
+                WtaTextField(data.name, { update(data.copy(name = it)) }, Modifier.weight(1f),
+                    label = Strings.pluginFieldName, placeholder = Strings.pluginNamePlaceholder,
+                    isError = problem == PluginProblem.NAME, singleLine = true)
+            }
+            WtaTextField(data.description, { update(data.copy(description = it)) }, Modifier.fillMaxWidth(),
+                label = Strings.description, placeholder = Strings.pluginDescriptionPlaceholder, minLines = 2, maxLines = 5)
+        }
+        WtaSectionDivider()
+        WtaChoiceRow(Strings.labelBasicInfo,
+            listOfNotNull(kindLabel(kind), data.version.ifBlank { "1.0.0" }, Strings.pluginSectionBuiltIn.takeIf { builtIn }).joinToString(" · "),
+            icon = Icons.Outlined.Badge, isExpanded = open, onClick = { expanded = !open })
+        AnimatedVisibility(open, enter = CardExpandTransition, exit = CardCollapseTransition) {
+            Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                    WtaTextField(data.version, { update(data.copy(version = it)) }, Modifier.weight(1f),
+                        label = Strings.pluginFieldVersion, singleLine = true)
+                    WtaTextField(data.author, { update(data.copy(author = it)) }, Modifier.weight(1f),
+                        label = Strings.author, singleLine = true)
+                }
+                WtaTextField(data.homepage, { update(data.copy(homepage = it)) }, Modifier.fillMaxWidth(),
+                    label = Strings.editorPluginHomepage, singleLine = true)
+                WtaTextField(data.id, { if (new) update(data.copy(id = it)) }, Modifier.fillMaxWidth(),
+                    label = Strings.editorPluginId, singleLine = true, readOnly = !new, isError = problem == PluginProblem.ID,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    trailingIcon = {
+                        WtaIconButton({ context.copyToClipboard(Strings.editorPluginId, data.id) }, Icons.Outlined.ContentCopy, Strings.copy)
+                    })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PluginIconPicker(current: String, close: () -> Unit, choose: (String) -> Unit) {
+    val options = listOf(
+        "extension" to Strings.pluginsTitle, "dark_mode" to Strings.builtinDarkMode,
+        "download" to Strings.download, "search" to Strings.search,
+        "insights" to Strings.builtinWebAnalyzer, "movie" to Strings.video,
+        "shield" to Strings.builtinPrivacyProtection, "block" to Strings.catSecurity,
+        "visibility" to Strings.preview, "palette" to Strings.selectColor,
+        "menu" to Strings.builtinPageMenu, "language" to Strings.languageSettings
+    )
+    WtaAlertDialog(onDismissRequest = close, title = Strings.icon, content = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            options.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { (key, label) ->
+                        WtaIconButton({ choose(key) }, pluginIcon(key), label, tonal = pluginIcon(current) == pluginIcon(key))
+                    }
+                }
+            }
+        }
+    }, confirmButton = { TextButton(close) { Text(Strings.cancel) } })
+}
+
+internal fun pluginPermissionLabel(permission: PluginPermission): String = when (permission) {
     PluginPermission.STORAGE -> Strings.pluginPermStorage
     PluginPermission.FETCH -> Strings.pluginPermFetch
     PluginPermission.NOTIFY -> Strings.pluginPermNotify
@@ -449,118 +302,4 @@ private fun permissionLabel(permission: PluginPermission): String = when (permis
     PluginPermission.OPEN_EXTERNAL -> Strings.pluginPermOpenExternal
     PluginPermission.CLEAR_DATA -> Strings.pluginPermClearData
     PluginPermission.EXIT_APP -> Strings.pluginPermExitApp
-}
-
-private val HTML_PLACEHOLDER = """
-<script type="hcj/page">
-</script>
-
-""".trimStart() + "\n"
-
-private val NEW_PLUGIN_STUB = """
-<script type="hcj/page">
-hcj.on('action', () => {
-});
-</script>
-
-<style>
-  body { font-family: sans-serif; padding: 16px; }
-</style>
-
-""".trimStart()
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CodeCard(content: String, onEdit: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val display = content.ifBlank { HTML_PLACEHOLDER }
-    val monoStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-    WtaCard(
-        modifier = Modifier.fillMaxWidth(),
-        tone = WtaCardTone.Surface,
-        contentPadding = PaddingValues(WtaSpacing.Large)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            WtaIconPlate(
-                containerColor = colors.primaryContainer,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Code,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = colors.onPrimaryContainer
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    PluginStore.PLUGIN_FILE,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WtaInfoChip(label = "HTML")
-                    WtaInfoChip(
-                        label = display.lines().size.toString(),
-                        icon = Icons.Rounded.FormatLineSpacing
-                    )
-                    WtaInfoChip(
-                        label = formatCodeSize(display.toByteArray().size),
-                        icon = Icons.Rounded.DataObject
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            WtaButton(
-                onClick = onEdit,
-                text = Strings.edit,
-                variant = WtaButtonVariant.Tonal,
-                size = WtaButtonSize.Small,
-                leadingIcon = Icons.Rounded.Edit
-            )
-        }
-        Spacer(Modifier.height(WtaSpacing.ContentGap))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .clip(RoundedCornerShape(WtaRadius.Control))
-                .background(colors.surfaceContainerLow)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(14.dp)
-            ) {
-                Text(
-                    text = display,
-                    style = monoStyle,
-                    color = if (content.isBlank()) colors.onSurfaceVariant else colors.onSurface
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, colors.surfaceContainerLow)
-                        )
-                    )
-            )
-        }
-    }
-}
-
-private fun formatCodeSize(bytes: Int): String {
-    if (bytes < 1024) return "${bytes}B"
-    return String.format(java.util.Locale.US, "%.1fKB", bytes / 1024.0)
 }

@@ -9,6 +9,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.webtoapp.data.converter.Converters
+import com.webtoapp.data.dao.PluginProjectDao
 import com.webtoapp.data.dao.WebAppDao
 import com.webtoapp.data.dao.AppCategoryDao
 import com.webtoapp.data.model.WebApp
@@ -26,6 +27,7 @@ import com.webtoapp.core.stats.AppUsageStatsDao
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun webAppDao(): WebAppDao
+    abstract fun pluginProjectDao(): PluginProjectDao
     abstract fun appCategoryDao(): AppCategoryDao
     abstract fun appUsageStatsDao(): AppUsageStatsDao
 

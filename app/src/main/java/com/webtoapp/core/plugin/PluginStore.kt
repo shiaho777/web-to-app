@@ -1,8 +1,10 @@
 package com.webtoapp.core.plugin
 
 import android.content.Context
+import android.content.res.AssetManager
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.webtoapp.core.extension.ChromeExtensionContentScriptRegistry
 import com.webtoapp.core.extension.ChromeExtensionParser
@@ -26,31 +28,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Host-side plugin store. The package directory is the source of truth:
- *
- * ```
- * files/plugins/
- *   <id>/plugin.json     manifest (authored for HCJ, generated for userscripts)
- *   <id>/plugin.html     the authored document: inert `<script type="hcj/page">`
- *                        block = page script; the rest = the panel UI
- *   <id>/main.js         legacy page script — still injected when present
- *   <id>/style.css       legacy optional — still injected when present
- *   <id>/panel.html      legacy optional — hosted by the plugin panel surface
- *   <id>/icon.*          optional package icon
- *   <id>/files/...       optional extra files (migrated multi-file modules)
- * files/plugin_state.json   list order, enabled ids, chrome-extension records
- * ```
- *
- * CHROME_EXTENSION records live in the state file only; their content stays in
- * the extension engine's own directory (`ExtensionFileManager`).
- *
- * Built-in HCJ packages ship read-only in `assets/plugins/`. A plugin runs
- * where an app attaches it. An app that turns plugins on without its own
- * list uses the `enabled` ids in the state file. That list is empty when
- * the key is absent. Installing a plugin adds its id; built-ins stay off
- * until the user turns them on.
- */
 @Suppress("StaticFieldLeak")
 class PluginStore private constructor(private val context: Context) {
 
@@ -92,6 +69,9 @@ class PluginStore private constructor(private val context: Context) {
     private val _plugins = MutableStateFlow<List<Plugin>>(emptyList())
     val plugins: StateFlow<List<Plugin>> = _plugins.asStateFlow()
 
+    private var builtInCatalog = emptyList<Plugin>()
+    private val _hiddenPlugins = MutableStateFlow<List<Plugin>>(emptyList())
+    val hiddenPlugins = _hiddenPlugins.asStateFlow()
     private val _builtInPlugins = MutableStateFlow<List<Plugin>>(emptyList())
     val builtInPlugins: StateFlow<List<Plugin>> = _builtInPlugins.asStateFlow()
 
@@ -109,18 +89,11 @@ class PluginStore private constructor(private val context: Context) {
     @Volatile
     private var builtInsLanguage: AppLanguage? = null
 
-    /** Per-plugin style overrides chosen in the manager (id → entry/panel).
-     *  Declared before init: loadBuiltIns runs during construction. */
     private val styleOverrides = java.util.concurrent.ConcurrentHashMap<String, StyleOverride>()
 
-    /** Built-ins the user hid via the row menu; restorable from the ⋮ menu. */
     private val _hiddenBuiltIns = MutableStateFlow<Set<String>>(emptySet())
     val hiddenBuiltIns: StateFlow<Set<String>> = _hiddenBuiltIns.asStateFlow()
 
-    /**
-     * Old per-content-script row ids mapped onto the one kept plugin id.
-     * Replaced as a whole under [saveMutex]; readers take the current map.
-     */
     @Volatile
     private var chromeIdAliases: Map<String, String> = emptyMap()
 
@@ -145,10 +118,6 @@ class PluginStore private constructor(private val context: Context) {
         isLoading.first { !it }
     }
 
-    // ------------------------------------------------------------------
-    // State overlay
-    // ------------------------------------------------------------------
-
     private data class StyleOverride(val entry: String, val panel: String)
 
     private data class StateOverlay(
@@ -160,9 +129,9 @@ class PluginStore private constructor(private val context: Context) {
     )
 
     private fun readOverlay(): StateOverlay {
-        if (!stateFile.exists()) return StateOverlay()
+        if (!stateFile.exists() && !File(stateFile.path + ".bak").exists()) return StateOverlay()
         return try {
-            val obj = JsonParser.parseString(stateFile.readText()).asJsonObject
+            val obj = JsonParser.parseString(android.util.AtomicFile(stateFile).readFully().toString(Charsets.UTF_8)).asJsonObject
             val overlay = StateOverlay()
             obj.getAsJsonArray("order")?.forEach { overlay.order.add(it.asString) }
             obj.getAsJsonArray("hidden")?.forEach { overlay.hidden.add(it.asString) }
@@ -196,43 +165,47 @@ class PluginStore private constructor(private val context: Context) {
         }
     }
 
-    private suspend fun writeOverlay() = withContext(Dispatchers.IO) {
-        saveMutex.withLock { writeOverlayLocked() }
-    }
-
-    /** Caller holds [saveMutex]. A nested lock would deadlock; this Mutex is not reentrant. */
-    private fun writeOverlayLocked() {
+    private fun writeOverlayLocked(
+        installed: List<Plugin> = _plugins.value,
+        catalog: List<Plugin> = builtInCatalog,
+        hiddenIds: Set<String> = _hiddenBuiltIns.value,
+        overrides: Map<String, StyleOverride> = styleOverrides
+    ) {
+        val overlay = JsonParser.parseString("{}").asJsonObject
+        val order = com.google.gson.JsonArray()
+        (installed + catalog).map { it.id }.distinct()
+            .forEach { order.add(it) }
+        overlay.add("order", order)
+        val hidden = com.google.gson.JsonArray()
+        hiddenIds.forEach { hidden.add(it) }
+        overlay.add("hidden", hidden)
+        val styles = com.google.gson.JsonObject()
+        (installed + catalog).forEach { p ->
+            overrides[p.id]?.let { o ->
+                styles.add(p.id, com.google.gson.JsonObject().apply {
+                    addProperty("entry", o.entry)
+                    addProperty("panel", o.panel)
+                })
+            }
+        }
+        overlay.add("styles", styles)
+        val chrome = com.google.gson.JsonArray()
+        installed.filter { it.kind == PluginKind.CHROME_EXTENSION }
+            .forEach { chrome.add(gson.toJsonTree(it)) }
+        overlay.add("chromeRecords", chrome)
+        val aliases = com.google.gson.JsonObject()
+        chromeIdAliases.forEach { (from, to) ->
+            if (from.isNotBlank() && to.isNotBlank() && from != to) aliases.addProperty(from, to)
+        }
+        overlay.add("chromeIdAliases", aliases)
+        val file = android.util.AtomicFile(stateFile)
+        val stream = file.startWrite()
         try {
-            val overlay = JsonParser.parseString("{}").asJsonObject
-            val order = com.google.gson.JsonArray()
-            (_plugins.value.map { it.id } + _builtInPlugins.value.map { it.id })
-                .forEach { order.add(it) }
-            overlay.add("order", order)
-            val hidden = com.google.gson.JsonArray()
-            hiddenBuiltIns.value.forEach { hidden.add(it) }
-            overlay.add("hidden", hidden)
-            val styles = com.google.gson.JsonObject()
-            (_plugins.value + _builtInPlugins.value).forEach { p ->
-                styleOverrides[p.id]?.let { o ->
-                    styles.add(p.id, com.google.gson.JsonObject().apply {
-                        addProperty("entry", o.entry)
-                        addProperty("panel", o.panel)
-                    })
-                }
-            }
-            overlay.add("styles", styles)
-            val chrome = com.google.gson.JsonArray()
-            _plugins.value.filter { it.kind == PluginKind.CHROME_EXTENSION }
-                .forEach { chrome.add(gson.toJsonTree(it)) }
-            overlay.add("chromeRecords", chrome)
-            val aliases = com.google.gson.JsonObject()
-            chromeIdAliases.forEach { (from, to) ->
-                if (from.isNotBlank() && to.isNotBlank() && from != to) aliases.addProperty(from, to)
-            }
-            overlay.add("chromeIdAliases", aliases)
-            stateFile.writeText(gson.toJson(overlay))
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "failed to write plugin state", e)
+            stream.write(gson.toJson(overlay).toByteArray())
+            file.finishWrite(stream)
+        } catch (failure: Exception) {
+            file.failWrite(stream)
+            throw failure
         }
     }
 
@@ -241,13 +214,7 @@ class PluginStore private constructor(private val context: Context) {
             copy(entryStyle = PluginEntryStyle.parse(it.entry), panelStyle = PluginPanelStyle.parse(it.panel))
         } ?: this
 
-    // ------------------------------------------------------------------
-    // Loading
-    // ------------------------------------------------------------------
-
     private suspend fun loadPackages() = withContext(Dispatchers.IO) {
-        // The same lock covers installPackage, so a load cannot snapshot the
-        // directory mid-install and then overwrite the package that just landed.
         saveMutex.withLock {
             try {
                 recoverPluginPackageDirs(pluginsDir)
@@ -280,10 +247,6 @@ class PluginStore private constructor(private val context: Context) {
                         )
                     }
 
-                // An install that updated memory after this snapshot was taken
-                // cannot happen while the lock is held. Keep a package whose
-                // directory is still on disk anyway, so a listing that missed
-                // a just-published id does not drop it.
                 val diskIds = loaded.map { it.id }.toSet()
                 for (current in _plugins.value) {
                     if (current.id in diskIds || current.kind == PluginKind.CHROME_EXTENSION) continue
@@ -296,9 +259,8 @@ class PluginStore private constructor(private val context: Context) {
                 styleOverrides.putAll(overlay.styles)
                 loaded.addAll(overlay.chromeRecords)
 
-                // Stored order first; anything new (fresh installs, migrated) after.
                 val byId = loaded.associateBy { it.id }
-                val ordered = overlay.order.mapNotNull { byId[it] } +
+                val ordered = overlay.order.distinct().mapNotNull { byId[it] } +
                     loaded.filter { it.id !in overlay.order }
                 val collapsed = collapseChromePlugins(
                     ordered.map { it.withOverride() },
@@ -308,7 +270,13 @@ class PluginStore private constructor(private val context: Context) {
                 _plugins.value = hydrated
                 chromeIdAliases = collapsed.aliases
                 refreshBuiltIns()
-                if (collapsed.changed || hydrated != collapsed.plugins) writeOverlayLocked()
+                if (collapsed.changed || hydrated != collapsed.plugins) {
+                    try {
+                        writeOverlayLocked()
+                    } catch (error: java.io.IOException) {
+                        AppLogger.e(TAG, "Could not persist refreshed plugin metadata", error)
+                    }
+                }
                 AppLogger.d(TAG, "loaded ${hydrated.size} plugins")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "failed to load plugins", e)
@@ -317,7 +285,6 @@ class PluginStore private constructor(private val context: Context) {
         }
     }
 
-    /** plugin.html wins when it carries markup; legacy panel.html is the fallback signal. */
     private fun dirHasPanel(dir: File): Boolean =
         (File(dir, PLUGIN_FILE).takeIf { it.exists() }
             ?.let { runCatching { hasPanelMarkup(it.readText()) }.getOrDefault(false) }
@@ -358,24 +325,21 @@ class PluginStore private constructor(private val context: Context) {
             AppLogger.e(TAG, "failed to load built-in plugins", e)
         }
         val byId = loaded.associateBy { it.id }
-        _builtInPlugins.value = filterBuiltIns(
-            (overlay.order.mapNotNull { byId[it] } +
-                loaded.filter { it.id !in overlay.order }).map { it.withOverride() }
-        )
+        builtInCatalog = (overlay.order.distinct().mapNotNull { byId[it] } +
+            loaded.filter { it.id !in overlay.order }).map { it.withOverride() }
+        refreshBuiltIns()
     }
 
-    /** Drop hidden built-ins and any shadowed by an installed copy of the same id. */
-    private fun filterBuiltIns(list: List<Plugin>): List<Plugin> {
-        val installedIds = _plugins.value.map { it.id }.toSet()
-        return list.filter { it.id !in _hiddenBuiltIns.value && it.id !in installedIds }
-    }
-
-    private suspend fun refreshBuiltIns() {
-        _builtInPlugins.value = filterBuiltIns(_builtInPlugins.value)
+    private fun refreshBuiltIns() {
+        val installedIds = _plugins.value.mapTo(hashSetOf()) { it.id }
+        val (hidden, visible) = builtInCatalog.filterNot { it.id in installedIds }
+            .partition { it.id in _hiddenBuiltIns.value }
+        _builtInPlugins.value = visible
+        _hiddenPlugins.value = hidden
     }
 
     fun reloadBuiltInsIfLanguageChanged() {
-        if (_builtInPlugins.value.isNotEmpty() && builtInsLanguage == Strings.lang) return
+        if (builtInCatalog.isNotEmpty() && builtInsLanguage == Strings.lang) return
         loadBuiltIns()
         rebuildCache()
     }
@@ -393,16 +357,8 @@ class PluginStore private constructor(private val context: Context) {
             .filter { it.id !in userIds && it.id !in _hiddenBuiltIns.value } + _plugins.value
     }
 
-    // ------------------------------------------------------------------
-    // Queries
-    // ------------------------------------------------------------------
-
     fun getAllPlugins(): List<Plugin> = allCache
 
-    /**
-     * Content-script row ids that were folded into one extension still resolve
-     * to that extension. An unknown id is returned unchanged.
-     */
     fun canonicalPluginId(id: String): String {
         var current = id
         val seen = HashSet<String>()
@@ -434,10 +390,6 @@ class PluginStore private constructor(private val context: Context) {
             .map { canonicalPluginId(it) }
             .distinct()
 
-    // ------------------------------------------------------------------
-    // Code loading (injection path)
-    // ------------------------------------------------------------------
-
     data class PackageCode(
         val mainJs: String = "",
         val css: String = "",
@@ -467,11 +419,6 @@ class PluginStore private constructor(private val context: Context) {
         return combine(read(PLUGIN_FILE), read(MAIN_FILE), read(CSS_FILE), read(PANEL_FILE))
     }
 
-    /**
-     * Merge the single-file layout with legacy files. plugin.html supplies the
-     * page script via its inert `hcj/page` block and doubles as the panel
-     * document; main.js / panel.html are kept working for older packages.
-     */
     private fun combine(
         pluginHtml: String,
         legacyMainJs: String,
@@ -482,16 +429,9 @@ class PluginStore private constructor(private val context: Context) {
             .filter { it.isNotBlank() }
             .joinToString("\n"),
         css = css,
-        // A page-only plugin.html must not shadow a real legacy panel.html,
-        // and must not pose as a panel document itself.
         panelHtml = pluginHtml.takeIf { hasPanelMarkup(it) } ?: legacyPanelHtml
     )
 
-    /**
-     * Resolve plugins into injectable payloads. `ids == null` resolves every
-     * installed plugin (marked unattached so local-runtime pages can skip
-     * them); an explicit id list marks everything app-attached.
-     */
     fun resolveForInjection(ids: List<String>? = null): List<PluginSession.Resolved> {
         val attached = ids != null
         val base = if (ids == null) allCache else getPluginsByIds(ids)
@@ -514,10 +454,6 @@ class PluginStore private constructor(private val context: Context) {
     fun panelHtmlFor(plugin: Plugin): String? =
         loadPackageCode(plugin).panelHtml.takeIf { it.isNotBlank() }
 
-    // ------------------------------------------------------------------
-    // Raw package access (editor)
-    // ------------------------------------------------------------------
-
     private fun assetText(path: String): String? = try {
         context.assets.open(path).bufferedReader().use { it.readText() }
     } catch (e: Exception) {
@@ -538,7 +474,6 @@ class PluginStore private constructor(private val context: Context) {
         return out
     }
 
-    /** One text file inside a package; null when absent. Built-ins read from assets. */
     suspend fun readPackageFile(pluginId: String, rel: String): String? =
         withContext(Dispatchers.IO) {
             if (rel.isBlank() || rel.contains("..")) return@withContext null
@@ -555,7 +490,6 @@ class PluginStore private constructor(private val context: Context) {
             }
         }
 
-    /** Every file in the package keyed by relative path (editor round-trip). */
     suspend fun readPackageFiles(pluginId: String): Map<String, String> =
         withContext(Dispatchers.IO) {
             val plugin = getPlugin(pluginId)
@@ -568,32 +502,31 @@ class PluginStore private constructor(private val context: Context) {
             }
         }
 
-    // ------------------------------------------------------------------
-    // Mutation
-    // ------------------------------------------------------------------
-
-    /**
-     * Persist a new list order (long-press drag in the manager). Ids not in
-     * [orderedIds] keep their relative position at the end.
-     */
     suspend fun reorder(orderedIds: List<String>, builtIn: Boolean) = withContext(Dispatchers.IO) {
         saveMutex.withLock {
-            val flow = if (builtIn) _builtInPlugins else _plugins
-            val byId = flow.value.associateBy { it.id }
-            flow.value = orderedIds.mapNotNull { byId[it] } +
-                flow.value.filter { it.id !in orderedIds }
-            writeOverlayLocked()
+            if (builtIn) {
+                val next = orderPluginSubset(builtInCatalog, orderedIds)
+                writeOverlayLocked(catalog = next)
+                builtInCatalog = next
+                refreshBuiltIns()
+            } else {
+                val next = orderPluginSubset(_plugins.value, orderedIds)
+                writeOverlayLocked(installed = next)
+                _plugins.value = next
+            }
             rebuildCache()
         }
     }
 
-    /** Persist a per-plugin host-style override (entry + panel). */
     suspend fun setPluginStyle(id: String, entry: PluginEntryStyle, panel: PluginPanelStyle) = withContext(Dispatchers.IO) {
         saveMutex.withLock {
-            styleOverrides[id] = StyleOverride(entry.name, panel.name)
+            check(getPlugin(id) != null)
+            val next = StyleOverride(entry.name, panel.name)
+            writeOverlayLocked(overrides = styleOverrides + (id to next))
+            styleOverrides[id] = next
             _plugins.value = _plugins.value.map { if (it.id == id) it.withOverride() else it }
-            _builtInPlugins.value = _builtInPlugins.value.map { if (it.id == id) it.withOverride() else it }
-            writeOverlayLocked()
+            builtInCatalog = builtInCatalog.map { if (it.id == id) it.withOverride() else it }
+            refreshBuiltIns()
             rebuildCache()
         }
     }
@@ -608,12 +541,11 @@ class PluginStore private constructor(private val context: Context) {
                 } else {
                     setOf(plugin.id)
                 }
-                // Also drop alias keys that pointed at this extension, plus any
-                // id the caller still has from before the rows were folded.
                 val aliasKeys = chromeIdAliases.filterValues { it in removed || it == plugin.id }.keys
                 removeChromeIdsLocked(removed + aliasKeys + canonicalPluginId(id), extId)
             } else {
-                File(pluginsDir, plugin.packageDir).deleteRecursively()
+                val dir = File(pluginsDir, plugin.packageDir)
+                if (dir.exists() && !dir.deleteRecursively()) return@withLock false
                 _plugins.value = _plugins.value.filter { it.id != plugin.id }
                 PluginConfigStore(context).clear(plugin.id)
                 refreshBuiltIns()
@@ -624,39 +556,52 @@ class PluginStore private constructor(private val context: Context) {
         }
     }
 
-    /** Hide a built-in plugin (row ⋮ → Delete); restore from the screen ⋮ menu.
-     *  The id stays in the enabled set so un-hiding leaves it on. */
-    suspend fun hideBuiltIn(id: String) = withContext(Dispatchers.IO) {
+    suspend fun hideBuiltIn(id: String) = updateHidden { current ->
+        check(_builtInPlugins.value.any { it.id == id })
+        current + id
+    }
+
+    suspend fun restoreBuiltIns() = updateHidden { emptySet() }
+
+    suspend fun restoreBuiltIn(id: String) = updateHidden { it - id }
+
+    private suspend fun updateHidden(transform: (Set<String>) -> Set<String>) = withContext(Dispatchers.IO) {
         saveMutex.withLock {
-            _hiddenBuiltIns.value = _hiddenBuiltIns.value + id
+            val next = transform(_hiddenBuiltIns.value)
+            if (next == _hiddenBuiltIns.value) return@withLock
+            writeOverlayLocked(hiddenIds = next)
+            _hiddenBuiltIns.value = next
             refreshBuiltIns()
-            writeOverlayLocked()
             rebuildCache()
         }
     }
 
-    /** Bring back every hidden built-in. */
-    suspend fun restoreBuiltIns() = withContext(Dispatchers.IO) {
-        saveMutex.withLock {
-            if (_hiddenBuiltIns.value.isEmpty()) return@withLock
-            _hiddenBuiltIns.value = emptySet()
-            // Write first so loadBuiltIns, which re-reads the state file, does
-            // not put the old hidden set back.
-            writeOverlayLocked()
-            loadBuiltIns()
-            rebuildCache()
-        }
-    }
-
-    /**
-     * Install/overwrite an HCJ package. Returns the installed plugin id.
-     * `files` maps package-relative paths ("plugin.html", "files/x.js"; legacy
-     * "main.js" / "panel.html" / "style.css" are still honored on load).
-     */
     suspend fun installPackage(
         manifest: PluginManifest,
         kind: PluginKind = PluginKind.HCJ,
         files: Map<String, String>
+    ): Result<Plugin> = writePackage(manifest, kind, files, editing = false, source = null)
+
+    internal suspend fun openEditor(id: String): PluginEditSource = withContext(Dispatchers.IO) {
+        awaitLoaded()
+        saveMutex.withLock {
+            val plugin = checkNotNull(getPlugin(id))
+            readPluginSource(context.assets, File(pluginsDir, plugin.packageDir), plugin)
+        }
+    }
+
+    internal suspend fun saveEditor(
+        manifest: PluginManifest,
+        files: Map<String, String>,
+        source: PluginEditSource?
+    ): Result<Plugin> = writePackage(manifest, source?.plugin?.kind ?: PluginKind.HCJ, files, editing = true, source = source)
+
+    private suspend fun writePackage(
+        manifest: PluginManifest,
+        kind: PluginKind,
+        files: Map<String, String>,
+        editing: Boolean,
+        source: PluginEditSource?
     ): Result<Plugin> = withContext(Dispatchers.IO) {
         saveMutex.withLock {
             try {
@@ -664,15 +609,30 @@ class PluginStore private constructor(private val context: Context) {
                     ?: "p" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
                 if (!isPluginPackageDirName(id)) {
                     return@withLock Result.failure(
-                        IllegalArgumentException("plugin id cannot use a staging suffix: $id")
+                        IllegalArgumentException("Invalid plugin directory name: $id")
                     )
                 }
+                if (editing) {
+                    val current = getPlugin(id)
+                    if (source == null || source.plugin.id != id) {
+                        if (current != null || builtInCatalog.any { it.id == id } || File(pluginsDir, id).exists()) {
+                            return@withLock Result.failure(PluginIdInUse())
+                        }
+                    } else if (current == null ||
+                        !source.sameSource(readPluginSource(context.assets, File(pluginsDir, current.packageDir), current))) {
+                        return@withLock Result.failure(PluginEditConflict())
+                    }
+                    require(files.keys.all { it in pluginSourceFiles })
+                }
                 val effectiveManifest = manifest.copy(id = id)
-                replacePluginPackageDir(pluginsDir, id) { dir ->
+                val directory = source?.plugin?.takeIf { it.id == id && !it.builtIn }?.packageDir ?: id
+                replacePluginPackageDir(pluginsDir, directory) { dir ->
+                    source?.writeResources(dir)
                     File(dir, MANIFEST_FILE).writeText(
                         gson.toJson(
                             JsonParser.parseString(gson.toJson(effectiveManifest)).asJsonObject.apply {
                                 addProperty("kind", kind.name)
+                                source?.mergeMetadata(this)
                             }
                         )
                     )
@@ -685,11 +645,11 @@ class PluginStore private constructor(private val context: Context) {
                     }
                 }
 
-                val live = File(pluginsDir, id)
+                val live = File(pluginsDir, directory)
                 val existing = _plugins.value.firstOrNull { it.id == id }
                 val plugin = Plugin.fromManifest(
                     manifest = effectiveManifest,
-                    packageDir = id,
+                    packageDir = directory,
                     kind = kind,
                     hasPanel = (files[PLUGIN_FILE]?.let(::hasPanelMarkup) ?: false) ||
                         File(live, PANEL_FILE).exists(),
@@ -697,8 +657,9 @@ class PluginStore private constructor(private val context: Context) {
                     builtIn = false
                 ).copy(
                     createdAt = existing?.createdAt ?: System.currentTimeMillis()
-                )
-                _plugins.value = _plugins.value.filter { it.id != plugin.id } + plugin
+                ).withOverride()
+                _plugins.value = if (existing == null) _plugins.value + plugin
+                    else _plugins.value.map { if (it.id == id) plugin else it }
                 refreshBuiltIns()
                 writeOverlayLocked()
                 rebuildCache()
@@ -710,12 +671,10 @@ class PluginStore private constructor(private val context: Context) {
         }
     }
 
-    /** Register/update one chrome-extension row. Sibling content-script rows for the same id are replaced. */
     suspend fun upsertChromeRecord(plugin: Plugin) = withContext(Dispatchers.IO) {
         saveMutex.withLock { upsertChromeRecordLocked(plugin) }
     }
 
-    /** Caller holds [saveMutex]. */
     private fun upsertChromeRecordLocked(plugin: Plugin) {
         val stored = plugin.copy(
             kind = PluginKind.CHROME_EXTENSION,
@@ -731,6 +690,7 @@ class PluginStore private constructor(private val context: Context) {
         }
         val siblingIds = siblings.map { it.id }.toSet()
         _plugins.value = _plugins.value.filter { it.id != stored.id && it.id !in siblingIds } + stored
+        refreshBuiltIns()
         chromeIdAliases = retargetChromeAliases(chromeIdAliases, siblingIds.associateWith { stored.id })
         siblingIds.forEach { PluginConfigStore(context).clear(it) }
         writeOverlayLocked()
@@ -747,11 +707,6 @@ class PluginStore private constructor(private val context: Context) {
         }
     }
 
-    /**
-     * Drop every row for one extension, forget ids that used to point at it,
-     * and delete the unpacked directory so the extension stops running.
-     * Caller holds [saveMutex].
-     */
     private fun removeChromeIdsLocked(removed: Set<String>, extId: String) {
         val ids = removed.filter { it.isNotBlank() }.toSet()
         _plugins.value = _plugins.value.filter { it.id !in ids }
@@ -762,15 +717,11 @@ class PluginStore private constructor(private val context: Context) {
             ChromeExtensionContentScriptRegistry.initialize(context)
             ChromeExtensionContentScriptRegistry.unregisterContentScripts(extId)
         }
-        _builtInPlugins.value = filterBuiltIns(_builtInPlugins.value)
+        refreshBuiltIns()
         writeOverlayLocked()
         rebuildCache()
     }
 
-    /**
-     * Installs made before the one-row change stored popup, background, and
-     * the manifest on nobody. Read them back from the unpacked extension.
-     */
     private fun hydrateChromeMetadata(plugin: Plugin): Plugin {
         if (plugin.kind != PluginKind.CHROME_EXTENSION || plugin.chromeExtId.isBlank()) return plugin
         if (plugin.manifestJson.isNotBlank() &&
@@ -829,16 +780,12 @@ internal const val PLUGIN_PACKAGE_BAK_SUFFIX = ".bak"
 
 internal fun isPluginPackageDirName(name: String): Boolean =
     name.isNotBlank() &&
+        '/' !in name && '\\' !in name &&
         name != "." &&
         name != ".." &&
         !name.endsWith(PLUGIN_PACKAGE_TMP_SUFFIX) &&
         !name.endsWith(PLUGIN_PACKAGE_BAK_SUFFIX)
 
-/**
- * A crashed install leaves `<id>.tmp` or `<id>.bak`. Drop the staging dir.
- * If only the backup remains, move it back. If the live dir also exists, the
- * install finished and the backup is leftover.
- */
 internal fun recoverPluginPackageDirs(pluginsDir: File) {
     if (!pluginsDir.isDirectory) return
     val dirs = pluginsDir.listFiles()?.filter { it.isDirectory }.orEmpty()
@@ -860,13 +807,8 @@ internal fun recoverPluginPackageDirs(pluginsDir: File) {
     }
 }
 
-/**
- * Write [write] into `<id>.tmp`, then swap it over the live directory.
- * The live tree is never deleted before the new tree is complete, and a
- * failed publish puts the previous tree back.
- */
 internal fun replacePluginPackageDir(pluginsDir: File, id: String, write: (File) -> Unit) {
-    check(isPluginPackageDirName(id)) { "plugin id cannot use a staging suffix: $id" }
+    check(isPluginPackageDirName(id)) { "Invalid plugin directory name: $id" }
     pluginsDir.mkdirs()
     val staging = File(pluginsDir, id + PLUGIN_PACKAGE_TMP_SUFFIX)
     if (staging.exists()) staging.deleteRecursively()
@@ -889,4 +831,68 @@ internal fun replacePluginPackageDir(pluginsDir: File, id: String, write: (File)
         if (!live.exists() && bak.exists()) bak.renameTo(live)
         throw e
     }
+}
+
+internal fun orderPluginSubset(all: List<Plugin>, orderedIds: List<String>): List<Plugin> {
+    val byId = all.associateBy { it.id }
+    val requested = orderedIds.toCollection(linkedSetOf())
+    val next = requested.mapNotNull(byId::get).iterator()
+    return all.map { if (it.id in requested && next.hasNext()) next.next() else it }
+}
+
+internal class PluginIdInUse : IllegalStateException()
+internal class PluginEditConflict : IllegalStateException()
+
+internal val pluginSourceFiles = listOf(
+    PluginStore.PLUGIN_FILE, PluginStore.MAIN_FILE, PluginStore.PANEL_FILE, PluginStore.CSS_FILE
+)
+
+internal data class PluginEditSource(
+    val plugin: Plugin,
+    val rawManifest: String,
+    val files: Map<String, String>,
+    val resources: Map<String, ByteArray>
+) {
+    val manifest = requireNotNull(PluginManifest.fromJson(rawManifest)).copy(id = plugin.id)
+
+    fun mergeMetadata(next: JsonObject) {
+        JsonParser.parseString(rawManifest).asJsonObject.entrySet().forEach { (key, value) ->
+            if (!next.has(key)) next.add(key, value)
+        }
+    }
+
+    fun sameSource(other: PluginEditSource): Boolean =
+        plugin.id == other.plugin.id && plugin.builtIn == other.plugin.builtIn &&
+            plugin.kind == other.plugin.kind && rawManifest == other.rawManifest && files == other.files &&
+            resources.keys == other.resources.keys && resources.all { (key, value) -> value.contentEquals(other.resources[key]) }
+
+    fun writeResources(directory: File) {
+        resources.forEach { (path, bytes) ->
+            val file = directory.resolve(path)
+            file.parentFile?.mkdirs()
+            file.writeBytes(bytes)
+        }
+    }
+}
+
+internal fun readPluginSource(assets: AssetManager, directory: File, plugin: Plugin): PluginEditSource {
+    require(plugin.isScriptPlugin)
+    val all = mutableMapOf<String, ByteArray>()
+    if (plugin.builtIn) {
+        fun visit(path: String) {
+            val asset = "${plugin.packageDir}/$path"
+            val children = assets.list(asset).orEmpty()
+            if (children.isEmpty()) all[path] = assets.open(asset).use { it.readBytes() }
+            else children.forEach { visit("$path/$it") }
+        }
+        requireNotNull(assets.list(plugin.packageDir)).forEach(::visit)
+    } else {
+        directory.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach {
+            all[it.relativeTo(directory).path] = it.readBytes()
+        }
+    }
+    fun text(key: String) = requireNotNull(all.remove(key)).decodeToString(throwOnInvalidSequence = true)
+    val raw = text(PluginStore.MANIFEST_FILE)
+    val files = pluginSourceFiles.filter { it in all }.associateWith(::text)
+    return PluginEditSource(plugin, raw, files, all)
 }
