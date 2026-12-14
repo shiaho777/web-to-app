@@ -119,6 +119,30 @@ class ManagedFileLibraryTest {
         assertEquals("" to false, library.preview(file))
     }
 
+    @Test fun recursiveSearchOnlyReturnsVisibleFilesWithinScope() {
+        val nested = write(internal, "html_projects/site/pages/Index.html")
+        val other = write(internal, "file_library/second/index.html")
+        val build = write(external, "built_apks/index.apk")
+        write(external, "built_apks/index.build.json")
+        val hidden = write(internal, "private/index.html")
+        Files.createSymbolicLink(nested.parentFile!!.resolve("index").toPath(), hidden.parentFile!!.toPath())
+        val all = library.searchFiles(null, null, " INDEX ").entries
+        assertEquals(setOf(nested, other, build), all.map { it.file }.toSet())
+        assertEquals(listOf(nested), library.searchFiles(LibraryArea.PROJECTS, null, "index").entries.map { it.file })
+        assertEquals(listOf(other), library.searchFiles(null, other.parentFile, "index").entries.map { it.file })
+        assertTrue(library.searchFiles(null, null, "  ").entries.isEmpty())
+        fails(FileProblem.LOCATION) { library.searchFiles(null, hidden.parentFile, "index") }
+    }
+
+    @Test fun recursiveSearchOnlyReportsTruncationWhenAnotherFileMatches() {
+        repeat(FILE_SEARCH_LIMIT) { write(internal, "file_library/items/$it.txt") }
+        assertFalse(library.searchFiles(null, null, ".txt").truncated)
+        write(internal, "file_library/items/another.txt")
+        val result = library.searchFiles(null, null, ".txt")
+        assertTrue(result.truncated)
+        assertEquals(FILE_SEARCH_LIMIT, result.entries.size)
+    }
+
     @Test fun filtersVisibleNamesAndSortsAcrossCategories() {
         val first = write(external, "built_apks/alpha.apk", "a")
         val second = write(external, "build_logs/Beta-alpha.log", "bbb")
@@ -129,5 +153,8 @@ class ManagedFileLibraryTest {
         assertEquals(listOf(first, second), all.visibleEntries(" ALPHA ", LibrarySort.NEWEST).map { it.file })
         assertEquals(listOf(second, third, first), all.visibleEntries("", LibrarySort.LARGEST).map { it.file })
         assertEquals(listOf(first, second, third), all.visibleEntries("", LibrarySort.NAME).map { it.file })
+        assertEquals(listOf(third, second, first), all.visibleEntries("", LibrarySort.NAME_DESC).map { it.file })
+        assertEquals(listOf(first, third, second), all.visibleEntries("", LibrarySort.SMALLEST).map { it.file })
+        assertEquals(listOf(second, first), all.visibleEntries("alpha", LibrarySort.OLDEST).map { it.file })
     }
 }
