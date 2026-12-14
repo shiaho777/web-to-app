@@ -1272,6 +1272,9 @@ class AdBlocker {
             disabledHostsSources.remove(sourceKey)
             sourceRuleCounts.remove(sourceKey)
             customSourceNames.remove(sourceKey)
+            sourceLastRefresh.remove(sourceKey)
+            sourceIntervals.remove(sourceKey)
+            sourceRefreshFailures.remove(sourceKey)
             AdBlockFilterCache.removeSourceContent(context, sourceKey)
             if (sourceKey.startsWith("http://") || sourceKey.startsWith("https://")) {
                 AdBlockFilterCache.removeUrlContent(context, sourceKey)
@@ -1639,6 +1642,7 @@ class AdBlocker {
     fun isHostsSourceEnabled(url: String): Boolean = enabledHostsSources.contains(url)
     fun getDisabledHostsSources(): Set<String> = disabledHostsSources.toSet()
     fun isHostsSourceDisabled(url: String): Boolean = disabledHostsSources.contains(url)
+    fun getSourceLastRefresh(sourceKey: String): Long? = sourceLastRefresh[sourceKey]?.takeIf { it > 0 }
     fun getSourceRuleCount(sourceKey: String): Int = sourceRuleCounts[sourceKey] ?: 0
     fun getAllDownloadedSourceKeys(): Set<String> = enabledHostsSources + disabledHostsSources
     fun isHostsSourceDownloaded(url: String): Boolean =
@@ -2336,6 +2340,7 @@ class AdBlocker {
             customSourceNames[sourceKey] = resolverDisplayName
                 ?: extractSourceDisplayName(uri.toString())
                 ?: "custom-filters"
+            sourceLastRefresh[sourceKey] = System.currentTimeMillis()
             AdBlockFilterCache.saveSourceContent(context, sourceKey, content)
             saveSourcesRegistry(context)
             Result.success(count)
@@ -2357,6 +2362,7 @@ class AdBlocker {
         try {
 
             var content: String? = null
+            var transferSize: Long? = null
             if (context != null && !forceNetwork) {
                 content = AdBlockFilterCache.getCachedUrlContent(context, url)
             }
@@ -2364,60 +2370,61 @@ class AdBlocker {
             if (content == null) {
 
                 val connection = URL(UBlockFilterSources.downloadUrl(url)).openConnection() as HttpURLConnection
-                connection.connectTimeout = 15000
-                connection.readTimeout = 30000
-                connection.setRequestProperty("User-Agent", "WebToApp/1.0")
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                    connection.disconnect()
-                    return@withContext Result.failure(
-                        Exception("HTTP ${connection.responseCode}: ${connection.responseMessage}")
-                    )
-                }
+                try {
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.setRequestProperty("User-Agent", "WebToApp/1.0")
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                        return@withContext Result.failure(
+                            Exception("HTTP ${connection.responseCode}: ${connection.responseMessage}")
+                        )
+                    }
 
-                val totalBytes = connection.contentLengthLong
-                val startTime = System.currentTimeMillis()
-                content = connection.inputStream.use { stream ->
-                    val buffer = ByteArray(8192)
-                    val bytes = ByteArrayOutputStream()
-                    var downloaded = 0L
-                    var lastProgressAt = 0L
-                    while (true) {
-                        ensureActive()
-                        val read = stream.read(buffer)
-                        if (read <= 0) break
-                        downloaded += read
-                        bytes.write(buffer, 0, read)
-                        if (onProgress != null) {
-                            val now = System.currentTimeMillis()
-                            if (now - lastProgressAt >= 150) {
-                                lastProgressAt = now
-                                onProgress(
-                                    DownloadProgress(
-                                        downloadedBytes = downloaded,
-                                        totalBytes = totalBytes,
-                                        elapsedMillis = now - startTime
+                    val totalBytes = connection.contentLengthLong
+                    val startTime = System.currentTimeMillis()
+                    content = connection.inputStream.use { stream ->
+                        val buffer = ByteArray(8192)
+                        val bytes = ByteArrayOutputStream()
+                        var downloaded = 0L
+                        var lastProgressAt = 0L
+                        while (true) {
+                            ensureActive()
+                            val read = stream.read(buffer)
+                            if (read <= 0) break
+                            downloaded += read
+                            bytes.write(buffer, 0, read)
+                            if (onProgress != null) {
+                                val now = System.currentTimeMillis()
+                                if (now - lastProgressAt >= 150) {
+                                    lastProgressAt = now
+                                    onProgress(
+                                        DownloadProgress(
+                                            downloadedBytes = downloaded,
+                                            totalBytes = totalBytes,
+                                            elapsedMillis = now - startTime
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
+                        transferSize = downloaded
+                        bytes.toString(Charsets.UTF_8.name())
                     }
-                    bytes.toString(Charsets.UTF_8.name())
+                } finally {
+                    connection.disconnect()
                 }
-                connection.disconnect()
+                ensureActive()
 
                 if (context != null) {
                     AdBlockFilterCache.cacheUrlContent(context, url, content)
                 }
             }
 
-            onProgress?.invoke(
-                DownloadProgress(
-                    downloadedBytes = content.length.toLong(),
-                    totalBytes = content.length.toLong(),
-                    elapsedMillis = 0
-                )
-            )
-
+            ensureActive()
+            if (onProgress != null) {
+                val finalSize = transferSize ?: content.toByteArray(Charsets.UTF_8).size.toLong()
+                onProgress(DownloadProgress(finalSize, finalSize, 0))
+            }
             if (context != null) {
                 AdBlockFilterCache.saveSourceContent(context, url, content)
             }
@@ -2519,8 +2526,14 @@ class AdBlocker {
         return true
     }
 
-    suspend fun saveHostsRules(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun saveHostsRules(context: Context): Result<Unit> = saveHostsRules(context, rebuildSources = false)
+
+    suspend fun saveHostsRules(context: Context, rebuildSources: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            if (rebuildSources) engineMutex.withLock {
+                rebuildHostsFromSourceContents(context)
+                invalidateCache()
+            }
 
             val file = File(context.filesDir, "adblock_hosts.txt")
             file.writeText(hostsFileHosts.joinToString("\n"))
