@@ -5,7 +5,6 @@ import com.webtoapp.core.host.AdvancedAppTypes
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
-import java.io.File
 
 data class ApkExportPreflightReport(
     val issues: List<ApkExportPreflightIssue>
@@ -104,72 +103,11 @@ object ApkExportPreflight {
         }
     }
 
-    fun WebApp.toBuildInputPreflightRequest(context: Context): BuildInputPreflightRequest {
-        val appTypeName = appType.name
-        return BuildInputPreflightRequest(
-            appType = appTypeName,
-            htmlEntryFile = htmlConfig?.getValidEntryFile() ?: "index.html",
-            mediaContentPath = when (appType) {
-                AppType.IMAGE, AppType.VIDEO -> mediaConfig?.mediaPath ?: url
-                else -> null
-            },
-            htmlFiles = when (appType) {
-                AppType.HTML, AppType.FRONTEND -> htmlConfig?.files.orEmpty()
-                else -> emptyList()
-            },
-            galleryItems = if (appType == AppType.GALLERY) galleryConfig?.items.orEmpty() else emptyList(),
-            galleryUsesDeviceFolder = galleryConfig?.useDeviceFolder == true,
-            multiWebSites = if (appType == AppType.MULTI_WEB) multiWebConfig?.sites.orEmpty() else emptyList(),
-            wordPressProjectDir = if (appType == AppType.WORDPRESS) {
-                wordpressConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { com.webtoapp.core.wordpress.WordPressManager.getProjectDir(context, it) }
-            } else null,
-            nodejsProjectDir = if (appType == AppType.NODEJS_APP) {
-                nodejsConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { com.webtoapp.core.nodejs.NodeRuntime(context).getProjectDir(it) }
-            } else null,
-            phpAppProjectDir = if (appType == AppType.PHP_APP) {
-                phpAppConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { com.webtoapp.core.php.PhpAppRuntime(context).getProjectDir(it) }
-            } else null,
-            pythonAppProjectDir = if (appType == AppType.PYTHON_APP) {
-                pythonAppConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { com.webtoapp.core.python.PythonRuntime(context).getProjectDir(it) }
-            } else null,
-            goAppProjectDir = if (appType == AppType.GO_APP) {
-                goAppConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { com.webtoapp.core.golang.GoRuntime(context).getProjectDir(it) }
-            } else null,
-            frontendProjectDir = if (appType == AppType.FRONTEND) {
-                htmlConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { File(context.filesDir, "html_projects/$it") }
-            } else null,
-            multiWebProjectDir = if (appType == AppType.MULTI_WEB) {
-                multiWebConfig?.projectId?.takeIf { it.isNotBlank() }
-                    ?.let { File(context.filesDir, "html_projects/$it") }
-            } else null,
-            networkTrustConfig = apkExportConfig?.networkTrustConfig ?: com.webtoapp.data.model.NetworkTrustConfig(),
-            phpBinaryPath = if (appType == AppType.PHP_APP || appType == AppType.WORDPRESS) {
-                com.webtoapp.core.wordpress.WordPressDependencyManager.getPhpExecutablePath(context)
-            } else null,
-            nodeBinaryPath = if (appType == AppType.NODEJS_APP) {
-                com.webtoapp.core.nodejs.NodeDependencyManager.getNodeLibraryPath(context)
-            } else null,
-            pythonBinaryPath = if (appType == AppType.PYTHON_APP) {
-                com.webtoapp.core.python.PythonDependencyManager.getPythonExecutablePath(context)
-            } else null,
-            muslLinkerPath = if (appType == AppType.PYTHON_APP) {
-                com.webtoapp.core.python.PythonDependencyManager.getMuslLinkerPath(context)
-            } else null,
-            builderMuslLinkerPath = if (appType == AppType.PYTHON_APP) {
-                com.webtoapp.core.python.PythonDependencyManager.getBuilderMuslLinkerPath(context)
-            } else null
-        )
-    }
+    fun WebApp.toBuildInputPreflightRequest(context: Context): BuildInputPreflightRequest =
+        ApkBuildInputs(context, this).preflight()
 
     private fun MutableList<ApkExportPreflightIssue>.addGeneralWarnings(webApp: WebApp) {
-        val packageName = webApp.apkExportConfig?.customPackageName.orEmpty()
-        if (packageName.isBlank()) {
+        if (ApkBuilder.customPackageName(webApp) == null && webApp.packageName.isNullOrBlank()) {
             add(
                 ApkExportPreflightIssue(
                     severity = ApkExportPreflightSeverity.Warning,

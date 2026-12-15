@@ -6,11 +6,13 @@ import org.junit.Test
 
 class ApkConfigWiringGuardTest {
 
-    private val apkBuilderFile: File by lazy {
-        resolveFile(
-            "src/main/java/com/webtoapp/core/apkbuilder/ApkBuilder.kt",
-            "app/src/main/java/com/webtoapp/core/apkbuilder/ApkBuilder.kt"
-        )
+    private val mapperFiles by lazy {
+        listOf("ApkConfigMapper.kt", "MultiWebExport.kt").map { name ->
+            resolveFile(
+                "src/main/java/com/webtoapp/core/apkbuilder/$name",
+                "app/src/main/java/com/webtoapp/core/apkbuilder/$name"
+            )
+        }
     }
 
     private val jsonFactoryFile: File by lazy {
@@ -21,15 +23,15 @@ class ApkConfigWiringGuardTest {
     }
 
     @Test
-    fun `apk builder file is reachable from test working directory`() {
-        assertThat(apkBuilderFile.exists()).isTrue()
-        assertThat(apkBuilderFile.isFile).isTrue()
+    fun `all export mappers define configuration blocks`() {
+        mapperFiles.forEach { file ->
+            assertThat(extractBuildBlocks(file.readText())).isNotEmpty()
+        }
     }
 
     @Test
     fun `buildXxxBlock functions do not hardcode user-facing field literals`() {
-        val text = apkBuilderFile.readText()
-        val blocks = extractBuildBlocks(text)
+        val blocks = mapperFiles.flatMap { extractBuildBlocks(it.readText()) }
         assertThat(blocks).isNotEmpty()
 
         val violations = mutableListOf<String>()
@@ -168,7 +170,7 @@ class ApkConfigWiringGuardTest {
 
     companion object {
         private val BUILD_BLOCK_HEADER =
-            Regex("^private fun WebApp\\.(build\\w+Block)\\(")
+            Regex("^(?:private|internal) fun WebApp\\.(build\\w+Block)\\(")
         private val PAYLOAD_HEADER =
             Regex("private fun ApkConfig\\.(\\w+Payload\\(\\))")
         private val ASSIGN = Regex("^(\\w+)\\s*=\\s*(.+)$")

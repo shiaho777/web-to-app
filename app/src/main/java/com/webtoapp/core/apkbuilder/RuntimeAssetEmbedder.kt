@@ -52,21 +52,14 @@ object RuntimeAssetEmbedder {
                         val handled = config.fileHook?.invoke(zipOut, assetPath, file) ?: false
                         if (!handled) {
                             val text = TextFileClassifier.isTextFile(file.name, config.runtimeType)
-                            if (webScan != null) {
-                                writePackagedWebFile(zipOut, assetPath, file, text)
-                            } else if (text) {
-                                ZipUtils.writeEntryDeflated(zipOut, assetPath, file.readBytes())
-                            } else {
-                                ZipUtils.writeEntryStoredSimple(zipOut, assetPath, file.readBytes())
-                            }
+                            ZipUtils.writeFile(zipOut, assetPath, file, text)
                         }
                         val suffix = if (handled && config.encryptWebAssets) CryptoConstants.ENCRYPTED_EXTENSION else ""
                         webScan?.add(relativePath.removePrefix("/") + suffix)
                         fileCount++
                         totalSize += file.length()
                     } catch (e: Exception) {
-                        AppLogger.w("RuntimeAssetEmbedder",
-                            "Failed to embed ${config.runtimeName} file: ${file.absolutePath}", e)
+                        throw java.io.IOException("Failed to embed ${config.runtimeName} file: ${file.absolutePath}", e)
                     }
                 }
             }
@@ -159,11 +152,11 @@ object RuntimeAssetEmbedder {
                     addDir(file, entryPath)
                 } else {
                     try {
-                        ZipUtils.writeEntryDeflated(zipOut, entryPath, file.readBytes())
+                        ZipUtils.writeFile(zipOut, entryPath, file, deflate = true)
                         fileCount++
                         totalSize += file.length()
                     } catch (e: Exception) {
-                        AppLogger.w("RuntimeAssetEmbedder", "Failed to embed Python lib file: ${file.name}", e)
+                        throw java.io.IOException("Failed to embed Python lib file: ${file.name}", e)
                     }
                 }
             }
@@ -173,16 +166,5 @@ object RuntimeAssetEmbedder {
         logger.logKeyValue("pythonRuntimeFiles", fileCount)
         logger.logKeyValue("pythonRuntimeSize", "${totalSize / 1024} KB")
         return fileCount to totalSize
-    }
-}
-
-internal fun writePackagedWebFile(zip: ZipOutputStream, path: String, file: File, text: Boolean) {
-    if (file.length() > 2L * 1024 * 1024) {
-        if (text) ZipUtils.writeEntryDeflatedStreaming(zip, path, file)
-        else ZipUtils.writeEntryStoredStreaming(zip, path, file)
-    } else if (text) {
-        ZipUtils.writeEntryDeflated(zip, path, file.readBytes())
-    } else {
-        ZipUtils.writeEntryStoredSimple(zip, path, file.readBytes())
     }
 }

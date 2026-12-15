@@ -1278,7 +1278,12 @@ class MainViewModel(
     ) = updateApp(appId, "HTML", iconUri) { existingApp, savedIconPath ->
         val context = getApplication<Application>()
 
-        val finalHtmlConfig = if (htmlConfig != null && (htmlConfig != existingApp.htmlConfig || htmlContentChanged(existingApp.htmlConfig, htmlConfig))) {
+        val previous = existingApp.htmlConfig
+        val finalHtmlConfig = if (htmlConfig == null) {
+            previous
+        } else if (previous != null && !htmlContentChanged(previous, htmlConfig)) {
+            htmlConfig.copy(projectId = previous.projectId, projectDir = previous.projectDir)
+        } else {
             AppLogger.d("MainViewModel", "HTML files changed, re-processing...")
 
             val projectId = newHtmlProject()
@@ -1290,9 +1295,7 @@ class MainViewModel(
                 throw EditorSaveException(Strings.saveFailedCannotProcessHtml)
             }
 
-            htmlConfig.copy(projectId = projectId, files = savedHtmlFiles)
-        } else {
-            existingApp.htmlConfig
+            htmlConfig.copy(projectId = projectId, projectDir = null, files = savedHtmlFiles)
         }
 
         existingApp.copy(
@@ -1303,20 +1306,14 @@ class MainViewModel(
         )
     }
 
-    private fun htmlContentChanged(old: HtmlConfig?, new: HtmlConfig?): Boolean {
-        if (old == null || new == null) return true
-        val oldByPath = old.files.associateBy { it.path }
-        return new.files.any { file ->
-            val previous = oldByPath[file.path] ?: return@any false
-            if (previous.path != file.path) return@any false
-            try {
-                val f = java.io.File(file.path)
-                if (!f.isFile) return@any false
-                java.io.File(previous.path).let { it.length() != f.length() || !it.readBytes().contentEquals(f.readBytes()) }
-            } catch (e: Exception) {
-                AppLogger.w("MainViewModel", "htmlContentChanged probe failed for ${file.path}: ${e.message}")
-                false
-            }
+    private fun htmlContentChanged(old: HtmlConfig, new: HtmlConfig): Boolean {
+        if (old.files == new.files) return false
+        if (old.projectId.isBlank() || new.files.size <= old.files.size) return true
+        if (new.files.subList(0, old.files.size) != old.files) return true
+        val root = File(getApplication<Application>().filesDir, "html_projects/${old.projectId}")
+        return new.files.subList(old.files.size, new.files.size).any { file ->
+            val source = File(file.path)
+            source.parentFile != root || source.name != file.name
         }
     }
 

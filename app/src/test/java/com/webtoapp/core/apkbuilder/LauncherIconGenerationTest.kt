@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.playstore.aab.arsc.ArscReader
 import com.webtoapp.core.playstore.aab.arsc.ArscToProtoTable
+import com.webtoapp.data.model.WebApp
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
@@ -219,7 +220,7 @@ class LauncherIconGenerationTest {
                 outputApk = outputApk,
                 config = config,
                 iconPath = logoFile.absolutePath,
-                splashMediaPath = null
+                inputs = ApkBuildInputs(context, WebApp(name = config.appName, url = config.targetUrl))
             ) { _, _ -> }
         }
 
@@ -298,7 +299,7 @@ class LauncherIconGenerationTest {
                 config = config,
                 iconPath = logoFile.absolutePath,
                 preserveIconShape = true,
-                splashMediaPath = null
+                inputs = ApkBuildInputs(context, WebApp(name = config.appName, url = config.targetUrl))
             ) { _, _ -> }
         }
 
@@ -348,7 +349,7 @@ class LauncherIconGenerationTest {
                     config = config,
                     iconPath = missingIcon.absolutePath,
                     preserveIconShape = true,
-                    splashMediaPath = null
+                    inputs = ApkBuildInputs(context, WebApp(name = config.appName, url = config.targetUrl))
                 ) { _, _ -> }
             }
         }.exceptionOrNull()

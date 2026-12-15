@@ -4,12 +4,16 @@ import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.repository.WebAppRepository
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,5 +93,49 @@ class ApkPublicationTest {
         @Suppress("DEPRECATION")
         val expected = context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
         assertThat(host.getLong("versionCode")).isEqualTo(expected)
+    }
+
+    @Test
+    fun failedPublicationRemovesOnlyTheNewPair(): Unit = runBlocking {
+        val dir = File(context.cacheDir, "publication").apply { mkdirs() }
+        val previous = File(dir, "old.apk").apply { writeText("keep") }
+        val failure = runCatching {
+            ApkPublication(dir, "Demo", "1/2").use { output ->
+                output.stagedApk.writeText("new")
+                val meta = File(output.stagedApk.parentFile, output.metadata.name).apply { writeText("metadata") }
+                output.publish(meta) { throw IOException("record failure") }
+            }
+        }
+        assertThat(failure.exceptionOrNull()).isInstanceOf(IOException::class.java)
+        assertThat(dir.listFiles()!!.toList()).containsExactly(previous)
+        assertThat(previous.readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun signedBuildsRemainIndependentThroughFailedRebuilds(): Unit = runBlocking {
+        assumeTrue(context.assets.list("template").orEmpty().contains("webview_shell.apk"))
+        val builder = ApkBuilder(context)
+        val a = repository.insertProject(WebApp(name = "Repeat", url = "https://first.example"))
+        val b = repository.insertProject(WebApp(name = "Repeat", url = "https://second.example"))
+        val progress = mutableListOf<Int>()
+        val concurrent = async { builder.buildApk(b) }
+        val first = builder.buildApk(a) { percent, _ -> progress += percent } as BuildResult.Success
+        assertThat(progress.last()).isEqualTo(100)
+        assertThat(progress.count { it == 100 }).isEqualTo(1)
+        val second = concurrent.await() as BuildResult.Success
+        val third = builder.buildApk(b) as BuildResult.Success
+        assertThat(builder.buildApk(b.copy(appType = AppType.HTML, url = ""))).isInstanceOf(BuildResult.Error::class.java)
+        assertThat(listOf(first.apkFile, second.apkFile, third.apkFile).distinct()).hasSize(3)
+        assertThat(first.packageName).isNotEqualTo(second.packageName)
+        for (build in listOf(first, second, third)) {
+            val info = context.packageManager.getPackageArchiveInfo(build.apkFile.path, 0)
+            assertThat(info?.packageName).isEqualTo(build.packageName)
+            val metadata = JSONObject(File(checkNotNull(build.metadataPath)).readText())
+            assertThat(metadata.getJSONObject("apk").getString("fileName")).isEqualTo(build.apkFile.name)
+            assertThat(metadata.getJSONObject("app").getString("packageName")).isEqualTo(build.packageName)
+        }
+        val history = BuildHistoryReader(context).listFor(checkNotNull(b.packageName), b.name)
+        assertThat(history.map { it.apkPath }).containsExactly(second.apkFile.path, third.apkFile.path)
+        assertThat(resolveOutputDir(context).list()!!.none { it.startsWith(".pending-") }).isTrue()
     }
 }

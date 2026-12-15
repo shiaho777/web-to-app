@@ -20,48 +20,55 @@ object HtmlProjectHelper {
         else -> HtmlFileType.OTHER
     }
 
+    internal class ProjectFiles(files: List<HtmlFile>) {
+        val html = mutableListOf<HtmlFile>()
+        val css = mutableListOf<HtmlFile>()
+        val js = mutableListOf<HtmlFile>()
+        val other = mutableListOf<HtmlFile>()
+
+        init {
+            for (file in files) {
+                val type = detectFileType(file.name).takeUnless { it == HtmlFileType.OTHER } ?: file.type
+                when (type) {
+                    HtmlFileType.HTML -> html += file
+                    HtmlFileType.CSS -> css += file
+                    HtmlFileType.JS -> js += file
+                    else -> other += file
+                }
+            }
+        }
+
+        val hasModules get() = js.any { it.name.endsWith(".mjs", ignoreCase = true) }
+        fun exceedsInlineLimit() = exceedsInlineSizeLimit(html, css, js)
+    }
+
+    internal fun exceedsInlineSizeLimit(vararg groups: List<HtmlFile>): Boolean {
+        val limit = 2L * 1024 * 1024
+        var total = 0L
+        for (files in groups) {
+            for (file in files) {
+                val size = java.io.File(file.path).length()
+                if (size > limit) return true
+                total += size
+                if (total > limit * 3) return true
+            }
+        }
+        return false
+    }
+
     suspend fun processAndSaveFiles(
         context: Context,
         files: List<HtmlFile>,
         projectId: String
     ): List<HtmlFile> = withContext(Dispatchers.IO) {
 
-        val htmlFiles = files.filter {
-            it.type == HtmlFileType.HTML ||
-            it.name.endsWith(".html", ignoreCase = true) ||
-            it.name.endsWith(".htm", ignoreCase = true)
-        }
-        val cssFiles = files.filter {
-            it.type == HtmlFileType.CSS ||
-            it.name.endsWith(".css", ignoreCase = true)
-        }
-        val jsFiles = files.filter {
-            it.type == HtmlFileType.JS ||
-            it.name.endsWith(".js", ignoreCase = true) ||
-            it.name.endsWith(".mjs", ignoreCase = true)
-        }
-        val otherFiles = files.filter { file ->
-            file !in htmlFiles && file !in cssFiles && file !in jsFiles
-        }
+        val project = ProjectFiles(files)
+        val htmlFiles = project.html
+        val cssFiles = project.css
+        val jsFiles = project.js
+        val otherFiles = project.other
 
-        AppLogger.d(TAG, "HTML file classification: HTML=${htmlFiles.size}, CSS=${cssFiles.size}, JS=${jsFiles.size}, Other=${otherFiles.size}")
-
-        val hasModuleScripts = files.any { it.name.endsWith(".mjs", ignoreCase = true) }
-        if (hasModuleScripts) {
-            AppLogger.i(TAG, "ES module scripts detected (.mjs), skipping CSS/JS inlining to preserve module loading")
-            return@withContext saveAllWithoutInlining(files, context, projectId)
-        }
-
-        val maxInlineSize = 2L * 1024 * 1024
-        val totalContentSize = (cssFiles + jsFiles + htmlFiles).sumOf { java.io.File(it.path).let { f -> if (f.exists()) f.length() else 0L } }
-        val hasLargeFile = (cssFiles + jsFiles + htmlFiles).any {
-            val f = java.io.File(it.path)
-            f.exists() && f.length() > maxInlineSize
-        }
-
-        if (hasLargeFile || totalContentSize > maxInlineSize * 3) {
-
-            AppLogger.i(TAG, "Large file detected (total=${totalContentSize / 1024}KB), skipping CSS/JS inlining to prevent OOM")
+        if (project.hasModules || project.exceedsInlineLimit()) {
             return@withContext saveAllWithoutInlining(files, context, projectId)
         }
 

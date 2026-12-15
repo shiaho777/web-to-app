@@ -9,7 +9,7 @@ class PreviewExportBehaviorParityTest {
     private val activitySrc = readSanitized("com/webtoapp/ui/webview/WebViewActivity.kt")
     private val scaffoldSrc = readSanitized("com/webtoapp/ui/shell/ShellScaffoldLayout.kt")
     private val shellScreenSrc = readSanitized("com/webtoapp/ui/shell/ShellScreen.kt")
-    private val apkBuilderSrc = readSanitized("com/webtoapp/core/apkbuilder/ApkBuilder.kt")
+    private val configMapperSrc = readSanitized("com/webtoapp/core/apkbuilder/ApkConfigMapper.kt")
 
     @Test
     fun `shell renders the floating back button the host preview renders`() {
@@ -47,7 +47,7 @@ class PreviewExportBehaviorParityTest {
 
     @Test
     fun `export bakes perf scripts only behind the performance switch`() {
-        val fn = apkBuilderSrc.substringAfter("internal fun buildExportInjectScripts")
+        val fn = configMapperSrc.substringAfter("internal fun buildExportInjectScripts")
             .substringBefore("private fun", "")
         assertWithMessage("perf baking must be gated on performanceOptimization")
             .that(fn).contains("config.performanceOptimization")

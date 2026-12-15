@@ -2,6 +2,10 @@
 
 Builds and signs an installable APK from the app. Tap ⋮ on an app card, then **Build APK**.
 
+Each new project gets its own package name. Renaming a project keeps that name. A valid custom package name takes precedence. If the build checks flag a shared package name, keep the original package name and signing key for updates. Choose a different package name for a separate app.
+
+Each successful build has its own APK and metadata file in build history. Rebuilding the same version or cancelling a build leaves previous APKs available.
+
 ## The build dialog
 
 - **Browser engine** — Web, Multi-Site, HTML, and Frontend projects can use System WebView or GeckoView on builder editions that include GeckoView. GeckoView downloads on first use. The F-Droid edition uses System WebView for browser-based APKs.
@@ -27,7 +31,17 @@ On TV the app disables pull-to-refresh, the floating window, the touch toolbar, 
 
 WebToApp patches the shell template, embeds your config and content, prunes unused permissions, and signs the result (V1/V2/V3).
 
+## Updating local server apps
+
+Generated apps compare a digest of the bundled project files at startup. Installing a build with the same version picks up changed files. Extraction and migration take place in a staging directory. A failed extraction leaves the previous project intact.
+
+Node.js, PHP, Python and Go servers can read the private directory path from `WTA_DATA_DIR`. Use it for databases, uploads and user settings. This directory survives app updates. Uninstalling the app or clearing its data removes it. Host previews can continue to use a development directory.
+
+On the first upgrade from an older build, the app keeps common SQLite files, files in `uploads`, and WordPress databases and uploads. New bundled code takes precedence. Files that cannot be merged are backed up in `backups` beside `WTA_DATA_DIR`. Back up custom storage locations before upgrading and check the result. Existing databases stay at their original paths until your project moves them.
+
 ## Incremental rebuilds
+
+When ad blocking is enabled, the build cache includes the compiled rules. After you refresh a local subscription, a normal rebuild picks up changed rules even if the subscription URL stays the same.
 
 | Mode | When |
 | --- | --- |

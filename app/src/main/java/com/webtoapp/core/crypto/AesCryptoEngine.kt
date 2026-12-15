@@ -153,10 +153,6 @@ object AesCryptoEngine {
         }
     }
 
-    /**
-     * Builds a GCM decryption cipher for streaming use. The IV is passed
-     * separately because streaming callers read it off the asset header.
-     */
     fun newDecryptCipher(
         secretKey: SecretKey,
         iv: ByteArray,
@@ -172,7 +168,6 @@ object AesCryptoEngine {
         return cipher
     }
 
-    /** Builds a GCM encryption cipher for streaming use. */
     fun newEncryptCipher(
         secretKey: SecretKey,
         iv: ByteArray,
@@ -188,31 +183,30 @@ object AesCryptoEngine {
         return cipher
     }
 
-    /** Fresh random IV for a streaming encrypt. */
     fun newRandomIv(): ByteArray =
         ByteArray(CryptoConstants.AES_GCM_IV_SIZE).also { secureRandom.nextBytes(it) }
 
-    /**
-     * Encrypts [plain] chunk by chunk into [sink]. The GCM tag is appended by
-     * the final [Cipher.doFinal], so [sink] receives ciphertext + tag.
-     */
     fun encryptStreaming(
         plain: InputStream,
         cipher: Cipher,
         sink: OutputStream,
         bufferSize: Int = DEFAULT_STREAM_BUFFER_SIZE
     ): Long {
+        require(bufferSize > 0)
         val buffer = ByteArray(bufferSize)
+        var output = ByteArray(cipher.getOutputSize(bufferSize))
         var total = 0L
 
         while (true) {
             val read = plain.read(buffer)
             if (read < 0) break
             if (read == 0) continue
-            val chunk = cipher.update(buffer, 0, read)
-            if (chunk != null && chunk.isNotEmpty()) {
-                sink.write(chunk)
-                total += chunk.size
+            val required = cipher.getOutputSize(read)
+            if (required > output.size) output = ByteArray(required)
+            val written = cipher.update(buffer, 0, read, output)
+            if (written > 0) {
+                sink.write(output, 0, written)
+                total += written
             }
         }
 
@@ -225,15 +219,6 @@ object AesCryptoEngine {
         return total
     }
 
-    /**
-     * Decrypts [encrypted] chunk by chunk into [sink] instead of materialising
-     * the plaintext in the heap. A 60 MB asset costs a [bufferSize]-sized array
-     * plus whatever the cipher hands back per chunk.
-     *
-     * GCM authenticates only at [Cipher.doFinal], which runs after the last
-     * chunk has already been written. A tampered asset therefore leaves partial
-     * plaintext in [sink]; callers must discard their output when this throws.
-     */
     fun decryptStreaming(
         encrypted: InputStream,
         secretKey: SecretKey,
@@ -266,11 +251,6 @@ object AesCryptoEngine {
         return total
     }
 
-    /**
-     * Wraps an already-initialised GCM decrypt cipher as a stream. The tag sits
-     * at the very end of the ciphertext, so the final [Cipher.doFinal] runs on
-     * the last read and is where a corrupted asset surfaces as an exception.
-     */
     internal class GcmDecryptingInputStream(
         private val source: InputStream,
         private val cipher: Cipher,

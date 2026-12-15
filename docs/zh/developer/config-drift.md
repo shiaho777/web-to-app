@@ -7,7 +7,7 @@
 以「网页字体大小」为例，在 `app/src/main/java/com/webtoapp/` 下搜索 `textZoomPercent`。
 
 1. `ui/screens/CreateAppWebViewCards.kt` 更新 `data/model/WebApp.kt` 中定义的 `WebViewConfig`。保存并重新打开项目，确认设置已保留。
-2. `core/apkbuilder/ApkBuilder.kt` 将值映射到 `ApkConfig.kt` 的导出模型，`ApkConfigJsonFactory.kt` 写入 JSON 键 `textZoomPercent`。
+2. `core/apkbuilder/ApkConfigMapper.kt` 将值映射到 `ApkConfig.kt` 的导出模型，`ApkConfigJsonFactory.kt` 写入 JSON 键 `textZoomPercent`。
 3. `core/shell/ShellModeManager.kt` 通过 `@SerializedName("textZoomPercent")` 读入 `WebViewShellConfig`，`ui/shell/ShellWebViewConfig.kt` 再将值传入运行时配置。
 4. 使用系统 WebView 时，`core/webview/WebViewManager.kt` 调用 `applyConfiguredTextZoom` 应用字号。其他受支持的内核需要分别验证。
 

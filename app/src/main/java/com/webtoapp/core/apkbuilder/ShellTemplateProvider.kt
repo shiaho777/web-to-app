@@ -3,7 +3,7 @@ package com.webtoapp.core.apkbuilder
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import java.io.File
-import java.io.FileOutputStream
+import java.io.IOException
 
 interface ShellTemplateProvider {
 
@@ -67,30 +67,39 @@ class AssetTemplateProvider(
         )
     }
 
-    override fun getTemplate(): File? {
+    override fun getTemplate(): File? = synchronized(extractionLock) {
         val cached = File(cacheDir, "shell.apk")
-        val versionMarker = File(cacheDir, "shell.apk.host_version")
-        return try {
-            val hostUpdateTime = try {
+        val marker = File(cacheDir, "shell.apk.host_version")
+        try {
+            val updateTime = runCatching {
                 context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-            } catch (_: Exception) {
-                0L
-            }
-            val markerOk = versionMarker.isFile && versionMarker.readText().trim() == hostUpdateTime.toString()
-            if (cached.isFile && cached.length() > 0L && markerOk) {
-                return cached
-            }
-            context.assets.open(assetPath).use { input ->
-                FileOutputStream(cached).use { output ->
-                    input.copyTo(output)
+            }.getOrNull()
+            val version = "$assetPath|$updateTime"
+            if (updateTime != null && cached.isFile && cached.length() > 0L &&
+                marker.isFile && marker.readText() == "$version|${cached.length()}"
+            ) return@synchronized cached
+
+            cacheDir.mkdirs()
+            val pending = File.createTempFile("shell-", ".tmp", cacheDir)
+            try {
+                context.assets.open(assetPath).use { input ->
+                    pending.outputStream().use { output -> input.copyTo(output) }
                 }
+                if (pending.length() == 0L) throw IOException("Empty shell template")
+                if (!pending.renameTo(cached)) throw IOException("Unable to publish shell template")
+                marker.writeText("$version|${cached.length()}")
+                cached
+            } finally {
+                pending.delete()
             }
-            versionMarker.writeText(hostUpdateTime.toString())
-            cached
         } catch (e: Exception) {
-            AppLogger.d("AssetTemplateProvider", "No asset template at $assetPath")
+            AppLogger.e("AssetTemplateProvider", "Cannot load template at $assetPath", e)
             null
         }
+    }
+
+    private companion object {
+        val extractionLock = Any()
     }
 }
 
