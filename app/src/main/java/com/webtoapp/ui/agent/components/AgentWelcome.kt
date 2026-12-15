@@ -1,182 +1,156 @@
 package com.webtoapp.ui.agent.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Web
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.agent.session.AgentSession
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.design.WtaAlpha
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.design.WtaSettingRow
-import com.webtoapp.ui.design.WtaSize
-import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.agent.AgentUiState
+import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
-import java.util.Date
+import com.webtoapp.ui.theme.ifDescriptionsShown
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AgentWelcome(
-    sessions: List<AgentSession>,
+    state: AgentUiState,
     onPickSession: (String) -> Unit,
     onOpenSessions: () -> Unit,
     onFillComposer: (String) -> Unit,
+    onOpenModel: () -> Unit,
+    onOpenContext: () -> Unit,
+    onOpenTools: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val recentSessions = remember(sessions) {
-        sessions.asSequence()
-            .filter { it.messages.isNotEmpty() }
-            .sortedByDescending { it.updatedAt }
+    val recent = remember(state.sessions) {
+        state.sessions.filter { it.messages.isNotEmpty() }
+            .sortedWith(compareByDescending<AgentSession> { it.pinned }.thenByDescending { it.updatedAt })
             .take(3)
-            .toList()
     }
-    val starterTasks = listOf(
-        StarterTask(Strings.agentStarterTodoLabel, Strings.agentStarterPrompt1, Icons.Outlined.Checklist),
-        StarterTask(Strings.agentStarterPortfolioLabel, Strings.agentStarterPrompt2, Icons.Outlined.Web),
-        StarterTask(Strings.agentStarterHtmlLabel, Strings.agentStarterPrompt3, Icons.Outlined.Code),
-        StarterTask(Strings.agentStarterLandingLabel, Strings.agentStarterPrompt4, Icons.Outlined.Smartphone)
-    )
-
+    var tab by rememberSaveable { mutableIntStateOf(if (state.selectedContextCount > 0) 1 else 0) }
+    val motion = MaterialTheme.motionScheme
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        contentPadding = PaddingValues(
-            start = WtaSpacing.ScreenHorizontal,
-            end = WtaSpacing.ScreenHorizontal,
-            top = 32.dp,
-            bottom = WtaSpacing.Large
-        ),
-        verticalArrangement = Arrangement.spacedBy(
-            WtaSpacing.ExtraLarge,
-            if (recentSessions.isEmpty()) Alignment.CenterVertically else Alignment.Top
-        )
+        contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
     ) {
-        item(key = "welcome") {
-            Column(
-                modifier = Modifier.fillMaxWidth().animateItem(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = WtaAlpha.MutedContainer), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.RocketLaunch,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(WtaSize.IconLarge)
+        item("welcome") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small)) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        Strings.agentHomeTitle,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    WtaButton(
+                        onOpenTools, Strings.agentToolsTitle,
+                        variant = WtaButtonVariant.Tonal,
+                        size = WtaButtonSize.Small,
+                        leadingIcon = Icons.Outlined.Build
                     )
                 }
-                Text(
-                    text = Strings.agentHomeTitle,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
                 if (LocalShowDescriptions.current) {
                     Text(
-                        text = Strings.agentHomeSubtitle,
+                        if (state.modelMissing) Strings.agentSetupHint else Strings.agentHomeSubtitle,
+                        modifier = Modifier.padding(top = WtaSpacing.Small),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 350.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (state.modelMissing) {
+                    WtaButton(
+                        onOpenModel, Strings.addModel, Modifier.padding(top = WtaSpacing.Medium),
+                        leadingIcon = Icons.Outlined.Add
                     )
                 }
             }
         }
-
-        item(key = "tasks") {
-            Column(
-                modifier = Modifier.fillMaxWidth().animateItem(),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-            ) {
-                Text(Strings.agentHomeStartersTitle, style = MaterialTheme.typography.titleSmall)
-                starterTasks.chunked(2).forEach { tasks ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-                    ) {
-                        tasks.forEach { task ->
-                            StarterTaskCard(
-                                task = task,
-                                onClick = { onFillComposer(task.prompt) },
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                            )
+        item("tasks") {
+            WtaSettingCard(contentPadding = PaddingValues(vertical = 6.dp)) {
+                WtaTabRow(
+                    listOf(WtaTab(Strings.agentCreateTab), WtaTab(Strings.agentImproveTab)),
+                    tab, { tab = it }, Modifier.padding(horizontal = 6.dp)
+                )
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
+                            .using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
+                    },
+                    label = "Agent tasks"
+                ) { page ->
+                    Column {
+                        if (page == 1) {
+                            WtaSettingRow(
+                                title = Strings.agentContextChipLabel,
+                                subtitle = Strings.agentPickContext.ifDescriptionsShown(),
+                                icon = Icons.Outlined.FolderOpen,
+                                onClick = onOpenContext
+                            ) {
+                                if (state.selectedContextCount > 0) {
+                                    Text(state.selectedContextCount.toString(), color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    Icon(Icons.Outlined.Add, null)
+                                }
+                            }
+                            WtaSectionDivider()
+                        }
+                        val tasks = if (page == 0) listOf(
+                            StarterTask(Strings.agentStarterTodoLabel, Strings.agentStarterPrompt1, Icons.Outlined.Checklist),
+                            StarterTask(Strings.agentStarterPortfolioLabel, Strings.agentStarterPrompt2, Icons.Outlined.Web),
+                            StarterTask(Strings.agentStarterHtmlLabel, Strings.agentStarterPrompt3, Icons.Outlined.Code),
+                            StarterTask(Strings.agentStarterLandingLabel, Strings.agentStarterPrompt4, Icons.Outlined.Smartphone)
+                        ) else listOf(
+                            StarterTask(Strings.agentLayoutTask, Strings.agentLayoutPrompt, Icons.Outlined.PhoneAndroid),
+                            StarterTask(Strings.agentSpeedTask, Strings.agentSpeedPrompt, Icons.Outlined.Speed),
+                            StarterTask(Strings.agentExportTask, Strings.agentExportPrompt, Icons.AutoMirrored.Outlined.FactCheck)
+                        )
+                        tasks.forEachIndexed { index, task ->
+                            if (index > 0) WtaSectionDivider()
+                            WtaSettingRow(
+                                title = task.label,
+                                subtitle = task.prompt.ifDescriptionsShown(),
+                                icon = task.icon,
+                                onClick = { onFillComposer(task.prompt) }
+                            ) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
             }
         }
-
-        if (recentSessions.isNotEmpty()) {
-            item(key = "recent-sessions") {
-                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+        if (recent.isNotEmpty()) {
+            item("recent") {
+                WtaSettingCard {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        Modifier.padding(start = WtaSpacing.RowHorizontal, end = WtaSpacing.Small),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            Strings.agentHomeRecentTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f)
-                        )
-                        WtaButton(
-                            onClick = onOpenSessions,
-                            text = Strings.agentHomeRecentSeeAll,
-                            variant = WtaButtonVariant.Text,
-                            size = WtaButtonSize.Small
-                        )
+                        Text(Strings.agentHomeRecentTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        WtaButton(onOpenSessions, Strings.agentHomeRecentSeeAll, variant = WtaButtonVariant.Text)
                     }
-                    WtaCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        recentSessions.forEachIndexed { index, session ->
-                            key(session.id) {
-                                if (index > 0) WtaSectionDivider()
-                                RecentSessionRow(session, onClick = { onPickSession(session.id) })
-                            }
-                        }
+                    recent.forEach { session ->
+                        WtaSectionDivider()
+                        RecentSessionRow(session) { onPickSession(session.id) }
                     }
                 }
             }
@@ -187,51 +161,11 @@ internal fun AgentWelcome(
 private data class StarterTask(val label: String, val prompt: String, val icon: ImageVector)
 
 @Composable
-private fun StarterTaskCard(
-    task: StarterTask,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    WtaCard(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = WtaSpacing.Medium)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = task.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(WtaSize.Icon)
-            )
-            Text(
-                text = task.label,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
 private fun RecentSessionRow(session: AgentSession, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val timeText = remember(context, session.updatedAt, Strings.lang) {
-        val date = Date(session.updatedAt)
-        val dateText = android.text.format.DateFormat.getDateFormat(context).format(date)
-        val clockText = android.text.format.DateFormat.getTimeFormat(context).format(date)
-        "$dateText $clockText"
-    }
     WtaSettingRow(
         title = session.title.ifBlank { Strings.agentHomeUntitledSession },
-        subtitle = "${Strings.agentSessionMessagesShort.format(session.messages.size)} · $timeText",
-        icon = Icons.Outlined.History,
+        subtitle = agentSessionSubtitle(session),
+        icon = if (session.pinned) Icons.Outlined.PushPin else Icons.Outlined.History,
         showIconPlate = false,
         titleMaxLines = 1,
         subtitleMaxLines = 1,

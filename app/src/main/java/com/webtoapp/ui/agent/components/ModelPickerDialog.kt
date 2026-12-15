@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.agent.ProviderGroup
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaFullEmptyState
 import com.webtoapp.ui.design.WtaSpacing
@@ -33,6 +36,7 @@ fun ModelPickerDialog(
     groups: List<ProviderGroup>,
     initialSelectedProviderKeyId: String?,
     onSelect: (String) -> Unit,
+    onAddModel: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var providerId by rememberSaveable { mutableStateOf(initialSelectedProviderKeyId) }
@@ -92,7 +96,7 @@ fun ModelPickerDialog(
                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
             ) {
                 filteredGroups.forEach { group ->
-                    if (term.isNotEmpty()) item(key = "provider:${group.apiKeyId}") {
+                    if (term.isNotEmpty() || groups.size == 1) item(key = "provider:${group.apiKeyId}") {
                         Text(
                             group.displayName,
                             style = MaterialTheme.typography.labelMedium,
@@ -112,5 +116,9 @@ fun ModelPickerDialog(
                 }
             }
         }
+        WtaButton(
+            onAddModel, Strings.addModel, Modifier.fillMaxWidth(),
+            variant = WtaButtonVariant.Tonal, leadingIcon = Icons.Outlined.Add
+        )
     }
 }

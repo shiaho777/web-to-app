@@ -52,77 +52,54 @@ class AiApiClient(private val context: Context) {
         return "$trimmedBase/$trimmedEndpoint"
     }
 
-    suspend fun testConnection(apiKey: ApiKeyConfig): Result<Boolean> = withContext(Dispatchers.IO) {
+    private suspend fun requestModelList(apiKey: ApiKeyConfig): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val baseUrl = (apiKey.baseUrl ?: apiKey.provider.baseUrl).trimEnd('/')
-
-            val modelsEndpoint = apiKey.getEffectiveModelsEndpoint()
-            val fullUrl = buildApiUrl(baseUrl, modelsEndpoint)
-            AppLogger.i("AiApiClient", "Testing API connection: provider=${apiKey.provider.name}, url=$fullUrl")
-
-            val request = when (apiKey.provider) {
-                AiProvider.GOOGLE -> {
-
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("x-goog-api-key", apiKey.apiKey.trim())
-                        .get()
-                        .build()
-                }
-                AiProvider.ANTHROPIC -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("x-api-key", apiKey.apiKey.sanitize())
-                        .header("anthropic-version", "2023-06-01")
-                        .get()
-                        .build()
-                }
-                AiProvider.OLLAMA, AiProvider.LM_STUDIO, AiProvider.VLLM -> {
-
-                    val builder = Request.Builder().url(fullUrl).get()
-                    if (apiKey.apiKey.isNotBlank()) {
-                        builder.header("Authorization", "Bearer ${apiKey.apiKey.sanitize()}")
+            val fullUrl = HttpHelpers.joinUrl(HttpHelpers.baseUrl(apiKey), apiKey.getEffectiveModelsEndpoint())
+            val builder = Request.Builder().url(fullUrl).get()
+            when (apiKey.provider) {
+                AiProvider.GOOGLE -> builder.header("x-goog-api-key", apiKey.apiKey.sanitize())
+                AiProvider.GLM -> builder.header("Authorization", apiKey.apiKey.sanitize())
+                else -> HttpHelpers.applyAuth(builder, apiKey)
+            }
+            val call = client.newCall(builder.build())
+            call.timeout().timeout(25, TimeUnit.SECONDS)
+            call.execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string().orEmpty()
+                    if (body.trimStart().startsWith("{")) Result.success(body)
+                    else Result.failure(IOException(Strings.aiCannotParseResponse))
+                } else {
+                    val message = when (response.code) {
+                        400 -> Strings.aiErrBadRequest("400")
+                        401 -> Strings.aiErrInvalidKey
+                        403 -> Strings.aiErrForbidden
+                        404 -> Strings.aiErrNotFound
+                        429 -> Strings.aiErrRateLimited
+                        in 500..599 -> Strings.aiErrServer
+                        else -> Strings.aiErrHttp(response.code, response.message)
                     }
-                    builder.build()
-                }
-                else -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("Authorization", "Bearer ${apiKey.apiKey.sanitize()}")
-                        .get()
-                        .build()
+                    Result.failure(IOException(message))
                 }
             }
-
-            AppLogger.d("AiApiClient", "Request URL: ${request.url}")
-
-            val response = client.newCall(request).execute()
-            val responseCode = response.code
-            val responseMessage = response.message
-
-            AppLogger.i("AiApiClient", "Response: code=$responseCode, message=$responseMessage")
-
-            if (response.isSuccessful) {
-                AppLogger.i("AiApiClient", "API connection test SUCCESS")
-                Result.success(true)
-            } else {
-                val errorBody = response.body?.string() ?: ""
-                AppLogger.e("AiApiClient", "API connection test FAILED: code=$responseCode, body=$errorBody")
-
-                val errorMsg = when (responseCode) {
-                    400 -> Strings.aiErrBadRequest("(400): $errorBody")
-                    401 -> Strings.aiErrInvalidKey
-                    403 -> Strings.aiErrForbidden
-                    404 -> Strings.aiErrNotFound
-                    429 -> Strings.aiErrRateLimited
-                    500, 502, 503 -> Strings.aiErrServer
-                    else -> Strings.aiErrHttp(responseCode, errorBody.take(200))
-                }
-                Result.failure(Exception(errorMsg))
-            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: java.io.InterruptedIOException) {
+            Result.failure(IOException(Strings.aiRequestTimeout, e))
         } catch (e: Exception) {
-            AppLogger.e("AiApiClient", "API connection test EXCEPTION: ${e.message}", e)
-            Result.failure(e)
+            Result.failure(IOException(Strings.aiCannotConnect, e))
+        }
+    }
+
+    suspend fun testConnection(apiKey: ApiKeyConfig): Result<Boolean> = withContext(Dispatchers.IO) {
+        requestModelList(apiKey).mapCatching { body ->
+            val json = try {
+                JsonParser.parseString(body).asJsonObject
+            } catch (error: com.google.gson.JsonParseException) {
+                throw IOException(Strings.aiCannotParseResponse, error)
+            }
+            val field = if (apiKey.provider == AiProvider.OLLAMA || apiKey.provider == AiProvider.GOOGLE) "models" else "data"
+            if (json.get(field)?.isJsonArray != true) throw IOException(Strings.aiCannotParseResponse)
+            true
         }
     }
 
@@ -133,8 +110,10 @@ class AiApiClient(private val context: Context) {
                 apiKey.provider.baseUrl.isNotBlank() -> apiKey.provider.baseUrl.trimEnd('/')
                 else -> return@withContext Result.failure(Exception(Strings.aiApiNotConfiguredDetail))
             }
-            if (OpenCodeGo.isInferenceUrl(HttpHelpers.chatUrl(apiKey))) {
-                return@withContext testOpenCodeGoModel(apiKey, model)
+            if (OpenCodeGo.isInferenceUrl(HttpHelpers.chatUrl(apiKey)) ||
+                (apiKey.provider == AiProvider.CUSTOM && apiKey.apiFormat != ApiFormat.OPENAI_COMPATIBLE)
+            ) {
+                return@withContext testGatewayModel(apiKey, model)
             }
             val probe = listOf(mapOf("role" to "user", "content" to "Hi"))
             AppLogger.i("AiApiClient", "Testing model: provider=${apiKey.provider.name}, model=${model.id}")
@@ -155,7 +134,7 @@ class AiApiClient(private val context: Context) {
         }
     }
 
-    private suspend fun testOpenCodeGoModel(apiKey: ApiKeyConfig, model: AiModel): Result<String> {
+    private suspend fun testGatewayModel(apiKey: ApiKeyConfig, model: AiModel): Result<String> {
         val text = withTimeoutOrNull(45_000L) {
             val request = ChatRequest(
                 apiKey = apiKey,
@@ -178,97 +157,14 @@ class AiApiClient(private val context: Context) {
     }
 
     suspend fun fetchModels(apiKey: ApiKeyConfig): Result<List<AiModel>> = withContext(Dispatchers.IO) {
-        try {
-            val baseUrl = (apiKey.baseUrl ?: apiKey.provider.baseUrl).trimEnd('/')
-
-            val modelsEndpoint = apiKey.getEffectiveModelsEndpoint()
-            val fullUrl = buildApiUrl(baseUrl, modelsEndpoint)
-
-            AppLogger.d("AiApiClient", "Fetching models: baseUrl=$baseUrl, endpoint=$modelsEndpoint, fullUrl=$fullUrl")
-
-            AppLogger.d("AiApiClient", "Fetching models from: $fullUrl")
-
-            val request = when (apiKey.provider) {
-                AiProvider.GOOGLE -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("x-goog-api-key", apiKey.apiKey.trim())
-                        .get()
-                        .build()
-                }
-                AiProvider.ANTHROPIC -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("x-api-key", apiKey.apiKey.sanitize())
-                        .header("anthropic-version", "2023-06-01")
-                        .get()
-                        .build()
-                }
-                AiProvider.GLM -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("Authorization", apiKey.apiKey.sanitize())
-                        .get()
-                        .build()
-                }
-                AiProvider.OLLAMA, AiProvider.LM_STUDIO, AiProvider.VLLM -> {
-                    val builder = Request.Builder().url(fullUrl).get()
-                    if (apiKey.apiKey.isNotBlank()) {
-                        builder.header("Authorization", "Bearer ${apiKey.apiKey.sanitize()}")
-                    }
-                    builder.build()
-                }
-                else -> {
-                    Request.Builder()
-                        .url(fullUrl)
-                        .header("Authorization", "Bearer ${apiKey.apiKey.sanitize()}")
-                        .get()
-                        .build()
-                }
-            }
-
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val body = response.body?.string() ?: ""
-                val models = parseModelsResponse(apiKey.provider, body)
-                if (models.isEmpty()) {
-
-                    val fallbackModels = getRegistryFallbackModels(apiKey.provider)
-                    if (fallbackModels.isNotEmpty()) {
-                        AppLogger.i("AiApiClient", "API returned empty, using ${fallbackModels.size} models from LiteLLM registry")
-                        Result.success(fallbackModels)
-                    } else {
-                        Result.failure(Exception(Strings.aiModelListEmpty))
-                    }
-                } else {
-
-                    val enriched = models.map { model -> enrichModelWithRegistry(model, apiKey.provider) }
-                    Result.success(enriched)
-                }
-            } else {
-                val errorBody = response.body?.string() ?: ""
-
-                val fallbackModels = getRegistryFallbackModels(apiKey.provider)
-                if (fallbackModels.isNotEmpty()) {
-                    AppLogger.i("AiApiClient", "API failed (${response.code}), using ${fallbackModels.size} models from LiteLLM registry")
-                    Result.success(fallbackModels)
-                } else {
-                    Result.failure(Exception(Strings.aiGetModelListFailed.format(response.code, errorBody)))
-                }
-            }
-        } catch (e: Exception) {
-
-            val fallbackModels = getRegistryFallbackModels(apiKey.provider)
-            if (fallbackModels.isNotEmpty()) {
-                AppLogger.i("AiApiClient", "Network error, using ${fallbackModels.size} models from LiteLLM registry")
-                Result.success(fallbackModels)
-            } else {
-                Result.failure(Exception(Strings.aiGetModelListError.format(e.message)))
-            }
+        requestModelList(apiKey).mapCatching { body ->
+            val models = parseModelsResponse(apiKey.provider, body).distinctBy { it.id }
+            if (models.isEmpty()) throw IOException(Strings.aiModelListEmpty)
+            models.map { enrichModelWithRegistry(it, apiKey.provider) }
         }
     }
 
-    private fun getRegistryFallbackModels(provider: AiProvider): List<AiModel> {
+    internal fun recommendedModels(provider: AiProvider): List<AiModel> {
         val modelIds = registry.getRecommendedModels(provider)
         return modelIds.mapNotNull { modelId ->
             val info = registry.findModel(modelId, provider) ?: return@mapNotNull null

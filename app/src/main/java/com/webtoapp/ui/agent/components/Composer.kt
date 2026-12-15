@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
@@ -38,7 +39,7 @@ import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Terminal
@@ -53,8 +54,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,6 +69,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -91,7 +93,6 @@ import com.webtoapp.ui.design.WtaDropdownMenu
 import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
@@ -119,6 +120,7 @@ fun Composer(
 
     onOpenContextPicker: () -> Unit,
 
+    onOpenAiSettings: () -> Unit,
     onOpenModelPicker: () -> Unit
 ) {
     val commandQuery = state.composerText.takeIf { it.startsWith("/") && it.none(Char::isWhitespace) }
@@ -155,8 +157,14 @@ fun Composer(
         mutableIntStateOf(-1)
     }
     val onDismissSuggestions = if (state.slashOpen) onDismissSlash else onDismissMention
+    val canSubmit = state.canSend && (state.composerText.isNotBlank() || state.pendingAttachments.isNotEmpty())
+    val submit = if (state.modelMissing) onOpenModelPicker else onSend
     val handleSuggestionKey: (KeyEvent) -> Boolean = { event ->
-        if (!suggestionsOpen || event.type != KeyEventType.KeyDown) false
+        if (event.type != KeyEventType.KeyDown) false
+        else if (event.isCtrlPressed && event.key == Key.Enter) {
+            if (canSubmit) submit()
+            true
+        } else if (!suggestionsOpen) false
         else when (event.key) {
             Key.Escape -> {
                 onDismissSuggestions()
@@ -201,7 +209,7 @@ fun Composer(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
                 val attachmentMotion = if (LocalAnimationSettings.current.enabled) {
-                    Modifier.animateContentSize(WtaMotion.standardTween())
+                    Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
                 } else Modifier
                 Box(attachmentMotion) {
                     if (state.pendingAttachments.isNotEmpty()) {
@@ -230,9 +238,9 @@ fun Composer(
                     )
                     SendButton(
                         working = state.isWorking,
-                        enabled = state.canSend && !state.modelMissing &&
-                            (state.composerText.isNotBlank() || state.pendingAttachments.isNotEmpty()),
-                        onSend = onSend,
+                        needsModel = state.modelMissing,
+                        enabled = canSubmit,
+                        onSend = submit,
                         onCancel = onCancel
                     )
                 }
@@ -241,7 +249,7 @@ fun Composer(
                 )
                 ComposerActions(
                     state = state,
-                    onOpenModelPicker = onOpenModelPicker,
+                    onOpenModelPicker = if (state.modelMissing) onOpenAiSettings else onOpenModelPicker,
                     onTogglePlanMode = onTogglePlanMode,
                     onOpenContextPicker = onOpenContextPicker
                 )
@@ -261,7 +269,7 @@ private fun RowScope.ComposerField(
     var focused by remember { mutableStateOf(false) }
     val focusBorder by animateColorAsState(
         if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = WtaMotion.standardTween(),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "composer focus"
     )
     val textStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -323,7 +331,7 @@ private fun AttachButton(
             )
             WtaDropdownMenuItem(
                 text = Strings.agentAttachFile,
-                leadingIcon = Icons.Outlined.InsertDriveFile,
+                leadingIcon = Icons.AutoMirrored.Outlined.InsertDriveFile,
                 onClick = { menuOpen = false; onAttachFile() }
             )
             WtaDropdownMenuItem(
@@ -449,6 +457,7 @@ private fun composerPlaceholder(state: AgentUiState): String = when {
 @Composable
 private fun SendButton(
     working: Boolean,
+    needsModel: Boolean,
     enabled: Boolean,
     onSend: () -> Unit,
     onCancel: () -> Unit
@@ -456,10 +465,15 @@ private fun SendButton(
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
         targetValue = if (working) colors.secondaryContainer else colors.primary,
-        animationSpec = WtaMotion.standardTween(),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "send container"
     )
-    val description = if (working) Strings.agentStopTooltip else Strings.agentSendTooltip
+    val action = when {
+        working -> Icons.Outlined.Stop to Strings.agentStopTooltip
+        needsModel && enabled -> Icons.Outlined.Add to Strings.addModel
+        else -> Icons.AutoMirrored.Outlined.Send to Strings.agentSendTooltip
+    }
+    val description = action.second
     FilledIconButton(
         onClick = rememberHapticClick(if (working) onCancel else onSend),
         enabled = working || enabled,
@@ -471,12 +485,12 @@ private fun SendButton(
         modifier = Modifier.size(WtaSize.TouchTarget).semantics { contentDescription = description }
     ) {
         Crossfade(
-            targetState = working,
-            animationSpec = WtaMotion.standardTween(WtaMotion.DurationQuick),
+            targetState = action.first,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "send action"
-        ) { stopping ->
+        ) { icon ->
             Icon(
-                imageVector = if (stopping) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.Send,
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(WtaSize.Icon)
             )
@@ -584,7 +598,7 @@ private fun ComposerActivity(state: AgentUiState) {
         if (LocalAnimationSettings.current.enabled) WtaLoadingIndicator(size = 14.dp)
         Crossfade(
             targetState = label,
-            animationSpec = WtaMotion.standardTween(WtaMotion.DurationQuick),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "turn activity"
         ) { displayed ->
             Text(
@@ -611,9 +625,9 @@ private fun ComposerActions(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ComposerControl(
-            label = if (state.modelMissing) Strings.addModel
+            label = if (state.modelMissing) Strings.aiSettings
                 else state.currentModelLabel.ifBlank { Strings.selectModel },
-            icon = if (state.modelMissing) Icons.Outlined.Add else Icons.Outlined.SmartToy,
+            icon = if (state.modelMissing) Icons.Outlined.Settings else Icons.Outlined.SmartToy,
             onClick = onOpenModelPicker,
             modifier = Modifier.weight(1f).semantics {
                 if (!state.modelMissing) onClick(label = Strings.selectModel, action = null)

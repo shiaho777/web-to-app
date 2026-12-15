@@ -60,6 +60,7 @@ data class AgentUiState(
 
     val previewOpen: Boolean = false,
 
+    val suspendedDraft: AgentDraft? = null,
     val editingMessageId: String? = null,
 
     val pendingPermission: PermissionRequest? = null,
