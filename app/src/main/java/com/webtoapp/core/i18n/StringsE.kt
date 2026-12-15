@@ -5975,6 +5975,279 @@ object StringsE {
         AppLanguage.JAPANESE -> "アニメーション位置情報"
         AppLanguage.KOREAN -> "애니메이션 위치 정보"
     }
+    val buildFeaturesTab: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用功能"
+        AppLanguage.ENGLISH -> "App features"
+        AppLanguage.ARABIC -> "ميزات التطبيق"
+        AppLanguage.PORTUGUESE -> "Recursos do app"
+        AppLanguage.SPANISH -> "Funciones de la app"
+        AppLanguage.FRENCH -> "Fonctions de l’appli"
+        AppLanguage.GERMAN -> "App-Funktionen"
+        AppLanguage.RUSSIAN -> "Функции приложения"
+        AppLanguage.JAPANESE -> "アプリ機能"
+        AppLanguage.KOREAN -> "앱 기능"
+    }
+
+    val buildChecksRunning: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在检查构建配置…"
+        AppLanguage.ENGLISH -> "Checking build settings…"
+        AppLanguage.ARABIC -> "جارٍ فحص إعدادات البناء…"
+        AppLanguage.PORTUGUESE -> "Verificando configurações…"
+        AppLanguage.SPANISH -> "Comprobando la configuración…"
+        AppLanguage.FRENCH -> "Vérification des paramètres…"
+        AppLanguage.GERMAN -> "Build-Einstellungen werden geprüft…"
+        AppLanguage.RUSSIAN -> "Проверка настроек сборки…"
+        AppLanguage.JAPANESE -> "ビルド設定を確認中…"
+        AppLanguage.KOREAN -> "빌드 설정 확인 중…"
+    }
+
+    val buildChecksReady: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查通过"
+        AppLanguage.ENGLISH -> "Checks passed"
+        AppLanguage.ARABIC -> "اجتاز الفحص"
+        AppLanguage.PORTUGUESE -> "Verificação concluída"
+        AppLanguage.SPANISH -> "Comprobación superada"
+        AppLanguage.FRENCH -> "Vérification réussie"
+        AppLanguage.GERMAN -> "Prüfung bestanden"
+        AppLanguage.RUSSIAN -> "Проверка пройдена"
+        AppLanguage.JAPANESE -> "チェック完了"
+        AppLanguage.KOREAN -> "검사 통과"
+    }
+
+    val buildChecksNotes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "%d 项提醒，不影响构建"
+        AppLanguage.ENGLISH -> "%d advisory items · Build allowed"
+        AppLanguage.ARABIC -> "%d تنبيهات لا تمنع البناء"
+        AppLanguage.PORTUGUESE -> "%d avisos sem bloqueio"
+        AppLanguage.SPANISH -> "%d avisos sin bloqueo"
+        AppLanguage.FRENCH -> "%d remarques sans blocage"
+        AppLanguage.GERMAN -> "%d Hinweise · Build möglich"
+        AppLanguage.RUSSIAN -> "Предупреждений без блокировки — %d"
+        AppLanguage.JAPANESE -> "注意事項 %d 件・ビルド可能"
+        AppLanguage.KOREAN -> "참고 사항 %d개 · 빌드 가능"
+    }
+
+    val buildChecksErrors: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "%d 项需要修复"
+        AppLanguage.ENGLISH -> "%d blocking issues"
+        AppLanguage.ARABIC -> "%d مشكلات تمنع البناء"
+        AppLanguage.PORTUGUESE -> "%d problemas impeditivos"
+        AppLanguage.SPANISH -> "%d problemas bloqueantes"
+        AppLanguage.FRENCH -> "%d problèmes bloquants"
+        AppLanguage.GERMAN -> "%d blockierende Probleme"
+        AppLanguage.RUSSIAN -> "Критических проблем — %d"
+        AppLanguage.JAPANESE -> "要修正 %d 件"
+        AppLanguage.KOREAN -> "수정 필요 %d개"
+    }
+
+    val buildChecksFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查未完成，点按重试"
+        AppLanguage.ENGLISH -> "Checks incomplete. Tap to retry."
+        AppLanguage.ARABIC -> "لم يكتمل الفحص. اضغط لإعادة المحاولة."
+        AppLanguage.PORTUGUESE -> "Verificação incompleta. Toque para repetir."
+        AppLanguage.SPANISH -> "Comprobación incompleta. Toca para reintentar."
+        AppLanguage.FRENCH -> "Vérification incomplète. Touchez pour réessayer."
+        AppLanguage.GERMAN -> "Prüfung unvollständig. Zum Wiederholen tippen."
+        AppLanguage.RUSSIAN -> "Проверка не завершена. Нажмите для повтора."
+        AppLanguage.JAPANESE -> "チェック未完了。タップして再試行"
+        AppLanguage.KOREAN -> "검사 미완료 · 탭하여 다시 시도"
+    }
+
+    val buildCheckAction: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "查看问题"
+        AppLanguage.ENGLISH -> "Review issues"
+        AppLanguage.ARABIC -> "عرض المشكلات"
+        AppLanguage.PORTUGUESE -> "Ver problemas"
+        AppLanguage.SPANISH -> "Ver problemas"
+        AppLanguage.FRENCH -> "Voir les problèmes"
+        AppLanguage.GERMAN -> "Probleme ansehen"
+        AppLanguage.RUSSIAN -> "Смотреть проблемы"
+        AppLanguage.JAPANESE -> "問題を確認"
+        AppLanguage.KOREAN -> "문제 보기"
+    }
+
+    val buildPastFailure: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "上次构建失败"
+        AppLanguage.ENGLISH -> "Last build failed"
+        AppLanguage.ARABIC -> "فشل آخر بناء"
+        AppLanguage.PORTUGUESE -> "A última compilação falhou"
+        AppLanguage.SPANISH -> "Falló la última compilación"
+        AppLanguage.FRENCH -> "Échec de la dernière compilation"
+        AppLanguage.GERMAN -> "Letzter Build fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Последняя сборка не удалась"
+        AppLanguage.JAPANESE -> "前回のビルドに失敗"
+        AppLanguage.KOREAN -> "이전 빌드 실패"
+    }
+
+    val buildHistoryEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "暂无构建记录"
+        AppLanguage.ENGLISH -> "No builds yet"
+        AppLanguage.ARABIC -> "لا توجد عمليات بناء بعد"
+        AppLanguage.PORTUGUESE -> "Nenhuma compilação ainda"
+        AppLanguage.SPANISH -> "Sin compilaciones aún"
+        AppLanguage.FRENCH -> "Aucune compilation"
+        AppLanguage.GERMAN -> "Noch keine Builds"
+        AppLanguage.RUSSIAN -> "Сборок пока нет"
+        AppLanguage.JAPANESE -> "ビルド履歴はありません"
+        AppLanguage.KOREAN -> "빌드 기록 없음"
+    }
+
+    val buildHistoryFilter: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅显示可用的 APK"
+        AppLanguage.ENGLISH -> "Available APKs only"
+        AppLanguage.ARABIC -> "ملفات APK المتاحة فقط"
+        AppLanguage.PORTUGUESE -> "Apenas APKs disponíveis"
+        AppLanguage.SPANISH -> "Solo APK disponibles"
+        AppLanguage.FRENCH -> "APK disponibles uniquement"
+        AppLanguage.GERMAN -> "Nur verfügbare APKs"
+        AppLanguage.RUSSIAN -> "Только доступные APK"
+        AppLanguage.JAPANESE -> "利用可能な APK のみ"
+        AppLanguage.KOREAN -> "사용 가능한 APK만"
+    }
+
+    val buildHistorySearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索文件名或版本号"
+        AppLanguage.ENGLISH -> "Search file name or version"
+        AppLanguage.ARABIC -> "البحث باسم الملف أو الإصدار"
+        AppLanguage.PORTUGUESE -> "Buscar por arquivo ou versão"
+        AppLanguage.SPANISH -> "Buscar por archivo o versión"
+        AppLanguage.FRENCH -> "Rechercher un fichier ou une version"
+        AppLanguage.GERMAN -> "Dateiname oder Version suchen"
+        AppLanguage.RUSSIAN -> "Поиск по имени файла или версии"
+        AppLanguage.JAPANESE -> "ファイル名またはバージョンで検索"
+        AppLanguage.KOREAN -> "파일 이름 또는 버전 검색"
+    }
+
+    val buildHistoryNoMatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "没有符合条件的构建记录"
+        AppLanguage.ENGLISH -> "No matching builds"
+        AppLanguage.ARABIC -> "لا توجد عمليات بناء مطابقة"
+        AppLanguage.PORTUGUESE -> "Nenhuma compilação encontrada"
+        AppLanguage.SPANISH -> "No hay compilaciones coincidentes"
+        AppLanguage.FRENCH -> "Aucune compilation correspondante"
+        AppLanguage.GERMAN -> "Keine passenden Builds"
+        AppLanguage.RUSSIAN -> "Подходящих сборок нет"
+        AppLanguage.JAPANESE -> "一致するビルドはありません"
+        AppLanguage.KOREAN -> "일치하는 빌드 없음"
+    }
+
+    val buildCacheConfirm: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅清除此项目的增量缓存。下次将完整构建，已生成的 APK 会保留。"
+        AppLanguage.ENGLISH -> "Clear this project's incremental cache? The next build will be a full build. Existing APKs will be kept."
+        AppLanguage.ARABIC -> "هل تريد مسح ذاكرة البناء المؤقتة لهذا المشروع؟ سيكون البناء التالي كاملاً مع الاحتفاظ بملفات APK."
+        AppLanguage.PORTUGUESE -> "Limpar o cache incremental do projeto? A próxima compilação será completa. Os APKs serão mantidos."
+        AppLanguage.SPANISH -> "¿Borrar la caché incremental del proyecto? La próxima compilación será completa. Los APK se conservarán."
+        AppLanguage.FRENCH -> "Effacer le cache incrémentiel du projet ? La prochaine compilation sera complète. Les APK seront conservés."
+        AppLanguage.GERMAN -> "Inkrementellen Cache des Projekts leeren? Der nächste Build ist vollständig. Vorhandene APKs bleiben erhalten."
+        AppLanguage.RUSSIAN -> "Очистить кэш проекта? Следующая сборка будет полной. Файлы APK сохранятся."
+        AppLanguage.JAPANESE -> "このプロジェクトの差分キャッシュを削除しますか？次回はフルビルドになります。既存の APK は残ります。"
+        AppLanguage.KOREAN -> "프로젝트의 증분 캐시를 지울까요? 다음 빌드는 전체 빌드로 진행되며 기존 APK는 유지됩니다."
+    }
+
+    val buildNativeLibs: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "原生库"
+        AppLanguage.ENGLISH -> "Native libraries"
+        AppLanguage.ARABIC -> "المكتبات الأصلية"
+        AppLanguage.PORTUGUESE -> "Bibliotecas nativas"
+        AppLanguage.SPANISH -> "Bibliotecas nativas"
+        AppLanguage.FRENCH -> "Bibliothèques natives"
+        AppLanguage.GERMAN -> "Native Bibliotheken"
+        AppLanguage.RUSSIAN -> "Нативные библиотеки"
+        AppLanguage.JAPANESE -> "ネイティブライブラリ"
+        AppLanguage.KOREAN -> "네이티브 라이브러리"
+    }
+
+    val buildAssets: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目文件"
+        AppLanguage.ENGLISH -> "Assets"
+        AppLanguage.ARABIC -> "ملفات المشروع"
+        AppLanguage.PORTUGUESE -> "Arquivos do projeto"
+        AppLanguage.SPANISH -> "Archivos del proyecto"
+        AppLanguage.FRENCH -> "Fichiers du projet"
+        AppLanguage.GERMAN -> "Projektdateien"
+        AppLanguage.RUSSIAN -> "Файлы проекта"
+        AppLanguage.JAPANESE -> "プロジェクトファイル"
+        AppLanguage.KOREAN -> "프로젝트 파일"
+    }
+
+    val buildResources: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用资源"
+        AppLanguage.ENGLISH -> "App resources"
+        AppLanguage.ARABIC -> "موارد التطبيق"
+        AppLanguage.PORTUGUESE -> "Recursos do app"
+        AppLanguage.SPANISH -> "Recursos de la app"
+        AppLanguage.FRENCH -> "Ressources de l’application"
+        AppLanguage.GERMAN -> "App-Ressourcen"
+        AppLanguage.RUSSIAN -> "Ресурсы приложения"
+        AppLanguage.JAPANESE -> "アプリのリソース"
+        AppLanguage.KOREAN -> "앱 리소스"
+    }
+
+    val buildLargestFiles: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "占用空间最大的文件"
+        AppLanguage.ENGLISH -> "Largest files"
+        AppLanguage.ARABIC -> "أكبر الملفات"
+        AppLanguage.PORTUGUESE -> "Maiores arquivos"
+        AppLanguage.SPANISH -> "Archivos más grandes"
+        AppLanguage.FRENCH -> "Fichiers les plus volumineux"
+        AppLanguage.GERMAN -> "Größte Dateien"
+        AppLanguage.RUSSIAN -> "Самые крупные файлы"
+        AppLanguage.JAPANESE -> "サイズの大きいファイル"
+        AppLanguage.KOREAN -> "가장 큰 파일"
+    }
+
+    val buildPackStage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "打包应用与资源"
+        AppLanguage.ENGLISH -> "Package app and resources"
+        AppLanguage.ARABIC -> "تحزيم التطبيق والموارد"
+        AppLanguage.PORTUGUESE -> "Empacotar app e recursos"
+        AppLanguage.SPANISH -> "Empaquetar app y recursos"
+        AppLanguage.FRENCH -> "Empaqueter l’appli et ses ressources"
+        AppLanguage.GERMAN -> "App und Ressourcen packen"
+        AppLanguage.RUSSIAN -> "Упаковка приложения и ресурсов"
+        AppLanguage.JAPANESE -> "アプリとリソースのパッケージ化"
+        AppLanguage.KOREAN -> "앱 및 리소스 패키징"
+    }
+
+    val buildSignStage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "签名 APK"
+        AppLanguage.ENGLISH -> "Sign APK"
+        AppLanguage.ARABIC -> "توقيع APK"
+        AppLanguage.PORTUGUESE -> "Assinar APK"
+        AppLanguage.SPANISH -> "Firmar APK"
+        AppLanguage.FRENCH -> "Signer l’APK"
+        AppLanguage.GERMAN -> "APK signieren"
+        AppLanguage.RUSSIAN -> "Подпись APK"
+        AppLanguage.JAPANESE -> "APK に署名"
+        AppLanguage.KOREAN -> "APK 서명"
+    }
+
+    val buildVerifyStage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "校验安装包"
+        AppLanguage.ENGLISH -> "Verify package"
+        AppLanguage.ARABIC -> "التحقق من الحزمة"
+        AppLanguage.PORTUGUESE -> "Verificar pacote"
+        AppLanguage.SPANISH -> "Verificar paquete"
+        AppLanguage.FRENCH -> "Vérifier le paquet"
+        AppLanguage.GERMAN -> "Paket prüfen"
+        AppLanguage.RUSSIAN -> "Проверка пакета"
+        AppLanguage.JAPANESE -> "パッケージの検証"
+        AppLanguage.KOREAN -> "패키지 검증"
+    }
+
+    val buildDuration: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "构建用时"
+        AppLanguage.ENGLISH -> "Build time"
+        AppLanguage.ARABIC -> "مدة البناء"
+        AppLanguage.PORTUGUESE -> "Tempo de compilação"
+        AppLanguage.SPANISH -> "Tiempo de compilación"
+        AppLanguage.FRENCH -> "Durée de compilation"
+        AppLanguage.GERMAN -> "Build-Dauer"
+        AppLanguage.RUSSIAN -> "Время сборки"
+        AppLanguage.JAPANESE -> "ビルド時間"
+        AppLanguage.KOREAN -> "빌드 시간"
+    }
+
     val apkBuildFailed: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "APK 构建失败"
         AppLanguage.ENGLISH -> "Apk build failed"

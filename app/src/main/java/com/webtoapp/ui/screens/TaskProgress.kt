@@ -40,12 +40,20 @@ import com.webtoapp.ui.design.progressMotionEnabled
 internal fun nextBuildPercent(previous: Int?, reported: Int): Int? =
     if (reported <= (previous ?: 0)) previous else reported.coerceAtMost(99)
 
-internal fun buildPhase(percent: Int?): String = when {
-    percent == null || percent < 10 -> Strings.preparing
-    percent < 70 -> Strings.shareApkBuilding
-    percent < 85 -> Strings.signingApk
-    percent < 90 -> Strings.updateVerifying
-    else -> Strings.apkAnalysisTitle
+internal enum class ApkStage(val start: Int) {
+    Prepare(0), Package(10), Sign(70), Verify(85), Analyze(90);
+
+    companion object {
+        fun current(percent: Int?): ApkStage = entries.last { it.start <= (percent ?: 0).coerceAtLeast(0) }
+    }
+}
+
+internal fun buildPhase(percent: Int?): String = when (ApkStage.current(percent)) {
+    ApkStage.Prepare -> Strings.preparing
+    ApkStage.Package -> Strings.shareApkBuilding
+    ApkStage.Sign -> Strings.signingApk
+    ApkStage.Verify -> Strings.updateVerifying
+    ApkStage.Analyze -> Strings.apkAnalysisTitle
 }
 
 internal data class RuntimeProgress(

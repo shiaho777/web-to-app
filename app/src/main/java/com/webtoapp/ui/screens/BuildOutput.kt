@@ -10,8 +10,8 @@ import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.apkbuilder.ApkExportPreflight
 import com.webtoapp.core.apkbuilder.BuildHistoryEntry
 import com.webtoapp.core.apkbuilder.BuildResult
-import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.apkbuilder.ExportRuntimeEnsure
+import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.notification.NotificationFcmManager
 import com.webtoapp.data.model.ApkExportConfig
@@ -77,12 +77,14 @@ internal class BuildOutput(
 }
 
 internal class BuildHistoryItem(val entry: BuildHistoryEntry) {
-    val document = entry.apkPath?.let { DocumentSource(java.io.File(it)) }
+    val snapshot = entry.apkPath?.let { DocumentSource(java.io.File(it)) }
+        ?.takeIf { entry.apkExists && it.file.isFile }
+    val document = snapshot?.takeIf { it.bytes > 0 }
 }
 
 internal sealed interface BuildStatus {
     class Waiting(val app: WebApp) : BuildStatus
-    class Running(val percent: Int? = null) : BuildStatus
+    class Running(val app: WebApp, val percent: Int? = null) : BuildStatus
     class Complete(val output: BuildOutput) : BuildStatus
     class Failed(val report: BuildFailureReport, val showDetails: Boolean = true) : BuildStatus
 }
@@ -93,14 +95,23 @@ internal class BuildSession : ViewModel() {
     var status by mutableStateOf<BuildStatus?>(null)
         private set
 
+    var startedAtNanos: Long = 0
+        private set
+
     fun request(app: WebApp) {
         if (status !is BuildStatus.Running && status !is BuildStatus.Waiting) {
+            startedAtNanos = System.nanoTime()
             status = BuildStatus.Waiting(app)
         }
     }
 
     fun fail(report: BuildFailureReport) {
         status = BuildStatus.Failed(report)
+    }
+
+    fun showFailure() {
+        val failed = status as? BuildStatus.Failed ?: return
+        status = BuildStatus.Failed(failed.report)
     }
 
     fun dismissFailure() {
@@ -114,14 +125,14 @@ internal class BuildSession : ViewModel() {
 
     fun run(build: suspend (WebApp, (Int) -> Unit) -> BuildStatus) {
         val request = status as? BuildStatus.Waiting ?: return
-        status = BuildStatus.Running()
+        status = BuildStatus.Running(request.app)
         viewModelScope.launch {
             try {
                 val result = build(request.app) { value ->
                     val running = status as? BuildStatus.Running
                     if (running != null && isActive) {
                         val next = nextBuildPercent(running.percent, value)
-                        if (next != running.percent) status = BuildStatus.Running(next)
+                        if (next != running.percent) status = BuildStatus.Running(request.app, next)
                     }
                 }
                 ensureActive()
@@ -157,13 +168,16 @@ internal val WebApp.needsCronet: Boolean
 internal suspend fun WebApp.ensureBuildRuntime(context: Context): Boolean =
     ExportRuntimeEnsure.ensure(context, appType, needsCronet, apkExportConfig?.architecture?.abiFilters)
 
+internal fun WebApp.prepareBuild(context: Context): WebApp =
+    ApkBuilder.withInstallAwareVersion(context, withRuntimePermissionsSyncedFromFeatures())
+
 internal suspend fun buildOutput(
     context: Context,
     builder: ApkBuilder,
     request: WebApp,
     progress: (Int) -> Unit
 ): BuildStatus = withContext(Dispatchers.IO) {
-    val app = ApkBuilder.withInstallAwareVersion(context, request.withRuntimePermissionsSyncedFromFeatures())
+    val app = request.prepareBuild(context)
     if (!app.ensureBuildRuntime(context)) {
         return@withContext BuildStatus.Failed(buildActionFailureReport(
             title = Strings.apkBuildFailed,
