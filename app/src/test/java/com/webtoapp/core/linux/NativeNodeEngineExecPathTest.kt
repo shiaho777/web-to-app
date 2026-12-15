@@ -11,7 +11,7 @@ class NativeNodeEngineExecPathTest {
     @Test
     fun `esbuild launches through HostProcessLauncher`() {
         val execute = src.substringAfter("suspend fun executeEsbuild")
-            .substringBefore("private suspend fun downloadFile")
+            .substringBefore("suspend fun reset")
         assertWithMessage("executeEsbuild must route through HostProcessLauncher")
             .that(execute).contains("HostProcessLauncher.start")
         assertWithMessage("executeEsbuild must not use a raw ProcessBuilder")
@@ -20,12 +20,17 @@ class NativeNodeEngineExecPathTest {
 
     @Test
     fun `downloads use the extended-timeout download client`() {
-        val download = src.substringAfter("private suspend fun downloadFile")
-            .substringBefore("suspend fun reset")
+        val esbuild = src.substringAfter("private suspend fun downloadEsbuild", "")
+            .substringBefore("private fun extractEsbuildFromTgz")
+        assertWithMessage("esbuild must use the shared build tool downloader")
+            .that(esbuild).contains("LocalBuildEnvironment.downloadFile(")
+        val download = readSanitized("com/webtoapp/core/linux/LocalBuildEnvironment.kt")
+            .substringAfter("internal suspend fun downloadFile", "")
+            .substringBefore("private suspend fun extractTarGz")
         assertWithMessage("downloadFile must use NetworkModule.downloadClient")
-            .that(download).contains("NetworkModule.downloadClient")
-        assertWithMessage("downloadFile must not open raw HttpURLConnections")
-            .that(download).doesNotContain("HttpURLConnection")
+            .that(download).contains("NetworkModule.downloadClient.newCall(")
+        assertWithMessage("esbuild downloads must not open raw HttpURLConnections")
+            .that(esbuild + download).doesNotContain("HttpURLConnection")
     }
 
     private fun readSanitized(relativePath: String): String {

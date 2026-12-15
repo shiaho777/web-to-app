@@ -8,11 +8,13 @@ import com.webtoapp.core.download.DependencyDownloadEngine
 import com.webtoapp.core.download.DependencyDownloadNotification
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.network.DownloadMirrorPreference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -159,74 +161,55 @@ object WordPressDependencyManager {
         return isPhpReady(context) && isWordPressReady(context) && isSqlitePluginReady(context)
     }
 
-    suspend fun downloadAllDependencies(context: Context): Boolean = withContext(Dispatchers.IO) {
-        coroutineScope {
-            val syncJob = launch {
-                DependencyDownloadEngine.state.collect { syncEngineState() }
-            }
-            try {
-                downloadCancelled.set(false)
-                _downloadState.value = DownloadState.Idle
-
-                DependencyDownloadNotification.getInstance(context)
-                DependencyDownloadEngine.reset()
-                val mirror = getMirrorConfig(context)
-
-                if (!isPhpReady(context)) {
-                    val success = downloadPhp(context, mirror)
-                    if (!success) return@coroutineScope false
-                }
-
-                if (!isWordPressReady(context)) {
-                    val success = downloadWordPress(context, mirror)
-                    if (!success) return@coroutineScope false
-                }
-
-                if (!isSqlitePluginReady(context)) {
-                    val success = downloadSqlitePlugin(context, mirror)
-                    if (!success) return@coroutineScope false
-                }
-
-                markComplete()
-                AppLogger.i(TAG, "All WordPress dependencies downloaded")
-                true
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to download dependency", e)
-                markError(e.message ?: "未知错误")
-                false
-            } finally {
-                syncJob.cancel()
-            }
-        }
+    internal enum class Component(val folder: String, val archive: String) {
+        PHP("php", PHP_GITHUB_URL.substringAfterLast('/')),
+        CORE("wordpress", "wordpress-core.tar.gz"),
+        SQLITE("sqlite-database-integration", SQLITE_PLUGIN_FILE_NAME)
     }
 
-    suspend fun downloadPhpDependency(context: Context): Boolean = withContext(Dispatchers.IO) {
-        coroutineScope {
-            val syncJob = launch {
-                DependencyDownloadEngine.state.collect { syncEngineState() }
-            }
-            try {
-                downloadCancelled.set(false)
-                if (isPhpReady(context)) {
+    private val installMutex = Mutex()
+
+    suspend fun downloadAllDependencies(context: Context): Boolean =
+        downloadComponents(context, Component.entries)
+
+    suspend fun downloadPhpDependency(context: Context): Boolean =
+        downloadComponent(context, Component.PHP)
+
+    internal suspend fun downloadComponent(context: Context, component: Component): Boolean =
+        downloadComponents(context, listOf(component))
+
+    private suspend fun downloadComponents(context: Context, components: List<Component>): Boolean =
+        withContext(Dispatchers.IO) {
+            installMutex.withLock {
+                val syncJob = launch { DependencyDownloadEngine.state.collect { syncEngineState() } }
+                try {
+                    downloadCancelled.set(false)
+                    _downloadState.value = DownloadState.Idle
                     DependencyDownloadNotification.getInstance(context)
+                    DependencyDownloadEngine.reset()
+                    val mirror = getMirrorConfig(context)
+                    for (component in components) {
+                        val success = when (component) {
+                            Component.PHP -> isPhpReady(context) || downloadPhp(context, mirror)
+                            Component.CORE -> isWordPressReady(context) || downloadWordPress(context, mirror)
+                            Component.SQLITE -> isSqlitePluginReady(context) || downloadSqlitePlugin(context, mirror)
+                        }
+                        if (!success) return@withLock false
+                    }
                     markComplete()
-                    return@coroutineScope true
+                    true
+                } catch (e: CancellationException) {
+                    _downloadState.value = DownloadState.Idle
+                    throw e
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Failed to install $components", e)
+                    markError(e.message ?: Strings.unknownError)
+                    false
+                } finally {
+                    syncJob.cancel()
                 }
-                DependencyDownloadNotification.getInstance(context)
-                DependencyDownloadEngine.reset()
-                val mirror = getMirrorConfig(context)
-                val ok = downloadPhp(context, mirror)
-                if (ok) markComplete()
-                ok
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to download PHP dependency", e)
-                markError(e.message ?: "未知错误")
-                false
-            } finally {
-                syncJob.cancel()
             }
         }
-    }
 
     fun clearCache(context: Context) {
         getDepsDir(context).deleteRecursively()
@@ -328,7 +311,7 @@ object WordPressDependencyManager {
         }
 
         val phpUrls = mirror.phpUrls
-        val fileName = phpUrls.first().substringAfterLast("/")
+        val fileName = Component.PHP.archive
         val destDir = getPhpDir(context)
         val archiveFile = File(getDepsDir(context), fileName)
 
@@ -383,7 +366,7 @@ object WordPressDependencyManager {
         val wpUrls = mirror.wordpressUrls
         val destDir = getDepsDir(context)
 
-        val archiveFile = File(destDir, "wordpress-core.tar.gz")
+        val archiveFile = File(destDir, Component.CORE.archive)
 
         AppLogger.i(TAG, "Downloading WordPress core (${wpUrls.size} sources)")
 
@@ -414,7 +397,7 @@ object WordPressDependencyManager {
 
     private suspend fun downloadSqlitePlugin(context: Context, mirror: MirrorConfig): Boolean {
         val destDir = getDepsDir(context)
-        val archiveFile = File(destDir, SQLITE_PLUGIN_FILE_NAME)
+        val archiveFile = File(destDir, Component.SQLITE.archive)
 
         val downloaded = downloadWithRetry(
             mirror.sqlitePluginUrls, archiveFile, "SQLite Plugin $SQLITE_PLUGIN_VERSION", context
@@ -429,7 +412,7 @@ object WordPressDependencyManager {
             archiveFile.delete()
 
             val pluginDir = File(destDir, "sqlite-database-integration")
-            if (!pluginDir.exists()) {
+            if (!File(pluginDir, "load.php").isFile) {
                 markError(Strings.sqlitePluginExtractIncomplete)
                 return false
             }

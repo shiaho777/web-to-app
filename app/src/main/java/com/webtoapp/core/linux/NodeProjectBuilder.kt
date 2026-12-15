@@ -46,7 +46,7 @@ class NodeProjectBuilder(private val context: Context) {
 
             _buildState.value = NodeBuildState.InstallingDeps(0f, Strings.buildLogPreparingBuildEnv)
             addLog(LogLevel.INFO, Strings.buildLogPreparingNodeEnv)
-            LocalBuildEnvironment.ensureInstalled(context) { step, progress ->
+            LocalBuildEnvironment.prepareNodeTools(context, detection.packageManager) { step, progress ->
                 _buildState.value = NodeBuildState.InstallingDeps(progress * 0.2f, step)
                 addLog(LogLevel.DEBUG, step)
             }

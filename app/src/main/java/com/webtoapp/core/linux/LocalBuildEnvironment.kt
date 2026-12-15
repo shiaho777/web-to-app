@@ -14,7 +14,14 @@ import com.webtoapp.core.nodejs.nodeLinkerPath
 import com.webtoapp.util.GsonProvider
 import com.webtoapp.util.destroyForciblyCompat
 import com.webtoapp.util.waitForCompat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -97,6 +104,13 @@ object LocalBuildEnvironment {
 
     fun isPythonReady(context: Context): Boolean =
         com.webtoapp.core.python.PythonDependencyManager.isPythonReady(context)
+
+    internal fun isPipReady(context: Context): Boolean {
+        val python = com.webtoapp.core.python.PythonDependencyManager
+        return isPythonReady(context) && File(
+            python.getPythonHome(context), "lib/python${python.PYTHON_VERSION}/site-packages/pip/__main__.py"
+        ).isFile
+    }
 
     fun getPythonExecutablePath(context: Context): String? {
         if (!isPythonReady(context)) return null
@@ -440,12 +454,18 @@ object LocalBuildEnvironment {
     suspend fun ensureInstalled(
         context: Context,
         onProgress: (String, Float) -> Unit = { _, _ -> }
+    ) = prepareNodeTools(context, null, onProgress)
+
+    internal suspend fun prepareNodeTools(
+        context: Context,
+        manager: PackageManager?,
+        onProgress: (String, Float) -> Unit = { _, _ -> }
     ) = withContext(Dispatchers.IO) {
         installMutex.withLock {
             ensureNodeLauncher(context, onProgress)
             ensureNpm(context, onProgress)
-            ensurePnpm(context, onProgress)
-            ensureYarn(context, onProgress)
+            if (manager == null || manager == PackageManager.PNPM) ensurePnpm(context, onProgress)
+            if (manager == null || manager == PackageManager.YARN) ensureYarn(context, onProgress)
         }
     }
 
@@ -534,12 +554,12 @@ object LocalBuildEnvironment {
                         BuildTool.YARN -> listOf(getYarnCliPath(context).absolutePath, "--version")
                         else -> return@runCatching null
                     }
-                    val result = executeNode(context, args, context.filesDir)
+                    val result = executeNode(context, args, context.filesDir, timeout = 10_000L)
                     if (result.exitCode == 0) result.stdout.lineSequence().firstOrNull()?.trim().orEmpty().ifBlank { null } else null
                 }
                 BuildTool.PHP -> {
                     if (!isPhpReady(context)) return@runCatching null
-                    val result = executePhp(context, listOf("-v"), context.filesDir)
+                    val result = executePhp(context, listOf("-v"), context.filesDir, timeout = 10_000L)
                     if (result.exitCode == 0) {
                         Regex("""PHP\s+(\S+)""").find(result.stdout)?.groupValues?.get(1)
                     } else null
@@ -551,13 +571,14 @@ object LocalBuildEnvironment {
                 BuildTool.PYTHON -> {
                     if (!isPythonReady(context)) return@runCatching null
                     val bin = getPythonExecutablePath(context) ?: return@runCatching null
-                    File(bin).takeIf { it.exists() }?.let { "Python 3.x" }
+                    File(bin).takeIf { it.exists() }?.let { com.webtoapp.core.python.PythonDependencyManager.PYTHON_FULL_VERSION }
                 }
                 BuildTool.PIP -> {
-                    if (isPythonReady(context)) "pip (bundled)" else null
+                    if (isPipReady(context)) "pip" else null
                 }
             }
         }.getOrElse { e ->
+            if (e is CancellationException) throw e
             AppLogger.w(TAG, "detectToolVersion failed for $tool: ${e.message}")
             null
         }
@@ -748,18 +769,43 @@ object LocalBuildEnvironment {
     }
 
     suspend fun reset(context: Context) = withContext(Dispatchers.IO) {
-        getRootDir(context).deleteRecursively()
-        getWorkRoot(context).deleteRecursively()
+        installMutex.withLock {
+            deleteBuildDirectory(getRootDir(context))
+            deleteBuildDirectory(getWorkRoot(context))
+        }
     }
 
     suspend fun clearCache(context: Context): Long = withContext(Dispatchers.IO) {
-        val dirs = listOf(getNpmCacheDir(context), getWorkRoot(context))
-        var total = 0L
-        dirs.forEach { dir ->
-            total += dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-            dir.deleteRecursively()
+        installMutex.withLock {
+            listOf(getNpmCacheDir(context), getWorkRoot(context), File(context.cacheDir, "build_cache"))
+                .sumOf { visitBuildDirectory(it, remove = true) }
         }
-        total
+    }
+
+    internal fun buildDirectoryBytes(dir: File): Long =
+        visitBuildDirectory(dir, remove = false)
+
+    internal fun deleteBuildDirectory(dir: File) {
+        visitBuildDirectory(dir, remove = true)
+    }
+
+    private fun visitBuildDirectory(dir: File, remove: Boolean): Long {
+        val root = File(requireNotNull(dir.parentFile).canonicalFile, dir.name)
+        fun visit(file: File): Long {
+            val bytes = when {
+                file.canonicalFile != file -> 0L
+                file.isDirectory -> {
+                    val children = file.listFiles() ?: throw IOException(Strings.buildEnvReadFailed)
+                    children.sumOf { visit(it) }
+                }
+                else -> file.length()
+            }
+            if (remove && !file.delete() && file.exists()) {
+                throw IOException(Strings.buildEnvCleanFailed.format(file.name))
+            }
+            return bytes
+        }
+        return visit(root)
     }
 
     private fun buildNodePath(context: Context, workingDir: File): String {
@@ -785,7 +831,7 @@ object LocalBuildEnvironment {
         targetDir: File
     ) = withContext(Dispatchers.IO) {
         targetDir.parentFile?.mkdirs()
-        if (targetDir.exists()) targetDir.deleteRecursively()
+        val staged = File(targetDir.parentFile, ".${targetDir.name}.install")
         val tempFile = File.createTempFile("wta-tool", ".tgz", context.cacheDir)
         try {
             var lastError: Exception? = null
@@ -795,8 +841,14 @@ object LocalBuildEnvironment {
                     if (tempFile.length() < 10_000 || !isGzipFile(tempFile)) {
                         throw IOException("invalid tarball from $url (${tempFile.length()} bytes)")
                     }
-                    extractTarGz(tempFile, targetDir)
+                    deleteBuildDirectory(staged)
+                    extractTarGz(tempFile, staged)
+                    currentCoroutineContext().ensureActive()
+                    deleteBuildDirectory(targetDir)
+                    if (!staged.renameTo(targetDir)) throw IOException(Strings.depInstallFailed)
                     return@withContext
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     lastError = e
                     AppLogger.w(TAG, "$displayName download from $url failed: ${e.message}")
@@ -805,6 +857,7 @@ object LocalBuildEnvironment {
             throw IOException(Strings.downloadFailed(displayName, lastError?.message ?: ""))
         } finally {
             tempFile.delete()
+            deleteBuildDirectory(staged)
         }
     }
 
@@ -821,26 +874,56 @@ object LocalBuildEnvironment {
         }
     }.getOrDefault(false)
 
-    private fun downloadFile(url: String, targetFile: File) {
+    internal suspend fun downloadFile(
+        url: String,
+        targetFile: File,
+        onProgress: (Float) -> Unit = {}
+    ) = coroutineScope {
+        ensureActive()
         val request = Request.Builder().url(url).build()
-        NetworkModule.downloadClient.newCall(request).execute().use { response ->
-            val host = response.request.url.host
-            if (!response.isSuccessful) {
-                throw IOException("$host HTTP ${response.code}")
+        val call = NetworkModule.downloadClient.newCall(request)
+        val watcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                call.cancel()
             }
-            val body = response.body ?: throw IOException(Strings.downloadReturnedEmpty)
-            body.byteStream().use { input ->
-                targetFile.outputStream().use { output -> input.copyTo(output) }
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) throw IOException("${response.request.url.host} HTTP ${response.code}")
+                val body = response.body ?: throw IOException(Strings.downloadReturnedEmpty)
+                val total = body.contentLength()
+                var downloaded = 0L
+                body.byteStream().use { input ->
+                    targetFile.outputStream().use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count == -1) break
+                            output.write(buffer, 0, count)
+                            downloaded += count
+                            if (total > 0) onProgress(downloaded.toFloat() / total)
+                        }
+                    }
+                }
             }
+        } catch (e: IOException) {
+            ensureActive()
+            throw e
+        } finally {
+            watcher.cancel()
         }
     }
 
-    private fun extractTarGz(archive: File, destinationDir: File) {
+    private suspend fun extractTarGz(archive: File, destinationDir: File) {
         destinationDir.mkdirs()
         GZIPInputStream(FileInputStream(archive)).use { gzip ->
             TarArchiveInputStream(gzip).use { tar ->
                 var entry = tar.nextTarEntry
                 while (entry != null) {
+                    currentCoroutineContext().ensureActive()
                     val dest = com.webtoapp.util.SafeZip.safeChild(
                         destinationDir, entry.name.removePrefix("./")
                     ) ?: run {

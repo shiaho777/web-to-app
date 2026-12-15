@@ -6,7 +6,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.network.DownloadMirrorPreference
 import com.webtoapp.core.network.GitHubMirror
-import com.webtoapp.core.network.NetworkModule
 import com.webtoapp.util.destroyForciblyCompat
 import com.webtoapp.util.waitForCompat
 import kotlinx.coroutines.CancellationException
@@ -123,7 +122,7 @@ object NativeNodeEngine {
             var lastError: Exception? = null
             for (url in urls) {
                 try {
-                    downloadFile(url, tempFile, onProgress)
+                    LocalBuildEnvironment.downloadFile(url, tempFile, onProgress)
                     extractEsbuildFromTgz(tempFile, stagedBinary)
                 } catch (e: CancellationException) {
                     throw e
@@ -242,40 +241,12 @@ object NativeNodeEngine {
         )
     }
 
-    private suspend fun downloadFile(
-        url: String,
-        target: File,
-        onProgress: (Float) -> Unit
-    ) = withContext(Dispatchers.IO) {
-        val request = okhttp3.Request.Builder().url(url).build()
-        NetworkModule.downloadClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("${response.request.url.host} HTTP ${response.code}")
-            }
-            val body = response.body ?: throw IOException(Strings.downloadReturnedEmpty)
-            val total = body.contentLength()
-            var downloaded = 0L
-
-            target.parentFile?.mkdirs()
-
-            body.byteStream().use { input ->
-                FileOutputStream(target).use { output ->
-                    val buffer = ByteArray(8192)
-                    var read: Int
-                    while (input.read(buffer).also { read = it } != -1) {
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        if (total > 0) onProgress(downloaded.toFloat() / total)
-                    }
-                }
-            }
-        }
-    }
-
     suspend fun reset(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            _state.value = NodeEngineState.NotInitialized
-            getEngineDir(context).deleteRecursively()
+            installMutex.withLock {
+                LocalBuildEnvironment.deleteBuildDirectory(getEngineDir(context))
+                _state.value = NodeEngineState.NotInitialized
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -1,853 +1,288 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Javascript
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.download.DependencyDownloadEngine
-import com.webtoapp.core.golang.GoDependencyManager
-import com.webtoapp.core.golang.GoToolchainManager
-import com.webtoapp.core.linux.LocalBuildEnvironment
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.network.DownloadMirrorPreference
-import com.webtoapp.core.nodejs.NodeDependencyManager
-import com.webtoapp.core.python.PythonDependencyManager
-import com.webtoapp.core.wordpress.WordPressDependencyManager
-import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaCard
-import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaColors
-import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaLoadingState
-import com.webtoapp.ui.design.WtaRadius
-import com.webtoapp.ui.design.WtaScreen
-import com.webtoapp.ui.theme.AppColors
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
-import com.webtoapp.ui.theme.ifDescriptionsShown
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
 
-private data class RuntimeEntry(
-    val kind: RuntimeKind,
-    val title: String,
-    val description: String,
-    val version: String,
-    val icon: ImageVector,
-    val accent: Color,
-    val isReady: Boolean,
-    val cacheSize: Long,
-    val projectCount: Int,
-    val section: RuntimeSection
-)
-
-private enum class RuntimeSection {
-    RUNTIME,
-    PLUGIN
+private val RuntimeKind.icon: ImageVector get() = when (this) {
+    RuntimeKind.PHP -> Icons.Outlined.Code
+    RuntimeKind.WORDPRESS -> Icons.Outlined.Language
+    RuntimeKind.SQLITE -> Icons.Outlined.Storage
+    RuntimeKind.NODE -> Icons.Outlined.Javascript
+    RuntimeKind.PYTHON -> Icons.Outlined.Terminal
+    RuntimeKind.GO -> Icons.Outlined.Build
 }
 
-private data class ProjectStat(
-    val name: String,
-    val count: Int,
-    val color: Color
-)
+private val RuntimeKind.description: String get() = when (this) {
+    RuntimeKind.PHP -> Strings.runtimePhpHint
+    RuntimeKind.WORDPRESS -> Strings.runtimeKitHint
+    RuntimeKind.SQLITE -> Strings.runtimeSqliteHint
+    RuntimeKind.NODE -> Strings.runtimeNodeHint
+    RuntimeKind.PYTHON -> Strings.runtimePythonHint
+    RuntimeKind.GO -> Strings.runtimeGoHint
+}
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun runtimeSize(bytes: Long) = DependencyDownloadEngine.formatSize(bytes).replace(' ', '\u00a0')
+
+private val RuntimeItem.status: String get() = when {
+    ready -> Strings.depStatusReady
+    !supported -> Strings.runtimeUnavailable
+    partial > 0 -> "${Strings.runtimePartial} · ${runtimeSize(partial)}"
+    else -> Strings.depStatusNotInstalled
+}
+
 @Composable
 fun RuntimeDepsScreen(onBack: () -> Unit) {
-    val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    var installed by remember { mutableStateOf<Set<RuntimeKind>?>(null) }
-
-    var wpCacheSize by remember { mutableLongStateOf(0L) }
-    var nodeCacheSize by remember { mutableLongStateOf(0L) }
-    var pythonCacheSize by remember { mutableLongStateOf(0L) }
-    var goCacheSize by remember { mutableLongStateOf(0L) }
-
-    var wpProjectCount by remember { mutableIntStateOf(0) }
-    var nodeProjectCount by remember { mutableIntStateOf(0) }
-    var pythonProjectCount by remember { mutableIntStateOf(0) }
-    var goProjectCount by remember { mutableIntStateOf(0) }
-    var docsProjectCount by remember { mutableIntStateOf(0) }
-
-    var mirrorMode by remember { mutableStateOf(DownloadMirrorPreference.get(context)) }
     val session = viewModel<RuntimeInstallSession>()
-    var isRefreshing by remember { mutableStateOf(false) }
-    var showClearAllDialog by remember { mutableStateOf(false) }
-    var clearTarget by remember { mutableStateOf<RuntimeKind?>(null) }
-
-    val engineState by DependencyDownloadEngine.state.collectAsStateWithLifecycle()
-    val transfer = remember(engineState, Strings.lang) { engineState.runtimeProgress() }
-    val isDownloading = session.active != null || transfer != null
-
-    suspend fun refreshSizesAndProjects() {
-        withContext(Dispatchers.IO) {
-            wpCacheSize = WordPressDependencyManager.getCacheSize(context)
-            nodeCacheSize = NodeDependencyManager.getCacheSize(context)
-            pythonCacheSize = PythonDependencyManager.getCacheSize(context)
-            goCacheSize = GoDependencyManager.getCacheSize(context)
-            wpProjectCount = countSubdirs(WordPressDependencyManager.getWordPressProjectsDir(context))
-            nodeProjectCount = countSubdirs(NodeDependencyManager.getNodeProjectsDir(context))
-            pythonProjectCount = countSubdirs(File(context.filesDir, "python_projects"))
-            goProjectCount = countSubdirs(File(context.filesDir, "go_projects"))
-            docsProjectCount = countSubdirs(File(context.filesDir, "docs_projects"))
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val engine by DependencyDownloadEngine.state.collectAsStateWithLifecycle()
+    val transfer = engine.runtimeProgress()
+    val idle = transfer == null && session.active == null
+    val enabled = idle && !session.busy && session.readError == null
+    val info = session.inventory
+    val pager = rememberPagerState { 2 }
+    var mirror by remember { mutableStateOf(DownloadMirrorPreference.get(context)) }
+    var report by rememberSaveable { mutableStateOf(false) }
+    var pending by rememberSaveable { mutableStateOf<RuntimeOperation?>(null) }
+    var suite by rememberSaveable { mutableStateOf(false) }
+    var targets by rememberSaveable { mutableStateOf(arrayListOf<RuntimeKind>()) }
+    var expanded by rememberSaveable { mutableStateOf<RuntimeKind?>(null) }
+    fun request(action: RuntimeOperation, kinds: List<RuntimeKind>) {
+        targets = ArrayList(kinds)
+        pending = action
+    }
+    LaunchedEffect(lifecycle, session, transfer != null) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            mirror = DownloadMirrorPreference.get(context)
+            if (transfer == null || session.inventory == null) session.refresh(context)
         }
     }
-
-    suspend fun refreshReadyFlags() {
-        installed = withContext(Dispatchers.IO) {
-            buildSet {
-                if (WordPressDependencyManager.isPhpReady(context)) add(RuntimeKind.PHP)
-                if (WordPressDependencyManager.isWordPressReady(context)) add(RuntimeKind.WORDPRESS)
-                if (WordPressDependencyManager.isSqlitePluginReady(context)) add(RuntimeKind.SQLITE)
-                if (LocalBuildEnvironment.isNpmReady(context)) add(RuntimeKind.NODE)
-                if (PythonDependencyManager.isPythonReady(context)) add(RuntimeKind.PYTHON)
-                if (GoDependencyManager.isGoToolchainReady(context)) add(RuntimeKind.GO)
-            }
-        }
-    }
-
-    suspend fun fullRefresh() {
-        isRefreshing = true
-        try {
-            refreshReadyFlags()
-            refreshSizesAndProjects()
-        } finally {
-            isRefreshing = false
-        }
-    }
-
-    LaunchedEffect(session.active == null, engineState is DependencyDownloadEngine.State.Complete) {
-        if (installed == null || session.active == null) fullRefresh()
-    }
-
     LaunchedEffect(session.message) {
         val message = session.message ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
+        if (session.failures.isEmpty()) snackbar.showSnackbar(message)
         session.acknowledge(message)
     }
-
-    LaunchedEffect(engineState as? DependencyDownloadEngine.State.Error) {
-        val error = engineState as? DependencyDownloadEngine.State.Error ?: return@LaunchedEffect
-        if (session.active == null && session.message == null) snackbarHostState.showSnackbar(error.message)
-    }
-
-    val ready = installed
-    if (ready == null) {
-        WtaScreen(title = Strings.runtimeDepsTitle, onBack = onBack) { WtaLoadingState() }
-        return
-    }
-    val phpReady = RuntimeKind.PHP in ready
-    val wpReady = RuntimeKind.WORDPRESS in ready
-    val sqliteReady = RuntimeKind.SQLITE in ready
-    val nodeReady = RuntimeKind.NODE in ready
-    val pythonReady = RuntimeKind.PYTHON in ready
-    val goReady = RuntimeKind.GO in ready
-    val totalCacheSize = wpCacheSize + nodeCacheSize + pythonCacheSize + goCacheSize
-    val readyCount = ready.size
-    val totalCount = RuntimeKind.entries.size
-    val allReady = readyCount == totalCount
-
-    val entries = remember(
-        phpReady, wpReady, sqliteReady, nodeReady, pythonReady, goReady,
-        wpCacheSize, nodeCacheSize, pythonCacheSize, goCacheSize,
-        wpProjectCount, nodeProjectCount, pythonProjectCount, goProjectCount
-    ) {
-        listOf(
-            RuntimeEntry(
-                kind = RuntimeKind.PHP,
-                title = Strings.depPhpRuntime,
-                description = Strings.depPhpDesc,
-                version = WordPressDependencyManager.PHP_VERSION,
-                icon = Icons.Outlined.Code,
-                accent = AppColors.Php,
-                isReady = phpReady,
-                cacheSize = wpCacheSize,
-                projectCount = 0,
-                section = RuntimeSection.RUNTIME
-            ),
-            RuntimeEntry(
-                kind = RuntimeKind.WORDPRESS,
-                title = Strings.depWpCore,
-                description = Strings.depWpCoreDesc,
-                version = WordPressDependencyManager.WORDPRESS_VERSION,
-                icon = Icons.Outlined.Language,
-                accent = AppColors.WordPress,
-                isReady = wpReady,
-                cacheSize = wpCacheSize,
-                projectCount = wpProjectCount,
-                section = RuntimeSection.RUNTIME
-            ),
-            RuntimeEntry(
-                kind = RuntimeKind.NODE,
-                title = Strings.depNodeRuntime,
-                description = Strings.depNodeDesc,
-                version = NodeDependencyManager.NODE_VERSION,
-                icon = Icons.Outlined.Javascript,
-                accent = AppColors.NodeJs,
-                isReady = nodeReady,
-                cacheSize = nodeCacheSize,
-                projectCount = nodeProjectCount,
-                section = RuntimeSection.RUNTIME
-            ),
-            RuntimeEntry(
-                kind = RuntimeKind.PYTHON,
-                title = Strings.depPythonRuntime,
-                description = Strings.depPythonDesc,
-                version = PythonDependencyManager.PYTHON_VERSION,
-                icon = Icons.Outlined.Terminal,
-                accent = AppColors.Python,
-                isReady = pythonReady,
-                cacheSize = pythonCacheSize,
-                projectCount = pythonProjectCount,
-                section = RuntimeSection.RUNTIME
-            ),
-            RuntimeEntry(
-                kind = RuntimeKind.GO,
-                title = Strings.depGoRuntime,
-                description = Strings.depGoDesc,
-                version = GoToolchainManager.GO_VERSION,
-                icon = Icons.Outlined.RocketLaunch,
-                accent = AppColors.Go,
-                isReady = goReady,
-                cacheSize = goCacheSize,
-                projectCount = goProjectCount,
-                section = RuntimeSection.RUNTIME
-            ),
-            RuntimeEntry(
-                kind = RuntimeKind.SQLITE,
-                title = Strings.depSqlitePlugin,
-                description = Strings.depSqliteDesc,
-                version = WordPressDependencyManager.SQLITE_PLUGIN_VERSION,
-                icon = Icons.Outlined.Storage,
-                accent = AppColors.SQLite,
-                isReady = sqliteReady,
-                cacheSize = 0L,
-                projectCount = 0,
-                section = RuntimeSection.PLUGIN
-            )
-        )
-    }
-
-    val projectStats = remember(wpProjectCount, nodeProjectCount, pythonProjectCount, goProjectCount, docsProjectCount) {
-        listOf(
-            ProjectStat(Strings.depWpProjects, wpProjectCount, AppColors.WordPress),
-            ProjectStat(Strings.depNodeProjects, nodeProjectCount, AppColors.NodeJs),
-            ProjectStat(Strings.depPythonProjects, pythonProjectCount, AppColors.Python),
-            ProjectStat(Strings.depGoProjects, goProjectCount, AppColors.Go),
-            ProjectStat(Strings.depDocsProjects, docsProjectCount, AppColors.NeutralAccent)
-        )
-    }
-
-    fun applyMirror(mode: DownloadMirrorPreference.Mode) {
-        DownloadMirrorPreference.set(context, mode)
-        mirrorMode = mode
-    }
-
-    suspend fun clearKind(kind: RuntimeKind) {
-        withContext(Dispatchers.IO) {
-            when (kind) {
-                RuntimeKind.PHP, RuntimeKind.WORDPRESS, RuntimeKind.SQLITE -> {
-                    WordPressDependencyManager.clearCache(context)
-                }
-                RuntimeKind.NODE -> NodeDependencyManager.clearCache(context)
-                RuntimeKind.PYTHON -> PythonDependencyManager.clearCache(context)
-                RuntimeKind.GO -> GoDependencyManager.clearCache(context)
-            }
-        }
-    }
-
-    fun runInstall(kind: RuntimeKind, reinstall: Boolean = false) {
-        if (isDownloading) return
-        session.start(listOf(kind), Strings.depInstallSuccess) {
-            if (reinstall) clearKind(it)
-            it.install(context)
-        }
-    }
-
-    fun runDownloadAll() {
-        if (isDownloading || allReady) return
-        val missing = buildList {
-            if (!phpReady || !wpReady || !sqliteReady) add(RuntimeKind.WORDPRESS)
-            if (!nodeReady) add(RuntimeKind.NODE)
-            if (!pythonReady) add(RuntimeKind.PYTHON)
-            if (!goReady) add(RuntimeKind.GO)
-        }
-        session.start(missing, Strings.depAllReady) { it.install(context) }
-    }
-
     WtaScreen(
-        title = Strings.runtimeDepsTitle,
-        subtitle = Strings.runtimeDepsSubtitle.ifDescriptionsShown(),
-        snackbarHostState = snackbarHostState,
-        onBack = onBack,
+        title = Strings.runtimeDepsTitle, onBack = onBack, snackbarHostState = snackbar,
         actions = {
-            IconButton(
-                onClick = {
-                    scope.launch { fullRefresh() }
-                },
-                enabled = !isDownloading && !isRefreshing
-            ) {
-                if (isRefreshing) {
-                    WtaLoadingIndicator(size = 18.dp)
-                } else {
-                    Icon(Icons.Outlined.Refresh, contentDescription = Strings.refresh)
-                }
-            }
-            if (totalCacheSize > 0) {
-                IconButton(
-                    onClick = { showClearAllDialog = true },
-                    enabled = !isDownloading
-                ) {
-                    Icon(Icons.Outlined.DeleteSweep, contentDescription = Strings.depClearAll)
-                }
-            }
+            WtaIconButton({ report = true }, Icons.AutoMirrored.Outlined.FactCheck, Strings.aboutDiagnostics, enabled = info != null)
+            WtaIconButton({ session.refresh(context) }, Icons.Outlined.Refresh, Strings.refresh, enabled = idle && !session.busy)
         }
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                StatusOverviewCard(
-                    readyCount = readyCount,
-                    totalCount = totalCount,
-                    allReady = allReady,
-                    totalCacheSize = totalCacheSize,
-                    progress = transfer ?: session.active?.let { RuntimeProgress(Strings.preparing) },
-                    cancelling = session.cancelling,
-                    onDownloadAll = ::runDownloadAll,
-                    onPause = { DependencyDownloadEngine.pause() },
-                    onResume = { DependencyDownloadEngine.resume() },
-                    onCancel = session::cancel
-                )
+        Column(Modifier.fillMaxSize()) {
+            WtaSettingCard(
+                Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                contentPadding = PaddingValues(4.dp)
+            ) {
+                WtaTabRow(listOf(WtaTab(Strings.runtimeComponents), WtaTab(Strings.runtimeStorage)), pager)
             }
-
-            item {
-                DownloadMirrorCard(
-                    mirrorMode = mirrorMode,
-                    isDownloading = isDownloading,
-                    onMirrorChange = ::applyMirror
-                )
+            AnimatedVisibility(!idle, enter = CardExpandTransition, exit = CardCollapseTransition) {
+                RuntimeTransfer(session, transfer)
             }
-
-            val runtimes = entries.filter { it.section == RuntimeSection.RUNTIME }
-            val plugins = entries.filter { it.section == RuntimeSection.PLUGIN }
-
-            if (runtimes.isNotEmpty()) {
-                item {
-                    SectionLabel(Strings.depSectionRuntimes)
-                }
-                items(runtimes, key = { it.kind.name }) { entry ->
-                    RuntimeEntryCard(
-                        entry = entry,
-                        busy = isDownloading,
-                        onInstall = { runInstall(entry.kind, reinstall = false) },
-                        onReinstall = { runInstall(entry.kind, reinstall = true) },
-                        onClear = { clearTarget = entry.kind }
-                    )
-                }
-            }
-
-            if (plugins.isNotEmpty()) {
-                item {
-                    SectionLabel(Strings.depSectionRuntimePlugins)
-                }
-                items(plugins, key = { it.kind.name }) { entry ->
-                    RuntimeEntryCard(
-                        entry = entry,
-                        busy = isDownloading,
-                        onInstall = { runInstall(entry.kind, reinstall = false) },
-                        onReinstall = { runInstall(entry.kind, reinstall = true) },
-                        onClear = { clearTarget = entry.kind }
-                    )
-                }
-            }
-
-            item {
-                SectionLabel(Strings.depSectionProjects)
-            }
-            item {
-                ProjectsCard(projectStats)
-            }
-
-            item {
-                SectionLabel(Strings.depSectionStorage)
-            }
-            item {
-                StorageCard(
-                    wpCacheSize = wpCacheSize,
-                    nodeCacheSize = nodeCacheSize,
-                    pythonCacheSize = pythonCacheSize,
-                    goCacheSize = goCacheSize,
-                    totalSize = totalCacheSize,
-                    enabled = !isDownloading && totalCacheSize > 0,
-                    onClearAll = { showClearAllDialog = true }
-                )
-            }
-
-            item { Spacer(Modifier.height(24.dp)) }
-        }
-    }
-
-    if (showClearAllDialog) {
-        WtaAlertDialog(
-            onDismissRequest = { showClearAllDialog = false },
-            icon = Icons.Outlined.DeleteSweep,
-            iconTint = MaterialTheme.colorScheme.error,
-            title = Strings.depClearAll,
-            text = Strings.depClearConfirm,
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearAllDialog = false
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                WordPressDependencyManager.clearCache(context)
-                                NodeDependencyManager.clearCache(context)
-                                PythonDependencyManager.clearCache(context)
-                                GoDependencyManager.clearCache(context)
+            HorizontalPager(
+                state = pager, modifier = Modifier.fillMaxWidth().weight(1f),
+                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+            ) { page ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
+                ) {
+                    if (session.readError != null || session.failures.isNotEmpty()) {
+                        item("error") {
+                            RuntimeErrors(session, idle && !session.refreshing) {
+                                val failed = session.failures.keys.toList()
+                                when {
+                                    session.readError != null -> session.refresh(context)
+                                    session.operation == RuntimeOperation.INSTALL -> session.run(context, failed, session.operation)
+                                    else -> request(session.operation, failed)
+                                }
                             }
-                            refreshReadyFlags()
-                            refreshSizesAndProjects()
-                            snackbarHostState.showSnackbar(Strings.depClearDone)
                         }
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(Strings.btnConfirm)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearAllDialog = false }) {
-                    Text(Strings.btnCancel)
+                    }
+                    if (info == null && session.readError == null) {
+                        item { WtaLoadingState(fillMaxSize = false) }
+                    }
+                    if (info != null && page == 0) {
+                        if (idle) item("overview") {
+                            RuntimeSummary(info, enabled) { wordpress ->
+                                suite = wordpress
+                                request(RuntimeOperation.INSTALL, if (wordpress) info.wordpress else info.missing)
+                            }
+                        }
+                        item("components") {
+                            WtaSettingCard(Modifier.animateItem()) {
+                                info.items.forEachIndexed { index, item ->
+                                    if (index > 0) WtaSectionDivider()
+                                    RuntimeComponent(
+                                        item, expanded == item.kind, enabled, session, engine,
+                                        { expanded = if (expanded == item.kind) null else item.kind }
+                                    ) { action ->
+                                        if (action == RuntimeOperation.INSTALL) session.run(context, listOf(item.kind), action)
+                                        else request(action, listOf(item.kind))
+                                    }
+                                }
+                            }
+                        }
+                        item("source") {
+                            RuntimeMirrorSettings(mirror, enabled, {
+                                DownloadMirrorPreference.set(context, it)
+                                mirror = it
+                            }, Modifier.animateItem(), Strings.runtimeMirrorHint)
+                        }
+                    } else if (info != null) {
+                        item("storage") { RuntimeStorage(info, enabled, ::request) }
+                        item("projects") { RuntimeProjects(info) }
+                    }
+                    item { Spacer(Modifier.height(WtaSpacing.Small)) }
                 }
             }
-        )
-    }
-
-    clearTarget?.let { kind ->
-        val label = when (kind) {
-            RuntimeKind.PHP, RuntimeKind.WORDPRESS, RuntimeKind.SQLITE -> "WordPress"
-            RuntimeKind.NODE -> "Node.js"
-            RuntimeKind.PYTHON -> "Python"
-            RuntimeKind.GO -> "Go"
         }
+    }
+    if (info != null && report) {
+        val text = buildString {
+            appendLine("${Strings.runtimeDepsTitle} · ${info.abi}")
+            appendLine("${Strings.buildEnvFree}  ${runtimeSize(info.freeSpace)}")
+            appendLine("${Strings.depMirrorSource}  ${mirror.mirrorLabel}")
+            info.items.forEach {
+                appendLine("\n${it.kind.title} · ${it.status}")
+                appendLine("${Strings.runtimeTargetVersion} ${it.kind.version} · ${runtimeSize(it.bytes)}")
+                session.failures[it.kind]?.let { error -> appendLine(error) }
+            }
+        }.trimEnd()
         WtaAlertDialog(
-            onDismissRequest = { clearTarget = null },
-            icon = Icons.Outlined.Delete,
-            iconTint = MaterialTheme.colorScheme.error,
-            title = Strings.depClearRuntime,
-            text = Strings.depConfirmClearCache(label),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val target = kind
-                        clearTarget = null
-                        scope.launch {
-                            clearKind(target)
-                            refreshReadyFlags()
-                            refreshSizesAndProjects()
-                            snackbarHostState.showSnackbar(Strings.depClearDone)
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(Strings.confirm)
+            onDismissRequest = { report = false }, title = Strings.aboutDiagnostics,
+            icon = Icons.AutoMirrored.Outlined.FactCheck,
+            content = {
+                SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text, style = MaterialTheme.typography.bodyMedium)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { clearTarget = null }) {
-                    Text(Strings.btnCancel)
-                }
-            }
+            confirmButton = {
+                WtaButton({
+                    context.copyToClipboard(Strings.runtimeDepsTitle, text)
+                    report = false
+                    scope.launch { snackbar.showSnackbar(Strings.copiedToClipboard) }
+                }, Strings.runtimeCopy, leadingIcon = Icons.Outlined.ContentCopy)
+            },
+            dismissButton = { WtaButton({ report = false }, Strings.close, variant = WtaButtonVariant.Text) }
         )
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
-    )
-}
-
-@Composable
-private fun StatusOverviewCard(
-    readyCount: Int,
-    totalCount: Int,
-    allReady: Boolean,
-    totalCacheSize: Long,
-    progress: RuntimeProgress?,
-    cancelling: Boolean,
-    onDownloadAll: () -> Unit,
-    onPause: () -> Unit,
-    onResume: () -> Unit,
-    onCancel: () -> Unit
-) {
-    val isDownloading = progress != null
-    val isPaused = progress?.paused == true
-    val statusColor = when {
-        isDownloading -> MaterialTheme.colorScheme.primary
-        allReady -> WtaColors.semantic.success
-        else -> MaterialTheme.colorScheme.tertiary
+    if (info != null) pending?.let { action ->
+        RuntimeConfirm(info, action, targets, suite && action == RuntimeOperation.INSTALL, enabled, { pending = null }) {
+            pending = null
+            session.run(context, it, action)
+        }
     }
-    WtaCard(tone = WtaCardTone.Surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = when {
-                            cancelling -> Icons.Outlined.Speed
-                            isPaused -> Icons.Filled.Pause
-                            isDownloading -> Icons.Outlined.CloudDownload
-                            allReady -> Icons.Filled.CheckCircle
-                            else -> Icons.Outlined.Speed
-                        },
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (allReady) Strings.depAllReady else Strings.depSomeNotReady,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = Strings.depReadyOfTotal(readyCount, totalCount),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = formatSize(totalCacheSize),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = Strings.depTotalStorage,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+}
 
-            if (progress == null) {
-                LinearProgressIndicator(
-                    progress = { readyCount.toFloat() / totalCount },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape),
-                    color = statusColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+@Composable
+private fun RuntimeTransfer(session: RuntimeInstallSession, transfer: RuntimeProgress?) {
+    val kind = session.active
+    val queue = session.queue
+    if (transfer == null && kind == null) return
+    WtaCard(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)) {
+        val phase = when (session.operation) {
+            RuntimeOperation.INSTALL, RuntimeOperation.REINSTALL -> Strings.preparing
+            RuntimeOperation.REMOVE -> Strings.remove
+            RuntimeOperation.DISCARD -> Strings.clean
+        }
+        val title = when {
+            session.cancelling -> Strings.buildEnvStopping
+            transfer != null -> transfer.label
+            else -> "$phase · ${kind?.title}"
+        }
+        val label = if (queue.size > 1) "${queue.indexOf(kind) + 1} / ${queue.size} · $title" else title
+        RuntimeTaskProgress(transfer?.copy(label = label) ?: RuntimeProgress(label))
+        if (transfer?.transferStart != null && !session.cancelling) {
+            Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Small), horizontalArrangement = Arrangement.End) {
+                WtaButton(session::cancel, Strings.depDlCancel, variant = WtaButtonVariant.Text, size = WtaButtonSize.Small)
+                WtaButton(
+                    { if (transfer.paused) DependencyDownloadEngine.resume() else DependencyDownloadEngine.pause() },
+                    if (transfer.paused) Strings.depDlResume else Strings.depDlPause,
+                    variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+                    leadingIcon = if (transfer.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause
                 )
-                if (!allReady) {
-                    WtaButton(
-                        onClick = onDownloadAll,
-                        text = Strings.depDownloadAll,
-                        variant = WtaButtonVariant.Primary,
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = Icons.Outlined.CloudDownload
-                    )
-                }
-            } else if (cancelling) {
-                Text(Strings.downloadCanceled, style = MaterialTheme.typography.bodySmall)
-            } else {
-                RuntimeTaskProgress(progress)
-                if (progress.transferStart != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WtaButton(
-                            onClick = { if (isPaused) onResume() else onPause() },
-                            text = if (isPaused) Strings.depDlResume else Strings.depDlPause,
-                            variant = WtaButtonVariant.Tonal,
-                            size = WtaButtonSize.Small,
-                            leadingIcon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                            modifier = Modifier.weight(1f)
-                        )
-                        WtaButton(
-                            onClick = onCancel,
-                            text = Strings.depDlCancel,
-                            variant = WtaButtonVariant.Outlined,
-                            size = WtaButtonSize.Small,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun DownloadMirrorCard(
-    mirrorMode: DownloadMirrorPreference.Mode,
-    isDownloading: Boolean,
-    onMirrorChange: (DownloadMirrorPreference.Mode) -> Unit
-) {
+private fun RuntimeErrors(session: RuntimeInstallSession, enabled: Boolean, retry: () -> Unit) {
+    WtaCard(Modifier.fillMaxWidth()) {
+        val text = session.readError ?: session.failures.entries.joinToString("\n") { "${it.key.title} · ${it.value}" }
+        SelectionContainer {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (session.readError == null) {
+                WtaButton(session::dismissFailures, Strings.close, variant = WtaButtonVariant.Text, enabled = enabled)
+            }
+            WtaButton(retry, Strings.retry, variant = WtaButtonVariant.Tonal, enabled = enabled)
+        }
+    }
+}
 
-    WtaCard(tone = WtaCardTone.Surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+
+@Composable
+private fun RuntimeSummary(info: RuntimeInventory, enabled: Boolean, select: (Boolean) -> Unit) {
+    WtaCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = Strings.depMirrorSource,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
+                Strings.depReadyOfTotal(info.ready, info.items.size),
+                Modifier.weight(1f), style = MaterialTheme.typography.titleMedium
             )
-            if (LocalShowDescriptions.current) {
-                Text(
-                    text = Strings.depMirrorDesc,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                WtaChip(
-                    selected = mirrorMode == DownloadMirrorPreference.Mode.CN,
-                    onClick = { onMirrorChange(DownloadMirrorPreference.Mode.CN) },
-                    label = Strings.depMirrorCN,
-                    enabled = !isDownloading
-                )
-                WtaChip(
-                    selected = mirrorMode == DownloadMirrorPreference.Mode.GLOBAL,
-                    onClick = { onMirrorChange(DownloadMirrorPreference.Mode.GLOBAL) },
-                    label = Strings.depMirrorGlobal,
-                    enabled = !isDownloading
-                )
-                WtaChip(
-                    selected = mirrorMode == DownloadMirrorPreference.Mode.AUTO,
-                    onClick = { onMirrorChange(DownloadMirrorPreference.Mode.AUTO) },
-                    label = Strings.depMirrorAuto,
-                    enabled = !isDownloading
-                )
-            }
+            Text(runtimeSize(info.totalBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-    }
-}
-
-@Composable
-private fun RuntimeEntryCard(
-    entry: RuntimeEntry,
-    busy: Boolean,
-    onInstall: () -> Unit,
-    onReinstall: () -> Unit,
-    onClear: () -> Unit
-) {
-    WtaCard(tone = WtaCardTone.Surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(entry.accent.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        entry.icon,
-                        contentDescription = null,
-                        tint = entry.accent,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = entry.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        StatusBadge(
-                            text = if (entry.isReady) Strings.depStatusReady else Strings.depStatusNotInstalled,
-                            ready = entry.isReady
-                        )
-                    }
-                    if (LocalShowDescriptions.current) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = entry.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        MetaChip("v${entry.version}")
-                        if (entry.cacheSize > 0) {
-                            MetaChip(formatSize(entry.cacheSize))
-                        }
-                        if (entry.projectCount > 0) {
-                            MetaChip(Strings.depProjectCount(entry.projectCount))
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (!entry.isReady) {
+        Spacer(Modifier.height(WtaSpacing.Small))
+        TaskProgressBar(info.ready.toFloat() / info.items.size)
+        if (info.missing.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Medium), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                WtaButton(
+                    { select(false) }, Strings.runtimeSelect, Modifier.weight(1f),
+                    enabled = enabled, leadingIcon = Icons.Outlined.Download
+                )
+                if (info.wordpress.isNotEmpty() && info.items.all { it.kind.component == null || it.supported }) {
                     WtaButton(
-                        onClick = onInstall,
-                        text = Strings.depInstall,
-                        variant = WtaButtonVariant.Tonal,
-                        size = WtaButtonSize.Small,
-                        enabled = !busy,
-                        leadingIcon = Icons.Filled.Download,
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    WtaButton(
-                        onClick = onReinstall,
-                        text = Strings.depReinstall,
-                        variant = WtaButtonVariant.Tonal,
-                        size = WtaButtonSize.Small,
-                        enabled = !busy,
-                        leadingIcon = Icons.Outlined.Refresh,
-                        modifier = Modifier.weight(1f)
-                    )
-                    WtaButton(
-                        onClick = onClear,
-                        text = Strings.depClearRuntime,
-                        variant = WtaButtonVariant.Outlined,
-                        size = WtaButtonSize.Small,
-                        enabled = !busy,
-                        leadingIcon = Icons.Outlined.Delete,
-                        modifier = Modifier.weight(1f)
+                        { select(true) }, Strings.runtimeSuite, Modifier.weight(1f),
+                        variant = WtaButtonVariant.Tonal, enabled = enabled
                     )
                 }
             }
@@ -856,220 +291,245 @@ private fun RuntimeEntryCard(
 }
 
 @Composable
-private fun StatusBadge(text: String, ready: Boolean) {
-    val container = if (ready) {
-        WtaColors.semantic.success.copy(alpha = 0.12f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val content = if (ready) {
-        WtaColors.semantic.success
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(
-        shape = CircleShape,
-        color = container,
-        contentColor = content
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-        )
-    }
-}
-
-@Composable
-private fun MetaChip(text: String) {
-    Surface(
-        shape = RoundedCornerShape(WtaRadius.Chip),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ProjectsCard(stats: List<ProjectStat>) {
-    WtaCard(
-        tone = WtaCardTone.Surface,
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            stats.forEach { stat ->
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(stat.color)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stat.name,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "${stat.count}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StorageCard(
-    wpCacheSize: Long,
-    nodeCacheSize: Long,
-    pythonCacheSize: Long,
-    goCacheSize: Long,
-    totalSize: Long,
+private fun RuntimeComponent(
+    item: RuntimeItem,
+    expanded: Boolean,
     enabled: Boolean,
-    onClearAll: () -> Unit
+    session: RuntimeInstallSession,
+    engine: DependencyDownloadEngine.State,
+    toggle: () -> Unit,
+    request: (RuntimeOperation) -> Unit
 ) {
-    WtaCard(tone = WtaCardTone.Surface) {
+    val kind = item.kind
+    val colors = MaterialTheme.colorScheme
+    val queued = kind in session.queue
+    val status = when {
+        session.active == kind -> when {
+            session.cancelling -> Strings.buildEnvStopping
+            session.operation == RuntimeOperation.DISCARD -> Strings.clean
+            session.operation == RuntimeOperation.REMOVE -> Strings.remove
+            engine is DependencyDownloadEngine.State.Paused -> Strings.depDlPaused
+            engine is DependencyDownloadEngine.State.Downloading -> Strings.depStatusDownloading
+            else -> Strings.envInstalling
+        }
+        queued && session.queue.indexOf(kind) > session.queue.indexOf(session.active) -> Strings.notifDownloadQueued
+        kind in session.failures -> Strings.failed
+        item.installable && item.partial > 0 -> runtimeSize(item.partial)
+        else -> item.status
+    }
+    WtaSettingRow(
+        title = kind.title, subtitle = "${kind.version} · $status",
+        icon = kind.icon, active = item.ready || expanded, onClick = toggle
+    ) {
+        if (item.installable && !queued) {
+            WtaButton(
+                { request(RuntimeOperation.INSTALL) }, if (item.partial > 0) Strings.runtimeResume else Strings.depInstall,
+                variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small, enabled = enabled
+            )
+        } else if (item.ready) {
+            Icon(Icons.Outlined.CheckCircle, null, tint = colors.primary)
+        }
+        Icon(
+            Icons.Outlined.ExpandMore, if (expanded) Strings.collapse else Strings.expand,
+            Modifier.disclosureRotation(expanded), tint = colors.onSurfaceVariant
+        )
+    }
+    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Medium),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
+            if (LocalShowDescriptions.current) {
+                Text(kind.description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            Text(
+                "${Strings.depTotalStorage}  ${runtimeSize(item.bytes)}",
+                style = MaterialTheme.typography.labelLarge, color = colors.primary
+            )
+            if (item.bytes > 0 && item.bytes == item.partial) {
+                WtaButton(
+                    { request(RuntimeOperation.DISCARD) }, Strings.clean,
+                    variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small, enabled = enabled
+                )
+            } else if (item.bytes > 0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                    if (item.ready) {
+                        WtaButton(
+                            { request(RuntimeOperation.REINSTALL) }, Strings.depReinstall,
+                            variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+                            enabled = enabled, leadingIcon = Icons.Outlined.Refresh
+                        )
+                    }
+                    WtaButton(
+                        { request(RuntimeOperation.REMOVE) }, Strings.remove,
+                        variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
+                        enabled = enabled, leadingIcon = Icons.Outlined.DeleteOutline
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuntimeStorage(
+    info: RuntimeInventory,
+    enabled: Boolean,
+    request: (RuntimeOperation, List<RuntimeKind>) -> Unit
+) {
+    WtaSettingCard {
+        WtaSettingRow(
+            Strings.depTotalStorage, icon = Icons.Outlined.Storage,
+            subtitle = "${Strings.buildEnvFree} · ${runtimeSize(info.freeSpace)}"
+        ) {
+            WtaBadge(runtimeSize(info.totalBytes))
+        }
+        WtaSectionDivider()
+        if (info.removable.isEmpty()) {
+            WtaSettingRow(Strings.depStorageEmpty)
+        } else {
+            info.items.filter { it.bytes > 0 }.forEach { item ->
+                val installedBytes = item.bytes - item.partial
+                if (installedBytes > 0) {
+                    WtaSettingRow(item.kind.title, subtitle = runtimeSize(installedBytes), icon = item.kind.icon) {
+                        WtaButton(
+                            { request(RuntimeOperation.REMOVE, listOf(item.kind)) }, Strings.remove,
+                            variant = WtaButtonVariant.Text, enabled = enabled, size = WtaButtonSize.Small
+                        )
+                    }
+                }
+                if (item.partial > 0) {
+                    WtaSettingRow(
+                        item.kind.title, subtitle = "${Strings.runtimePartial} · ${runtimeSize(item.partial)}",
+                        icon = Icons.Outlined.Downloading
+                    ) {
+                        WtaButton(
+                            { request(RuntimeOperation.DISCARD, listOf(item.kind)) }, Strings.clean,
+                            variant = WtaButtonVariant.Tonal, enabled = enabled, size = WtaButtonSize.Small
+                        )
+                    }
+                }
+            }
+            if (info.removable.size > 1 && info.totalBytes > info.partialBytes) {
+                WtaSectionDivider()
+                WtaSettingRow(
+                    Strings.runtimeRemoveAll, icon = Icons.Outlined.DeleteSweep, tone = WtaRowTone.Danger,
+                    enabled = enabled, onClick = { request(RuntimeOperation.REMOVE, info.removable) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuntimeProjects(info: RuntimeInventory) {
+    WtaSettingCard {
+        WtaSettingRow(Strings.depSectionProjects, icon = Icons.Outlined.FolderOpen) {
+            WtaBadge(Strings.depProjectCount(info.projects.sumOf { it.second }))
+        }
+        WtaSectionDivider()
+        info.projects.forEach { (label, count) ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = Strings.depTotalStorage,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = formatSize(totalSize),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-
-            if (totalSize > 0) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(CircleShape)
-                ) {
-                    listOf(
-                        wpCacheSize to AppColors.WordPress,
-                        nodeCacheSize to AppColors.NodeJs,
-                        pythonCacheSize to AppColors.Python,
-                        goCacheSize to AppColors.Go
-                    ).filter { it.first > 0 }.forEach { (size, color) ->
-                        val fraction = (size.toFloat() / totalSize).coerceAtLeast(0.01f)
-                        Box(
-                            modifier = Modifier
-                                .weight(fraction, true)
-                                .fillMaxHeight()
-                                .background(color)
-                        )
-                    }
-                }
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (wpCacheSize > 0) {
-                        StorageLegendItem("WordPress", wpCacheSize, AppColors.WordPress)
-                    }
-                    if (nodeCacheSize > 0) {
-                        StorageLegendItem("Node.js", nodeCacheSize, AppColors.NodeJs)
-                    }
-                    if (pythonCacheSize > 0) {
-                        StorageLegendItem("Python", pythonCacheSize, AppColors.Python)
-                    }
-                    if (goCacheSize > 0) {
-                        StorageLegendItem("Go", goCacheSize, AppColors.Go)
-                    }
-                }
-            } else {
-                Text(
-                    text = Strings.depStorageEmpty,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            WtaButton(
-                onClick = onClearAll,
-                text = Strings.depClearAll,
-                variant = WtaButtonVariant.Outlined,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
-                leadingIcon = Icons.Outlined.DeleteForever
-            )
         }
     }
 }
 
 @Composable
-private fun StorageLegendItem(label: String, size: Long, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = "$label ${formatSize(size)}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun RuntimeConfirm(
+    info: RuntimeInventory,
+    action: RuntimeOperation,
+    targets: List<RuntimeKind>,
+    suite: Boolean,
+    enabled: Boolean,
+    dismiss: () -> Unit,
+    submit: (List<RuntimeKind>) -> Unit
+) {
+    val picking = action == RuntimeOperation.INSTALL
+    val replacing = action == RuntimeOperation.REINSTALL
+    val discard = action == RuntimeOperation.DISCARD
+    val destructive = !picking && !replacing
+    val options = info.items.filter {
+        when {
+            suite -> it.kind.component != null
+            picking -> true
+            else -> it.kind in targets
+        }
     }
-}
-
-private fun formatSize(bytes: Long): String {
-    return when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-        bytes < 1024L * 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
-        else -> String.format(Locale.getDefault(), "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+    val available = if (picking) options.filter { it.installable }.map { it.kind } else targets
+    var selection by rememberSaveable { mutableStateOf(ArrayList(targets)) }
+    val chosen = available.filter { it in selection }
+    val title = when (action) {
+        RuntimeOperation.INSTALL -> if (suite) Strings.runtimeSuite else Strings.runtimeSelect
+        RuntimeOperation.REINSTALL -> Strings.depReinstall
+        RuntimeOperation.REMOVE -> if (targets.size == 1) Strings.remove else Strings.runtimeRemoveAll
+        RuntimeOperation.DISCARD -> Strings.runtimePartial
     }
-}
-
-private fun countSubdirs(dir: File): Int {
-    if (!dir.exists()) return 0
-    return dir.listFiles()?.count { it.isDirectory } ?: 0
+    val hint = when (action) {
+        RuntimeOperation.INSTALL -> Strings.runtimeKitHint
+        RuntimeOperation.REINSTALL -> Strings.runtimeReinstallHint
+        RuntimeOperation.REMOVE -> Strings.runtimeRemoveHint
+        RuntimeOperation.DISCARD -> Strings.runtimeDiscardHint
+    }
+    val button = when (action) {
+        RuntimeOperation.INSTALL -> "${Strings.depInstall} (${chosen.size})"
+        RuntimeOperation.REINSTALL -> Strings.depReinstall
+        RuntimeOperation.REMOVE -> Strings.remove
+        RuntimeOperation.DISCARD -> Strings.clean
+    }
+    WtaAlertDialog(
+        onDismissRequest = dismiss, title = title,
+        icon = if (destructive) Icons.Outlined.DeleteOutline else Icons.Outlined.Download,
+        iconTint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        content = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (!picking || suite && LocalShowDescriptions.current) {
+                    Text(hint, Modifier.padding(bottom = WtaSpacing.Medium), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (picking && !suite) {
+                    val all = chosen.size == available.size
+                    WtaButton(
+                        { selection = if (all) arrayListOf() else ArrayList(available) },
+                        if (all) Strings.deselectAll else Strings.selectAll,
+                        modifier = Modifier.align(Alignment.End), variant = WtaButtonVariant.Text, size = WtaButtonSize.Small
+                    )
+                }
+                options.forEach { item ->
+                    val kind = item.kind
+                    val checked = kind in chosen
+                    fun toggle() {
+                        selection = ArrayList(if (checked) selection - kind else selection + kind)
+                    }
+                    val detail = when {
+                        !picking -> runtimeSize(if (discard) item.partial else item.bytes)
+                        !item.installable -> item.status
+                        else -> kind.version
+                    }
+                    WtaSettingRow(
+                        kind.title, subtitle = detail,
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        onClick = if (picking && item.installable) ::toggle else null
+                    ) {
+                        if (picking && item.ready) {
+                            Icon(Icons.Outlined.CheckCircle, null, Modifier.size(48.dp).padding(12.dp), tint = MaterialTheme.colorScheme.primary)
+                        } else if (picking && item.installable) {
+                            WtaCheckbox(checked, { toggle() })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            WtaButton(
+                { submit(chosen) }, button, enabled = enabled && chosen.isNotEmpty(),
+                variant = if (destructive) WtaButtonVariant.Destructive else WtaButtonVariant.Primary
+            )
+        },
+        dismissButton = { WtaButton(dismiss, Strings.cancel, variant = WtaButtonVariant.Text) }
+    )
 }

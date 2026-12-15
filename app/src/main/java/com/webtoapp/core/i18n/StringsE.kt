@@ -16840,6 +16840,500 @@ object StringsE {
         AppLanguage.KOREAN -> "앱 ${count}개"
     }
 
+    val buildEnvCleanFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未能删除 %s，请重试"
+        AppLanguage.ENGLISH -> "Could not remove %s. Try again."
+        AppLanguage.ARABIC -> "تعذّر حذف %s. أعد المحاولة."
+        AppLanguage.PORTUGUESE -> "Não foi possível remover %s. Tente novamente."
+        AppLanguage.SPANISH -> "No se pudo eliminar %s. Inténtalo de nuevo."
+        AppLanguage.FRENCH -> "Impossible de supprimer %s. Réessayez."
+        AppLanguage.GERMAN -> "%s konnte nicht entfernt werden. Erneut versuchen."
+        AppLanguage.RUSSIAN -> "Не удалось удалить %s. Повторите попытку."
+        AppLanguage.JAPANESE -> "%s を削除できませんでした。もう一度お試しください。"
+        AppLanguage.KOREAN -> "%s 삭제 실패. 다시 시도하세요."
+    }
+
+    val buildEnvReadFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取构建环境，请重新检查"
+        AppLanguage.ENGLISH -> "Could not read the build environment. Check again."
+        AppLanguage.ARABIC -> "تعذّرت قراءة بيئة البناء. تحقق مجددًا."
+        AppLanguage.PORTUGUESE -> "Não foi possível ler o ambiente de compilação. Verifique novamente."
+        AppLanguage.SPANISH -> "No se pudo leer el entorno de compilación. Vuelve a comprobarlo."
+        AppLanguage.FRENCH -> "Impossible de lire l’environnement de compilation. Réessayez."
+        AppLanguage.GERMAN -> "Build-Umgebung nicht lesbar. Erneut prüfen."
+        AppLanguage.RUSSIAN -> "Не удалось прочитать данные среды сборки. Повторите проверку."
+        AppLanguage.JAPANESE -> "ビルド環境を読み取れません。再確認してください。"
+        AppLanguage.KOREAN -> "빌드 환경을 읽을 수 없습니다. 다시 확인하세요."
+    }
+
+    val buildEnvFrontendHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Node.js 和 npm 用于安装依赖、运行构建脚本。纯静态 HTML 可直接打包。"
+        AppLanguage.ENGLISH -> "Node.js and npm install dependencies and run build scripts. Static HTML can be packaged directly."
+        AppLanguage.ARABIC -> "يستخدم Node.js وnpm لتثبيت التبعيات وتشغيل نصوص البناء. يمكن تحزيم HTML الثابت مباشرةً."
+        AppLanguage.PORTUGUESE -> "Node.js e npm instalam dependências e executam scripts. HTML estático pode ser empacotado diretamente."
+        AppLanguage.SPANISH -> "Node.js y npm instalan dependencias y ejecutan scripts. El HTML estático se empaqueta directamente."
+        AppLanguage.FRENCH -> "Node.js et npm installent les dépendances et lancent les scripts. Le HTML statique se prépare directement."
+        AppLanguage.GERMAN -> "Node.js und npm installieren Abhängigkeiten und führen Build-Skripte aus. Statisches HTML lässt sich direkt verpacken."
+        AppLanguage.RUSSIAN -> "Node.js и npm устанавливают зависимости и запускают сборку. Статический HTML можно упаковать сразу."
+        AppLanguage.JAPANESE -> "Node.js と npm で依存関係をインストールし、ビルドを実行します。静的 HTML はそのままパッケージ化できます。"
+        AppLanguage.KOREAN -> "Node.js와 npm으로 종속성을 설치하고 빌드합니다. 정적 HTML은 바로 패키징할 수 있습니다."
+    }
+
+    val buildEnvPackagesHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "根据项目锁文件选择 pnpm 或 Yarn。构建时会自动补齐所需工具。"
+        AppLanguage.ENGLISH -> "Choose pnpm or Yarn to match the lockfile. Builds fetch the required tools automatically."
+        AppLanguage.ARABIC -> "اختر pnpm أو Yarn حسب ملف القفل. يتم جلب الأدوات المطلوبة تلقائيًا عند البناء."
+        AppLanguage.PORTUGUESE -> "Escolha pnpm ou Yarn conforme o arquivo de bloqueio. As ferramentas necessárias são baixadas ao compilar."
+        AppLanguage.SPANISH -> "Elige pnpm o Yarn según el archivo de bloqueo. Al compilar se descargan las herramientas necesarias."
+        AppLanguage.FRENCH -> "Choisissez pnpm ou Yarn selon le fichier de verrouillage. Les outils requis sont téléchargés à la compilation."
+        AppLanguage.GERMAN -> "Wähle pnpm oder Yarn passend zur Lockdatei. Beim Build werden benötigte Werkzeuge automatisch geladen."
+        AppLanguage.RUSSIAN -> "Выберите pnpm или Yarn по файлу блокировки. При сборке нужные инструменты загрузятся автоматически."
+        AppLanguage.JAPANESE -> "ロックファイルに合わせて pnpm または Yarn を選びます。必要なツールはビルド時に自動取得されます。"
+        AppLanguage.KOREAN -> "잠금 파일에 따라 pnpm 또는 Yarn을 선택하세요. 빌드 시 필요한 도구를 자동으로 받습니다."
+    }
+
+    val buildEnvPhpHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "PHP 用于运行本地站点。有 composer.json 的项目还需要 Composer。"
+        AppLanguage.ENGLISH -> "PHP runs local sites. Projects with composer.json also need Composer."
+        AppLanguage.ARABIC -> "يشغّل PHP المواقع المحلية. تحتاج المشاريع التي تتضمن composer.json إلى Composer أيضًا."
+        AppLanguage.PORTUGUESE -> "O PHP executa sites locais. Projetos com composer.json também precisam do Composer."
+        AppLanguage.SPANISH -> "PHP ejecuta sitios locales. Los proyectos con composer.json también necesitan Composer."
+        AppLanguage.FRENCH -> "PHP exécute les sites locaux. Les projets avec composer.json nécessitent aussi Composer."
+        AppLanguage.GERMAN -> "PHP führt lokale Websites aus. Projekte mit composer.json benötigen auch Composer."
+        AppLanguage.RUSSIAN -> "PHP запускает локальные сайты. Для проектов с composer.json также нужен Composer."
+        AppLanguage.JAPANESE -> "PHP はローカルサイトを実行します。composer.json がある場合は Composer も必要です。"
+        AppLanguage.KOREAN -> "PHP로 로컬 사이트를 실행합니다. composer.json이 있는 프로젝트에는 Composer도 필요합니다."
+    }
+
+    val buildEnvPythonHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Python 用于运行本地服务，pip 负责安装 requirements.txt 中的依赖。"
+        AppLanguage.ENGLISH -> "Python runs local services. pip installs dependencies from requirements.txt."
+        AppLanguage.ARABIC -> "يشغّل Python الخدمات المحلية. يثبّت pip التبعيات من requirements.txt."
+        AppLanguage.PORTUGUESE -> "O Python executa serviços locais. O pip instala dependências de requirements.txt."
+        AppLanguage.SPANISH -> "Python ejecuta servicios locales. pip instala las dependencias de requirements.txt."
+        AppLanguage.FRENCH -> "Python exécute les services locaux. pip installe les dépendances de requirements.txt."
+        AppLanguage.GERMAN -> "Python führt lokale Dienste aus. pip installiert Abhängigkeiten aus requirements.txt."
+        AppLanguage.RUSSIAN -> "Python запускает локальные службы. pip устанавливает зависимости из requirements.txt."
+        AppLanguage.JAPANESE -> "Python はローカルサービスを実行し、pip は requirements.txt の依存関係をインストールします。"
+        AppLanguage.KOREAN -> "Python으로 로컬 서비스를 실행하고 pip로 requirements.txt에 있는 종속성을 설치합니다."
+    }
+
+    val buildEnvFree: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "设备可用空间"
+        AppLanguage.ENGLISH -> "Free space"
+        AppLanguage.ARABIC -> "المساحة المتوفرة"
+        AppLanguage.PORTUGUESE -> "Espaço livre"
+        AppLanguage.SPANISH -> "Espacio libre"
+        AppLanguage.FRENCH -> "Espace libre"
+        AppLanguage.GERMAN -> "Freier Speicher"
+        AppLanguage.RUSSIAN -> "Свободное место"
+        AppLanguage.JAPANESE -> "端末の空き容量"
+        AppLanguage.KOREAN -> "기기 여유 공간"
+    }
+
+    val buildEnvFiles: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "构建工具"
+        AppLanguage.ENGLISH -> "Build tools"
+        AppLanguage.ARABIC -> "أدوات البناء"
+        AppLanguage.PORTUGUESE -> "Ferramentas de compilação"
+        AppLanguage.SPANISH -> "Herramientas de compilación"
+        AppLanguage.FRENCH -> "Outils de compilation"
+        AppLanguage.GERMAN -> "Build-Werkzeuge"
+        AppLanguage.RUSSIAN -> "Инструменты сборки"
+        AppLanguage.JAPANESE -> "ビルドツール"
+        AppLanguage.KOREAN -> "빌드 도구"
+    }
+
+    val buildEnvWork: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "临时构建文件"
+        AppLanguage.ENGLISH -> "Temporary build files"
+        AppLanguage.ARABIC -> "ملفات البناء المؤقتة"
+        AppLanguage.PORTUGUESE -> "Arquivos temporários de compilação"
+        AppLanguage.SPANISH -> "Archivos temporales de compilación"
+        AppLanguage.FRENCH -> "Fichiers temporaires de compilation"
+        AppLanguage.GERMAN -> "Temporäre Build-Dateien"
+        AppLanguage.RUSSIAN -> "Временные файлы сборки"
+        AppLanguage.JAPANESE -> "ビルド一時ファイル"
+        AppLanguage.KOREAN -> "임시 빌드 파일"
+    }
+
+    val buildEnvShared: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "共享运行时的存储占用及卸载请前往「运行时管理」。"
+        AppLanguage.ENGLISH -> "View storage and remove shared runtimes in Runtime Manager."
+        AppLanguage.ARABIC -> "اعرض المساحة واحذف بيئات التشغيل المشتركة في مدير بيئات التشغيل."
+        AppLanguage.PORTUGUESE -> "Veja o espaço e remova runtimes compartilhados no gerenciador de runtimes."
+        AppLanguage.SPANISH -> "Consulta el espacio y elimina entornos compartidos en el gestor de entornos."
+        AppLanguage.FRENCH -> "Gérez le stockage et supprimez les environnements partagés dans le gestionnaire d’exécution."
+        AppLanguage.GERMAN -> "Speicherbelegung und Deinstallation gemeinsamer Laufzeiten findest du in der Laufzeitverwaltung."
+        AppLanguage.RUSSIAN -> "Просмотреть размер и удалить общие среды можно в разделе управления средами."
+        AppLanguage.JAPANESE -> "共有ランタイムの使用容量の確認と削除はランタイム管理で行えます。"
+        AppLanguage.KOREAN -> "런타임 관리에서 공유 런타임의 용량을 확인하고 삭제할 수 있습니다."
+    }
+
+    val buildEnvResetScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将删除本地包管理器、Composer、esbuild、npm 缓存和临时构建文件。保留项目、构建产物和共享运行时。"
+        AppLanguage.ENGLISH -> "Removes local package managers, Composer, esbuild, npm cache and temporary build files. Keeps projects, build outputs and shared runtimes."
+        AppLanguage.ARABIC -> "يحذف مديري الحزم المحليين وComposer وesbuild وذاكرة npm المؤقتة وملفات البناء المؤقتة. يحتفظ بالمشاريع والمخرجات وبيئات التشغيل المشتركة."
+        AppLanguage.PORTUGUESE -> "Remove gerenciadores locais, Composer, esbuild, cache npm e arquivos temporários. Mantém projetos, resultados e runtimes compartilhados."
+        AppLanguage.SPANISH -> "Elimina los gestores locales, Composer, esbuild, caché de npm y archivos temporales. Conserva proyectos, compilaciones y entornos compartidos."
+        AppLanguage.FRENCH -> "Supprime les gestionnaires locaux, Composer, esbuild, le cache npm et les fichiers temporaires. Conserve les projets, les résultats et les environnements partagés."
+        AppLanguage.GERMAN -> "Entfernt lokale Paketmanager, Composer, esbuild, npm-Cache und temporäre Build-Dateien. Projekte, Ergebnisse und gemeinsame Laufzeiten bleiben erhalten."
+        AppLanguage.RUSSIAN -> "Удаляет локальные менеджеры пакетов, Composer, esbuild, кеш npm и временные файлы. Проекты, результаты сборки и общие среды сохранятся."
+        AppLanguage.JAPANESE -> "ローカルのパッケージ管理ツール、Composer、esbuild、npm キャッシュ、一時ファイルを削除します。プロジェクト、成果物、共有ランタイムは保持されます。"
+        AppLanguage.KOREAN -> "로컬 패키지 관리자, Composer, esbuild, npm 캐시와 임시 파일을 삭제합니다. 프로젝트, 빌드 결과 및 공유 런타임은 유지됩니다."
+    }
+
+    val buildEnvCopy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制环境信息"
+        AppLanguage.ENGLISH -> "Copy environment info"
+        AppLanguage.ARABIC -> "نسخ معلومات البيئة"
+        AppLanguage.PORTUGUESE -> "Copiar dados do ambiente"
+        AppLanguage.SPANISH -> "Copiar datos del entorno"
+        AppLanguage.FRENCH -> "Copier les infos de l’environnement"
+        AppLanguage.GERMAN -> "Umgebungsdaten kopieren"
+        AppLanguage.RUSSIAN -> "Копировать данные среды"
+        AppLanguage.JAPANESE -> "環境情報をコピー"
+        AppLanguage.KOREAN -> "환경 정보 복사"
+    }
+
+    val buildEnvStopping: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在取消…"
+        AppLanguage.ENGLISH -> "Cancelling…"
+        AppLanguage.ARABIC -> "جارٍ الإلغاء…"
+        AppLanguage.PORTUGUESE -> "Cancelando…"
+        AppLanguage.SPANISH -> "Cancelando…"
+        AppLanguage.FRENCH -> "Annulation…"
+        AppLanguage.GERMAN -> "Wird abgebrochen…"
+        AppLanguage.RUSSIAN -> "Отмена…"
+        AppLanguage.JAPANESE -> "キャンセル中…"
+        AppLanguage.KOREAN -> "취소 중…"
+    }
+
+    val buildEnvNeeded: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将同时安装 %s"
+        AppLanguage.ENGLISH -> "Also installs %s"
+        AppLanguage.ARABIC -> "سيتم تثبيت %s أيضًا"
+        AppLanguage.PORTUGUESE -> "Também instala %s"
+        AppLanguage.SPANISH -> "También instala %s"
+        AppLanguage.FRENCH -> "Installe aussi %s"
+        AppLanguage.GERMAN -> "Installiert auch %s"
+        AppLanguage.RUSSIAN -> "Также установит %s"
+        AppLanguage.JAPANESE -> "%s もインストールします"
+        AppLanguage.KOREAN -> "%s도 함께 설치합니다"
+    }
+
+    val buildEnvAllTools: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "补齐全部前端工具"
+        AppLanguage.ENGLISH -> "Install missing frontend tools"
+        AppLanguage.ARABIC -> "تثبيت أدوات الواجهة الناقصة"
+        AppLanguage.PORTUGUESE -> "Instalar ferramentas de front-end ausentes"
+        AppLanguage.SPANISH -> "Instalar herramientas de frontend que faltan"
+        AppLanguage.FRENCH -> "Installer les outils front-end manquants"
+        AppLanguage.GERMAN -> "Fehlende Frontend-Tools installieren"
+        AppLanguage.RUSSIAN -> "Установить недостающие инструменты фронтенда"
+        AppLanguage.JAPANESE -> "不足しているフロントエンドツールをインストール"
+        AppLanguage.KOREAN -> "누락된 프런트엔드 도구 설치"
+    }
+
+    val buildEnvPrepare: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "安装 %s"
+        AppLanguage.ENGLISH -> "Install %s"
+        AppLanguage.ARABIC -> "تثبيت %s"
+        AppLanguage.PORTUGUESE -> "Instalar %s"
+        AppLanguage.SPANISH -> "Instalar %s"
+        AppLanguage.FRENCH -> "Installer %s"
+        AppLanguage.GERMAN -> "%s installieren"
+        AppLanguage.RUSSIAN -> "Установить %s"
+        AppLanguage.JAPANESE -> "%s をインストール"
+        AppLanguage.KOREAN -> "%s 설치"
+    }
+
+    val buildEnvMirrorHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "与运行时管理共用下载源。自动模式当前优先使用%s。"
+        AppLanguage.ENGLISH -> "Shared with Runtime Manager. Auto currently prefers %s."
+        AppLanguage.ARABIC -> "المصدر مشترك مع مدير بيئات التشغيل. يفضّل الوضع التلقائي حاليًا %s."
+        AppLanguage.PORTUGUESE -> "Compartilhado com o gerenciador de runtimes. Automático prioriza %s."
+        AppLanguage.SPANISH -> "Se comparte con el gestor de entornos. El modo automático prioriza %s."
+        AppLanguage.FRENCH -> "Partagé avec le gestionnaire d’exécution. Le mode auto privilégie %s."
+        AppLanguage.GERMAN -> "Gemeinsam mit der Laufzeitverwaltung. Automatik bevorzugt derzeit %s."
+        AppLanguage.RUSSIAN -> "Общий источник для сред выполнения. Автовыбор отдаёт предпочтение %s."
+        AppLanguage.JAPANESE -> "ランタイム管理と共通です。自動モードでは現在 %s が優先されます。"
+        AppLanguage.KOREAN -> "런타임 관리와 공유됩니다. 자동 모드에서는 현재 %s 우선입니다."
+    }
+
+    val runtimeGoTools: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Go 工具链"
+        AppLanguage.ENGLISH -> "Go toolchain"
+        AppLanguage.ARABIC -> "أدوات Go"
+        AppLanguage.PORTUGUESE -> "Ferramentas Go"
+        AppLanguage.SPANISH -> "Herramientas de Go"
+        AppLanguage.FRENCH -> "Outils Go"
+        AppLanguage.GERMAN -> "Go-Toolchain"
+        AppLanguage.RUSSIAN -> "Инструменты Go"
+        AppLanguage.JAPANESE -> "Go ツールチェーン"
+        AppLanguage.KOREAN -> "Go 도구 모음"
+    }
+
+    val runtimeComponents: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行组件"
+        AppLanguage.ENGLISH -> "Components"
+        AppLanguage.ARABIC -> "المكونات"
+        AppLanguage.PORTUGUESE -> "Componentes"
+        AppLanguage.SPANISH -> "Componentes"
+        AppLanguage.FRENCH -> "Composants"
+        AppLanguage.GERMAN -> "Komponenten"
+        AppLanguage.RUSSIAN -> "Компоненты"
+        AppLanguage.JAPANESE -> "コンポーネント"
+        AppLanguage.KOREAN -> "구성요소"
+    }
+
+    val runtimeStorage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "存储与项目"
+        AppLanguage.ENGLISH -> "Storage & projects"
+        AppLanguage.ARABIC -> "التخزين والمشاريع"
+        AppLanguage.PORTUGUESE -> "Espaço e projetos"
+        AppLanguage.SPANISH -> "Espacio y proyectos"
+        AppLanguage.FRENCH -> "Stockage et projets"
+        AppLanguage.GERMAN -> "Speicher und Projekte"
+        AppLanguage.RUSSIAN -> "Память и проекты"
+        AppLanguage.JAPANESE -> "容量とプロジェクト"
+        AppLanguage.KOREAN -> "저장공간 및 프로젝트"
+    }
+
+    val runtimeSelect: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "批量安装"
+        AppLanguage.ENGLISH -> "Batch install"
+        AppLanguage.ARABIC -> "تثبيت متعدد"
+        AppLanguage.PORTUGUESE -> "Instalar em lote"
+        AppLanguage.SPANISH -> "Instalar en lote"
+        AppLanguage.FRENCH -> "Installation groupée"
+        AppLanguage.GERMAN -> "Mehrere installieren"
+        AppLanguage.RUSSIAN -> "Пакетная установка"
+        AppLanguage.JAPANESE -> "一括インストール"
+        AppLanguage.KOREAN -> "일괄 설치"
+    }
+
+    val runtimeSuite: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "WordPress 套件"
+        AppLanguage.ENGLISH -> "WordPress kit"
+        AppLanguage.ARABIC -> "حزمة WordPress"
+        AppLanguage.PORTUGUESE -> "Kit WordPress"
+        AppLanguage.SPANISH -> "Kit de WordPress"
+        AppLanguage.FRENCH -> "Kit WordPress"
+        AppLanguage.GERMAN -> "WordPress-Paket"
+        AppLanguage.RUSSIAN -> "Набор WordPress"
+        AppLanguage.JAPANESE -> "WordPress 一式"
+        AppLanguage.KOREAN -> "WordPress 패키지"
+    }
+
+    val runtimeKitHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "本地运行 WordPress 需要 PHP、WordPress 核心和 SQLite 插件。"
+        AppLanguage.ENGLISH -> "Local WordPress sites need PHP, WordPress core and the SQLite plugin."
+        AppLanguage.ARABIC -> "يتطلب تشغيل WordPress محليًا PHP ونواة WordPress وإضافة SQLite."
+        AppLanguage.PORTUGUESE -> "O WordPress local precisa de PHP, núcleo do WordPress e plugin SQLite."
+        AppLanguage.SPANISH -> "WordPress local requiere PHP, el núcleo de WordPress y el complemento SQLite."
+        AppLanguage.FRENCH -> "En local, WordPress requiert PHP, le cœur de WordPress et le module SQLite."
+        AppLanguage.GERMAN -> "WordPress benötigt lokal PHP, den WordPress-Kern und das SQLite-Plugin."
+        AppLanguage.RUSSIAN -> "Для локального запуска WordPress нужны PHP, ядро WordPress и плагин SQLite."
+        AppLanguage.JAPANESE -> "ローカルでの WordPress 実行には PHP、WordPress 本体、SQLite プラグインが必要です。"
+        AppLanguage.KOREAN -> "로컬 WordPress에는 PHP, WordPress 코어 및 SQLite 플러그인이 필요합니다."
+    }
+
+    val runtimeReadFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取运行时信息"
+        AppLanguage.ENGLISH -> "Could not read runtime details"
+        AppLanguage.ARABIC -> "تعذّرت قراءة تفاصيل بيئة التشغيل"
+        AppLanguage.PORTUGUESE -> "Não foi possível ler os dados do runtime"
+        AppLanguage.SPANISH -> "No se pudo leer la información del entorno"
+        AppLanguage.FRENCH -> "Impossible de lire les informations d’exécution"
+        AppLanguage.GERMAN -> "Laufzeitdaten nicht lesbar"
+        AppLanguage.RUSSIAN -> "Не удалось прочитать данные среды"
+        AppLanguage.JAPANESE -> "ランタイム情報を取得できません"
+        AppLanguage.KOREAN -> "런타임 정보를 읽을 수 없습니다"
+    }
+
+    val runtimeReplaceFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法替换运行时，请检查存储空间后重试。"
+        AppLanguage.ENGLISH -> "Could not replace the runtime. Check free space and retry."
+        AppLanguage.ARABIC -> "تعذّر استبدال بيئة التشغيل. تحقق من المساحة وأعد المحاولة."
+        AppLanguage.PORTUGUESE -> "Não foi possível substituir o runtime. Verifique o espaço e tente novamente."
+        AppLanguage.SPANISH -> "No se pudo sustituir el entorno. Comprueba el espacio y vuelve a intentarlo."
+        AppLanguage.FRENCH -> "Remplacement impossible. Vérifiez l’espace libre et réessayez."
+        AppLanguage.GERMAN -> "Laufzeit konnte nicht ersetzt werden. Speicher prüfen und erneut versuchen."
+        AppLanguage.RUSSIAN -> "Не удалось заменить среду. Проверьте свободное место и повторите попытку."
+        AppLanguage.JAPANESE -> "ランタイムを置き換えられません。空き容量を確認して再試行してください。"
+        AppLanguage.KOREAN -> "런타임을 교체할 수 없습니다. 여유 공간을 확인하고 다시 시도하세요."
+    }
+
+    val runtimeRemoveAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "移除已下载的组件"
+        AppLanguage.ENGLISH -> "Remove downloaded components"
+        AppLanguage.ARABIC -> "إزالة المكونات المنزّلة"
+        AppLanguage.PORTUGUESE -> "Remover componentes baixados"
+        AppLanguage.SPANISH -> "Eliminar componentes descargados"
+        AppLanguage.FRENCH -> "Supprimer les composants téléchargés"
+        AppLanguage.GERMAN -> "Downloads entfernen"
+        AppLanguage.RUSSIAN -> "Удалить загруженные компоненты"
+        AppLanguage.JAPANESE -> "取得済みのコンポーネントを削除"
+        AppLanguage.KOREAN -> "다운로드한 구성요소 삭제"
+    }
+
+    val runtimeRemoveHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将移除下列组件及其下载缓存，保留项目文件。下次预览或打包可能需要重新下载。"
+        AppLanguage.ENGLISH -> "Removes the listed components and their downloads. Projects are kept. Preview or export may need another download."
+        AppLanguage.ARABIC -> "ستُحذف المكونات التالية وتنزيلاتها مع الاحتفاظ بالمشاريع. قد تحتاج إلى التنزيل مجددًا للمعاينة أو التصدير."
+        AppLanguage.PORTUGUESE -> "Remove os componentes listados e os downloads. Os projetos são mantidos. A prévia ou exportação pode exigir novo download."
+        AppLanguage.SPANISH -> "Se eliminan los componentes indicados y sus descargas. Se conservan los proyectos. La vista previa o exportación puede requerir otra descarga."
+        AppLanguage.FRENCH -> "Supprime les composants indiqués et leurs téléchargements. Les projets sont conservés. Un nouveau téléchargement peut être nécessaire pour l’aperçu ou l’export."
+        AppLanguage.GERMAN -> "Entfernt die aufgeführten Komponenten und Downloads. Projekte bleiben erhalten. Vorschau oder Export können einen neuen Download erfordern."
+        AppLanguage.RUSSIAN -> "Будут удалены указанные компоненты и их загрузки. Проекты сохранятся. Для просмотра или экспорта может потребоваться повторная загрузка."
+        AppLanguage.JAPANESE -> "以下のコンポーネントとダウンロードキャッシュを削除します。プロジェクトは保持されます。プレビューや書き出しには再取得が必要な場合があります。"
+        AppLanguage.KOREAN -> "목록의 구성요소와 다운로드 캐시를 삭제합니다. 프로젝트는 유지됩니다. 미리보기나 내보내기에 다시 다운로드해야 할 수 있습니다."
+    }
+
+    val runtimePartial: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未完成的下载"
+        AppLanguage.ENGLISH -> "Partial downloads"
+        AppLanguage.ARABIC -> "تنزيلات غير مكتملة"
+        AppLanguage.PORTUGUESE -> "Downloads incompletos"
+        AppLanguage.SPANISH -> "Descargas incompletas"
+        AppLanguage.FRENCH -> "Téléchargements partiels"
+        AppLanguage.GERMAN -> "Unvollständige Downloads"
+        AppLanguage.RUSSIAN -> "Незавершённые загрузки"
+        AppLanguage.JAPANESE -> "未完了のダウンロード"
+        AppLanguage.KOREAN -> "미완료 다운로드"
+    }
+
+    val runtimeDiscardHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅删除未完成的下载。已安装的组件和项目会保留，再次下载将从头开始。"
+        AppLanguage.ENGLISH -> "Only partial downloads will be deleted. Installed components and projects stay intact. Downloads will restart from zero."
+        AppLanguage.ARABIC -> "ستُحذف التنزيلات غير المكتملة فقط. ستبقى المكونات المثبتة والمشاريع وستبدأ التنزيلات من الصفر."
+        AppLanguage.PORTUGUESE -> "Remove apenas downloads incompletos. Os componentes instalados e projetos ficam. Os downloads recomeçarão do zero."
+        AppLanguage.SPANISH -> "Solo se eliminan las descargas incompletas. Se conservan los componentes y proyectos. Las descargas se reiniciarán desde cero."
+        AppLanguage.FRENCH -> "Seuls les téléchargements partiels seront supprimés. Les composants installés et les projets seront conservés. Les téléchargements reprendront à zéro."
+        AppLanguage.GERMAN -> "Nur unvollständige Downloads werden gelöscht. Installierte Komponenten und Projekte bleiben erhalten. Downloads beginnen wieder bei null."
+        AppLanguage.RUSSIAN -> "Удалятся только незавершённые загрузки. Компоненты и проекты сохранятся. Загрузки начнутся заново."
+        AppLanguage.JAPANESE -> "未完了のダウンロードのみ削除します。インストール済みの構成とプロジェクトは保持され、ダウンロードは最初からになります。"
+        AppLanguage.KOREAN -> "미완료 다운로드만 삭제합니다. 설치된 구성요소와 프로젝트는 유지됩니다. 다운로드는 처음부터 다시 시작합니다."
+    }
+
+    val runtimeReinstallHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重新下载并替换所选组件。下载失败或取消时保留原版本。"
+        AppLanguage.ENGLISH -> "Downloads the selected component again. The previous version is kept if the download fails or is cancelled."
+        AppLanguage.ARABIC -> "يُعاد تنزيل المكوّن المحدد. يتم الاحتفاظ بالإصدار السابق في حال الفشل أو الإلغاء."
+        AppLanguage.PORTUGUESE -> "Baixa o componente novamente. A versão anterior é mantida em caso de falha ou cancelamento."
+        AppLanguage.SPANISH -> "Descarga el componente de nuevo. Se conserva la versión anterior si falla o se cancela la descarga."
+        AppLanguage.FRENCH -> "Télécharge à nouveau le composant. La version précédente est conservée en cas d’échec ou d’annulation."
+        AppLanguage.GERMAN -> "Lädt die Komponente erneut. Bei Fehler oder Abbruch bleibt die bisherige Version erhalten."
+        AppLanguage.RUSSIAN -> "Компонент будет загружен заново. При ошибке или отмене предыдущая версия сохранится."
+        AppLanguage.JAPANESE -> "選択したコンポーネントを再取得します。失敗またはキャンセル時は元のバージョンを保持します。"
+        AppLanguage.KOREAN -> "구성요소를 다시 다운로드합니다. 실패하거나 취소하면 이전 버전이 유지됩니다."
+    }
+
+    val runtimeCopy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制运行时信息"
+        AppLanguage.ENGLISH -> "Copy runtime info"
+        AppLanguage.ARABIC -> "نسخ معلومات التشغيل"
+        AppLanguage.PORTUGUESE -> "Copiar informações do runtime"
+        AppLanguage.SPANISH -> "Copiar datos del entorno"
+        AppLanguage.FRENCH -> "Copier les informations"
+        AppLanguage.GERMAN -> "Laufzeitdaten kopieren"
+        AppLanguage.RUSSIAN -> "Копировать данные среды"
+        AppLanguage.JAPANESE -> "ランタイム情報をコピー"
+        AppLanguage.KOREAN -> "런타임 정보 복사"
+    }
+
+    val runtimeResume: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "继续下载"
+        AppLanguage.ENGLISH -> "Resume download"
+        AppLanguage.ARABIC -> "استئناف التنزيل"
+        AppLanguage.PORTUGUESE -> "Retomar download"
+        AppLanguage.SPANISH -> "Reanudar descarga"
+        AppLanguage.FRENCH -> "Reprendre"
+        AppLanguage.GERMAN -> "Fortsetzen"
+        AppLanguage.RUSSIAN -> "Продолжить загрузку"
+        AppLanguage.JAPANESE -> "ダウンロードを再開"
+        AppLanguage.KOREAN -> "다운로드 재개"
+    }
+
+    val runtimeNodeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用于运行和打包 Node.js 服务。npm、pnpm 和 Yarn 在「本地构建环境」中管理。"
+        AppLanguage.ENGLISH -> "Runs and packages Node.js services. Manage npm, pnpm and Yarn in Local build environment."
+        AppLanguage.ARABIC -> "لتشغيل خدمات Node.js وتحزيمها. يمكنك إدارة npm وpnpm وYarn في بيئة البناء المحلية."
+        AppLanguage.PORTUGUESE -> "Executa e empacota serviços Node.js. Gerencie npm, pnpm e Yarn no ambiente de compilação local."
+        AppLanguage.SPANISH -> "Ejecuta y empaqueta servicios Node.js. Gestiona npm, pnpm y Yarn en el entorno de compilación local."
+        AppLanguage.FRENCH -> "Exécute et prépare les services Node.js. Gérez npm, pnpm et Yarn dans l’environnement de compilation local."
+        AppLanguage.GERMAN -> "Startet und verpackt Node.js-Dienste. npm, pnpm und Yarn verwaltest du in der lokalen Build-Umgebung."
+        AppLanguage.RUSSIAN -> "Запуск и упаковка служб Node.js. Управление npm, pnpm и Yarn доступно в локальной среде сборки."
+        AppLanguage.JAPANESE -> "Node.js サービスを実行し、パッケージ化します。npm、pnpm、Yarn はローカルビルド環境で管理できます。"
+        AppLanguage.KOREAN -> "Node.js 서비스를 실행하고 패키징합니다. npm, pnpm, Yarn은 로컬 빌드 환경에서 관리합니다."
+    }
+
+    val runtimePhpHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "为 PHP 项目和 WordPress 提供本地解释器，可单独安装。"
+        AppLanguage.ENGLISH -> "Runs PHP projects and WordPress locally. You can install it separately."
+        AppLanguage.ARABIC -> "يشغّل مشاريع PHP وWordPress محليًا ويمكن تثبيته بشكل مستقل."
+        AppLanguage.PORTUGUESE -> "Executa projetos PHP e WordPress localmente. Pode ser instalado separadamente."
+        AppLanguage.SPANISH -> "Ejecuta proyectos PHP y WordPress en el dispositivo. Se puede instalar por separado."
+        AppLanguage.FRENCH -> "Exécute les projets PHP et WordPress en local. Installation séparée possible."
+        AppLanguage.GERMAN -> "Führt PHP-Projekte und WordPress lokal aus. Separat installierbar."
+        AppLanguage.RUSSIAN -> "Запускает проекты PHP и WordPress на устройстве. Можно установить отдельно."
+        AppLanguage.JAPANESE -> "PHP プロジェクトと WordPress を端末上で実行します。単独でもインストールできます。"
+        AppLanguage.KOREAN -> "PHP 프로젝트와 WordPress를 기기에서 실행합니다. 별도로 설치할 수 있습니다."
+    }
+
+    val runtimeSqliteHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "让 WordPress 使用本地 SQLite 数据库，无需另装 MySQL。"
+        AppLanguage.ENGLISH -> "Lets WordPress use a local SQLite database without installing MySQL."
+        AppLanguage.ARABIC -> "يتيح لـ WordPress استخدام قاعدة بيانات SQLite محلية دون تثبيت MySQL."
+        AppLanguage.PORTUGUESE -> "Permite que o WordPress use um banco SQLite local sem instalar o MySQL."
+        AppLanguage.SPANISH -> "Permite que WordPress use una base de datos SQLite local sin instalar MySQL."
+        AppLanguage.FRENCH -> "Permet à WordPress d’utiliser SQLite en local sans installer MySQL."
+        AppLanguage.GERMAN -> "Erlaubt WordPress die Nutzung einer lokalen SQLite-Datenbank ohne MySQL."
+        AppLanguage.RUSSIAN -> "Позволяет WordPress работать с локальной базой SQLite без установки MySQL."
+        AppLanguage.JAPANESE -> "MySQL を追加せずに WordPress でローカルの SQLite データベースを使えます。"
+        AppLanguage.KOREAN -> "MySQL을 설치하지 않고 WordPress에서 로컬 SQLite 데이터베이스를 사용합니다."
+    }
+
+    val runtimePythonHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在设备上运行 Python 脚本和 Web 后端，项目依赖需单独安装。"
+        AppLanguage.ENGLISH -> "Runs Python scripts and web backends on this device. Install project dependencies separately."
+        AppLanguage.ARABIC -> "يشغّل نصوص Python وخوادم الويب على الجهاز. ثبّت تبعيات المشروع بشكل منفصل."
+        AppLanguage.PORTUGUESE -> "Executa scripts Python e backends web no dispositivo. Instale as dependências do projeto à parte."
+        AppLanguage.SPANISH -> "Ejecuta scripts de Python y servidores web en el dispositivo. Instala aparte las dependencias del proyecto."
+        AppLanguage.FRENCH -> "Exécute des scripts Python et des serveurs web sur cet appareil. Installez les dépendances du projet séparément."
+        AppLanguage.GERMAN -> "Führt Python-Skripte und Web-Backends auf dem Gerät aus. Projektabhängigkeiten separat installieren."
+        AppLanguage.RUSSIAN -> "Запускает скрипты Python и веб-серверы на устройстве. Зависимости проекта устанавливаются отдельно."
+        AppLanguage.JAPANESE -> "端末上で Python スクリプトや Web バックエンドを実行します。プロジェクトの依存関係は別途インストールしてください。"
+        AppLanguage.KOREAN -> "기기에서 Python 스크립트와 웹 백엔드를 실행합니다. 프로젝트 의존성은 별도로 설치하세요."
+    }
+
+    val runtimeGoHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在 ARM64 设备上将 Go 源码编译为本地可执行文件。"
+        AppLanguage.ENGLISH -> "Compiles Go source into native executables on ARM64 devices."
+        AppLanguage.ARABIC -> "يحوّل شيفرة Go إلى ملفات تنفيذية محلية على أجهزة ARM64."
+        AppLanguage.PORTUGUESE -> "Compila código Go em executáveis nativos em dispositivos ARM64."
+        AppLanguage.SPANISH -> "Compila código Go en ejecutables nativos en dispositivos ARM64."
+        AppLanguage.FRENCH -> "Compile le code Go en exécutables natifs sur les appareils ARM64."
+        AppLanguage.GERMAN -> "Kompiliert Go-Quellcode auf ARM64-Geräten zu nativen Programmen."
+        AppLanguage.RUSSIAN -> "Компилирует исходный код Go в исполняемые файлы на устройствах ARM64."
+        AppLanguage.JAPANESE -> "ARM64 端末で Go のソースコードをネイティブ実行ファイルにコンパイルします。"
+        AppLanguage.KOREAN -> "ARM64 기기에서 Go 소스 코드를 네이티브 실행 파일로 컴파일합니다."
+    }
+
+    val runtimeMirrorHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "与本地构建环境共用下载源。自动模式优先使用%s。"
+        AppLanguage.ENGLISH -> "Shared with the local build environment. Auto prefers %s."
+        AppLanguage.ARABIC -> "مشترك مع بيئة البناء المحلية. يفضّل الوضع التلقائي %s."
+        AppLanguage.PORTUGUESE -> "Compartilhado com o ambiente de compilação local. O modo automático prioriza %s."
+        AppLanguage.SPANISH -> "Compartido con el entorno de compilación local. El modo automático prioriza %s."
+        AppLanguage.FRENCH -> "Partagé avec l’environnement de compilation local. Le mode auto privilégie %s."
+        AppLanguage.GERMAN -> "Gemeinsam mit der lokalen Build-Umgebung. Automatik bevorzugt %s."
+        AppLanguage.RUSSIAN -> "Общий источник для локальной сборки. Автовыбор отдаёт предпочтение %s."
+        AppLanguage.JAPANESE -> "ローカルビルド環境と共通です。自動モードでは %s を優先します。"
+        AppLanguage.KOREAN -> "로컬 빌드 환경과 공유됩니다. 자동 모드에서는 %s 우선입니다."
+    }
+
     val linuxEnvSubtitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "把手机变成可构建 React / Vue / PHP / Python 项目的工作站"
         AppLanguage.ENGLISH -> "Turn this device into a workstation for React, Vue, PHP, and Python builds"

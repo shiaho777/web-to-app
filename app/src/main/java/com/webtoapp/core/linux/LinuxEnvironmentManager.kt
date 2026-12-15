@@ -5,6 +5,7 @@ import android.content.Context
 import com.webtoapp.core.frontend.PackageManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,29 +48,31 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
     fun isInstalled(): Boolean = LocalBuildEnvironment.isNodeReady(context) && LocalBuildEnvironment.isNpmReady(context)
 
     suspend fun checkEnvironment() = withContext(Dispatchers.IO) {
-        _state.value = resolveEnvironmentState()
+        initializeMutex.withLock { _state.value = resolveEnvironmentState() }
     }
 
     suspend fun initialize(
         onProgress: (String, Float) -> Unit = { _, _ -> }
+    ): Result<Unit> = prepareFrontend(null, onProgress)
+
+    internal suspend fun prepareFrontend(
+        manager: PackageManager?,
+        onProgress: (String, Float) -> Unit = { _, _ -> }
     ): Result<Unit> = withContext(Dispatchers.IO) {
         initializeMutex.withLock {
             try {
-                if (_state.value is EnvironmentState.Installing || _state.value is EnvironmentState.Downloading) {
-                    return@withLock Result.success(Unit)
-                }
                 AppLogger.d(TAG, "开始初始化构建环境")
 
                 _state.value = EnvironmentState.Installing(Strings.preparingBuildEnv, 0f)
                 _progress.value = InstallProgress(Strings.preparingBuildEnv, 0f)
                 onProgress(Strings.preparingBuildEnv, 0f)
-                LocalBuildEnvironment.ensureInstalled(context) { step, progress ->
+                LocalBuildEnvironment.prepareNodeTools(context, manager) { step, progress ->
                     _state.value = EnvironmentState.Installing(step, progress)
                     _progress.value = InstallProgress(step, progress)
                     onProgress(step, progress)
                 }
 
-                if (!NativeNodeEngine.isAvailable(context)) {
+                if (manager == null && !NativeNodeEngine.isAvailable(context)) {
                     try {
                         _state.value = EnvironmentState.Installing(Strings.nodeDownloadEsbuild, 0.1f)
                         NativeNodeEngine.initialize(context) { step, progress ->
@@ -77,30 +80,37 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
                             _progress.value = InstallProgress(step, progress)
                             onProgress(step, progress)
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         AppLogger.w(TAG, "esbuild optional install failed: ${e.message}")
                     }
                 }
 
-                val info = getEnvironmentInfo()
-                return@withLock if (info.nodeReady && info.npmReady) {
+                val nodeReady = LocalBuildEnvironment.isNodeReady(context)
+                val npmReady = LocalBuildEnvironment.isNpmReady(context)
+                return@withLock if (nodeReady && npmReady) {
                     _state.value = EnvironmentState.Ready
-                    _progress.value = InstallProgress("Done", 1f)
-                    onProgress("Done", 1f)
+                    _progress.value = InstallProgress(Strings.envReady, 1f)
+                    onProgress(Strings.envReady, 1f)
                     AppLogger.d(TAG, "构建环境初始化完成")
                     Result.success(Unit)
                 } else {
 
                     val parts = buildList {
                         add(Strings.buildEnvNotFullyReady)
-                        if (!info.nodeReady) add(Strings.nodeLauncherUnavailable)
-                        if (!info.npmReady) add(Strings.npmUnavailable)
+                        if (!nodeReady) add(Strings.nodeLauncherUnavailable)
+                        if (!npmReady) add(Strings.npmUnavailable)
                     }
                     val message = parts.joinToString(separator = ", ")
                     _state.value = EnvironmentState.Error(message, recoverable = true)
                     Result.failure(IllegalStateException(message))
                 }
 
+            } catch (e: CancellationException) {
+                _state.value = resolveEnvironmentState()
+                _progress.value = InstallProgress()
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Initialization failed", e)
                 _state.value = EnvironmentState.Error(e.message ?: Strings.unknownError, recoverable = true)
@@ -140,42 +150,13 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
     }
 
     suspend fun getEnvironmentInfo(): EnvironmentInfo = withContext(Dispatchers.IO) {
-
-        runCatching { computeEnvironmentInfo() }.getOrElse { e ->
-            AppLogger.e(TAG, "getEnvironmentInfo failed, returning safe defaults", e)
-
-            EnvironmentInfo(
-                isInstalled = false,
-                nodeReady = false,
-                npmReady = false,
-                pnpmReady = false,
-                yarnReady = false,
-                nodeVersion = null,
-                npmVersion = null,
-                yarnVersion = null,
-                pnpmVersion = null,
-                esbuildAvailable = false,
-                phpReady = false,
-                composerReady = false,
-                pythonReady = false,
-                pipReady = false,
-                phpVersion = null,
-                composerVersion = null,
-                pythonVersion = null,
-                storageUsed = 0,
-                cacheSize = 0,
-            )
-        }
-    }
-
-    private suspend fun computeEnvironmentInfo(): EnvironmentInfo = withContext(Dispatchers.IO) {
         val nodeReady = LocalBuildEnvironment.isNodeReady(context)
         val npmReady = LocalBuildEnvironment.isNpmReady(context)
         val pnpmReady = LocalBuildEnvironment.isPnpmReady(context)
         val yarnReady = LocalBuildEnvironment.isYarnReady(context)
         val esbuildAvailable = NativeNodeEngine.isAvailable(context)
-        val nodeVersion = LocalBuildEnvironment.detectToolVersion(context, BuildTool.NODE)
-        val npmVersion = LocalBuildEnvironment.detectToolVersion(context, BuildTool.NPM)
+        val nodeVersion = if (nodeReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.NODE) else null
+        val npmVersion = if (npmReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.NPM) else null
         val pnpmVersion = if (pnpmReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.PNPM) else null
         val yarnVersion = if (yarnReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.YARN) else null
 
@@ -186,11 +167,11 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
         val composerVersion = if (composerReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.COMPOSER) else null
         val pythonVersion = if (pythonReady) LocalBuildEnvironment.detectToolVersion(context, BuildTool.PYTHON) else null
 
-        val storageDirs = listOf(
-            LocalBuildEnvironment.getRootDir(context),
-            File(context.filesDir, "node_engine"),
-            com.webtoapp.core.nodejs.NodeDependencyManager.getDepsDir(context)
-        )
+        val npmBytes = LocalBuildEnvironment.buildDirectoryBytes(LocalBuildEnvironment.getNpmCacheDir(context))
+        val temporaryBytes = LocalBuildEnvironment.buildDirectoryBytes(LocalBuildEnvironment.getWorkRoot(context))
+        val buildBytes = LocalBuildEnvironment.buildDirectoryBytes(File(context.cacheDir, "build_cache"))
+        val toolBytes = LocalBuildEnvironment.buildDirectoryBytes(LocalBuildEnvironment.getRootDir(context)) +
+            LocalBuildEnvironment.buildDirectoryBytes(File(context.filesDir, "node_engine"))
 
         EnvironmentInfo(
             isInstalled = nodeReady && npmReady,
@@ -206,14 +187,15 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
             phpReady = phpReady,
             composerReady = composerReady,
             pythonReady = pythonReady,
-            pipReady = pythonReady,
+            pipReady = pythonReady && LocalBuildEnvironment.isPipReady(context),
             phpVersion = phpVersion,
             composerVersion = composerVersion,
             pythonVersion = pythonVersion,
-            storageUsed = storageDirs.sumOf { calculateSize(it) },
-            cacheSize = calculateSize(LocalBuildEnvironment.getNpmCacheDir(context)) +
-                calculateSize(File(context.cacheDir, "build_cache")) +
-                calculateSize(LocalBuildEnvironment.getWorkRoot(context))
+            storageUsed = toolBytes + temporaryBytes + buildBytes,
+            cacheSize = npmBytes + temporaryBytes + buildBytes,
+            npmCacheSize = npmBytes,
+            workSize = temporaryBytes,
+            freeSpace = context.filesDir.usableSpace
         )
     }
 
@@ -318,6 +300,7 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
             val effectivePm = if (pm == com.webtoapp.core.frontend.PackageManager.BUN) {
                 com.webtoapp.core.frontend.PackageManager.NPM
             } else pm
+            LocalBuildEnvironment.prepareNodeTools(context, effectivePm)
             val result = LocalBuildEnvironment.installDependencies(
                 context = context,
                 projectDir = projectDir,
@@ -336,27 +319,31 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
     }
 
     suspend fun clearCache(): Result<Long> = withContext(Dispatchers.IO) {
-        try {
-            var freed = LocalBuildEnvironment.clearCache(context)
-            val cacheDir = File(context.cacheDir, "build_cache")
-            if (cacheDir.exists()) {
-                freed = calculateSize(cacheDir)
-                cacheDir.deleteRecursively()
+        initializeMutex.withLock {
+            try {
+                Result.success(LocalBuildEnvironment.clearCache(context))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
             }
-            Result.success(freed)
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 
     suspend fun reset(): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            NativeNodeEngine.reset(context)
-            LocalBuildEnvironment.reset(context)
-            _state.value = EnvironmentState.NotInstalled
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
+        initializeMutex.withLock {
+            try {
+                NativeNodeEngine.reset(context).getOrThrow()
+                LocalBuildEnvironment.reset(context)
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                _progress.value = InstallProgress()
+                _state.value = resolveEnvironmentState()
+            }
         }
     }
 
@@ -383,11 +370,6 @@ class LinuxEnvironmentManager private constructor(private val context: Context) 
             stderr = result.stderr,
             duration = result.duration
         )
-    }
-
-    private fun calculateSize(dir: File): Long {
-        if (!dir.exists()) return 0
-        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
     private fun resolveEnvironmentState(): EnvironmentState {
@@ -438,7 +420,10 @@ data class EnvironmentInfo(
     val composerVersion: String? = null,
     val pythonVersion: String? = null,
     val storageUsed: Long,
-    val cacheSize: Long
+    val cacheSize: Long,
+    val npmCacheSize: Long = 0,
+    val workSize: Long = 0,
+    val freeSpace: Long = 0
 )
 
 data class InstallProgress(
