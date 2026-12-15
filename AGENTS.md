@@ -411,7 +411,7 @@ python3 scripts/check_config_field_drift.py
 
 Use these when you change shell membership, export packaging, or config fields. For host-only UI/string work, targeted compile on `:app` is usually enough.
 
-CI note: the PR `check` job compiles only `:shell:compileDebugKotlin` (debug variant) and skips template sync (`-PskipShellTemplateSync=true`). The shell **release** variant (R8 / proguard) and the template pipeline are exercised only by the manual `workflow_dispatch` packaging job — after touching `shell/proguard-rules.pro` or shell packaging, run the first command locally before pushing.
+The PR `check` job builds the release shell and verifies the synced template and signed demo APKs for changes to host main sources, the shell, export tests and selected build files. Other checks can use `-PskipShellTemplateSync=true`. After touching `shell/proguard-rules.pro` or shell packaging, run the first command locally before pushing.
 
 Related focused tests often worth running after nearby edits: `ApkBuildCacheTest`, `AdBlockerHostRuntimeTest`, `AdBlockExportWiringTest`, `PortManagerTest`, `BuildInputPreflightTest`, `GoBuildEnvironmentTest`, `RuntimePermissionSyncTest`.
 
