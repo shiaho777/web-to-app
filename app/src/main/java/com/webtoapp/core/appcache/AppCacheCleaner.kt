@@ -2,27 +2,15 @@ package com.webtoapp.core.appcache
 
 import android.content.Context
 import android.webkit.WebStorage
-import android.webkit.WebView
 import com.webtoapp.core.apkbuilder.ApkBuildCache
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.WebViewPool
 import com.webtoapp.data.model.WebApp
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/**
- * Clears a single app's host-side caches:
- *
- * - the incremental APK build cache entry (`apk_build_cache/app_<id>`) — usually the
- *   largest per-app disk consumer; regenerated on the next build;
- * - the app's WebView origin storage (localStorage / IndexedDB / WebSQL) via
- *   [WebStorage.deleteOrigin], so the site starts fresh on the next preview;
- * - the shared WebView HTTP disk cache — android.webkit has no per-origin API for
- *   it, and it is pure re-downloadable cache.
- *
- * Cookies, app configuration and exported APKs are intentionally untouched —
- * clearing cookies would log the user out of every other previewed app.
- */
 object AppCacheCleaner {
 
     data class Result(
@@ -33,19 +21,35 @@ object AppCacheCleaner {
             get() = formatBytes(freedBuildCacheBytes)
     }
 
-    fun clearForApp(context: Context, app: WebApp): Result {
+    suspend fun clearForApp(context: Context, app: WebApp): Result {
         val appContext = context.applicationContext
+        val freedBytes = withContext(Dispatchers.IO) {
+            clearBuildCache(appContext, app)
+        }
+        val originsCleared = withContext(Dispatchers.Main.immediate) {
+            clearWebViewCaches(appContext, app)
+        }
+        AppLogger.i(
+            TAG,
+            "Cleared caches for app ${app.id}: freedBytes=$freedBytes origins=$originsCleared"
+        )
+        return Result(freedBytes, originsCleared)
+    }
 
-        var freedBytes = 0L
-        try {
+    private fun clearBuildCache(appContext: Context, app: WebApp): Long {
+        return try {
             val cache = ApkBuildCache(appContext)
             val packageName = app.packageName.orEmpty()
-            freedBytes = cache.entrySizeBytes(app, packageName)
+            val bytes = cache.entrySizeBytes(app, packageName)
             cache.clear(app, packageName)
+            bytes
         } catch (e: Exception) {
             AppLogger.w(TAG, "Failed to clear build cache for app ${app.id}", e)
+            0L
         }
+    }
 
+    private fun clearWebViewCaches(appContext: Context, app: WebApp): Int {
         var originsCleared = 0
         for (origin in originsFor(app)) {
             try {
@@ -67,15 +71,9 @@ object AppCacheCleaner {
             AppLogger.w(TAG, "Failed to clear WebView HTTP cache", e)
         }
 
-        AppLogger.i(
-            TAG,
-            "Cleared caches for app ${app.id}: freedBytes=$freedBytes origins=$originsCleared"
-        )
-
-        return Result(freedBytes, originsCleared)
+        return originsCleared
     }
 
-    /** Web origins whose site storage belongs to this app. Pure and unit-testable. */
     internal fun originsFor(app: WebApp): List<String> {
         val urls = buildList {
             add(app.url)
@@ -89,9 +87,6 @@ object AppCacheCleaner {
     private fun webOriginOf(raw: String): String? {
         if (raw.isBlank()) return null
         val trimmed = raw.trim()
-        // Saved apps may store the URL without a scheme (the editor normalizes
-        // it only at build/preview time); treat bare hostnames as http, same as
-        // ensureWebUrlScheme's default.
         val candidate = if (trimmed.contains("://")) trimmed else "http://$trimmed"
         val uri = try {
             java.net.URI(candidate)

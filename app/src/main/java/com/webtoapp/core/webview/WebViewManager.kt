@@ -15,9 +15,7 @@ import android.security.KeyChain
 import android.view.ViewGroup
 import android.webkit.*
 import androidx.annotation.RequiresApi
-import androidx.webkit.ScriptHandler
 import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.webtoapp.core.adblock.AdBlocker
 import com.webtoapp.core.crypto.SecureAssetLoader
@@ -43,6 +41,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -53,25 +52,11 @@ class WebViewManager(
 ) {
     private val proxyScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var proxyApplyJob: Job? = null
-    private val privateNetworkScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val downloadBridgeScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val blobCacheHookHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val cloudflareCompatScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
+    private val documentScripts = DocumentStartScripts()
+    private val staticPackHandlers = java.util.WeakHashMap<WebView, () -> Unit>()
     private val tappedPopupHandoffs = java.util.WeakHashMap<WebView, TappedPopupHandoff>()
-    private val imageRepairScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val backStateGuardScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val backgroundMediaScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val shareBridgeScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val printBridgeScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val geolocationShimHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val shareInboxScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val cosmeticFilterScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val safeAreaScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
     private val safeAreaInstalledWebViews = java.util.WeakHashMap<WebView, Boolean>()
     private var safeAreaUnsubscribe: (() -> Unit)? = null
-    private val videoFitScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val wasmStreamScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
-    private val kernelFlavorScriptHandlers = java.util.WeakHashMap<WebView, ScriptHandler>()
 
     companion object {
 
@@ -709,338 +694,6 @@ class WebViewManager(
         })();
         """
 
-        private const val CLIPBOARD_POLYFILL_JS = """
-            (function() {
-                'use strict';
-                if (typeof window.NativeBridge === 'undefined') return;
-
-                var clipboardProxy = {
-                    writeText: function(text) {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var ok = window.NativeBridge.copyToClipboard(text);
-                                if (ok) resolve(); else reject(new DOMException('Failed to copy', 'NotAllowedError'));
-                            } catch(e) { reject(e); }
-                        });
-                    },
-                    readText: function() {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var text = window.NativeBridge.getClipboardText();
-                                resolve(text || '');
-                            } catch(e) { reject(e); }
-                        });
-                    },
-                    write: function(data) {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                if (data && data.length > 0) {
-                                    data[0].getType('text/plain').then(function(blob) {
-                                        var reader = new FileReader();
-                                        reader.onload = function() {
-                                            window.NativeBridge.copyToClipboard(reader.result);
-                                            resolve();
-                                        };
-                                        reader.readAsText(blob);
-                                    }).catch(function() { resolve(); });
-                                } else { resolve(); }
-                            } catch(e) { resolve(); }
-                        });
-                    },
-                    read: function() {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var text = window.NativeBridge.getClipboardText() || '';
-                                var blob = new Blob([text], {type: 'text/plain'});
-                                resolve([new ClipboardItem({'text/plain': blob})]);
-                            } catch(e) { reject(e); }
-                        });
-                    }
-                };
-
-                try {
-                    Object.defineProperty(navigator, 'clipboard', {
-                        value: clipboardProxy,
-                        writable: false,
-                        configurable: true
-                    });
-                } catch(e) {
-                    navigator.clipboard = clipboardProxy;
-                }
-
-                if (navigator.permissions && navigator.permissions.query) {
-                    var origQuery = navigator.permissions.query.bind(navigator.permissions);
-                    navigator.permissions.query = function(desc) {
-                        if (desc && (desc.name === 'clipboard-read' || desc.name === 'clipboard-write')) {
-                            return Promise.resolve({
-                                state: 'granted',
-                                status: 'granted',
-                                onchange: null,
-                                addEventListener: function(){},
-                                removeEventListener: function(){}
-                            });
-                        }
-                        return origQuery(desc);
-                    };
-                }
-            })();
-        """
-
-        private const val ORIENTATION_POLYFILL_JS = """
-            (function() {
-                'use strict';
-
-                if (window.__webtoapp_orientation_polyfill__) return;
-                window.__webtoapp_orientation_polyfill__ = true;
-
-                var bridge = window.NativeBridge;
-                var screenObj = window.screen;
-                if (!bridge || !screenObj) return;
-
-                var listeners = [];
-                var onchangeHandler = null;
-                var lastRequestedType = null;
-                var baseOrientation = screenObj.orientation && typeof screenObj.orientation === 'object'
-                    ? screenObj.orientation
-                    : {};
-
-                function normalizeType(value) {
-                    var normalized = String(value || '').toLowerCase();
-                    switch (normalized) {
-                        case 'portrait':
-                        case 'portrait-primary':
-                            return 'portrait-primary';
-                        case 'portrait-secondary':
-                            return 'portrait-secondary';
-                        case 'landscape':
-                        case 'landscape-primary':
-                            return 'landscape-primary';
-                        case 'landscape-secondary':
-                            return 'landscape-secondary';
-                        default:
-                            return '';
-                    }
-                }
-
-                function readNativeType() {
-                    try {
-                        var orientation = String(bridge.getOrientation() || '').toLowerCase();
-                        if (orientation === 'landscape') return 'landscape-primary';
-                        if (orientation === 'portrait') return 'portrait-primary';
-                    } catch (e) {}
-                    return lastRequestedType || 'portrait-primary';
-                }
-
-                function currentType() {
-                    return normalizeType(lastRequestedType) || readNativeType();
-                }
-
-                function currentAngle() {
-                    switch (currentType()) {
-                        case 'portrait-secondary':
-                            return 180;
-                        case 'landscape-primary':
-                            return 90;
-                        case 'landscape-secondary':
-                            return 270;
-                        default:
-                            return 0;
-                    }
-                }
-
-                function createChangeEvent() {
-                    try {
-                        return new Event('change');
-                    } catch (e) {
-                        var legacyEvent = document.createEvent('Event');
-                        legacyEvent.initEvent('change', false, false);
-                        return legacyEvent;
-                    }
-                }
-
-                function emitChange() {
-                    var event = createChangeEvent();
-                    if (typeof baseOrientation.onchange === 'function') {
-                        try {
-                            baseOrientation.onchange.call(baseOrientation, event);
-                        } catch (e) {}
-                    }
-                    listeners.slice().forEach(function(listener) {
-                        try {
-                            listener.call(baseOrientation, event);
-                        } catch (e) {}
-                    });
-                }
-
-                function scheduleChange() {
-                    setTimeout(emitChange, 0);
-                }
-
-                function applyLock(lockType) {
-                    var requestedType = String(lockType || '').toLowerCase();
-                    switch (requestedType) {
-                        case 'portrait':
-                        case 'portrait-primary':
-                            bridge.setOrientation('portrait');
-                            lastRequestedType = 'portrait-primary';
-                            break;
-                        case 'portrait-secondary':
-                            bridge.setOrientation('reverse_portrait');
-                            lastRequestedType = 'portrait-secondary';
-                            break;
-                        case 'landscape':
-                        case 'landscape-primary':
-                            bridge.setOrientation('landscape');
-                            lastRequestedType = 'landscape-primary';
-                            break;
-                        case 'landscape-secondary':
-                            bridge.setOrientation('reverse_landscape');
-                            lastRequestedType = 'landscape-secondary';
-                            break;
-                        case 'any':
-                        case 'auto':
-                        case 'default':
-                            bridge.unlockOrientation();
-                            lastRequestedType = null;
-                            break;
-                        case 'natural':
-                            bridge.lockOrientation();
-                            lastRequestedType = readNativeType();
-                            break;
-                        default:
-                            bridge.lockOrientation();
-                            lastRequestedType = readNativeType();
-                            break;
-                    }
-                    scheduleChange();
-                }
-
-                function safeDefineProperty(target, key, descriptor) {
-                    try {
-                        Object.defineProperty(target, key, descriptor);
-                        return true;
-                    } catch (e) {
-                        return false;
-                    }
-                }
-
-                function assignProperty(target, key, value) {
-                    if (safeDefineProperty(target, key, {
-                        configurable: true,
-                        writable: true,
-                        value: value
-                    })) {
-                        return true;
-                    }
-                    try {
-                        target[key] = value;
-                        return target[key] === value;
-                    } catch (e) {
-                        return false;
-                    }
-                }
-
-                var lockFn = function(lockType) {
-                    try {
-                        applyLock(lockType);
-                        return Promise.resolve();
-                    } catch (error) {
-                        return Promise.reject(error);
-                    }
-                };
-
-                var unlockFn = function() {
-                    bridge.unlockOrientation();
-                    lastRequestedType = null;
-                    scheduleChange();
-                };
-
-                var addEventListenerFn = function(type, listener) {
-                    if (type !== 'change' || typeof listener !== 'function') return;
-                    if (listeners.indexOf(listener) === -1) {
-                        listeners.push(listener);
-                    }
-                };
-
-                var removeEventListenerFn = function(type, listener) {
-                    if (type !== 'change' || typeof listener !== 'function') return;
-                    listeners = listeners.filter(function(item) {
-                        return item !== listener;
-                    });
-                };
-
-                assignProperty(baseOrientation, 'lock', lockFn);
-                assignProperty(baseOrientation, 'unlock', unlockFn);
-                assignProperty(baseOrientation, 'addEventListener', addEventListenerFn);
-                assignProperty(baseOrientation, 'removeEventListener', removeEventListenerFn);
-
-                if (typeof baseOrientation.dispatchEvent !== 'function') {
-                    assignProperty(baseOrientation, 'dispatchEvent', function() {
-                        return true;
-                    });
-                }
-
-                safeDefineProperty(baseOrientation, 'type', {
-                    configurable: true,
-                    get: currentType
-                });
-
-                safeDefineProperty(baseOrientation, 'angle', {
-                    configurable: true,
-                    get: currentAngle
-                });
-
-                safeDefineProperty(baseOrientation, 'onchange', {
-                    configurable: true,
-                    get: function() {
-                        return onchangeHandler;
-                    },
-                    set: function(listener) {
-                        onchangeHandler = typeof listener === 'function' ? listener : null;
-                    }
-                });
-
-                if (!screenObj.orientation) {
-                    if (!safeDefineProperty(screenObj, 'orientation', {
-                        configurable: true,
-                        value: baseOrientation
-                    })) {
-                        try {
-                            screenObj.orientation = baseOrientation;
-                        } catch (e) {}
-                    }
-                }
-
-                if (typeof screenObj.lockOrientation !== 'function') {
-                    screenObj.lockOrientation = function(lockType) {
-                        try {
-                            applyLock(lockType);
-                            return true;
-                        } catch (e) {
-                            return false;
-                        }
-                    };
-                }
-
-                if (typeof screenObj.unlockOrientation !== 'function') {
-                    screenObj.unlockOrientation = function() {
-                        try {
-                            bridge.unlockOrientation();
-                            lastRequestedType = null;
-                            scheduleChange();
-                            return true;
-                        } catch (e) {
-                            return false;
-                        }
-                    };
-                }
-
-                window.addEventListener('orientationchange', function() {
-                    lastRequestedType = null;
-                    emitChange();
-                }, { passive: true });
-            })();
-        """
     }
 
     fun runWhenAdBlockRulesReady(block: () -> Unit) {
@@ -1421,6 +1074,7 @@ class WebViewManager(
         }
 
         managedWebViews[webView] = true
+        if (webView is WtaWebView) webView.owner = this
         if (config.javaScriptEnabled && config.enableNativeBridge) {
             if (webView !in speechBridges) {
                 WebSpeechSynthesisBridge.install(webView)?.let { speechBridges[webView] = it }
@@ -1650,26 +1304,32 @@ class WebViewManager(
 
             webChromeClient = createWebChromeClient(config, callbacks)
 
-            installVideoFitDocumentStart(this, config)
-            installWasmStreamDocumentStart(this, config)
-            installKernelFlavorDocumentStart(this)
-            installSafeAreaDocumentStart(this, config)
-            installImageRepairDocumentStart(this, config.javaScriptEnabled && config.enableImageRepair)
-
-            if (config.enablePrivateNetworkBridge || config.enableCorsBypass) {
-                installPrivateNetworkApiBridge(this, config)
+            documentScripts.remove(this)
+            staticPackHandlers.remove(this)?.invoke()
+            releaseSafeArea(this)
+            if (config.javaScriptEnabled) {
+                documentScripts.install(this, DocumentScript.VIDEO_FIT) { VideoElementFit.SCRIPT }
+                documentScripts.install(this, DocumentScript.WASM_STREAM) { WasmStreamCompat.SCRIPT }
+                cachedKernelFlavorJs?.takeIf { it.isNotEmpty() }?.let { script ->
+                    documentScripts.install(this, DocumentScript.KERNEL_FLAVOR) { script }
+                }
+                installSafeAreaDocumentStart(this, config)
+                if (config.enableImageRepair) {
+                    documentScripts.install(this, DocumentScript.IMAGE_REPAIR) { IMAGE_REPAIR_JS }
+                }
+                if (config.domStorageEnabled && (config.enablePrivateNetworkBridge || config.enableCorsBypass)) {
+                    documentScripts.install(this, DocumentScript.PRIVATE_NETWORK) { privateNetworkScriptWithScope(config) }
+                }
             }
-
             if (config.enableCloudflareCompat) {
-                installCloudflareCompatDocumentStart(this)
+                documentScripts.install(this, DocumentScript.CLOUDFLARE) { CloudflareCompat.generateCompatJs() }
             }
-
             if (config.enableBackStatePreservation) {
-                installBackStateGuardDocumentStart(this)
+                documentScripts.install(this, DocumentScript.BACK_STATE) { BACK_STATE_GUARD_JS }
             }
-
             if (config.backgroundMediaPlayback) {
-                installBackgroundMediaDocumentStart(this)
+                (this as? WtaWebView)?.ensureBackgroundInterface()
+                documentScripts.install(this, DocumentScript.BACKGROUND_MEDIA) { BackgroundMediaScript.INSTALL }
             }
 
             if (config.downloadEnabled) {
@@ -1680,15 +1340,15 @@ class WebViewManager(
                 }
 
                 if (config.enableBlobDownloadInterception) {
-                    installDownloadBridgeDocumentStart(this)
+                    documentScripts.install(this, DocumentScript.DOWNLOAD) { downloadBridgeScriptWithScope(config) }
                 } else {
-                    installBlobCacheHookDocumentStart(this)
+                    documentScripts.install(this, DocumentScript.BLOB_CACHE) { DownloadBridge.getBlobCacheHookScript() }
                 }
             }
 
             if (config.enableShareBridge) {
                 addJavascriptInterface(ShareBridge(context), "NativeShareBridge")
-                installShareBridgeDocumentStart(this)
+                documentScripts.install(this, DocumentScript.SHARE) { ShareBridgeScript.INSTALL }
             }
 
             if (config.enableShareReceive) {
@@ -1696,22 +1356,22 @@ class WebViewManager(
                     com.webtoapp.core.share.ShareInboxBridge(context),
                     com.webtoapp.core.share.ShareReceiveContract.JS_BRIDGE_NAME
                 )
-                installShareInboxDocumentStart(this)
+                documentScripts.install(this, DocumentScript.SHARE_INBOX) { com.webtoapp.core.share.SHARE_INBOX_BOOTSTRAP_JS }
             } else {
                 removeJavascriptInterface(com.webtoapp.core.share.ShareReceiveContract.JS_BRIDGE_NAME)
             }
 
             if (config.enablePrintBridge) {
-                installPrintBridgeDocumentStart(this)
+                documentScripts.install(this, DocumentScript.PRINT) { PrintBridge.getInjectionScript() }
             }
 
             if (config.enableNotificationPolyfill) {
                 WebNotificationBridge.install(context)
-                installNotificationPolyfillDocumentStart(this)
+                documentScripts.install(this, DocumentScript.NOTIFICATIONS) { getNotificationPolyfillScript() }
             }
 
             if (config.staticAssetPackEnabled) {
-                ServiceWorkerRequestRouter.addHandler { request ->
+                staticPackHandlers[this] = ServiceWorkerRequestRouter.addHandler { request ->
                     val reqUrl = request.url?.toString() ?: return@addHandler null
                     if (request.isForMainFrame) return@addHandler null
                     if (!reqUrl.startsWith("http://") && !reqUrl.startsWith("https://")) return@addHandler null
@@ -1720,7 +1380,10 @@ class WebViewManager(
             }
 
             if (adBlocker?.isEnabled() == true && config.javaScriptEnabled) {
-                installCosmeticFilterDocumentStart(this)
+                documentScripts.install(this, DocumentScript.COSMETIC_FILTER) {
+                    addJavascriptInterface(CosmeticFilterJsInterface(), COSMETIC_BRIDGE_NAME)
+                    COSMETIC_DOCUMENT_START_JS
+                }
             }
 
             if (config.geolocationEnabled) {
@@ -1734,14 +1397,14 @@ class WebViewManager(
                 )
                 geoBridge = bridge
                 addJavascriptInterface(bridge, GeolocationBridge.JS_INTERFACE_NAME)
-                installGeolocationShimDocumentStart(this)
+                documentScripts.install(this, DocumentScript.GEOLOCATION) { GeolocationBridge.getShimScript() }
             }
 
             val ddConfig = currentDeviceDisguiseConfig
             if (ddConfig != null && ddConfig.enabled && ddConfig.requiresDesktopViewport()) {
                 val disguiseScript = ddConfig.generateSpoofScript()
                 if (disguiseScript.isNotBlank()) {
-                    installDeviceDisguiseDocumentStart(this, disguiseScript)
+                    documentScripts.install(this, DocumentScript.DEVICE_DISGUISE) { disguiseScript }
                 }
             }
 
@@ -2336,7 +1999,7 @@ class WebViewManager(
                         .append("}catch(e){};\n")
                 }
                 if (config.enableClipboardPolyfill) {
-                    startBatch.append("try{").append(CLIPBOARD_POLYFILL_JS).append("}catch(e){};\n")
+                    startBatch.append("try{").append(BrowserCompatibilityScripts.CLIPBOARD_POLYFILL_JS).append("}catch(e){};\n")
                 }
 
                 if (config.geolocationEnabled) {
@@ -2446,7 +2109,7 @@ class WebViewManager(
 
                 if (view != null && url != null && (url.startsWith("http://") || url.startsWith("https://")) &&
                     config.javaScriptEnabled && config.enableImageRepair &&
-                    !imageRepairScriptHandlers.containsKey(view)
+                    !documentScripts.contains(view, DocumentScript.IMAGE_REPAIR)
                 ) {
                     view.evaluateJavascript(IMAGE_REPAIR_JS, null)
                 }
@@ -3105,19 +2768,37 @@ class WebViewManager(
         webView.destroy()
     }
 
+    private inline fun cleanup(resource: String, action: () -> Unit) {
+        runCatching(action).onFailure { AppLogger.w("WebViewManager", "Failed to release $resource", it) }
+    }
+
+    private fun releaseSafeArea(webView: WebView) {
+        safeAreaInstalledWebViews.remove(webView)
+        if (safeAreaInstalledWebViews.isEmpty()) {
+            safeAreaUnsubscribe?.invoke()
+            safeAreaUnsubscribe = null
+        }
+    }
+
     fun discardWebView(webView: WebView) {
+        if (webView is WtaWebView && webView.owner === this) webView.owner = null
+        if (loopbackMainFrameRetryView === webView) cancelLoopbackMainFrameRetry()
+        tappedPopupHandoffs.remove(webView)?.let { cleanup("popup handoff") { it.remove(webView) } }
+        WebViewStreamRoutes.destroy(webView)
+        releaseSafeArea(webView)
+        documentScripts.remove(webView)
+        staticPackHandlers.remove(webView)?.invoke()
         localResourceServers.remove(webView)
         webView.removeCallbacks(cookieFlushRunnable)
-        speechBridges.remove(webView)?.release(webView)
+        speechBridges.remove(webView)?.let { cleanup("speech bridge") { it.release(webView) } }
         userscriptInjectionState.remove(webView)
         pagePhaseExecutionState.remove(webView)
-        safeAreaScriptHandlers.remove(webView)?.let { handler -> runCatching { handler.remove() } }
-        imageRepairScriptHandlers.remove(webView)?.let { handler -> runCatching { handler.remove() } }
-        safeAreaInstalledWebViews.remove(webView)
-        managedWebViews.remove(webView)
         primeUserActivationDone.remove(webView)
         failoverCursor.remove(webView)
         cancelFailoverTimeout(webView)
+        if (managedWebViews.remove(webView) != null && managedWebViews.isEmpty()) {
+            releaseSession()
+        }
     }
 
     private fun openPluginExternalUrl(url: String) {
@@ -3962,26 +3643,14 @@ class WebViewManager(
     )
 
     fun destroyWebView(webView: WebView) {
-        tappedPopupHandoffs.remove(webView)?.remove(webView)
-        WebViewStreamRoutes.destroy(webView)
-        try {
-            webView.removeCallbacks(cookieFlushRunnable)
-            speechBridges.remove(webView)?.release(webView)
-            managedWebViews.remove(webView)
-            primeUserActivationDone.remove(webView)
-            failoverCursor.remove(webView)
-            cancelFailoverTimeout(webView)
-            webView.removeJavascriptInterface("__hcjBridge")
-
+        discardWebView(webView)
+        cleanup("WebView clients") {
             webView.apply {
-
                 stopLoading()
-
                 clearHistory()
-
                 webChromeClient = null
                 webViewClient = object : WebViewClient() {}
-
+                removeJavascriptInterface("__hcjBridge")
                 removeJavascriptInterface("NativeBridge")
                 removeJavascriptInterface("DownloadBridge")
                 removeJavascriptInterface("NativeShareBridge")
@@ -3991,79 +3660,37 @@ class WebViewManager(
                 removeJavascriptInterface(com.webtoapp.core.extension.ChromeExtensionRuntime.JS_BRIDGE_NAME)
                 com.webtoapp.core.extension.ChromeExtensionAuthChannel.remove(this)
                 removeJavascriptInterface(COSMETIC_BRIDGE_NAME)
-
-                (parent as? android.view.ViewGroup)?.removeView(this)
-
-                destroy()
             }
-
-            AppLogger.d("WebViewManager", "WebView resources cleaned up")
-        } catch (e: Exception) {
-            AppLogger.e("WebViewManager", "Failed to cleanup WebView", e)
         }
+        cleanup("WebView parent") { (webView.parent as? android.view.ViewGroup)?.removeView(webView) }
+        cleanup("WebView") { webView.destroy() }
+    }
+
+    private fun releaseSession() {
+        proxyScope.coroutineContext.cancelChildren()
+        proxyApplyJob = null
+        cleanup("plugin session") { pluginSession?.destroy() }
+        pluginSession = null
+        destroyChromePanelWebViews()
+        cleanup("userscript bridge") { gmBridge?.destroy() }
+        gmBridge = null
+        cleanup("geolocation bridge") { geoBridge?.destroy() }
+        geoBridge = null
+
+        extensionRuntimes.values.forEach { cleanup("extension runtime") { it.destroy() } }
+        extensionRuntimes.clear()
     }
 
     fun destroyAll() {
-        proxyApplyJob?.cancel()
-        proxyApplyJob = null
-        privateNetworkScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        privateNetworkScriptHandlers.clear()
-        downloadBridgeScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        downloadBridgeScriptHandlers.clear()
-        shareInboxScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        shareInboxScriptHandlers.clear()
-        printBridgeScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        printBridgeScriptHandlers.clear()
-        blobCacheHookHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        blobCacheHookHandlers.clear()
-        geolocationShimHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        geolocationShimHandlers.clear()
-        cosmeticFilterScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        cosmeticFilterScriptHandlers.clear()
-        videoFitScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        videoFitScriptHandlers.clear()
-        wasmStreamScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        wasmStreamScriptHandlers.clear()
-        kernelFlavorScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        kernelFlavorScriptHandlers.clear()
+        val views = managedWebViews.keys.toList()
+        views.forEach(::destroyWebView)
+        if (views.isEmpty()) releaseSession()
+        documentScripts.clear()
+        staticPackHandlers.values.toList().forEach { it() }
+        staticPackHandlers.clear()
+        safeAreaInstalledWebViews.clear()
         safeAreaUnsubscribe?.invoke()
         safeAreaUnsubscribe = null
-        safeAreaScriptHandlers.values.toList().forEach { handler ->
-            runCatching { handler.remove() }
-        }
-        safeAreaScriptHandlers.clear()
-        safeAreaInstalledWebViews.clear()
-        managedWebViews.keys.toList().forEach { webView ->
-            destroyWebView(webView)
-        }
-        managedWebViews.clear()
-        gmBridge?.destroy()
-        gmBridge = null
-        geoBridge?.destroy()
-        geoBridge = null
-
-        extensionRuntimes.values.forEach { it.destroy() }
-        extensionRuntimes.clear()
 
         PacProxyManager(context).clearProxy()
 
@@ -4082,255 +3709,6 @@ class WebViewManager(
         return prelude + PrivateNetworkApiBridgeScriptHolder.SCRIPT
     }
 
-    private fun installPrivateNetworkApiBridge(webView: WebView, config: WebViewConfig) {
-        if (!config.javaScriptEnabled) return
-        if (!config.domStorageEnabled) return
-        if (privateNetworkScriptHandlers.containsKey(webView)) return
-
-        val rules = setOf("*")
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            try {
-                privateNetworkScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                    webView,
-                    privateNetworkScriptWithScope(config),
-                    rules
-                )
-                AppLogger.d("WebViewManager", "Private network API bridge installed at document start (scope=${config.privateNetworkScope})")
-            } catch (e: Exception) {
-                AppLogger.w("WebViewManager", "Document-start private network bridge install failed", e)
-            }
-        } else {
-            AppLogger.d("WebViewManager", "Document-start script unsupported; private network bridge will use runtime fallback")
-        }
-    }
-
-    @Suppress("UNUSED_PARAMETER")
-    private fun addDocumentStartExceptChallenges(
-        webView: WebView,
-        script: String,
-        allowedOriginRules: Set<String>
-    ) = WebViewCompat.addDocumentStartJavaScript(
-        webView,
-        CloudflareCompat.exemptChallengeFrames(script),
-        setOf("*")
-    )
-
-    private fun installImageRepairDocumentStart(webView: WebView, enabled: Boolean) {
-        if (!enabled) {
-            imageRepairScriptHandlers.remove(webView)?.remove()
-            return
-        }
-        if (webView in imageRepairScriptHandlers ||
-            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        ) return
-        try {
-            imageRepairScriptHandlers[webView] = WebViewCompat.addDocumentStartJavaScript(webView, IMAGE_REPAIR_JS, setOf("*"))
-        } catch (e: RuntimeException) {
-            AppLogger.w("WebViewManager", "Document-start image repair registration failed", e)
-        }
-    }
-
-    private fun installKernelFlavorDocumentStart(webView: WebView) {
-        kernelFlavorScriptHandlers.remove(webView)?.let { handler ->
-            runCatching { handler.remove() }
-        }
-        val script = cachedKernelFlavorJs?.takeIf { it.isNotEmpty() } ?: return
-        if (currentConfig?.javaScriptEnabled == false) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "Document-start unsupported; kernel flavor JS will use onPageStarted")
-            return
-        }
-        try {
-            kernelFlavorScriptHandlers[webView] = WebViewCompat.addDocumentStartJavaScript(
-                webView,
-                script,
-                setOf("*")
-            )
-            AppLogger.d("WebViewManager", "Kernel flavor JS installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start kernel flavor JS install failed", e)
-        }
-    }
-
-    private fun installVideoFitDocumentStart(webView: WebView, config: WebViewConfig) {
-        if (!config.javaScriptEnabled) return
-        if (videoFitScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "Document-start unsupported; video fit will use onPageStarted")
-            return
-        }
-        try {
-            videoFitScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                VideoElementFit.SCRIPT,
-                setOf("*")
-            )
-            AppLogger.d("WebViewManager", "Video fit installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start video fit install failed", e)
-        }
-    }
-
-    private fun installWasmStreamDocumentStart(webView: WebView, config: WebViewConfig) {
-        if (!config.javaScriptEnabled) return
-        if (wasmStreamScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "Document-start unsupported; wasm stream compat will use onPageStarted")
-            return
-        }
-        try {
-            wasmStreamScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                WasmStreamCompat.SCRIPT,
-                setOf("*")
-            )
-            AppLogger.d("WebViewManager", "Wasm stream compat installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start wasm stream compat install failed", e)
-        }
-    }
-
-    private fun installCloudflareCompatDocumentStart(webView: WebView) {
-        if (cloudflareCompatScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "Document-start script unsupported; Cloudflare compat will use runtime fallback")
-            return
-        }
-        try {
-            cloudflareCompatScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                CloudflareCompat.generateCompatJs(),
-                setOf("*")
-            )
-            AppLogger.d("WebViewManager", "Cloudflare compat installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start Cloudflare compat install failed", e)
-        }
-    }
-
-    private fun installShareBridgeDocumentStart(webView: WebView) {
-        if (shareBridgeScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        try {
-            shareBridgeScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                ShareBridgeScript.INSTALL,
-                setOf("*")
-            )
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start share bridge install failed", e)
-        }
-    }
-
-    private fun installBackgroundMediaDocumentStart(webView: WebView) {
-        (webView as? WtaWebView)?.ensureBackgroundInterface()
-        if (backgroundMediaScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        try {
-            backgroundMediaScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                BackgroundMediaScript.INSTALL,
-                setOf("*")
-            )
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start background media install failed", e)
-        }
-    }
-
-    private fun installBackStateGuardDocumentStart(webView: WebView) {
-        if (backStateGuardScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "Document-start script unsupported; back-state guard will use runtime fallback")
-            return
-        }
-        try {
-            backStateGuardScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                BACK_STATE_GUARD_JS,
-                setOf("*")
-            )
-            AppLogger.d("WebViewManager", "Back-state guard installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Document-start back-state guard install failed", e)
-        }
-    }
-
-    private fun installDownloadBridgeDocumentStart(webView: WebView) {
-        if (downloadBridgeScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[DownloadBridge] Document-start script unsupported on this WebView version; falling back to onPageStarted/onPageFinished injection")
-            return
-        }
-        try {
-
-            val cfg = currentConfig
-            val script = if (cfg != null) downloadBridgeScriptWithScope(cfg) else DownloadBridge.getInjectionScript()
-            downloadBridgeScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                script,
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[DownloadBridge] Installed at document start (applies to all hosts)")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[DownloadBridge] Document-start install failed, will use onPageStarted fallback", e)
-        }
-    }
-
-    private fun installShareInboxDocumentStart(webView: WebView) {
-        if (shareInboxScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[ShareInbox] Document-start unsupported; using onPageFinished bootstrap only")
-            return
-        }
-        try {
-            shareInboxScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                com.webtoapp.core.share.SHARE_INBOX_BOOTSTRAP_JS,
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[ShareInbox] Installed at document start (applies to all hosts)")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[ShareInbox] Document-start install failed, will use onPageFinished fallback", e)
-        }
-    }
-
-    private fun installGeolocationShimDocumentStart(webView: WebView) {
-        if (geolocationShimHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.d("WebViewManager", "[GeolocationBridge] Document-start script unsupported; shim will use onPageStarted fallback")
-            return
-        }
-        try {
-            geolocationShimHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                GeolocationBridge.getShimScript(),
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[GeolocationBridge] Native geolocation shim installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[GeolocationBridge] Document-start install failed, will use onPageStarted fallback", e)
-        }
-    }
-
-    private fun installBlobCacheHookDocumentStart(webView: WebView) {
-        if (blobCacheHookHandlers.containsKey(webView)) return
-        if (downloadBridgeScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[BlobCacheHook] Document-start script unsupported; will use onPageStarted/onPageFinished fallback")
-            return
-        }
-        try {
-            blobCacheHookHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                DownloadBridge.getBlobCacheHookScript(),
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[BlobCacheHook] Installed at document start (applies to all hosts)")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[BlobCacheHook] Document-start install failed, will use fallback", e)
-        }
-    }
-
     private inner class CosmeticFilterJsInterface {
         @JavascriptInterface
         fun getCosmeticPayload(pageUrl: String?): String {
@@ -4338,25 +3716,6 @@ class WebViewManager(
             if (isLocalRuntimeUrl(pageUrl)) return ""
             val pageHost = extractHostFromUrl(pageUrl) ?: return ""
             return adBlocker.getCosmeticPayloadJson(pageHost)
-        }
-    }
-
-    private fun installCosmeticFilterDocumentStart(webView: WebView) {
-        if (cosmeticFilterScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[CosmeticFilter] Document-start script unsupported; will use onPageFinished fallback")
-            return
-        }
-        try {
-            webView.addJavascriptInterface(CosmeticFilterJsInterface(), COSMETIC_BRIDGE_NAME)
-            cosmeticFilterScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                COSMETIC_DOCUMENT_START_JS,
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[CosmeticFilter] Installed at document start (applies to all hosts)")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[CosmeticFilter] Document-start install failed, will use onPageFinished fallback", e)
         }
     }
 
@@ -4380,15 +3739,9 @@ class WebViewManager(
             if (safeAreaUnsubscribe == null) {
                 safeAreaUnsubscribe = SafeAreaInsetsBridge.addListener(::refreshSafeAreaInsets)
             }
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                safeAreaScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                    webView,
-                    SafeAreaInsetsBridge.DOCUMENT_START_SCRIPT,
-                    setOf("*")
-                )
-            }
+            documentScripts.install(webView, DocumentScript.SAFE_AREA) { SafeAreaInsetsBridge.DOCUMENT_START_SCRIPT }
         } catch (e: Exception) {
-            safeAreaInstalledWebViews.remove(webView)
+            releaseSafeArea(webView)
             AppLogger.w("WebViewManager", "Safe-area document-start install failed", e)
         }
     }
@@ -4548,7 +3901,7 @@ class WebViewManager(
             if (minimizeLocalRuntimeInjection) {
                 injectPrivateNetworkApiBridgeFallback(webView, url)
                 if (!scriptlessMode && currentConfig?.enableOrientationPolyfill == true) {
-                    webView.evaluateJavascript(ORIENTATION_POLYFILL_JS, null)
+                    webView.evaluateJavascript(BrowserCompatibilityScripts.ORIENTATION_POLYFILL_JS, null)
                 }
             }
 
@@ -4640,44 +3993,13 @@ class WebViewManager(
         }
     }
 
-    private fun installPrintBridgeDocumentStart(webView: WebView) {
-        if (printBridgeScriptHandlers.containsKey(webView)) return
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[PrintBridge] Document-start script unsupported; will use onPageStarted fallback")
-            return
-        }
-        try {
-            printBridgeScriptHandlers[webView] = addDocumentStartExceptChallenges(
-                webView,
-                PrintBridge.getInjectionScript(),
-                setOf("*")
-            )
-            AppLogger.i("WebViewManager", "[PrintBridge] Installed at document start (applies to all hosts)")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[PrintBridge] Document-start install failed, will use onPageStarted fallback", e)
-        }
-    }
-
     private fun injectPrintBridgeScript(webView: WebView) {
-        if (printBridgeScriptHandlers.containsKey(webView)) return
+        if (documentScripts.contains(webView, DocumentScript.PRINT)) return
         try {
             webView.evaluateJavascript(PrintBridge.getInjectionScript(), null)
             AppLogger.d("WebViewManager", "[PrintBridge] Script injected via evaluateJavascript")
         } catch (e: Exception) {
             AppLogger.e("WebViewManager", "[PrintBridge] Script injection failed", e)
-        }
-    }
-
-    private fun installDeviceDisguiseDocumentStart(webView: WebView, script: String) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            AppLogger.i("WebViewManager", "[DeviceDisguise] Document-start unsupported; injecting via onPageStarted")
-            return
-        }
-        try {
-            WebViewCompat.addDocumentStartJavaScript(webView, script, setOf("*"))
-            AppLogger.i("WebViewManager", "[DeviceDisguise] Spoof script installed at document start")
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "[DeviceDisguise] Document-start failed, will use onPageStarted fallback", e)
         }
     }
 
@@ -4764,596 +4086,10 @@ class WebViewManager(
         val config = currentConfig ?: return
 
         try {
-            val scripts = mutableListOf<String>()
-            if (conservativeMode) {
-                AppLogger.d("WebViewManager", "Compatibility safe mode enabled for remote page: $pageUrl")
+            val combinedScript = BrowserCompatibilityScripts.build(config, conservativeMode, adBlocker) {
+                extractHostFromUrl(pageUrl)
             }
-
-            if (config.enableZoomPolyfill && !conservativeMode) {
-                scripts.add("""
-                    (function() {
-                        'use strict';
-                        if (window.__webtoapp_zoom_polyfill__) return;
-                        window.__webtoapp_zoom_polyfill__ = true;
-                        var originalWidths = new WeakMap();
-
-                        function convertZoomToTransform(el) {
-                            if (!el || !el.style) return;
-
-                            var zoom = el.style.zoom;
-                            if (zoom && zoom !== '1' && zoom !== 'normal' && zoom !== 'initial' && zoom !== '') {
-                                var scale = parseFloat(zoom);
-                                if (zoom.indexOf('%') !== -1) {
-                                    scale = parseFloat(zoom) / 100;
-                                }
-                                if (!isNaN(scale) && scale > 0 && scale !== 1) {
-                                    if (!originalWidths.has(el)) {
-                                        originalWidths.set(el, el.style.width || '');
-                                    }
-                                    el.style.zoom = '';
-                                    el.style.transform = 'scale(' + scale + ')';
-                                    el.style.transformOrigin = 'top left';
-                                    if (scale < 1) {
-                                        el.style.width = (100 / scale) + '%';
-                                    }
-                                }
-                            }
-                        }
-
-                        var observer = new MutationObserver(function(mutations) {
-                            mutations.forEach(function(mutation) {
-                                if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
-                                    convertZoomToTransform(mutation.target);
-                                }
-                                if (mutation.addedNodes) {
-                                    mutation.addedNodes.forEach(function(node) {
-                                        if (node.nodeType === 1) {
-                                            convertZoomToTransform(node);
-                                            if (node.querySelectorAll) {
-                                                node.querySelectorAll('*').forEach(function(child) {
-                                                    convertZoomToTransform(child);
-                                                });
-                                            }
-                                        }
-                                    });
-                                }
-                            });
-                        });
-
-                        function setupObserver() {
-                            var observerTarget = document.documentElement || document.body;
-                            if (observerTarget instanceof Node) {
-                                observer.observe(observerTarget, {
-                                    attributes: true,
-                                    childList: true,
-                                    subtree: true,
-                                    attributeFilter: ['style']
-                                });
-                                if (document.body) {
-                                    convertZoomToTransform(document.body);
-                                    document.body.querySelectorAll('*').forEach(function(el) {
-                                        convertZoomToTransform(el);
-                                    });
-                                }
-                            }
-                        }
-
-                        if (document.readyState === 'loading') {
-                            document.addEventListener('DOMContentLoaded', setupObserver);
-                        } else {
-                            setupObserver();
-                        }
-
-                        try {
-                            var zoomDescriptor = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'zoom');
-                            Object.defineProperty(CSSStyleDeclaration.prototype, 'zoom', {
-                                set: function(value) {
-                                    if (value && value !== '1' && value !== 'normal' && value !== 'initial' && value !== '') {
-                                        var scale = parseFloat(value);
-                                        if (String(value).indexOf('%') !== -1) {
-                                            scale = parseFloat(value) / 100;
-                                        }
-                                        if (!isNaN(scale) && scale > 0 && scale !== 1) {
-                                            this.transform = 'scale(' + scale + ')';
-                                            this.transformOrigin = 'top left';
-                                            if (scale < 1) {
-                                                this.width = (100 / scale) + '%';
-                                            }
-                                            return;
-                                        }
-                                    }
-                                    if (value === '' || value === '1' || value === 'normal' || value === 'initial') {
-                                        this.transform = '';
-                                        this.transformOrigin = '';
-                                    }
-                                    if (zoomDescriptor && zoomDescriptor.set) {
-                                        zoomDescriptor.set.call(this, value);
-                                    }
-                                },
-                                get: function() {
-                                    var transform = this.transform;
-                                    if (transform && transform.indexOf('scale(') !== -1) {
-                                        var match = transform.match(/scale\(([\d.]+)\)/);
-                                        if (match) {
-                                            return match[1];
-                                        }
-                                    }
-                                    if (zoomDescriptor && zoomDescriptor.get) {
-                                        return zoomDescriptor.get.call(this);
-                                    }
-                                    return '1';
-                                },
-                                configurable: true
-                            });
-                        } catch(e) {
-                            console.warn('[WebToApp] Failed to override zoom setter:', e);
-                        }
-                    })();
-                """.trimIndent())
-            }
-
-            if (config.enableShareReceive) {
-                scripts.add(com.webtoapp.core.share.SHARE_INBOX_BOOTSTRAP_JS)
-            }
-
-            if (config.enableNotificationPolyfill && !conservativeMode) {
-                scripts.add(getNotificationPolyfillScript())
-            }
-
-            if (config.enableOrientationPolyfill) {
-                scripts.add(ORIENTATION_POLYFILL_JS)
-            }
-
-            if (config.enableClipboardPolyfill && !conservativeMode) {
-                scripts.add("""
-                    (function() {
-                        'use strict';
-
-                        if (window.__webtoapp_clipboard_polyfill__) return;
-                        window.__webtoapp_clipboard_polyfill__ = true;
-
-                        var hasBridge = typeof NativeBridge !== 'undefined';
-                        if (!hasBridge) {
-                            return;
-                        }
-
-                        var isSecureContext = window.isSecureContext;
-                        var needsPolyfill = !isSecureContext ||
-                            !navigator.clipboard ||
-                            typeof navigator.clipboard.readText !== 'function';
-
-                        if (!needsPolyfill) {
-                            var originalWriteText = navigator.clipboard.writeText.bind(navigator.clipboard);
-                            var originalReadText = navigator.clipboard.readText.bind(navigator.clipboard);
-
-                            navigator.clipboard.writeText = function(text) {
-                                return originalWriteText(text).catch(function(err) {
-                                    try {
-                                        NativeBridge.copyToClipboard(String(text));
-                                        return Promise.resolve();
-                                    } catch(e) {
-                                        return Promise.reject(e);
-                                    }
-                                });
-                            };
-
-                            navigator.clipboard.readText = function() {
-                                return originalReadText().catch(function(err) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        return Promise.resolve(text || '');
-                                    } catch(e) {
-                                        return Promise.reject(e);
-                                    }
-                                });
-                            };
-
-                            return;
-                        }
-
-                        var clipboardPolyfill = {
-                            writeText: function(text) {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        NativeBridge.copyToClipboard(String(text));
-                                        resolve();
-                                    } catch(e) {
-                                        console.error('[WebToApp] Clipboard writeText error:', e);
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            readText: function() {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        resolve(text || '');
-                                    } catch(e) {
-                                        console.error('[WebToApp] Clipboard readText error:', e);
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            write: function(data) {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        if (data && data.length > 0) {
-                                            var item = data[0];
-                                            if (item.getType) {
-                                                item.getType('text/plain').then(function(blob) {
-                                                    return blob.text();
-                                                }).then(function(text) {
-                                                    NativeBridge.copyToClipboard(text);
-                                                    resolve();
-                                                }).catch(function() {
-                                                    resolve();
-                                                });
-                                            } else {
-                                                resolve();
-                                            }
-                                        } else {
-                                            resolve();
-                                        }
-                                    } catch(e) {
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            read: function() {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        var blob = new Blob([text || ''], { type: 'text/plain' });
-                                        var item = new ClipboardItem({ 'text/plain': blob });
-                                        resolve([item]);
-                                    } catch(e) {
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            addEventListener: function() {},
-                            removeEventListener: function() {},
-                            dispatchEvent: function() { return true; }
-                        };
-
-                        try {
-                            Object.defineProperty(navigator, 'clipboard', {
-                                value: clipboardPolyfill,
-                                writable: true,
-                                configurable: true,
-                                enumerable: true
-                            });
-                        } catch(e) {
-                            try {
-                                navigator.clipboard = clipboardPolyfill;
-                            } catch(e2) {
-                                console.warn('[WebToApp] Cannot override navigator.clipboard:', e2);
-                            }
-                        }
-
-                        if (navigator.permissions && navigator.permissions.query) {
-                            var originalQuery = navigator.permissions.query.bind(navigator.permissions);
-                            navigator.permissions.query = function(desc) {
-                                if (desc && (desc.name === 'clipboard-read' || desc.name === 'clipboard-write')) {
-                                    return Promise.resolve({
-                                        state: 'granted',
-                                        status: 'granted',
-                                        onchange: null,
-                                        addEventListener: function() {},
-                                        removeEventListener: function() {}
-                                    });
-                                }
-                                return originalQuery(desc);
-                            };
-                        }
-
-                        var originalExecCommand = document.execCommand.bind(document);
-                        document.execCommand = function(command) {
-                            if (command === 'copy') {
-                                try {
-                                    var selection = window.getSelection();
-                                    if (selection && selection.toString()) {
-                                        NativeBridge.copyToClipboard(selection.toString());
-                                        return true;
-                                    }
-                                } catch(e) {}
-                            }
-                            return originalExecCommand.apply(document, arguments);
-                        };
-                    })();
-                """.trimIndent())
-            }
-
-            if (config.hideUrlPreview && !conservativeMode) {
-                scripts.add("""
-                (function() {
-                    'use strict';
-                    if (window.__wtaLinkPreviewHidden) return;
-                    window.__wtaLinkPreviewHidden = true;
-
-                    var style = document.createElement('style');
-                    style.id = 'webtoapp-hide-url-preview';
-                    style.textContent = '\n' +
-                        'a, a * {\n' +
-                        '  -webkit-touch-callout: none !important;\n' +
-                        '  -webkit-user-select: none !important;\n' +
-                        '  user-select: none !important;\n' +
-                        '}\n';
-                    (document.head || document.documentElement).appendChild(style);
-
-                    function findAnchorParent(el) {
-                        var current = el;
-                        var depth = 0;
-                        while (current && depth < 15) {
-                            if (current.tagName && current.tagName.toUpperCase() === 'A') return current;
-                            current = current.parentElement;
-                            depth++;
-                        }
-                        return null;
-                    }
-
-                    document.addEventListener('contextmenu', function(e) {
-                        if (findAnchorParent(e.target)) {
-                            e.preventDefault();
-                            e.stopImmediatePropagation();
-                            return false;
-                        }
-                    }, true);
-
-                    document.addEventListener('selectstart', function(e) {
-                        if (findAnchorParent(e.target)) {
-                            e.preventDefault();
-                        }
-                    }, true);
-
-                    function removeAllTitles() {
-                        document.querySelectorAll('a[title]').forEach(function(link) {
-                            link.removeAttribute('title');
-                        });
-                    }
-
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', removeAllTitles);
-                    } else {
-                        removeAllTitles();
-                    }
-
-                    var titleObserver = new MutationObserver(function(mutations) {
-                        mutations.forEach(function(mutation) {
-                            mutation.addedNodes.forEach(function(node) {
-                                if (node.nodeType === 1) {
-                                    if (node.tagName === 'A' && node.hasAttribute('title')) {
-                                        node.removeAttribute('title');
-                                    }
-                                    node.querySelectorAll && node.querySelectorAll('a[title]').forEach(function(link) {
-                                        link.removeAttribute('title');
-                                    });
-                                }
-                            });
-                        });
-                    });
-
-                    if (document.body instanceof Node) {
-                        titleObserver.observe(document.body, { childList: true, subtree: true });
-                    } else {
-                        document.addEventListener('DOMContentLoaded', function() {
-                            if (document.body instanceof Node) {
-                                titleObserver.observe(document.body, { childList: true, subtree: true });
-                            }
-                        });
-                    }
-
-                    var originalSetAttribute = Element.prototype.setAttribute;
-                    Element.prototype.setAttribute = function(name, value) {
-                        if (this.tagName === 'A' && name.toLowerCase() === 'title') {
-                            return;
-                        }
-                        return originalSetAttribute.call(this, name, value);
-                    };
-                })();
-            """.trimIndent())
-            }
-
-            if (config.popupBlockerEnabled && !conservativeMode) {
-                scripts.add("""
-                    (function() {
-                        'use strict';
-                        window.__webtoapp_popup_blocker_enabled__ = true;
-
-                        var blockedCount = 0;
-                        var allowedDomains = [];
-                        var originalOpen = window.open;
-                        var originalAlert = window.alert;
-                        var originalConfirm = window.confirm;
-                        function isSuspiciousUrl(url) {
-                            if (!url) return true;
-                            var lowerUrl = url.toLowerCase();
-                            var suspiciousPatterns = [
-                                'doubleclick', 'googlesyndication', 'googleadservices',
-                                'facebook.com/tr', 'analytics', 'tracker',
-                                'popup', 'popunder', 'clickunder',
-                                'adserver', 'adservice', 'adsense',
-                                'javascript:void', 'about:blank',
-                                'data:text/html'
-                            ];
-                            return suspiciousPatterns.some(function(pattern) {
-                                return lowerUrl.indexOf(pattern) !== -1;
-                            });
-                        }
-
-                        function isDomainAllowed(url) {
-                            if (!url || allowedDomains.length === 0) return false;
-                            try {
-                                var urlObj = new URL(url, window.location.href);
-                                return allowedDomains.some(function(domain) {
-                                    return urlObj.hostname.indexOf(domain) !== -1;
-                                });
-                            } catch(e) {
-                                return false;
-                            }
-                        }
-
-                        window.open = function(url, target, features) {
-                            if (!window.__webtoapp_popup_blocker_enabled__) {
-                                return originalOpen.apply(window, arguments);
-                            }
-
-                            var isSameOrigin = false;
-                            try {
-                                if (url) {
-                                    var urlObj = new URL(url, window.location.href);
-                                    isSameOrigin = urlObj.origin === window.location.origin;
-                                }
-                            } catch(e) { }
-
-                            var shouldBlock = false;
-                            if (isSameOrigin) {
-                                shouldBlock = false;
-                            }
-                            else if (url && url.indexOf('javascript:') === 0) {
-                                shouldBlock = true;
-                            }
-                            else if (!url || url === 'about:blank') {
-                                if (target || features) {
-                                    shouldBlock = false;
-                                } else {
-                                    shouldBlock = true;
-                                }
-                            }
-                            else if (isSuspiciousUrl(url) && !isDomainAllowed(url)) {
-                                shouldBlock = true;
-                            }
-
-                            if (shouldBlock) {
-                                blockedCount++;
-                                console.log('[WebToApp PopupBlocker] Blocked popup #' + blockedCount + ':', url || '(empty)');
-                                return {
-                                    closed: true,
-                                    close: function() {},
-                                    focus: function() {},
-                                    blur: function() {},
-                                    postMessage: function() {},
-                                    location: { href: '' },
-                                    document: { write: function() {}, close: function() {} }
-                                };
-                            }
-
-                            var result = originalOpen.apply(window, arguments);
-                            if (!result) {
-                                return {
-                                    closed: false,
-                                    close: function() {},
-                                    focus: function() {},
-                                    blur: function() {},
-                                    postMessage: function() {},
-                                    location: { href: url || '' }
-                                };
-                            }
-                            return result;
-                        };
-
-                        var originalSetTimeout = window.setTimeout;
-                        var originalSetInterval = window.setInterval;
-
-                        window.setTimeout = function(fn, delay) {
-                            if (delay === 0 && typeof fn === 'string' && fn.indexOf('window.open(') !== -1) {
-                                console.log('[WebToApp PopupBlocker] Blocked setTimeout popup trigger');
-                                return 0;
-                            }
-                            return originalSetTimeout.apply(window, arguments);
-                        };
-
-                        window.__webtoapp_toggle_popup_blocker__ = function(enabled) {
-                            window.__webtoapp_popup_blocker_enabled__ = enabled;
-                            console.log('[WebToApp PopupBlocker] ' + (enabled ? 'Enabled' : 'Disabled'));
-                        };
-
-                        window.__webtoapp_popup_blocker_stats__ = function() {
-                            return { blocked: blockedCount, enabled: window.__webtoapp_popup_blocker_enabled__ };
-                        };
-                    })();
-                """.trimIndent())
-            }
-
-            if (config.enableCompatPolyfills) {
-                scripts.add("""
-                    (function() {
-                        'use strict';
-                        if (!window.requestIdleCallback) {
-                            window.requestIdleCallback = function(callback, options) {
-                                var timeout = (options && options.timeout) || 1;
-                                var start = Date.now();
-                                return setTimeout(function() {
-                                    callback({
-                                        didTimeout: false,
-                                        timeRemaining: function() {
-                                            return Math.max(0, 50 - (Date.now() - start));
-                                        }
-                                    });
-                                }, timeout);
-                            };
-                            window.cancelIdleCallback = function(id) {
-                                clearTimeout(id);
-                            };
-                        }
-
-                        if (!window.ResizeObserver) {
-                            window.ResizeObserver = function(callback) {
-                                this.callback = callback;
-                                this.elements = [];
-                            };
-                            window.ResizeObserver.prototype.observe = function(el) {
-                                this.elements.push(el);
-                            };
-                            window.ResizeObserver.prototype.unobserve = function(el) {
-                                this.elements = this.elements.filter(function(e) { return e !== el; });
-                            };
-                            window.ResizeObserver.prototype.disconnect = function() {
-                                this.elements = [];
-                            };
-                        }
-                    })();
-                """.trimIndent())
-            }
-
-            if (adBlocker?.isEnabled() == true) {
-                val adPageHost = pageUrl?.let { extractHostFromUrl(it) } ?: ""
-                if (adPageHost.isNotEmpty()) {
-                    val cosmeticCss = adBlocker.getCosmeticFilterCss(adPageHost)
-                    if (cosmeticCss.isNotEmpty()) {
-                        val escapedCss = cosmeticCss
-                            .replace("\\", "\\\\")
-                            .replace("'", "\\'")
-                            .replace("\n", "\\n")
-                            .replace("\r", "")
-                        scripts.add("""
-                            (function() {
-                                'use strict';
-                                if (window.__wta_cosmetic_filters__) return;
-                                window.__wta_cosmetic_filters__ = true;
-                                try {
-                                    if (!document.querySelector('style[data-wta="cosmetic"]')) {
-                                        var style = document.createElement('style');
-                                        style.setAttribute('type', 'text/css');
-                                        style.setAttribute('data-wta', 'cosmetic');
-                                        style.textContent = '$escapedCss';
-                                        (document.head || document.documentElement).appendChild(style);
-                                    }
-                                } catch(e) { console.warn('[WTA] Cosmetic filter injection error:', e); }
-                            })();
-                        """.trimIndent())
-                        AppLogger.d("WebViewManager", "Cosmetic filters injected for: $adPageHost")
-                    }
-
-                    val antiAdblockScript = adBlocker.getAntiAdblockScript(adPageHost)
-                    if (antiAdblockScript.isNotEmpty()) {
-                        scripts.add(antiAdblockScript)
-                    }
-                }
-            }
-
-            val combinedScript = scripts.joinToString("\n\n")
-            webView.evaluateJavascript(combinedScript, null)
+            if (combinedScript.isNotEmpty()) webView.evaluateJavascript(combinedScript, null)
             AppLogger.d("WebViewManager", "Browser compatibility scripts injected")
 
         } catch (e: Exception) {
@@ -5922,7 +4658,7 @@ class WebViewManager(
     }
 
     private fun destroyChromePanelWebViews() {
-        chromePanelManagers.values.forEach { it.destroy() }
+        chromePanelManagers.values.forEach { cleanup("extension panel") { it.destroy() } }
         chromePanelManagers.clear()
     }
 
@@ -5974,472 +4710,6 @@ class WebViewManager(
             }
             extensionPopupDialogs[extId] = dialog
             dialog.show()
-        }
-    }
-
-    internal object NotificationPolyfillHolder {
-        val SCRIPT: String = """
-            (function() {
-                'use strict';
-
-                if (window.__webtoapp_notification_polyfill__) return;
-                if (typeof NativeBridge === 'undefined') return;
-                window.__webtoapp_notification_polyfill__ = true;
-
-                function getPermission() {
-                    try {
-                        return NativeBridge.getNotificationPermissionState() || 'default';
-                    } catch (e) {
-                        return 'default';
-                    }
-                }
-
-                function requestPermission(callback) {
-                    return new Promise(function(resolve) {
-                        var result = 'default';
-                        try {
-                            result = NativeBridge.requestNotificationPermission() || getPermission();
-                        } catch (e) {}
-                        if (callback) callback(result);
-                        resolve(result);
-                    });
-                }
-
-                function showNativeNotification(title, options) {
-                    options = options || {};
-                    var ok = NativeBridge.showWebNotification(
-                        String(title || ''),
-                        String(options.body || ''),
-                        String(options.tag || '')
-                    );
-                    if (!ok) {
-                        throw new DOMException('Notification permission denied', 'NotAllowedError');
-                    }
-                }
-
-                function WebToAppNotification(title, options) {
-                    showNativeNotification(title, options);
-                    this.title = String(title || '');
-                    this.body = String((options && options.body) || '');
-                    this.tag = String((options && options.tag) || '');
-                    this.data = options && options.data;
-                    this.close = function() {};
-                }
-
-                Object.defineProperty(WebToAppNotification, 'permission', {
-                    get: getPermission,
-                    configurable: true
-                });
-                WebToAppNotification.requestPermission = requestPermission;
-                WebToAppNotification.maxActions = 0;
-                window.Notification = WebToAppNotification;
-
-                if (navigator.permissions && navigator.permissions.query) {
-                    var originalQuery = navigator.permissions.query.bind(navigator.permissions);
-                    navigator.permissions.query = function(desc) {
-                        if (desc && desc.name === 'notifications') {
-                            var state = getPermission();
-                            return Promise.resolve({
-                                state: state,
-                                onchange: null,
-                                addEventListener: function(){},
-                                removeEventListener: function(){}
-                            });
-                        }
-                        return originalQuery(desc);
-                    };
-                }
-
-                if (typeof window.PushManager === 'undefined') {
-                    function WebToAppPushManager() {}
-                    WebToAppPushManager.supportedContentEncodings = ['aes128gcm'];
-                    WebToAppPushManager.prototype.subscribe = function(opts) {
-                        return Promise.reject(new DOMException(
-                            'Push subscription is not available in this WebView; falling back to local notifications.',
-                            'NotAllowedError'
-                        ));
-                    };
-                    WebToAppPushManager.prototype.getSubscription = function() {
-                        return Promise.resolve(null);
-                    };
-                    WebToAppPushManager.prototype.permissionState = function(opts) {
-                        return Promise.resolve(getPermission());
-                    };
-                    window.PushManager = WebToAppPushManager;
-                }
-
-                if (typeof window.PushSubscription === 'undefined') {
-                    function WebToAppPushSubscription() {}
-                    WebToAppPushSubscription.prototype.unsubscribe = function() {
-                        return Promise.resolve(true);
-                    };
-                    WebToAppPushSubscription.prototype.toJSON = function() {
-                        return { endpoint: '', expirationTime: null, keys: {} };
-                    };
-                    window.PushSubscription = WebToAppPushSubscription;
-                }
-
-                function showFromPage(title, options) {
-                    return new Promise(function(resolve, reject) {
-                        try {
-                            showNativeNotification(title, options);
-                            resolve();
-                        } catch (e) {
-                            reject(e);
-                        }
-                    });
-                }
-
-                if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-                    navigator.serviceWorker.ready.then(function(reg) {
-                        reg.showNotification = function(title, options) {
-                            return showFromPage(title, options);
-                        };
-                        if (!reg.pushManager) {
-                            try {
-                                reg.pushManager = new window.PushManager();
-                            } catch (e) {}
-                        }
-                        if (typeof reg.getNotifications !== 'function') {
-                            reg.getNotifications = function() { return Promise.resolve([]); };
-                        }
-                    }).catch(function(){});
-                }
-
-                if (navigator.serviceWorker && navigator.serviceWorker.register &&
-                        !navigator.serviceWorker.__wtaRegisterPatched) {
-                    var originalRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
-                    navigator.serviceWorker.__wtaRegisterPatched = true;
-                    navigator.serviceWorker.register = function(scriptURL, options) {
-                        try {
-                            if (options && options.type === 'module') {
-                                return originalRegister(scriptURL, options);
-                            }
-                            var abs = new URL(scriptURL, window.location.href);
-                            if (abs.protocol !== 'http:' && abs.protocol !== 'https:') {
-                                return originalRegister(scriptURL, options);
-                            }
-                            if (abs.origin !== window.location.origin || abs.pathname === '${WebNotificationBridge.BRIDGE_PATH}') {
-                                return originalRegister(scriptURL, options);
-                            }
-                            var scopeUrl = (options && options.scope)
-                                ? new URL(options.scope, window.location.href)
-                                : new URL('./', abs);
-                            var proxy = new URL('${WebNotificationBridge.BRIDGE_PATH}', window.location.origin);
-                            proxy.searchParams.set('src', abs.href);
-                            proxy.searchParams.set('wta', '${WebNotificationBridge.WRAPPER_VERSION}');
-                            var opts = {};
-                            if (options) {
-                                for (var key in options) {
-                                    if (Object.prototype.hasOwnProperty.call(options, key)) opts[key] = options[key];
-                                }
-                            }
-                            opts.scope = scopeUrl.href;
-                            return originalRegister(proxy.href, opts);
-                        } catch (e) {
-                            return originalRegister(scriptURL, options);
-                        }
-                    };
-                    navigator.serviceWorker.addEventListener('message', function(event) {
-                        var data = event.data;
-                        if (!data || data.__wtaShowNotification !== 1) return;
-                        if (window.top !== window) return;
-                        showFromPage(data.title, { body: data.body, tag: data.tag }).catch(function(){});
-                    });
-                }
-
-            })();
-        """.trimIndent()
-    }
-
-    internal object PrivateNetworkApiBridgeScriptHolder {
-        val SCRIPT: String = """
-            (function() {
-                'use strict';
-
-                function isPrivateHost(host) {
-                    if (!host) return false;
-                    host = String(host).toLowerCase().replace(/^\[/, '').replace(/\]$/, '');
-                    if (host === 'localhost' || host === '127.0.0.1' || host === '10.0.2.2' || host === '::1') return true;
-                    if (host.endsWith('.local')) return true;
-                    var parts = host.split('.');
-                    if (parts.length !== 4) return false;
-                    var nums = [];
-                    for (var i = 0; i < parts.length; i++) {
-                        if (!/^\d+$/.test(parts[i])) return false;
-                        var n = Number(parts[i]);
-                        if (n < 0 || n > 255) return false;
-                        nums.push(n);
-                    }
-                    return nums[0] === 10 ||
-                        (nums[0] === 172 && nums[1] >= 16 && nums[1] <= 31) ||
-                        (nums[0] === 192 && nums[1] === 168) ||
-                        nums[0] === 127;
-                }
-
-                function isLocalPackagedPage() {
-                    return isPrivateHost(window.location.hostname);
-                }
-
-                if (!isLocalPackagedPage()) return;
-                if (window.__wta_private_network_api_bridge__) return;
-                window.__wta_private_network_api_bridge__ = true;
-
-                var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-                var NativeXHR = window.XMLHttpRequest;
-
-                function shouldBridge(url) {
-                    try {
-                        var parsed = new URL(String(url), window.location.href);
-                        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-                        var scope = (typeof window.__wta_private_network_scope__ === 'string')
-                            ? window.__wta_private_network_scope__ : 'LOCAL_ONLY';
-                        if (parsed.hostname.toLowerCase() === window.location.hostname.toLowerCase() && parsed.port === window.location.port) {
-                            return false;
-                        }
-                        if (scope === 'CORS_BYPASS') return true;
-                        if (scope === 'LOCAL_ONLY' && !isPrivateHost(parsed.hostname)) return false;
-                        return true;
-                    } catch (e) {
-                        return false;
-                    }
-                }
-
-                function bytesToBase64(bytes) {
-                    var binary = '';
-                    var chunkSize = 0x8000;
-                    for (var i = 0; i < bytes.length; i += chunkSize) {
-                        var chunk = bytes.subarray(i, i + chunkSize);
-                        binary += String.fromCharCode.apply(null, chunk);
-                    }
-                    return btoa(binary);
-                }
-
-                function textToBase64(text) {
-                    return bytesToBase64(new TextEncoder().encode(String(text)));
-                }
-
-                function base64ToBytes(base64) {
-                    var binary = atob(base64 || '');
-                    var bytes = new Uint8Array(binary.length);
-                    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                    return bytes;
-                }
-
-                function bodyToBase64(body) {
-                    if (body == null) return Promise.resolve('');
-                    if (typeof body === 'string') return Promise.resolve(textToBase64(body));
-                    if (body instanceof URLSearchParams) return Promise.resolve(textToBase64(body.toString()));
-                    if (body instanceof ArrayBuffer) return Promise.resolve(bytesToBase64(new Uint8Array(body)));
-                    if (ArrayBuffer.isView(body)) return Promise.resolve(bytesToBase64(new Uint8Array(body.buffer, body.byteOffset, body.byteLength)));
-                    if (typeof Blob !== 'undefined' && body instanceof Blob) {
-                        return new Promise(function(resolve, reject) {
-                            var reader = new FileReader();
-                            reader.onload = function() {
-                                var result = String(reader.result || '');
-                                resolve(result.indexOf(',') >= 0 ? result.split(',').pop() : '');
-                            };
-                            reader.onerror = function() { reject(reader.error || new Error('Blob read failed')); };
-                            reader.readAsDataURL(body);
-                        });
-                    }
-                    if (typeof Response !== 'undefined') {
-                        var canWrap = (typeof FormData !== 'undefined' && body instanceof FormData) ||
-                            (typeof Request !== 'undefined' && body instanceof Request) ||
-                            (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream);
-                        if (canWrap) {
-                            try {
-                                return new Response(body).arrayBuffer().then(function(buf) {
-                                    return bytesToBase64(new Uint8Array(buf));
-                                });
-                            } catch (e) {}
-                        }
-                    }
-                    try {
-                        return Promise.resolve(textToBase64(JSON.stringify(body)));
-                    } catch (e) {
-                        return Promise.resolve(textToBase64(String(body)));
-                    }
-                }
-
-                function needsBrowserFetch(request, init) {
-                    return request.mode !== 'cors' || request.credentials === 'include' ||
-                        (request.redirect && request.redirect !== 'follow') || request.keepalive || request.integrity ||
-                        request.cache === 'force-cache' ||
-                        (typeof request.referrer === 'string' && request.referrer !== 'about:client') ||
-                        request.referrerPolicy || (init && typeof ReadableStream !== 'undefined' &&
-                            init.body instanceof ReadableStream);
-                }
-
-                function abortReason(signal) {
-                    return signal.reason === undefined ? new DOMException('Request aborted', 'AbortError') : signal.reason;
-                }
-
-                window.__wtaNativeHttpPending = window.__wtaNativeHttpPending || {};
-                window.__wtaNativeHttpResponse = function(id, raw) {
-                    var p = window.__wtaNativeHttpPending[id];
-                    if (p) { delete window.__wtaNativeHttpPending[id]; p(raw); }
-                };
-                window.__wtaNativeHttpUploadProgress = function(id, loaded, total) {
-                    var pending = window.__wtaNativeHttpPending[id];
-                    if (pending && pending.upload) pending.upload(loaded, total);
-                };
-                var nativeHttpSeq = 0;
-
-                function parseBridgeResult(raw) {
-                    var result = JSON.parse(raw || '{}');
-                    if (!result.ok) {
-                        throw new TypeError(result.message || result.error || 'Private network request failed');
-                    }
-                    return result;
-                }
-
-                function hasNativeHttpRequest() {
-                    return window.NativeBridge && (typeof window.NativeBridge.httpRequestStreamAsync === 'function' ||
-                        typeof window.NativeBridge.httpRequestAsync === 'function' ||
-                        typeof window.NativeBridge.httpRequest === 'function');
-                }
-
-                function nativeHttpRequest(payload, signal, stream, uploadProgress) {
-                    if (!hasNativeHttpRequest()) {
-                        return Promise.reject(new TypeError(
-                            'Native private network bridge is unavailable. ' +
-                            'Enable "Private network bridge" (or CORS bypass) for this app in the WebToApp editor and rebuild.'
-                        ));
-                    }
-                    return bodyToBase64(payload.body).then(function(bodyBase64) {
-                        if (signal && signal.aborted) throw abortReason(signal);
-                        var requestJson = JSON.stringify({
-                            url: payload.url,
-                            method: payload.method || 'GET',
-                            headers: payload.headers || {},
-                            bodyBase64: bodyBase64,
-                            reportUpload: uploadProgress ? true : undefined
-                        });
-                        var asyncRequest = stream && typeof window.NativeBridge.httpRequestStreamAsync === 'function'
-                            ? window.NativeBridge.httpRequestStreamAsync : window.NativeBridge.httpRequestAsync;
-                        if (typeof asyncRequest === 'function') {
-                            return new Promise(function(resolve, reject) {
-                                var id = 'h' + (++nativeHttpSeq) + '_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-                                var handoffTimer;
-                                function cleanup() {
-                                    clearTimeout(handoffTimer);
-                                    delete window.__wtaNativeHttpPending[id];
-                                    if (signal) signal.removeEventListener('abort', onAbort);
-                                }
-                                function cancel(reason) {
-                                    cleanup();
-                                    if (typeof window.NativeBridge.cancelHttpRequest === 'function') {
-                                        window.NativeBridge.cancelHttpRequest(id);
-                                    }
-                                    reject(reason);
-                                }
-                                function onAbort() {
-                                    cancel(abortReason(signal));
-                                }
-                                handoffTimer = setTimeout(function() {
-                                    cancel(new DOMException('Native HTTP response timed out', 'TimeoutError'));
-                                }, 120000);
-                                window.__wtaNativeHttpPending[id] = function(raw) {
-                                    cleanup();
-                                    resolve(raw);
-                                };
-                                window.__wtaNativeHttpPending[id].upload = uploadProgress;
-                                if (signal) signal.addEventListener('abort', onAbort, { once: true });
-                                try {
-                                    asyncRequest.call(window.NativeBridge, requestJson, id);
-                                } catch (e) {
-                                    cleanup();
-                                    reject(e);
-                                }
-                            }).then(parseBridgeResult);
-                        }
-                        var raw = window.NativeBridge.httpRequest(requestJson);
-                        if (raw && typeof raw.then === 'function') return raw.then(parseBridgeResult);
-                        return parseBridgeResult(raw);
-                    });
-                }
-
-                async function bridgeBody(result, signal) {
-                    if (!result.streamUrl) return result.bodyBase64 ? base64ToBytes(result.bodyBase64) : null;
-                    try {
-                        var transfer = await nativeFetch(result.streamUrl, { cache: 'no-store', signal: signal });
-                        if (!transfer.ok) throw new TypeError('Native HTTP response is unavailable');
-                        return transfer.body;
-                    } catch (error) {
-                        releaseBridgeBody(result);
-                        throw error;
-                    }
-                }
-
-                function releaseBridgeBody(result) {
-                    if (result.streamUrl && window.NativeBridge && typeof window.NativeBridge.releaseStreamUrl === 'function') {
-                        window.NativeBridge.releaseStreamUrl(result.streamUrl);
-                    }
-                }
-
-                async function fetchViaBridge(request, isWrite) {
-                    var signal = request.signal;
-                    if (signal && signal.aborted) throw abortReason(signal);
-                    var headers = Object.create(null);
-                    request.headers.forEach(function(value, key) { headers[key] = value; });
-                    if (isWrite) headers.origin = typeof window.origin === 'string' ? window.origin : window.location.origin;
-                    var result = await nativeHttpRequest({
-                        url: request.url,
-                        method: request.method,
-                        headers: headers,
-                        body: request.body === null ? null : await request.arrayBuffer()
-                    }, signal, true);
-                    var status = Number(result.status || 0);
-                    var body = request.method === 'HEAD' || status === 204 || status === 205 || status === 304
-                        ? null : await bridgeBody(result, signal);
-                    if (result.streamUrl && signal) {
-                        if (signal.aborted) {
-                            releaseBridgeBody(result);
-                            throw abortReason(signal);
-                        }
-                        signal.addEventListener('abort', function() { releaseBridgeBody(result); }, { once: true });
-                    }
-                    return new Response(body, {
-                        status: status,
-                        statusText: String(result.statusText || ''),
-                        headers: result.headers || {}
-                    });
-                }
-
-                if (nativeFetch) {
-                    window.fetch = async function(input, init) {
-                        var request = new Request(input, init);
-                        var isCorsBypass = window.__wta_private_network_scope__ === 'CORS_BYPASS';
-                        var method = request.method.toUpperCase();
-                        var isRead = method === 'GET' || method === 'HEAD';
-                        var isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
-                        if (!shouldBridge(request.url) || !hasNativeHttpRequest() ||
-                            (!isRead && (!isCorsBypass || !isWrite)) || (isCorsBypass && needsBrowserFetch(request, init))) {
-                            return nativeFetch(request);
-                        }
-                        if (isCorsBypass && isRead) {
-                            try {
-                                return await nativeFetch(request);
-                            } catch (error) {
-                                if (!error || error.name !== 'TypeError' || (request.signal && request.signal.aborted)) throw error;
-                            }
-                        }
-                        return fetchViaBridge(request, isWrite);
-                    };
-                }
-
-                ${PrivateNetworkXhrScript.SOURCE}
-            })();
-        """.trimIndent()
-    }
-
-    private fun installNotificationPolyfillDocumentStart(webView: WebView) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        try {
-            addDocumentStartExceptChallenges(webView, getNotificationPolyfillScript(), setOf("*"))
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Notification polyfill document-start failed", e)
         }
     }
 

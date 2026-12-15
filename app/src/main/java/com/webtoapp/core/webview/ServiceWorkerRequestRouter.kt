@@ -14,9 +14,10 @@ internal object ServiceWorkerRequestRouter {
     @Volatile
     private var installed = false
 
-    fun addHandler(handler: (WebResourceRequest) -> WebResourceResponse?) {
+    fun addHandler(handler: (WebResourceRequest) -> WebResourceResponse?): () -> Unit {
         handlers.add(handler)
         ensureInstalled()
+        return { handlers.remove(handler) }
     }
 
     private fun ensureInstalled() {

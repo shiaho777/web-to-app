@@ -104,12 +104,7 @@ class SystemWebViewEngine(
     override fun getView(): View? = webView
 
     override fun destroy() {
-        webView?.apply {
-            stopLoading()
-            clearHistory()
-            removeAllViews()
-            destroy()
-        }
+        webView?.let(webViewManager::destroyWebView)
         webView = null
     }
 

@@ -68,7 +68,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill defines Notification API on window`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("window.Notification = WebToAppNotification")
         assertThat(script).contains("WebToAppNotification.requestPermission = requestPermission")
@@ -77,7 +77,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill defines PushManager stub so capability checks pass`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("typeof window.PushManager === 'undefined'")
         assertThat(script).contains("window.PushManager = WebToAppPushManager")
@@ -88,7 +88,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill subscribe rejects so callers fall back to local notifications`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("Promise.reject(new DOMException(")
         assertThat(script).contains("'NotAllowedError'")
@@ -96,7 +96,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill defines PushSubscription stub`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("typeof window.PushSubscription === 'undefined'")
         assertThat(script).contains("window.PushSubscription = WebToAppPushSubscription")
@@ -105,7 +105,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill wires pushManager onto service worker registration`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("navigator.serviceWorker.ready")
         assertThat(script).contains("reg.showNotification")
@@ -115,7 +115,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `notification polyfill patches navigator permissions query for notifications`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
 
         assertThat(script).contains("desc.name === 'notifications'")
         assertThat(script).contains("navigator.permissions.query")
@@ -123,7 +123,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `private network bridge script patches fetch and XHR through NativeBridge`() {
-        val script = WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT
+        val script = PrivateNetworkApiBridgeScriptHolder.SCRIPT
 
         assertThat(script).contains("window.fetch =")
         assertThat(script).contains("window.XMLHttpRequest = BridgedXHR")
@@ -134,7 +134,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `private network bridge script skips own local static server`() {
-        val script = WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT
+        val script = PrivateNetworkApiBridgeScriptHolder.SCRIPT
 
         assertThat(script).contains("parsed.hostname.toLowerCase() === window.location.hostname.toLowerCase()")
         assertThat(script).contains("parsed.port === window.location.port")
@@ -143,7 +143,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `private network bridge forwards responseType to the native request`() {
-        val script = WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT
+        val script = PrivateNetworkApiBridgeScriptHolder.SCRIPT
 
         assertThat(script).contains("this._xhr.responseType = value")
         assertThat(script).contains("get: function() { return this._responseType || ''; }")
@@ -151,7 +151,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `private network bridge reads responseText only for textual response types`() {
-        val script = WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT
+        val script = PrivateNetworkApiBridgeScriptHolder.SCRIPT
 
         assertThat(script).contains("(type === '' || type === 'text')")
         assertThat(script).doesNotContain("this.responseText = this._xhr.responseText")
@@ -159,7 +159,7 @@ class WebViewManagerUserAgentAndPolyfillTest {
 
     @Test
     fun `private network bridge keeps the XHR readyState constants`() {
-        val script = WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT
+        val script = PrivateNetworkApiBridgeScriptHolder.SCRIPT
 
         assertThat(script).contains("BridgedXHR.UNSENT = 0")
         assertThat(script).contains("BridgedXHR.HEADERS_RECEIVED = 2")

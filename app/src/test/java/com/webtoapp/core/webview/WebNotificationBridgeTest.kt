@@ -59,7 +59,7 @@ class WebNotificationBridgeTest {
 
     @Test
     fun `page polyfill rewrites service worker registration through the bridge`() {
-        val script = WebViewManager.NotificationPolyfillHolder.SCRIPT
+        val script = NotificationPolyfillHolder.SCRIPT
         assertThat(script).contains(WebNotificationBridge.BRIDGE_PATH)
         assertThat(script).contains(WebNotificationBridge.WRAPPER_VERSION)
         assertThat(script).contains("__wtaShowNotification")
