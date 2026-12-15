@@ -6,6 +6,7 @@ import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
 import com.webtoapp.data.model.MediaConfig
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.util.HtmlProjectHelper.exceedsInlineSizeLimit
 import com.webtoapp.util.ZipProjectImporter
 import java.io.File
 import org.junit.Rule

@@ -72,9 +72,9 @@ class ExportSecurityRegressionTest {
     }
 
     @Test
-    @org.junit.Ignore("Requires shell template APK asset which is skipped by -PskipShellTemplateSync=true in CI")
     fun `plain web export prefers dedicated shell template`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
         val provider = CompositeTemplateProvider.default(context)
         val config = WebApp(
             name = "Zenbox",
@@ -87,6 +87,20 @@ class ExportSecurityRegressionTest {
         assertThat(template).isNotNull()
         assertThat(template!!.name).isEqualTo("shell.apk")
         assertThat(template.absolutePath).contains("shell_templates")
+    }
+
+    @Test
+    fun `a truncated cached shell is restored from the template asset`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
+        val provider = AssetTemplateProvider(context)
+        val cached = checkNotNull(provider.getTemplate())
+        val expected = ApkBuildCache(context).shellTemplateId(cached)
+        cached.writeText("incomplete")
+        val restored = checkNotNull(AssetTemplateProvider(context).getTemplate())
+        assertThat(ApkBuildCache(context).shellTemplateId(restored)).isEqualTo(expected)
+        assertThat(AssetTemplateProvider(context, "template/absent.apk").getTemplate()).isNull()
+        assertThat(ApkBuildCache(context).shellTemplateId(restored)).isEqualTo(expected)
     }
 
     @Test

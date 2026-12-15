@@ -273,7 +273,9 @@ fun CreateHtmlAppScreen(
         if (uri != null) draft.importFile(uri)
     }
 
-    val entryFile = manualFiles.firstOrNull {
+    val entryFile = existingApp?.htmlConfig?.entryFile?.takeIf { entry ->
+        manualFiles.any { it.name == entry }
+    } ?: manualFiles.firstOrNull {
         it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) || it.name.endsWith(".htm", ignoreCase = true)
     }?.name?.takeIf { it.isNotBlank() && it.substringBeforeLast(".").isNotBlank() } ?: "index.html"
 
@@ -359,7 +361,7 @@ fun CreateHtmlAppScreen(
                     when (selectedTabIndex) {
                         0 -> {
                             val name = appName.ifBlank { Strings.createHtmlApp }
-                            val project = HtmlConfig(
+                            val project = (existingApp?.htmlConfig ?: HtmlConfig()).copy(
                                 entryFile = entryFile,
                                 files = manualFiles,
                                 enableJavaScript = enableJavaScript,

@@ -400,8 +400,7 @@ internal object ApkArtifactVerifier {
         localSites.forEachIndexed { index, site ->
             val relativePath = normalizeAssetPath(site.localFilePath)
 
-            val siteType = site.appType.uppercase()
-            if (siteType == "HTML" || siteType == "FRONTEND") {
+            if (site.isWebProject()) {
                 val siteDir = siteSourceDirs[site.id]
                 val embedDir = siteDir ?: projectDir
                 if (embedDir == null || !embedDir.exists()) {
@@ -416,7 +415,7 @@ internal object ApkArtifactVerifier {
                 }
 
                 val entryRelative = if (siteDir != null) {
-                    relativePath.removePrefix("${site.id.ifBlank { "site" }}/")
+                    site.entryInSource()
                 } else {
                     relativePath
                 }

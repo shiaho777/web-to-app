@@ -180,6 +180,40 @@ class EditorSaveFlowTest {
     }
 
     @Test
+    fun `saving HTML settings keeps the original project and unlisted resources`(): Unit = runBlocking {
+        val dao = database.webAppDao()
+        val project = File(context.filesDir, "html_projects/published").apply { mkdirs() }
+        val page = File(project, "main.html").apply { writeText("<html>Saved</html>") }
+        val nested = File(project, "assets/extra.bin").apply {
+            parentFile?.mkdirs()
+            writeText("extra")
+        }
+        val original = HtmlConfig(
+            projectId = "published",
+            projectDir = project.path,
+            entryFile = page.name,
+            files = listOf(htmlFile(page))
+        )
+        val id = dao.insert(WebApp(name = "HTML", url = "", appType = AppType.HTML, htmlConfig = original))
+        val edited = HtmlConfig(entryFile = page.name, files = listOf(htmlFile(page)), enableJavaScript = false)
+
+        val model = mainViewModel(dao)
+        model.updateHtmlApp(id, "Renamed", edited, null)
+
+        val saved = checkNotNull(dao.getWebAppById(id))
+        assertThat(saved.name).isEqualTo("Renamed")
+        assertThat(saved.htmlConfig).isEqualTo(original.copy(enableJavaScript = false))
+        val discovered = File(project, "extra.css").apply { writeText("body {}") }
+        val files = edited.files + HtmlFile(discovered.name, discovered.path, HtmlFileType.CSS)
+        model.updateHtmlApp(id, "Renamed", edited.copy(files = files), null)
+        val restored = checkNotNull(dao.getWebAppById(id)?.htmlConfig)
+        assertThat(restored.projectId).isEqualTo(original.projectId)
+        assertThat(restored.files).isEqualTo(files)
+        assertThat(nested.readText()).isEqualTo("extra")
+        assertThat(page.readText()).contains("Saved")
+    }
+
+    @Test
     fun `failed HTML update preserves the old project and imported draft until a retry commits`(): Unit = runBlocking {
         val realDao = database.webAppDao()
         val projects = File(context.filesDir, "html_projects")

@@ -119,18 +119,6 @@ class JarSigner(private val context: Context) {
                 message.contains("extra data at end")
         }
 
-        /**
-         * Full BouncyCastle (bundled dependency), used explicitly for *reading* keystores.
-         * The platform's stripped BC provider on many Android versions cannot decrypt PKCS12
-         * files written by modern keytool / Android Studio (PBES2 with AES-256), which is exactly
-         * the `.jks`-named file most users import. We never register it globally — instance-scoped
-         * lookups keep every other crypto path untouched.
-         *
-         * Must live in the companion, not as an instance `by lazy`: the `init` block runs
-         * `initializeKey()` before properties declared later in the class body are
-         * initialized, and the startup load of an already-imported custom keystore
-         * touches this provider during construction (#531).
-         */
         private val bcProvider: Provider? by lazy {
             runCatching { BouncyCastleProvider() }.getOrNull()
         }
@@ -153,28 +141,18 @@ class JarSigner(private val context: Context) {
         PKCS12_CUSTOM
     }
 
-    /**
-     * Structured outcome of a keystore import so the UI can tell the user *which* step failed
-     * (store password / key password / no key entry / unsupported format) instead of one generic
-     * "check your password" message.
-     */
     sealed class KeystoreImportResult {
         data class Success(val alias: String, val sourceFormat: String) : KeystoreImportResult()
 
-        /** The file format was recognized, but the keystore (store) password was rejected on load. */
         object StorePasswordRejected : KeystoreImportResult()
 
-        /** The store loaded, but the private key could not be recovered with the given passwords. */
         data class KeyPasswordRejected(val keyPasswordFieldUsed: Boolean) : KeystoreImportResult()
 
-        /** The keystore parsed but contains no private key entry (certificate-only or empty). */
         object NoKeyEntry : KeystoreImportResult()
 
-        /** No supported format (PKCS12 / JKS / JCEKS / BKS) could parse the file at all. */
         object UnsupportedFormat : KeystoreImportResult()
     }
 
-    /** Keystore container format detected from the file's magic bytes, independent of any password. */
     private enum class KeystoreFileFormat { PKCS12, JKS, JCEKS, UNKNOWN }
 
     data class SigningSchemeOptions(
@@ -207,11 +185,6 @@ class JarSigner(private val context: Context) {
         val sha256: String
     )
 
-    /**
-     * An externally supplied key/certificate pair (e.g. a per-package identity from
-     * [PerAppSigningIdentity]). When passed to [sign] it fully replaces the host's own
-     * signer for that invocation — the host's keystore files are neither read nor reset.
-     */
     data class SigningIdentity(
         val privateKey: PrivateKey,
         val certificate: X509Certificate
@@ -611,11 +584,6 @@ class JarSigner(private val context: Context) {
         }
     }
 
-    /**
-     * Detect the keystore container format from magic bytes. Works on fully-encrypted files
-     * because container headers are plaintext: JKS starts with 0xFEEDFEED, JCEKS with
-     * 0xCECECECE, and PKCS12 is DER ASN.1 starting with a SEQUENCE tag (0x30).
-     */
     private fun detectKeystoreFormat(file: File): KeystoreFileFormat {
         return try {
             FileInputStream(file).use { fis ->
@@ -645,10 +613,6 @@ class JarSigner(private val context: Context) {
         }
     }
 
-    /**
-     * Load a keystore file, preferring the full BC provider (understands PBES2, JCEKS)
-     * and falling back to the platform provider. Returns null when neither can load it.
-     */
     private fun openKeyStore(type: String, file: File, password: CharArray): KeyStore? {
         val providers: List<Provider?> =
             if (bcProvider != null) listOf(bcProvider, null) else listOf<Provider?>(null)
@@ -696,8 +660,6 @@ class JarSigner(private val context: Context) {
             } catch (e: java.security.UnrecoverableKeyException) {
                 AppLogger.w(TAG, "getKey($keyAlias) failed — keypass might differ from storepass: ${e.message}")
 
-                // JDK/keytool-generated PKCS12 ignores a separate key password; retry with the
-                // store password before giving up (also covers users who filled the wrong field).
                 if (!effectiveKeyPass.contentEquals(password)) {
                     try {
                         keyStore.getKey(keyAlias, password.copyOf()) as? PrivateKey
@@ -831,8 +793,6 @@ class JarSigner(private val context: Context) {
 
         val detected = detectKeystoreFormat(sourceFile)
 
-        // A confidently-detected format gets a single specific parse attempt; unknown magic
-        // (e.g. BKS) falls back to the historical brute-force list, now including JCEKS via BC.
         val candidates: List<String> = when (detected) {
             KeystoreFileFormat.PKCS12 -> listOf("PKCS12")
             KeystoreFileFormat.JKS -> listOf("JKS")
@@ -845,8 +805,6 @@ class JarSigner(private val context: Context) {
         for (type in candidates) {
             val keyStore = openKeyStore(type, sourceFile, storePassChars.copyOf())
             if (keyStore == null) {
-                // Load failure on a recognized container is a store-password rejection: the
-                // container parses, but its integrity/MAC check fails with the wrong password.
                 if (detected != KeystoreFileFormat.UNKNOWN) {
                     sawRecognizedLoadFailure = true
                     break
@@ -865,8 +823,6 @@ class JarSigner(private val context: Context) {
 
             AppLogger.d(TAG, "Successfully parsed signature file as $type, alias=$keyAlias")
 
-            // Recover the private key up front so a wrong key password surfaces as its own
-            // error instead of a failed verification load much later.
             val key = recoverPrivateKey(keyStore, keyAlias, storePassChars, keyPassChars)
             if (key == null) {
                 AppLogger.w(TAG, "$type key recovery failed（alias=$keyAlias）")
@@ -890,10 +846,6 @@ class JarSigner(private val context: Context) {
                 sourceFile.copyTo(targetFile, overwrite = true)
             } else {
 
-                // JKS/JCEKS/BKS: re-store into a unified-password PKCS12 so the app's own
-                // loading path (and any later export) works with storepass == keypass.
-                // Written through the platform provider on purpose: legacy algorithms that
-                // every consumer (including AabSigner and desktop keytool) can read.
                 val p12KeyStore = KeyStore.getInstance("PKCS12")
                 p12KeyStore.load(null, storePassChars.copyOf())
                 p12KeyStore.setKeyEntry(keyAlias, key, storePassChars.copyOf(), arrayOf(cert))
@@ -932,11 +884,6 @@ class JarSigner(private val context: Context) {
         return KeystoreImportResult.UnsupportedFormat
     }
 
-    /**
-     * Get the private key from a loaded keystore, trying the user-provided key password
-     * first and the store password as fallback (JDK-generated PKCS12 ignores a separate
-     * key password, and users often fill the wrong field).
-     */
     private fun recoverPrivateKey(
         keyStore: KeyStore,
         alias: String,
@@ -1404,15 +1351,17 @@ class JarSigner(private val context: Context) {
         ).build()
 
         val builder = ApkSigner.Builder(listOf(signerConfig))
-            .setInputApk(inputApk)
-            .setOutputApk(outputApk)
             .setV1SigningEnabled(v1)
             .setV2SigningEnabled(v2)
             .setV3SigningEnabled(v3)
             .setMinSdkVersion(effectiveMinSdk)
 
         AppLogger.d(TAG, "Calling ApkSigner.sign()...")
-        builder.build().sign()
+        inputApk.withApkSource { source ->
+            outputApk.withApkOutput { sink, written ->
+                builder.setInputApk(source).setOutputApk(sink, written).build().sign()
+            }
+        }
         AppLogger.d(TAG, "ApkSigner.sign() complete")
 
         if (!outputApk.exists() || outputApk.length() == 0L) {
@@ -1430,11 +1379,13 @@ class JarSigner(private val context: Context) {
     private fun verifyApkDetailed(apk: File, source: String, minSdk: Int, targetSdk: Int): Boolean {
         return try {
             AppLogger.d(TAG, "[$source] Verifying APK: path=${apk.absolutePath}, size=${apk.length()}")
-            val verifier = ApkVerifier.Builder(apk)
-                .setMinCheckedPlatformVersion(minSdk)
-                .setMaxCheckedPlatformVersion(maxOf(targetSdk, 30))
-                .build()
-            val result = verifier.verify()
+            val result = apk.withApkSource { source ->
+                ApkVerifier.Builder(source)
+                    .setMinCheckedPlatformVersion(minSdk)
+                    .setMaxCheckedPlatformVersion(maxOf(targetSdk, 30))
+                    .build()
+                    .verify()
+            }
 
             AppLogger.d(TAG, "[$source] APK verification complete: isVerified=${result.isVerified}, " +
                     "v1Verified=${result.isVerifiedUsingV1Scheme}, " +

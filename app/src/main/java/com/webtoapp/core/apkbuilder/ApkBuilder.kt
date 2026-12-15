@@ -1,10 +1,6 @@
 package com.webtoapp.core.apkbuilder
 
 import android.content.Context
-import androidx.room.withTransaction
-import com.webtoapp.data.database.AppDatabase
-import com.webtoapp.data.model.ApkExportConfig
-import com.webtoapp.data.model.PublishedPerAppSigning
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -12,44 +8,36 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
-import com.webtoapp.core.host.AdvancedAppTypes
-import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.logging.AppLogger
+import androidx.room.withTransaction
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.crypto.AssetEncryptor
 import com.webtoapp.core.crypto.EncryptedApkBuilder
 import com.webtoapp.core.crypto.EncryptionConfig
 import com.webtoapp.core.crypto.KeyManager
 import com.webtoapp.core.crypto.toHexString
-import com.webtoapp.core.shell.BgmShellItem
-import com.webtoapp.core.shell.LrcShellTheme
-import com.webtoapp.data.model.ApkRuntimePermissions
+import com.webtoapp.core.host.AdvancedAppTypes
+import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.data.database.AppDatabase
+import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.ExportPermissionCatalog
 import com.webtoapp.data.model.LrcData
 import com.webtoapp.data.model.PermissionFeatureDefaults
-import com.webtoapp.data.model.AnnouncementTemplateType
-import com.webtoapp.data.model.HtmlLoadMode
+import com.webtoapp.data.model.PublishedPerAppSigning
 import com.webtoapp.data.model.WebApp
-import com.webtoapp.data.model.withNotificationPolyfill
-import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
-import com.webtoapp.data.model.getActivationCodeStrings
-import com.webtoapp.ui.components.announcement.toUiTemplate
-import com.webtoapp.ui.shell.buildPackagedHtmlShellEntryUrl
-import com.webtoapp.ui.theme.ThemeManager
+import com.webtoapp.util.AppConstants
+import com.webtoapp.util.NetworkTrustStorage
+import com.webtoapp.util.TextFileClassifier
+import java.io.*
+import java.util.zip.*
+import javax.crypto.SecretKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.*
-import java.util.zip.*
-import javax.crypto.SecretKey
-import com.webtoapp.core.plugin.PluginStore
-import com.webtoapp.core.plugin.hasPanelMarkup
-import com.webtoapp.util.AppConstants
-import com.webtoapp.util.NetworkTrustStorage
-import com.webtoapp.util.TextFileClassifier
 
 internal fun resolveOutputDir(context: Context): File {
     val external = context.getExternalFilesDir(null)
@@ -64,7 +52,6 @@ internal fun resolveOutputDir(context: Context): File {
 class ApkBuilder(private val context: Context) {
 
     companion object {
-        private val SANITIZE_FILENAME_REGEX = AppConstants.SANITIZE_FILENAME_REGEX
         private val PACKAGE_NAME_REGEX = AppConstants.PACKAGE_NAME_REGEX
         private val CHARSET_REGEX = AppConstants.CHARSET_REGEX
         private const val FLOATING_WINDOW_MINIMIZED_ICON_ASSET = "floating_window_minimized_icon.png"
@@ -254,8 +241,6 @@ class ApkBuilder(private val context: Context) {
     private val outputDir = resolveOutputDir(context)
     private val tempDir = File(context.cacheDir, "apk_build_temp").apply { mkdirs() }
 
-    private val activeWorkDirs = java.util.concurrent.ConcurrentHashMap<String, File>()
-
     private fun pkgWorkDir(packageName: String): File =
         File(tempDir, "pkg_" + packageName.replace(Regex("[^A-Za-z0-9_.-]"), "_")).apply { mkdirs() }
 
@@ -389,7 +374,7 @@ class ApkBuilder(private val context: Context) {
         var currentStage = BuildStage.PREPARE
         var currentPackageName: String? = null
         var currentUnsignedApkPath: String? = null
-        var currentSignedApkPath: String? = null
+        var publication: ApkPublication? = null
         val buildStartMs = System.currentTimeMillis()
         val logger = BuildLogger(context)
 
@@ -507,7 +492,6 @@ class ApkBuilder(private val context: Context) {
             val packageName = resolvePackageName(webApp)
             currentPackageName = packageName
             val workDir = pkgWorkDir(packageName)
-            activeWorkDirs[packageName] = workDir
 
             val customPkg = webApp.apkExportConfig?.customPackageName?.takeIf {
                 it.isNotBlank() && it.matches(PACKAGE_NAME_REGEX)
@@ -537,41 +521,25 @@ class ApkBuilder(private val context: Context) {
             logger.section("Parallel Resource Preparation")
 
             val unsignedApk = File(workDir, "${packageName}_unsigned.apk")
-            val signedApk = File(outputDir, "${sanitizeFileName(webApp.name)}_v${config.versionName}.APK")
+            val output = ApkPublication(outputDir, webApp.name, config.versionName)
+            publication = output
+            val signedApk = output.stagedApk
             currentUnsignedApkPath = unsignedApk.absolutePath
-            currentSignedApkPath = signedApk.absolutePath
             logger.logKeyValue("unsignedApkPath", unsignedApk.absolutePath)
             logger.logKeyValue("signedApkPath", signedApk.absolutePath)
 
             unsignedApk.delete()
-            signedApk.delete()
 
             val prepStartTime = System.currentTimeMillis()
             currentStage = BuildStage.RESOURCE_PREP
 
-            data class PreparedResources(
-                val templateApk: File?,
-                val mediaContentPath: String?,
-                val htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
-                val bgmPlaylistPaths: List<String>,
-                val bgmLrcDataList: List<LrcData?>,
-                val bgmCoverPaths: List<String?>,
-                val galleryItems: List<com.webtoapp.data.model.GalleryItem>,
-                val wordPressProjectDir: File?,
-                val nodejsProjectDir: File?,
-                val phpAppProjectDir: File?,
-                val pythonAppProjectDir: File?,
-                val goAppProjectDir: File?,
-                val frontendProjectDir: File?,
-                val htmlProjectDir: File?,
-                val staticPackDir: File?,
-                val encryptionKey: SecretKey?
-            )
+            val inputs = ApkBuildInputs(context, webApp)
+            data class PreparedResources(val templateApk: File?, val encryptionKey: SecretKey?, val staticPackDir: File?)
 
             val prepared = coroutineScope {
 
                 val templateDeferred = async {
-                    getOrCreateTemplate(config)
+                    templateProvider.getTemplateFor(config)
                 }
 
                 val encKeyDeferred = async {
@@ -594,138 +562,9 @@ class ApkBuilder(private val context: Context) {
                     } else null
                 }
 
-                val wpDirDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.WORDPRESS) {
-                        val projectId = webApp.wordpressConfig?.projectId ?: ""
-                        if (projectId.isNotEmpty()) com.webtoapp.core.wordpress.WordPressManager.getProjectDir(context, projectId) else null
-                    } else null
-                }
-                val nodeDirDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.NODEJS_APP) {
-                        val config = webApp.nodejsConfig
-                        val projectId = config?.projectId ?: ""
-                        if (projectId.isNotEmpty()) {
-                            val runtime = com.webtoapp.core.nodejs.NodeRuntime(context)
-                            val internalProjectPath = runtime.getProjectDir(projectId).absolutePath
-                            config?.sourceProjectPath
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let(runtime::resolveSourceProjectDir)
-                                ?.takeIf { it.absolutePath != internalProjectPath }
-                                ?.let { sourceDir ->
-                                    try {
-                                        runtime.syncProjectFromSource(projectId, sourceDir)
-                                    } catch (e: Exception) {
-                                        com.webtoapp.core.logging.AppLogger.w("ApkBuilder", "同步 Node 源项目失败: ${sourceDir.absolutePath}", e)
-                                    }
-                                }
-                            runtime.getProjectDir(projectId)
-                        } else null
-                    } else null
-                }
-                val phpDirDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.PHP_APP) {
-                        val projectId = webApp.phpAppConfig?.projectId ?: ""
-                        if (projectId.isNotEmpty()) com.webtoapp.core.php.PhpAppRuntime(context).getProjectDir(projectId) else null
-                    } else null
-                }
-                val pythonDirDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.PYTHON_APP) {
-                        val projectId = webApp.pythonAppConfig?.projectId ?: ""
-                        if (projectId.isNotEmpty()) File(context.filesDir, "python_projects/$projectId") else null
-                    } else null
-                }
-                val goDirDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.GO_APP) {
-                        val projectId = webApp.goAppConfig?.projectId ?: ""
-                        if (projectId.isNotEmpty()) File(context.filesDir, "go_projects/$projectId") else null
-                    } else null
-                }
-
-                val staticPackDeferred = async {
-                    if (webApp.appType == com.webtoapp.data.model.AppType.WEB &&
-                        config.webView.staticAssetPackEnabled
-                    ) {
-                        try {
-                            val targetUrl = webApp.url
-                            val outDir = File(
-                                context.cacheDir,
-                                "static_pack_build/${targetUrl.hashCode().toUInt()}"
-                            )
-                            val scraper = com.webtoapp.core.scraper.StaticAssetScraper()
-                            when (val result = scraper.scrape(
-                                com.webtoapp.core.scraper.StaticAssetScraper.Config(
-                                    url = targetUrl,
-                                    outputDir = outDir,
-                                    includeImages = config.webView.staticAssetPackIncludeImages,
-                                    includeCdn = config.webView.staticAssetPackIncludeCdn,
-                                    maxTotalSize = config.webView.staticAssetPackMaxTotalSizeMb.toLong() * 1024L * 1024L
-                                )
-                            )) {
-                                is com.webtoapp.core.scraper.StaticAssetScraper.Result.Success -> {
-                                    com.webtoapp.core.logging.AppLogger.d(
-                                        "ApkBuilder",
-                                        "Static asset pack scraped: ${result.fileCount} files, ${result.totalBytes / 1024} KB"
-                                    )
-                                    result.outputDir
-                                }
-                                is com.webtoapp.core.scraper.StaticAssetScraper.Result.Error -> {
-                                    com.webtoapp.core.logging.AppLogger.w(
-                                        "ApkBuilder",
-                                        "Static asset pack skipped: ${result.message}"
-                                    )
-                                    null
-                                }
-                            }
-                        } catch (e: Exception) {
-                            com.webtoapp.core.logging.AppLogger.w(
-                                "ApkBuilder",
-                                "Static asset pack scrape failed; continuing without it",
-                                e
-                            )
-                            null
-                        }
-                    } else null
-                }
-
-                val mediaContentPath = if (webApp.appType == com.webtoapp.data.model.AppType.IMAGE ||
-                                           webApp.appType == com.webtoapp.data.model.AppType.VIDEO) webApp.url else null
-                val htmlFiles = if (webApp.appType == com.webtoapp.data.model.AppType.HTML ||
-                    webApp.appType == com.webtoapp.data.model.AppType.FRONTEND
-                ) webApp.htmlConfig?.files ?: emptyList() else emptyList()
-                val bgmPlaylistPaths = if (webApp.bgmEnabled) webApp.bgmConfig?.playlist?.map { it.path } ?: emptyList() else emptyList()
-                val bgmLrcDataList = if (webApp.bgmEnabled) webApp.bgmConfig?.playlist?.map { it.lrcData } ?: emptyList() else emptyList()
-                val bgmCoverPaths = if (webApp.bgmEnabled) webApp.bgmConfig?.playlist?.map { it.coverPath } ?: emptyList() else emptyList()
-                val galleryItems = if (config.appType == "GALLERY" && !config.gallery.useDeviceFolder) {
-                    webApp.galleryConfig?.getSortedItems().orEmpty()
-                } else {
-                    emptyList()
-                }
-                val htmlProjectId = webApp.htmlConfig?.projectId?.takeIf { it.isNotBlank() }
-                val htmlProjectDir = if (webApp.appType == com.webtoapp.data.model.AppType.HTML) {
-                    htmlProjectId?.let { File(context.filesDir, "html_projects/$it") }
-                } else null
-                val frontendProjectDir = if (webApp.appType == com.webtoapp.data.model.AppType.FRONTEND) {
-                    htmlProjectId?.let { File(context.filesDir, "html_projects/$it") }
-                } else null
-
-                PreparedResources(
-                    templateApk = templateDeferred.await(),
-                    mediaContentPath = mediaContentPath,
-                    htmlFiles = htmlFiles,
-                    bgmPlaylistPaths = bgmPlaylistPaths,
-                    bgmLrcDataList = bgmLrcDataList,
-                    bgmCoverPaths = bgmCoverPaths,
-                    galleryItems = galleryItems,
-                    wordPressProjectDir = wpDirDeferred.await(),
-                    nodejsProjectDir = nodeDirDeferred.await(),
-                    phpAppProjectDir = phpDirDeferred.await(),
-                    pythonAppProjectDir = pythonDirDeferred.await(),
-                    goAppProjectDir = goDirDeferred.await(),
-                    frontendProjectDir = frontendProjectDir,
-                    htmlProjectDir = htmlProjectDir,
-                    staticPackDir = staticPackDeferred.await(),
-                    encryptionKey = encKeyDeferred.await()
-                )
+                val staticPack = async { prepareStaticPack(context, webApp, config) }
+                inputs.syncNodeSource()
+                PreparedResources(templateDeferred.await(), encKeyDeferred.await(), staticPack.await())
             }
 
             val prepElapsed = System.currentTimeMillis() - prepStartTime
@@ -749,51 +588,18 @@ class ApkBuilder(private val context: Context) {
             logger.logKeyValue("templatePath", templateApk.absolutePath)
             logger.logKeyValue("templateSize", "${templateApk.length() / 1024} KB")
 
-            val mediaContentPath = prepared.mediaContentPath
-            val htmlFiles = prepared.htmlFiles
-            val bgmPlaylistPaths = prepared.bgmPlaylistPaths
-            val bgmLrcDataList = prepared.bgmLrcDataList
-            val bgmCoverPaths = prepared.bgmCoverPaths
-            val galleryItems = prepared.galleryItems
-            val wordPressProjectDir = prepared.wordPressProjectDir
-            val nodejsProjectDir = prepared.nodejsProjectDir
-            val phpAppProjectDir = prepared.phpAppProjectDir
-            val pythonAppProjectDir = prepared.pythonAppProjectDir
-            val goAppProjectDir = prepared.goAppProjectDir
-            val frontendProjectDir = prepared.frontendProjectDir
             if (godotNative) {
-                val pack = GodotAndroidExport.findPack(frontendProjectDir)
+                val pack = GodotAndroidExport.findPack(inputs.projectDir)
                 require(pack != null && GodotAndroidExport.packMatchesRuntime(pack)) { Strings.godotNativeProjectRequired }
             }
-            val htmlProjectDir = prepared.htmlProjectDir
-            val staticPackDir = prepared.staticPackDir
-            val encryptionKey = prepared.encryptionKey
 
             logger.section("Prepared Resources")
-            logger.logKeyValue("mediaContentPath", mediaContentPath)
-            if (mediaContentPath != null) {
-                val mediaFile = File(mediaContentPath)
-                logger.logKeyValue("mediaFile.exists", mediaFile.exists())
-                logger.logKeyValue("mediaFile.size", if (mediaFile.exists()) "${mediaFile.length() / 1024} KB" else "N/A")
-            }
-            logger.logKeyValue("htmlFiles.size", htmlFiles.size)
-            htmlFiles.forEachIndexed { index, file ->
-                val exists = File(file.path).exists()
-                logger.log("  html[$index]: name=${file.name}, path=${file.path}, exists=$exists")
-            }
-            logger.logKeyValue("bgmPlaylistPaths.size", bgmPlaylistPaths.size)
-            logger.logKeyValue("galleryItems.size", galleryItems.size)
-            logger.logKeyValue("wordPressProjectDir", wordPressProjectDir?.absolutePath)
-            logger.logKeyValue("wordPressProjectDir.exists", wordPressProjectDir?.exists())
-            logger.logKeyValue("nodejsProjectDir", nodejsProjectDir?.absolutePath)
-            logger.logKeyValue("nodejsProjectDir.exists", nodejsProjectDir?.exists())
-            logger.logKeyValue("phpAppProjectDir", phpAppProjectDir?.absolutePath)
-            logger.logKeyValue("pythonAppProjectDir", pythonAppProjectDir?.absolutePath)
-            logger.logKeyValue("goAppProjectDir", goAppProjectDir?.absolutePath)
-            logger.logKeyValue("frontendProjectDir", frontendProjectDir?.absolutePath)
-            logger.logKeyValue("frontendProjectDir.exists", frontendProjectDir?.exists())
-            logger.logKeyValue("htmlProjectDir", htmlProjectDir?.absolutePath)
-            logger.logKeyValue("htmlProjectDir.exists", htmlProjectDir?.exists())
+            logger.logKeyValue("mediaContentPath", inputs.mediaContentPath)
+            logger.logKeyValue("htmlFiles.size", inputs.htmlFiles.size)
+            logger.logKeyValue("bgmPlaylistPaths.size", inputs.bgmPlaylistPaths.size)
+            logger.logKeyValue("galleryItems.size", inputs.galleryItems.size)
+            logger.logKeyValue("projectDir", inputs.projectDir?.absolutePath)
+            logger.logKeyValue("linkedProjects", inputs.multiWebSiteSourceDirs.size)
             if (encryptionConfig.enabled) {
                 logger.section("Encryption Key")
                 logger.log("Encryption key generated (using target signature)")
@@ -819,47 +625,7 @@ class ApkBuilder(private val context: Context) {
                 }
             }
 
-            val phpBinaryPath = if (config.appType in setOf("PHP_APP", "WORDPRESS")) {
-                com.webtoapp.core.wordpress.WordPressDependencyManager.getPhpExecutablePath(context)
-            } else null
-            val nodeBinaryPath = if (config.appType == "NODEJS_APP") {
-                com.webtoapp.core.nodejs.NodeDependencyManager.getNodeLibraryPath(context)
-            } else null
-            val pythonBinaryPath = if (config.appType == "PYTHON_APP") {
-                com.webtoapp.core.python.PythonDependencyManager.getPythonExecutablePath(context)
-            } else null
-            val muslLinkerPath = if (config.appType == "PYTHON_APP") {
-                resolvePythonExportMuslLinker()?.absolutePath
-            } else null
-            val builderMuslLinkerPath = if (config.appType == "PYTHON_APP") {
-                com.webtoapp.core.python.PythonDependencyManager.getBuilderMuslLinkerPath(context)
-            } else null
-
-            val preflight = if (godotNative) BuildInputPreflightResult(emptyList()) else BuildInputPreflight.check(
-                BuildInputPreflightRequest(
-                    appType = config.appType,
-                    htmlEntryFile = config.htmlEntryFile,
-                    mediaContentPath = mediaContentPath,
-                    htmlFiles = htmlFiles,
-                    galleryItems = galleryItems,
-                    galleryUsesDeviceFolder = config.gallery.useDeviceFolder,
-                    multiWebSites = webApp.multiWebConfig?.sites.orEmpty(),
-                    wordPressProjectDir = wordPressProjectDir,
-                    nodejsProjectDir = nodejsProjectDir,
-                    phpAppProjectDir = phpAppProjectDir,
-                    pythonAppProjectDir = pythonAppProjectDir,
-                    goAppProjectDir = goAppProjectDir,
-                    frontendProjectDir = frontendProjectDir,
-                    multiWebProjectDir = config.multiWebProjectId.takeIf { it.isNotBlank() }
-                        ?.let { File(context.filesDir, "html_projects/$it") },
-                    networkTrustConfig = config.networkTrustConfig,
-                    phpBinaryPath = phpBinaryPath,
-                    nodeBinaryPath = nodeBinaryPath,
-                    pythonBinaryPath = pythonBinaryPath,
-                    muslLinkerPath = muslLinkerPath,
-                    builderMuslLinkerPath = builderMuslLinkerPath
-                )
-            )
+            val preflight = if (godotNative) BuildInputPreflightResult(emptyList()) else BuildInputPreflight.check(inputs.preflight())
             logger.logKeyValue("preflightPassed", preflight.passed)
             logger.logKeyValue("preflightIssueCount", preflight.issues.size)
             preflight.issues.forEachIndexed { index, issue ->
@@ -881,240 +647,106 @@ class ApkBuilder(private val context: Context) {
                 )
             }
 
-            val errorPageMediaPath = webApp.webViewConfig.errorPageConfig.customMediaPath
-            val announcementIconPath = webApp.announcement?.customIconPath
-                ?.takeIf { it.isNotBlank() && !it.startsWith("data:") && !it.startsWith("http") && !it.startsWith("file://") }
-            val multiWebProjectDir = config.multiWebProjectId.takeIf { it.isNotBlank() }
-                ?.let { File(context.filesDir, "html_projects/$it") }
-
             logger.section("Incremental Build Plan")
-            val hostVersionCode = rememberHostVersionCode()
-            val mwSiteMedia = resolveMultiWebSiteMediaInputs(webApp)
-            val incrementalPlan = buildCache.plan(
-                webApp = webApp,
-                packageName = packageName,
-                config = config,
-                templateApk = templateApk,
-                encryptionEnabled = encryptionConfig.enabled,
-                abiFilters = abiFilters,
-                projectDirs = listOf(
-                    wordPressProjectDir,
-                    nodejsProjectDir,
-                    frontendProjectDir,
-                    phpAppProjectDir,
-                    pythonAppProjectDir,
-                    goAppProjectDir,
-                    htmlProjectDir,
-                    multiWebProjectDir,
-                    staticPackDir
-                ),
-                mediaContentPath = mediaContentPath,
-                splashMediaPath = webApp.getSplashMediaPath(),
-                bgmPlaylistPaths = bgmPlaylistPaths,
-                bgmCoverPaths = bgmCoverPaths,
-                bgmLrcDataList = bgmLrcDataList,
-                announcementIconPath = announcementIconPath,
-                htmlFiles = htmlFiles,
-                galleryItems = galleryItems,
-                errorPageMediaPath = errorPageMediaPath,
-                extensionDirs = config.embeddedPlugins
-                    .filter { it.kind == "CHROME_EXTENSION" }
-                    .mapNotNull { plugin ->
-                        com.webtoapp.core.extension.ExtensionFileManager(context)
-                            .findChromeExtensionRoot(plugin.chromeExtId)
+            val compiledAdBlock = if (config.adBlock.enabled) {
+                WebToAppApplication.adBlock.compileRulesText(
+                    context = context,
+                    subscriptionUrls = config.adBlock.subscriptions
+                ).toByteArray(Charsets.UTF_8)
+            } else null
+            val incrementalPlan = if (encryptionConfig.enabled) {
+                IncrementalPlan.encrypted(forceFullRebuild)
+            } else {
+                buildCache.plan(
+                    compiledAdBlock = compiledAdBlock,
+                    webApp = webApp,
+                    packageName = packageName,
+                    config = config,
+                    templateApk = templateApk,
+                    encryptionEnabled = false,
+                    abiFilters = abiFilters,
+                    projectDirs = inputs.cacheDirectories(prepared.staticPackDir),
+                    mediaContentPath = inputs.mediaContentPath,
+                    splashMediaPath = inputs.splashMediaPath,
+                    bgmPlaylistPaths = inputs.bgmPlaylistPaths,
+                    bgmCoverPaths = inputs.bgmCoverPaths,
+                    bgmLrcDataList = inputs.bgmLrcDataList,
+                    announcementIconPath = inputs.announcementIconPath,
+                    htmlFiles = inputs.htmlFiles,
+                    galleryItems = inputs.galleryItems,
+                    errorPageMediaPath = inputs.errorPageMediaPath,
+                    extensionDirs = config.embeddedPlugins
+                        .filter { it.kind == "CHROME_EXTENSION" }
+                        .mapNotNull { plugin ->
+                            com.webtoapp.core.extension.ExtensionFileManager(context)
+                                .findChromeExtensionRoot(plugin.chromeExtId)
+                        },
+                    nativeLibsFingerprint = runtimeAssetsFingerprint(
+                        webApp.appType,
+                        config.engineType,
+                        cronetNeededForExport(config),
+                        abiFilters
+                    ) + if (godotNative) "|godot=${GodotAndroidExport.runtimeSha256}" else "",
+                    hostVersionCode = rememberHostVersionCode(),
+                    forceFullRebuild = forceFullRebuild,
+                    manifestFingerprint = buildRequiredPermissions(config).sorted().joinToString(",") +
+                        "|" + buildRequiredComponents(config).sorted().joinToString(",") +
+                        "|tv=" + config.meta.androidTvMode + "|stacks=" + featureStackFingerprint(config),
+                    perfFingerprint = webApp.apkExportConfig?.let { ec ->
+                        "opt=${ec.performanceOptimization}|cfg=${ec.performanceConfig}"
                     },
-                nativeLibsFingerprint = runtimeAssetsFingerprint(
-                    webApp.appType,
-                    config.engineType,
-                    cronetNeededForExport(config),
-                    abiFilters
-                ) + if (godotNative) "|godot=${GodotAndroidExport.runtimeSha256}" else "",
-                hostVersionCode = hostVersionCode,
-                forceFullRebuild = forceFullRebuild,
-                manifestFingerprint = buildRequiredPermissions(config).sorted().joinToString(",") +
-                    "|" + buildRequiredComponents(config).sorted().joinToString(",") +
-                    "|tv=" + config.meta.androidTvMode + "|stacks=" + featureStackFingerprint(config),
-                perfFingerprint = webApp.apkExportConfig?.let { ec ->
-                    "opt=${ec.performanceOptimization}|cfg=${ec.performanceConfig}"
-                },
-                signingFingerprint = runCatching {
-                    signingCertHash().joinToString("") { "%02x".format(it) }
-                }.getOrNull(),
-                multiWebSiteGalleryItems = mwSiteMedia.galleryItems.values.flatten(),
-                multiWebSiteMediaPaths = mwSiteMedia.mediaPaths.values.toList()
-            )
+                    signingFingerprint = runCatching {
+                        signingCertHash().joinToString("") { "%02x".format(it) }
+                    }.getOrNull(),
+                    multiWebSiteGalleryItems = inputs.siteMedia.galleryItems.values.flatten(),
+                    multiWebSiteMediaPaths = inputs.siteMedia.mediaPaths.values.toList()
+                )
+            }
             logger.logKeyValue("incrementalMode", incrementalPlan.mode.name)
             logger.logKeyValue("incrementalReason", incrementalPlan.reason)
-            logger.logKeyValue("identityFingerprint", incrementalPlan.identityFingerprint.take(16) + "...")
-            logger.logKeyValue("contentFingerprint", incrementalPlan.contentFingerprint.take(16) + "...")
-            var usedIncremental = false
-
+            if (!encryptionConfig.enabled) {
+                logger.logKeyValue("identityFingerprint", incrementalPlan.identityFingerprint.take(16) + "...")
+                logger.logKeyValue("contentFingerprint", incrementalPlan.contentFingerprint.take(16) + "...")
+            }
             logger.section("Modify APK Content")
             currentStage = BuildStage.MODIFY_APK
-            if (encryptionConfig.enabled) {
-                onProgress(30, "Encrypting resources...")
-                logger.log("Encryption mode enabled")
-            }
-            val progressMessage = java.util.concurrent.atomic.AtomicReference(
-                if (encryptionConfig.enabled) "Encrypting and processing resources..." else "Processing resources..."
-            )
-
             when (incrementalPlan.mode) {
-                IncrementalBuildMode.REUSE_UNSIGNED -> {
-                    usedIncremental = true
-                    onProgress(35, "Reusing cached unsigned APK...")
-                    val cached = incrementalPlan.cachedUnsigned
-                        ?: throw IllegalStateException("REUSE_UNSIGNED without cache file")
-                    cached.copyTo(unsignedApk, overwrite = true)
-                    logger.log("Reused cached unsigned APK (${unsignedApk.length() / 1024} KB)")
+                IncrementalBuildMode.REUSE_UNSIGNED -> onProgress(35, "Reusing cached unsigned APK...")
+                IncrementalBuildMode.CONTENT_OVERLAY -> onProgress(30, "Applying content overlay...")
+                IncrementalBuildMode.FULL -> if (encryptionConfig.enabled) onProgress(30, "Encrypting resources...")
+            }
+
+            val completedPlan = assembleUnsignedApk(incrementalPlan, templateApk, unsignedApk, onFallback = { cause ->
+                logger.warn("${incrementalPlan.mode} failed, rebuilding from template: ${cause.message}")
+                AppLogger.w("ApkBuilder", "Retrying incremental build from template", cause)
+            }) { source, mode ->
+                val defaultMessage = when {
+                    mode == ModifyApkMode.CONTENT_OVERLAY -> "Updating app content..."
+                    perfOptEnabled && encryptionConfig.enabled -> "Optimizing & encrypting resources..."
+                    perfOptEnabled -> "Optimizing resources..."
+                    encryptionConfig.enabled -> "Encrypting and processing resources..."
+                    else -> "Processing resources..."
                 }
-                IncrementalBuildMode.CONTENT_OVERLAY -> {
-                    usedIncremental = true
-                    onProgress(30, "Applying content overlay...")
-                    val cached = incrementalPlan.cachedUnsigned
-                        ?: throw IllegalStateException("CONTENT_OVERLAY without cache file")
-                    try {
-                        modifyApk(
-                            sourceApk = cached,
-                            outputApk = unsignedApk,
-                            config = config,
-                            iconPath = webApp.iconPath,
-                            iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
-                            preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
-                            splashMediaPath = webApp.getSplashMediaPath(),
-                            mediaContentPath = mediaContentPath,
-                            bgmPlaylistPaths = bgmPlaylistPaths,
-                            bgmLrcDataList = bgmLrcDataList,
-                            bgmCoverPaths = bgmCoverPaths,
-                            htmlFiles = htmlFiles,
-                            galleryItems = galleryItems,
-                            multiWebSiteGalleryItems = mwSiteMedia.galleryItems,
-                            multiWebSiteMediaPaths = mwSiteMedia.mediaPaths,
-                            encryptionConfig = encryptionConfig,
-                            encryptionKey = encryptionKey,
-                            abiFilters = abiFilters,
-                            wordPressProjectDir = wordPressProjectDir,
-                            nodejsProjectDir = nodejsProjectDir,
-                            frontendProjectDir = frontendProjectDir,
-                            phpAppProjectDir = phpAppProjectDir,
-                            pythonAppProjectDir = pythonAppProjectDir,
-                            goAppProjectDir = goAppProjectDir,
-                            htmlProjectDir = htmlProjectDir,
-                            staticPackDir = staticPackDir,
-                            errorPageMediaPath = errorPageMediaPath,
-                            announcementIconPath = announcementIconPath,
-                            perfConfig = perfConfig,
-                            mode = ModifyApkMode.CONTENT_OVERLAY,
-                            saepEnabled = webApp.apkExportConfig?.saepEnabled == true,
-                            signingCertHash = signingCertHash,
-                            logger = logger
-                        ) { progress, stageMessage ->
-                            if (stageMessage.isNotBlank()) {
-                                progressMessage.set(stageMessage)
-                            }
-                            val msg = stageMessage.ifBlank { "Updating app content..." }
-                            onProgress(30 + (progress * 0.4).toInt(), msg)
-                        }
-                    } catch (e: Exception) {
-                        logger.warn("Content overlay failed, falling back to full rebuild: ${e.message}")
-                        AppLogger.w("ApkBuilder", "Content overlay failed, fallback full", e)
-                        usedIncremental = false
-                        if (unsignedApk.exists()) unsignedApk.delete()
-                        modifyApk(
-                            sourceApk = templateApk,
-                            outputApk = unsignedApk,
-                            config = config,
-                            iconPath = webApp.iconPath,
-                            iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
-                            preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
-                            splashMediaPath = webApp.getSplashMediaPath(),
-                            mediaContentPath = mediaContentPath,
-                            bgmPlaylistPaths = bgmPlaylistPaths,
-                            bgmLrcDataList = bgmLrcDataList,
-                            bgmCoverPaths = bgmCoverPaths,
-                            htmlFiles = htmlFiles,
-                            galleryItems = galleryItems,
-                            multiWebSiteGalleryItems = mwSiteMedia.galleryItems,
-                            multiWebSiteMediaPaths = mwSiteMedia.mediaPaths,
-                            encryptionConfig = encryptionConfig,
-                            encryptionKey = encryptionKey,
-                            abiFilters = abiFilters,
-                            wordPressProjectDir = wordPressProjectDir,
-                            nodejsProjectDir = nodejsProjectDir,
-                            frontendProjectDir = frontendProjectDir,
-                            phpAppProjectDir = phpAppProjectDir,
-                            pythonAppProjectDir = pythonAppProjectDir,
-                            goAppProjectDir = goAppProjectDir,
-                            htmlProjectDir = htmlProjectDir,
-                            staticPackDir = staticPackDir,
-                            errorPageMediaPath = errorPageMediaPath,
-                            announcementIconPath = announcementIconPath,
-                            perfConfig = perfConfig,
-                            mode = ModifyApkMode.FULL,
-                            saepEnabled = webApp.apkExportConfig?.saepEnabled == true,
-                            signingCertHash = signingCertHash,
-                            logger = logger
-                        ) { progress, stageMessage ->
-                            if (stageMessage.isNotBlank()) {
-                                progressMessage.set(stageMessage)
-                            }
-                            val msg = when {
-                                stageMessage.isNotBlank() -> stageMessage
-                                perfOptEnabled && encryptionConfig.enabled -> "Optimizing & encrypting resources..."
-                                perfOptEnabled -> "Optimizing resources..."
-                                else -> progressMessage.get()
-                            }
-                            onProgress(30 + (progress * 0.4).toInt(), msg)
-                        }
-                    }
-                }
-                IncrementalBuildMode.FULL -> {
-                    modifyApk(
-                        sourceApk = templateApk,
-                        outputApk = unsignedApk,
-                        config = config,
-                        iconPath = webApp.iconPath,
-                        iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
-                        preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
-                        splashMediaPath = webApp.getSplashMediaPath(),
-                        mediaContentPath = mediaContentPath,
-                        bgmPlaylistPaths = bgmPlaylistPaths,
-                        bgmLrcDataList = bgmLrcDataList,
-                        bgmCoverPaths = bgmCoverPaths,
-                        htmlFiles = htmlFiles,
-                        galleryItems = galleryItems,
-                        multiWebSiteGalleryItems = mwSiteMedia.galleryItems,
-                        multiWebSiteMediaPaths = mwSiteMedia.mediaPaths,
-                        encryptionConfig = encryptionConfig,
-                        encryptionKey = encryptionKey,
-                        abiFilters = abiFilters,
-                        wordPressProjectDir = wordPressProjectDir,
-                        nodejsProjectDir = nodejsProjectDir,
-                        frontendProjectDir = frontendProjectDir,
-                        phpAppProjectDir = phpAppProjectDir,
-                        pythonAppProjectDir = pythonAppProjectDir,
-                        goAppProjectDir = goAppProjectDir,
-                        htmlProjectDir = htmlProjectDir,
-                        staticPackDir = staticPackDir,
-                        errorPageMediaPath = errorPageMediaPath,
-                        announcementIconPath = announcementIconPath,
-                        perfConfig = perfConfig,
-                        mode = ModifyApkMode.FULL,
-                        saepEnabled = webApp.apkExportConfig?.saepEnabled == true,
-                        signingCertHash = signingCertHash,
-                        logger = logger
-                    ) { progress, stageMessage ->
-                        if (stageMessage.isNotBlank()) {
-                            progressMessage.set(stageMessage)
-                        }
-                        val msg = when {
-                            stageMessage.isNotBlank() -> stageMessage
-                            perfOptEnabled && encryptionConfig.enabled -> "Optimizing & encrypting resources..."
-                            perfOptEnabled -> "Optimizing resources..."
-                            else -> progressMessage.get()
-                        }
-                        onProgress(30 + (progress * 0.4).toInt(), msg)
-                    }
+                modifyApk(
+                    sourceApk = source,
+                    outputApk = unsignedApk,
+                    config = config,
+                    inputs = inputs,
+                    iconPath = webApp.iconPath,
+                    iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
+                    preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
+                    encryptionConfig = encryptionConfig,
+                    encryptionKey = prepared.encryptionKey,
+                    abiFilters = abiFilters,
+                    staticPackDir = prepared.staticPackDir,
+                    perfConfig = perfConfig,
+                    compiledAdBlock = compiledAdBlock,
+                    mode = mode,
+                    saepEnabled = webApp.apkExportConfig?.saepEnabled == true,
+                    signingCertHash = signingCertHash,
+                    logger = logger
+                ) { progress, message ->
+                    onProgress(30 + (progress * 0.4).toInt(), message.ifBlank { defaultMessage })
                 }
             }
 
@@ -1156,23 +788,7 @@ class ApkBuilder(private val context: Context) {
             logger.section("Verify APK Artifact")
             currentStage = BuildStage.ARTIFACT_VERIFY
             val artifactVerification = ApkArtifactVerifier.verify(
-                ApkArtifactVerificationRequest(
-                    apkFile = unsignedApk,
-                    config = config,
-                    encryptionEnabled = encryptionConfig.enabled,
-                    htmlFiles = htmlFiles,
-                    galleryItems = galleryItems,
-                    multiWebSites = webApp.multiWebConfig?.sites.orEmpty(),
-                    wordPressProjectDir = wordPressProjectDir,
-                    nodejsProjectDir = nodejsProjectDir,
-                    phpAppProjectDir = phpAppProjectDir,
-                    pythonAppProjectDir = pythonAppProjectDir,
-                    goAppProjectDir = goAppProjectDir,
-                    frontendProjectDir = frontendProjectDir,
-                    multiWebProjectDir = config.multiWebProjectId.takeIf { it.isNotBlank() }
-                        ?.let { File(context.filesDir, "html_projects/$it") },
-                    multiWebSiteSourceDirs = resolveMultiWebSiteSourceDirs(config)
-                )
+                inputs.verification(unsignedApk, config, encryptionConfig.enabled)
             )
             logger.logKeyValue("artifactEntryCount", artifactVerification.entryCount)
             logger.logKeyValue("artifactCheckedEntryCount", artifactVerification.checkedEntryCount)
@@ -1197,16 +813,16 @@ class ApkBuilder(private val context: Context) {
                 )
             }
 
-            if (!encryptionConfig.enabled && incrementalPlan.mode != IncrementalBuildMode.REUSE_UNSIGNED &&
+            if (!encryptionConfig.enabled && completedPlan.mode != IncrementalBuildMode.REUSE_UNSIGNED &&
                 unsignedApk.isFile && unsignedApk.length() > 0L
             ) {
                 buildCache.saveUnsigned(
                     webApp = webApp,
                     packageName = packageName,
                     unsignedApk = unsignedApk,
-                    identityFingerprint = incrementalPlan.identityFingerprint,
-                    contentFingerprint = incrementalPlan.contentFingerprint,
-                    shellTemplateId = incrementalPlan.shellTemplateId
+                    identityFingerprint = completedPlan.identityFingerprint,
+                    contentFingerprint = completedPlan.contentFingerprint,
+                    shellTemplateId = completedPlan.shellTemplateId
                 )
             }
 
@@ -1222,12 +838,13 @@ class ApkBuilder(private val context: Context) {
             }
 
             try {
-                signer.sign(
+                val verified = signer.sign(
                     unsignedApk, signedApk,
                     targetSdk = config.targetSdkOverride ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK,
                     minSdk = config.minSdkOverride ?: GeneratedSdkLevels.TEMPLATE_MIN_SDK,
                     identity = perAppIdentity?.toSigningIdentity()
                 )
+                check(verified) { "APK signing verification failed" }
             } catch (e: Exception) {
                 return@withContext failBuild(
                     logger = logger,
@@ -1293,27 +910,11 @@ class ApkBuilder(private val context: Context) {
                 analysisDeferred.await()
             }
 
-            recordPublishedIdentity(webApp, packageName, perAppIdentity?.certSha256Hex())
-            onProgress(100, "Build complete")
-
-            logger.logKeyValue("finalApkPath", signedApk.absolutePath)
-            logger.logKeyValue("finalApkSize", "${signedApk.length() / 1024} KB")
-            logger.endLog(true, "Build successful")
-
-            logger.logKeyValue("buildMode", if (usedIncremental) incrementalPlan.mode.name else IncrementalBuildMode.FULL.name)
+            val usedIncremental = completedPlan.mode != IncrementalBuildMode.FULL
+            val resolvedMode = completedPlan.mode.name
+            val resolvedReason = completedPlan.reason
+            logger.logKeyValue("buildMode", resolvedMode)
             logger.logKeyValue("incrementalUsed", usedIncremental)
-            val resolvedMode = if (usedIncremental) {
-                incrementalPlan.mode.name
-            } else {
-                IncrementalBuildMode.FULL.name
-            }
-            val resolvedReason = if (usedIncremental) {
-                incrementalPlan.reason
-            } else if (incrementalPlan.mode == IncrementalBuildMode.FULL) {
-                incrementalPlan.reason
-            } else {
-                "fallbackFull:" + incrementalPlan.reason
-            }
 
             val certSha256Hex = runCatching {
                 (perAppIdentity?.certSha256() ?: signer.getCertificateSignatureHash())
@@ -1332,17 +933,27 @@ class ApkBuilder(private val context: Context) {
                 logPath = logger.getCurrentLogPath()
             )
 
+            output.publish(checkNotNull(metadataFile) { "APK metadata unavailable" }) {
+                recordPublishedIdentity(webApp, packageName, perAppIdentity?.certSha256Hex())
+            }
+            logger.logKeyValue("finalApkPath", output.apk.absolutePath)
+            logger.logKeyValue("finalApkSize", "${output.apk.length() / 1024} KB")
+            logger.endLog(true, "Build successful")
+            onProgress(100, "Build complete")
+
             BuildResult.Success(
-                apkFile = signedApk,
+                apkFile = output.apk,
                 logPath = logger.getCurrentLogPath(),
                 analysisReport = analysisReport,
                 incremental = usedIncremental,
                 buildMode = resolvedMode,
                 buildReason = resolvedReason,
-                metadataPath = metadataFile?.absolutePath,
+                metadataPath = output.metadata.absolutePath,
                 packageName = packageName
             )
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             failBuild(
                 logger = logger,
@@ -1355,12 +966,12 @@ class ApkBuilder(private val context: Context) {
                     "appType" to webApp.appType,
                     "packageName" to currentPackageName,
                     "unsignedApk" to currentUnsignedApkPath,
-                    "signedApk" to currentSignedApkPath
+                    "signedApk" to publication?.apk?.absolutePath
                 )
             )
         } finally {
+            publication?.close()
             try { currentUnsignedApkPath?.let { File(it).delete() } } catch (_: Exception) {}
-            currentPackageName?.let { activeWorkDirs.remove(it) }
         }
     }
 
@@ -1394,30 +1005,6 @@ class ApkBuilder(private val context: Context) {
         )
     }
 
-    private fun getOrCreateTemplate(config: ApkConfig): File? {
-        return try {
-            val sourceTemplate = templateProvider.getTemplateFor(config) ?: return null
-            val sourceName = sourceTemplate.name
-            val workDir = activeWorkDirs[config.packageName] ?: pkgWorkDir(config.packageName)
-            val templateFile = File(workDir, "base_template_${sourceName.substringBeforeLast('.')}.apk")
-
-            val needsCopy = !templateFile.exists() ||
-                templateFile.length() != sourceTemplate.length() ||
-                templateFile.lastModified() < sourceTemplate.lastModified()
-
-            if (needsCopy) {
-                sourceTemplate.copyTo(templateFile, overwrite = true)
-                AppLogger.i("ApkBuilder", "Template APK copied from ${templateProvider.sourceName}")
-            } else {
-                AppLogger.d("ApkBuilder", "Using cached template APK from ${templateProvider.sourceName}")
-            }
-            templateFile
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Operation failed", e)
-            null
-        }
-    }
-
     internal suspend fun modifyApk(
         sourceApk: File,
         outputApk: File,
@@ -1425,29 +1012,13 @@ class ApkBuilder(private val context: Context) {
         iconPath: String?,
         iconBackgroundColor: String? = null,
         preserveIconShape: Boolean = false,
-        splashMediaPath: String?,
-        mediaContentPath: String? = null,
-        bgmPlaylistPaths: List<String> = emptyList(),
-        bgmLrcDataList: List<LrcData?> = emptyList(),
-        bgmCoverPaths: List<String?> = emptyList(),
-        htmlFiles: List<com.webtoapp.data.model.HtmlFile> = emptyList(),
-        galleryItems: List<com.webtoapp.data.model.GalleryItem> = emptyList(),
-        multiWebSiteGalleryItems: Map<String, List<com.webtoapp.data.model.GalleryItem>> = emptyMap(),
-        multiWebSiteMediaPaths: Map<String, String> = emptyMap(),
+        inputs: ApkBuildInputs,
         encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED,
         encryptionKey: SecretKey? = null,
         abiFilters: List<String> = emptyList(),
-        wordPressProjectDir: File? = null,
-        nodejsProjectDir: File? = null,
-        frontendProjectDir: File? = null,
-        phpAppProjectDir: File? = null,
-        pythonAppProjectDir: File? = null,
-        goAppProjectDir: File? = null,
-        htmlProjectDir: File? = null,
         staticPackDir: File? = null,
-        errorPageMediaPath: String? = null,
-        announcementIconPath: String? = null,
         perfConfig: com.webtoapp.core.linux.PerformanceOptimizer.OptimizeConfig? = null,
+        compiledAdBlock: ByteArray? = null,
         mode: ModifyApkMode = ModifyApkMode.FULL,
         saepEnabled: Boolean = false,
         signingCertHash: () -> ByteArray = { signer.getCertificateSignatureHash() },
@@ -1473,7 +1044,7 @@ class ApkBuilder(private val context: Context) {
         val deviceAbi = android.os.Build.SUPPORTED_ABIS?.firstOrNull() ?: "arm64-v8a"
         val injectedLibs = injectedDeviceLibEntries(config.appType, deviceAbi) +
             injectedMultiAbiLibEntries(config.appType, deviceAbi, abiFilters)
-        val alignDir = File(activeWorkDirs[config.packageName] ?: tempDir, "elf16k")
+        val alignDir = File(outputApk.parentFile ?: tempDir, "elf16k")
 
         val geckoEngineFiles = if (mode == ModifyApkMode.FULL && config.engineType == "GECKOVIEW") {
             val manager = com.webtoapp.core.engine.download.EngineFileManager(context)
@@ -1532,6 +1103,7 @@ class ApkBuilder(private val context: Context) {
             } else {
                 emptyMap()
             }
+            val templateDex = TemplateDex()
             StartupIndexedZipOutputStream(FileOutputStream(outputApk)).use { zipOut ->
 
                 val entries = zipIn.entries().toList()
@@ -1561,6 +1133,7 @@ class ApkBuilder(private val context: Context) {
                         onProgress(progress, progressLabel)
                     }
 
+                    if (templateDex.collect(zipIn, entry)) return@forEach
                     if (mode == ModifyApkMode.CONTENT_OVERLAY) {
                         when {
                             entry.name.startsWith("META-INF/") &&
@@ -1573,7 +1146,7 @@ class ApkBuilder(private val context: Context) {
                                 AppLogger.d("ApkBuilder", "Skipping cached native lib (re-injected this build): ${entry.name}")
                             }
                             else -> {
-                                ZipUtils.copyEntryPreserveMethod(zipIn, zipOut, entry)
+                                ZipUtils.copyTemplateEntry(zipIn, zipOut, entry, preserveMethod = true)
                             }
                         }
                         return@forEach
@@ -1737,7 +1310,7 @@ class ApkBuilder(private val context: Context) {
                         }
 
                         else -> {
-                            copyEntry(zipIn, zipOut, entry)
+                            ZipUtils.copyTemplateEntry(zipIn, zipOut, entry, preserveMethod = false)
                         }
                     }
                 }
@@ -1747,23 +1320,10 @@ class ApkBuilder(private val context: Context) {
                 }
 
                 if (config.adBlock.enabled) {
-                    val globalAdBlock = WebToAppApplication.adBlock
-                    try {
-                        onProgress(100, "Compiling ad-block rules...")
-                        val compiledRules = globalAdBlock.compileRulesText(
-                            context = context,
-                            subscriptionUrls = config.adBlock.subscriptions
-                        )
-                        if (compiledRules.isNotEmpty()) {
-                            val rulesData = compiledRules.toByteArray(Charsets.UTF_8)
-                            writeEntryDeflated(zipOut, "assets/wta_adblock_compiled.txt", rulesData)
-                            logger.log("AdBlock compiled rules bundled (${rulesData.size} bytes)")
-                        } else {
-                            logger.log("AdBlock enabled but compiled rules empty (subscriptions=${config.adBlock.subscriptions.size}, rules=${config.adBlock.rules.size})")
-                        }
-                    } catch (e: Exception) {
-                        logger.log("AdBlock compile failed: ${e.message}")
-                        throw e
+                    val rules = checkNotNull(compiledAdBlock)
+                    if (rules.isNotEmpty()) {
+                        writeEntryDeflated(zipOut, "assets/wta_adblock_compiled.txt", rules)
+                        logger.log("AdBlock compiled rules bundled (${rules.size} bytes)")
                     }
                 }
 
@@ -1819,6 +1379,9 @@ class ApkBuilder(private val context: Context) {
                     }
                 }
 
+                val splashMediaPath = inputs.splashMediaPath
+                val errorPageMediaPath = inputs.errorPageMediaPath
+                val announcementIconPath = inputs.announcementIconPath
                 AppLogger.d("ApkBuilder", "Splash config: splashEnabled=${config.splashEnabled}, splashMediaPath=$splashMediaPath, splashType=${config.splashType}")
                 onProgress(86, "Embedding app assets...")
                 if (config.splashEnabled && splashMediaPath != null) {
@@ -1847,9 +1410,9 @@ class ApkBuilder(private val context: Context) {
                     addFloatingWindowMinimizedIconToAssets(zipOut, config.floatingWindowMinimizedIconPath!!)
                 }
 
-                if (config.bgmEnabled && bgmPlaylistPaths.isNotEmpty()) {
-                    logger.log("Embedding BGM: ${bgmPlaylistPaths.size} files")
-                    addBgmToAssets(zipOut, bgmPlaylistPaths, bgmLrcDataList, bgmCoverPaths, assetEncryptor, encryptionConfig)
+                if (config.bgmEnabled && inputs.bgmPlaylistPaths.isNotEmpty()) {
+                    logger.log("Embedding BGM: ${inputs.bgmPlaylistPaths.size} files")
+                    addBgmToAssets(zipOut, inputs.bgmPlaylistPaths, inputs.bgmLrcDataList, inputs.bgmCoverPaths, assetEncryptor, encryptionConfig)
                 }
 
                 addCustomCaCertsToAssets(zipOut, config.networkTrustConfig.customCaCertificates, logger)
@@ -1864,28 +1427,12 @@ class ApkBuilder(private val context: Context) {
                     logger = logger
                 )
 
-                val projectDir = when (config.appType) {
-                    "WORDPRESS" -> wordPressProjectDir
-                    "NODEJS_APP" -> nodejsProjectDir
-                    "PHP_APP" -> phpAppProjectDir
-                    "PYTHON_APP" -> pythonAppProjectDir
-                    "GO_APP" -> goAppProjectDir
-                    "FRONTEND" -> frontendProjectDir
-                    "HTML" -> htmlProjectDir
-                    else -> null
-                }
-                val secondaryProjectDir = when (config.appType) {
-                    "MULTI_WEB" -> config.multiWebProjectId.takeIf { it.isNotBlank() }
-                        ?.let { File(context.filesDir, "html_projects/$it") }
-                    else -> null
-                }
-                val multiWebSiteSourceDirs = resolveMultiWebSiteSourceDirs(config)
-
+                val projectDir = inputs.projectDir
                 val godotNative = config.engineType == com.webtoapp.core.shell.GodotAndroidRuntime.engineType
                 val embedder = if (godotNative || config.appType == "GALLERY" && config.gallery.useDeviceFolder) null
                 else AppContentEmbedderFactory.create(config.appType)
                 if (godotNative) {
-                    val pack = requireNotNull(GodotAndroidExport.findPack(frontendProjectDir))
+                    val pack = requireNotNull(GodotAndroidExport.findPack(projectDir))
                     ZipUtils.writeEntryStoredStreaming(zipOut, GodotAndroidExport.packEntry, pack)
                     if (mode == ModifyApkMode.FULL) {
                         onProgress(98, Strings.godotNativePreparing)
@@ -1904,11 +1451,11 @@ class ApkBuilder(private val context: Context) {
                         logger = logger,
                         encryptor = assetEncryptor,
                         encryptionConfig = encryptionConfig,
-                        mediaContentPath = mediaContentPath,
-                        htmlFiles = htmlFiles,
-                        galleryItems = galleryItems,
+                        mediaContentPath = inputs.mediaContentPath,
+                        htmlFiles = inputs.htmlFiles,
+                        galleryItems = inputs.galleryItems,
                         projectDir = projectDir,
-                        secondaryProjectDir = secondaryProjectDir,
+                        secondaryProjectDir = inputs.multiWebProjectDir,
                         fnAddMediaContent = ::addMediaContentToAssets,
                         fnAddHtmlFiles = ::addHtmlFilesToAssets,
                         fnAddGalleryItems = ::addGalleryItemsToAssets,
@@ -1921,9 +1468,9 @@ class ApkBuilder(private val context: Context) {
                         fnAddPhpAppFiles = { zo, dir -> addPhpAppFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
                         fnAddPythonAppFiles = { zo, dir -> addPythonAppFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
                         fnAddGoAppFiles = { zo, dir -> addGoAppFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
-                        multiWebSiteSourceDirs = multiWebSiteSourceDirs,
-                        multiWebSiteGalleryItems = multiWebSiteGalleryItems,
-                        multiWebSiteMediaPaths = multiWebSiteMediaPaths,
+                        multiWebSiteSourceDirs = inputs.multiWebSiteSourceDirs,
+                        multiWebSiteGalleryItems = inputs.siteMedia.galleryItems,
+                        multiWebSiteMediaPaths = inputs.siteMedia.mediaPaths,
                         projectFileHook = projectEncryptionHook(assetEncryptor, encryptionConfig, logger)
                     )
                     val result = embedder.embed(zipOut, embedCtx)
@@ -1973,6 +1520,7 @@ class ApkBuilder(private val context: Context) {
                 }
                 zipOut.writeStartupIndices()
             }
+            templateDex.appendTo(sourceApk, outputApk)
         }
 
         if (strippedNativeLibSize > 0) {
@@ -2075,38 +1623,7 @@ class ApkBuilder(private val context: Context) {
         val assetPath = "splash_media.$extension"
         val isVideo = splashType == "VIDEO"
 
-        try {
-
-            val largeFileThreshold = 10 * 1024 * 1024L
-
-            if (encryptionConfig.enabled && encryptor != null) {
-
-                if (isVideo && fileSize > largeFileThreshold) {
-                    AppLogger.d("ApkBuilder", "Splash large video encryption mode: ${fileSize / 1024 / 1024} MB")
-                    val written = writeIndexedVideo(zipOut, mediaFile, assetPath, encryptor)
-                    AppLogger.d("ApkBuilder", "Splash media encrypted and embedded: assets/${assetPath}.enc ($written bytes)")
-                } else {
-                    val mediaBytes = mediaFile.readBytes()
-                    val encryptedData = encryptor.encrypt(mediaBytes, assetPath)
-                    writeEntryDeflated(zipOut, "assets/${assetPath}.enc", encryptedData)
-                    AppLogger.d("ApkBuilder", "Splash media encrypted and embedded: assets/${assetPath}.enc (${encryptedData.size} bytes)")
-                }
-            } else {
-
-                if (isVideo && fileSize > largeFileThreshold) {
-
-                    AppLogger.d("ApkBuilder", "Splash large video streaming write mode: ${fileSize / 1024 / 1024} MB")
-                    writeEntryStoredStreaming(zipOut, "assets/$assetPath", mediaFile)
-                } else {
-
-                    val mediaBytes = mediaFile.readBytes()
-                    writeEntryStoredSimple(zipOut, "assets/$assetPath", mediaBytes)
-                    AppLogger.d("ApkBuilder", "Splash media embedded(STORED): assets/$assetPath (${mediaBytes.size} bytes)")
-                }
-            }
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed splash media: ${e.message}", e)
-        }
+        writeFileAsset(zipOut, assetPath, mediaFile, encryptor, encryptionConfig, indexedVideo = isVideo)
     }
 
     private fun addAnnouncementIconToAssets(
@@ -2121,18 +1638,7 @@ class ApkBuilder(private val context: Context) {
             return
         }
         val assetPath = "announcement_icon.png"
-        try {
-            val bytes = iconFile.readBytes()
-            if (encryptionConfig.enabled && encryptor != null) {
-                val encrypted = encryptor.encrypt(bytes, assetPath)
-                writeEntryDeflated(zipOut, "assets/$assetPath.enc", encrypted)
-            } else {
-                writeEntryStoredSimple(zipOut, "assets/$assetPath", bytes)
-            }
-            AppLogger.d("ApkBuilder", "Announcement icon embedded: assets/$assetPath (${bytes.size} bytes)")
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed announcement icon: ${e.message}", e)
-        }
+        writeFileAsset(zipOut, assetPath, iconFile, encryptor, encryptionConfig)
     }
 
     private fun addErrorPageMediaToAssets(
@@ -2157,25 +1663,7 @@ class ApkBuilder(private val context: Context) {
         }
         val assetPath = "error_page_media.$extension"
 
-        try {
-            if (encryptionConfig.enabled && encryptor != null) {
-                val mediaBytes = mediaFile.readBytes()
-                val encryptedData = encryptor.encrypt(mediaBytes, assetPath)
-                writeEntryDeflated(zipOut, "assets/${assetPath}.enc", encryptedData)
-                AppLogger.d("ApkBuilder", "Error page media encrypted: assets/${assetPath}.enc (${encryptedData.size} bytes)")
-            } else {
-                val largeFileThreshold = 10 * 1024 * 1024L
-                if (isVideo && mediaFile.length() > largeFileThreshold) {
-                    writeEntryStoredStreaming(zipOut, "assets/$assetPath", mediaFile)
-                } else {
-                    val mediaBytes = mediaFile.readBytes()
-                    writeEntryStoredSimple(zipOut, "assets/$assetPath", mediaBytes)
-                }
-                AppLogger.d("ApkBuilder", "Error page media embedded: assets/$assetPath")
-            }
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed error page media: ${e.message}", e)
-        }
+        writeFileAsset(zipOut, assetPath, mediaFile, encryptor, encryptionConfig)
     }
 
     private fun addStatusBarBackgroundToAssets(
@@ -2196,17 +1684,8 @@ class ApkBuilder(private val context: Context) {
             return
         }
 
-        try {
-            val imageBytes = imageFile.readBytes()
-            if (imageBytes.isEmpty()) {
-                AppLogger.e("ApkBuilder", "Status bar background image is empty: $imagePath")
-                return
-            }
-
-            writeEntryDeflated(zipOut, assetEntry, imageBytes)
-            AppLogger.d("ApkBuilder", "Status bar background embedded: $assetEntry (${imageBytes.size} bytes)")
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed status bar background: ${e.message}", e)
+        if (imageFile.length() > 0L) {
+            ZipUtils.writeFile(zipOut, assetEntry, imageFile, deflate = true)
         }
     }
 
@@ -2314,17 +1793,8 @@ class ApkBuilder(private val context: Context) {
             return
         }
 
-        try {
-            val imageBytes = imageFile.readBytes()
-            if (imageBytes.isEmpty()) {
-                AppLogger.e("ApkBuilder", "Floating window icon is empty: $imagePath")
-                return
-            }
-
-            writeEntryDeflated(zipOut, "assets/$FLOATING_WINDOW_MINIMIZED_ICON_ASSET", imageBytes)
-            AppLogger.d("ApkBuilder", "Floating window icon embedded: assets/$FLOATING_WINDOW_MINIMIZED_ICON_ASSET (${imageBytes.size} bytes)")
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed floating window icon: ${e.message}", e)
+        if (imageFile.length() > 0L) {
+            ZipUtils.writeFile(zipOut, "assets/$FLOATING_WINDOW_MINIMIZED_ICON_ASSET", imageFile, deflate = true)
         }
     }
 
@@ -2404,42 +1874,11 @@ class ApkBuilder(private val context: Context) {
         val reordered = if (isVideo) Mp4FastStart.prepare(originalMedia, tempDir) else null
         val mediaFile = reordered ?: originalMedia
         try {
-
-            val largeFileThreshold = 10 * 1024 * 1024L
-
-            if (encryptionConfig.enabled && encryptor != null) {
-
-                if (fileSize > largeFileThreshold) {
-                    AppLogger.d("ApkBuilder", "Large file encryption mode: ${fileSize / 1024 / 1024} MB")
-
-                    val written = if (isVideo) writeIndexedVideo(zipOut, mediaFile, assetName, encryptor)
-                    else writeEncryptedFileEntry(zipOut, "assets/${assetName}.enc", mediaFile, assetName, encryptor)
-                    AppLogger.d("ApkBuilder", "Media content encrypted and embedded: assets/${assetName}.enc ($written bytes)")
-                } else {
-                    val mediaBytes = mediaFile.readBytes()
-                    val encryptedData = encryptor.encrypt(mediaBytes, assetName)
-                    writeEntryDeflated(zipOut, "assets/${assetName}.enc", encryptedData)
-                    AppLogger.d("ApkBuilder", "Media content encrypted and embedded: assets/${assetName}.enc (${encryptedData.size} bytes)")
-                }
-            } else {
-
-                if (fileSize > largeFileThreshold) {
-
-                    AppLogger.d("ApkBuilder", "Large file streaming write mode: ${fileSize / 1024 / 1024} MB")
-                    writeEntryStoredStreaming(zipOut, "assets/$assetName", mediaFile)
-                } else {
-
-                    val mediaBytes = mediaFile.readBytes()
-                    writeEntryStoredSimple(zipOut, "assets/$assetName", mediaBytes)
-                    AppLogger.d("ApkBuilder", "Media content embedded(STORED): assets/$assetName (${mediaBytes.size} bytes)")
-                }
-            }
+            writeFileAsset(zipOut, assetName, mediaFile, encryptor, encryptionConfig, indexedVideo = isVideo)
             if (!isVideo && !encryptionConfig.enabled) {
                 runCatching { embedStartupImage(zipOut, originalMedia, assetName) }
                     .onFailure { AppLogger.w("ApkBuilder", "Could not embed sampled image", it) }
             }
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed media content", e)
         } finally {
             reordered?.delete()
         }
@@ -2468,46 +1907,17 @@ class ApkBuilder(private val context: Context) {
 
                 val ext = if (item.type == com.webtoapp.data.model.GalleryItemType.VIDEO) "mp4" else "png"
                 val assetName = "$assetPrefix/item_$index.$ext"
-                val isVideo = item.type == com.webtoapp.data.model.GalleryItemType.VIDEO
-                val fileSize = mediaFile.length()
-                val largeFileThreshold = 10 * 1024 * 1024L
-
-                if (encryptionConfig.enabled && encryptor != null) {
-                    if (isVideo && fileSize > largeFileThreshold) {
-                        writeEncryptedFileEntry(
-                            zipOut, "assets/${assetName}.enc", mediaFile, assetName, encryptor
-                        )
-                    } else {
-                        val data = mediaFile.readBytes()
-                        val encrypted = encryptor.encrypt(data, assetName)
-                        writeEntryDeflated(zipOut, "assets/${assetName}.enc", encrypted)
-                    }
-                    AppLogger.d("ApkBuilder", "Gallery item encrypted and embedded: assets/${assetName}.enc")
-                } else {
-                    if (isVideo && fileSize > largeFileThreshold) {
-                        writeEntryStoredStreaming(zipOut, "assets/$assetName", mediaFile)
-                    } else {
-                        writeEntryStoredSimple(zipOut, "assets/$assetName", mediaFile.readBytes())
-                    }
-                    AppLogger.d("ApkBuilder", "Gallery item embedded(STORED): assets/$assetName (${fileSize / 1024} KB)")
-                }
+                writeFileAsset(zipOut, assetName, mediaFile, encryptor, encryptionConfig)
 
                 item.thumbnailPath?.let { thumbPath ->
                     val thumbFile = File(thumbPath)
                     if (thumbFile.exists() && thumbFile.canRead()) {
                         val thumbAssetName = "$assetPrefix/thumb_$index.jpg"
-                        val thumbBytes = thumbFile.readBytes()
-                        if (encryptionConfig.enabled && encryptor != null) {
-                            val encryptedThumb = encryptor.encrypt(thumbBytes, thumbAssetName)
-                            writeEntryDeflated(zipOut, "assets/${thumbAssetName}.enc", encryptedThumb)
-                        } else {
-                            writeEntryDeflated(zipOut, "assets/$thumbAssetName", thumbBytes)
-                        }
-                        AppLogger.d("ApkBuilder", "Gallery thumbnail embedded: assets/$thumbAssetName")
+                        writeFileAsset(zipOut, thumbAssetName, thumbFile, encryptor, encryptionConfig, deflate = true)
                     }
                 }
             } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to embed gallery item ${item.path}", e)
+                throw IOException("Failed to embed gallery item ${item.path}", e)
             }
         }
     }
@@ -2533,15 +1943,11 @@ class ApkBuilder(private val context: Context) {
                     try {
                         val assetPath = "assets/wordpress$relativePath"
 
-                        if (isTextFile(file.name)) {
-                            writeEntryDeflated(zipOut, assetPath, file.readBytes())
-                        } else {
-                            writeEntryStoredSimple(zipOut, assetPath, file.readBytes())
-                        }
+                        ZipUtils.writeFile(zipOut, assetPath, file, isTextFile(file.name))
                         fileCount++
                         totalSize += file.length()
                     } catch (e: Exception) {
-                        AppLogger.w("ApkBuilder", "Failed to embed WordPress file: ${file.absolutePath}", e)
+                        throw IOException("Failed to embed WordPress file: ${file.absolutePath}", e)
                     }
                 }
             }
@@ -2585,15 +1991,6 @@ class ApkBuilder(private val context: Context) {
 
         RuntimeAssetEmbedder.embedProjectFiles(zipOut, projectDir, RuntimeAssetEmbedder.nodeJsConfig(), logger)
         injectNodeJsNativeLibs(zipOut, abiFilters, alignDir, logger)
-    }
-
-    private fun resolveMultiWebSiteSourceDirs(config: ApkConfig): Map<String, File> {
-        if (config.appType != "MULTI_WEB") return emptyMap()
-        return config.multiWeb.sites.mapNotNull { site ->
-            val dir = site.sourceProjectId.takeIf { it.isNotBlank() }
-                ?.let { File(context.filesDir, "html_projects/$it") }
-            if (dir != null && dir.exists()) site.id to dir else null
-        }.toMap()
     }
 
     private fun resolveNodeJsBinary(): File? {
@@ -2673,7 +2070,7 @@ class ApkBuilder(private val context: Context) {
             ).firstOrNull { it.isFile && it.length() > 1024 * 1024 }
             if (bin != null) {
                 parts += "python=${libFingerprint(bin)}"
-                resolvePythonExportMuslLinker()?.let { parts += "musl=${libFingerprint(it)}" }
+                resolvePythonExportMuslLinker(context)?.let { parts += "musl=${libFingerprint(it)}" }
                 parts += "stdlib=${buildCache.treeFingerprint(File(pythonHome, "lib"))}"
             }
         }
@@ -2876,14 +2273,6 @@ class ApkBuilder(private val context: Context) {
         return null
     }
 
-    private fun resolvePythonExportMuslLinker(): File? {
-        val manager = com.webtoapp.core.python.PythonDependencyManager
-        val linkerName = manager.getMuslLinkerName(manager.getDeviceAbi())
-        return File(manager.getPythonDir(context), "lib/$linkerName")
-            .takeIf { it.isFile && it.canRead() && it.length() > 1024 }
-            ?: manager.getMuslLinkerPath(context)?.let(::File)?.takeIf { it.canRead() }
-    }
-
     private fun addPythonAppFilesToAssets(
         zipOut: ZipOutputStream,
         projectDir: File,
@@ -3035,14 +2424,14 @@ builtins.__import__ = _w2a_import
                 writeEntryStoredStreaming(zipOut, "lib/$abi/libpython3.so", alignedPythonBinary)
                 logger.log("Python binary embedded as native lib: lib/$abi/libpython3.so (${alignedPythonBinary.length() / 1024} KB, src=${pythonBinary.name})")
 
-                writeEntryStoredSimple(zipOut, "assets/python/$abi/python3", alignedPythonBinary.readBytes())
+                ZipUtils.writeFile(zipOut, "assets/python/$abi/python3", alignedPythonBinary, deflate = false)
             } catch (e: Exception) {
                 throw IllegalStateException(
                     "Failed to embed the Python binary as libpython3.so for the Python app: ${e.message}", e
                 )
             }
 
-            val muslLinkerFile = resolvePythonExportMuslLinker()
+            val muslLinkerFile = resolvePythonExportMuslLinker(context)
                 ?: throw IllegalStateException(Strings.pyRuntimeDownloadIncomplete)
             val alignedMuslLinkerFile = ensureAligned16kNativeLib(muslLinkerFile, "libmusl-linker.so", alignDir, logger)
             writeEntryStoredStreaming(zipOut, "lib/$abi/libmusl-linker.so", alignedMuslLinkerFile)
@@ -3182,13 +2571,7 @@ builtins.__import__ = _w2a_import
         if (!encryptionConfig.enabled || encryptor == null) return null
         return { zipOut, assetPath, file ->
             val assetName = assetPath.removePrefix("assets/")
-            val entry = java.util.zip.ZipEntry("${assetPath}.enc")
-            entry.method = java.util.zip.ZipEntry.DEFLATED
-            zipOut.putNextEntry(entry)
-            val written = file.inputStream().buffered().use { input ->
-                encryptor.encryptStreaming(input, assetName, zipOut)
-            }
-            zipOut.closeEntry()
+            val written = writeEncryptedAsset(zipOut, assetName, encryptor) { file.inputStream() }
             logger.log("File encrypted: ${assetPath}.enc ($written bytes)")
             true
         }
@@ -3237,7 +2620,7 @@ builtins.__import__ = _w2a_import
                 count++
                 return@forEach
             }
-            writePackagedWebFile(zipOut, assetPath, sourceFile, isTextFile(htmlFile.name))
+            ZipUtils.writeFile(zipOut, assetPath, sourceFile, isTextFile(htmlFile.name))
             count++
         }
         return count
@@ -3263,24 +2646,57 @@ builtins.__import__ = _w2a_import
         }
     }
 
-    private fun writeEncryptedFileEntry(
+    private fun writeEncryptedAsset(
         zipOut: ZipOutputStream,
-        entryName: String,
-        file: File,
-        assetName: String,
+        name: String,
         encryptor: AssetEncryptor,
-    ): Long {
-        val entry = java.util.zip.ZipEntry(entryName)
-        entry.method = java.util.zip.ZipEntry.DEFLATED
-        zipOut.putNextEntry(entry)
-        val written = try {
-            file.inputStream().buffered().use { input ->
-                encryptor.encryptStreaming(input, assetName, zipOut)
-            }
-        } finally {
-            runCatching { zipOut.closeEntry() }
+        open: () -> InputStream
+    ): Long = open().use { input ->
+        zipOut.putNextEntry(ZipEntry("assets/$name.enc").apply { method = ZipEntry.DEFLATED })
+        val bufferSize = if (input is FileInputStream) input.available().coerceIn(1, 64 * 1024) else 64 * 1024
+        val written = encryptor.encryptStreaming(input, name, zipOut, bufferSize)
+        zipOut.closeEntry()
+        written
+    }
+
+    private fun writeFileAsset(
+        zipOut: ZipOutputStream,
+        name: String,
+        file: File,
+        encryptor: AssetEncryptor?,
+        encryptionConfig: EncryptionConfig,
+        deflate: Boolean = false,
+        indexedVideo: Boolean = false
+    ) {
+        if (!encryptionConfig.enabled) {
+            ZipUtils.writeFile(zipOut, "assets/$name", file, deflate)
+            return
         }
-        return written
+        val cipher = checkNotNull(encryptor)
+        if (indexedVideo && file.length() > 10L * 1024 * 1024) {
+            writeIndexedVideo(zipOut, file, name, cipher)
+        } else {
+            writeEncryptedAsset(zipOut, name, cipher) { file.inputStream() }
+        }
+    }
+
+    private fun writeBgmAsset(
+        zipOut: ZipOutputStream,
+        name: String,
+        path: String,
+        encryptor: AssetEncryptor?,
+        encryptionConfig: EncryptionConfig
+    ): Boolean {
+        if (path.startsWith("asset:///")) {
+            val open = { context.assets.open(path.removePrefix("asset:///")) }
+            if (encryptionConfig.enabled) writeEncryptedAsset(zipOut, name, checkNotNull(encryptor), open)
+            else ZipUtils.writeEntryStoredStreaming(zipOut, "assets/$name", open)
+        } else {
+            val file = File(path)
+            if (!file.isFile || !file.canRead() || file.length() == 0L) return false
+            writeFileAsset(zipOut, name, file, encryptor, encryptionConfig)
+        }
+        return true
     }
 
     private fun isTextFile(fileName: String): Boolean {
@@ -3300,39 +2716,9 @@ builtins.__import__ = _w2a_import
         bgmPaths.forEachIndexed { index, bgmPath ->
             try {
                 val assetName = "bgm/bgm_$index.mp3"
-                var bgmBytes: ByteArray? = null
-
-                val bgmFile = File(bgmPath)
-                if (!bgmFile.exists()) {
-                    if (bgmPath.startsWith("asset:///")) {
-                        val assetPath = bgmPath.removePrefix("asset:///")
-                        bgmBytes = context.assets.open(assetPath).use { it.readBytes() }
-                    } else {
-                        AppLogger.e("ApkBuilder", "BGM file does not exist: $bgmPath")
-                        return@forEachIndexed
-                    }
-                } else {
-                    if (!bgmFile.canRead()) {
-                        AppLogger.e("ApkBuilder", "BGM file cannot be read: $bgmPath")
-                        return@forEachIndexed
-                    }
-
-                    bgmBytes = bgmFile.readBytes()
-                    if (bgmBytes.isEmpty()) {
-                        AppLogger.e("ApkBuilder", "BGM file is empty: $bgmPath")
-                        return@forEachIndexed
-                    }
-                }
-
-                if (bgmBytes != null) {
-                    if (encryptionConfig.enabled && encryptor != null) {
-                        val encryptedData = encryptor.encrypt(bgmBytes, assetName)
-                        writeEntryDeflated(zipOut, "assets/${assetName}.enc", encryptedData)
-                        AppLogger.d("ApkBuilder", "BGM encrypted and embedded: assets/${assetName}.enc (${encryptedData.size} bytes)")
-                    } else {
-                        writeEntryStoredSimple(zipOut, "assets/$assetName", bgmBytes)
-                        AppLogger.d("ApkBuilder", "BGM embedded(STORED): assets/$assetName (${bgmBytes.size} bytes)")
-                    }
+                if (!writeBgmAsset(zipOut, assetName, bgmPath, encryptor, encryptionConfig)) {
+                    AppLogger.w("ApkBuilder", "BGM file unavailable: $bgmPath")
+                    return@forEachIndexed
                 }
 
                 val lrcData = lrcDataList.getOrNull(index)
@@ -3354,20 +2740,10 @@ builtins.__import__ = _w2a_import
                 val coverPath = coverPaths.getOrNull(index)
                 val coverAssetName = resolveBgmCoverAssetName(index, coverPath)
                 if (coverAssetName != null && !coverPath.isNullOrBlank()) {
-                    val coverBytes = loadBgmCoverBytes(coverPath)
-                    if (coverBytes != null && coverBytes.isNotEmpty()) {
-                        if (encryptionConfig.enabled && encryptor != null) {
-                            val encryptedCover = encryptor.encrypt(coverBytes, coverAssetName)
-                            writeEntryDeflated(zipOut, "assets/${coverAssetName}.enc", encryptedCover)
-                            AppLogger.d("ApkBuilder", "BGM cover encrypted and embedded: assets/${coverAssetName}.enc")
-                        } else {
-                            writeEntryStoredSimple(zipOut, "assets/$coverAssetName", coverBytes)
-                            AppLogger.d("ApkBuilder", "BGM cover embedded: assets/$coverAssetName (${coverBytes.size} bytes)")
-                        }
-                    }
+                    writeBgmAsset(zipOut, coverAssetName, coverPath, encryptor, encryptionConfig)
                 }
             } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to embed BGM: $bgmPath", e)
+                throw IOException("Failed to embed BGM: $bgmPath", e)
             }
         }
     }
@@ -3386,23 +2762,6 @@ builtins.__import__ = _w2a_import
         return "bgm/bgm_$index.$ext"
     }
 
-    private fun loadBgmCoverBytes(coverPath: String): ByteArray? {
-        return try {
-            if (coverPath.startsWith("asset:///")) {
-                val assetPath = coverPath.removePrefix("asset:///")
-                context.assets.open(assetPath).use { it.readBytes() }
-            } else {
-                val file = File(coverPath)
-                if (!file.exists() || !file.canRead() || file.length() == 0L) null
-                else file.readBytes()
-            }
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to load BGM cover: $coverPath", e)
-            null
-        }
-    }
-
-
     private fun addHtmlFilesToAssets(
         zipOut: ZipOutputStream,
         htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
@@ -3411,34 +2770,13 @@ builtins.__import__ = _w2a_import
     ): Int {
         AppLogger.d("ApkBuilder", "Preparing to embed ${htmlFiles.size} HTML project files")
 
-        htmlFiles.forEachIndexed { index, file ->
-            AppLogger.d("ApkBuilder", "  [$index] name=${file.name}, path=${file.path}, type=${file.type}")
-        }
-
-        val htmlFilesList = htmlFiles.filter {
-            it.type == com.webtoapp.data.model.HtmlFileType.HTML ||
-            it.name.endsWith(".html", ignoreCase = true) ||
-            it.name.endsWith(".htm", ignoreCase = true)
-        }
-        val cssFilesList = htmlFiles.filter {
-            it.type == com.webtoapp.data.model.HtmlFileType.CSS ||
-            it.name.endsWith(".css", ignoreCase = true)
-        }
-        val jsFilesList = htmlFiles.filter {
-            it.type == com.webtoapp.data.model.HtmlFileType.JS ||
-            it.name.endsWith(".js", ignoreCase = true) ||
-            it.name.endsWith(".mjs", ignoreCase = true)
-        }
-        val otherFiles = htmlFiles.filter { file ->
-            file !in htmlFilesList && file !in cssFilesList && file !in jsFilesList
-        }
-
-        AppLogger.d("ApkBuilder", "File categories: HTML=${htmlFilesList.size}, CSS=${cssFilesList.size}, JS=${jsFilesList.size}, Other=${otherFiles.size}")
-
-        val hasModuleScripts = htmlFiles.any { it.name.endsWith(".mjs", ignoreCase = true) }
-        val tooLargeToInline = exceedsInlineSizeLimit(htmlFilesList + cssFilesList + jsFilesList)
-        val isComplexProject = hasModuleScripts || tooLargeToInline ||
-            isComplexHtmlProject(htmlFiles, htmlFilesList, jsFilesList, otherFiles)
+        val project = com.webtoapp.util.HtmlProjectHelper.ProjectFiles(htmlFiles)
+        val htmlFilesList = project.html
+        val cssFilesList = project.css
+        val jsFilesList = project.js
+        val otherFiles = project.other
+        val isComplexProject = project.hasModules || project.exceedsInlineLimit() ||
+            isComplexHtmlProject(htmlFiles, htmlFilesList, jsFilesList)
 
         if (isComplexProject) {
             AppLogger.i("ApkBuilder", "Complex/large project detected (React/WASM/ES modules/size limit) — using PRESERVE mode (no inlining)")
@@ -3529,26 +2867,14 @@ builtins.__import__ = _w2a_import
             try {
                 val sourceFile = File(otherFile.path)
                 if (sourceFile.exists() && sourceFile.canRead() && sourceFile.length() > 0L) {
-                    val assetPath = "assets/html/${otherFile.name}"
-                    val assetName = "html/${otherFile.name}"
-
-                    if (encryptionConfig.enabled && encryptor != null) {
-                        val written = writeEncryptedFileEntry(
-                            zipOut, "${assetPath}.enc", sourceFile, assetName, encryptor
-                        )
-                        AppLogger.d("ApkBuilder", "Other file encrypted and embedded: ${assetPath}.enc ($written bytes)")
-                    } else {
-                        if (sourceFile.length() > 2L * 1024 * 1024 && !isTextFile(otherFile.name)) {
-                            ZipUtils.writeEntryStoredStreaming(zipOut, assetPath, sourceFile)
-                        } else {
-                            ZipUtils.writeEntryDeflatedStreaming(zipOut, assetPath, sourceFile)
-                        }
-                        AppLogger.d("ApkBuilder", "Other file embedded: $assetPath (${sourceFile.length()} bytes)")
-                    }
+                    writeFileAsset(
+                        zipOut, "html/${otherFile.name}", sourceFile, encryptor, encryptionConfig,
+                        deflate = sourceFile.length() <= 2L * 1024 * 1024 || isTextFile(otherFile.name)
+                    )
                     successCount++
                 }
             } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to embed other file: ${otherFile.path}", e)
+                throw IOException("Failed to embed other file: ${otherFile.path}", e)
             }
         }
 
@@ -3559,8 +2885,7 @@ builtins.__import__ = _w2a_import
     private fun isComplexHtmlProject(
         allFiles: List<com.webtoapp.data.model.HtmlFile>,
         htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
-        jsFiles: List<com.webtoapp.data.model.HtmlFile>,
-        @Suppress("UNUSED_PARAMETER") otherFiles: List<com.webtoapp.data.model.HtmlFile>
+        jsFiles: List<com.webtoapp.data.model.HtmlFile>
     ): Boolean {
 
         val hasWasm = allFiles.any { it.name.endsWith(".wasm", ignoreCase = true) }
@@ -3666,44 +2991,34 @@ builtins.__import__ = _w2a_import
                              htmlFile.name.endsWith(".map", ignoreCase = true) ||
                              htmlFile.name.endsWith(".txt", ignoreCase = true)
 
-                val shouldEncrypt = encryptionConfig.enabled && encryptor != null
-                if (!isHtml && !shouldEncrypt) {
-                    writePackagedWebFile(zipOut, assetPath, sourceFile, isText)
+                if (!isHtml) {
+                    writeFileAsset(zipOut, assetName, sourceFile, encryptor, encryptionConfig, deflate = isText)
                     successCount++
                     return@forEach
                 }
 
-                val finalBytes = if (isHtml) {
-                    val encoding = detectFileEncoding(sourceFile)
-                    var content = com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(sourceFile, encoding)
-                    if (!content.contains("viewport", ignoreCase = true)) {
-                        content = com.webtoapp.util.HtmlProjectProcessor.processHtmlContent(
-                            htmlContent = content,
-                            cssContent = null,
-                            jsContent = null,
-                            fixPaths = false,
-                            removeLocalRefs = false
-                        )
-                    } else {
-                        content = com.webtoapp.util.HtmlProjectProcessor.rewriteCharsetDeclaration(content)
-                    }
-                    content.toByteArray(Charsets.UTF_8)
+                val encoding = detectFileEncoding(sourceFile)
+                val content = com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(sourceFile, encoding)
+                val processed = if (!content.contains("viewport", ignoreCase = true)) {
+                    com.webtoapp.util.HtmlProjectProcessor.processHtmlContent(
+                        htmlContent = content,
+                        cssContent = null,
+                        jsContent = null,
+                        fixPaths = false,
+                        removeLocalRefs = false
+                    )
                 } else {
-                    sourceFile.readBytes()
+                    com.webtoapp.util.HtmlProjectProcessor.rewriteCharsetDeclaration(content)
                 }
-
-                if (shouldEncrypt && encryptor != null) {
-                    val encryptedData = encryptor.encrypt(finalBytes, assetName)
-                    writeEntryDeflated(zipOut, "${assetPath}.enc", encryptedData)
-                    AppLogger.d("ApkBuilder", "File encrypted: ${assetPath}.enc (${encryptedData.size} bytes)")
+                val bytes = processed.toByteArray(Charsets.UTF_8)
+                if (encryptionConfig.enabled) {
+                    writeEntryDeflated(zipOut, "$assetPath.enc", checkNotNull(encryptor).encrypt(bytes, assetName))
                 } else {
-                    writeEntryDeflated(zipOut, assetPath, finalBytes)
-                    AppLogger.d("ApkBuilder", "Text file preserved: $assetPath (${finalBytes.size} bytes)")
+                    writeEntryDeflated(zipOut, assetPath, bytes)
                 }
-
                 successCount++
             } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to embed file: ${htmlFile.path}", e)
+                throw IOException("Failed to embed file: ${htmlFile.path}", e)
             }
         }
 
@@ -3987,14 +3302,6 @@ builtins.__import__ = _w2a_import
             entryName.endsWith(".xml")
     }
 
-    private fun copyEntry(zipIn: ZipFile, zipOut: ZipOutputStream, entry: ZipEntry) {
-        ZipUtils.copyEntry(zipIn, zipOut, entry)
-    }
-
-    private fun sanitizeFileName(name: String): String {
-        return name.replace(SANITIZE_FILENAME_REGEX, "_").take(50)
-    }
-
     private fun featureStackFingerprint(config: ApkConfig): String =
         FeatureStacks.enabledFor(config).joinToString(",") { id ->
             val sha = runCatching {
@@ -4145,1312 +3452,6 @@ builtins.__import__ = _w2a_import
         dir.mkdirs()
         return dir.absolutePath
     }
-}
-
-fun WebApp.toApkConfig(packageName: String, context: android.content.Context? = null): ApkConfig {
-    val htmlUsesFileScheme = computeHtmlUsesFileScheme(context) &&
-        apkExportConfig?.encryptionConfig?.enabled != true
-    val effectiveTargetUrl = computeEffectiveTargetUrl(packageName)
-    val bakedDarkMode = context?.let { ThemeManager.getInstance(it).currentDarkMode.name } ?: "SYSTEM"
-    return ApkConfig(
-        meta = buildMetaBlock(packageName, effectiveTargetUrl, htmlUsesFileScheme, bakedDarkMode),
-        activation = buildActivationBlock(),
-        adBlock = buildAdBlockBlock(),
-        announcement = buildAnnouncementBlock(),
-        webView = buildWebViewBlock(context),
-        webViewBehavior = buildWebViewBehaviorBlock(),
-        screenAwake = buildScreenAwakeBlock(),
-        statusBar = buildStatusBarBlock(),
-        floatingWindow = buildFloatingWindowBlock(),
-        proxy = buildProxyBlock(),
-        dns = buildDnsBlock(),
-        tlsFingerprint = buildTlsFingerprintBlock(),
-        errorPage = buildErrorPageBlock(),
-        splash = buildSplashBlock(),
-        media = buildMediaBlock(),
-        html = buildHtmlBlock(),
-        gallery = buildGalleryBlock(),
-        bgm = buildBgmBlock(),
-        translate = buildTranslateBlock(),
-        plugin = buildPluginBlock(context),
-        autoStart = buildAutoStartBlock(),
-        optionalServices = buildOptionalServicesBlock(),
-        disguise = buildDisguiseBlock(),
-        deepLink = buildDeepLinkBlock(packageName),
-        shareReceive = buildShareReceiveBlock(),
-        openWith = buildOpenWithBlock(),
-        wordpress = buildWordpressBlock(),
-        nodejs = buildNodejsBlock(),
-        phpApp = buildPhpAppBlock(),
-        pythonApp = buildPythonAppBlock(),
-        goApp = buildGoAppBlock(),
-        multiWeb = buildMultiWebBlock(context, packageName)
-    )
-}
-
-private fun WebApp.computeEffectiveTargetUrl(packageName: String): String = when (appType) {
-    com.webtoapp.data.model.AppType.HTML -> {
-        val entryFile = htmlConfig?.getValidEntryFile() ?: "index.html"
-        buildPackagedHtmlShellEntryUrl(packageName, entryFile)
-    }
-    com.webtoapp.data.model.AppType.IMAGE,
-    com.webtoapp.data.model.AppType.VIDEO -> "asset://media_content"
-    com.webtoapp.data.model.AppType.GALLERY -> "gallery://content"
-    com.webtoapp.data.model.AppType.WORDPRESS -> "wordpress://localhost"
-    com.webtoapp.data.model.AppType.NODEJS_APP -> when (nodejsConfig?.buildMode) {
-        com.webtoapp.data.model.NodeJsBuildMode.STATIC ->
-            "nodejs://localhost"
-        com.webtoapp.data.model.NodeJsBuildMode.API_BACKEND,
-        com.webtoapp.data.model.NodeJsBuildMode.FULLSTACK,
-        com.webtoapp.data.model.NodeJsBuildMode.SSR ->
-            "nodejs://localhost"
-        else -> "file:///android_asset/nodejs_app/index.html"
-    }
-    com.webtoapp.data.model.AppType.FRONTEND -> {
-        val entryFile = htmlConfig?.getValidEntryFile() ?: "index.html"
-        buildPackagedHtmlShellEntryUrl(packageName, entryFile)
-    }
-    com.webtoapp.data.model.AppType.PHP_APP -> "phpapp://localhost"
-    com.webtoapp.data.model.AppType.PYTHON_APP -> "pythonapp://localhost"
-    com.webtoapp.data.model.AppType.GO_APP -> "goapp://localhost"
-    com.webtoapp.data.model.AppType.MULTI_WEB -> "multiweb://localhost"
-    else -> url
-}
-
-private fun com.webtoapp.data.model.HtmlConfig?.computeHtmlUsesFileScheme(
-    context: android.content.Context?,
-    crossOriginIsolation: Boolean
-): Boolean {
-    val mode = this?.loadMode ?: com.webtoapp.data.model.HtmlLoadMode.AUTO
-    val explicitDir = this?.projectDir?.let { java.io.File(it) }?.takeIf { it.isDirectory }
-    val storedDir = if (explicitDir == null && context != null) {
-        this?.projectId?.takeIf { it.isNotBlank() }
-            ?.let { java.io.File(context.filesDir, "html_projects/$it") }
-            ?.takeIf { it.isDirectory }
-    } else {
-        null
-    }
-    return com.webtoapp.core.webview.HtmlRuntimeLoadInspector.useFileScheme(
-        mode = mode,
-        rootDir = explicitDir ?: storedDir,
-        crossOriginIsolation = crossOriginIsolation
-    )
-}
-
-private fun WebApp.computeHtmlUsesFileScheme(context: android.content.Context?): Boolean =
-    htmlConfig.computeHtmlUsesFileScheme(context, webViewConfig.enableCrossOriginIsolation)
-
-private fun WebApp.buildEffectiveRuntimePermissions(): ApkRuntimePermissions {
-    val synced = withRuntimePermissionsSyncedFromFeatures()
-    return synced.apkExportConfig?.runtimePermissions ?: ApkRuntimePermissions()
-}
-
-private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: String, htmlUsesFileScheme: Boolean, darkMode: String): MetaBlock {
-    val godotNative = apkExportConfig?.engineType == com.webtoapp.core.shell.GodotAndroidRuntime.engineType
-    val sdk = GeneratedSdkLevels.resolve(
-        requiresProcessExec = appType.requiresProcessExec,
-        minSdkOverride = if (godotNative) maxOf(apkExportConfig?.minSdk ?: 0, com.webtoapp.core.shell.GodotAndroidRuntime.minSdk)
-            else apkExportConfig?.minSdk,
-        targetSdkOverride = apkExportConfig?.targetSdk
-    )
-    return MetaBlock(
-        appName = name,
-        packageName = packageName,
-        targetUrl = effectiveTargetUrl,
-        versionCode = apkExportConfig?.customVersionCode ?: 1,
-        versionName = apkExportConfig?.customVersionName?.takeIf { it.isNotBlank() } ?: "1.0.0",
-        iconPath = iconPath,
-        runtimePermissions = buildEffectiveRuntimePermissions(),
-        networkTrustConfig = apkExportConfig?.networkTrustConfig ?: com.webtoapp.data.model.NetworkTrustConfig(),
-        appType = appType.name,
-        themeType = themeType,
-        darkMode = darkMode,
-        language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name,
-        androidTvMode = appType.usesWebView && apkExportConfig?.androidTvMode == true,
-        engineType = if (godotNative) com.webtoapp.core.shell.GodotAndroidRuntime.engineType
-        else com.webtoapp.core.engine.EngineType.fromString(
-            apkExportConfig?.engineType ?: if (webViewConfig.dnsConfig.echEffective) "GECKOVIEW" else "SYSTEM_WEBVIEW"
-        ).availableForDistribution().name,
-        htmlUsesFileScheme = htmlUsesFileScheme,
-        loggingEnabled = apkExportConfig?.loggingEnabled ?: false,
-        targetSdkOverride = sdk.targetSdkRewrite,
-        minSdkOverride = sdk.minSdkRewrite,
-        nativeLaunchSceneJson = apkExportConfig?.nativeLaunchSceneJson
-    )
-}
-
-private fun WebApp.buildActivationBlock(): ActivationBlock = ActivationBlock(
-    enabled = activationEnabled,
-    codes = getActivationCodeStrings(),
-    requireEveryTime = activationRequireEveryTime,
-    dialogTitle = activationDialogConfig?.title ?: "",
-    dialogSubtitle = activationDialogConfig?.subtitle ?: "",
-    dialogInputLabel = activationDialogConfig?.inputLabel ?: "",
-    dialogButtonText = activationDialogConfig?.buttonText ?: "",
-    remoteEnabled = activationRemoteConfig?.enabled ?: false,
-    remoteVerifyUrl = activationRemoteConfig?.verifyUrl ?: "",
-    remotePublicKey = activationRemoteConfig?.publicKeyBase64 ?: "",
-    remoteOfflinePolicy = activationRemoteConfig?.offlinePolicy?.name ?: "ALLOW_CACHED",
-    remoteDeliverUrl = activationRemoteConfig?.deliverUrl ?: false,
-    remoteEncryptUrl = activationRemoteConfig?.encryptUrl ?: false,
-    remoteAesKey = activationRemoteConfig?.aesKeyBase64 ?: "",
-    remoteDeviceBound = activationRemoteConfig?.deviceBound ?: false,
-    remoteTrustMode = activationRemoteConfig?.trustMode?.name ?: "SYSTEM",
-    remotePinnedCertificate = activationRemoteConfig?.pinnedCertificate ?: "",
-    remotePinnedCertHost = activationRemoteConfig?.pinnedCertHost ?: ""
-)
-
-private fun WebApp.buildAdBlockBlock(): AdBlockBlock = AdBlockBlock(
-    enabled = adBlockEnabled,
-    rules = adBlockRules,
-    subscriptions = adBlockSubscriptions
-)
-
-private fun WebApp.buildAnnouncementBlock(): AnnouncementBlock = AnnouncementBlock(
-    enabled = announcementEnabled,
-    title = announcement?.title ?: "",
-    content = announcement?.content ?: "",
-    contentIsHtml = announcement?.contentIsHtml ?: false,
-    link = announcement?.linkUrl ?: "",
-    linkText = announcement?.linkText ?: "",
-    template = announcement?.template?.toUiTemplate()?.type?.name ?: AnnouncementTemplateType.MINIMAL.name,
-    showOnce = announcement?.showOnce ?: true,
-    requireConfirmation = announcement?.requireConfirmation ?: false,
-    allowNeverShow = announcement?.allowNeverShow ?: false,
-    triggerOnLaunch = announcement?.triggerOnLaunch ?: true,
-    triggerOnNoNetwork = announcement?.triggerOnNoNetwork ?: false,
-    triggerIntervalMinutes = announcement?.triggerIntervalMinutes ?: 0,
-    version = announcement?.version ?: 1,
-    triggerIntervalIncludeLaunch = announcement?.triggerIntervalIncludeLaunch ?: false,
-    showIcon = announcement?.showIcon ?: true,
-    hasCustomIcon = !announcement?.customIconPath.isNullOrBlank()
-)
-
-internal fun exceedsInlineSizeLimit(files: List<com.webtoapp.data.model.HtmlFile>): Boolean {
-    val maxInlineSize = 2L * 1024 * 1024
-    var total = 0L
-    for (htmlFile in files) {
-        val file = File(htmlFile.path)
-        if (!file.exists()) continue
-        val length = file.length()
-        if (length > maxInlineSize) return true
-        total += length
-        if (total > maxInlineSize * 3) return true
-    }
-    return false
-}
-
-internal fun buildExportInjectScripts(
-    config: com.webtoapp.data.model.WebViewConfig,
-    context: android.content.Context?
-): List<com.webtoapp.data.model.UserScript> = buildList {
-    if (config.enableKernelDisguise &&
-        config.kernelDisguiseLevel != com.webtoapp.data.model.KernelDisguiseLevel.BASIC
-    ) {
-        add(com.webtoapp.data.model.UserScript(
-            name = "__kernel__",
-            code = com.webtoapp.core.kernel.BrowserKernel.getBuildTimeKernelJs(),
-            enabled = true,
-            runAt = com.webtoapp.data.model.ScriptRunTime.DOCUMENT_START
-        ))
-    }
-    if (config.performanceOptimization) {
-        add(com.webtoapp.data.model.UserScript(
-            name = "__perf_start__",
-            code = com.webtoapp.core.perf.NativePerfEngine.getPerfJsStart(),
-            enabled = true,
-            runAt = com.webtoapp.data.model.ScriptRunTime.DOCUMENT_START
-        ))
-        add(com.webtoapp.data.model.UserScript(
-            name = "__perf_end__",
-            code = com.webtoapp.core.perf.NativePerfEngine.getPerfJsEnd(),
-            enabled = true,
-            runAt = com.webtoapp.data.model.ScriptRunTime.DOCUMENT_END
-        ))
-    }
-    val userScripts = if (context != null && config.injectScripts.any {
-            com.webtoapp.core.script.UserScriptStorage.isFileReference(it.code)
-        }) {
-        com.webtoapp.core.script.UserScriptStorage.internalizeScripts(context, config.injectScripts)
-    } else {
-        config.injectScripts
-    }
-    addAll(userScripts)
-}
-
-private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: android.content.Context?): WebViewBlock {
-    val resolvedInjectScripts = buildExportInjectScripts(this, context)
-
-    return WebViewBlock(
-        javaScriptEnabled = javaScriptEnabled,
-        domStorageEnabled = domStorageEnabled,
-        allowFileAccess = allowFileAccess,
-        allowContentAccess = allowContentAccess,
-        cacheEnabled = cacheEnabled && !clearBrowsingDataOnLaunch,
-        clearBrowsingDataOnLaunch = clearBrowsingDataOnLaunch,
-        clientCertificateAuthEnabled = clientCertificateAuthEnabled,
-        zoomEnabled = zoomEnabled,
-        desktopMode = desktopMode,
-        userAgent = userAgent,
-        userAgentMode = userAgentMode.name,
-        customUserAgent = customUserAgent,
-        hideToolbar = hideToolbar,
-        browserToolbarEnabled = browserToolbarEnabled,
-        toolbarShowTitle = toolbarShowTitle,
-        toolbarShowUrl = toolbarShowUrl,
-        toolbarShowBack = toolbarShowBack,
-        toolbarShowForward = toolbarShowForward,
-        toolbarShowRefresh = toolbarShowRefresh,
-        toolbarShowConsole = toolbarShowConsole,
-        toolbarShowFind = toolbarShowFind,
-        showStatusBarInFullscreen = showStatusBarInFullscreen,
-        hideStatusBarInVideoFullscreen = hideStatusBarInVideoFullscreen,
-        showNavigationBarInFullscreen = showNavigationBarInFullscreen,
-        showToolbarInFullscreen = showToolbarInFullscreen,
-        displayCutoutMode = displayCutoutMode.name,
-        fullscreenContentPaddingDp = fullscreenContentPaddingDp,
-        fullscreenContentPaddingTopDp = fullscreenContentPaddingTopDp,
-        fullscreenContentPaddingBottomDp = fullscreenContentPaddingBottomDp,
-        fullscreenContentPaddingStartDp = fullscreenContentPaddingStartDp,
-        fullscreenContentPaddingEndDp = fullscreenContentPaddingEndDp,
-        landscapeMode = landscapeMode,
-        orientationMode = orientationMode.name,
-        injectScripts = resolvedInjectScripts,
-        longPressMenuEnabled = longPressMenuEnabled,
-        longPressMenuStyle = longPressMenuStyle.name,
-        longPressHapticOnActionOnly = longPressHapticOnActionOnly,
-
-        popupBlockerEnabled = popupBlockerEnabled,
-        openExternalLinks = openExternalLinks,
-        openTappedLinksInBrowser = openTappedLinksInBrowser,
-        showFloatingBackButton = showFloatingBackButton,
-        backButtonBehavior = backButtonBehavior,
-        forwardVolumeKeys = forwardVolumeKeys,
-        consumeVolumeKeys = consumeVolumeKeys,
-        mediaAlbumName = mediaAlbumName,
-        swipeRefreshEnabled = swipeRefreshEnabled,
-        swipeRefreshZone = swipeRefreshZone.name,
-        overscrollEffectEnabled = overscrollEffectEnabled,
-        fullscreenEnabled = fullscreenEnabled,
-        performanceOptimization = performanceOptimization,
-        pwaOfflineEnabled = pwaOfflineEnabled && !clearBrowsingDataOnLaunch,
-        pwaOfflineStrategy = pwaOfflineStrategy,
-        staticAssetPackEnabled = staticAssetPackEnabled,
-        staticAssetPackMaxAgeDays = staticAssetPackMaxAgeDays,
-        staticAssetPackIncludeImages = staticAssetPackIncludeImages,
-        staticAssetPackIncludeCdn = staticAssetPackIncludeCdn,
-        staticAssetPackMaxTotalSizeMb = staticAssetPackMaxTotalSizeMb,
-        keyboardAdjustMode = keyboardAdjustMode.name,
-        downloadEnabled = downloadEnabled,
-        openDownloadedApks = openDownloadedApks,
-        downloadLocationMode = downloadLocationMode.name,
-        customDownloadDirUri = customDownloadDirUri,
-        antiCapture = antiCapture
-    )
-}
-
-private fun WebApp.buildWebViewBlock(context: android.content.Context?): WebViewBlock {
-    val block = webViewConfig.toWebViewBlock(context)
-    val needsFileAccess = appType == com.webtoapp.data.model.AppType.HTML ||
-        appType == com.webtoapp.data.model.AppType.FRONTEND ||
-        computeHtmlUsesFileScheme(context)
-    return if (needsFileAccess && !block.allowFileAccess) {
-        block.copy(allowFileAccess = true)
-    } else {
-        block
-    }
-}
-
-private fun WebApp.exportsWebNotificationPolyfill(): Boolean =
-    webViewConfig.enableNotificationPolyfill ||
-        (apkExportConfig?.let {
-            it.notificationEnabled && it.notificationConfig?.type?.key == "web_api"
-        } == true)
-
-private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
-    val webNotificationPolyfill = exportsWebNotificationPolyfill()
-    return WebViewBehaviorBlock(
-    initialScale = webViewConfig.initialScale,
-    pageZoomPercent = webViewConfig.pageZoomPercent,
-    textZoomPercent = webViewConfig.textZoomPercent,
-    viewportMode = webViewConfig.viewportMode.name,
-    customViewportWidth = webViewConfig.customViewportWidth,
-    newWindowBehavior = webViewConfig.newWindowBehavior.name,
-    enablePaymentSchemes = webViewConfig.enablePaymentSchemes,
-    enableShareBridge = webViewConfig.enableShareBridge,
-    enableZoomPolyfill = webViewConfig.enableZoomPolyfill,
-    enableCrossOriginIsolation = webViewConfig.enableCrossOriginIsolation,
-    hideUrlPreview = webViewConfig.hideUrlPreview,
-    decodeBase64DeepLinks = webViewConfig.decodeBase64DeepLinks,
-    decodeBase64Mode = webViewConfig.decodeBase64Mode.name,
-    mediaAutoplayEnabled = webViewConfig.mediaAutoplayEnabled,
-    mediaAutoplayScope = webViewConfig.mediaAutoplayScope.name,
-    acceptThirdPartyCookies = webViewConfig.acceptThirdPartyCookies,
-    thirdPartyCookieMode = webViewConfig.thirdPartyCookieMode.name,
-    enableKernelDisguise = webViewConfig.enableKernelDisguise,
-    kernelDisguiseLevel = webViewConfig.kernelDisguiseLevel.name,
-    kernelFlavor = webViewConfig.kernelFlavor.name,
-    enableImageRepair = webViewConfig.enableImageRepair,
-    enableScrollMemory = webViewConfig.enableScrollMemory,
-    enableBackStatePreservation = webViewConfig.enableBackStatePreservation,
-    resumeLastPageOnLaunch = webViewConfig.resumeLastPageOnLaunch,
-    followSystemDarkMode = webViewConfig.followSystemDarkMode,
-    enableClipboardPolyfill = webViewConfig.enableClipboardPolyfill,
-    enableNotificationPolyfill = webNotificationPolyfill,
-    geolocationEnabled = webViewConfig.geolocationEnabled ||
-        (apkExportConfig?.runtimePermissions?.location == true),
-    geolocationAccuracy = webViewConfig.geolocationAccuracy.name,
-    geolocationPolicy = webViewConfig.geolocationPolicy.name,
-    enableOrientationPolyfill = webViewConfig.enableOrientationPolyfill,
-    enableCompatPolyfills = webViewConfig.enableCompatPolyfills,
-    enableNativeBridge = webViewConfig.enableNativeBridge,
-    nativeBridgeClipboard = webViewConfig.nativeBridgeCapabilities.clipboard,
-    nativeBridgeVibration = webViewConfig.nativeBridgeCapabilities.vibration,
-    nativeBridgeGeolocation = webViewConfig.nativeBridgeCapabilities.geolocation,
-    nativeBridgeBrightness = webViewConfig.nativeBridgeCapabilities.brightness,
-    nativeBridgeNotification = webViewConfig.nativeBridgeCapabilities
-        .withNotificationPolyfill(webNotificationPolyfill)
-        .notification,
-    nativeBridgeNotificationScheduled = webViewConfig.nativeBridgeCapabilities.notificationScheduled,
-    nativeBridgeNotificationPersistent = webViewConfig.nativeBridgeCapabilities.notificationPersistent,
-    nativeBridgeDownload = webViewConfig.nativeBridgeCapabilities.download,
-    nativeBridgePrivateNetwork = webViewConfig.nativeBridgeCapabilities.privateNetwork,
-    nativeBridgeScreenWake = webViewConfig.nativeBridgeCapabilities.screenWake,
-    nativeBridgeOpenExternal = webViewConfig.nativeBridgeCapabilities.openExternal,
-    nativeBridgeDeviceInfo = webViewConfig.nativeBridgeCapabilities.deviceInfo,
-    nativeBridgeSecurityInfo = webViewConfig.nativeBridgeCapabilities.securityInfo,
-    nativeBridgeNetworkInfo = webViewConfig.nativeBridgeCapabilities.networkInfo,
-    nativeBridgeToast = webViewConfig.nativeBridgeCapabilities.toast,
-    nativeBridgeLogging = webViewConfig.nativeBridgeCapabilities.logging,
-    nativeBridgeFindInPage = webViewConfig.nativeBridgeCapabilities.findInPage,
-    nativeBridgeOrientation = webViewConfig.nativeBridgeCapabilities.orientation,
-    nativeBridgeFullscreen = webViewConfig.nativeBridgeCapabilities.fullscreen,
-    nativeBridgePrint = webViewConfig.nativeBridgeCapabilities.print,
-    nativeBridgeGoogleSignIn = webViewConfig.nativeBridgeCapabilities.googleSignIn,
-    nativeBridgeGoogleSignInClientId = webViewConfig.nativeBridgeCapabilities.googleSignInClientId,
-    nativeBridgeDirectory = webViewConfig.nativeBridgeCapabilities.directory,
-    javaScriptCanOpenWindows = webViewConfig.javaScriptCanOpenWindows,
-    jsOpenWindowsPolicy = webViewConfig.jsOpenWindowsPolicy.name,
-    databaseEnabled = webViewConfig.databaseEnabled,
-    enableCookiePersistence = webViewConfig.enableCookiePersistence,
-    enablePrivateNetworkBridge = webViewConfig.enablePrivateNetworkBridge,
-    privateNetworkScope = webViewConfig.privateNetworkScope.name,
-    enableCorsBypass = webViewConfig.enableCorsBypass,
-    allowMixedContent = webViewConfig.allowMixedContent,
-    mixedContentMode = webViewConfig.mixedContentMode.name,
-    enableBlobDownloadInterception = webViewConfig.enableBlobDownloadInterception,
-    blobInterceptScope = webViewConfig.blobInterceptScope.name,
-    blobInterceptThresholdMb = webViewConfig.blobInterceptThresholdMb,
-    enablePrintBridge = webViewConfig.enablePrintBridge,
-    enableMediaSession = webViewConfig.enableMediaSession,
-    backgroundMediaPlayback = webViewConfig.backgroundMediaPlayback,
-    enableCloudflareCompat = webViewConfig.enableCloudflareCompat,
-    cloudflareCompatMode = webViewConfig.cloudflareCompatMode.name,
-    primeUserActivation = webViewConfig.primeUserActivation,
-    primeUserActivationMode = webViewConfig.primeUserActivationMode.name,
-    primeUserActivationTiming = webViewConfig.primeUserActivationTiming.name,
-    fullscreenVideoOrientation = webViewConfig.fullscreenVideoOrientation.name,
-    failoverEnabled = webViewConfig.failoverEnabled,
-    failoverUrls = webViewConfig.failoverUrls,
-    failoverTriggerNetworkError = webViewConfig.failoverTriggers.networkError,
-    failoverTriggerHttp5xx = webViewConfig.failoverTriggers.http5xx,
-    failoverTriggerHttp4xx = webViewConfig.failoverTriggers.http4xx,
-    failoverTriggerTimeout = webViewConfig.failoverTriggers.timeout,
-    failoverTimeoutSeconds = webViewConfig.failoverTimeoutSeconds,
-
-    autoRefreshEnabled = webViewConfig.autoRefreshEnabled,
-    autoRefreshIntervalSec = webViewConfig.autoRefreshIntervalSec,
-    autoRefreshShowCountdown = webViewConfig.autoRefreshShowCountdown
-)
-}
-
-private fun WebApp.buildScreenAwakeBlock(): ScreenAwakeBlock = ScreenAwakeBlock(
-    keepScreenOn = webViewConfig.keepScreenOn,
-    mode = webViewConfig.screenAwakeMode.name,
-    timeoutMinutes = webViewConfig.screenAwakeTimeoutMinutes,
-    brightness = webViewConfig.screenBrightness
-)
-
-private fun WebApp.buildStatusBarBlock(): StatusBarBlock = StatusBarBlock(
-    colorMode = webViewConfig.statusBarColorMode.name,
-    color = webViewConfig.statusBarColor,
-    darkIcons = webViewConfig.statusBarDarkIcons,
-    backgroundType = webViewConfig.statusBarBackgroundType.name,
-    backgroundImage = webViewConfig.statusBarBackgroundImage,
-    backgroundAlpha = webViewConfig.statusBarBackgroundAlpha,
-    heightDp = webViewConfig.statusBarHeightDp,
-    colorModeDark = webViewConfig.statusBarColorModeDark.name,
-    colorDark = webViewConfig.statusBarColorDark,
-    darkIconsDark = webViewConfig.statusBarDarkIconsDark,
-    backgroundTypeDark = webViewConfig.statusBarBackgroundTypeDark.name,
-    backgroundImageDark = webViewConfig.statusBarBackgroundImageDark,
-    backgroundAlphaDark = webViewConfig.statusBarBackgroundAlphaDark
-)
-
-private fun WebApp.buildFloatingWindowBlock(): FloatingWindowBlock {
-    val fw = webViewConfig.floatingWindowConfig
-    return FloatingWindowBlock(
-        enabled = fw.enabled,
-        windowSizePercent = fw.windowSizePercent,
-        widthPercent = fw.widthPercent,
-        heightPercent = fw.heightPercent,
-        lockAspectRatio = fw.lockAspectRatio,
-        aspectRatioMode = fw.aspectRatioMode.name,
-        customAspectRatioWidth = fw.customAspectRatioWidth,
-        customAspectRatioHeight = fw.customAspectRatioHeight,
-        opacity = fw.opacity,
-        cornerRadius = fw.cornerRadius,
-        borderStyle = fw.borderStyle.name,
-        minimizedIconPath = fw.minimizedIconPath,
-        minimizedIconSizePercent = fw.minimizedIconSizePercent,
-        minimizedIconEdgeDocking = fw.minimizedIconEdgeDocking,
-        showTitleBar = fw.showTitleBar,
-        autoHideTitleBar = fw.autoHideTitleBar,
-        startMinimized = fw.startMinimized,
-        rememberPosition = fw.rememberPosition,
-        edgeSnapping = fw.edgeSnapping,
-        showResizeHandle = fw.showResizeHandle,
-        lockPosition = fw.lockPosition
-    )
-}
-
-private fun WebApp.buildProxyBlock(): ProxyBlock = ProxyBlock(
-    mode = webViewConfig.proxyMode,
-    host = webViewConfig.proxyHost,
-    port = webViewConfig.proxyPort,
-    type = webViewConfig.proxyType,
-    pacUrl = webViewConfig.pacUrl,
-    bypassRules = webViewConfig.proxyBypassRules,
-    username = webViewConfig.proxyUsername,
-    password = webViewConfig.proxyPassword,
-    hostsMappingEnabled = webViewConfig.hostsMappingEnabled,
-    hostsMappings = webViewConfig.hostsMappings
-)
-
-private fun WebApp.buildDnsBlock(): DnsBlock = DnsBlock(
-    mode = webViewConfig.dnsMode,
-    config = DnsApkConfig(
-        provider = webViewConfig.dnsConfig.provider,
-        customDohUrl = webViewConfig.dnsConfig.customDohUrl,
-        dohMode = webViewConfig.dnsConfig.dohMode,
-        bypassSystemDns = webViewConfig.dnsConfig.bypassSystemDns,
-        echEnabled = webViewConfig.dnsConfig.echEnabled
-    )
-)
-
-private fun WebApp.buildTlsFingerprintBlock(): TlsFingerprintBlock = TlsFingerprintBlock(
-    enabled = webViewConfig.tlsFingerprintEnabled,
-    template = webViewConfig.tlsFingerprintTemplate,
-    customCipherSuites = webViewConfig.tlsFingerprintCustomCiphers,
-    forceHttp3 = webViewConfig.forceHttp3
-)
-
-private fun WebApp.buildErrorPageBlock(): ErrorPageBlock {
-    val ep = webViewConfig.errorPageConfig
-    return ErrorPageBlock(
-        mode = ep.mode.name,
-        builtInStyle = ep.builtInStyle.name,
-        showMiniGame = ep.showMiniGame,
-        miniGameType = ep.miniGameType.name,
-        autoRetrySeconds = ep.autoRetrySeconds,
-        customHtml = ep.customHtml ?: "",
-        customMediaPath = resolveErrorPageMediaPath(ep.customMediaPath),
-        retryButtonText = ep.retryButtonText,
-        showHttp4xxErrorUi = ep.showHttp4xxErrorUi,
-        showHttp5xxErrorUi = ep.showHttp5xxErrorUi,
-        showNetworkErrorUi = ep.showNetworkErrorUi,
-        showSslErrorUi = ep.showSslErrorUi,
-        showRenderCrashErrorUi = ep.showRenderCrashErrorUi,
-        ignoreSslErrors = ep.ignoreSslErrors
-    )
-}
-
-private fun resolveErrorPageMediaPath(path: String?): String {
-    if (path.isNullOrBlank()) return ""
-    if (path.startsWith("data:") || path.startsWith("http://") ||
-        path.startsWith("https://") || path.startsWith("file://")) return path
-    return try {
-        val file = java.io.File(path)
-        if (!file.exists() || !file.canRead()) return ""
-        val isVideo = path.endsWith(".mp4") || path.endsWith(".webm")
-        if (!isVideo && file.length() <= 2L * 1024 * 1024) {
-            val base64 = android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
-            "data:image/png;base64,$base64"
-        } else {
-            val ext = if (isVideo) {
-                if (path.endsWith(".webm")) "webm" else "mp4"
-            } else {
-                "png"
-            }
-            "file:///android_asset/error_page_media.$ext"
-        }
-    } catch (e: Exception) {
-        AppLogger.w("ApkBuilder", "Failed to resolve error page media: ${e.message}")
-        ""
-    }
-}
-
-private fun WebApp.buildSplashBlock(): SplashBlock = SplashBlock(
-    enabled = splashEnabled,
-    type = splashConfig?.type?.name ?: "IMAGE",
-    duration = splashConfig?.duration ?: 3,
-    clickToSkip = splashConfig?.clickToSkip ?: true,
-    videoStartMs = splashConfig?.videoStartMs ?: 0L,
-    videoEndMs = splashConfig?.videoEndMs ?: 5000L,
-    landscape = splashConfig?.orientation == com.webtoapp.data.model.SplashOrientation.LANDSCAPE,
-    fillScreen = splashConfig?.fillScreen ?: true,
-    enableAudio = splashConfig?.enableAudio ?: false,
-    showCountdown = splashConfig?.showCountdown ?: true
-)
-
-private fun WebApp.buildMediaBlock(): MediaBlock = MediaBlock(
-    enableAudio = mediaConfig?.enableAudio ?: true,
-    loop = mediaConfig?.loop ?: true,
-    autoPlay = mediaConfig?.autoPlay ?: true,
-    fillScreen = mediaConfig?.fillScreen ?: true,
-    landscape = mediaConfig?.orientation == com.webtoapp.data.model.SplashOrientation.LANDSCAPE,
-    keepScreenOn = mediaConfig?.keepScreenOn ?: true,
-    backgroundColor = mediaConfig?.backgroundColor ?: "#000000"
-)
-
-private fun com.webtoapp.data.model.HtmlConfig?.toHtmlBlock(): HtmlBlock = HtmlBlock(
-    entryFile = this?.getValidEntryFile() ?: "index.html",
-    enableJavaScript = this?.enableJavaScript ?: true,
-    enableLocalStorage = this?.enableLocalStorage ?: true,
-    backgroundColor = this?.backgroundColor ?: "#FFFFFF",
-    loadMode = this?.loadMode?.name ?: HtmlLoadMode.AUTO.name,
-    port = this?.port ?: 0,
-    portConflictMode = this?.portConflictMode?.name ?: "AUTO_KILL"
-)
-
-private fun WebApp.buildHtmlBlock(): HtmlBlock = htmlConfig.toHtmlBlock()
-
-private fun WebApp.buildGalleryBlock(): GalleryBlock {
-    val config = galleryConfig
-    val items = config?.takeUnless { it.useDeviceFolder }?.getSortedItems()?.mapIndexed { index, item ->
-        val ext = if (item.type == com.webtoapp.data.model.GalleryItemType.VIDEO) "mp4" else "png"
-        GalleryShellItemConfig(
-            id = item.id,
-            assetPath = "gallery/item_$index.$ext",
-            type = item.type.name,
-            name = item.name,
-            duration = item.duration,
-            thumbnailPath = if (item.thumbnailPath != null) "gallery/thumb_$index.jpg" else null,
-            sortIndex = item.sortIndex,
-            createdAt = item.createdAt,
-            categoryId = item.categoryId
-        )
-    } ?: emptyList()
-    return GalleryBlock(
-        items = items,
-        playMode = galleryConfig?.playMode?.name ?: "SEQUENTIAL",
-        imageInterval = galleryConfig?.imageInterval ?: 3,
-        loop = galleryConfig?.loop ?: true,
-        autoPlay = galleryConfig?.autoPlay ?: false,
-        backgroundColor = galleryConfig?.backgroundColor ?: "#000000",
-        showThumbnailBar = galleryConfig?.showThumbnailBar ?: true,
-        showMediaInfo = galleryConfig?.showMediaInfo ?: true,
-        orientation = galleryConfig?.orientation?.name ?: "PORTRAIT",
-        enableAudio = galleryConfig?.enableAudio ?: true,
-        videoAutoNext = galleryConfig?.videoAutoNext ?: true,
-        shuffleOnLoop = galleryConfig?.shuffleOnLoop ?: false,
-        defaultView = galleryConfig?.defaultView?.name ?: "GRID",
-        gridColumns = galleryConfig?.gridColumns ?: 3,
-        sortOrder = galleryConfig?.sortOrder?.name ?: "CUSTOM",
-        rememberPosition = galleryConfig?.rememberPosition ?: true,
-        useDeviceFolder = config?.useDeviceFolder == true,
-        categories = config?.categories.orEmpty()
-    )
-}
-
-private fun WebApp.buildBgmBlock(): BgmBlock {
-    val playlist = bgmConfig?.playlist?.sortedBy { it.sortOrder }?.mapIndexed { index, item ->
-        val coverExt = item.coverPath?.let { path ->
-            val raw = when {
-                path.startsWith("asset:///") -> path.substringAfterLast('.', "jpg")
-                else -> java.io.File(path).extension
-            }.lowercase().ifBlank { "jpg" }
-            when (raw) {
-                "jpeg", "jpe", "jfif" -> "jpg"
-                "png", "jpg", "webp", "gif", "bmp", "heic", "heif" -> raw
-                else -> "jpg"
-            }
-        }
-        BgmShellItem(
-            id = item.id,
-            name = item.name,
-            assetPath = "bgm/bgm_$index.mp3",
-            lrcAssetPath = if (item.lrcData != null) "bgm/bgm_$index.lrc" else null,
-            coverAssetPath = coverExt?.let { "bgm/bgm_$index.$it" },
-            sortOrder = item.sortOrder
-        )
-    } ?: emptyList()
-    val theme = bgmConfig?.lrcTheme?.let {
-        LrcShellTheme(
-            id = it.id,
-            name = it.name,
-            fontFamily = it.fontFamily,
-            fontSize = it.fontSize,
-            textColor = it.textColor,
-            highlightColor = it.highlightColor,
-            backgroundColor = it.backgroundColor,
-            strokeColor = it.strokeColor,
-            strokeWidth = it.strokeWidth,
-            shadowEnabled = it.shadowEnabled,
-            animationType = it.animationType.name,
-            position = it.position.name,
-            showTranslation = it.showTranslation
-        )
-    }
-    return BgmBlock(
-        enabled = bgmEnabled,
-        playlist = playlist,
-        playMode = bgmConfig?.playMode?.name ?: "LOOP",
-        volume = bgmConfig?.volume ?: 0.5f,
-        autoPlay = bgmConfig?.autoPlay ?: true,
-        showLyrics = bgmConfig?.showLyrics ?: true,
-        lrcTheme = theme,
-        showFloatingPlayer = bgmConfig?.showFloatingPlayer != false,
-        showNotificationPlayer = bgmConfig?.showNotificationPlayer != false
-    )
-}
-
-private fun WebApp.buildTranslateBlock(): TranslateBlock = TranslateBlock(
-    enabled = translateEnabled,
-    targetLanguage = translateConfig?.targetLanguage?.code ?: "zh-CN",
-    showButton = translateConfig?.showFloatingButton ?: true
-)
-
-private fun WebApp.buildPluginBlock(context: android.content.Context?): PluginBlock = PluginBlock(
-    enabled = pluginsEnabled,
-    pluginIds = pluginIds,
-    embeddedPlugins = emptyList(),
-    entryStyle = com.webtoapp.core.plugin.PluginEntryStyle.TOOLBAR.name,
-    panelStyle = com.webtoapp.core.plugin.PluginPanelStyle.BOTTOM_SHEET.name
-)
-
-private fun WebApp.buildAutoStartBlock(): AutoStartBlock = AutoStartBlock(
-    enabled = false,
-    bootStartEnabled = autoStartConfig?.bootStartEnabled ?: false,
-    scheduledStartEnabled = autoStartConfig?.scheduledStartEnabled ?: false,
-    scheduledTime = autoStartConfig?.scheduledTime ?: "08:00",
-    scheduledDays = autoStartConfig?.scheduledDays ?: listOf(1, 2, 3, 4, 5, 6, 7),
-    scheduledRepeat = autoStartConfig?.scheduledRepeat ?: true,
-    bootDelay = autoStartConfig?.bootDelay ?: 5000L
-)
-
-private fun WebApp.buildOptionalServicesBlock(): OptionalServicesBlock = OptionalServicesBlock(
-    isolationEnabled = apkExportConfig?.isolationConfig?.enabled ?: false,
-    isolationConfig = apkExportConfig?.isolationConfig,
-    backgroundRunEnabled = apkExportConfig?.backgroundRunEnabled ?: false,
-    backgroundRunConfig = apkExportConfig?.backgroundRunConfig?.let {
-        BackgroundRunConfig(
-            notificationTitle = it.notificationTitle,
-            notificationContent = it.notificationContent,
-            keepCpuAwake = it.keepCpuAwake
-        )
-    },
-    notificationEnabled = apkExportConfig?.notificationEnabled ?: false,
-    notificationConfig = apkExportConfig?.notificationConfig?.let {
-        NotificationConfig(
-            type = it.type.key,
-            pollUrl = it.pollUrl,
-            pollIntervalMinutes = it.pollIntervalMinutes,
-            pollMethod = it.pollMethod,
-            pollHeaders = it.pollHeaders,
-            clickUrl = it.clickUrl,
-            wsUrl = it.wsUrl,
-            wsHeaders = it.wsHeaders,
-            registerUrl = it.registerUrl,
-            registerHeaders = it.registerHeaders,
-            authToken = it.authToken,
-            fcmProjectId = it.fcmProjectId,
-            fcmApplicationId = it.fcmApplicationId,
-            fcmApiKey = it.fcmApiKey,
-            fcmSenderId = it.fcmSenderId,
-            fcmGoogleServicesJson = it.fcmGoogleServicesJson
-        )
-    },
-    hardeningEnabled = apkExportConfig?.encryptionConfig?.enabled ?: false,
-    hardeningThreatResponse = (apkExportConfig?.encryptionConfig?.threatResponse
-        ?: com.webtoapp.data.model.ApkEncryptionConfig.ThreatResponse.LOG_ONLY).name
-)
-
-private fun WebApp.buildDisguiseBlock(): DisguiseBlock = DisguiseBlock(
-    browserDisguiseConfig = browserDisguiseConfig,
-    deviceDisguiseConfig = deviceDisguiseConfig
-)
-
-private fun WebApp.buildDeepLinkBlock(packageName: String): DeepLinkBlock = DeepLinkBlock(
-    enabled = apkExportConfig?.deepLinkEnabled ?: false,
-    hosts = buildOAuthReturnHosts(
-        url = url,
-        customHosts = apkExportConfig?.customDeepLinkHosts ?: emptyList(),
-        includeCustomHosts = apkExportConfig?.deepLinkEnabled == true
-    ),
-    schemes = buildOAuthReturnSchemes(
-        packageName = packageName,
-        appType = appType,
-        enableAppReturn = webViewConfig.enableAppReturn,
-        customSchemes = webViewConfig.customAppReturnSchemes
-    )
-)
-
-private fun WebApp.buildShareReceiveBlock(): ShareReceiveBlock {
-    val images = webViewConfig.receiveShareImages
-    val text = webViewConfig.receiveShareText
-    val mimeTypes = buildList {
-        if (images) add(com.webtoapp.core.share.ShareReceiveContract.MIME_IMAGES)
-        if (text) add(com.webtoapp.core.share.ShareReceiveContract.MIME_TEXT)
-    }
-    return ShareReceiveBlock(
-        enabled = mimeTypes.isNotEmpty(),
-        images = images,
-        text = text,
-        deliveryMode = webViewConfig.shareDeliveryMode.name,
-        promptBeforeUse = webViewConfig.sharePromptBeforeUse,
-        showReceivedToast = webViewConfig.shareShowReceivedToast,
-        mimeTypes = mimeTypes
-    )
-}
-
-private fun WebApp.buildOpenWithBlock(): OpenWithBlock =
-    OpenWithBlock(enabled = webViewConfig.openWithEnabled)
-
-private fun WebApp.buildWordpressBlock(): WordpressBlock = WordpressBlock(
-    siteTitle = wordpressConfig?.siteTitle ?: "",
-    adminUser = wordpressConfig?.adminUser ?: "admin",
-    adminEmail = wordpressConfig?.adminEmail ?: "",
-    adminPassword = wordpressConfig?.adminPassword ?: "admin",
-    themeName = wordpressConfig?.themeName ?: "",
-    plugins = wordpressConfig?.plugins ?: emptyList(),
-    activePlugins = wordpressConfig?.activePlugins ?: emptyList(),
-    permalinkStructure = wordpressConfig?.permalinkStructure ?: "/%postname%/",
-    siteLanguage = wordpressConfig?.siteLanguage ?: "zh_CN",
-    autoInstall = wordpressConfig?.autoInstall ?: true,
-    phpPort = wordpressConfig?.phpPort ?: 0,
-    portConflictMode = wordpressConfig?.portConflictMode?.name ?: "AUTO_KILL",
-    customPhpExtensions = wordpressConfig?.customPhpExtensions ?: emptyList()
-)
-
-private fun WebApp.buildNodejsBlock(): NodejsBlock = NodejsBlock(
-    mode = nodejsConfig?.buildMode?.name ?: "STATIC",
-    port = nodejsConfig?.serverPort ?: 0,
-    portConflictMode = nodejsConfig?.portConflictMode?.name ?: "AUTO_KILL",
-    entryFile = nodejsConfig?.entryFile ?: "",
-    envVars = nodejsConfig?.envVars ?: emptyMap(),
-    customNodeExtensions = nodejsConfig?.customNodeExtensions ?: emptyList()
-)
-
-private fun WebApp.buildPhpAppBlock(): PhpAppBlock = PhpAppBlock(
-    framework = phpAppConfig?.framework ?: "",
-    documentRoot = phpAppConfig?.documentRoot ?: "",
-    entryFile = phpAppConfig?.entryFile ?: "index.php",
-    port = phpAppConfig?.phpPort ?: 0,
-    portConflictMode = phpAppConfig?.portConflictMode?.name ?: "AUTO_KILL",
-    envVars = phpAppConfig?.envVars ?: emptyMap(),
-    phpExtensions = phpAppConfig?.phpExtensions ?: emptyMap(),
-    customPhpExtensions = phpAppConfig?.customPhpExtensions ?: emptyList()
-)
-
-private fun WebApp.buildPythonAppBlock(): PythonAppBlock = PythonAppBlock(
-    framework = pythonAppConfig?.framework ?: "",
-    entryFile = pythonAppConfig?.entryFile ?: "app.py",
-    entryModule = pythonAppConfig?.entryModule ?: "",
-    serverType = pythonAppConfig?.serverType ?: "builtin",
-    port = pythonAppConfig?.serverPort ?: 0,
-    portConflictMode = pythonAppConfig?.portConflictMode?.name ?: "AUTO_KILL",
-    envVars = pythonAppConfig?.envVars ?: emptyMap(),
-    customPythonExtensions = pythonAppConfig?.customPythonExtensions ?: emptyList()
-)
-
-private fun WebApp.buildGoAppBlock(): GoAppBlock = GoAppBlock(
-    framework = goAppConfig?.framework ?: "",
-    binaryName = goAppConfig?.binaryName ?: "",
-    targetArch = goAppConfig?.targetArch ?: "arm64-v8a",
-    port = goAppConfig?.serverPort ?: 0,
-    portConflictMode = goAppConfig?.portConflictMode?.name ?: "AUTO_KILL",
-    staticDir = goAppConfig?.staticDir ?: "",
-    envVars = goAppConfig?.envVars ?: emptyMap()
-)
-
-private fun WebApp.buildMultiWebBlock(context: android.content.Context?, packageName: String): MultiWebBlock {
-    val repo = context?.let {
-        try {
-            org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
-                com.webtoapp.data.repository.WebAppRepository::class.java
-            )
-        } catch (_: Exception) { null }
-    }
-    val sites = multiWebConfig?.sites?.map { site ->
-        val siteShellConfig = if (repo != null && site.sourceAppId > 0) {
-            kotlinx.coroutines.runBlocking { repo.getWebApp(site.sourceAppId) }?.let { sourceApp ->
-                val resolved = resolveMultiWebSiteSource(sourceApp, parentAppId = this.id, siteName = site.name)
-                resolved?.let {
-                    runCatching {
-                        buildSiteShellConfig(it, packageName, site.id, context)
-                    }.getOrElse { e ->
-                        AppLogger.w("ApkBuilder", "MultiWeb site \"${site.name}\" config skipped (${e.message}), using its URL")
-                        null
-                    }
-                }
-            }
-        } else null
-        val siteAppType = when {
-            siteShellConfig != null -> site.appType
-            site.appType == "MULTI_WEB" -> "WEB"
-            com.webtoapp.data.model.AppType.fromPersistedName(site.appType)?.requiresProcessExec == true -> "WEB"
-            else -> site.appType
-        }
-        com.webtoapp.core.shell.MultiWebSiteShellConfig(
-            id = site.id,
-            name = site.name,
-            url = site.url,
-            type = site.type,
-            localFilePath = site.localFilePath,
-            iconEmoji = site.iconEmoji,
-            category = site.category,
-            cssSelector = site.cssSelector,
-            linkSelector = site.linkSelector,
-            enabled = site.enabled,
-            sourceAppId = site.sourceAppId,
-            sourceProjectId = site.sourceProjectId,
-            artwork = site.artwork,
-            faviconUrl = site.faviconUrl,
-            themeColor = site.themeColor,
-            sortIndex = site.sortIndex,
-            appType = siteAppType,
-            siteProjectId = site.siteProjectId,
-            siteShellConfig = siteShellConfig
-        )
-    } ?: emptyList()
-    return MultiWebBlock(
-        sites = sites,
-        displayMode = multiWebConfig?.displayMode ?: "TABS",
-        refreshInterval = multiWebConfig?.refreshInterval ?: 30,
-        showSiteIcons = multiWebConfig?.showSiteIcons ?: true,
-        cardColumns = com.webtoapp.ui.shell.resolvedGridColumns(
-            multiWebConfig?.cardColumns ?: com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_COLUMNS,
-            com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_COLUMNS,
-            com.webtoapp.ui.shell.MULTI_WEB_MAX_CARD_COLUMNS
-        ),
-        drawerColumns = com.webtoapp.ui.shell.resolvedGridColumns(
-            multiWebConfig?.drawerColumns ?: com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_DRAWER_COLUMNS,
-            com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_DRAWER_COLUMNS,
-            com.webtoapp.ui.shell.MULTI_WEB_MAX_DRAWER_COLUMNS
-        ),
-        drawerEntry = multiWebConfig?.drawerEntry ?: "FLOATING",
-        drawerFabAnchor = multiWebConfig?.drawerFabAnchor ?: "TOP_END",
-        cardAspectRatio = com.webtoapp.ui.shell.resolvedCardAspect(multiWebConfig?.cardAspectRatio ?: 0f),
-        sitesUseOwnConfig = multiWebConfig?.sitesUseOwnConfig ?: false,
-        projectId = multiWebConfig?.projectId ?: "",
-        startTab = multiWebConfig?.startTab ?: "LAST",
-        startSiteId = multiWebConfig?.startSiteId ?: "",
-        appearance = multiWebConfig?.appearance,
-        independentSessions = multiWebConfig?.independentSessions ?: false
-    )
-}
-
-internal data class MultiWebSiteMediaInputs(
-    val galleryItems: Map<String, List<com.webtoapp.data.model.GalleryItem>> = emptyMap(),
-    val mediaPaths: Map<String, String> = emptyMap()
-)
-
-internal fun resolveMultiWebSiteMediaInputs(webApp: WebApp): MultiWebSiteMediaInputs {
-    if (webApp.appType != com.webtoapp.data.model.AppType.MULTI_WEB) return MultiWebSiteMediaInputs()
-    val sites = webApp.multiWebConfig?.sites.orEmpty().filter { it.enabled && it.sourceAppId > 0 }
-    if (sites.isEmpty()) return MultiWebSiteMediaInputs()
-    val repo = try {
-        org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
-            com.webtoapp.data.repository.WebAppRepository::class.java
-        )
-    } catch (_: Exception) {
-        return MultiWebSiteMediaInputs()
-    }
-    val gallery = mutableMapOf<String, List<com.webtoapp.data.model.GalleryItem>>()
-    val media = mutableMapOf<String, String>()
-    for (site in sites) {
-        val source = try {
-            kotlinx.coroutines.runBlocking { repo.getWebApp(site.sourceAppId) }
-        } catch (_: Exception) {
-            null
-        } ?: continue
-        when (source.appType) {
-            com.webtoapp.data.model.AppType.GALLERY -> {
-                source.galleryConfig?.takeUnless { it.useDeviceFolder }?.getSortedItems()?.takeIf { it.isNotEmpty() }?.let {
-                    gallery[site.id] = it
-                }
-            }
-            com.webtoapp.data.model.AppType.IMAGE,
-            com.webtoapp.data.model.AppType.VIDEO -> {
-                val raw = source.mediaConfig?.mediaPath?.takeIf { it.isNotBlank() }
-                    ?: source.url.takeIf { it.isNotBlank() }
-                    ?: continue
-                if (raw.startsWith("http://") || raw.startsWith("https://") ||
-                    raw.startsWith("asset://")
-                ) {
-                    continue
-                }
-                val file = java.io.File(raw)
-                if (file.isFile && file.canRead()) media[site.id] = file.absolutePath
-            }
-            else -> {}
-        }
-    }
-    return MultiWebSiteMediaInputs(gallery, media)
-}
-
-internal fun resolveMultiWebSiteSource(
-    sourceApp: WebApp?,
-    parentAppId: Long,
-    siteName: String
-): WebApp? {    if (sourceApp == null) return null
-    if (sourceApp.appType == com.webtoapp.data.model.AppType.MULTI_WEB) {
-        AppLogger.w(
-            "ApkBuilder",
-            "MultiWeb site \"$siteName\" points at another multi-web app " +
-                "(id=${sourceApp.id}); nesting is not supported, embedding its URL instead"
-        )
-        return null
-    }
-    if (sourceApp.appType.requiresProcessExec) {
-        AppLogger.w(
-            "ApkBuilder",
-            "MultiWeb site \"$siteName\" sources a ${sourceApp.appType.name} app; " +
-                "server-runtime sites are not embeddable in multi-web exports, " +
-                "embedding its URL instead"
-        )
-        return null
-    }
-    if (parentAppId > 0 && sourceApp.id == parentAppId) {
-        AppLogger.w(
-            "ApkBuilder",
-            "MultiWeb site \"$siteName\" points at its own app; self-nesting is not " +
-                "supported, embedding its URL instead"
-        )
-        return null
-    }
-    return sourceApp
-}
-
-internal fun buildSiteShellConfig(    sourceWebApp: WebApp,
-    parentPkg: String,
-    siteId: String,
-    context: android.content.Context?,
-    isPreview: Boolean = false
-): com.webtoapp.core.shell.ShellConfig {
-    require(sourceWebApp.appType != com.webtoapp.data.model.AppType.MULTI_WEB) { "MultiWeb site source cannot be MULTI_WEB" }
-    val sitePkg = "${parentPkg}_site_$siteId"
-    val apkConfig = sourceWebApp.toApkConfigWithModules(sitePkg, context!!)
-    val json = ApkConfigJsonFactory.toShellConfigJson(apkConfig)
-    val shell = com.webtoapp.util.GsonProvider.gson.fromJson(json, com.webtoapp.core.shell.ShellConfig::class.java)
-    val assetBase = when (sourceWebApp.appType) {
-        com.webtoapp.data.model.AppType.HTML, com.webtoapp.data.model.AppType.FRONTEND -> "html"
-        com.webtoapp.data.model.AppType.NODEJS_APP -> "nodejs_app"
-        com.webtoapp.data.model.AppType.PHP_APP -> "php_app"
-        com.webtoapp.data.model.AppType.PYTHON_APP -> "python_app"
-        com.webtoapp.data.model.AppType.GO_APP -> "go_app"
-        com.webtoapp.data.model.AppType.WORDPRESS -> "wordpress"
-        else -> ""
-    }
-    val siteDirName = if (isPreview) {
-        "html_projects/${sourceWebApp.htmlConfig?.projectId ?: siteId}"
-    } else {
-        "multiweb_$siteId"
-    }
-    var out = shell.copy(
-        siteId = siteId,
-        siteDirName = siteDirName,
-        siteAssetBase = assetBase,
-        packageName = sitePkg,
-        multiWebConfig = com.webtoapp.core.shell.MultiWebShellConfig()
-    )
-    if (sourceWebApp.appType == com.webtoapp.data.model.AppType.GALLERY) {
-        out = if (isPreview) {
-            out.copy(
-                galleryConfig = out.galleryConfig.copy(
-                    items = previewGallerySiteItems(sourceWebApp)
-                )
-            )
-        } else {
-            out.copy(
-                galleryConfig = out.galleryConfig.copy(
-                    items = rewriteMultiWebGallerySitePaths(out.galleryConfig.items, siteId)
-                )
-            )
-        }
-    }
-    if (isPreview && (
-        sourceWebApp.appType == com.webtoapp.data.model.AppType.IMAGE ||
-            sourceWebApp.appType == com.webtoapp.data.model.AppType.VIDEO
-        )
-    ) {
-        out = out.copy(previewMediaPath = multiWebSitePreviewMediaPath(sourceWebApp))
-    }
-    return out
-}
-
-internal fun multiWebSiteGalleryAssetPrefix(siteId: String) = "multiweb_sites/$siteId/gallery"
-
-internal fun rewriteMultiWebGallerySitePaths(
-    items: List<com.webtoapp.core.shell.GalleryShellItem>,
-    siteId: String
-): List<com.webtoapp.core.shell.GalleryShellItem> {
-    val prefix = multiWebSiteGalleryAssetPrefix(siteId)
-    return items.mapIndexed { index, item ->
-        val ext = if (item.type == "VIDEO") "mp4" else "png"
-        item.copy(
-            assetPath = "$prefix/item_$index.$ext",
-            thumbnailPath = item.thumbnailPath?.let { "$prefix/thumb_$index.jpg" }
-        )
-    }
-}
-
-internal fun previewGallerySiteItems(
-    sourceWebApp: WebApp
-): List<com.webtoapp.core.shell.GalleryShellItem> {
-    val config = sourceWebApp.galleryConfig?.takeUnless { it.useDeviceFolder } ?: return emptyList()
-    return config.getSortedItems().map { item ->
-        com.webtoapp.core.shell.GalleryShellItem(
-            id = item.id,
-            assetPath = item.path,
-            type = item.type.name,
-            name = item.name,
-            duration = item.duration,
-            thumbnailPath = item.thumbnailPath,
-            sortIndex = item.sortIndex,
-            createdAt = item.createdAt,
-            categoryId = item.categoryId
-        )
-    }
-}
-
-internal fun multiWebSitePreviewMediaPath(sourceWebApp: WebApp): String? {
-    if (sourceWebApp.appType != com.webtoapp.data.model.AppType.IMAGE &&
-        sourceWebApp.appType != com.webtoapp.data.model.AppType.VIDEO
-    ) {
-        return null
-    }
-    val raw = sourceWebApp.mediaConfig?.mediaPath?.takeIf { it.isNotBlank() }
-        ?: sourceWebApp.url.takeIf { it.isNotBlank() }
-        ?: return null
-    if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("asset://")) {
-        return null
-    }
-    val file = java.io.File(raw)
-    return if (file.isFile && file.canRead()) file.absolutePath else null
-}
-
-private fun extractHostsFromUrl(url: String, customHosts: List<String> = emptyList()): List<String> {
-
-    val secondLevelTlds = setOf(
-        "co.uk", "org.uk", "ac.uk", "gov.uk",
-        "com.au", "net.au", "org.au", "edu.au",
-        "co.jp", "or.jp", "ne.jp", "ac.jp",
-        "com.cn", "net.cn", "org.cn", "edu.cn",
-        "com.br", "org.br", "net.br",
-        "co.kr", "or.kr", "ne.kr",
-        "co.in", "net.in", "org.in",
-        "com.tw", "org.tw", "net.tw",
-        "co.nz", "org.nz", "net.nz",
-        "com.hk", "org.hk", "net.hk",
-        "com.sg", "org.sg", "net.sg",
-        "co.za", "org.za", "net.za",
-        "com.mx", "org.mx", "net.mx",
-        "com.ar", "org.ar", "net.ar",
-        "co.id", "or.id", "web.id",
-        "com.my", "org.my", "net.my",
-        "co.th", "or.th", "in.th"
-    )
-
-    fun getApexDomain(host: String): String {
-        val parts = host.split(".")
-        if (parts.size <= 2) return host
-        val lastTwo = parts.takeLast(2).joinToString(".")
-        return if (lastTwo in secondLevelTlds && parts.size > 2) {
-            parts.takeLast(3).joinToString(".")
-        } else {
-            lastTwo
-        }
-    }
-
-    val hosts = mutableSetOf<String>()
-    try {
-        val uri = android.net.Uri.parse(url)
-        val host = uri.host?.lowercase()
-        if (!host.isNullOrBlank() && host != "localhost" && !host.matches(Regex("^\\d+\\.\\d+\\.\\d+\\.\\d+$"))) {
-            hosts.add(host)
-            val apex = getApexDomain(host)
-
-            if (host != apex) {
-                hosts.add(apex)
-            }
-
-            val wwwApex = "www.$apex"
-            if (host != wwwApex) {
-                hosts.add(wwwApex)
-            }
-        }
-    } catch (_: Exception) { }
-
-    customHosts.forEach { custom ->
-        val trimmed = custom.trim().lowercase()
-        if (trimmed.isNotBlank() && trimmed.contains(".")) {
-            hosts.add(trimmed)
-        }
-    }
-
-    return hosts.toList()
-}
-
-private fun buildOAuthReturnHosts(
-    url: String,
-    customHosts: List<String> = emptyList(),
-    includeCustomHosts: Boolean = false
-): List<String> {
-    return extractHostsFromUrl(
-        url = url,
-        customHosts = if (includeCustomHosts) customHosts else emptyList()
-    )
-}
-
-private val APP_RETURN_SCHEMES = listOf(
-    "mqqopensdkapi",
-    "mqqopensdkapiV2",
-    "mqqopensdkapiV3"
-)
-
-private fun buildOAuthReturnSchemes(
-    packageName: String,
-    appType: com.webtoapp.data.model.AppType,
-    enableAppReturn: Boolean,
-    customSchemes: List<String> = emptyList()
-): List<String> {
-    val schemes = mutableListOf<String>()
-
-    if (appType == com.webtoapp.data.model.AppType.WEB) {
-        val normalized = packageName.lowercase()
-            .map { ch -> if (ch.isLetterOrDigit()) ch else '-' }
-            .joinToString("")
-            .trim('-')
-        if (normalized.isNotBlank()) schemes += "wta-$normalized"
-    }
-
-    if (enableAppReturn) schemes += APP_RETURN_SCHEMES
-
-    schemes += customSchemes
-        .map { it.trim().lowercase().removeSuffix("://").removeSuffix(":").trim(':') }
-        .filter { it.isNotBlank() }
-
-    return schemes.distinct()
-}
-
-internal fun <T> embedPlugins(
-    ids: List<String>,
-    resolve: (String) -> T?,
-): List<T> {
-    val out = ArrayList<T>(ids.size)
-    for (id in ids) {
-        try {
-            val item = resolve(id)
-            if (item == null) {
-                AppLogger.w("ApkBuilder", "Plugin $id is not installed; omitted from the APK")
-            } else {
-                out.add(item)
-            }
-        } catch (e: Exception) {
-            AppLogger.e("ApkBuilder", "Failed to embed plugin $id", e)
-        }
-    }
-    return out
-}
-
-private fun embedOnePlugin(
-    plugin: com.webtoapp.core.plugin.Plugin,
-    pluginStore: com.webtoapp.core.plugin.PluginStore,
-    extensionFileManager: com.webtoapp.core.extension.ExtensionFileManager,
-): EmbeddedPlugin {
-    val code = pluginStore.loadPackageCode(plugin)
-    val resolvedRequireContents = linkedMapOf<String, String>()
-    plugin.requireUrls.forEach { url ->
-        extensionFileManager.getCachedRequire(url)?.let { resolvedRequireContents[url] = it }
-    }
-    val resolvedResources = linkedMapOf<String, String>()
-    plugin.resources.forEach { (name, url) ->
-        resolvedResources[name] = extensionFileManager.getCachedResource(name, url) ?: url
-    }
-    return EmbeddedPlugin(
-        id = plugin.id,
-        name = plugin.name,
-        kind = plugin.kind.name,
-        description = plugin.description,
-        icon = plugin.icon,
-        versionName = plugin.versionName,
-        authorName = plugin.authorName,
-        matches = plugin.matches.map { rule ->
-            EmbeddedMatchPattern(
-                pattern = rule.pattern,
-                regex = rule.isRegex,
-                exclude = rule.exclude
-            )
-        },
-        runAt = plugin.runAt.name,
-        permissions = plugin.permissions.map { it.name },
-        toolbar = plugin.showInToolbar,
-        hasPanel = hasPanelMarkup(code.panelHtml),
-        entryStyle = plugin.entryStyle.name,
-        panelStyle = plugin.panelStyle.name,
-        mainJs = code.mainJs,
-        css = code.css,
-        panelHtml = code.panelHtml,
-        gmGrants = plugin.gmGrants,
-        requireUrls = plugin.requireUrls,
-        requireContents = resolvedRequireContents,
-        resources = resolvedResources,
-        chromeExtId = plugin.chromeExtId,
-        manifestJson = plugin.manifestJson,
-        backgroundScript = plugin.backgroundScript,
-        popupPath = plugin.popupPath,
-        optionsPagePath = plugin.optionsPagePath,
-        legacyCompat = plugin.legacyCompat
-    )
-}
-
-fun WebApp.toApkConfigWithModules(packageName: String, context: android.content.Context): ApkConfig {
-    val baseConfig = toApkConfig(packageName, context)
-    val configured = if (pluginsEnabled) embedConfiguredPlugins(baseConfig, context) else baseConfig
-    if (!configured.meta.androidTvMode) return configured
-    if (configured.embeddedPlugins.any { it.id == TvApkExport.CURSOR_ID }) return configured
-    return configured.copy(plugin = configured.plugin.copy(tvCursor = TvApkExport.cursor(context)))
-}
-
-private fun WebApp.embedConfiguredPlugins(baseConfig: ApkConfig, context: android.content.Context): ApkConfig {
-
-    val resolved = try {
-        val pluginStore = com.webtoapp.core.plugin.PluginStore.getInstance(context)
-        kotlinx.coroutines.runBlocking { pluginStore.awaitLoaded() }
-        val ids = pluginStore.effectiveIds(pluginsEnabled, pluginIds)
-        val extensionFileManager = com.webtoapp.core.extension.ExtensionFileManager(context)
-        val embedded = embedPlugins(ids) { id ->
-            val plugin = pluginStore.getPlugin(id) ?: return@embedPlugins null
-            embedOnePlugin(plugin, pluginStore, extensionFileManager)
-        }
-        ids to embedded
-    } catch (e: Exception) {
-        AppLogger.e("ApkBuilder", "Failed to resolve plugin data", e)
-        return baseConfig
-    }
-
-    return baseConfig.copy(
-        plugin = baseConfig.plugin.copy(
-            pluginIds = resolved.first,
-            embeddedPlugins = resolved.second
-        )
-    )
-}
-
-fun WebApp.getSplashMediaPath(): String? {
-    return if (splashEnabled) splashConfig?.mediaPath else null
 }
 
 enum class BuildStage(val label: String) {

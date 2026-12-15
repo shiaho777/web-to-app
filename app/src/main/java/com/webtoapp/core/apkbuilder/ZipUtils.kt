@@ -1,7 +1,9 @@
 package com.webtoapp.core.apkbuilder
 
 import com.webtoapp.core.logging.AppLogger
+import java.io.DataInputStream
 import java.io.File
+import java.io.InputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -9,11 +11,6 @@ import java.util.zip.ZipOutputStream
 
 object ZipUtils {
 
-    /**
-     * AssetManager refuses to open a deflated entry whose uncompressed size
-     * exceeds 1 MiB. Plugin bodies are inlined into `app_config.json`, so a
-     * config at or above this size has to be stored.
-     */
     const val ASSET_UNCOMPRESSED_STORE_THRESHOLD = 1024 * 1024
 
     fun configBytesShouldBeStored(uncompressedSize: Int): Boolean =
@@ -27,18 +24,21 @@ object ZipUtils {
         zipOut.closeEntry()
     }
 
-    fun writeEntryStoredSimple(zipOut: ZipOutputStream, name: String, data: ByteArray) {
+    fun writeEntryStoredSimple(zipOut: ZipOutputStream, name: String, data: ByteArray) =
+        writeEntryStoredSimple(zipOut, name, data, data.size)
+
+    private fun writeEntryStoredSimple(zipOut: ZipOutputStream, name: String, data: ByteArray, count: Int) {
         val entry = ZipEntry(name)
         entry.method = ZipEntry.STORED
-        entry.size = data.size.toLong()
-        entry.compressedSize = data.size.toLong()
+        entry.size = count.toLong()
+        entry.compressedSize = count.toLong()
 
         val crc = CRC32()
-        crc.update(data)
+        crc.update(data, 0, count)
         entry.crc = crc.value
 
         zipOut.putNextEntry(entry)
-        zipOut.write(data)
+        zipOut.write(data, 0, count)
         zipOut.closeEntry()
     }
 
@@ -76,101 +76,124 @@ object ZipUtils {
         zipOut.closeEntry()
     }
 
-    fun writeEntryStoredStreaming(zipOut: ZipOutputStream, name: String, file: File) {
-        val fileSize = file.length()
+    internal fun writeFile(zip: ZipOutputStream, path: String, file: File, deflate: Boolean) {
+        val buffer = (zip as? StartupIndexedZipOutputStream)?.transferBuffer
+        val length = file.length()
+        when {
+            deflate -> file.inputStream().use { input -> writeDeflated(zip, path, input) }
+            buffer != null && length <= buffer.size -> {
+                DataInputStream(file.inputStream()).use { input ->
+                    input.readFully(buffer, 0, length.toInt())
+                    check(input.read() == -1) { "File changed during export: $path" }
+                }
+                writeEntryStoredSimple(zip, path, buffer, length.toInt())
+            }
+            length > 2L * 1024 * 1024 -> writeEntryStoredStreaming(zip, path, file)
+            else -> writeEntryStoredSimple(zip, path, file.readBytes())
+        }
+    }
 
+    private fun transferBuffer(zip: ZipOutputStream) =
+        (zip as? StartupIndexedZipOutputStream)?.transferBuffer ?: ByteArray(DEFAULT_BUFFER_SIZE)
+
+    private fun writeDeflated(zip: ZipOutputStream, name: String, input: InputStream) {
+        zip.putNextEntry(ZipEntry(name).apply { method = ZipEntry.DEFLATED })
+        val buffer = transferBuffer(zip)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            zip.write(buffer, 0, count)
+        }
+        zip.closeEntry()
+    }
+
+    fun writeEntryStoredStreaming(zipOut: ZipOutputStream, name: String, file: File) =
+        writeEntryStoredStreaming(zipOut, name) { file.inputStream() }
+
+    internal fun writeEntryStoredStreaming(zipOut: ZipOutputStream, name: String, open: () -> InputStream) {
         val crc = CRC32()
-        val buffer = ByteArray(8192)
-        file.inputStream().buffered().use { input ->
-            var bytesRead: Int
-            while (input.read(buffer).also { bytesRead = it } != -1) {
-                crc.update(buffer, 0, bytesRead)
+        val buffer = transferBuffer(zipOut)
+        var size = 0L
+        open().use { input ->
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                crc.update(buffer, 0, count)
+                size += count
             }
         }
-
         val entry = ZipEntry(name)
         entry.method = ZipEntry.STORED
-        entry.size = fileSize
-        entry.compressedSize = fileSize
+        entry.size = size
+        entry.compressedSize = size
         entry.crc = crc.value
-
-        zipOut.putNextEntry(entry)
-        file.inputStream().buffered().use { input ->
-            var bytesRead: Int
-            while (input.read(buffer).also { bytesRead = it } != -1) {
-                zipOut.write(buffer, 0, bytesRead)
+        open().use { input ->
+            zipOut.putNextEntry(entry)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                zipOut.write(buffer, 0, count)
             }
+            zipOut.closeEntry()
         }
-        zipOut.closeEntry()
-
-        AppLogger.d("ZipUtils", "Large file streaming embedded(STORED): $name (${fileSize / 1024} KB)")
+        AppLogger.d("ZipUtils", "Large file streaming embedded(STORED): $name (${size / 1024} KB)")
     }
 
     fun writeEntryDeflatedStreaming(zipOut: ZipOutputStream, name: String, file: File) {
-        val entry = ZipEntry(name)
-        entry.method = ZipEntry.DEFLATED
-
-        zipOut.putNextEntry(entry)
-        file.inputStream().buffered().use { input ->
-            input.copyTo(zipOut)
-        }
-        zipOut.closeEntry()
-
+        file.inputStream().use { input -> writeDeflated(zipOut, name, input) }
         AppLogger.d("ZipUtils", "Large file streaming embedded(DEFLATED): $name (${file.length() / 1024} KB raw)")
     }
 
+    internal fun copyTemplateEntry(zipIn: ZipFile, zipOut: ZipOutputStream, entry: ZipEntry, preserveMethod: Boolean) {
+        val smallResource = !entry.isDirectory &&
+            (entry.name.startsWith("res/") || entry.name.startsWith("META-INF/")) &&
+            entry.size in 0..4096L && entry.compressedSize >= 0 && entry.size - entry.compressedSize <= 128
+        when {
+            smallResource && entry.crc >= 0 -> {
+                val stored = ZipEntry(entry.name).apply {
+                    method = ZipEntry.STORED
+                    size = entry.size
+                    compressedSize = size
+                    crc = entry.crc
+                }
+                zipOut.putNextEntry(stored)
+                zipIn.getInputStream(entry).use { input ->
+                    val buffer = transferBuffer(zipOut)
+                    DataInputStream(input).readFully(buffer, 0, entry.size.toInt())
+                    check(input.read() == -1) { "Incorrect entry size: ${entry.name}" }
+                    zipOut.write(buffer, 0, entry.size.toInt())
+                }
+                zipOut.closeEntry()
+            }
+            preserveMethod -> copyEntryPreserveMethod(zipIn, zipOut, entry)
+            else -> copyEntry(zipIn, zipOut, entry)
+        }
+    }
+
     fun copyEntry(zipIn: ZipFile, zipOut: ZipOutputStream, entry: ZipEntry) {
-        // Large entries (>2MB) stream to avoid heap pressure from readBytes().
-        if (entry.size > 2L * 1024 * 1024) {
-            val newEntry = ZipEntry(entry.name)
-            newEntry.method = ZipEntry.DEFLATED
-            zipOut.putNextEntry(newEntry)
+        zipIn.getInputStream(entry).use { writeDeflated(zipOut, entry.name, it) }
+    }
+
+    fun copyEntryPreserveMethod(zipIn: ZipFile, zipOut: ZipOutputStream, entry: ZipEntry) {
+        if (entry.method != ZipEntry.STORED) {
+            copyEntry(zipIn, zipOut, entry)
+            return
+        }
+        if (entry.size > 2L * 1024 * 1024 && entry.crc != -1L) {
+            val stored = ZipEntry(entry.name).apply {
+                method = ZipEntry.STORED
+                size = entry.size
+                compressedSize = entry.size
+                crc = entry.crc
+                extra = entry.extra
+            }
+            zipOut.putNextEntry(stored)
             zipIn.getInputStream(entry).use { it.copyTo(zipOut, 64 * 1024) }
             zipOut.closeEntry()
             return
         }
-        val data = zipIn.getInputStream(entry).readBytes()
-        writeEntryDeflated(zipOut, entry.name, data)
-    }
-
-    fun copyEntryPreserveMethod(zipIn: ZipFile, zipOut: ZipOutputStream, entry: ZipEntry) {
-        // Fast path: large entries stream without readBytes(). STORED entries can
-        // reuse size/crc from the source central directory (bytes unchanged).
-        if (entry.size > 2L * 1024 * 1024) {
-            if (entry.method == ZipEntry.STORED && entry.size != -1L && entry.crc != -1L) {
-                val newEntry = ZipEntry(entry.name)
-                newEntry.method = ZipEntry.STORED
-                newEntry.size = entry.size
-                newEntry.compressedSize = entry.size
-                newEntry.crc = entry.crc
-                // Preserve alignment padding for resources.arsc if present.
-                if (entry.extra != null && entry.extra!!.isNotEmpty()) {
-                    newEntry.extra = entry.extra
-                }
-                zipOut.putNextEntry(newEntry)
-                zipIn.getInputStream(entry).use { it.copyTo(zipOut, 64 * 1024) }
-                zipOut.closeEntry()
-                return
-            }
-            if (entry.method != ZipEntry.STORED) {
-                val newEntry = ZipEntry(entry.name)
-                newEntry.method = ZipEntry.DEFLATED
-                zipOut.putNextEntry(newEntry)
-                zipIn.getInputStream(entry).use { it.copyTo(zipOut, 64 * 1024) }
-                zipOut.closeEntry()
-                return
-            }
-        }
-        val data = zipIn.getInputStream(entry).readBytes()
-        if (entry.method == ZipEntry.STORED) {
-
-            if (entry.name == "resources.arsc") {
-                writeEntryStored(zipOut, entry.name, data)
-            } else {
-                writeEntryStoredSimple(zipOut, entry.name, data)
-            }
-        } else {
-            writeEntryDeflated(zipOut, entry.name, data)
-        }
+        val data = zipIn.getInputStream(entry).use { it.readBytes() }
+        if (entry.name == "resources.arsc") writeEntryStored(zipOut, entry.name, data)
+        else writeEntryStoredSimple(zipOut, entry.name, data)
     }
 }

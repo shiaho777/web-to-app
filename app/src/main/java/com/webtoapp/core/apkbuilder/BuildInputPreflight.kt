@@ -28,7 +28,8 @@ data class BuildInputPreflightRequest(
     val pythonBinaryPath: String? = null,
     val muslLinkerPath: String? = null,
     val builderMuslLinkerPath: String? = null,
-    val galleryUsesDeviceFolder: Boolean = false
+    val galleryUsesDeviceFolder: Boolean = false,
+    val multiWebSiteSourceDirs: Map<String, File> = emptyMap()
 )
 
 data class BuildInputPreflightResult(
@@ -172,7 +173,8 @@ object BuildInputPreflight {
             "MULTI_WEB" -> {
                 issues.requireMultiWebSites(
                     items = request.multiWebSites,
-                    projectDir = request.multiWebProjectDir
+                    projectDir = request.multiWebProjectDir,
+                    siteSourceDirs = request.multiWebSiteSourceDirs
                 )
             }
         }
@@ -277,7 +279,8 @@ object BuildInputPreflight {
 
     private fun MutableList<BuildInputIssue>.requireMultiWebSites(
         items: List<MultiWebSite>,
-        projectDir: File?
+        projectDir: File?,
+        siteSourceDirs: Map<String, File>
     ) {
         val enabledSites = items.filter { it.enabled }
         if (enabledSites.isEmpty()) {
@@ -285,7 +288,7 @@ object BuildInputPreflight {
             return
         }
 
-        var requiresLocalProject = false
+        var missingCollection = false
         enabledSites.forEachIndexed { index, site ->
             val key = "multiWebSites[$index]"
             when {
@@ -302,22 +305,24 @@ object BuildInputPreflight {
                 site.requiresLocalFile() && site.localFilePath.isBlank() -> {
                     add(BuildInputIssue(key, "Multi-web local site is missing its file path"))
                 }
-                site.localFilePath.isNotBlank() -> {
-                    requiresLocalProject = true
+                site.localFilePath.isNotBlank() && site.id !in siteSourceDirs && projectDir == null -> {
+                    missingCollection = true
                 }
             }
         }
 
-        if (!requiresLocalProject) return
-
-        if (projectDir == null) {
+        if (missingCollection) {
             add(BuildInputIssue("multiWebProjectDir", "Multi-web local site directory was not resolved"))
-            return
         }
 
         enabledSites.forEachIndexed { index, site ->
             if (site.isUrlOnlySite() || site.localFilePath.isBlank()) return@forEachIndexed
-            val expectedFile = File(projectDir, site.localFilePath.trimStart('/'))
+            val source = siteSourceDirs[site.id]
+            val expectedFile = when {
+                source != null -> File(source, site.entryInSource())
+                projectDir != null -> File(projectDir, site.localFilePath.trimStart('/'))
+                else -> return@forEachIndexed
+            }
             val key = "multiWebSites[$index]"
             when {
                 !expectedFile.exists() -> add(

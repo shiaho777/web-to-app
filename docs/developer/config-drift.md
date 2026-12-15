@@ -7,7 +7,7 @@ When preview works but the installed APK behaves as if a setting were off, trace
 Follow the existing **Webpage Text Size** setting. Search for `textZoomPercent` under `app/src/main/java/com/webtoapp/`.
 
 1. `ui/screens/CreateAppWebViewCards.kt` updates `WebViewConfig` in `data/model/WebApp.kt`. Save and reopen the project to check persistence.
-2. `core/apkbuilder/ApkBuilder.kt` maps the value into the export model in `ApkConfig.kt`. `ApkConfigJsonFactory.kt` writes the JSON key `textZoomPercent`.
+2. `core/apkbuilder/ApkConfigMapper.kt` maps the value into the export model in `ApkConfig.kt`. `ApkConfigJsonFactory.kt` writes the JSON key `textZoomPercent`.
 3. `core/shell/ShellModeManager.kt` maps `@SerializedName("textZoomPercent")` to `WebViewShellConfig`. `ui/shell/ShellWebViewConfig.kt` passes the value back into the runtime configuration.
 4. For System WebView, `core/webview/WebViewManager.kt` calls `applyConfiguredTextZoom`. Check other supported engines separately.
 

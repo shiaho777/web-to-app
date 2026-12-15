@@ -6,7 +6,11 @@
 
 | 文件 | 角色 |
 | --- | --- |
-| `ApkBuilder.kt` | 编排 APK 组装 + 签名。包含 `WebApp.toApkConfig(...)`。 |
+| `ApkBuilder.kt` | 协调资源准备、组装、签名和产物发布。 |
+| `ApkConfigMapper.kt` | 通过 `WebApp.toApkConfig(...)` 把编辑器配置映射到导出模型。 |
+| `MultiWebExport.kt` / `PluginExport.kt` | 解析关联站点和插件配置。 |
+| `ApkBuildInputs.kt` | 统一预检、缓存、打包和校验使用的项目目录与媒体清单。关联网页项目的源目录也参与内容指纹计算。 |
+| `UnsignedApkAssembler.kt` | 执行构建计划。缓存不可用或内容覆盖失败时，从原始模板重新组装。取消操作会停止构建。 |
 | `ApkConfig.kt` | 主配置 schema:`data class ApkConfig(meta, activation, adBlock, webView, proxy, dns, nodejs, phpApp, pythonApp, goApp, multiWeb, ...)`。导出 APK 能编码的一切。 |
 | `ApkConfigJsonFactory.kt` | 把 `ApkConfig` 序列化为 shell 读取的 assets JSON;含 `ApkConfigValidator`。 |
 | `ApkTemplate.kt` / `ShellTemplateProvider.kt` | 定位并加载 shell 模板 APK。 |
@@ -25,7 +29,7 @@
 
 ```text
 WebApp(编辑器模型)
-  → WebApp.toApkConfig()          [ApkBuilder.kt]
+  → WebApp.toApkConfig()          [ApkConfigMapper.kt]
   → ApkConfig                     [类型化 schema,*Block 子对象]
   → ApkConfigJsonFactory          [序列化为 app_config.json]
   → 嵌入模板 assets
