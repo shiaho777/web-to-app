@@ -301,7 +301,19 @@ private fun AppEditorDestination(
         onSaved = back,
         onPreview = { context, appId ->
             entry.savedStateHandle["savedEditorId"] = appId
-            WebViewActivity.start(context, appId)
+            val app = editor.currentApp.value?.takeIf { it.id == appId }
+            when {
+                app == null -> Toast.makeText(context, Strings.appNotFound, Toast.LENGTH_SHORT).show()
+                !AdvancedAppTypes.isUsable(context, app.appType) ->
+                    Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
+                app.appType == AppType.GALLERY -> {
+                    val gallery = app.galleryConfig
+                    if (gallery != null && gallery.hasContent) GalleryPlayerActivity.launch(context, gallery, 0, appId)
+                    else Toast.makeText(context, Strings.galleryEmpty, Toast.LENGTH_SHORT).show()
+                }
+                app.appType == AppType.IMAGE || app.appType == AppType.VIDEO -> MediaAppActivity.startForPreview(context, app)
+                else -> WebViewActivity.start(context, appId)
+            }
         },
         onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
     )

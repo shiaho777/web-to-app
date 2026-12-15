@@ -4088,6 +4088,11 @@ object Strings {
     val marketLicense: String get() = StringsE.marketLicense
     val marketCatalogStats: String get() = StringsE.marketCatalogStats
     val marketLocalMatches: String get() = StringsE.marketLocalMatches
+    val editorOtherBrowser: String get() = StringsE.editorOtherBrowser
+    val editorRestoreGroup: String get() = StringsE.editorRestoreGroup
+    val editorRestoreAll: String get() = StringsE.editorRestoreAll
+    val editorReviewHint: String get() = StringsE.editorReviewHint
+    val editorEmptyValue: String get() = StringsE.editorEmptyValue
     val editorPluginTitle: String get() = StringsE.editorPluginTitle
     val editorPluginRun: String get() = StringsE.editorPluginRun
     val editorPluginTemplate: String get() = StringsE.editorPluginTemplate
