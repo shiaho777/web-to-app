@@ -83,6 +83,16 @@ internal fun HomeActiveFilters(filter: ProjectFilter, onChange: (ProjectFilter) 
                     trailingContent = { Icon(Icons.Outlined.Close, Strings.clearText, Modifier.size(WtaSize.IconSmall)) }
                 )
             }
+            if (shown.types.size + shown.features.size > 1) {
+                item(key = "reset") {
+                    WtaChip(
+                        selected = false,
+                        onClick = { onChange(ProjectFilter()) },
+                        label = Strings.btnReset,
+                        leadingIcon = Icons.Outlined.RestartAlt
+                    )
+                }
+            }
             for (type in shown.types) item(key = type) {
                 Tag(type.homeTypePresentation().second) { onChange(shown.toggle(type)) }
             }
@@ -152,12 +162,12 @@ internal fun HomeFilterSheet(
     onApply: (ProjectFilter) -> Unit
 ) {
     var draft by rememberSaveable { mutableStateOf(filter) }
-    val count = remember(candidates, draft) { candidates.count(draft::matches) }
+    val counts = remember(candidates, draft) { HomeFilterCounts(candidates, draft) }
     val available = remember(apps, filter) { apps.mapTo(mutableSetOf()) { it.appType } + filter.types }
     HomeReviewSheet(
         title = Strings.projectFilters,
         onDismiss = onDismiss,
-        action = Strings.projectFilterResults.format(count),
+        action = Strings.projectFilterResults.format(counts.total),
         onApply = { onApply(draft) },
         secondary = Strings.btnReset,
         onSecondary = { draft = ProjectFilter() }
@@ -172,10 +182,12 @@ internal fun HomeFilterSheet(
                     if (type !in available) continue
                     val (icon, label) = type.homeTypePresentation()
                     val checked = type in draft.types
+                    val count = counts.types[type] ?: 0
                     WtaChip(
                         selected = checked,
+                        enabled = checked || count > 0,
                         modifier = Modifier.semantics { selected = checked },
-                        label = label,
+                        label = "$label  $count",
                         leadingIcon = icon,
                         onClick = { draft = draft.toggle(type) }
                     )
@@ -186,10 +198,12 @@ internal fun HomeFilterSheet(
                 for (feature in ProjectFeature.entries) {
                     val (icon, label) = feature.presentation()
                     val checked = feature in draft.features
+                    val count = counts.features[feature] ?: 0
                     WtaChip(
                         selected = checked,
+                        enabled = checked || count > 0,
                         modifier = Modifier.semantics { selected = checked },
-                        label = label,
+                        label = "$label  $count",
                         leadingIcon = icon,
                         onClick = { draft = draft.toggle(feature) }
                     )

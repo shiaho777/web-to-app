@@ -31,6 +31,17 @@ internal data class ProjectFilter(
     private fun <T> Set<T>.toggle(value: T) = if (value in this) this - value else this + value
 }
 
+internal class HomeFilterCounts(candidates: List<WebAppSummary>, filter: ProjectFilter) {
+    val total = candidates.count(filter::matches)
+    val types = candidates.asSequence()
+        .filter { app -> filter.features.all { it.enabled(app) } }
+        .groupingBy { it.appType }
+        .eachCount()
+    val features = ProjectFeature.entries.associateWith { feature ->
+        candidates.count { app -> filter.matches(app) && feature.enabled(app) }
+    }
+}
+
 internal class HomeProjectIndex(
     private val apps: List<WebAppSummary>,
     private val categories: Map<Long?, String> = emptyMap(),

@@ -57,6 +57,20 @@ class HomeProjectsTest {
     }
 
     @Test
+    fun filterCountsRespectCategoryAndFeatureIntersectionWhileAllowingMoreTypes() {
+        val filter = ProjectFilter().toggle(AppType.FRONTEND).toggle(ProjectFeature.ACTIVATION)
+        val counts = HomeFilterCounts(sorted.inCategory(10L), filter)
+        assertThat(counts.total).isEqualTo(1)
+        assertThat(counts.types).containsExactly(AppType.WEB, 1, AppType.FRONTEND, 1)
+        assertThat(counts.features[ProjectFeature.AD_BLOCK]).isEqualTo(0)
+        assertThat(counts.features[ProjectFeature.ACTIVATION]).isEqualTo(1)
+        val expanded = HomeFilterCounts(sorted, filter.toggle(AppType.WEB))
+        assertThat(expanded.total).isEqualTo(2)
+        assertThat(expanded.features[ProjectFeature.AD_BLOCK]).isEqualTo(1)
+        assertThat(expanded.features[ProjectFeature.ANNOUNCEMENT]).isEqualTo(0)
+    }
+
+    @Test
     fun hiddenSelectionCanBeRemovedWhileKeepingCurrentResults() {
         val ids = setOf(3L, 99L).toggleVisible(index.search("daily"))
         val selection = HomeSelection(sorted, ids, index.search("daily"))
