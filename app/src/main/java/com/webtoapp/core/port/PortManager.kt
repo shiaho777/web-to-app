@@ -87,11 +87,6 @@ object PortManager {
         preferredPort: Int = 0,
         conflictPolicy: ConflictPolicy = ConflictPolicy.REASSIGN
     ): Int {
-        // NOTE: no purgeStaleAllocations() here — tryClaimPort() already purges
-        // under the same write lock on every path. Purging twice per allocate
-        // doubles the cost (each stale candidate costs a ServerSocket bind).
-        // bind(0) is deliberately NOT used: ranges are curated per runtime and
-        // surfaced to users/configs, so the allocator must stay in-range.
         if (preferredPort > 0) {
             val preferred = tryClaimPort(range, owner, preferredPort, allowPreferredOnly = true)
             if (preferred > 0) return preferred
@@ -193,13 +188,18 @@ object PortManager {
         true
     }
 
-    fun release(port: Int): Boolean {
+    fun release(port: Int): Boolean = release(port, null)
+
+    internal fun releaseIfCurrent(expected: PortAllocation): Boolean = release(expected.port, expected)
+
+    private fun release(port: Int, expected: PortAllocation?): Boolean {
         if (port <= 0) return true
 
         val handler: StopHandler?
         val process: Process?
         val owner: String?
         lock.write {
+            if (expected != null && allocatedPorts[port] !== expected) return false
             handler = portStopHandlers.remove(port)
             process = portProcesses.remove(port)
             owner = allocatedPorts.remove(port)?.owner
@@ -224,27 +224,13 @@ object PortManager {
     }
 
     fun releaseByOwner(owner: String) {
-        val toRelease: List<Int>
-        lock.read {
-            toRelease = allocatedPorts.filter { it.value.owner == owner }.keys.toList()
-        }
-        toRelease.forEach { port -> release(port) }
+        getAllAllocations().values.filter { it.owner == owner }.forEach { releaseIfCurrent(it) }
     }
 
-    fun releaseAll(): List<Int> {
-        val ports: List<Int>
-        lock.read {
-            ports = allocatedPorts.keys.toList()
-        }
-        val failed = ports.filter { port -> !release(port) }
+    fun releaseAll(): List<Int> = releaseSnapshot(getAllAllocations().values)
 
-        lock.write {
-            portStopHandlers.clear()
-            portProcesses.clear()
-            allocatedPorts.clear()
-        }
-        return failed
-    }
+    internal fun releaseSnapshot(allocations: Collection<PortAllocation>): List<Int> =
+        allocations.filterNot { releaseIfCurrent(it) }.map { it.port }
 
     fun isAllocated(port: Int): Boolean = allocatedPorts.containsKey(port)
 
@@ -276,8 +262,8 @@ object PortManager {
 
     fun hasStopHandler(port: Int): Boolean = portStopHandlers.containsKey(port)
 
-    fun getAllAllocations(): Map<Int, PortAllocation> {
-        return allocatedPorts.toMap()
+    fun getAllAllocations(): Map<Int, PortAllocation> = lock.read {
+        allocatedPorts.toMap()
     }
 
     fun getAllocatedCount(range: PortRange): Int = lock.read {

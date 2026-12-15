@@ -13305,6 +13305,253 @@ object StringsE {
         AppLanguage.KOREAN -> "플러그인 ID"
     }
 
+    val portToolsOtherApps: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "其他应用"
+        AppLanguage.ENGLISH -> "Other apps"
+        AppLanguage.ARABIC -> "تطبيقات أخرى"
+        AppLanguage.PORTUGUESE -> "Outros apps"
+        AppLanguage.SPANISH -> "Otras apps"
+        AppLanguage.FRENCH -> "Autres applis"
+        AppLanguage.GERMAN -> "Andere Apps"
+        AppLanguage.RUSSIAN -> "Другие приложения"
+        AppLanguage.JAPANESE -> "他のアプリ"
+        AppLanguage.KOREAN -> "다른 앱"
+    }
+
+    val portToolsIdle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "暂无已登记的服务"
+        AppLanguage.ENGLISH -> "No registered services"
+        AppLanguage.ARABIC -> "لا توجد خدمات مسجلة"
+        AppLanguage.PORTUGUESE -> "Nenhum serviço registrado"
+        AppLanguage.SPANISH -> "Sin servicios registrados"
+        AppLanguage.FRENCH -> "Aucun service enregistré"
+        AppLanguage.GERMAN -> "Keine registrierten Dienste"
+        AppLanguage.RUSSIAN -> "Нет зарегистрированных служб"
+        AppLanguage.JAPANESE -> "登録済みのサービスはありません"
+        AppLanguage.KOREAN -> "등록된 서비스 없음"
+    }
+
+    val portToolsIdleHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启动本地服务后，可在这里查看 HTTP 响应、打开地址或停止服务。"
+        AppLanguage.ENGLISH -> "Start a local service to see its HTTP response, open its URL or stop it here."
+        AppLanguage.ARABIC -> "شغّل خدمة محلية لعرض استجابة HTTP أو فتح رابطها أو إيقافها هنا."
+        AppLanguage.PORTUGUESE -> "Inicie um serviço local para ver a resposta HTTP, abrir o endereço ou pará-lo aqui."
+        AppLanguage.SPANISH -> "Inicia un servicio local para ver la respuesta HTTP, abrir su URL o detenerlo aquí."
+        AppLanguage.FRENCH -> "Lancez un service local pour voir sa réponse HTTP, ouvrir son URL ou l’arrêter ici."
+        AppLanguage.GERMAN -> "Starte einen lokalen Dienst, um hier die HTTP-Antwort zu sehen, die URL zu öffnen oder den Dienst zu stoppen."
+        AppLanguage.RUSSIAN -> "Запустите локальную службу, чтобы увидеть ответ HTTP, открыть адрес или остановить её."
+        AppLanguage.JAPANESE -> "ローカルサービスを起動すると、ここで HTTP 応答の確認、URL の表示、サービスの停止ができます。"
+        AppLanguage.KOREAN -> "로컬 서비스를 시작하면 여기에서 HTTP 응답을 확인하고 주소를 열거나 서비스를 중지할 수 있습니다."
+    }
+
+    val portToolsCheck: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "端口检测"
+        AppLanguage.ENGLISH -> "Port check"
+        AppLanguage.ARABIC -> "فحص المنفذ"
+        AppLanguage.PORTUGUESE -> "Verificar porta"
+        AppLanguage.SPANISH -> "Comprobar puerto"
+        AppLanguage.FRENCH -> "Tester un port"
+        AppLanguage.GERMAN -> "Port prüfen"
+        AppLanguage.RUSSIAN -> "Проверка порта"
+        AppLanguage.JAPANESE -> "ポートの確認"
+        AppLanguage.KOREAN -> "포트 확인"
+    }
+
+    val portToolsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检测本机能否绑定此 TCP 端口，检测后不保留端口。"
+        AppLanguage.ENGLISH -> "Checks whether this device can bind the TCP port without reserving it."
+        AppLanguage.ARABIC -> "يتحقق من إمكانية ربط منفذ TCP على هذا الجهاز دون حجزه."
+        AppLanguage.PORTUGUESE -> "Verifica se este dispositivo pode vincular a porta TCP sem reservá-la."
+        AppLanguage.SPANISH -> "Comprueba si el dispositivo puede enlazar el puerto TCP sin reservarlo."
+        AppLanguage.FRENCH -> "Vérifie si cet appareil peut utiliser le port TCP sans le réserver."
+        AppLanguage.GERMAN -> "Prüft, ob sich der TCP-Port lokal binden lässt, ohne ihn zu reservieren."
+        AppLanguage.RUSSIAN -> "Проверяет возможность привязки локального TCP-порта без резервирования."
+        AppLanguage.JAPANESE -> "この端末で TCP ポートにバインドできるか確認します。ポートは予約されません。"
+        AppLanguage.KOREAN -> "이 기기에서 TCP 포트를 바인딩할 수 있는지 확인합니다. 포트를 예약하지 않습니다."
+    }
+
+    val portToolsAvailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前可用"
+        AppLanguage.ENGLISH -> "Available now"
+        AppLanguage.ARABIC -> "متاح الآن"
+        AppLanguage.PORTUGUESE -> "Disponível agora"
+        AppLanguage.SPANISH -> "Disponible ahora"
+        AppLanguage.FRENCH -> "Disponible"
+        AppLanguage.GERMAN -> "Jetzt verfügbar"
+        AppLanguage.RUSSIAN -> "Сейчас доступен"
+        AppLanguage.JAPANESE -> "現在使用可能"
+        AppLanguage.KOREAN -> "현재 사용 가능"
+    }
+
+    val portToolsBusy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法绑定此端口"
+        AppLanguage.ENGLISH -> "Cannot bind this port"
+        AppLanguage.ARABIC -> "تعذّر ربط هذا المنفذ"
+        AppLanguage.PORTUGUESE -> "Não foi possível vincular a porta"
+        AppLanguage.SPANISH -> "No se puede enlazar este puerto"
+        AppLanguage.FRENCH -> "Impossible de lier ce port"
+        AppLanguage.GERMAN -> "Port kann nicht gebunden werden"
+        AppLanguage.RUSSIAN -> "Не удалось привязать порт"
+        AppLanguage.JAPANESE -> "このポートにはバインドできません"
+        AppLanguage.KOREAN -> "포트에 바인딩할 수 없음"
+    }
+
+    val portToolsRegistered: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已登记"
+        AppLanguage.ENGLISH -> "Registered"
+        AppLanguage.ARABIC -> "مسجّل"
+        AppLanguage.PORTUGUESE -> "Registrados"
+        AppLanguage.SPANISH -> "Registrados"
+        AppLanguage.FRENCH -> "Enregistrés"
+        AppLanguage.GERMAN -> "Registriert"
+        AppLanguage.RUSSIAN -> "Зарегистрировано"
+        AppLanguage.JAPANESE -> "登録済み"
+        AppLanguage.KOREAN -> "등록됨"
+    }
+
+    val portToolsRangeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点按运行环境，查找该范围内的首个可用端口。"
+        AppLanguage.ENGLISH -> "Tap a runtime to find the first available port in its range."
+        AppLanguage.ARABIC -> "انقر على بيئة التشغيل للعثور على أول منفذ متاح في نطاقها."
+        AppLanguage.PORTUGUESE -> "Toque em um ambiente para achar a primeira porta disponível na faixa."
+        AppLanguage.SPANISH -> "Toca un entorno para buscar el primer puerto disponible en su intervalo."
+        AppLanguage.FRENCH -> "Touchez un environnement pour trouver le premier port libre de sa plage."
+        AppLanguage.GERMAN -> "Tippe auf eine Laufzeit, um den ersten freien Port im Bereich zu finden."
+        AppLanguage.RUSSIAN -> "Выберите среду, чтобы найти первый свободный порт в диапазоне."
+        AppLanguage.JAPANESE -> "実行環境をタップすると範囲内の最初の空きポートを検索します。"
+        AppLanguage.KOREAN -> "런타임을 탭하면 범위 내 첫 번째 사용 가능한 포트를 찾습니다."
+    }
+
+    val portToolsFind: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "查找可用端口"
+        AppLanguage.ENGLISH -> "Find available port"
+        AppLanguage.ARABIC -> "البحث عن منفذ متاح"
+        AppLanguage.PORTUGUESE -> "Buscar porta disponível"
+        AppLanguage.SPANISH -> "Buscar puerto libre"
+        AppLanguage.FRENCH -> "Trouver un port libre"
+        AppLanguage.GERMAN -> "Freien Port suchen"
+        AppLanguage.RUSSIAN -> "Найти свободный порт"
+        AppLanguage.JAPANESE -> "空きポートを検索"
+        AppLanguage.KOREAN -> "사용 가능한 포트 찾기"
+    }
+
+    val portToolsRangeFull: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "范围内没有可用端口"
+        AppLanguage.ENGLISH -> "No available port in this range"
+        AppLanguage.ARABIC -> "لا يوجد منفذ متاح في هذا النطاق"
+        AppLanguage.PORTUGUESE -> "Nenhuma porta disponível nesta faixa"
+        AppLanguage.SPANISH -> "No hay puertos libres en este intervalo"
+        AppLanguage.FRENCH -> "Aucun port libre dans cette plage"
+        AppLanguage.GERMAN -> "Kein freier Port im Bereich"
+        AppLanguage.RUSSIAN -> "Нет свободных портов в диапазоне"
+        AppLanguage.JAPANESE -> "範囲内に空きポートがありません"
+        AppLanguage.KOREAN -> "범위 내 사용 가능한 포트 없음"
+    }
+
+    val portToolsGeneral: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "通用"
+        AppLanguage.ENGLISH -> "General"
+        AppLanguage.ARABIC -> "عام"
+        AppLanguage.PORTUGUESE -> "Geral"
+        AppLanguage.SPANISH -> "General"
+        AppLanguage.FRENCH -> "Général"
+        AppLanguage.GERMAN -> "Allgemein"
+        AppLanguage.RUSSIAN -> "Общие"
+        AppLanguage.JAPANESE -> "汎用"
+        AppLanguage.KOREAN -> "일반"
+    }
+
+    val portToolsStopResults: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "停止所列服务"
+        AppLanguage.ENGLISH -> "Stop listed services"
+        AppLanguage.ARABIC -> "إيقاف الخدمات المدرجة"
+        AppLanguage.PORTUGUESE -> "Parar serviços listados"
+        AppLanguage.SPANISH -> "Detener servicios de la lista"
+        AppLanguage.FRENCH -> "Arrêter les services listés"
+        AppLanguage.GERMAN -> "Aufgelistete Dienste stoppen"
+        AppLanguage.RUSSIAN -> "Остановить службы из списка"
+        AppLanguage.JAPANESE -> "一覧のサービスを停止"
+        AppLanguage.KOREAN -> "목록의 서비스 중지"
+    }
+
+    val portToolsConfirm: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "停止后，正在使用这些端口的连接会断开。"
+        AppLanguage.ENGLISH -> "Stopping these services disconnects clients using the listed ports."
+        AppLanguage.ARABIC -> "سيؤدي الإيقاف إلى قطع الاتصالات التي تستخدم المنافذ المدرجة."
+        AppLanguage.PORTUGUESE -> "Parar os serviços desconectará os clientes dessas portas."
+        AppLanguage.SPANISH -> "Al detener los servicios, se desconectarán los clientes de estos puertos."
+        AppLanguage.FRENCH -> "L’arrêt des services déconnectera les clients de ces ports."
+        AppLanguage.GERMAN -> "Beim Stoppen werden Verbindungen zu diesen Ports getrennt."
+        AppLanguage.RUSSIAN -> "При остановке соединения с этими портами будут разорваны."
+        AppLanguage.JAPANESE -> "停止すると、これらのポートを使用中の接続が切断されます。"
+        AppLanguage.KOREAN -> "중지하면 해당 포트를 사용하는 연결이 끊깁니다."
+    }
+
+    val portToolsFailures: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已停止 %d 个服务，以下端口已变更或停止失败：%s"
+        AppLanguage.ENGLISH -> "Stopped %d. Changed or failed to stop on ports %s"
+        AppLanguage.ARABIC -> "تم إيقاف %d. تغيّرت المنافذ التالية أو تعذّر إيقافها: %s"
+        AppLanguage.PORTUGUESE -> "Serviços parados: %d. Portas alteradas ou com falha: %s"
+        AppLanguage.SPANISH -> "Servicios detenidos: %d. Puertos con cambios o errores: %s"
+        AppLanguage.FRENCH -> "Services arrêtés : %d. Ports modifiés ou en échec : %s"
+        AppLanguage.GERMAN -> "Gestoppt: %d. Geändert oder fehlgeschlagen auf Ports: %s"
+        AppLanguage.RUSSIAN -> "Остановлено: %d. Порты изменились или произошла ошибка: %s"
+        AppLanguage.JAPANESE -> "停止数 %d。変更されたか停止できなかったポート：%s"
+        AppLanguage.KOREAN -> "중지됨 %d개. 변경되었거나 중지하지 못한 포트: %s"
+    }
+
+    val portToolsWithPorts: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "占用端口"
+        AppLanguage.ENGLISH -> "With ports"
+        AppLanguage.ARABIC -> "لديها منافذ"
+        AppLanguage.PORTUGUESE -> "Com portas"
+        AppLanguage.SPANISH -> "Con puertos"
+        AppLanguage.FRENCH -> "Avec ports"
+        AppLanguage.GERMAN -> "Mit Ports"
+        AppLanguage.RUSSIAN -> "С портами"
+        AppLanguage.JAPANESE -> "ポート使用中"
+        AppLanguage.KOREAN -> "포트 사용 중"
+    }
+
+    val portToolsRemoteFailure: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未能释放端口，请刷新后确认服务状态。"
+        AppLanguage.ENGLISH -> "Could not release the port. Refresh to check the service."
+        AppLanguage.ARABIC -> "تعذّر تحرير المنفذ. حدّث للتحقق من الخدمة."
+        AppLanguage.PORTUGUESE -> "Não foi possível liberar a porta. Atualize para verificar o serviço."
+        AppLanguage.SPANISH -> "No se pudo liberar el puerto. Actualiza para comprobar el servicio."
+        AppLanguage.FRENCH -> "Impossible de libérer le port. Actualisez pour vérifier le service."
+        AppLanguage.GERMAN -> "Port konnte nicht freigegeben werden. Aktualisiere den Dienststatus."
+        AppLanguage.RUSSIAN -> "Не удалось освободить порт. Обновите статус службы."
+        AppLanguage.JAPANESE -> "ポートを解放できませんでした。更新してサービスの状態を確認してください。"
+        AppLanguage.KOREAN -> "포트를 해제하지 못했습니다. 새로고침하여 서비스를 확인하세요."
+    }
+
+    val portToolsSearchApps: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索应用、包名或端口"
+        AppLanguage.ENGLISH -> "Search apps, packages or ports"
+        AppLanguage.ARABIC -> "بحث عن تطبيق أو حزمة أو منفذ"
+        AppLanguage.PORTUGUESE -> "Buscar apps, pacotes ou portas"
+        AppLanguage.SPANISH -> "Buscar apps, paquetes o puertos"
+        AppLanguage.FRENCH -> "Rechercher une appli, un paquet ou un port"
+        AppLanguage.GERMAN -> "Apps, Pakete oder Ports suchen"
+        AppLanguage.RUSSIAN -> "Поиск приложений, пакетов или портов"
+        AppLanguage.JAPANESE -> "アプリ、パッケージ、ポートを検索"
+        AppLanguage.KOREAN -> "앱, 패키지 또는 포트 검색"
+    }
+
+    val portToolsApps: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已发现应用"
+        AppLanguage.ENGLISH -> "Apps found"
+        AppLanguage.ARABIC -> "التطبيقات المكتشفة"
+        AppLanguage.PORTUGUESE -> "Apps encontrados"
+        AppLanguage.SPANISH -> "Apps encontradas"
+        AppLanguage.FRENCH -> "Applis trouvées"
+        AppLanguage.GERMAN -> "Gefundene Apps"
+        AppLanguage.RUSSIAN -> "Найдено приложений"
+        AppLanguage.JAPANESE -> "検出したアプリ"
+        AppLanguage.KOREAN -> "발견된 앱"
+    }
+
     val pluginLibrarySearch: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "搜索名称、作者、网址或 ID"
         AppLanguage.ENGLISH -> "Search name, author, site or ID"

@@ -4731,16 +4731,16 @@ object StringsA {
     }
 
     val portManagerNoWtaApps: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "未发现其他 Web2App 应用"
-        AppLanguage.ENGLISH -> "No other Web2App apps found"
-        AppLanguage.ARABIC -> "لم يتم العثور على تطبيقات Web2App أخرى"
-        AppLanguage.PORTUGUESE -> "Nenhum outro app Web2App encontrado"
-        AppLanguage.SPANISH -> "No se encontraron otras apps Web2App"
-        AppLanguage.FRENCH -> "Aucune autre app Web2App trouvée"
-        AppLanguage.GERMAN -> "Keine weiteren Web2App-Apps gefunden"
-        AppLanguage.RUSSIAN -> "Другие приложения Web2App не найдены"
-        AppLanguage.JAPANESE -> "他のWeb2Appアプリが見つかりません"
-        AppLanguage.KOREAN -> "다른 Web2App 앱을 찾을 수 없습니다"
+        AppLanguage.CHINESE -> "未发现其他 WebToApp 应用"
+        AppLanguage.ENGLISH -> "No other WebToApp apps found"
+        AppLanguage.ARABIC -> "لم يتم العثور على تطبيقات WebToApp أخرى"
+        AppLanguage.PORTUGUESE -> "Nenhum outro app WebToApp encontrado"
+        AppLanguage.SPANISH -> "No se encontraron otras apps WebToApp"
+        AppLanguage.FRENCH -> "Aucune autre app WebToApp trouvée"
+        AppLanguage.GERMAN -> "Keine weiteren WebToApp-Apps gefunden"
+        AppLanguage.RUSSIAN -> "Другие приложения WebToApp не найдены"
+        AppLanguage.JAPANESE -> "他のWebToAppアプリが見つかりません"
+        AppLanguage.KOREAN -> "다른 WebToApp 앱을 찾을 수 없습니다"
     }
 
     val portManagerNoWtaAppsHint: String get() = when (Strings.lang) {
