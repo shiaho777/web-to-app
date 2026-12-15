@@ -51,12 +51,21 @@ class ServiceLifecycleParityTest {
     }
 
     @Test
-    fun `server modes pass custom php extensions like the launcher path`() {
-        val modes = read("com/webtoapp/ui/shell/ShellServerModes.kt")
-        assertWithMessage("WordPress shell mode must pass custom PHP extensions")
-            .that(modes).contains("customPhpExtensions = config.wordpressConfig.customPhpExtensions")
-        assertWithMessage("PHP shell mode must pass custom PHP extensions")
-            .that(modes).contains("customPhpExtensions = config.phpAppConfig.customPhpExtensions")
+    fun `shell and floating windows use the same launcher for custom extensions`() {
+        val launcher = read("com/webtoapp/core/shell/ShellServerLauncher.kt")
+        for (source in listOf("ui/shell/ShellServerModes", "core/floatingwindow/FloatingWindowService")) {
+            val content = read("com/webtoapp/$source.kt")
+            assertWithMessage(source).that(content).contains("ShellServerLauncher.resolveServerBackedTargetUrl(")
+            assertWithMessage(source).that(content).doesNotContain(".startServer(")
+        }
+        for ((config, field) in listOf(
+            "wordpress" to "customPhpExtensions",
+            "php" to "customPhpExtensions",
+            "python" to "customPythonExtensions",
+            "node" to "customNodeExtensions"
+        )) {
+            assertWithMessage(config).that(launcher).contains("$field = $config.$field")
+        }
     }
 
     @Test

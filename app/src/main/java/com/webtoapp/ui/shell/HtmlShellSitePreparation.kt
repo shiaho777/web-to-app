@@ -1,5 +1,11 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.core.shell.buildExtractionToken
+import com.webtoapp.core.shell.extractAssetsRecursive
+import com.webtoapp.core.shell.packagedAssetDigest
+import com.webtoapp.core.shell.refreshRuntimeAssetsPreservingData
+import com.webtoapp.core.shell.shouldReextractAssets
+import com.webtoapp.core.shell.writeExtractionMarker
 import android.content.Context
 import android.os.Trace
 import com.webtoapp.WebToAppApplication
@@ -48,17 +54,20 @@ internal fun prepareHtmlShellSite(context: Context, config: ShellConfig): Prepar
 
         return synchronized(htmlExtractionLock) {
             val marker = File(siteDir, ".html_extracted")
-            val token = buildExtractionToken(
-                context = context,
-                scope = config.siteId.ifBlank { "html" },
-                configVersionCode = config.versionCode,
-                extra = "${config.appType}|$entry|coi=$isolation"
-            )
-            if (shouldReextractAssets(marker, token) && !context.assets.list(root).isNullOrEmpty()) {
-                AppLogger.i("HtmlShell", "Extracting HTML assets to ${siteDir.absolutePath}")
-                siteDir.deleteRecursively()
-                extractAssetsRecursive(context, root, siteDir)
-                writeExtractionMarker(marker, token)
+            if (!context.assets.list(root).isNullOrEmpty()) {
+                val token = buildExtractionToken(
+                    context = context,
+                    scope = config.siteId.ifBlank { "html" },
+                    configVersionCode = config.versionCode,
+                    extra = "${config.appType}|$entry|coi=$isolation|${packagedAssetDigest(context, root)}"
+                )
+                if (shouldReextractAssets(marker, token)) {
+                    AppLogger.i("HtmlShell", "Extracting HTML assets to ${siteDir.absolutePath}")
+                    refreshRuntimeAssetsPreservingData(context, root, siteDir, emptySet()) { ctx, path, next ->
+                        extractAssetsRecursive(ctx, path, next)
+                        writeExtractionMarker(File(next, marker.name), token)
+                    }
+                }
             }
             PreparedHtmlShellSite(
                 siteDir,

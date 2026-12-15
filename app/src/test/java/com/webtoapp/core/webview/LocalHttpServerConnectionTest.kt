@@ -2,6 +2,8 @@ package com.webtoapp.core.webview
 
 import android.app.Application
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.port.PortConflictException
+import com.webtoapp.core.port.PortManager
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -28,6 +30,56 @@ class LocalHttpServerConnectionTest {
     @After
     fun stop() {
         server.stop()
+    }
+
+    @Test
+    fun repeatedMemorySiteStartRetainsTheOriginalAllocation() {
+        val site = LocalHttpServer.MemorySite({ null }, { false })
+        val root = temporaryFolder.newFolder()
+        val url = server.start(root, memorySite = site)
+        val allocation = checkNotNull(PortManager.getAllocation(server.actualPort))
+        assertThat(server.start(root, memorySite = site)).isEqualTo(url)
+        assertThat(PortManager.getAllocation(server.actualPort)).isSameInstanceAs(allocation)
+        PortManager.release(allocation.port)
+        assertThat(server.actualPort).isEqualTo(0)
+    }
+
+    @Test
+    fun failedStartLeavesNoSiteAndCanBeRetried() {
+        val root = temporaryFolder.newFolder()
+        val site = LocalHttpServer.MemorySite({ null }, { false })
+        val other = LocalHttpServer(RuntimeEnvironment.getApplication())
+        try {
+            other.start(root)
+            val port = other.actualPort
+            val result = runCatching {
+                server.start(root, preferredPort = port, memorySite = site, conflictPolicy = PortManager.ConflictPolicy.ALERT)
+            }
+            assertThat(result.exceptionOrNull()).isInstanceOf(PortConflictException::class.java)
+            assertThat(server.actualPort).isEqualTo(0)
+            assertThat(other.actualPort).isEqualTo(port)
+            other.stop()
+            server.start(root, preferredPort = port, memorySite = site)
+            assertThat(server.actualPort).isEqualTo(port)
+        } finally {
+            other.stop()
+        }
+    }
+
+    @Test
+    fun staleServerStopDoesNotReleaseReplacementAllocation() {
+        server.start(temporaryFolder.newFolder())
+        val port = server.actualPort
+        try {
+            val previous = checkNotNull(PortManager.getAllocation(port))
+            PortManager.trackExternal(port, "replacement", PortManager.PortRange.LOCAL_HTTP)
+            assertThat(PortManager.registerStopHandlerIfCurrent(previous) { error("stale") }).isFalse()
+            val replacement = checkNotNull(PortManager.getAllocation(port))
+            server.stop()
+            assertThat(PortManager.getAllocation(port)).isSameInstanceAs(replacement)
+        } finally {
+            PortManager.release(port)
+        }
     }
 
     @Test

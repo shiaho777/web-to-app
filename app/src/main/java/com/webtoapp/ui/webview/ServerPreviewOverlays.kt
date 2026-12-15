@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,36 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.network.DownloadMirrorPreference
 import com.webtoapp.core.wordpress.WordPressDependencyManager
 import com.webtoapp.ui.design.WtaLoadingIndicator
+
+@Composable
+internal fun ServerPreviewOverlay(state: ServerPreviewState?, onRetry: () -> Unit) {
+    when (state) {
+        null -> Unit
+        is WordPressPreviewState -> WordPressLoadingOverlay(
+            state, WordPressDependencyManager.downloadState.collectAsStateWithLifecycle().value, onRetry
+        )
+        is PhpAppPreviewState -> PhpAppLoadingOverlay(
+            state, WordPressDependencyManager.downloadState.collectAsStateWithLifecycle().value, onRetry
+        )
+        is PythonAppPreviewState -> PythonAppLoadingOverlay(state, onRetry)
+        is NodeJsAppPreviewState -> SimpleAppLoadingOverlay(
+            isStarting = state !is NodeJsAppPreviewState.Error,
+            startingText = if (state is NodeJsAppPreviewState.Starting) Strings.preparingNodeEnv else Strings.startingNodeServer,
+            errorMessage = (state as? NodeJsAppPreviewState.Error)?.message,
+            onRetry = onRetry,
+            errorScope = "Node.js",
+            errorThrowable = (state as? NodeJsAppPreviewState.Error)?.throwable
+        )
+        is GoAppPreviewState -> SimpleAppLoadingOverlay(
+            isStarting = state !is GoAppPreviewState.Error,
+            startingText = Strings.goStartingPreview,
+            errorMessage = (state as? GoAppPreviewState.Error)?.message,
+            onRetry = onRetry,
+            errorScope = "Go preview",
+            errorThrowable = (state as? GoAppPreviewState.Error)?.throwable
+        )
+    }
+}
 
 @Composable
 fun WordPressLoadingOverlay(

@@ -72,12 +72,17 @@ class RuntimeLifecycleRecoveryTest {
     @Test
     fun `local http start failure releases the claimed port even when bind never succeeded`() {
         val server = readSanitized("com/webtoapp/core/webview/LocalHttpServer.kt")
-        assertWithMessage("the claimed port must be tracked before bind")
-            .that(server).contains("claimedPort = allocatedPort")
-        val catchBlock = server.substringAfter("} catch (e: Exception) {")
-            .substringBefore("fun stop()")
-        assertWithMessage("failure cleanup must fall back to the claimed port")
-            .that(catchBlock).contains("if (actualPort > 0) actualPort else claimedPort")
+        val start = server.substringAfter("fun start(").substringBefore("fun stop()")
+        val beforeBind = start.substringBefore("val listener = ServerSocket(")
+        assertWithMessage("the allocation must be retained before binding the listener")
+            .that(beforeBind).contains("claimed = PortManager.claimLocalHttp(")
+        assertWithMessage("the listener must bind the port of the retained allocation")
+            .that(beforeBind).contains("val bindPort = claimed?.port ?: 0")
+        val failure = start.substringAfterLast("} catch (e: Exception) {").substringBefore("throw e")
+        assertWithMessage("failed binds must release only the original allocation")
+            .that(failure).contains("claimed?.let(PortManager::releaseIfCurrent)")
+        assertWithMessage("cleanup must never release a replacement by port number")
+            .that(failure).doesNotContain("PortManager.release(")
     }
 
     @Test

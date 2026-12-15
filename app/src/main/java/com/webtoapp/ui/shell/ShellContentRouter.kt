@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.core.shell.ShellServerKind
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
 
@@ -34,6 +35,7 @@ internal fun ShellContentRouter(
     webProfileName: String? = null,
     takeSuspendedPage: (() -> SuspendedTabPage?)? = null
 ) {
+    val serverKind = ShellServerKind.resolve(appType, config.nodejsConfig.mode)
     when {
         appType == "IMAGE" || appType == "VIDEO" -> {
             val isSiteVideo = appType == "VIDEO"
@@ -64,9 +66,9 @@ internal fun ShellContentRouter(
                 positionKeySuffix = config.siteId.takeIf { it.isNotBlank() }
             )
         }
-        appType == "WORDPRESS" -> {
-
-            WordPressShellMode(
+        serverKind != null -> {
+            RuntimeServerShellMode(
+                kind = serverKind,
                 config = config,
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,
@@ -81,74 +83,7 @@ internal fun ShellContentRouter(
             )
         }
         appType == "NODEJS_APP" -> {
-            val nodejsMode = config.nodejsConfig.mode
-            if (nodejsMode == "STATIC") {
-
-                NodeJsStaticShellMode(
-                    config = config,
-                    webViewRecreationKey = webViewRecreationKey,
-                    webViewConfig = webViewConfig,
-                    webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager.value,
-                    onWebViewCreated = onWebViewCreated,
-                    onWebViewRefUpdated = onWebViewRefUpdated,
-                    swipeRefreshEnabled = swipeRefreshEnabled,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onBrowserSurfaceCreated = onBrowserSurfaceCreated
-                )
-            } else {
-
-                NodeJsShellMode(
-                    config = config,
-                    webViewRecreationKey = webViewRecreationKey,
-                    webViewConfig = webViewConfig,
-                    webViewCallbacks = webViewCallbacks,
-                    webViewManager = webViewManager.value,
-                    onWebViewCreated = onWebViewCreated,
-                onWebViewRefUpdated = onWebViewRefUpdated,
-                    swipeRefreshEnabled = swipeRefreshEnabled,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onBrowserSurfaceCreated = onBrowserSurfaceCreated
-                )
-            }
-        }
-        appType == "PHP_APP" -> {
-            PhpAppShellMode(
-                config = config,
-                webViewRecreationKey = webViewRecreationKey,
-                webViewConfig = webViewConfig,
-                webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager.value,
-                onWebViewCreated = onWebViewCreated,
-                onWebViewRefUpdated = onWebViewRefUpdated,
-                swipeRefreshEnabled = swipeRefreshEnabled,
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                onBrowserSurfaceCreated = onBrowserSurfaceCreated
-            )
-        }
-        appType == "PYTHON_APP" -> {
-            AppLogger.i("ShellScreen", "进入 PYTHON_APP 分支，启动 PythonAppShellMode")
-            AppLogger.i("ShellScreen", "pythonAppConfig: framework=${config.pythonAppConfig.framework}, entry=${config.pythonAppConfig.entryFile}, module=${config.pythonAppConfig.entryModule}, server=${config.pythonAppConfig.serverType}, port=${config.pythonAppConfig.port}")
-            PythonAppShellMode(
-                config = config,
-                webViewRecreationKey = webViewRecreationKey,
-                webViewConfig = webViewConfig,
-                webViewCallbacks = webViewCallbacks,
-                webViewManager = webViewManager.value,
-                onWebViewCreated = onWebViewCreated,
-                onWebViewRefUpdated = onWebViewRefUpdated,
-                swipeRefreshEnabled = swipeRefreshEnabled,
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                onBrowserSurfaceCreated = onBrowserSurfaceCreated
-            )
-        }
-        appType == "GO_APP" -> {
-            AppLogger.i("ShellScreen", "进入 GO_APP 分支，启动 GoAppShellMode")
-            GoAppShellMode(
+            NodeJsStaticShellMode(
                 config = config,
                 webViewRecreationKey = webViewRecreationKey,
                 webViewConfig = webViewConfig,

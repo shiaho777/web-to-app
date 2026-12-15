@@ -14,6 +14,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.util.SafeNotificationChannels
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.ShellServerLauncher
+import com.webtoapp.core.shell.ShellServerKind
 import com.webtoapp.core.webview.DownloadBridge
 import com.webtoapp.core.webview.TranslateBridge
 import com.webtoapp.data.model.FloatingWindowConfig
@@ -23,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 class FloatingWindowService : Service() {
@@ -82,6 +84,7 @@ class FloatingWindowService : Service() {
 
         when (action) {
             ACTION_SHOW -> {
+                if (floatingWindowManager.isShowing()) return START_NOT_STICKY
                 val configJson = intent?.getStringExtra(EXTRA_CONFIG)
                 val url = intent?.getStringExtra(EXTRA_URL) ?: ""
                 val appName = intent?.getStringExtra(EXTRA_APP_NAME) ?: ""
@@ -161,6 +164,7 @@ class FloatingWindowService : Service() {
                 }
 
                 floatingWindowManager.onDismiss = {
+                    stopWindowRuntime()
                     stopSelf()
                 }
                 if (webViewConfigurator != null) {
@@ -185,23 +189,30 @@ class FloatingWindowService : Service() {
                     }
                 }
 
-                if (shellConfig != null && needsServerStartup(shellConfig.appType)) {
+                val serverKind = shellConfig?.let { ShellServerKind.resolve(it.appType, it.nodejsConfig.mode) }
+                floatingWindowManager.show(config, appName, if (serverKind != null) "about:blank" else url)
+                if (!floatingWindowManager.isShowing()) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                if (serverKind != null && shellConfig != null) {
                     AppLogger.i(TAG, "悬浮窗启动服务端运行时: appType=${shellConfig.appType}, sentinelUrl=$url")
-                    floatingWindowManager.show(config, appName, "about:blank")
                     serviceScope.launch {
                         val result = ShellServerLauncher.resolveServerBackedTargetUrl(
                             this@FloatingWindowService,
-                            shellConfig
+                            shellConfig,
+                            serverKind
                         )
                         serverStopper = result.stopper
                         if (result.error != null) {
                             AppLogger.e(TAG, "服务端运行时启动失败: ${result.error}")
+                            android.widget.Toast.makeText(this@FloatingWindowService, result.error, android.widget.Toast.LENGTH_LONG).show()
+                            floatingWindowManager.dismiss()
+                            return@launch
                         }
                         floatingWindowManager.getWebView()?.loadUrl(result.resolvedUrl)
                         AppLogger.i(TAG, "悬浮窗加载真实 URL: ${result.resolvedUrl}")
                     }
-                } else {
-                    floatingWindowManager.show(config, appName, url)
                 }
 
                 AppLogger.i(TAG, "悬浮窗已启动: url=$url, size=${config.windowSizePercent}%, opacity=${config.opacity}%")
@@ -226,20 +237,21 @@ class FloatingWindowService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onDestroy() {
-        runCatching { serverStopper?.stop() }
-            .onFailure { AppLogger.w(TAG, "服务端运行时停止失败", it) }
+    private fun stopWindowRuntime() {
+        serviceScope.coroutineContext.cancelChildren()
+        val stopper = serverStopper
         serverStopper = null
+        runCatching { stopper?.stop() }
+            .onFailure { AppLogger.w(TAG, "服务端运行时停止失败", it) }
+    }
+
+    override fun onDestroy() {
         floatingWindowManager.dismiss()
+        stopWindowRuntime()
         serviceScope.cancel()
         instance = null
         AppLogger.i(TAG, "FloatingWindowService 已销毁")
         super.onDestroy()
-    }
-
-    private fun needsServerStartup(appType: String): Boolean = when (appType.uppercase()) {
-        "PHP_APP", "PYTHON_APP", "GO_APP", "NODEJS_APP", "WORDPRESS" -> true
-        else -> false
     }
 
     private fun buildWebViewManagerConfigurator(

@@ -86,22 +86,33 @@ object PortManager {
         owner: String,
         preferredPort: Int = 0,
         conflictPolicy: ConflictPolicy = ConflictPolicy.REASSIGN
-    ): Int {
+    ): Int = try {
+        allocateRecord(range, owner, preferredPort, conflictPolicy)?.port ?: PORT_UNAVAILABLE
+    } catch (_: PortConflictException) {
+        PORT_CONFLICT
+    }
+
+    private fun allocateRecord(
+        range: PortRange,
+        owner: String,
+        preferredPort: Int,
+        conflictPolicy: ConflictPolicy
+    ): PortAllocation? {
         if (preferredPort > 0) {
             val preferred = tryClaimPort(range, owner, preferredPort, allowPreferredOnly = true)
-            if (preferred > 0) return preferred
+            if (preferred != null) return preferred
 
             when (conflictPolicy) {
                 ConflictPolicy.ALERT -> {
                     AppLogger.w(TAG, "首选端口 $preferredPort 冲突 (ALERT), owner=$owner")
-                    return PORT_CONFLICT
+                    throw PortConflictException(preferredPort)
                 }
                 ConflictPolicy.AUTO_KILL -> {
                     AppLogger.w(TAG, "首选端口 $preferredPort 被占用，AUTO_KILL 尝试释放, owner=$owner")
                     release(preferredPort)
                     waitUntilAvailable(preferredPort, AUTO_KILL_WAIT_MS)
                     val afterKill = tryClaimPort(range, owner, preferredPort, allowPreferredOnly = true)
-                    if (afterKill > 0) return afterKill
+                    if (afterKill != null) return afterKill
                     AppLogger.w(TAG, "AUTO_KILL 后仍无法占用 $preferredPort，回退自动分配, owner=$owner")
                 }
                 ConflictPolicy.REASSIGN -> {
@@ -111,10 +122,10 @@ object PortManager {
         }
 
         val fallback = tryClaimPort(range, owner, preferredPort = 0, allowPreferredOnly = false)
-        if (fallback > 0) return fallback
+        if (fallback != null) return fallback
 
         AppLogger.e(TAG, "无法为 $owner 分配端口，所有范围已满")
-        return PORT_UNAVAILABLE
+        return null
     }
 
     private fun tryClaimPort(
@@ -122,16 +133,16 @@ object PortManager {
         owner: String,
         preferredPort: Int,
         allowPreferredOnly: Boolean
-    ): Int = lock.write {
+    ): PortAllocation? = lock.write {
         purgeStaleAllocationsLocked()
 
         if (preferredPort > 0) {
             if (canClaimLocked(preferredPort)) {
                 return@write claimLocked(preferredPort, owner, resolveRange(preferredPort, range))
             }
-            if (allowPreferredOnly) return@write PORT_UNAVAILABLE
+            if (allowPreferredOnly) return@write null
         } else if (allowPreferredOnly) {
-            return@write PORT_UNAVAILABLE
+            return@write null
         }
 
         for (port in range.start..range.end) {
@@ -148,7 +159,7 @@ object PortManager {
             }
         }
 
-        PORT_UNAVAILABLE
+        null
     }
 
     private fun resolveRange(port: Int, fallback: PortRange): PortRange {
@@ -163,10 +174,11 @@ object PortManager {
         return isPortAvailable(port)
     }
 
-    private fun claimLocked(port: Int, owner: String, range: PortRange): Int {
-        allocatedPorts[port] = PortAllocation(port, owner, range)
+    private fun claimLocked(port: Int, owner: String, range: PortRange): PortAllocation {
+        val allocation = PortAllocation(port, owner, range)
+        allocatedPorts[port] = allocation
         AppLogger.i(TAG, "分配端口 $port 给 $owner (范围: ${range.name})")
-        return port
+        return allocation
     }
 
     fun trackExternal(
@@ -246,6 +258,12 @@ object PortManager {
     fun registerStopHandler(port: Int, handler: StopHandler) {
         if (port <= 0) return
         portStopHandlers[port] = handler
+    }
+
+    internal fun registerStopHandlerIfCurrent(expected: PortAllocation, handler: StopHandler): Boolean = lock.write {
+        if (allocatedPorts[expected.port] !== expected) return@write false
+        portStopHandlers[expected.port] = handler
+        true
     }
 
     fun unregisterStopHandler(port: Int) {
@@ -390,6 +408,19 @@ object PortManager {
                 Thread.currentThread().interrupt()
                 return
             }
+        }
+    }
+
+    internal fun claimLocalHttp(
+        owner: String,
+        preferred: Int,
+        conflictPolicy: ConflictPolicy
+    ): PortAllocation? = allocateRecord(PortRange.LOCAL_HTTP, "localhttp:$owner", preferred, conflictPolicy)
+
+    internal fun trackBoundLocalHttp(port: Int, owner: String): PortAllocation = lock.write {
+        if (allocatedPorts.containsKey(port)) throw PortConflictException(port)
+        PortAllocation(port, "localhttp:$owner", PortRange.LOCAL_HTTP, external = true).also {
+            allocatedPorts[port] = it
         }
     }
 

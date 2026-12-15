@@ -1,4 +1,4 @@
-package com.webtoapp.ui.shell
+package com.webtoapp.core.shell
 
 import android.database.sqlite.SQLiteDatabase
 import java.io.File

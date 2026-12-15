@@ -21,11 +21,10 @@ internal object StartupAssetIndex {
     private val sha256Pattern = Regex("[a-f0-9]{64}")
     private val projectRoots = setOf("html", "frontend_app", "wordpress", "nodejs_app", "php_app", "python_app", "go_app")
 
-    fun isWebRoot(root: String): Boolean = root.substringAfterLast('/') in setOf("html", "frontend_app")
-
     fun rootFor(apkPath: String): String? {
         if (!apkPath.startsWith("assets/") || apkPath.endsWith('/')) return null
         val path = apkPath.removePrefix("assets/")
+        if (path.startsWith("python_runtime/lib/")) return "python_runtime/lib"
         val first = path.substringBefore('/')
         val root = if (first == "multiweb_sites") {
             val components = path.split('/', limit = 4)
@@ -39,6 +38,8 @@ internal object StartupAssetIndex {
     }
 
     fun path(root: String): String = "wta_startup/assets/$root.bin"
+
+    fun digestPath(root: String): String = "wta_startup/digests/$root.sha256"
 
     fun write(output: OutputStream, entries: List<StartupAsset>) {
         require(entries.size in 1..MAX_ENTRIES)

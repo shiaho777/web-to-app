@@ -108,12 +108,12 @@ class MediumImpactFixesTest {
 
     @Test
     fun `wordpress auto install failure surfaces an error instead of silent ready`() {
-        val modes = readSanitized("com/webtoapp/ui/shell/ShellServerModes.kt")
+        val modes = readSanitized("com/webtoapp/core/shell/ShellServerLauncher.kt")
         val wp = modes.substringAfter("WordPressManager.autoInstallIfNeeded")
         assertWithMessage("the auto-install result must be checked")
             .that(wp).contains("if (!installed)")
         assertWithMessage("failure must enter the error phase with a localized message")
-            .that(wp).contains("errorMsg = Strings.wpInstallFailed")
+            .that(wp).contains("error = Strings.wpInstallFailed")
     }
 
     @Test
