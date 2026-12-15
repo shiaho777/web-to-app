@@ -25,6 +25,7 @@ class HomeListDragState {
     var dy by mutableFloatStateOf(0f)
     var order by mutableStateOf<List<WebAppSummary>?>(null)
     var tracking by mutableStateOf(false)
+    var moved = false
     var settleJob: Job? = null
 
     fun clear() {
@@ -34,6 +35,7 @@ class HomeListDragState {
         dy = 0f
         order = null
         tracking = false
+        moved = false
     }
 }
 

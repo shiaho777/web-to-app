@@ -2408,6 +2408,17 @@ object Strings {
     val advancedFeatures: String get() = StringsD.advancedFeatures
     val advancedFeaturesDesc: String get() = StringsD.advancedFeaturesDesc
     val advancedFeaturesOff: String get() = StringsD.advancedFeaturesOff
+    val createFromUrl: String get() = StringsE.createFromUrl
+    val createFromFiles: String get() = StringsE.createFromFiles
+    val createSitesFiles: String get() = StringsE.createSitesFiles
+    val createServerProjects: String get() = StringsE.createServerProjects
+    val createFindType: String get() = StringsE.createFindType
+    val homeScrollTop: String get() = StringsE.homeScrollTop
+    val homeThumbnail: String get() = StringsE.homeThumbnail
+    val homeThumbnailFailed: String get() = StringsE.homeThumbnailFailed
+    val homeUpdated: String get() = StringsE.homeUpdated
+    val homeCreated: String get() = StringsE.homeCreated
+    val homeDragHint: String get() = StringsE.homeDragHint
     val typeDescWeb: String get() = StringsE.typeDescWeb
     val typeDescMultiWeb: String get() = StringsE.typeDescMultiWeb
     val typeDescHtml: String get() = StringsE.typeDescHtml
@@ -4384,6 +4395,8 @@ object Strings {
     fun linuxEnvInstallFailedToast(name: String, message: String): String = StringsE.linuxEnvInstallFailedToast(name, message)
     fun linuxEnvCacheFreed(size: String): String = StringsE.linuxEnvCacheFreed(size)
     fun linuxEnvInstallingTool(name: String): String = StringsE.linuxEnvInstallingTool(name)
+    val runtimeUnavailable: String get() = StringsE.runtimeUnavailable
+    val runtimeTargetVersion: String get() = StringsE.runtimeTargetVersion
     val runtimeDepsSubtitle: String get() = StringsE.runtimeDepsSubtitle
 
     val depReinstall: String get() = StringsE.depReinstall

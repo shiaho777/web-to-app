@@ -2,16 +2,13 @@ package com.webtoapp.ui.screens
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.*
@@ -19,13 +16,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -33,8 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.stats.HealthStatus
 import com.webtoapp.data.dao.WebAppSummary
@@ -46,8 +40,8 @@ import com.webtoapp.ui.animation.projectLayoutIcon
 import com.webtoapp.ui.components.AppIconImage
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.icons.WtaAppTypeIcon
+import com.webtoapp.ui.icons.WtaOfflinePackTypeIcon
 import com.webtoapp.util.toast
-import java.io.File
 
 internal fun isExternalBrowserUrl(url: String): Boolean {
     val trimmed = url.trim()
@@ -85,6 +79,24 @@ private val HealthStatus.label: String
     }
 
 @Composable
+internal fun HomeTypeIcon(type: AppType?, modifier: Modifier, glyph: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val palette = WtaColors.semantic
+    val accent = when (type) {
+        AppType.WEB, AppType.MULTI_WEB, AppType.FRONTEND, AppType.WORDPRESS -> palette.info
+        AppType.IMAGE, AppType.VIDEO, AppType.GALLERY -> colors.tertiary
+        AppType.NODEJS_APP, AppType.GO_APP, AppType.PHP_APP, null -> palette.success
+        AppType.PYTHON_APP, AppType.HTML -> palette.warning
+    }
+    val foreground = lerp(colors.onSurface, accent, 0.82f)
+    val background = lerp(colors.surface, accent, WtaAlpha.MutedContainer)
+    WtaIconPlate(containerColor = background, modifier = modifier) {
+        if (type == null) WtaOfflinePackTypeIcon(glyph, foreground)
+        else WtaAppTypeIcon(type, glyph, foreground)
+    }
+}
+
+@Composable
 internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.projectLayoutIcon(app.id, app.iconPath)) {
@@ -92,12 +104,7 @@ internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier
         if (app.iconPath != null) {
             AppIconImage(model = app.iconPath, contentDescription = null, modifier = icon)
         } else {
-            WtaIconPlate(
-                containerColor = colors.primaryContainer,
-                modifier = icon
-            ) {
-                WtaAppTypeIcon(app.appType, Modifier.size(WtaSize.IconLarge), colors.onPrimaryContainer)
-            }
+            HomeTypeIcon(app.appType, icon, Modifier.size(WtaSize.IconLarge))
         }
         if (health != null && health != HealthStatus.UNKNOWN) {
             val semantic = WtaColors.semantic
@@ -123,7 +130,12 @@ internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier
 }
 
 @Composable
-private fun ProjectDetails(app: WebAppSummary, showFeatures: Boolean, modifier: Modifier = Modifier) {
+private fun ProjectDetails(
+    app: WebAppSummary,
+    category: String?,
+    showFeatures: Boolean,
+    modifier: Modifier = Modifier
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
         Text(
             text = app.name,
@@ -140,12 +152,30 @@ private fun ProjectDetails(app: WebAppSummary, showFeatures: Boolean, modifier: 
                 overflow = TextOverflow.Ellipsis
             )
         }
-        FlowRow(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            Text(
+                app.appType.homeTypePresentation().second,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (category != null) {
+                Text(
+                    "·  $category",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (ProjectFeature.entries.any { it.enabled(app) }) FlowRow(
             modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
         ) {
-            AppTypeChip(app.appType)
             for (feature in ProjectFeature.entries) {
                 if (!feature.enabled(app)) continue
                 val (icon, label) = feature.presentation()
@@ -161,13 +191,16 @@ internal fun AppCard(
     app: WebAppSummary,
     onClick: () -> Unit,
     onMore: () -> Unit,
+    onEdit: () -> Unit,
     healthStatus: HealthStatus?,
     checked: Boolean?,
+    category: String?,
     showFeatures: Boolean,
     previewImageLoader: ImageLoader,
     screenshotPath: String?,
     screenshotVersion: Int,
     isScreenshotLoading: Boolean,
+    screenshotFailed: Boolean,
     onCaptureScreenshot: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
@@ -183,56 +216,35 @@ internal fun AppCard(
         contentPadding = PaddingValues(
             start = WtaSpacing.RowHorizontal,
             end = WtaSpacing.Tiny,
-            top = WtaSpacing.Medium,
-            bottom = WtaSpacing.Medium
+            top = WtaSpacing.Small,
+            bottom = WtaSpacing.Small
         )
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             ProjectIcon(app, healthStatus, Modifier.projectIconBounds(app.id, app.iconPath))
             Spacer(Modifier.width(WtaSpacing.IconTextGap))
-            ProjectDetails(app, showFeatures, Modifier.weight(1f))
-            if (checked == null && (screenshotPath != null || onCaptureScreenshot != null || isScreenshotLoading)) {
+            ProjectDetails(app, category, showFeatures, Modifier.weight(1f))
+            val hasThumbnail = screenshotPath != null || onCaptureScreenshot != null || isScreenshotLoading
+            if (checked == null && hasThumbnail) {
                 Spacer(Modifier.width(WtaSpacing.Small))
-                val capture = if (onCaptureScreenshot != null && !isScreenshotLoading) {
-                    Modifier.clickable(
-                        role = Role.Button,
-                        onClickLabel = Strings.refresh,
-                        onClick = onCaptureScreenshot
-                    )
-                } else Modifier
-                Box(
-                    modifier = Modifier
-                        .size(WtaSize.TouchTarget, 64.dp)
-                        .clip(RoundedCornerShape(WtaRadius.Control))
-                        .background(colors.surfaceContainerHigh)
-                        .then(capture),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (screenshotPath != null) {
-                        val context = LocalContext.current
-                        val request = remember(context, app.id, screenshotPath, screenshotVersion) {
-                            val key = "wta_shot_${app.id}_${screenshotPath}_v$screenshotVersion"
-                            ImageRequest.Builder(context)
-                                .data(File(screenshotPath))
-                                .memoryCacheKey(key)
-                                .diskCacheKey(key)
-                                .crossfade(false)
-                                .build()
-                        }
-                        AsyncImage(
-                            model = request,
-                            imageLoader = previewImageLoader,
-                            contentDescription = Strings.btnPreview,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    if (isScreenshotLoading) {
-                        WtaLoadingIndicator(size = 16.dp, color = colors.onSurfaceVariant)
-                    } else if (screenshotPath == null) {
-                        Icon(Icons.Outlined.Refresh, Strings.refresh, tint = colors.onSurfaceVariant)
-                    }
-                }
+                HomeThumbnail(
+                    app = app,
+                    imageLoader = previewImageLoader,
+                    path = screenshotPath,
+                    version = screenshotVersion,
+                    loading = isScreenshotLoading,
+                    failed = screenshotFailed,
+                    onRefresh = onCaptureScreenshot,
+                    onLaunch = onClick
+                )
+            }
+            if (checked == null && (!hasThumbnail || LocalConfiguration.current.screenWidthDp >= 400)) {
+                WtaIconButton(
+                    onClick = onEdit,
+                    icon = Icons.Outlined.Edit,
+                    contentDescription = "${Strings.btnEdit} · ${app.name}",
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = colors.onSurfaceVariant)
+                )
             }
             ProjectMenuButton(app.name, checked, onMore)
         }
@@ -246,6 +258,7 @@ internal fun AppGridTile(
     onMore: () -> Unit,
     healthStatus: HealthStatus?,
     checked: Boolean?,
+    category: String?,
     showFeatures: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -264,7 +277,7 @@ internal fun AppGridTile(
             ProjectMenuButton(app.name, checked, onMore)
         }
         Spacer(Modifier.height(WtaSpacing.Small))
-        ProjectDetails(app, showFeatures)
+        ProjectDetails(app, category, showFeatures)
     }
 }
 
@@ -322,6 +335,7 @@ private fun ProjectIdentity(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (!compact) ProjectDates(app)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
                 AppTypeChip(app.appType)
                 if (health != null && health != HealthStatus.UNKNOWN) WtaBadge(text = health.label)
@@ -370,6 +384,7 @@ internal fun HomeProjectSheet(
     app: WebAppSummary,
     health: HealthStatus?,
     actions: HomeAppActions,
+    details: List<Pair<String, String>>,
     onDismiss: () -> Unit
 ) {
     val link = app.webLink
@@ -414,6 +429,22 @@ internal fun HomeProjectSheet(
                         contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Medium),
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
+                }
+            }
+        }
+        if (details.isNotEmpty()) {
+            WtaCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small)
+            ) {
+                details.forEach { (label, value) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = WtaSpacing.Tiny),
+                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                    ) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, Modifier.weight(1.4f), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
                 }
             }
         }

@@ -87,7 +87,7 @@ fun CategoryTabRow(
         LazyRow(
             state = state,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.Small, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -118,7 +118,13 @@ fun CategoryTabRow(
                         showSelectedCheck = false,
                         leadingIcon = com.webtoapp.util.SvgIconMapper.getIcon(category.icon)
                     ) {
-                        Text("${category.name}  ${counts[category.id] ?: 0}", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "${category.name}  ${counts[category.id] ?: 0}",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.widthIn(max = 180.dp),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                     }
 
                     WtaDropdownMenu(
@@ -174,14 +180,6 @@ fun CategoryTabRow(
                     )
                 }
             }
-        }
-        if (categories.isNotEmpty()) {
-            com.webtoapp.ui.design.WtaIconButton(
-                onClick = onAddCategory,
-                icon = Icons.Default.Add,
-                contentDescription = Strings.addCategory,
-                modifier = Modifier.size(40.dp)
-            )
         }
         trailingContent()
     }

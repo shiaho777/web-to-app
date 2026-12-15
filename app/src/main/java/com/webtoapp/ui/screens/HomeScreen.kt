@@ -78,7 +78,6 @@ import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.dao.WebAppSummary
-import com.webtoapp.data.home.AppListSort
 import com.webtoapp.data.home.HomeProjects
 import com.webtoapp.data.home.HomeSelection
 import com.webtoapp.data.home.ProjectFilter
@@ -102,20 +101,13 @@ import com.webtoapp.ui.components.CategoryEditorDialog
 import com.webtoapp.ui.components.CategoryTabRow
 import com.webtoapp.ui.components.LanguageSelectorButton
 import com.webtoapp.ui.components.MoveToCategoryDialog
-import com.webtoapp.ui.design.WtaAlpha
-import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaFullEmptyState
-import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaIconButton
-import com.webtoapp.ui.design.WtaIconPlate
 import com.webtoapp.ui.design.WtaMorphingShape
 import com.webtoapp.ui.design.WtaScreen
-import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.rememberHapticClick
-import com.webtoapp.ui.icons.WtaAppTypeIcon
-import com.webtoapp.ui.icons.WtaOfflinePackTypeIcon
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ThemeManager
 import com.webtoapp.ui.viewmodel.MainViewModel
@@ -175,6 +167,7 @@ fun HomeScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val selectedCategoryId by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    val categoryNames = remember(categories) { categories.associate { it.id to it.name } }
     val sorted = remember(summaries, appListSort) { summaries.sortedForHome(appListSort) }
     var filter by rememberSaveable { mutableStateOf(ProjectFilter()) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -228,12 +221,13 @@ fun HomeScreen(
         focusManager.clearFocus()
         keyboard?.hide()
         isSearchActive = false
-        resetSearch()
+        searchQuery = ""
     }
     BackHandler(enabled = isSearchActive, onBack = closeSearch)
     BackHandler(enabled = selecting && !isSearchActive) { selection = null }
 
-    var showSortMenu by remember { mutableStateOf(false) }
+    var showSortMenu by rememberSaveable { mutableStateOf(false) }
+    var showCategories by rememberSaveable { mutableStateOf(false) }
     var actionAppId by rememberSaveable { mutableStateOf<Long?>(null) }
     val shareModel = androidx.lifecycle.viewmodel.compose.viewModel<HomeApkShareViewModel>()
     val appContext = LocalContext.current.applicationContext
@@ -249,6 +243,28 @@ fun HomeScreen(
     val savedMode by homeThemeManager.homeViewModeFlow.collectAsStateWithLifecycle()
     var pendingMode by rememberSaveable { mutableStateOf<ThemeManager.HomeViewMode?>(null) }
     val homeViewMode = pendingMode ?: savedMode
+    val isList = homeViewMode == ThemeManager.HomeViewMode.LIST
+    val scrolled by remember(listState, gridState, isList) {
+        derivedStateOf { if (isList) listState.firstVisibleItemIndex > 0 else gridState.firstVisibleItemIndex > 0 }
+    }
+    val animate = LocalAnimationSettings.current.enabled
+    val scrollTop: () -> Unit = {
+        scope.launch {
+            if (isList) {
+                if (animate) listState.animateScrollToItem(0) else listState.scrollToItem(0)
+            } else {
+                if (animate) gridState.animateScrollToItem(0) else gridState.scrollToItem(0)
+            }
+        }
+        Unit
+    }
+    val addCategory: () -> Unit = {
+        editingCategory = null
+        showCategoryEditor = true
+    }
+    val toggleSelection: () -> Unit = {
+        selection = if (selecting) null else longArrayOf()
+    }
     LaunchedEffect(pendingMode) {
         val requested = pendingMode ?: return@LaunchedEffect
         homeThemeManager.setHomeViewMode(requested)
@@ -383,8 +399,23 @@ fun HomeScreen(
             }
         },
         snackbarHostState = snackbarHostState,
+        bottomBar = {
+            if (summaries.isNotEmpty() && !selecting && !isSearchActive) {
+                HomeLibraryBar(
+                    sort = appListSort,
+                    filtered = filter.active,
+                    scrolled = scrolled,
+                    enabled = listDrag.id == null,
+                    onTop = scrollTop,
+                    onSort = { showSortMenu = true },
+                    onFilter = { showFilters = true },
+                    onSelect = toggleSelection,
+                    onCreate = { showFabMenu = true }
+                )
+            }
+        },
         floatingActionButton = {
-            val visible = !selecting && !isSearchActive
+            val visible = summaries.isEmpty() && !selecting && !isSearchActive
             val motion = MaterialTheme.motionScheme
             val createAppLabel = Strings.createApp
             AnimatedVisibility(
@@ -414,10 +445,7 @@ fun HomeScreen(
                 categories = categories,
                 selectedCategoryId = selectedCategoryId,
                 onCategorySelected = viewModel::selectCategory,
-                onAddCategory = {
-                    editingCategory = null
-                    showCategoryEditor = true
-                },
+                onAddCategory = addCategory,
                 onEditCategory = { category ->
                     editingCategory = category
                     showCategoryEditor = true
@@ -426,54 +454,33 @@ fun HomeScreen(
                 onMoveCategory = { category, delta -> viewModel.moveCategory(category, delta) },
                 counts = projects.counts,
                 trailingContent = {
-                    Box {
+                    if (categories.isNotEmpty()) {
                         WtaIconButton(
-                            onClick = { showSortMenu = true },
-                            icon = Icons.AutoMirrored.Outlined.Sort,
-                            contentDescription = "${Strings.appListSort} · ${Strings.manageCategories}",
-                            modifier = Modifier.size(40.dp)
+                            onClick = {
+                                keyboard?.hide()
+                                showCategories = true
+                            },
+                            icon = Icons.Outlined.ExpandMore,
+                            contentDescription = Strings.selectCategory
                         )
-                        DropdownMenuPopup(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                            modifier = Modifier.verticalScroll(rememberScrollState())
-                        ) {
-                            val sorts = AppListSort.entries
-                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                                sorts.forEachIndexed { index, mode ->
-                                    DropdownMenuItem(
-                                        selected = appListSort == mode,
-                                        shapes = MenuDefaults.itemShape(index, sorts.size),
-                                        text = { Text(mode.homeMenuLabel()) },
-                                        selectedLeadingIcon = { Icon(Icons.Outlined.Check, null) },
-                                        onClick = rememberHapticClick {
-                                            showSortMenu = false
-                                            viewModel.setAppListSort(mode)
-                                        }
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
-                                WtaDropdownMenuItem(
-                                    text = Strings.manageCategories,
-                                    leadingIcon = Icons.Outlined.Tune,
-                                    onClick = {
-                                        showSortMenu = false
-                                        showCategoryManager = true
-                                    }
-                                )
-                            }
-                        }
                     }
-                    WtaIconButton(
-                        onClick = { selection = if (selecting) null else longArrayOf() },
-                        icon = if (selecting) Icons.Outlined.Close else Icons.Outlined.Checklist,
-                        contentDescription = if (selecting) Strings.btnCancel else Strings.selectProjects,
-                        modifier = Modifier.size(40.dp),
-                        enabled = selecting || summaries.isNotEmpty(),
-                        tonal = selecting
-                    )
+                    if (isSearchActive || selecting) {
+                        WtaIconButton(
+                            onClick = {
+                                keyboard?.hide()
+                                showSortMenu = true
+                            },
+                            icon = Icons.AutoMirrored.Outlined.Sort,
+                            contentDescription = Strings.appListSort
+                        )
+                        WtaIconButton(
+                            onClick = toggleSelection,
+                            icon = if (selecting) Icons.Outlined.Close else Icons.Outlined.Checklist,
+                            contentDescription = if (selecting) Strings.btnCancel else Strings.selectProjects,
+                            enabled = selecting || summaries.isNotEmpty(),
+                            tonal = selecting
+                        )
+                    }
                 }
             )
 
@@ -568,39 +575,39 @@ fun HomeScreen(
                         coil.Coil.imageLoader(listContext)
                     }
 
-                    val screenshotVersions = remember { mutableStateMapOf<Long, Int>() }
+                    val screenshotVersions = remember { mutableStateMapOf<Pair<Long, Long>, Int>() }
                     val screenshotLoadingStates = remember { mutableStateMapOf<Long, Boolean>() }
+                    val screenshotFailures = remember { mutableStateMapOf<Long, Boolean>() }
                     val autoCaptureAttempted = remember { mutableMapOf<Long, String>() }
 
-                    val runCapture: (WebAppSummary, AppPreviewSpec) -> Unit = { cardApp, spec ->
-                        val resolvedService = screenshotService ?: resolveScreenshotService()
-                        if (resolvedService == null) {
-                            val unavailableMessage = "capture aborted: service unavailable, appId=${cardApp.id}, name=${cardApp.name}"
-                            com.webtoapp.core.logging.AppLogger.i("ScreenshotFlow", unavailableMessage)
-                            android.util.Log.i("ScreenshotFlow", unavailableMessage)
-                        } else {
-                            sharedScope.launch {
-                                screenshotLoadingStates[cardApp.id] = true
-                                try {
-                                    val fullApp = viewModel.getWebApp(cardApp.id)
-                                    if (fullApp != null) {
-                                        com.webtoapp.ui.screens.captureAppThumbnail(
-                                            context = listContext.applicationContext,
-                                            screenshotService = resolvedService,
-                                            app = fullApp,
-                                            spec = spec,
-                                        )
-                                    } else {
-                                        spec.captureUrl?.let { resolvedService.captureScreenshot(cardApp.id, it) }
-                                    }
-                                } catch (e: Exception) {
-                                    val errorMessage = "capture exception: appId=${cardApp.id}, error=${e.message}"
-                                    com.webtoapp.core.logging.AppLogger.e("ScreenshotFlow", errorMessage, e)
-                                    android.util.Log.e("ScreenshotFlow", errorMessage, e)
-                                } finally {
-                                    screenshotLoadingStates[cardApp.id] = false
-                                    screenshotVersions[cardApp.id] = (screenshotVersions[cardApp.id] ?: 0) + 1
+                    fun runCapture(cardApp: WebAppSummary, spec: AppPreviewSpec) {
+                        val id = cardApp.id
+                        if (screenshotLoadingStates[id] == true) return
+                        val resolved = screenshotService ?: resolveScreenshotService()
+                        if (resolved == null) {
+                            screenshotFailures[id] = true
+                            return
+                        }
+                        screenshotLoadingStates[id] = true
+                        screenshotFailures.remove(id)
+                        sharedScope.launch {
+                            try {
+                                val project = viewModel.getWebApp(id)
+                                val path = project?.let {
+                                    captureAppThumbnail(listContext.applicationContext, resolved, it, spec)
                                 }
+                                if (path == null) screenshotFailures[id] = true
+                                else {
+                                    val key = id to cardApp.updatedAt
+                                    screenshotVersions[key] = (screenshotVersions[key] ?: 0) + 1
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                screenshotFailures[id] = true
+                                AppLogger.e("ScreenshotFlow", "Capture failed for $id", e)
+                            } finally {
+                                screenshotLoadingStates.remove(id)
                             }
                         }
                     }
@@ -714,8 +721,22 @@ fun HomeScreen(
                     actionAppId?.let { id ->
                         val app = apps.firstOrNull { it.id == id }
                         if (app != null) {
+                            val details by key(app.id, app.updatedAt, Strings.lang) {
+                                produceState(emptyList<Pair<String, String>>()) {
+                                    if (app.appType.requiresProcessExec) {
+                                        value = withContext(Dispatchers.IO) {
+                                            viewModel.getWebApp(app.id)?.let {
+                                                resolveAppPreviewSpec(listContext.applicationContext, it).details
+                                            }.orEmpty()
+                                        }
+                                    }
+                                }
+                            }
                             HomeProjectSheet(
                                 app = app,
+                                details = listOfNotNull(
+                                    categoryNames[app.categoryId]?.let { Strings.category to it }
+                                ) + details,
                                 actions = actionsFor(app),
                                 health = healthMap[id]?.status,
                                 onDismiss = { actionAppId = null }
@@ -724,7 +745,6 @@ fun HomeScreen(
                     }
 
                     val latestApps = rememberUpdatedState(apps)
-                    val latestSort = rememberUpdatedState(appListSort)
                     val haptic = LocalHapticFeedback.current
                     val feedback by rememberUpdatedState(LocalAnimationSettings.current.hapticsEnabled)
                     val settle by rememberUpdatedState(MaterialTheme.motionScheme.defaultSpatialSpec<Float>())
@@ -773,6 +793,10 @@ fun HomeScreen(
                         var previous = withFrameNanos { it }
                         while (isActive && listDrag.tracking) {
                             val now = withFrameNanos { it }
+                            if (!listDrag.moved) {
+                                previous = now
+                                continue
+                            }
                             val elapsed = (now - previous).coerceAtMost(32_000_000L) / 1_000_000_000f
                             previous = now
                             val info = listState.layoutInfo
@@ -803,7 +827,7 @@ fun HomeScreen(
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(minSize = 150.dp),
                                 state = gridState,
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = HomeCreateButtonBottomSpace),
+                                contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize()
@@ -817,6 +841,7 @@ fun HomeScreen(
                                         app = app,
                                         onClick = { openOrSelect(app) },
                                         checked = if (selecting) app.id in selectedIds else null,
+                                        category = categoryNames[app.categoryId],
                                         showFeatures = hasCriteria,
                                         onMore = { actionAppId = app.id },
                                         healthStatus = healthMap[app.id]?.takeIf { it.url == app.url }?.status,
@@ -828,8 +853,8 @@ fun HomeScreen(
                             LazyColumn(
                                 state = listState,
                                 userScrollEnabled = listDrag.id == null,
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = HomeCreateButtonBottomSpace),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                             ) {
                                 itemsIndexed(
                                     displayedApps,
@@ -852,25 +877,26 @@ fun HomeScreen(
                                         spec
                                     }
 
-                                    val version = screenshotVersions[app.id] ?: 0
-                                    val captureUrl = previewSpec.captureUrl
-                                    val previewPath = if (captureUrl == null) {
+                                    val version = screenshotVersions[app.id to app.updatedAt] ?: 0
+                                    val captureKey = previewSpec.captureKey?.let { "${app.updatedAt}:$it" }
+                                    val previewPath = if (captureKey == null) {
                                         previewSpec.previewFilePath
-                                    } else key(app.id, captureUrl) {
+                                    } else key(app.id, captureKey) {
                                         val path by produceState<String?>(null, version, homeViewMode) {
                                             if (layout != homeViewMode) return@produceState
                                             val service = screenshotService ?: resolveScreenshotService() ?: return@produceState
                                             value = withContext(Dispatchers.IO) {
-                                                if (service.hasScreenshot(app.id)) service.getScreenshotPath(app.id) else null
+                                                val file = java.io.File(service.getScreenshotPath(app.id))
+                                                file.takeIf { it.isFile && (version > 0 || it.lastModified() >= app.updatedAt) }?.absolutePath
                                             }
-                                            if (value == null && autoCaptureAttempted[app.id] != captureUrl &&
+                                            if (value == null && autoCaptureAttempted[app.id] != captureKey &&
                                                 screenshotLoadingStates[app.id] != true
                                             ) {
-                                                autoCaptureAttempted[app.id] = captureUrl
+                                                autoCaptureAttempted[app.id] = captureKey
                                                 runCapture(app, previewSpec)
                                             }
                                         }
-                                        path
+                                        path ?: previewSpec.previewFilePath
                                     }
 
                                     val currentApp by rememberUpdatedState(app)
@@ -901,15 +927,14 @@ fun HomeScreen(
                                                         listDrag.order = visible
                                                         if (listDrag.id != app.id) listDrag.dy = 0f
                                                         listDrag.id = app.id
+                                                        listDrag.moved = false
                                                         listDrag.tracking = true
-                                                        if (latestSort.value != AppListSort.CUSTOM) {
-                                                            viewModel.switchToCustomOrder(visible.map { it.id })
-                                                        }
                                                     }
                                                 },
                                                 onDrag = { delta ->
                                                     if (listDrag.id == app.id) {
                                                         listDrag.dy += delta
+                                                        if (abs(listDrag.dy) >= with(density) { 4.dp.toPx() }) listDrag.moved = true
                                                         stepDrag()
                                                     }
                                                 },
@@ -920,7 +945,8 @@ fun HomeScreen(
                                                         val changed = finalOrder != null &&
                                                             finalOrder.map { it.id } != latestApps.value.map { it.id }
                                                         if (changed) {
-                                                            viewModel.saveVisibleHomeOrder(finalOrder.map { it.id })
+                                                            val ids = finalOrder.map { it.id }
+                                                            viewModel.switchToCustomOrder(ids)
                                                         }
                                                         listDrag.settleJob = scope.launch {
                                                             val anim = Animatable(listDrag.dy)
@@ -981,23 +1007,24 @@ fun HomeScreen(
                                             app = app,
                                             onClick = { openOrSelect(app) },
                                             checked = if (selecting) app.id in selectedIds else null,
+                                            category = categoryNames[app.categoryId],
                                             showFeatures = hasCriteria,
                                             onMore = { actionAppId = app.id },
+                                            onEdit = { openProject(app.id, onEditAppCore) },
                                             healthStatus = healthMap[app.id]?.takeIf { it.url == app.url }?.status,
                                             previewImageLoader = previewImageLoader,
                                             screenshotPath = previewPath,
                                             screenshotVersion = version,
                                             isScreenshotLoading = screenshotLoadingStates[app.id] == true,
-                                            onCaptureScreenshot = if (previewSpec.captureUrl != null) {
+                                            screenshotFailed = screenshotFailures[app.id] == true,
+                                            onCaptureScreenshot = if (captureKey != null) {
                                                 { runCapture(app, previewSpec) }
                                             } else null
                                         )
                                     }
                                 }
 
-                                item {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                }
+
                             }
                         }
                     }
@@ -1058,21 +1085,26 @@ fun HomeScreen(
     }
 
     if (showFabMenu) {
-        val createActionItems = listOf(
-            CreateActionItem(Strings.appTypeWeb, Strings.typeDescWeb, false, AppType.WEB, onCreateApp),
-            CreateActionItem(Strings.appTypeMultiWeb, Strings.typeDescMultiWeb, false, AppType.MULTI_WEB, onCreateMultiWebApp),
-            CreateActionItem(Strings.appTypeHtml, Strings.typeDescHtml, false, AppType.HTML, onCreateHtmlApp),
-            CreateActionItem(Strings.websiteOfflinePack, Strings.typeDescOfflinePack, false, null, onCreateOfflinePack),
-            CreateActionItem(Strings.appTypeFrontend, Strings.typeDescFrontend, false, AppType.FRONTEND, onCreateFrontendApp),
-            CreateActionItem(Strings.appTypeGallery, Strings.typeDescGallery, false, AppType.GALLERY, onCreateGalleryApp),
-            CreateActionItem(Strings.appTypePhp, Strings.typeDescPhp, true, AppType.PHP_APP, onCreatePhpApp),
-            CreateActionItem(Strings.appTypeWordPress, Strings.typeDescWordPress, true, AppType.WORDPRESS, onCreateWordPressApp),
-            CreateActionItem(Strings.appTypeNodeJs, Strings.typeDescNodeJs, true, AppType.NODEJS_APP, onCreateNodeJsApp),
-            CreateActionItem(Strings.appTypePython, Strings.typeDescPython, true, AppType.PYTHON_APP, onCreatePythonApp),
-            CreateActionItem(Strings.appTypeGo, Strings.typeDescGo, true, AppType.GO_APP, onCreateGoApp),
-            CreateActionItem(Strings.createMediaApp, Strings.typeDescMedia, true, AppType.VIDEO, onCreateMediaApp)
-        ).filter { advancedFeatures || !it.advanced }
-        CreateAppSheet(createActionItems) { showFabMenu = false }
+        CreateAppSheet(
+            advanced = advancedFeatures,
+            onDismiss = { showFabMenu = false },
+            onOpenRuntimeDeps = onOpenRuntimeDeps
+        ) { route ->
+            when (route) {
+                CreateRoute.Web -> onCreateApp()
+                CreateRoute.MultiWeb -> onCreateMultiWebApp()
+                CreateRoute.Offline -> onCreateOfflinePack()
+                CreateRoute.Html -> onCreateHtmlApp()
+                CreateRoute.Frontend -> onCreateFrontendApp()
+                CreateRoute.Gallery -> onCreateGalleryApp()
+                CreateRoute.Media -> onCreateMediaApp()
+                CreateRoute.Php -> onCreatePhpApp()
+                CreateRoute.WordPress -> onCreateWordPressApp()
+                CreateRoute.Node -> onCreateNodeJsApp()
+                CreateRoute.Python -> onCreatePythonApp()
+                CreateRoute.Go -> onCreateGoApp()
+            }
+        }
     }
 
     HomeProjectNameDialog(viewModel.projectNames, summaries, snackbarHostState) { id ->
@@ -1157,6 +1189,34 @@ fun HomeScreen(
                 showCategoryEditor = true
             },
             onDeleteCategory = { viewModel.deleteCategory(it) }
+        )
+    }
+
+    if (showCategories) {
+        HomeCategorySheet(
+            categories = categories,
+            selectedId = selectedCategoryId,
+            counts = projects.counts,
+            onSelect = viewModel::selectCategory,
+            onAdd = addCategory,
+            onManage = { showCategoryManager = true },
+            onDismiss = { showCategories = false }
+        )
+    }
+
+    if (showSortMenu) {
+        HomeSortSheet(
+            sort = appListSort,
+            canReorder = isList && reorderEnabled && apps.size > 1,
+            onSelect = {
+                if (it != appListSort) {
+                    listDrag.clear()
+                    viewModel.setAppListSort(it)
+                    listState.requestScrollToItem(0)
+                    gridState.requestScrollToItem(0)
+                }
+            },
+            onDismiss = { showSortMenu = false }
         )
     }
 
@@ -1450,86 +1510,6 @@ private fun HomeSearchField(
         } else if (autoFocus) {
             autoFocus = false
             focus.requestFocus()
-        }
-    }
-}
-
-private data class CreateActionItem(
-    val label: String,
-    val description: String,
-    val advanced: Boolean,
-    val type: AppType?,
-    val onClick: () -> Unit
-)
-
-@Composable
-private fun CreateAppSheet(items: List<CreateActionItem>, onDismiss: () -> Unit) {
-    HomeActionSheet(Strings.createApp, onDismiss) { columns, runAction ->
-        items.chunked(columns).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-            ) {
-                row.forEach { item ->
-                    CreateActionTile(
-                        item = item,
-                        onClick = { runAction(item.onClick) },
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
-                }
-                if (row.size < columns) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CreateActionTile(
-    item: CreateActionItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = MaterialTheme.colorScheme
-    val accent = when (item.type) {
-        AppType.WEB, AppType.MULTI_WEB, null -> colors.primary
-        AppType.GALLERY, AppType.VIDEO -> colors.tertiary
-        else -> colors.secondary
-    }
-    WtaCard(
-        onClick = onClick,
-        modifier = modifier,
-        pressScale = 0.97f,
-        contentPadding = PaddingValues(WtaSpacing.Medium)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-        ) {
-            WtaIconPlate(
-                containerColor = accent.copy(alpha = WtaAlpha.MutedContainer),
-                modifier = Modifier.size(WtaSize.AvatarSmall)
-            ) {
-                val iconModifier = Modifier.size(WtaSize.Icon)
-                if (item.type == null) {
-                    WtaOfflinePackTypeIcon(iconModifier, accent)
-                } else {
-                    WtaAppTypeIcon(item.type, iconModifier, accent)
-                }
-            }
-            Text(
-                text = item.label,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                color = colors.onSurface
-            )
-        }
-        if (LocalShowDescriptions.current) {
-            Spacer(Modifier.height(WtaSpacing.ContentGap))
-            Text(
-                text = item.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
         }
     }
 }
