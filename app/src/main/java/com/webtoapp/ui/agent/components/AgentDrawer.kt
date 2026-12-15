@@ -38,7 +38,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,7 +62,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.agent.session.AgentSession
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.agent.AgentMatch
 import com.webtoapp.ui.agent.AgentUiState
+import com.webtoapp.ui.agent.matchMessage
 import com.webtoapp.ui.components.rememberSearchListState
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
@@ -73,6 +75,7 @@ import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaFullEmptyState
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
+import com.webtoapp.ui.design.WtaLoadingState
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSize
@@ -82,6 +85,8 @@ import com.webtoapp.ui.design.WtaTabRow
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.theme.LocalAnimationSettings
 import com.webtoapp.ui.theme.ifDescriptionsShown
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AgentDrawer(
@@ -89,7 +94,7 @@ fun AgentDrawer(
     onClose: () -> Unit,
     onTabChange: (AgentUiState.DrawerTab) -> Unit,
     onSearchChange: (String) -> Unit,
-    onPickSession: (String) -> Unit,
+    onPickSession: (String, String?) -> Unit,
     onNewSession: () -> Unit,
     onDeleteSession: (String) -> Unit,
     onPinSession: (String, Boolean) -> Unit,
@@ -114,7 +119,7 @@ fun AgentDrawer(
             .background(MaterialTheme.colorScheme.surface)
             .focusable()
     ) {
-        DrawerHeader(state.drawerSearch, onSearchChange, onClose)
+        DrawerHeader(state.drawerSearch, state.drawerTab, onSearchChange, onClose)
         WtaTabRow(
             tabs = AgentUiState.DrawerTab.entries.map { tab ->
                 WtaTab(
@@ -137,8 +142,8 @@ fun AgentDrawer(
             when (tab) {
                 AgentUiState.DrawerTab.Sessions -> SessionsTab(
                     listState = sessionList,
-                    sessions = remember(state.sessions, query) { filterSessions(state.sessions, query) },
-                    isSearching = query.isNotEmpty(),
+                    all = state.sessions,
+                    query = query,
                     currentId = state.currentSession?.id,
                     liveSessionId = if (state.isWorking) state.currentSession?.id else null,
                     onPick = onPickSession,
@@ -269,6 +274,7 @@ private fun AgentUiState.DrawerTab.label() = when (this) {
 @Composable
 private fun DrawerHeader(
     query: String,
+    tab: AgentUiState.DrawerTab,
     onSearchChange: (String) -> Unit,
     onClose: () -> Unit
 ) {
@@ -286,24 +292,39 @@ private fun DrawerHeader(
             )
             WtaIconButton(icon = Icons.Outlined.Close, contentDescription = Strings.close, onClick = onClose)
         }
-        AgentSearchField(query, onSearchChange, placeholder = Strings.agentDrawerSearchHint)
+        AgentSearchField(query, onSearchChange, placeholder = if (tab == AgentUiState.DrawerTab.Sessions) Strings.agentHistorySearch else Strings.agentDrawerSearchHint)
     }
 }
 
 @Composable
 private fun SessionsTab(
     listState: LazyListState,
-    sessions: List<AgentSession>,
-    isSearching: Boolean,
+    all: List<AgentSession>,
+    query: String,
     currentId: String?,
     liveSessionId: String?,
-    onPick: (String) -> Unit,
+    onPick: (String, String?) -> Unit,
     onNew: () -> Unit,
     onDelete: (String) -> Unit,
     onPin: (String, Boolean) -> Unit,
     onRename: (String, String) -> Unit,
     onExport: (String) -> Unit
 ) {
+    val isSearching = query.isNotEmpty()
+    val result by key(query) {
+        produceState<Map<String, AgentMatch>?>(if (isSearching) null else emptyMap(), all) {
+            if (isSearching) {
+                value = withContext(Dispatchers.Default) {
+                    all.mapNotNull { session -> session.matchMessage(query)?.let { session.id to it } }.toMap()
+                }
+            }
+        }
+    }
+    val matches = result.orEmpty()
+    val sessions = remember(all, query, matches) {
+        all.filter { !isSearching || it.id in matches || it.title.contains(query, ignoreCase = true) }
+            .sortedWith(compareByDescending<AgentSession> { it.pinned }.thenByDescending { it.updatedAt })
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -321,6 +342,10 @@ private fun SessionsTab(
                 leadingIcon = Icons.Outlined.Add,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        if (result == null) {
+            WtaLoadingState()
+            return
         }
         if (sessions.isEmpty()) {
             WtaFullEmptyState(
@@ -351,9 +376,10 @@ private fun SessionsTab(
                 items(entries, key = { "session:${it.id}" }) { session ->
                     SessionRow(
                         session = session,
+                        excerpt = matches[session.id]?.excerpt,
                         isCurrent = session.id == currentId,
                         isLive = session.id == liveSessionId,
-                        onClick = { onPick(session.id) },
+                        onClick = { onPick(session.id, matches[session.id]?.messageId) },
                         onPin = { onPin(session.id, !session.pinned) },
                         onRename = onRename,
                         onExport = onExport,
@@ -388,6 +414,7 @@ private fun DrawerGroupLabel(text: String) {
 @Composable
 private fun SessionRow(
     session: AgentSession,
+    excerpt: String?,
     isCurrent: Boolean,
     isLive: Boolean,
     onClick: () -> Unit,
@@ -407,13 +434,13 @@ private fun SessionRow(
     )
     WtaSettingRow(
         title = titleText,
-        subtitle = formatSubtitle(session),
+        subtitle = excerpt ?: agentSessionSubtitle(session),
         modifier = modifier
             .clip(RoundedCornerShape(WtaRadius.Control))
             .background(selectionColor)
             .semantics { selected = isCurrent },
         titleMaxLines = 1,
-        subtitleMaxLines = 1,
+        subtitleMaxLines = if (excerpt == null) 1 else 2,
         iconContent = {
 
             when {
@@ -438,13 +465,11 @@ private fun SessionRow(
         onClick = onClick
     ) {
         Box {
-            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(WtaSize.TouchTarget)) {
-                Icon(
-                    imageVector = Icons.Outlined.MoreVert,
-                    contentDescription = Strings.more,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            WtaIconButton(
+                onClick = { menuOpen = true },
+                icon = Icons.Outlined.MoreVert,
+                contentDescription = Strings.more
+            )
             WtaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 WtaDropdownMenuItem(
                     text = if (session.pinned) Strings.agentSessionUnpin else Strings.agentSessionPin,
@@ -470,6 +495,7 @@ private fun SessionRow(
                 WtaDropdownMenuItem(
                     text = Strings.agentSessionDelete,
                     leadingIcon = Icons.Outlined.Delete,
+                    destructive = true,
                     onClick = {
                         menuOpen = false
                         onDelete(session.id)
@@ -480,7 +506,7 @@ private fun SessionRow(
     }
 }
 
-private fun formatSubtitle(session: AgentSession): String {
+internal fun agentSessionSubtitle(session: AgentSession): String {
     val parts = mutableListOf<String>()
     parts += Strings.agentSessionMessagesShort.format(session.messages.size)
     parts += relativeTime(session.updatedAt)
@@ -589,13 +615,11 @@ private fun FileEntryRow(
         onClick = onOpen,
         trailing = {
             Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(WtaSize.TouchTarget)) {
-                    Icon(
-                        imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = Strings.more,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                WtaIconButton(
+                    onClick = { menuOpen = true },
+                    icon = Icons.Outlined.MoreVert,
+                    contentDescription = Strings.more
+                )
                 WtaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     WtaDropdownMenuItem(
                         text = Strings.agentFileOpen,
@@ -626,15 +650,6 @@ private fun FileEntryRow(
             }
         }
     )
-}
-
-private fun filterSessions(all: List<AgentSession>, query: String): List<AgentSession> {
-    val ordered = compareByDescending<AgentSession> { it.pinned }.thenByDescending { it.updatedAt }
-    if (query.isBlank()) return all.sortedWith(ordered)
-    val q = query.trim().lowercase()
-    return all.filter {
-        it.title.lowercase().contains(q)
-    }.sortedWith(ordered)
 }
 
 private fun filterFiles(

@@ -1,6 +1,8 @@
 package com.webtoapp.ui.agent.components
 
+import android.content.ClipData
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,8 +48,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StopCircle
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -58,18 +58,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +90,8 @@ import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaCardTone
 import com.webtoapp.ui.design.WtaColors
+import com.webtoapp.ui.design.WtaDropdownMenu
+import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaInfoChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -100,6 +103,7 @@ import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.theme.AppColors
 import com.webtoapp.ui.theme.LocalAnimationSettings
 import java.util.Date
+import kotlinx.coroutines.launch
 
 data class MessageActions(
     val onCopy: (AgentMessage, includeDetails: Boolean) -> Unit,
@@ -153,12 +157,25 @@ internal fun formatMessageForCopy(message: AgentMessage, includeDetails: Boolean
 fun MessageBubble(
     message: AgentMessage,
     actions: MessageActions,
+    canEdit: Boolean,
+    canRegenerate: Boolean,
     modifier: Modifier = Modifier,
     onInspectActivity: () -> Unit = {}
 ) {
     val isUser = message.role == AgentMessage.Role.USER
-    val tone = if (isUser || message.isError) WtaCardTone.Elevated else WtaCardTone.Surface
-    val onContainer = MaterialTheme.colorScheme.onSurface
+    val hasOutput = !isUser && remember(message) {
+        formatMessageForCopy(message, includeDetails = false).isNotBlank()
+    }
+    val tone = when {
+        message.isError -> WtaCardTone.Critical
+        isUser -> WtaCardTone.Highlighted
+        else -> WtaCardTone.Surface
+    }
+    val onContainer = when {
+        message.isError -> MaterialTheme.colorScheme.onErrorContainer
+        isUser -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     var menuOpen by remember { mutableStateOf(false) }
 
     Column(
@@ -243,54 +260,75 @@ fun MessageBubble(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = WtaAlpha.Strong)
             )
             Spacer(Modifier.width(WtaSpacing.Tiny))
+            if (isUser) {
+                WtaIconButton(
+                    onClick = { actions.onEdit(message) },
+                    icon = Icons.Outlined.Edit,
+                    contentDescription = Strings.agentMessageActionEdit,
+                    enabled = canEdit
+                )
+            } else if (hasOutput) {
+                WtaIconButton(
+                    onClick = { actions.onCopy(message, false) },
+                    icon = Icons.Outlined.ContentCopy,
+                    contentDescription = Strings.agentMessageActionCopyOutput
+                )
+            }
             Box {
                 WtaIconButton(
                     onClick = { menuOpen = true },
                     icon = Icons.Outlined.MoreHoriz,
-                    contentDescription = Strings.more,
-                    modifier = Modifier.size(32.dp)
+                    contentDescription = Strings.more
                 )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                WtaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    WtaDropdownMenuItem(
+                        text = if (isUser) Strings.agentMessageActionCopy else Strings.agentMessageActionCopyAll,
+                        leadingIcon = Icons.Outlined.ContentCopy,
+                        onClick = { menuOpen = false; actions.onCopy(message, !isUser) }
+                    )
                     if (isUser) {
-                        DropdownMenuItem(
-                            text = { Text(Strings.agentMessageActionCopy) },
-                            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                            onClick = { menuOpen = false; actions.onCopy(message, false) }
-                        )
-                    } else {
-                        if (formatMessageForCopy(message, includeDetails = false).isNotBlank()) {
-                            DropdownMenuItem(
-                                text = { Text(Strings.agentMessageActionCopyOutput) },
-                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                                onClick = { menuOpen = false; actions.onCopy(message, false) }
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(Strings.agentMessageActionCopyAll) },
-                            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-                            onClick = { menuOpen = false; actions.onCopy(message, true) }
-                        )
-                    }
-                    if (isUser) {
-                        DropdownMenuItem(
-                            text = { Text(Strings.agentMessageActionEdit) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        WtaDropdownMenuItem(
+                            text = Strings.agentMessageActionEdit,
+                            leadingIcon = Icons.Outlined.Edit,
+                            enabled = canEdit,
                             onClick = { menuOpen = false; actions.onEdit(message) }
                         )
                     } else {
-                        DropdownMenuItem(
-                            text = { Text(Strings.agentMessageActionRegenerate) },
-                            leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                        if (hasOutput) {
+                            WtaDropdownMenuItem(
+                                text = Strings.agentMessageActionCopyOutput,
+                                leadingIcon = Icons.Outlined.ContentCopy,
+                                onClick = { menuOpen = false; actions.onCopy(message, false) }
+                            )
+                        }
+                        WtaDropdownMenuItem(
+                            text = Strings.agentMessageActionRegenerate,
+                            leadingIcon = Icons.Outlined.Refresh,
+                            enabled = canRegenerate,
                             onClick = { menuOpen = false; actions.onRegenerate(message) }
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(Strings.agentMessageActionDelete) },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                    WtaDropdownMenuItem(
+                        text = Strings.agentMessageActionDelete,
+                        leadingIcon = Icons.Outlined.Delete,
+                        enabled = canEdit,
+                        destructive = true,
                         onClick = { menuOpen = false; actions.onDeleteFromHere(message) }
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun rememberCopyText(): (String) -> Unit {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    return remember(clipboard, scope) {
+        { text ->
+            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, text))) }
+            Unit
         }
     }
 }
@@ -489,6 +527,9 @@ private fun MessageSurface(
     } else {
         WtaCard(
             tone = tone,
+            border = if (tone == WtaCardTone.Highlighted) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = WtaAlpha.Subtle))
+            } else null,
             contentPadding = PaddingValues(
                 horizontal = WtaSpacing.Medium + 2.dp,
                 vertical = WtaSpacing.Medium - 2.dp
@@ -829,7 +870,7 @@ private fun toolIconFor(name: String): androidx.compose.ui.graphics.vector.Image
 
 @Composable
 private fun ToolFullResultDialog(title: String, content: String, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     AgentPanel(
         title = title,
         icon = Icons.Outlined.Description,
@@ -844,7 +885,7 @@ private fun ToolFullResultDialog(title: String, content: String, onDismiss: () -
             }
         }
         WtaButton(
-            onClick = { clipboard.setText(AnnotatedString(content)) },
+            onClick = { copyText(content) },
             text = Strings.agentMessageActionCopy,
             variant = WtaButtonVariant.Tonal,
             leadingIcon = Icons.Outlined.ContentCopy,
@@ -1092,7 +1133,7 @@ private fun ToolMonoBlock(
     truncated: Boolean = false,
     onViewFull: (() -> Unit)? = null
 ) {
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1123,7 +1164,7 @@ private fun ToolMonoBlock(
                 }
                 if (!spinner && text.isNotBlank()) {
                     WtaIconButton(
-                        onClick = { clipboard.setText(AnnotatedString(text)) },
+                        onClick = { copyText(text) },
                         icon = Icons.Outlined.ContentCopy,
                         contentDescription = Strings.agentMessageActionCopy,
                         modifier = Modifier.size(WtaSize.TouchTarget)
@@ -1148,7 +1189,7 @@ private fun UnifiedDiffBlock(
     @Suppress("UNUSED_PARAMETER") language: String?,
     maxHeightDp: Int
 ) {
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val plain = remember(lines) {
         lines.joinToString("\n") { ln ->
             when (ln.kind) {
@@ -1186,7 +1227,7 @@ private fun UnifiedDiffBlock(
             ) {
                 Spacer(Modifier.weight(1f))
                 WtaIconButton(
-                    onClick = { clipboard.setText(AnnotatedString(plain)) },
+                    onClick = { copyText(plain) },
                     icon = Icons.Outlined.ContentCopy,
                     contentDescription = Strings.agentMessageActionCopy,
                     modifier = Modifier.size(20.dp)

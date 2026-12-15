@@ -1,6 +1,7 @@
 package com.webtoapp.ui.agent
 
 import android.app.Application
+import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,18 +71,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -108,6 +109,7 @@ import com.webtoapp.ui.agent.components.PreviewSheet
 import com.webtoapp.ui.agent.components.StreamingBubble
 import com.webtoapp.ui.agent.components.TodoChecklist
 import com.webtoapp.ui.agent.components.formatMessageForCopy
+import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
 import com.webtoapp.ui.design.WtaButtonVariant
@@ -136,7 +138,7 @@ fun AgentScreen(
     val app = context.applicationContext as Application
     val vm: AgentViewModel = viewModel(factory = AgentViewModel.factory(app))
     val state by vm.ui.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -184,6 +186,7 @@ fun AgentScreen(
             when {
                 state.slashOpen -> vm.dismissSlash()
                 state.mentionPickerOpen -> vm.dismissMention()
+                state.editingMessageId != null && state.canSend -> vm.cancelEditing()
                 else -> onBack()
             }
         }
@@ -191,7 +194,7 @@ fun AgentScreen(
     }
     BackHandler(
         enabled = state.previewOpen || state.drawerOpen || drawerState.currentValue != DrawerValue.Closed ||
-            state.slashOpen || state.mentionPickerOpen,
+            state.slashOpen || state.mentionPickerOpen || (state.editingMessageId != null && state.canSend),
         onBack = leaveScreen
     )
 
@@ -234,16 +237,46 @@ fun AgentScreen(
 
     val saveable = remember(state.projectFiles) { state.projectFiles.isNotEmpty() }
 
-    val messageActions = remember(vm) {
+    var targetSession by rememberSaveable { mutableStateOf<String?>(null) }
+    var targetMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteFrom by rememberSaveable(state.currentSession?.id) { mutableStateOf<String?>(null) }
+    deleteFrom?.let { id ->
+        val messages = state.currentSession?.messages.orEmpty()
+        val index = messages.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            WtaAlertDialog(
+                onDismissRequest = { deleteFrom = null },
+                title = Strings.agentMessageActionDelete,
+                text = Strings.agentDeleteTail.format(messages.size - index),
+                confirmButton = {
+                    WtaButton(
+                        onClick = {
+                            deleteFrom = null
+                            vm.deleteFromMessage(id)
+                        },
+                        text = Strings.agentSessionDelete,
+                        enabled = state.canSend
+                    )
+                },
+                dismissButton = {
+                    WtaButton({ deleteFrom = null }, Strings.cancel, variant = WtaButtonVariant.Text)
+                }
+            )
+        }
+    }
+
+    val messageActions = remember(vm, state.currentSession?.id) {
         MessageActions(
             onCopy = { msg, includeDetails ->
                 val text = formatMessageForCopy(msg, includeDetails)
-                clipboard.setText(AnnotatedString(text))
-                scope.launch { snackbar.showSnackbar(Strings.agentMessageCopied) }
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, text)))
+                    snackbar.showSnackbar(Strings.agentMessageCopied)
+                }
             },
             onEdit = vm::startEditing,
             onRegenerate = { msg -> vm.regenerate(msg.id) },
-            onDeleteFromHere = { msg -> vm.deleteFromMessage(msg.id) }
+            onDeleteFromHere = { msg -> deleteFrom = msg.id }
         )
     }
 
@@ -266,7 +299,9 @@ fun AgentScreen(
                         onClose = vm::closeDrawer,
                         onTabChange = vm::setDrawerTab,
                         onSearchChange = vm::setDrawerSearch,
-                        onPickSession = { id ->
+                        onPickSession = { id, messageId ->
+                            targetSession = id
+                            targetMessage = messageId
                             vm.closeDrawer()
                             vm.selectSession(id)
                         },
@@ -290,8 +325,10 @@ fun AgentScreen(
                             vm.openPreview()
                         },
                         onCopyFilePath = { path ->
-                            clipboard.setText(AnnotatedString(path))
-                            scope.launch { snackbar.showSnackbar(Strings.agentPathCopied) }
+                            scope.launch {
+                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, path)))
+                                snackbar.showSnackbar(Strings.agentPathCopied)
+                            }
                         },
                         onOpenWith = { path ->
                             vm.closeDrawer()
@@ -409,7 +446,12 @@ fun AgentScreen(
                         actions = messageActions,
                         onPickSession = vm::selectSession,
                         onOpenSessions = { vm.openDrawer(AgentUiState.DrawerTab.Sessions) },
-                        onFillComposer = vm::setComposerText,
+                        onFillComposer = vm::insertStarter,
+                        onOpenModel = openModel,
+                        onOpenContext = vm::openContextPicker,
+                        onOpenTools = { toolsOpen = true },
+                        targetMessage = targetMessage.takeIf { targetSession == state.currentSession?.id },
+                        onTargetReached = { targetMessage = null },
                         modifier = Modifier.weight(1f),
                         fileReview = { pauseFollow ->
                             ChangesReviewCard(
@@ -462,6 +504,10 @@ fun AgentScreen(
                     onOpenContextPicker = {
                         focusManager.clearFocus()
                         vm.openContextPicker()
+                    },
+                    onOpenAiSettings = {
+                        focusManager.clearFocus()
+                        onOpenAiSettings()
                     },
                     onOpenModelPicker = openModel
                 )
@@ -535,6 +581,10 @@ fun AgentScreen(
             groups = state.modelProviderGroups,
             initialSelectedProviderKeyId = state.selectedProviderKeyId,
             onSelect = vm::selectModel,
+            onAddModel = {
+                vm.dismissModelPicker()
+                onAddModel()
+            },
             onDismiss = vm::dismissModelPicker
         )
     }
@@ -662,6 +712,11 @@ private fun Conversation(
     onPickSession: (String) -> Unit,
     onOpenSessions: () -> Unit,
     onFillComposer: (String) -> Unit,
+    onOpenModel: () -> Unit,
+    onOpenContext: () -> Unit,
+    onOpenTools: () -> Unit,
+    targetMessage: String?,
+    onTargetReached: () -> Unit,
     modifier: Modifier = Modifier,
     fileReview: @Composable (pauseFollow: () -> Unit) -> Unit,
     appReview: @Composable (pauseFollow: () -> Unit) -> Unit
@@ -712,6 +767,19 @@ private fun Conversation(
         previousPrompt = promptId
     }
 
+    LaunchedEffect(targetMessage) {
+        if (targetMessage == null) return@LaunchedEffect
+        val index = messages.indexOfFirst { it.id == targetMessage }
+        if (index >= 0) {
+            pauseFollow()
+            try {
+                if (animated) listState.animateScrollToItem(index) else listState.scrollToItem(index)
+            } finally {
+                onTargetReached()
+            }
+        } else onTargetReached()
+    }
+
     LaunchedEffect(jumping) {
         if (!jumping) return@LaunchedEffect
         try {
@@ -749,7 +817,10 @@ private fun Conversation(
         state.pendingChanges.isEmpty() && state.pendingAppChanges.isEmpty()
     ) {
         AgentWelcome(
-            sessions = state.sessions,
+            state = state,
+            onOpenModel = onOpenModel,
+            onOpenContext = onOpenContext,
+            onOpenTools = onOpenTools,
             onPickSession = onPickSession,
             onOpenSessions = onOpenSessions,
             onFillComposer = onFillComposer,
@@ -775,6 +846,8 @@ private fun Conversation(
                 MessageBubble(
                     message = msg,
                     actions = actions,
+                    canEdit = state.canSend,
+                    canRegenerate = state.canSend && state.editingMessageId == null && !state.modelMissing,
                     modifier = Modifier.animateItem(fade, placement, fade),
                     onInspectActivity = pauseFollow
                 )

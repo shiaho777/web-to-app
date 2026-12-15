@@ -8750,29 +8750,484 @@ object StringsE {
         AppLanguage.JAPANESE -> "API アドレスが設定されていません。設定でベース URL を入力してください"
         AppLanguage.KOREAN -> "API 주소가 설정되지 않았습니다. 설정에서 Base URL을 입력하세요"
     }
+    val aiServices: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "服务连接"
+        AppLanguage.ENGLISH -> "Services"
+        AppLanguage.ARABIC -> "الخدمات"
+        AppLanguage.PORTUGUESE -> "Serviços"
+        AppLanguage.SPANISH -> "Servicios"
+        AppLanguage.FRENCH -> "Services"
+        AppLanguage.GERMAN -> "Dienste"
+        AppLanguage.RUSSIAN -> "Сервисы"
+        AppLanguage.JAPANESE -> "接続先"
+        AppLanguage.KOREAN -> "서비스"
+    }
+
+    val aiModelsTab: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "我的模型"
+        AppLanguage.ENGLISH -> "My models"
+        AppLanguage.ARABIC -> "نماذجي"
+        AppLanguage.PORTUGUESE -> "Modelos"
+        AppLanguage.SPANISH -> "Modelos"
+        AppLanguage.FRENCH -> "Modèles"
+        AppLanguage.GERMAN -> "Modelle"
+        AppLanguage.RUSSIAN -> "Модели"
+        AppLanguage.JAPANESE -> "マイモデル"
+        AppLanguage.KOREAN -> "내 모델"
+    }
+
+    val aiBrowse: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "模型目录"
+        AppLanguage.ENGLISH -> "Catalog"
+        AppLanguage.ARABIC -> "الدليل"
+        AppLanguage.PORTUGUESE -> "Catálogo"
+        AppLanguage.SPANISH -> "Catálogo"
+        AppLanguage.FRENCH -> "Catalogue"
+        AppLanguage.GERMAN -> "Katalog"
+        AppLanguage.RUSSIAN -> "Каталог"
+        AppLanguage.JAPANESE -> "カタログ"
+        AppLanguage.KOREAN -> "카탈로그"
+    }
+
+    val aiAddService: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加服务"
+        AppLanguage.ENGLISH -> "Add service"
+        AppLanguage.ARABIC -> "إضافة خدمة"
+        AppLanguage.PORTUGUESE -> "Adicionar serviço"
+        AppLanguage.SPANISH -> "Añadir servicio"
+        AppLanguage.FRENCH -> "Ajouter un service"
+        AppLanguage.GERMAN -> "Dienst hinzufügen"
+        AppLanguage.RUSSIAN -> "Добавить сервис"
+        AppLanguage.JAPANESE -> "接続先を追加"
+        AppLanguage.KOREAN -> "서비스 추가"
+    }
+
+    val aiEditService: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "编辑服务"
+        AppLanguage.ENGLISH -> "Edit service"
+        AppLanguage.ARABIC -> "تعديل الخدمة"
+        AppLanguage.PORTUGUESE -> "Editar serviço"
+        AppLanguage.SPANISH -> "Editar servicio"
+        AppLanguage.FRENCH -> "Modifier le service"
+        AppLanguage.GERMAN -> "Dienst bearbeiten"
+        AppLanguage.RUSSIAN -> "Изменить сервис"
+        AppLanguage.JAPANESE -> "接続先を編集"
+        AppLanguage.KOREAN -> "서비스 편집"
+    }
+
+    val aiConnectTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "连接 AI 服务"
+        AppLanguage.ENGLISH -> "Connect an AI service"
+        AppLanguage.ARABIC -> "ربط خدمة ذكاء اصطناعي"
+        AppLanguage.PORTUGUESE -> "Conecte um serviço de IA"
+        AppLanguage.SPANISH -> "Conecta un servicio de IA"
+        AppLanguage.FRENCH -> "Connecter un service d’IA"
+        AppLanguage.GERMAN -> "KI-Dienst verbinden"
+        AppLanguage.RUSSIAN -> "Подключите ИИ-сервис"
+        AppLanguage.JAPANESE -> "AI サービスに接続"
+        AppLanguage.KOREAN -> "AI 서비스 연결"
+    }
+
+    val aiConnectHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择云端供应商或本地服务，再为 Agent 和其他功能添加模型。"
+        AppLanguage.ENGLISH -> "Choose a cloud provider or local service, then add models for Agent and other features."
+        AppLanguage.ARABIC -> "اختر مزودًا سحابيًا أو خدمة محلية ثم أضف نماذج للوكيل والميزات الأخرى."
+        AppLanguage.PORTUGUESE -> "Escolha um provedor na nuvem ou local e adicione modelos para o Agent e outros recursos."
+        AppLanguage.SPANISH -> "Elige un proveedor en la nube o local y añade modelos para Agent y otras funciones."
+        AppLanguage.FRENCH -> "Choisissez un service en ligne ou local, puis ajoutez des modèles pour l’agent et les autres fonctions."
+        AppLanguage.GERMAN -> "Cloud- oder lokalen Dienst wählen und Modelle für Agent und weitere Funktionen hinzufügen."
+        AppLanguage.RUSSIAN -> "Выберите облачный или локальный сервис, затем добавьте модели для агента и других функций."
+        AppLanguage.JAPANESE -> "クラウドまたはローカルの接続先を選び、エージェントなどで使うモデルを追加します。"
+        AppLanguage.KOREAN -> "클라우드 제공업체나 로컬 서비스를 선택한 다음 에이전트 등의 기능에 사용할 모델을 추가하세요."
+    }
+
+    val aiPickHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从服务获取模型列表，也可以手动填写模型 ID。"
+        AppLanguage.ENGLISH -> "Load the service’s models or enter a model ID manually."
+        AppLanguage.ARABIC -> "حمّل قائمة النماذج أو أدخل المعرّف يدويًا."
+        AppLanguage.PORTUGUESE -> "Carregue os modelos do serviço ou insira o ID manualmente."
+        AppLanguage.SPANISH -> "Carga los modelos del servicio o escribe el ID manualmente."
+        AppLanguage.FRENCH -> "Chargez les modèles du service ou saisissez un identifiant."
+        AppLanguage.GERMAN -> "Modellliste laden oder Modell-ID manuell eingeben."
+        AppLanguage.RUSSIAN -> "Загрузите список моделей или укажите ID вручную."
+        AppLanguage.JAPANESE -> "モデル一覧を取得するか、モデル ID を手入力できます。"
+        AppLanguage.KOREAN -> "서비스의 모델 목록을 불러오거나 모델 ID를 직접 입력하세요."
+    }
+
+    val aiManualModel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "手动输入"
+        AppLanguage.ENGLISH -> "Manual"
+        AppLanguage.ARABIC -> "يدوي"
+        AppLanguage.PORTUGUESE -> "Manual"
+        AppLanguage.SPANISH -> "Manual"
+        AppLanguage.FRENCH -> "Manuel"
+        AppLanguage.GERMAN -> "Manuell"
+        AppLanguage.RUSSIAN -> "Вручную"
+        AppLanguage.JAPANESE -> "手入力"
+        AppLanguage.KOREAN -> "직접 입력"
+    }
+
+    val aiOnlineModels: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "获取模型"
+        AppLanguage.ENGLISH -> "From service"
+        AppLanguage.ARABIC -> "من الخدمة"
+        AppLanguage.PORTUGUESE -> "Do serviço"
+        AppLanguage.SPANISH -> "Del servicio"
+        AppLanguage.FRENCH -> "Du service"
+        AppLanguage.GERMAN -> "Vom Dienst"
+        AppLanguage.RUSSIAN -> "Из сервиса"
+        AppLanguage.JAPANESE -> "サービスから"
+        AppLanguage.KOREAN -> "서비스 목록"
+    }
+
+    val aiKeyCount: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "%d 个连接"
+        AppLanguage.ENGLISH -> "%d connections"
+        AppLanguage.ARABIC -> "%d اتصالات"
+        AppLanguage.PORTUGUESE -> "%d conexões"
+        AppLanguage.SPANISH -> "%d conexiones"
+        AppLanguage.FRENCH -> "%d connexions"
+        AppLanguage.GERMAN -> "%d Verbindungen"
+        AppLanguage.RUSSIAN -> "Подключений %d"
+        AppLanguage.JAPANESE -> "接続先 %d 件"
+        AppLanguage.KOREAN -> "연결 %d개"
+    }
+
+    val aiDuplicateModel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此连接已添加该模型"
+        AppLanguage.ENGLISH -> "Already added for this service"
+        AppLanguage.ARABIC -> "النموذج مضاف لهذه الخدمة"
+        AppLanguage.PORTUGUESE -> "Modelo já adicionado a este serviço"
+        AppLanguage.SPANISH -> "Modelo ya añadido a este servicio"
+        AppLanguage.FRENCH -> "Modèle déjà ajouté à ce service"
+        AppLanguage.GERMAN -> "Für diesen Dienst bereits hinzugefügt"
+        AppLanguage.RUSSIAN -> "Уже добавлена для этого сервиса"
+        AppLanguage.JAPANESE -> "この接続先に追加済みです"
+        AppLanguage.KOREAN -> "이 서비스에 이미 추가된 모델입니다"
+    }
+
+    val aiDuplicateKey: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此服务和密钥已保存"
+        AppLanguage.ENGLISH -> "This service and key are already saved"
+        AppLanguage.ARABIC -> "تم حفظ هذه الخدمة والمفتاح من قبل"
+        AppLanguage.PORTUGUESE -> "Este serviço e chave já foram salvos"
+        AppLanguage.SPANISH -> "Este servicio y esta clave ya se han guardado"
+        AppLanguage.FRENCH -> "Ce service et cette clé sont déjà enregistrés"
+        AppLanguage.GERMAN -> "Dieser Dienst und Schlüssel sind bereits gespeichert"
+        AppLanguage.RUSSIAN -> "Этот сервис и ключ уже сохранены"
+        AppLanguage.JAPANESE -> "同じ接続先とキーが登録済みです"
+        AppLanguage.KOREAN -> "이미 저장한 서비스와 키입니다"
+    }
+
+    val aiEndpointPath: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请输入以 / 开头的接口路径"
+        AppLanguage.ENGLISH -> "Enter an endpoint path starting with /"
+        AppLanguage.ARABIC -> "أدخل مسارًا يبدأ بـ /"
+        AppLanguage.PORTUGUESE -> "Insira um caminho que comece com /"
+        AppLanguage.SPANISH -> "Introduce una ruta que empiece por /"
+        AppLanguage.FRENCH -> "Saisissez un chemin commençant par /"
+        AppLanguage.GERMAN -> "Pfad mit / am Anfang eingeben"
+        AppLanguage.RUSSIAN -> "Укажите путь, начинающийся с /"
+        AppLanguage.JAPANESE -> "/ で始まるパスを入力してください"
+        AppLanguage.KOREAN -> "/로 시작하는 경로를 입력하세요"
+    }
+
+    val aiShowSecret: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示密钥"
+        AppLanguage.ENGLISH -> "Show key"
+        AppLanguage.ARABIC -> "إظهار المفتاح"
+        AppLanguage.PORTUGUESE -> "Mostrar chave"
+        AppLanguage.SPANISH -> "Mostrar clave"
+        AppLanguage.FRENCH -> "Afficher la clé"
+        AppLanguage.GERMAN -> "Schlüssel anzeigen"
+        AppLanguage.RUSSIAN -> "Показать ключ"
+        AppLanguage.JAPANESE -> "キーを表示"
+        AppLanguage.KOREAN -> "키 표시"
+    }
+
+    val aiHideSecret: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隐藏密钥"
+        AppLanguage.ENGLISH -> "Hide key"
+        AppLanguage.ARABIC -> "إخفاء المفتاح"
+        AppLanguage.PORTUGUESE -> "Ocultar chave"
+        AppLanguage.SPANISH -> "Ocultar clave"
+        AppLanguage.FRENCH -> "Masquer la clé"
+        AppLanguage.GERMAN -> "Schlüssel ausblenden"
+        AppLanguage.RUSSIAN -> "Скрыть ключ"
+        AppLanguage.JAPANESE -> "キーを隠す"
+        AppLanguage.KOREAN -> "키 숨기기"
+    }
+
+    val aiNoSecret: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无需密钥"
+        AppLanguage.ENGLISH -> "No key required"
+        AppLanguage.ARABIC -> "لا حاجة إلى مفتاح"
+        AppLanguage.PORTUGUESE -> "Sem chave"
+        AppLanguage.SPANISH -> "Sin clave"
+        AppLanguage.FRENCH -> "Sans clé"
+        AppLanguage.GERMAN -> "Kein Schlüssel nötig"
+        AppLanguage.RUSSIAN -> "Ключ не нужен"
+        AppLanguage.JAPANESE -> "キー不要"
+        AppLanguage.KOREAN -> "키 불필요"
+    }
+
+    val aiRecommendedList: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "以下是目录推荐，未验证此服务是否支持。"
+        AppLanguage.ENGLISH -> "Catalog suggestions. Availability on this service is unverified."
+        AppLanguage.ARABIC -> "اقتراحات الدليل، لم يتم التحقق من توفرها لدى الخدمة."
+        AppLanguage.PORTUGUESE -> "Sugestões do catálogo. Disponibilidade não verificada neste serviço."
+        AppLanguage.SPANISH -> "Sugerencias del catálogo sin disponibilidad verificada para este servicio."
+        AppLanguage.FRENCH -> "Suggestions du catalogue. Disponibilité non vérifiée pour ce service."
+        AppLanguage.GERMAN -> "Katalogvorschläge. Verfügbarkeit bei diesem Dienst ungeprüft."
+        AppLanguage.RUSSIAN -> "Рекомендации каталога. Доступность в сервисе не проверена."
+        AppLanguage.JAPANESE -> "カタログの候補です。この接続先での利用可否は未確認です。"
+        AppLanguage.KOREAN -> "카탈로그의 추천 목록입니다. 이 서비스에서 이용 가능한지는 확인되지 않았습니다."
+    }
+
+    val aiTestFirst: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "测试第一把密钥"
+        AppLanguage.ENGLISH -> "Test first key"
+        AppLanguage.ARABIC -> "اختبار المفتاح الأول"
+        AppLanguage.PORTUGUESE -> "Testar primeira chave"
+        AppLanguage.SPANISH -> "Probar primera clave"
+        AppLanguage.FRENCH -> "Tester la première clé"
+        AppLanguage.GERMAN -> "Ersten Schlüssel testen"
+        AppLanguage.RUSSIAN -> "Проверить первый ключ"
+        AppLanguage.JAPANESE -> "最初のキーをテスト"
+        AppLanguage.KOREAN -> "첫 번째 키 테스트"
+    }
+
+    val aiServiceUrl: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "服务地址"
+        AppLanguage.ENGLISH -> "Service URL"
+        AppLanguage.ARABIC -> "عنوان الخدمة"
+        AppLanguage.PORTUGUESE -> "URL do serviço"
+        AppLanguage.SPANISH -> "URL del servicio"
+        AppLanguage.FRENCH -> "Adresse du service"
+        AppLanguage.GERMAN -> "Dienst-URL"
+        AppLanguage.RUSSIAN -> "Адрес сервиса"
+        AppLanguage.JAPANESE -> "接続先 URL"
+        AppLanguage.KOREAN -> "서비스 URL"
+    }
+
+    val aiEndpointHelp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "密钥保存在本机。测试连接时只请求模型列表。"
+        AppLanguage.ENGLISH -> "Keys are stored on this device. The connection test only requests the model list."
+        AppLanguage.ARABIC -> "تُحفظ المفاتيح على الجهاز. يطلب اختبار الاتصال قائمة النماذج فقط."
+        AppLanguage.PORTUGUESE -> "As chaves ficam neste dispositivo. O teste só solicita a lista de modelos."
+        AppLanguage.SPANISH -> "Las claves se guardan en este dispositivo. La prueba solo solicita los modelos."
+        AppLanguage.FRENCH -> "Les clés restent sur cet appareil. Le test demande uniquement la liste des modèles."
+        AppLanguage.GERMAN -> "Schlüssel werden auf diesem Gerät gespeichert. Der Test ruft nur die Modellliste ab."
+        AppLanguage.RUSSIAN -> "Ключи хранятся на устройстве. Проверка запрашивает только список моделей."
+        AppLanguage.JAPANESE -> "キーは端末に保存されます。接続テストではモデル一覧だけを取得します。"
+        AppLanguage.KOREAN -> "키는 기기에 저장됩니다. 연결 테스트는 모델 목록만 요청합니다."
+    }
+
+    val aiServiceMissing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重新关联服务"
+        AppLanguage.ENGLISH -> "Relink service"
+        AppLanguage.ARABIC -> "إعادة ربط الخدمة"
+        AppLanguage.PORTUGUESE -> "Vincular serviço"
+        AppLanguage.SPANISH -> "Volver a vincular"
+        AppLanguage.FRENCH -> "Associer un service"
+        AppLanguage.GERMAN -> "Neu verknüpfen"
+        AppLanguage.RUSSIAN -> "Привязать сервис"
+        AppLanguage.JAPANESE -> "接続先を再設定"
+        AppLanguage.KOREAN -> "서비스 다시 연결"
+    }
+
+    val aiModelProbe: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "测试会发送一条简短消息，可能产生费用。"
+        AppLanguage.ENGLISH -> "Testing sends a short message and may incur charges."
+        AppLanguage.ARABIC -> "يرسل الاختبار رسالة قصيرة وقد تترتب عليه رسوم."
+        AppLanguage.PORTUGUESE -> "O teste envia uma mensagem curta e pode gerar custos."
+        AppLanguage.SPANISH -> "La prueba envía un mensaje corto y puede generar cargos."
+        AppLanguage.FRENCH -> "Le test envoie un court message et peut être facturé."
+        AppLanguage.GERMAN -> "Der Test sendet eine kurze Nachricht und kann Kosten verursachen."
+        AppLanguage.RUSSIAN -> "Тест отправит короткое сообщение. Возможна плата."
+        AppLanguage.JAPANESE -> "テストで短いメッセージを送信するため、料金が発生する場合があります。"
+        AppLanguage.KOREAN -> "테스트 시 짧은 메시지가 전송되며 요금이 발생할 수 있습니다."
+    }
+
+    val agentSetupHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加模型即可发送。你也可以先选择任务，补充需求。"
+        AppLanguage.ENGLISH -> "Add a model to send. You can pick a task and add details first."
+        AppLanguage.ARABIC -> "أضف نموذجًا للإرسال. يمكنك اختيار مهمة وإضافة التفاصيل أولًا."
+        AppLanguage.PORTUGUESE -> "Adicione um modelo para enviar. Você pode escolher uma tarefa e incluir detalhes primeiro."
+        AppLanguage.SPANISH -> "Añade un modelo para enviar. Antes puedes elegir una tarea y añadir detalles."
+        AppLanguage.FRENCH -> "Ajoutez un modèle pour envoyer. Vous pouvez d’abord choisir une tâche et la préciser."
+        AppLanguage.GERMAN -> "Zum Senden ein Modell hinzufügen. Du kannst zuerst eine Aufgabe wählen und Details ergänzen."
+        AppLanguage.RUSSIAN -> "Добавьте модель для отправки. Сначала можно выбрать задачу и уточнить детали."
+        AppLanguage.JAPANESE -> "送信にはモデルを追加してください。先にタスクを選んで要望を入力できます。"
+        AppLanguage.KOREAN -> "전송하려면 모델을 추가하세요. 먼저 작업을 선택하고 세부 사항을 입력해도 됩니다."
+    }
+
+    val agentCreateTab: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "创建应用"
+        AppLanguage.ENGLISH -> "Create app"
+        AppLanguage.ARABIC -> "إنشاء تطبيق"
+        AppLanguage.PORTUGUESE -> "Criar app"
+        AppLanguage.SPANISH -> "Crear app"
+        AppLanguage.FRENCH -> "Créer une appli"
+        AppLanguage.GERMAN -> "App erstellen"
+        AppLanguage.RUSSIAN -> "Создать"
+        AppLanguage.JAPANESE -> "アプリ作成"
+        AppLanguage.KOREAN -> "앱 만들기"
+    }
+
+    val agentImproveTab: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "改进应用"
+        AppLanguage.ENGLISH -> "Improve app"
+        AppLanguage.ARABIC -> "تحسين تطبيق"
+        AppLanguage.PORTUGUESE -> "Melhorar app"
+        AppLanguage.SPANISH -> "Mejorar app"
+        AppLanguage.FRENCH -> "Améliorer"
+        AppLanguage.GERMAN -> "App verbessern"
+        AppLanguage.RUSSIAN -> "Улучшить"
+        AppLanguage.JAPANESE -> "アプリ改善"
+        AppLanguage.KOREAN -> "앱 개선"
+    }
+
+    val agentPickContext: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择要分析的应用或插件"
+        AppLanguage.ENGLISH -> "Choose an app or plugin to review"
+        AppLanguage.ARABIC -> "اختر تطبيقًا أو إضافة للمراجعة"
+        AppLanguage.PORTUGUESE -> "Escolha um app ou plugin para analisar"
+        AppLanguage.SPANISH -> "Elige una app o un complemento para revisar"
+        AppLanguage.FRENCH -> "Choisir une appli ou une extension à analyser"
+        AppLanguage.GERMAN -> "App oder Plugin zur Prüfung wählen"
+        AppLanguage.RUSSIAN -> "Выбрать приложение или плагин для анализа"
+        AppLanguage.JAPANESE -> "分析するアプリやプラグインを選択"
+        AppLanguage.KOREAN -> "분석할 앱 또는 플러그인 선택"
+    }
+
+    val agentLayoutTask: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "小屏适配"
+        AppLanguage.ENGLISH -> "Small screens"
+        AppLanguage.ARABIC -> "الشاشات الصغيرة"
+        AppLanguage.PORTUGUESE -> "Telas pequenas"
+        AppLanguage.SPANISH -> "Pantallas pequeñas"
+        AppLanguage.FRENCH -> "Petits écrans"
+        AppLanguage.GERMAN -> "Kleine Displays"
+        AppLanguage.RUSSIAN -> "Маленькие экраны"
+        AppLanguage.JAPANESE -> "小画面対応"
+        AppLanguage.KOREAN -> "작은 화면"
+    }
+
+    val agentLayoutPrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查所选应用在窄屏上的布局，列出遮挡和溢出的修复建议。"
+        AppLanguage.ENGLISH -> "Review the selected app on narrow screens and suggest fixes for overlaps and overflow."
+        AppLanguage.ARABIC -> "راجع تخطيط التطبيق المحدد على الشاشات الضيقة واقترح حلولًا للتداخل والتجاوز."
+        AppLanguage.PORTUGUESE -> "Revise o app em telas estreitas e sugira correções para sobreposições e conteúdo cortado."
+        AppLanguage.SPANISH -> "Revisa la app en pantallas estrechas y sugiere cómo evitar solapamientos y desbordamientos."
+        AppLanguage.FRENCH -> "Repère les chevauchements et débordements sur écran étroit et propose des corrections."
+        AppLanguage.GERMAN -> "Prüfe die App auf schmalen Displays und schlage Lösungen für Überlappungen und Überläufe vor."
+        AppLanguage.RUSSIAN -> "Проверь вёрстку на узких экранах и предложи, как устранить наложения и выход за границы."
+        AppLanguage.JAPANESE -> "選択したアプリの狭い画面での重なりやはみ出しを調べ、修正案を挙げてください。"
+        AppLanguage.KOREAN -> "선택한 앱의 좁은 화면에서 겹치거나 잘리는 부분을 찾아 개선안을 제시해 줘."
+    }
+
+    val agentSpeedTask: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "首屏加载"
+        AppLanguage.ENGLISH -> "Initial load"
+        AppLanguage.ARABIC -> "التحميل الأولي"
+        AppLanguage.PORTUGUESE -> "Carga inicial"
+        AppLanguage.SPANISH -> "Carga inicial"
+        AppLanguage.FRENCH -> "Premier affichage"
+        AppLanguage.GERMAN -> "Ladezeit"
+        AppLanguage.RUSSIAN -> "Загрузка"
+        AppLanguage.JAPANESE -> "初期表示"
+        AppLanguage.KOREAN -> "초기 로딩"
+    }
+
+    val agentSpeedPrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "分析所选应用的首屏加载瓶颈，按收益排序给出优化建议。"
+        AppLanguage.ENGLISH -> "Identify initial load bottlenecks in the selected app and rank improvements by impact."
+        AppLanguage.ARABIC -> "حدّد أسباب بطء التحميل الأولي للتطبيق ورتّب التحسينات حسب أثرها."
+        AppLanguage.PORTUGUESE -> "Identifique gargalos na carga inicial do app e ordene as melhorias por impacto."
+        AppLanguage.SPANISH -> "Identifica los cuellos de botella en la carga inicial y ordena las mejoras por impacto."
+        AppLanguage.FRENCH -> "Analyse les lenteurs au premier affichage et classe les améliorations par impact."
+        AppLanguage.GERMAN -> "Analysiere den ersten Ladevorgang der App und ordne Verbesserungen nach Wirkung."
+        AppLanguage.RUSSIAN -> "Найди причины медленной загрузки первого экрана и упорядочь улучшения по эффекту."
+        AppLanguage.JAPANESE -> "選択したアプリの初期表示が遅い原因を調べ、効果の高い順に改善案を挙げてください。"
+        AppLanguage.KOREAN -> "선택한 앱의 첫 화면 로딩 병목을 분석하고 효과가 큰 순서로 개선안을 제시해 줘."
+    }
+
+    val agentExportTask: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导出前检查"
+        AppLanguage.ENGLISH -> "Pre-export check"
+        AppLanguage.ARABIC -> "فحص قبل التصدير"
+        AppLanguage.PORTUGUESE -> "Antes de exportar"
+        AppLanguage.SPANISH -> "Antes de exportar"
+        AppLanguage.FRENCH -> "Avant l’export"
+        AppLanguage.GERMAN -> "Export prüfen"
+        AppLanguage.RUSSIAN -> "Перед экспортом"
+        AppLanguage.JAPANESE -> "書き出し前の確認"
+        AppLanguage.KOREAN -> "내보내기 전 확인"
+    }
+
+    val agentExportPrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导出前检查所选应用的入口、资源路径和权限，只列出问题和建议。"
+        AppLanguage.ENGLISH -> "Before export, review the app entry point, assets and permissions. Only list issues and suggestions."
+        AppLanguage.ARABIC -> "راجع نقطة الدخول ومسارات الموارد والأذونات قبل التصدير. اذكر المشكلات والاقتراحات فقط."
+        AppLanguage.PORTUGUESE -> "Revise a entrada, os recursos e as permissões antes de exportar. Liste só problemas e sugestões."
+        AppLanguage.SPANISH -> "Antes de exportar, revisa la entrada, los recursos y los permisos. Solo enumera problemas y sugerencias."
+        AppLanguage.FRENCH -> "Avant l’export, vérifie le point d’entrée, les ressources et les autorisations. Liste uniquement les problèmes et suggestions."
+        AppLanguage.GERMAN -> "Prüfe vor dem Export Startseite, Ressourcenpfade und Berechtigungen. Nenne nur Probleme und Vorschläge."
+        AppLanguage.RUSSIAN -> "Перед экспортом проверь точку входа, пути к ресурсам и разрешения. Перечисли только проблемы и советы."
+        AppLanguage.JAPANESE -> "書き出し前に起動ページ、リソースのパス、権限を確認し、問題と提案だけを列挙してください。"
+        AppLanguage.KOREAN -> "내보내기 전에 시작 페이지, 리소스 경로, 권한을 확인하고 문제와 제안만 나열해 줘."
+    }
+
+    val agentHistorySearch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索会话标题或消息"
+        AppLanguage.ENGLISH -> "Search titles or messages"
+        AppLanguage.ARABIC -> "بحث في العناوين أو الرسائل"
+        AppLanguage.PORTUGUESE -> "Buscar títulos ou mensagens"
+        AppLanguage.SPANISH -> "Buscar títulos o mensajes"
+        AppLanguage.FRENCH -> "Titres ou messages"
+        AppLanguage.GERMAN -> "Titel oder Nachrichten suchen"
+        AppLanguage.RUSSIAN -> "Поиск по названиям и сообщениям"
+        AppLanguage.JAPANESE -> "タイトルやメッセージを検索"
+        AppLanguage.KOREAN -> "제목 또는 메시지 검색"
+    }
+
+    val agentDeleteTail: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将删除这条消息及后续消息，共 %d 条。此操作无法撤销。"
+        AppLanguage.ENGLISH -> "This deletes this message and all that follow (%d total). This cannot be undone."
+        AppLanguage.ARABIC -> "سيتم حذف هذه الرسالة وما يليها (%d إجمالًا). لا يمكن التراجع عن ذلك."
+        AppLanguage.PORTUGUESE -> "Esta mensagem e as seguintes serão excluídas (%d no total). Esta ação é irreversível."
+        AppLanguage.SPANISH -> "Se eliminarán este mensaje y los siguientes (%d en total). No se puede deshacer."
+        AppLanguage.FRENCH -> "Ce message et les suivants seront supprimés (%d au total). Cette action est irréversible."
+        AppLanguage.GERMAN -> "Diese und alle folgenden Nachrichten werden gelöscht (insgesamt %d). Dies kann nicht rückgängig gemacht werden."
+        AppLanguage.RUSSIAN -> "Это и последующие сообщения будут удалены (всего %d). Отменить действие нельзя."
+        AppLanguage.JAPANESE -> "このメッセージ以降の計 %d 件を削除します。元に戻せません。"
+        AppLanguage.KOREAN -> "이 메시지와 이후 메시지 총 %d개를 삭제합니다. 되돌릴 수 없습니다."
+    }
+
     val aiDeleteKeyConfirm: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "确定要删除此 API Key 吗？"
-        AppLanguage.ENGLISH -> "Delete this API key?"
-        AppLanguage.ARABIC -> "هل تريد حذف مفتاح API هذا؟"
-        AppLanguage.PORTUGUESE -> "Excluir esta chave de API?"
-        AppLanguage.SPANISH -> "¿Eliminar esta clave de API?"
-        AppLanguage.FRENCH -> "Supprimer cette clé API ?"
-        AppLanguage.GERMAN -> "Diesen API-Schlüssel löschen?"
-        AppLanguage.RUSSIAN -> "Удалить этот ключ API?"
-        AppLanguage.JAPANESE -> "このAPIキーを削除しますか？"
-        AppLanguage.KOREAN -> "이 API 키를 삭제하시겠습니까?"
+        AppLanguage.CHINESE -> "从本机移除此连接和保存的密钥？"
+        AppLanguage.ENGLISH -> "Remove this connection and its saved key from this device?"
+        AppLanguage.ARABIC -> "هل تريد إزالة الاتصال ومفتاحه المحفوظ من هذا الجهاز؟"
+        AppLanguage.PORTUGUESE -> "Remover esta conexão e a chave salva deste dispositivo?"
+        AppLanguage.SPANISH -> "¿Eliminar de este dispositivo la conexión y su clave guardada?"
+        AppLanguage.FRENCH -> "Supprimer cette connexion et sa clé de cet appareil ?"
+        AppLanguage.GERMAN -> "Verbindung und gespeicherten Schlüssel von diesem Gerät entfernen?"
+        AppLanguage.RUSSIAN -> "Удалить подключение и сохранённый ключ с устройства?"
+        AppLanguage.JAPANESE -> "この端末から接続設定と保存済みのキーを削除しますか？"
+        AppLanguage.KOREAN -> "이 기기에서 연결과 저장된 키를 삭제할까요?"
     }
     val aiDeleteKeyCascade: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "此 Key 正被 %d 个已保存模型使用，将一并删除。"
-        AppLanguage.ENGLISH -> "%d saved model(s) use this key and will be deleted too."
-        AppLanguage.ARABIC -> "يستخدم %d نموذجًا محفوظًا هذا المفتاح وسيتم حذفها أيضًا."
-        AppLanguage.PORTUGUESE -> "%d modelo(s) salvo(s) usam esta chave e também serão excluídos."
-        AppLanguage.SPANISH -> "%d modelo(s) guardado(s) usan esta clave y también se eliminarán."
-        AppLanguage.FRENCH -> "%d modèle(s) enregistré(s) utilisent cette clé et seront aussi supprimés."
-        AppLanguage.GERMAN -> "%d gespeicherte Modell(e) verwenden diesen Schlüssel und werden ebenfalls gelöscht."
-        AppLanguage.RUSSIAN -> "Этот ключ используют %d сохранённых моделей — они тоже будут удалены."
-        AppLanguage.JAPANESE -> "このキーは %d 個の保存済みモデルで使用されており、一緒に削除されます。"
-        AppLanguage.KOREAN -> "이 키를 사용하는 저장된 모델 %d개도 함께 삭제됩니다."
+        AppLanguage.CHINESE -> "以下 %d 个模型的本地配置也会删除，服务端的模型不受影响。"
+        AppLanguage.ENGLISH -> "This also removes %d local model configurations. Models on the server are unaffected."
+        AppLanguage.ARABIC -> "ستُحذف أيضًا إعدادات %d نماذج محلية دون التأثير على نماذج الخادم."
+        AppLanguage.PORTUGUESE -> "Também serão removidas %d configurações locais de modelos. Os modelos no servidor serão mantidos."
+        AppLanguage.SPANISH -> "También se eliminarán %d configuraciones locales de modelos. Los modelos del servidor se conservarán."
+        AppLanguage.FRENCH -> "Les %d configurations locales seront également supprimées. Les modèles sur le serveur seront conservés."
+        AppLanguage.GERMAN -> "Auch %d lokale Modellkonfigurationen werden entfernt. Die Modelle auf dem Server bleiben erhalten."
+        AppLanguage.RUSSIAN -> "Также будут удалены локальные настройки моделей (%d). Модели на сервере сохранятся."
+        AppLanguage.JAPANESE -> "次の %d 件のローカル設定も削除されます。サーバーのモデルには影響しません。"
+        AppLanguage.KOREAN -> "로컬 모델 설정 %d개도 삭제됩니다. 서버의 모델에는 영향이 없습니다."
     }
     val aiDeleteModelConfirm: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "确定要删除该模型吗？"

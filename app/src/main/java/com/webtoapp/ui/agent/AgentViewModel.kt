@@ -45,7 +45,6 @@ import com.webtoapp.core.agent.mcp.HostMcpController
 import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
-import com.webtoapp.data.model.AiFeature
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,7 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -175,9 +174,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun observeCurrentModel() {
         viewModelScope.launch {
-            combine(configManager.savedModelsFlow, configManager.defaultModelIdFlow) { models, defaultId ->
-                resolveTextModel(models) to defaultId
-            }.collect { (model, _) ->
+            configManager.settingsFlow.flowOn(Dispatchers.IO).collect { settings ->
+                val model = settings.agentModel()
                 val label = model?.alias?.takeIf { it.isNotBlank() }
                     ?: model?.model?.name
                     ?: Strings.agentModelChipLabel
@@ -392,7 +390,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         return state.detectedArtifacts.firstOrNull { it.id == id }
     }
 
-    fun setComposerText(text: String) {
+    fun insertStarter(prompt: String) {
+        val text = _ui.value.composerText.withStarter(prompt)
+        if (text == _ui.value.composerText) return
         updateComposer(TextFieldValue(text, TextRange(text.length)))
     }
 
@@ -482,15 +482,14 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openModelPicker() {
         viewModelScope.launch {
-            val all = configManager.savedModelsFlow.first()
-            val keys = configManager.apiKeysFlow.first()
-            val keyById = keys.associateBy { it.id }
-            val models = all.filter { it.supportsFeature(AiFeature.AGENT) }
+            val settings = configManager.settingsFlow.first()
+            val keyById = settings.apiKeys.associateBy { it.id }
+            val models = settings.agentModels()
             if (models.isEmpty()) {
                 _ui.update { it.copy(error = Strings.agentMissingTextModel) }
                 return@launch
             }
-            val current = resolveTextModel(all)
+            val current = settings.agentModel()
             val currentId = current?.id
             val currentKeyId = current?.apiKeyId
 
@@ -499,10 +498,12 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 .mapNotNull { (keyId, ms) ->
                     val key = keyById[keyId] ?: return@mapNotNull null
                     val choices = ms.map { m ->
+                        val label = m.alias?.takeIf { it.isNotBlank() } ?: m.model.name
+                        val capacity = Strings.aiCatalogContext.format(m.effectiveContextLength)
                         ModelChoice(
                             id = m.id,
-                            label = m.alias?.takeIf { it.isNotBlank() } ?: m.model.name,
-                            subtitle = "${key.displayName} · ${m.model.name}",
+                            label = label,
+                            subtitle = if (label == m.model.id) capacity else "${m.model.id} · $capacity",
                             selected = m.id == currentId
                         )
                     }
@@ -530,8 +531,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun selectModelByName(query: String) {
         viewModelScope.launch {
-            val models = configManager.savedModelsFlow.first()
-                .filter { it.supportsFeature(AiFeature.AGENT) }
+            val models = configManager.settingsFlow.first().agentModels()
             if (models.isEmpty()) {
                 _ui.update { it.copy(error = Strings.agentMissingTextModel) }
                 return@launch
@@ -563,20 +563,14 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(modelPickerOpen = false, modelProviderGroups = emptyList(), selectedProviderKeyId = null) }
     }
 
-    private suspend fun resolveTextModel(models: List<com.webtoapp.data.model.SavedModel>): com.webtoapp.data.model.SavedModel? {
-        val codingModels = models.filter { it.supportsFeature(AiFeature.AGENT) }
-        if (codingModels.isEmpty()) return null
-        val defaultId = configManager.defaultModelIdFlow.first()
-        return codingModels.firstOrNull { it.id == defaultId } ?: codingModels.first()
-    }
-
     fun selectModel(modelId: String) {
         viewModelScope.launch {
-            val model = configManager.getSavedModelById(modelId)
-            configManager.setDefaultModel(modelId)
-            val label = model?.alias?.takeIf { it.isNotBlank() }
-                ?: model?.model?.name
-                ?: modelId
+            val model = configManager.settingsFlow.first().agentModels().firstOrNull { it.id == modelId }
+            if (model == null || !configManager.setDefaultModel(modelId)) {
+                _ui.update { it.copy(error = if (model == null) Strings.agentMissingTextModel else Strings.saveFailed) }
+                return@launch
+            }
+            val label = model.alias?.takeIf { it.isNotBlank() } ?: model.model.name
             _ui.update {
                 it.copy(
                     modelPickerOpen = false,
@@ -831,8 +825,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val snapshot = sessionStore.get(session.id) ?: return@launch
-                val textModel = resolveTextModel(configManager.savedModelsFlow.first())
-                val keys = configManager.apiKeysFlow.first()
+                val settings = configManager.settingsFlow.first()
+                val textModel = settings.agentModel()
+                val keys = settings.apiKeys
                 val textKey = textModel?.let { m -> keys.firstOrNull { it.id == m.apiKeyId } }
                 if (textModel == null || textKey == null) {
                     _ui.update { it.copy(error = Strings.agentMissingTextModel) }
@@ -891,33 +886,28 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 val mentionedPaths = AgentFileMentions.paths(rawMessage) { files.exists(session.id, it) }
 
                 val editingId = current.editingMessageId
-                val baseSession = if (editingId != null) {
-                    sessionStore.truncateAt(session.id, editingId, keep = false) ?: session
-                } else session
-
                 val userMsg = AgentMessage(
                     role = AgentMessage.Role.USER,
                     content = rawMessage,
                     mentionedFiles = mentionedPaths,
                     userAttachments = pending
                 )
-                val updated = sessionStore.appendMessage(baseSession.id, userMsg) ?: run {
-                    resetTurnUiState(); return@launch
+                val updated = if (editingId == null) {
+                    sessionStore.appendMessage(session.id, userMsg)
+                } else {
+                    val index = session.messages.indexOfFirst { it.id == editingId }
+                    if (index < 0) null else sessionStore.replaceMessages(
+                        session.id, session.messages.take(index) + userMsg, expectedMessages = session.messages
+                    )
+                }
+                if (updated == null) {
+                    resetTurnUiState()
+                    _ui.update { it.copy(error = Strings.saveFailed) }
+                    return@launch
                 }
 
                 _ui.update { latest ->
-                    if (latest.currentSession?.id != session.id) latest else {
-                        val submittedText = latest.composerText == current.composerText
-                        latest.copy(
-                            composerValue = if (submittedText) TextFieldValue() else latest.composerValue,
-                            editingMessageId = null,
-                            slashOpen = !submittedText && latest.slashOpen,
-                            mentionPickerOpen = !submittedText && latest.mentionPickerOpen,
-                            mentionQuery = if (submittedText) "" else latest.mentionQuery,
-                            mentionMatches = if (submittedText) emptyList() else latest.mentionMatches,
-                            pendingAttachments = latest.pendingAttachments - pending.toSet()
-                        )
-                    }
+                    if (latest.currentSession?.id != session.id) latest else latest.afterSubmission(current)
                 }
                 if (_ui.value.currentSession?.id != session.id) return@launch
 
@@ -983,8 +973,12 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removePendingAttachment(path: String) {
-        val sid = _ui.value.currentSession?.id
-        if (sid != null) runCatching {
+        val current = _ui.value
+        val sid = current.currentSession?.id
+        val referenced = current.currentSession?.messages.orEmpty().any { message ->
+            message.userAttachmentsSafe.any { it.path == path }
+        } || current.suspendedDraft?.attachments.orEmpty().any { it.path == path }
+        if (sid != null && !referenced) {
             val target = files.resolveSafe(sid, path)
             if (target?.isDirectory == true) target.deleteRecursively()
             else files.delete(sid, path)
@@ -1253,29 +1247,41 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteFromMessage(messageId: String) {
-        val sid = _ui.value.currentSession?.id ?: return
+        val current = _ui.value
+        if (!current.canSend) return
+        val session = current.currentSession ?: return
+        val index = session.messages.indexOfFirst { it.id == messageId }
+        if (index < 0) return
         viewModelScope.launch {
-            sessionStore.truncateAt(sid, messageId, keep = false)
+            val updated = sessionStore.replaceMessages(
+                session.id, session.messages.take(index), expectedMessages = session.messages
+            )
+            _ui.update {
+                when {
+                    it.currentSession?.id != session.id -> it
+                    updated == null -> it.copy(error = Strings.saveFailed)
+                    updated.messages.none { message -> message.id == it.editingMessageId } -> it.restoreDraft()
+                    else -> it
+                }
+            }
         }
     }
 
     fun startEditing(message: AgentMessage) {
-        if (message.role != AgentMessage.Role.USER) return
-        _ui.update {
-            it.copy(
-                editingMessageId = message.id,
-                composerValue = TextFieldValue(message.content, TextRange(message.content.length))
-            )
-        }
+        _ui.update { it.beginEditing(message) }
     }
 
     fun cancelEditing() {
-        _ui.update { it.copy(editingMessageId = null, composerValue = TextFieldValue()) }
+        _ui.update { if (it.canSend) it.restoreDraft() else it }
     }
 
     fun regenerate(messageId: String) {
         val sid = _ui.value.currentSession?.id ?: return
-        if (!_ui.value.canSend) return
+        if (!_ui.value.canSend || _ui.value.editingMessageId != null) return
+        if (_ui.value.modelMissing) {
+            _ui.update { it.copy(error = Strings.agentMissingTextModel) }
+            return
+        }
         _ui.update { it.copy(phase = AgentUiState.Phase.Connecting) }
         viewModelScope.launch {
             try {
@@ -1310,10 +1316,10 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         session: AgentSession,
         prompt: String
     ) {
-        val models = configManager.savedModelsFlow.first()
-        val keys = configManager.apiKeysFlow.first()
+        val settings = configManager.settingsFlow.first()
+        val keys = settings.apiKeys
 
-        val textModel = resolveTextModel(models)
+        val textModel = settings.agentModel()
         if (textModel == null) {
             streamingSessionId = null
             _ui.update { it.copy(phase = AgentUiState.Phase.Idle, error = Strings.agentMissingTextModel) }
@@ -1325,7 +1331,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update { it.copy(phase = AgentUiState.Phase.Idle, error = Strings.agentMissingApiKey) }
             return
         }
-        val imageModel = session.config.imageModelId?.let { id -> models.firstOrNull { it.id == id } }
+        val imageModel = session.config.imageModelId?.let { id -> settings.savedModels.firstOrNull { it.id == id } }
         val imageKey = imageModel?.let { m -> keys.firstOrNull { it.id == m.apiKeyId } }
 
         val compactSvc = compactService ?: CompactService(service!!.gateway).also { compactService = it }
@@ -1443,9 +1449,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
         var kept = session.messages.take(lastUserIdx + 1)
 
-        val models = configManager.savedModelsFlow.first()
-        val keys = configManager.apiKeysFlow.first()
-        val textModel = resolveTextModel(models)
+        val settings = configManager.settingsFlow.first()
+        val keys = settings.apiKeys
+        val textModel = settings.agentModel()
         val textKey = textModel?.let { m -> keys.firstOrNull { it.id == m.apiKeyId } }
         val gateway = service?.gateway
         if (textModel != null && textKey != null && gateway != null) {
@@ -2085,9 +2091,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         if (userMsgs != 1 || assistantMsgs != 1) return
 
         val gateway = service?.gateway ?: return
-        val models = configManager.savedModelsFlow.first()
-        val keys = configManager.apiKeysFlow.first()
-        val textModel = resolveTextModel(models) ?: return
+        val settings = configManager.settingsFlow.first()
+        val keys = settings.apiKeys
+        val textModel = settings.agentModel() ?: return
         val textKey = keys.firstOrNull { it.id == textModel.apiKeyId } ?: return
 
         val firstUser = session.messages.first { it.role == AgentMessage.Role.USER }.content
@@ -2257,6 +2263,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 composerValue = incoming.value,
                 pendingAttachments = incoming.attachments,
                 editingMessageId = incoming.editingMessageId,
+                suspendedDraft = incoming.suspendedDraft,
                 slashOpen = false,
                 mentionPickerOpen = false,
                 mentionQuery = "",
@@ -2283,12 +2290,14 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private data class ComposerDraft(
         val value: TextFieldValue = TextFieldValue(),
         val attachments: List<UserAttachment> = emptyList(),
+        val suspendedDraft: AgentDraft? = null,
         val editingMessageId: String? = null
     )
 
     private fun AgentUiState.composerDraft() = ComposerDraft(
         value = composerValue.copy(composition = null),
         attachments = pendingAttachments,
+        suspendedDraft = suspendedDraft,
         editingMessageId = editingMessageId
     )
 
