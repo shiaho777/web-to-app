@@ -712,7 +712,10 @@ fun AppNavigation() {
             }
 
             composable(Routes.LINUX_ENVIRONMENT) {
-                LinuxEnvironmentScreen(onBack = { navController.popBackStackSafely() })
+                LinuxEnvironmentScreen(
+                    onBack = { navController.popBackStackSafely() },
+                    onOpenRuntimes = { navController.navigate(Routes.RUNTIME_DEPS) }
+                )
             }
 
             for (route in listOf(Routes.EDIT_APP, Routes.EDIT_WEB_APP)) {
