@@ -69,6 +69,7 @@ class ProcessPortScannerTest {
             assertThat(service.owner).isEqualTo("demo")
             assertThat(service.url).isEqualTo("http://127.0.0.1:$port")
             assertThat(service.isResponding).isTrue()
+            assertThat(service.httpStatus).isEqualTo(200)
         } finally {
             serverSocket.close()
             serverThread.join(500)
@@ -101,5 +102,39 @@ class ProcessPortScannerTest {
         assertThat(killed).isEqualTo(2)
         assertThat(failed).isEmpty()
         assertThat(PortManager.getAllAllocations()).isEmpty()
+    }
+
+    @Test
+    fun `a registered stop handler does not imply an HTTP response`() = runBlocking {
+        val port = PortManager.allocate(PortManager.PortRange.LOCAL_HTTP, "localhttp:idle")
+        PortManager.registerStopHandler(port) {}
+        val service = ProcessPortScanner.scanAllPorts(context).single()
+        assertThat(service.isResponding).isFalse()
+        assertThat(service.httpStatus).isNull()
+    }
+
+    @Test
+    fun `confirmed services exclude new owners and report failed stops`() {
+        val range = PortManager.PortRange.GENERAL
+        val changed = PortManager.allocate(range, "first")
+        val failed = PortManager.allocate(range, "failed")
+        val stopped = PortManager.allocate(range, "stopped")
+        PortManager.registerStopHandler(failed) { error("failed") }
+        val confirmed = PortManager.getAllAllocations().values
+        PortManager.release(changed)
+        val replacement = PortManager.allocate(range, "replacement", changed)
+        val added = PortManager.allocate(range, "new")
+        assertThat(PortManager.releaseSnapshot(confirmed)).containsExactly(changed, failed)
+        assertThat(PortManager.isAllocated(stopped)).isFalse()
+        assertThat(PortManager.getAllAllocations().keys).containsExactly(replacement, added)
+    }
+
+    @Test
+    fun `a service registered by a stop callback survives releaseAll`() {
+        val range = PortManager.PortRange.GENERAL
+        val port = PortManager.allocate(range, "original")
+        PortManager.registerStopHandler(port) { PortManager.allocate(range, "replacement", port) }
+        PortManager.releaseAll()
+        assertThat(PortManager.getAllocation(port)?.owner).isEqualTo("replacement")
     }
 }

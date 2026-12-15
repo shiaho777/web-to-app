@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import com.webtoapp.core.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -58,7 +59,7 @@ object WtaAppPortDiscovery {
 
     suspend fun listInstalledWtaApps(context: Context): List<WtaAppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val packages: List<PackageInfo> = try {
+        val packages: List<PackageInfo> = run {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.getInstalledPackages(
                     PackageManager.PackageInfoFlags.of(PackageManager.GET_META_DATA.toLong())
@@ -67,12 +68,10 @@ object WtaAppPortDiscovery {
                 @Suppress("DEPRECATION")
                 pm.getInstalledPackages(PackageManager.GET_META_DATA)
             }
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "getInstalledPackages failed: ${e.message}")
-            emptyList()
         }
 
         packages.mapNotNull { pkg ->
+            if (pkg.packageName == context.packageName) return@mapNotNull null
             val appInfo = pkg.applicationInfo ?: return@mapNotNull null
             val meta = appInfo.metaData ?: return@mapNotNull null
             val marker = meta.get(META_MARKER)?.toString()?.lowercase()
@@ -106,8 +105,6 @@ object WtaAppPortDiscovery {
     }
 
     suspend fun queryApp(context: Context, app: WtaAppInfo): WtaAppPortReport = withContext(Dispatchers.IO) {
-        // sendPortQuery returns null both on send failure and on timeout; the
-        // original behavior folded both into "no response" as well.
         val pair = sendPortQuery(context, app.packageName)
             ?: return@withContext WtaAppPortReport(
                 app = app,
@@ -118,7 +115,9 @@ object WtaAppPortDiscovery {
         val (code, extras) = pair
         if (code == PortQueryReceiver.RESULT_CODE_OK && extras != null) {
             val json = extras.getString(PortQueryReceiver.EXTRA_ALLOCATIONS).orEmpty()
-            WtaAppPortReport(app = app, responded = true, allocations = parseAllocations(json))
+            val allocations = parseAllocations(json)
+                ?: return@withContext WtaAppPortReport(app, false, emptyList(), "invalid response")
+            WtaAppPortReport(app = app, responded = true, allocations = allocations)
         } else {
             WtaAppPortReport(
                 app = app,
@@ -129,12 +128,6 @@ object WtaAppPortDiscovery {
         }
     }
 
-    /**
-     * Fire the ordered PORT_QUERY at [packageName] and await the result.
-     * `null` on timeout, or on a send failure that already logged. Shared by
-     * [queryApp] and the release handshake (which needs the token the query
-     * receiver mints into its result extras).
-     */
     private suspend fun sendPortQuery(context: Context, packageName: String): Pair<Int, Bundle?>? =
         withContext(Dispatchers.IO) {
             val deferred = CompletableDeferred<Pair<Int, Bundle?>>()
@@ -164,13 +157,14 @@ object WtaAppPortDiscovery {
                     null
                 )
                 withTimeoutOrNull(QUERY_TIMEOUT_MS) { deferred.await() }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.w(TAG, "port query failed for $packageName: ${e.message}")
                 null
             }
         }
 
-    /** True when [packageName] resolves to a WTA-marked app (generated APK or host). */
     fun isWtaApp(context: Context, packageName: String): Boolean {
         return try {
             val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -188,20 +182,23 @@ object WtaAppPortDiscovery {
         }
     }
 
-    /**
-     * Release [port] on the remote WTA app. The release receiver requires a
-     * single-use session token minted by its query receiver, so this performs
-     * the query → token → release handshake transparently; the caller-facing
-     * signature is unchanged.
-     */
     suspend fun releaseRemotePort(
         context: Context,
         packageName: String,
-        port: Int
+        port: Int,
+        expected: RemoteAllocation? = null
     ): Boolean = withContext(Dispatchers.IO) {
-        val token = sendPortQuery(context, packageName)
-            ?.second
-            ?.getString(PortQueryReceiver.EXTRA_SESSION_TOKEN)
+        val (code, extras) = sendPortQuery(context, packageName) ?: return@withContext false
+        if (code != PortQueryReceiver.RESULT_CODE_OK || extras == null) return@withContext false
+        if (expected != null) {
+            val current = parseAllocations(extras.getString(PortQueryReceiver.EXTRA_ALLOCATIONS).orEmpty())
+                ?: return@withContext false
+            val target = current.singleOrNull { it.port == port } ?: return@withContext false
+            if (expected.port != port || target.owner != expected.owner || target.allocatedAt != expected.allocatedAt) {
+                return@withContext false
+            }
+        }
+        val token = extras.getString(PortQueryReceiver.EXTRA_SESSION_TOKEN)
         if (token.isNullOrBlank()) {
             AppLogger.w(TAG, "releaseRemotePort: no session token from $packageName")
             return@withContext false
@@ -222,6 +219,10 @@ object WtaAppPortDiscovery {
                 "com.webtoapp.core.port.PortReleaseReceiver"
             )
             putExtra(PortReleaseReceiver.EXTRA_PORT, port)
+            if (expected != null) {
+                putExtra(PortReleaseReceiver.EXTRA_EXPECTED_OWNER, expected.owner)
+                putExtra(PortReleaseReceiver.EXTRA_EXPECTED_AT, expected.allocatedAt)
+            }
             putExtra(PortReleaseReceiver.EXTRA_SESSION_TOKEN, token)
         }
 
@@ -229,22 +230,23 @@ object WtaAppPortDiscovery {
             context.sendOrderedBroadcast(
                 intent, null, resultReceiver, null, 0, null, null
             )
-            val code = withTimeoutOrNull(QUERY_TIMEOUT_MS) { deferred.await() }
-            code == PortReleaseReceiver.RESULT_CODE_OK
+            withTimeoutOrNull(QUERY_TIMEOUT_MS) { deferred.await() } == PortReleaseReceiver.RESULT_CODE_OK
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.w(TAG, "releaseRemotePort failed: ${e.message}")
             false
         }
     }
 
-    private fun parseAllocations(json: String): List<RemoteAllocation> {
-        if (json.isBlank()) return emptyList()
+    private fun parseAllocations(json: String): List<RemoteAllocation>? {
+        if (json.isBlank()) return null
         return try {
             val arr = JSONArray(json)
             (0 until arr.length()).map { i ->
                 val obj = arr.getJSONObject(i)
                 RemoteAllocation(
-                    port = obj.optInt("port"),
+                    port = obj.getInt("port").takeIf { it in 1..65535 } ?: return null,
                     owner = obj.optString("owner"),
                     range = obj.optString("range"),
                     allocatedAt = obj.optLong("allocatedAt"),
@@ -254,7 +256,7 @@ object WtaAppPortDiscovery {
             }
         } catch (e: Exception) {
             AppLogger.w(TAG, "parseAllocations failed: ${e.message}")
-            emptyList()
+            null
         }
     }
 }

@@ -25,7 +25,9 @@ object ProcessPortScanner {
         val isResponding: Boolean,
         val processName: String = "",
         val allocatedAt: Long = 0,
-        val responseTimeMs: Long = -1
+        val responseTimeMs: Long = -1,
+        val httpStatus: Int? = null,
+        val allocation: PortManager.PortAllocation
     )
 
     enum class ServiceType(val color: Long) {
@@ -49,7 +51,7 @@ object ProcessPortScanner {
 
     private data class HealthCheckResult(
         val port: Int,
-        val responding: Boolean,
+        val status: Int?,
         val responseTimeMs: Long
     )
 
@@ -68,7 +70,6 @@ object ProcessPortScanner {
             val processAlive = PortManager.isProcessAlive(port)
             val hasStopHandler = PortManager.hasStopHandler(port)
             val type = inferServiceType(allocation.owner)
-            val httpResponding = health?.responding == true
             val managed = processAlive || hasStopHandler || allocation.external
 
             RunningService(
@@ -77,7 +78,9 @@ object ProcessPortScanner {
                 type = type,
                 owner = extractOwnerName(allocation.owner),
                 url = "http://127.0.0.1:$port",
-                isResponding = httpResponding || managed,
+                isResponding = health?.status != null,
+                httpStatus = health?.status,
+                allocation = allocation,
                 processName = if (managed) getProcessNameFromType(type) else "",
                 allocatedAt = allocation.allocatedAt,
                 responseTimeMs = health?.responseTimeMs ?: -1
@@ -109,9 +112,9 @@ object ProcessPortScanner {
             }
             val code = conn.responseCode
             val elapsed = (System.nanoTime() - start) / 1_000_000
-            HealthCheckResult(port, code in 100..599, elapsed)
+            HealthCheckResult(port, code.takeIf { it in 100..599 }, elapsed)
         } catch (_: Exception) {
-            HealthCheckResult(port, false, -1)
+            HealthCheckResult(port, null, -1)
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
         }
@@ -151,7 +154,7 @@ object ProcessPortScanner {
         val allocations = PortManager.getAllAllocations()
         val count = allocations.size
 
-        val failed = PortManager.releaseAll()
+        val failed = PortManager.releaseSnapshot(allocations.values)
 
         AppLogger.i(TAG, "已终止 $count 个服务 (stop handler 失败: ${failed.size})")
         count to failed
