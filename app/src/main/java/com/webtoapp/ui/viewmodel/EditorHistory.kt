@@ -12,7 +12,8 @@ internal data class EditControls(
 internal class EditorHistory(initial: EditState = EditState()) {
     private enum class Field { NAME, URL }
 
-    private var baseline = initial.withRuntimePermissionsSyncedFromFeatures()
+    var baseline = initial.withRuntimePermissionsSyncedFromFeatures()
+        private set
     private val current = MutableStateFlow(baseline)
     val state = current.asStateFlow()
     private val status = MutableStateFlow(EditControls())
@@ -40,8 +41,7 @@ internal class EditorHistory(initial: EditState = EditState()) {
             else -> null
         }
         if (field == null || lastField != field || now - lastEdit !in 0L..800L) {
-            if (undo.size == 30) undo.removeFirst()
-            undo.addLast(before)
+            rememberUndo(before)
         }
         val reverted = undo.lastOrNull() == after
         if (reverted) undo.removeLast()
@@ -49,6 +49,21 @@ internal class EditorHistory(initial: EditState = EditState()) {
         lastField = field.takeUnless { reverted || after == baseline }
         lastEdit = now
         publish(after)
+    }
+
+    fun revertToSaved(restore: (EditState.(EditState) -> EditState)?) {
+        val before = current.value
+        val after = restore?.invoke(before, baseline)?.withRuntimePermissionsSyncedFromFeatures() ?: baseline
+        if (after == before) return
+        rememberUndo(before)
+        redo.clear()
+        lastField = null
+        publish(after)
+    }
+
+    private fun rememberUndo(before: EditState) {
+        if (undo.size == 30) undo.removeFirst()
+        undo.addLast(before)
     }
 
     fun undo() = restore(undo, redo)

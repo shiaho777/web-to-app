@@ -87,6 +87,7 @@ class MainViewModel(
     private val history = EditorHistory()
     val editState = history.state
     internal val editControls = history.controls
+    internal val savedEditState: EditState get() = history.baseline
     private val _preparingEdit = MutableStateFlow(false)
     val preparingEdit = _preparingEdit.asStateFlow()
     private val _previewId = MutableStateFlow<Long?>(null)
@@ -222,6 +223,13 @@ class MainViewModel(
         if (_uiState.value == UiState.Loading) return
         val before = editState.value
         history.update(before.update(), android.os.SystemClock.elapsedRealtime())
+        afterEdit(before)
+    }
+
+    internal fun revertToSaved(restore: (EditState.(EditState) -> EditState)?) {
+        if (_uiState.value == UiState.Loading || preparingEdit.value) return
+        val before = editState.value
+        history.revertToSaved(restore)
         afterEdit(before)
     }
 

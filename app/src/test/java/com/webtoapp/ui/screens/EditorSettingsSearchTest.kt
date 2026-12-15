@@ -99,5 +99,16 @@ class EditorSettingsSearchTest {
         assertThat(reveal.rank("Camera", groupHeader = false)).isEqualTo(3)
     }
 
+    @Test
+    fun directoryMatchesVisibleCardsAndIncludesTheMultiSiteUrlField() {
+        for (type in AppType.entries) {
+            val search = EditorSettingsSearch(editorSettingsCatalog(type, hasAudioMixing = true))
+            assertThat(search.directory.map { it.card })
+                .containsExactlyElementsIn(EditorConfigCard.entries.filter { it.isVisible(type) }).inOrder()
+            val url = search.find(Strings.labelUrl).any { it.card == EditorConfigCard.BASIC_INFO && it.title == Strings.labelUrl }
+            assertThat(url).isEqualTo(type == AppType.WEB || type == AppType.MULTI_WEB)
+        }
+    }
+
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))
 }

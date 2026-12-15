@@ -2,6 +2,7 @@ package com.webtoapp.ui.components
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.apkbuilder.ApkTemplate
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.ui.design.WtaSectionDivider
+import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaRadius
@@ -44,6 +51,7 @@ fun IconPickerWithLibrary(
     preserveIconShape: Boolean = false,
     onPreserveIconShapeChange: ((Boolean) -> Unit)? = null,
     iconModifier: Modifier = Modifier,
+    identityField: (@Composable () -> Unit)? = null,
     onSelectFromLibrary: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -70,14 +78,16 @@ fun IconPickerWithLibrary(
     val canFetchFavicon = !websiteUrl.isNullOrBlank() &&
         (websiteUrl.contains(".") || websiteUrl.startsWith("http"))
 
+    val inset = if (identityField == null) Modifier else Modifier.padding(horizontal = WtaSpacing.RowHorizontal)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = inset.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
             IconLibraryButton(
-                modifier = iconModifier.size(72.dp),
+                modifier = if (identityField == null) iconModifier.size(72.dp)
+                    else iconModifier.size(56.dp).wtaSettingAnchor(Strings.labelIcon),
                 iconUri = iconUri,
                 iconPath = iconPath,
                 onIconSelected = onSelectFromLibrary,
@@ -87,7 +97,9 @@ fun IconPickerWithLibrary(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
+            if (identityField != null) {
+                Box(Modifier.weight(1f)) { identityField() }
+            } else Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = Strings.labelIcon,
                     modifier = Modifier.wtaSettingAnchor(Strings.labelIcon),
@@ -131,53 +143,77 @@ fun IconPickerWithLibrary(
             }
         }
 
-        if (hasIcon && onPreserveIconShapeChange != null) {
-            Spacer(modifier = Modifier.height(12.dp))
-            AppIconStyleSelector(preserveIconShape, onPreserveIconShapeChange)
-        }
+        val appearance: @Composable () -> Unit = {
+            if (hasIcon && onPreserveIconShapeChange != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AppIconStyleSelector(preserveIconShape, onPreserveIconShapeChange)
+            }
 
-        if (onIconBackgroundColorChange != null && !preserveIconShape) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = Strings.iconBackground,
-                    modifier = Modifier.wtaSettingAnchor(Strings.iconBackground),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Strings.iconBackgroundDesc.ifDescriptionsShown()?.let { desc ->
+            if (onIconBackgroundColorChange != null && !preserveIconShape) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = desc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = Strings.iconBackground,
+                        modifier = Modifier.wtaSettingAnchor(Strings.iconBackground),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
+                    Strings.iconBackgroundDesc.ifDescriptionsShown()?.let { desc ->
+                        Text(
+                            text = desc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WtaChip(
+                            selected = iconBackgroundColor == null,
+                            onClick = { onIconBackgroundColorChange(null) },
+                            label = Strings.tagAuto,
+                            showSelectedCheck = false
+                        )
+                        WtaChip(
+                            selected = iconBackgroundColor != null,
+                            onClick = { showBackgroundPicker = true },
+                            label = iconBackgroundColor?.uppercase() ?: Strings.backgroundColor,
+                            showSelectedCheck = false,
+                            leadingContent = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(RoundedCornerShape(WtaRadius.SmallBadge))
+                                        .then(plateFill)
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.SmallBadge))
+                                )
+                            }
+                        )
+                    }
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    WtaChip(
-                        selected = iconBackgroundColor == null,
-                        onClick = { onIconBackgroundColorChange(null) },
-                        label = Strings.tagAuto,
-                        showSelectedCheck = false
-                    )
-                    WtaChip(
-                        selected = iconBackgroundColor != null,
-                        onClick = { showBackgroundPicker = true },
-                        label = iconBackgroundColor?.uppercase() ?: Strings.backgroundColor,
-                        showSelectedCheck = false,
-                        leadingContent = {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(RoundedCornerShape(WtaRadius.SmallBadge))
-                                    .then(plateFill)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.SmallBadge))
-                            )
-                        }
-                    )
-                }
+            }
+        }
+        if (identityField == null) {
+            appearance()
+        } else {
+            var expanded by rememberWtaSettingExpansion(Strings.labelIcon)
+            Spacer(Modifier.height(WtaSpacing.RowVertical))
+            WtaSectionDivider()
+            WtaChoiceRow(
+                title = if (hasIcon) Strings.appIconStyle else Strings.iconBackground,
+                value = when {
+                    preserveIconShape -> Strings.preserveAppIcon
+                    iconBackgroundColor != null -> iconBackgroundColor.uppercase()
+                    hasIcon -> Strings.adaptiveAppIcon
+                    else -> Strings.tagAuto
+                },
+                icon = Icons.Outlined.Palette,
+                isExpanded = expanded,
+                onClick = { expanded = !expanded }
+            )
+            AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
+                Column(inset.padding(bottom = WtaSpacing.Small)) { appearance() }
             }
         }
     }

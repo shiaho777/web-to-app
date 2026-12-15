@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import android.content.Context
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -198,7 +199,12 @@ fun CreateAppScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    val searching = searchQuery.isNotBlank()
+    val commonProject = current?.takeUnless { it.appType == AppType.WEB }
+    val previewIssue = commonProject?.let { commonPreviewIssue(it) }
+    var findSettings by rememberSaveable { mutableStateOf(false) }
+    var reviewChanges by remember { mutableStateOf(false) }
+    val searching = findSettings || searchQuery.isNotBlank()
+    val scope = rememberCoroutineScope()
     val language = Strings.lang
     val appType = editState.appType
     val hasAudioMixing = appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
@@ -212,6 +218,7 @@ fun CreateAppScreen(
     }
 
     fun closeSearch() {
+        findSettings = false
         searchQuery = ""
         focusManager.clearFocus()
         keyboard?.hide()
@@ -222,6 +229,24 @@ fun CreateAppScreen(
         listState.requestScrollToItem(setting.card.listIndex(appType, hasError))
         selection = EditorSearchSelection(setting)
         closeSearch()
+    }
+
+    fun submitSearch() {
+        val result = if (searchQuery.isNotBlank()) search.value.find(searchQuery).singleOrNull() else null
+        if (result != null) selectSetting(result) else {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+
+    fun jump(section: EditorConfigSection) {
+        closeSearch()
+        selection = null
+        val index = section.headerIndex(appType, hasError)
+        if (section == EditorConfigSection.EXPORT) {
+            selection = EditorSearchSelection(EditorSetting(EditorConfigCard.EXPORT, listOf(Strings.apkExportConfig)))
+        }
+        scope.launch { listState.animateScrollToItem(index) }
     }
 
     LaunchedEffect(selection) {
@@ -301,31 +326,52 @@ fun CreateAppScreen(
     }
 
     WtaScreen(
-        title = if (isEdit || current != null) Strings.editApp else Strings.createApp,
+        title = when {
+            commonProject != null -> Strings.editCommonConfig
+            isEdit || current != null -> Strings.editApp
+            else -> Strings.createApp
+        },
+        subtitle = commonProject?.let { editState.name.ifBlank { it.name } },
         snackbarHostState = snackbarHostState,
         onBack = ::leaveEditor,
         actions = {
-            ConfigTemplateMenuButton(
-                config = editState.webViewConfig,
-                snackbarHostState = snackbarHostState,
-                onApplyConfig = { templateConfig ->
-                    viewModel.updateEditState { copy(webViewConfig = templateConfig) }
+            if (commonProject != null && !searching) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = controls.changed,
+                    enter = WtaExpandIn,
+                    exit = WtaShrinkOut
+                ) {
+                    WtaIconButton(
+                        onClick = { closeSearch(); reviewChanges = true },
+                        icon = Icons.AutoMirrored.Outlined.FactCheck,
+                        contentDescription = Strings.unsavedChangesTitle,
+                        enabled = !busy,
+                        tonal = true
+                    )
                 }
-            )
-        },
-        titleContent = {
-            EditorSearchField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = {
-                    val result = if (searching) search.value.find(searchQuery).singleOrNull() else null
-                    if (result != null) selectSetting(result) else {
-                        focusManager.clearFocus()
-                        keyboard?.hide()
+                WtaIconButton({ findSettings = true }, Icons.Outlined.Search, Strings.editorSearchPlaceholder)
+            }
+            if (commonProject == null || !searching) {
+                ConfigTemplateMenuButton(
+                    config = editState.webViewConfig,
+                    snackbarHostState = snackbarHostState,
+                    onApplyConfig = { templateConfig ->
+                        viewModel.updateEditState { copy(webViewConfig = templateConfig) }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+                )
+            }
+        },
+        titleContent = when {
+            commonProject == null -> ({
+                EditorSearchField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = ::submitSearch,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            })
+            searching -> ({ CommonSearchField(searchQuery, { searchQuery = it }, ::submitSearch) })
+            else -> null
         },
         bottomBar = {
             val motion = MaterialTheme.motionScheme
@@ -337,7 +383,7 @@ fun CreateAppScreen(
                 CreateAppBottomBar(
                     controls = controls,
                     busy = busy || searching,
-                    canPreview = editState.hasPreviewableContent(),
+                    canPreview = if (commonProject == null) editState.hasPreviewableContent() else previewIssue == null,
                     savesBeforePreview = controls.changed || current == null || normalizesUrl,
                     onRestore = {
                         focusManager.clearFocus()
@@ -351,6 +397,7 @@ fun CreateAppScreen(
     ) { _ ->
         EditorSettingsContent(
             query = searchQuery.takeIf { searching },
+            sectionJump = if (commonProject != null) ::jump else null,
             search = search,
             listState = listState,
             onSelect = ::selectSetting
@@ -361,7 +408,10 @@ fun CreateAppScreen(
                 }
             }
 
-            item(key = EditorConfigSection.BASIC) { EditorSectionHeader(Strings.editorSectionBasic) }
+            item(key = EditorConfigSection.BASIC) {
+                if (commonProject != null) CommonProjectHeading(commonProject, previewIssue)
+                else EditorSectionHeader(Strings.editorSectionBasic)
+            }
 
             editorCard(EditorConfigCard.BASIC_INFO, selection) {
                 BasicInfoCard(
@@ -744,6 +794,15 @@ fun CreateAppScreen(
         }
     }
 
+    if (reviewChanges && commonProject != null && controls.changed && !busy) {
+        CommonChangesSheet(
+            saved = viewModel.savedEditState,
+            draft = editState,
+            onDismiss = { reviewChanges = false },
+            onRestore = { change -> viewModel.revertToSaved(change?.restore) }
+        )
+    }
+
     if (busy && showProgress) {
         WtaAlertDialog(
             onDismissRequest = {},
@@ -806,6 +865,7 @@ private fun LazyListScope.editorCard(
 @Composable
 private fun EditorSettingsContent(
     query: String?,
+    sectionJump: ((EditorConfigSection) -> Unit)?,
     search: Lazy<EditorSettingsSearch>,
     listState: LazyListState,
     onSelect: (EditorSetting) -> Unit,
@@ -830,7 +890,9 @@ private fun EditorSettingsContent(
         val outgoing = (term == null) != (query == null)
         val modifier = if (outgoing) Modifier.clearAndSetSemantics {} else Modifier
         if (term != null) {
-            val results = remember(search, term) { search.value.find(term) }
+            val results = remember(search, term) {
+                if (term.isBlank()) search.value.directory else search.value.find(term)
+            }
             val resultsState = rememberLazyListState()
             LaunchedEffect(term) { resultsState.requestScrollToItem(0) }
             EditorSettingsResults(
@@ -841,19 +903,22 @@ private fun EditorSettingsContent(
             )
         } else {
             holder.SaveableStateProvider("editorCards") {
-                LazyColumn(
-                    state = listState,
-                    modifier = modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = WtaSpacing.ScreenHorizontal,
-                            end = WtaSpacing.ScreenHorizontal,
-                            top = WtaSpacing.Small,
-                            bottom = WtaSpacing.ScreenVertical
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap),
-                    content = cards
-                )
+                Column(modifier.fillMaxSize()) {
+                    if (sectionJump != null) CommonSectionBar(listState, sectionJump)
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = WtaSpacing.ScreenHorizontal,
+                                end = WtaSpacing.ScreenHorizontal,
+                                top = WtaSpacing.Small,
+                                bottom = WtaSpacing.ScreenVertical
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (sectionJump != null) WtaSpacing.CardGap else WtaSpacing.SectionGap),
+                        content = cards
+                    )
+                }
             }
         }
     }
@@ -893,6 +958,7 @@ private fun EditorSettingsResults(
                 WtaSettingRow(
                     title = setting.title,
                     subtitle = (listOf(setting.card.section.title) + setting.path.dropLast(1)).joinToString(" › "),
+                    icon = setting.card.commonIcon(),
                     onClick = { onSelect(setting) }
                 )
             }
@@ -1078,174 +1144,73 @@ fun BasicInfoCard(
         val appNameBringIntoViewRequester = remember { BringIntoViewRequester() }
         val urlBringIntoViewRequester = remember { BringIntoViewRequester() }
 
+        val common = editState.appType != AppType.WEB
+        val hasUrl = !common || editState.appType == AppType.MULTI_WEB
+        val nameField: @Composable () -> Unit = {
+            AppNameTextField(
+                value = editState.name,
+                imeAction = if (hasUrl) ImeAction.Next else ImeAction.Done,
+                onValueChange = onNameChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wtaSettingAnchor(Strings.labelAppName)
+                    .bringIntoViewRequester(appNameBringIntoViewRequester)
+                    .onFocusEvent { focusState ->
+                        if (focusState.isFocused) {
+                            coroutineScope.launch {
+                                appNameBringIntoViewRequester.bringIntoView()
+                            }
+                        }
+                    }
+            )
+        }
         Column(
-            modifier = Modifier.padding(vertical = WtaSpacing.ContentGap),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+            modifier = Modifier.padding(
+                horizontal = if (common) 0.dp else WtaSpacing.RowHorizontal,
+                vertical = WtaSpacing.ContentGap
+            ),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                IconPickerWithLibrary(
-                    iconModifier = Modifier.projectIconBounds(sourceId, editState.savedIconPath),
-                    iconUri = editState.iconUri,
-                    iconPath = editState.savedIconPath,
-                    websiteUrl = if (editState.appType == AppType.WEB) editState.url else null,
-                    iconBackgroundColor = editState.apkExportConfig.iconBackgroundColor,
-                    onIconBackgroundColorChange = onIconBackgroundColorChange,
-                    preserveIconShape = editState.apkExportConfig.preserveIconShape,
-                    onPreserveIconShapeChange = onPreserveIconShapeChange,
-                    onSelectFromLibrary = onSelectIconFromLibrary
-                )
-
-                AppNameTextField(
-                    value = editState.name,
-                    onValueChange = onNameChange,
+            IconPickerWithLibrary(
+                iconModifier = Modifier.projectIconBounds(sourceId, editState.savedIconPath),
+                iconUri = editState.iconUri,
+                identityField = nameField.takeIf { common },
+                iconPath = editState.savedIconPath,
+                websiteUrl = if (editState.appType == AppType.WEB) editState.url else null,
+                iconBackgroundColor = editState.apkExportConfig.iconBackgroundColor,
+                onIconBackgroundColorChange = onIconBackgroundColorChange,
+                preserveIconShape = editState.apkExportConfig.preserveIconShape,
+                onPreserveIconShapeChange = onPreserveIconShapeChange,
+                onSelectFromLibrary = onSelectIconFromLibrary
+            )
+            if (!common) nameField()
+            if (hasUrl) {
+                WtaTextField(
+                    value = editState.url,
+                    onValueChange = onUrlChange,
+                    label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
+                    placeholder = { Text("https://example.com") },
+                    leadingIcon = { Icon(Icons.Outlined.Link, null) },
+                    singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wtaSettingAnchor(Strings.labelAppName)
-                        .bringIntoViewRequester(appNameBringIntoViewRequester)
+                        .padding(horizontal = if (common) WtaSpacing.RowHorizontal else 0.dp)
+                        .bringIntoViewRequester(urlBringIntoViewRequester)
                         .onFocusEvent { focusState ->
                             if (focusState.isFocused) {
                                 coroutineScope.launch {
-                                    appNameBringIntoViewRequester.bringIntoView()
+                                    urlBringIntoViewRequester.bringIntoView()
                                 }
                             }
-                        }
+                        },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    )
                 )
-
-                when (editState.appType) {
-                    AppType.WEB -> {
-
-                        WtaTextField(
-                            value = editState.url,
-                            onValueChange = onUrlChange,
-                            label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
-                            placeholder = { Text("https://example.com") },
-                            leadingIcon = { Icon(Icons.Outlined.Link, null) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bringIntoViewRequester(urlBringIntoViewRequester)
-                                .onFocusEvent { focusState ->
-                                    if (focusState.isFocused) {
-                                        coroutineScope.launch {
-                                            urlBringIntoViewRequester.bringIntoView()
-                                        }
-                                    }
-                                },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done
-                            )
-                        )
-                    }
-                    AppType.HTML, AppType.FRONTEND -> {
-
-                        val htmlConfig = editState.htmlConfig
-                        val fileCount = htmlConfig?.files?.size ?: 0
-                        val entryFile = htmlConfig?.entryFile?.takeIf { it.isNotBlank() } ?: "index.html"
-                        val isFrontend = editState.appType == AppType.FRONTEND
-
-                        BasicInfoSummaryRow(
-                            icon = if (isFrontend) Icons.Outlined.Web else Icons.Outlined.Code,
-                            title = if (isFrontend) Strings.frontendApp else Strings.htmlApp,
-                            subtitle = "${Strings.entryFile}: $entryFile · ${Strings.totalFilesCount.replace("%d", fileCount.toString())}"
-                        )
-                    }
-                    AppType.IMAGE, AppType.VIDEO -> {
-
-                        val mediaPath = editState.url
-                        val isVideo = editState.appType == AppType.VIDEO
-                        val fileName = mediaPath.substringAfterLast("/", Strings.unknownFile)
-
-                        BasicInfoSummaryRow(
-                            icon = if (isVideo) Icons.Outlined.Videocam else Icons.Outlined.Image,
-                            title = if (isVideo) Strings.videoApp else Strings.imageApp,
-                            subtitle = fileName
-                        )
-                    }
-                    AppType.WORDPRESS -> {
-
-                        BasicInfoSummaryRow(
-                            icon = Icons.Outlined.Language,
-                            title = Strings.appTypeWordPress,
-                            subtitle = Strings.runtimePhpSqlite
-                        )
-                    }
-                    AppType.GALLERY -> {
-
-                        BasicInfoSummaryRow(
-                            icon = Icons.Outlined.PhotoLibrary,
-                            title = Strings.galleryApp,
-                            subtitle = Strings.galleryMediaList
-                        )
-                    }
-                    AppType.NODEJS_APP -> {
-
-                        BasicInfoSummaryRow(
-                            icon = Icons.Outlined.Terminal,
-                            title = Strings.appTypeNodeJs,
-                            subtitle = Strings.runtimeNodeJs
-                        )
-                    }
-                    AppType.PHP_APP, AppType.PYTHON_APP, AppType.GO_APP -> {
-                        val (label, desc) = when (editState.appType) {
-                            AppType.PHP_APP -> Strings.appTypePhp to Strings.runtimePhp
-                            AppType.PYTHON_APP -> Strings.appTypePython to Strings.runtimePython
-                            AppType.GO_APP -> Strings.appTypeGo to Strings.runtimeGoBinary
-                            else -> "" to ""
-                        }
-                        BasicInfoSummaryRow(
-                            icon = Icons.Outlined.Terminal,
-                            title = label,
-                            subtitle = desc
-                        )
-                    }
-                    AppType.MULTI_WEB -> {
-
-                        WtaTextField(
-                            value = editState.url,
-                            onValueChange = onUrlChange,
-                            label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
-                            placeholder = { Text("https://example.com") },
-                            leadingIcon = { Icon(Icons.Outlined.Link, null) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bringIntoViewRequester(urlBringIntoViewRequester)
-                                .onFocusEvent { focusState ->
-                                    if (focusState.isFocused) {
-                                        coroutineScope.launch {
-                                            urlBringIntoViewRequester.bringIntoView()
-                                        }
-                                    }
-                                },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done
-                            )
-                        )
-                    }
-                }
             }
         }
     }
-}
-
-@Composable
-private fun BasicInfoSummaryRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String
-) {
-    WtaSettingRow(
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
-        subtitleMaxLines = 1,
-        contentPadding = PaddingValues(horizontal = 0.dp, vertical = WtaSpacing.ContentGap)
-    )
 }
 
 @Composable

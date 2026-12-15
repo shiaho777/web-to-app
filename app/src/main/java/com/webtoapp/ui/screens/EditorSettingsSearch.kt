@@ -56,6 +56,7 @@ internal data class EditorSetting(
 }
 
 internal class EditorSettingsSearch(settings: List<EditorSetting>) {
+    val directory = settings.filter { it.path.size == 1 }.distinctBy { it.card }
     private val index = settings.distinctBy { it.key }.map { setting ->
         IndexedSetting(
             setting = setting,

@@ -12629,6 +12629,71 @@ object StringsE {
         AppLanguage.KOREAN -> "온라인 검색을 사용할 수 없어 로컬 결과를 표시합니다."
     }
 
+    val editorOtherBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "其他浏览与网络设置"
+        AppLanguage.ENGLISH -> "Other browser and network settings"
+        AppLanguage.ARABIC -> "إعدادات المتصفح والشبكة الأخرى"
+        AppLanguage.PORTUGUESE -> "Outras opções de navegador e rede"
+        AppLanguage.SPANISH -> "Otras opciones de navegador y red"
+        AppLanguage.FRENCH -> "Autres réglages de navigation et du réseau"
+        AppLanguage.GERMAN -> "Weitere Browser- und Netzwerkeinstellungen"
+        AppLanguage.RUSSIAN -> "Другие настройки браузера и сети"
+        AppLanguage.JAPANESE -> "その他のブラウザ・ネットワーク設定"
+        AppLanguage.KOREAN -> "기타 브라우저 및 네트워크 설정"
+    }
+
+    val editorRestoreGroup: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "还原"
+        AppLanguage.ENGLISH -> "Revert"
+        AppLanguage.ARABIC -> "تراجع"
+        AppLanguage.PORTUGUESE -> "Reverter"
+        AppLanguage.SPANISH -> "Revertir"
+        AppLanguage.FRENCH -> "Rétablir"
+        AppLanguage.GERMAN -> "Zurücksetzen"
+        AppLanguage.RUSSIAN -> "Вернуть"
+        AppLanguage.JAPANESE -> "元に戻す"
+        AppLanguage.KOREAN -> "되돌리기"
+    }
+
+    val editorRestoreAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部还原"
+        AppLanguage.ENGLISH -> "Revert all"
+        AppLanguage.ARABIC -> "التراجع عن الكل"
+        AppLanguage.PORTUGUESE -> "Reverter tudo"
+        AppLanguage.SPANISH -> "Revertir todo"
+        AppLanguage.FRENCH -> "Tout rétablir"
+        AppLanguage.GERMAN -> "Alles zurücksetzen"
+        AppLanguage.RUSSIAN -> "Вернуть всё"
+        AppLanguage.JAPANESE -> "すべて元に戻す"
+        AppLanguage.KOREAN -> "모두 되돌리기"
+    }
+
+    val editorReviewHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可按组还原到上次保存的配置。还原后仍可撤销。"
+        AppLanguage.ENGLISH -> "Revert a group to its last saved settings. You can undo this."
+        AppLanguage.ARABIC -> "أعد مجموعة إلى آخر إعدادات محفوظة. يمكنك التراجع عن ذلك."
+        AppLanguage.PORTUGUESE -> "Restaure um grupo para a última versão salva. É possível desfazer."
+        AppLanguage.SPANISH -> "Restaura un grupo a su última versión guardada. Puedes deshacerlo."
+        AppLanguage.FRENCH -> "Rétablissez les derniers réglages enregistrés d’un groupe. Vous pouvez annuler cette action."
+        AppLanguage.GERMAN -> "Setze eine Gruppe auf den letzten Speicherstand zurück. Du kannst dies rückgängig machen."
+        AppLanguage.RUSSIAN -> "Верните группу к последним сохранённым настройкам. Это действие можно отменить."
+        AppLanguage.JAPANESE -> "グループごとに前回保存した設定に戻せます。この操作は取り消せます。"
+        AppLanguage.KOREAN -> "그룹별로 마지막 저장 상태로 되돌릴 수 있습니다. 이 작업은 취소할 수 있습니다."
+    }
+
+    val editorEmptyValue: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未填写"
+        AppLanguage.ENGLISH -> "Empty"
+        AppLanguage.ARABIC -> "فارغ"
+        AppLanguage.PORTUGUESE -> "Vazio"
+        AppLanguage.SPANISH -> "Vacío"
+        AppLanguage.FRENCH -> "Vide"
+        AppLanguage.GERMAN -> "Leer"
+        AppLanguage.RUSSIAN -> "Пусто"
+        AppLanguage.JAPANESE -> "未入力"
+        AppLanguage.KOREAN -> "비어 있음"
+    }
+
     val editorPluginTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "编写"
         AppLanguage.ENGLISH -> "Edit"

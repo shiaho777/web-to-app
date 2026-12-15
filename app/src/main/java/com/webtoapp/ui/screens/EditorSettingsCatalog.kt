@@ -18,7 +18,7 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
             row(s.iconBackground)
             row(s.appIconStyle, s.adaptiveAppIcon, s.preserveAppIcon)
         }
-        if (appType == AppType.WEB) row(s.labelUrl, "URL")
+        if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(s.labelUrl, "URL")
     }
     card(EditorConfigCard.PWA, s.pwaAnalyzeButton, "PWA") {
         rows(s.pwaName, s.pwaIcon, s.pwaDisplayMode, s.pwaOrientation, s.pwaStartUrl, s.pwaApplyAll)
