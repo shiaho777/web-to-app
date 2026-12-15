@@ -32,11 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * CreateApp/UpdateApp must attach an [AppChange] to every successful result so the
- * agent UI can surface the "app changes" review card after a turn — without it the
- * turn ends with zero indication that an app was created or modified.
- */
 @RunWith(RobolectricTestRunner::class)
 class AppChangeToolTest {
 
@@ -84,7 +79,6 @@ class AppChangeToolTest {
         assertEquals(AppChange.Kind.UPDATE, change.kind)
         assertEquals(7L, change.appId)
         assertEquals("New Name", change.appName)
-        // The patch's top-level keys are what the review card shows as "what changed".
         assertEquals(listOf("name", "url"), change.changedFields)
         assertEquals("New Name", repo.updatedApp!!.name)
     }
@@ -179,7 +173,7 @@ class AppChangeToolTest {
 
         override fun getAllWebApps(): Flow<List<WebApp>> = apps
         override fun getAllWebAppSummaries(): Flow<List<WebAppSummary>> = flowOf(emptyList())
-        override fun getHttpWebApps(appType: AppType): Flow<List<WebApp>> = flowOf(emptyList())
+        override fun getHttpWebApps(appType: AppType): Flow<List<WebAppStartupCandidate>> = flowOf(emptyList())
         override suspend fun getStartupCandidatesWithoutIcons(appType: AppType, limit: Int): List<WebAppStartupCandidate> = emptyList()
         override suspend fun getWebAppById(id: Long): WebApp? = apps.value.firstOrNull { it.id == id }
         override fun getWebAppByIdFlow(id: Long): Flow<WebApp?> = flowOf(apps.value.firstOrNull { it.id == id })

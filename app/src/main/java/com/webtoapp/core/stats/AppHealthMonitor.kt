@@ -2,6 +2,7 @@ package com.webtoapp.core.stats
 
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import kotlinx.coroutines.*
@@ -18,25 +19,13 @@ class AppHealthMonitor(
 ) {
     companion object {
         private const val TAG = "AppHealthMonitor"
-        private const val CHECK_INTERVAL_MS = 30 * 60 * 1000L
 
+        private const val MAX_CONCURRENT_CHECKS = 5
         private const val SLOW_THRESHOLD_MS = 2000L
         private const val TIMEOUT_MS = 5000L
 
         internal fun canMonitor(type: AppType, url: String): Boolean =
             type == AppType.WEB && url.toHttpUrlOrNull() != null
-
-        internal fun pendingHomeChecks(
-            urls: Map<Long, String>,
-            latest: List<AppHealthRecord>,
-            now: Long
-        ): Map<Long, String> {
-            val byId = latest.associateBy { it.appId }
-            return urls.filter { (id, url) ->
-                val record = byId[id]
-                record == null || record.url != url || now - record.checkedAt !in 0 until CHECK_INTERVAL_MS
-            }
-        }
 
         @Volatile
         private var INSTANCE: AppHealthMonitor? = null
@@ -51,15 +40,23 @@ class AppHealthMonitor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var monitorJob: Job? = null
 
-    private val httpClient = OkHttpClient.Builder()
-        .callTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        .connectTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        .readTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .build()
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .callTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .connectTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
     val allHealthRecords: Flow<List<AppHealthRecord>> = repository.getAllLatestHealthRecords()
+
+    private val automatic = AutomaticHealthChecks(
+        latest = { allHealthRecords.first() },
+        check = { urls -> checkUrls(urls.filterValues { it.toHttpUrlOrNull() != null }) }
+    )
+    private val slots = kotlinx.coroutines.sync.Semaphore(MAX_CONCURRENT_CHECKS)
 
     suspend fun checkUrl(appId: Long, url: String): AppHealthRecord {
         return withContext(Dispatchers.IO) {
@@ -109,13 +106,14 @@ class AppHealthMonitor(
         }
     }
 
-    private suspend fun automaticCheck(block: suspend () -> Unit) {
-        try {
+    private suspend fun automaticCheck(block: suspend () -> Long): Long {
+        return try {
             block()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             AppLogger.e(TAG, "Automatic health check failed", failure)
+            AutomaticHealthChecks.INTERVAL_MS
         }
     }
 
@@ -125,38 +123,41 @@ class AppHealthMonitor(
     }
 
     internal suspend fun checkHomeUrls(urls: Map<Long, String>) {
-        if (urls.isEmpty()) return
-        automaticCheck {
-            checkUrls(pendingHomeChecks(urls, allHealthRecords.first(), System.currentTimeMillis()))
-        }
+        automaticCheck { automatic.run(urls) }
     }
 
     internal suspend fun checkUrls(urls: Map<Long, String>, onChecked: (Long) -> Unit = {}) {
         if (urls.isEmpty()) return
         AppLogger.i(TAG, "开始批量健康检测: ${urls.size} 个应用")
 
-        val semaphore = kotlinx.coroutines.sync.Semaphore(5)
+        val iterator = urls.entries.iterator()
         coroutineScope {
-            urls.map { (id, url) ->
-                async {
-                    semaphore.withPermit {
-                        checkUrl(id, url)
+            repeat(minOf(MAX_CONCURRENT_CHECKS, urls.size)) {
+                launch(Dispatchers.IO) {
+                    while (true) {
+                        ensureActive()
+                        val (id, url) = synchronized(iterator) {
+                            if (iterator.hasNext()) iterator.next() else null
+                        } ?: break
+                        slots.withPermit { checkUrl(id, url) }
                         onChecked(id)
                     }
                 }
-            }.awaitAll()
+            }
         }
 
         repository.cleanupOldHealthRecords()
         AppLogger.i(TAG, "批量健康检测完成")
     }
 
-    fun startMonitoring(appsFlow: Flow<List<WebApp>>) {
+    fun startMonitoring(appsFlow: Flow<List<WebAppStartupCandidate>>) {
         stopMonitoring()
         monitorJob = scope.launch {
             while (isActive) {
-                automaticCheck { checkApps(appsFlow.first()) }
-                delay(CHECK_INTERVAL_MS)
+                val wait = automaticCheck {
+                    automatic.run(appsFlow.first().associate { it.id to it.url })
+                }
+                delay(wait)
             }
         }
         AppLogger.i(TAG, "健康监控已启动")
@@ -173,7 +174,7 @@ class AppHealthMonitor(
     }
 
     suspend fun getHealthSummary(appId: Long): AppHealthSummary? {
-        val latest = repository.getRecentHealthRecords(appId, 1).firstOrNull() ?: return null
+        val latest = repository.getLatestHealthRecord(appId).first() ?: return null
         val uptime = repository.getUptimePercent(appId)
         return AppHealthSummary(
             appId = appId,

@@ -3,6 +3,12 @@ package com.webtoapp.core.stats
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+private const val HEALTH_CHECK_NOT_IN_FUTURE =
+    "checkedAt <= strftime('%s', 'now') * 1000 + CAST(substr(strftime('%f', 'now'), 4) AS INTEGER)"
+
+private const val LATEST_APP_HEALTH =
+    "SELECT * FROM app_health_records WHERE appId = :appId AND $HEALTH_CHECK_NOT_IN_FUTURE ORDER BY checkedAt DESC, id DESC LIMIT 1"
+
 @Dao
 interface AppUsageStatsDao {
 
@@ -56,10 +62,10 @@ interface AppUsageStatsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHealthRecord(record: AppHealthRecord): Long
 
-    @Query("SELECT * FROM app_health_records WHERE appId = :appId ORDER BY checkedAt DESC LIMIT 1")
+    @Query(LATEST_APP_HEALTH)
     suspend fun getLatestHealthRecord(appId: Long): AppHealthRecord?
 
-    @Query("SELECT * FROM app_health_records WHERE appId = :appId ORDER BY checkedAt DESC LIMIT 1")
+    @Query(LATEST_APP_HEALTH)
     fun getLatestHealthRecordFlow(appId: Long): Flow<AppHealthRecord?>
 
     @Query("SELECT * FROM app_health_records WHERE appId = :appId AND checkedAt > :since ORDER BY checkedAt ASC")
@@ -74,7 +80,7 @@ interface AppUsageStatsDao {
     @Query("""
         SELECT h.* FROM web_apps a JOIN app_health_records h ON h.id = (
             SELECT id FROM app_health_records
-            WHERE appId = a.id AND url = a.url
+            WHERE appId = a.id AND url = a.url AND $HEALTH_CHECK_NOT_IN_FUTURE
             ORDER BY checkedAt DESC, id DESC LIMIT 1
         )
     """)
@@ -88,7 +94,7 @@ interface AppUsageStatsDao {
             SUM(CASE WHEN status = 'ONLINE' OR status = 'SLOW' THEN 1 ELSE 0 END) AS FLOAT
         ) / COUNT(*)
         FROM app_health_records
-        WHERE appId = :appId AND checkedAt > :since
+        WHERE appId = :appId AND checkedAt > :since AND $HEALTH_CHECK_NOT_IN_FUTURE
     """)
     suspend fun getUptimePercent(appId: Long, since: Long): Float?
 }

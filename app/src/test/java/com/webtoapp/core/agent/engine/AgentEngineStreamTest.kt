@@ -275,7 +275,7 @@ class AgentEngineStreamTest {
     private class FakeWebAppDao : WebAppDao {
         override fun getAllWebApps(): Flow<List<WebApp>> = flowOf(emptyList())
         override fun getAllWebAppSummaries(): Flow<List<WebAppSummary>> = flowOf(emptyList())
-        override fun getHttpWebApps(appType: AppType): Flow<List<WebApp>> = flowOf(emptyList())
+        override fun getHttpWebApps(appType: AppType): Flow<List<WebAppStartupCandidate>> = flowOf(emptyList())
         override suspend fun getStartupCandidatesWithoutIcons(appType: AppType, limit: Int): List<WebAppStartupCandidate> = throw NotImplementedError()
         override suspend fun getWebAppById(id: Long): WebApp? = throw NotImplementedError()
         override fun getWebAppByIdFlow(id: Long): Flow<WebApp?> = throw NotImplementedError()

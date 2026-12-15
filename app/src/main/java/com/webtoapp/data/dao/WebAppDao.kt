@@ -79,7 +79,7 @@ interface WebAppDao {
 
     @Query(
         """
-        SELECT *
+        SELECT id, name, url
         FROM web_apps
         WHERE appType = :appType
             AND url LIKE 'http://%'
@@ -88,7 +88,7 @@ interface WebAppDao {
     )
     fun getHttpWebApps(
         appType: AppType = AppType.WEB,
-    ): Flow<List<WebApp>>
+    ): Flow<List<WebAppStartupCandidate>>
 
     @Query("SELECT * FROM web_apps WHERE id = :id")
     suspend fun getWebAppById(id: Long): WebApp?

@@ -121,7 +121,7 @@ class AgentEngineRetryBudgetTest {
     private class FakeWebAppDao : WebAppDao {
         override fun getAllWebApps(): Flow<List<WebApp>> = flowOf(emptyList())
         override fun getAllWebAppSummaries(): Flow<List<WebAppSummary>> = flowOf(emptyList())
-        override fun getHttpWebApps(appType: AppType): Flow<List<WebApp>> = flowOf(emptyList())
+        override fun getHttpWebApps(appType: AppType): Flow<List<WebAppStartupCandidate>> = flowOf(emptyList())
         override suspend fun getStartupCandidatesWithoutIcons(appType: AppType, limit: Int): List<WebAppStartupCandidate> = emptyList()
         override suspend fun getWebAppById(id: Long): WebApp? = null
         override fun getWebAppByIdFlow(id: Long): Flow<WebApp?> = flowOf(null)

@@ -31,7 +31,7 @@ class WebAppRepository(
 
     val allWebApps: Flow<List<WebApp>> = webAppDao.getAllWebApps()
 
-    val httpWebApps: Flow<List<WebApp>> = webAppDao.getHttpWebApps()
+    val httpWebApps: Flow<List<WebAppStartupCandidate>> = webAppDao.getHttpWebApps()
 
     val allWebAppSummaries: Flow<List<WebAppSummary>> = webAppDao.getAllWebAppSummaries()
 

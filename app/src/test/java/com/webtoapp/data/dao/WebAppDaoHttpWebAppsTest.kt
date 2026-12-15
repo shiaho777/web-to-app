@@ -58,4 +58,13 @@ class WebAppDaoHttpWebAppsTest {
         assertThat(apps).hasSize(1)
         assertThat(apps.single().name).isEqualTo("A")
     }
+
+    @Test
+    fun `monitor query does not load or parse project settings`() = runTest {
+        val id = dao.insert(WebApp(name = "Test", url = "http://example.test"))
+        db.openHelper.writableDatabase.execSQL("UPDATE web_apps SET webViewConfig = 'malformed'")
+
+        assertThat(dao.getHttpWebApps().first())
+            .containsExactly(WebAppStartupCandidate(id, "Test", "http://example.test"))
+    }
 }
