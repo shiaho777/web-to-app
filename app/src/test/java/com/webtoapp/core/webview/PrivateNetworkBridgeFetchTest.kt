@@ -27,7 +27,7 @@ class PrivateNetworkBridgeFetchTest {
         assumeTrue("Node.js is required to execute the network bridge script", node != null)
 
         val script = tmp.newFile("bridge.js").apply {
-            writeText(WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT)
+            writeText(PrivateNetworkApiBridgeScriptHolder.SCRIPT)
         }
         val cases = tmp.newFile("$kind-cases.cjs").apply {
             requireNotNull(PrivateNetworkBridgeFetchTest::class.java.getResourceAsStream("/private-network-$kind-cases.cjs"))

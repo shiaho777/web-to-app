@@ -51,11 +51,6 @@ class BackgroundRunService : Service() {
             notificationContent: String? = null,
             keepCpuAwake: Boolean = true
         ) {
-            if (isRunning) {
-                AppLogger.w(TAG, "服务已在运行")
-                return
-            }
-
             val intent = Intent(context, BackgroundRunService::class.java).apply {
                 putExtra(EXTRA_APP_NAME, appName)
                 putExtra(EXTRA_NOTIFICATION_TITLE, notificationTitle)
@@ -108,10 +103,6 @@ class BackgroundRunService : Service() {
             }
         }
 
-        /**
-         * 生成 APK 首次启动后台服务时请求一次电池优化豁免。
-         * 已白名单/已询问过则跳过——避免每次冷启动都弹系统框骚扰用户。
-         */
         fun maybeRequestBatteryExemption(context: Context) {
             try {
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -152,7 +143,7 @@ class BackgroundRunService : Service() {
             val notificationTitle = prefs.getString(EXTRA_NOTIFICATION_TITLE, null)
             val notificationContent = prefs.getString(EXTRA_NOTIFICATION_CONTENT, null)
 
-            if (appName.isBlank() && notificationTitle.isNullOrBlank() && notificationContent.isNullOrBlank()) {
+            if (!prefs.contains(EXTRA_KEEP_CPU_AWAKE)) {
                 return null
             }
 
@@ -166,6 +157,11 @@ class BackgroundRunService : Service() {
         }
 
         private fun cancelRestart(context: Context) {
+            runCatching { cancelRestartAlarm(context) }
+                .onFailure { AppLogger.w(TAG, "Failed to cancel background restart", it) }
+        }
+
+        private fun cancelRestartAlarm(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val intent = Intent(context, BackgroundRunService::class.java).apply { action = ACTION_RESTART }
             val pendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -221,14 +217,13 @@ class BackgroundRunService : Service() {
     }
 
     private var wakeLock: PowerManager.WakeLock? = null
-    private var appName: String = ""
-    private var keepCpuAwake: Boolean = true
     private var allowAutoRestart: Boolean = false
     private val wakeLockRenewalHandler = Handler(Looper.getMainLooper())
     private val wakeLockRenewalRunnable = object : Runnable {
         override fun run() {
-            renewWakeLock()
-            wakeLockRenewalHandler.postDelayed(this, WAKELOCK_RENEWAL_INTERVAL_MS)
+            if (!allowAutoRestart || wakeLock == null) return
+            releaseWakeLock()
+            acquireWakeLock()
         }
     }
 
@@ -240,31 +235,16 @@ class BackgroundRunService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 
-        if (intent?.action == ACTION_STOP) {
-            allowAutoRestart = false
-            cancelRestart(this)
-            clearPersistedConfig(this)
-            stopSelf()
-            return START_NOT_STICKY
+        if (intent?.action == ACTION_STOP) return stopRunning()
+        val request = if (intent == null || intent.action == ACTION_RESTART) {
+            restoreIntent(this) ?: return stopRunning()
+        } else {
+            intent
         }
-
-        AppLogger.w(TAG, "后台运行服务启动")
-
-        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        appName = intent?.getStringExtra(EXTRA_APP_NAME)
-            ?: prefs.getString(EXTRA_APP_NAME, "") ?: ""
-        val notificationTitle = intent?.getStringExtra(EXTRA_NOTIFICATION_TITLE)
-            ?: prefs.getString(EXTRA_NOTIFICATION_TITLE, null)
-        val notificationContent = intent?.getStringExtra(EXTRA_NOTIFICATION_CONTENT)
-            ?: prefs.getString(EXTRA_NOTIFICATION_CONTENT, null)
-        keepCpuAwake = when {
-            intent?.hasExtra(EXTRA_KEEP_CPU_AWAKE) == true -> intent.getBooleanExtra(EXTRA_KEEP_CPU_AWAKE, true)
-            else -> prefs.getBoolean(EXTRA_KEEP_CPU_AWAKE, true)
-        }
-
-        persistConfig(this, appName, notificationTitle, notificationContent, keepCpuAwake)
-        cancelRestart(this)
-        allowAutoRestart = true
+        val appName = request.getStringExtra(EXTRA_APP_NAME).orEmpty()
+        val notificationTitle = request.getStringExtra(EXTRA_NOTIFICATION_TITLE)
+        val notificationContent = request.getStringExtra(EXTRA_NOTIFICATION_CONTENT)
+        val keepCpuAwake = request.getBooleanExtra(EXTRA_KEEP_CPU_AWAKE, true)
 
         try {
             val notification = createNotification(
@@ -282,16 +262,13 @@ class BackgroundRunService : Service() {
             isRunning = true
         } catch (e: Exception) {
             AppLogger.e(TAG, "startForeground 失败，服务无法启动", e)
-            stopSelf()
-            return START_NOT_STICKY
+            return stopRunning()
         }
 
-        if (keepCpuAwake) {
-            acquireWakeLock()
-
-            wakeLockRenewalHandler.removeCallbacks(wakeLockRenewalRunnable)
-            wakeLockRenewalHandler.postDelayed(wakeLockRenewalRunnable, WAKELOCK_RENEWAL_INTERVAL_MS)
-        }
+        persistConfig(this, appName, notificationTitle, notificationContent, keepCpuAwake)
+        allowAutoRestart = true
+        cancelRestart(this)
+        if (keepCpuAwake) acquireWakeLock() else releaseWakeLock()
 
         AppLogger.w(TAG, "Background service started: appName=$appName, keepCpuAwake=$keepCpuAwake")
 
@@ -300,23 +277,33 @@ class BackgroundRunService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun stopRunning(): Int {
+        allowAutoRestart = false
+        isRunning = false
+        releaseWakeLock()
+        clearPersistedConfig(this)
+        cancelRestart(this)
+        stopSelf()
+        return START_NOT_STICKY
+    }
+
+    private fun restartIfEnabled(reason: String) {
+        if (!allowAutoRestart) return
+        runCatching { scheduleRestart(this, reason) }
+            .onFailure { AppLogger.w(TAG, "Failed to schedule background restart", it) }
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (allowAutoRestart) {
-            scheduleRestart(this, "task_removed")
-        }
+        restartIfEnabled("task_removed")
     }
 
     override fun onDestroy() {
-        super.onDestroy()
-        AppLogger.w(TAG, "后台运行服务销毁")
-
-        if (allowAutoRestart) {
-            scheduleRestart(this, "service_destroyed")
-        }
         isRunning = false
-        wakeLockRenewalHandler.removeCallbacks(wakeLockRenewalRunnable)
         releaseWakeLock()
+        restartIfEnabled("service_destroyed")
+        allowAutoRestart = false
+        super.onDestroy()
     }
 
     private fun createNotificationChannel() {
@@ -378,31 +365,21 @@ class BackgroundRunService : Service() {
 
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
+        wakeLockRenewalHandler.removeCallbacks(wakeLockRenewalRunnable)
 
-        // WakeLockCompat returns null when WAKE_LOCK is missing or revoked —
-        // background run degrades to "foreground service without wake lock"
-        // instead of crashing (#1034).
         wakeLock = WakeLockCompat.acquire(
             this,
             "WebToApp:BackgroundRunWakeLock",
             WAKELOCK_TIMEOUT_MS
         )
         if (wakeLock?.isHeld == true) {
+            wakeLockRenewalHandler.postDelayed(wakeLockRenewalRunnable, WAKELOCK_RENEWAL_INTERVAL_MS)
             AppLogger.w(TAG, "WakeLock 已获取 (超时=${WAKELOCK_TIMEOUT_MS}ms)")
         }
     }
 
-    private fun renewWakeLock() {
-        try {
-            releaseWakeLock()
-            acquireWakeLock()
-            AppLogger.d(TAG, "WakeLock 已续期")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "WakeLock 续期失败", e)
-        }
-    }
-
     private fun releaseWakeLock() {
+        wakeLockRenewalHandler.removeCallbacks(wakeLockRenewalRunnable)
         if (wakeLock?.isHeld == true) {
             AppLogger.w(TAG, "WakeLock 已释放")
         }

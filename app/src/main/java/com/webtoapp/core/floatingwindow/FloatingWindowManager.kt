@@ -206,9 +206,8 @@ class FloatingWindowManager(private val context: Context) {
             alpha = config.opacity / 100f
         }
 
-        floatingView = createFloatingLayout(appName)
-
         try {
+            floatingView = createFloatingLayout(appName)
             windowManager.addView(floatingView, windowParams)
             isShowing = true
             isMinimized = false
@@ -226,6 +225,7 @@ class FloatingWindowManager(private val context: Context) {
             AppLogger.i(TAG, "悬浮窗已显示: width=${width}px, height=${height}px, opacity=${config.opacity}%")
         } catch (e: Exception) {
             AppLogger.e(TAG, "显示悬浮窗失败", e)
+            releaseViews()
         }
     }
 
@@ -271,7 +271,9 @@ class FloatingWindowManager(private val context: Context) {
         }
 
         val webViewContainer = FrameLayout(context)
-        webView = com.webtoapp.core.webview.WtaWebView(context).apply {
+        val browser = com.webtoapp.core.webview.WtaWebView(context)
+        webView = browser
+        browser.apply {
 
             val externalConfigurator = onWebViewConfigure
             if (externalConfigurator != null) {
@@ -1037,47 +1039,42 @@ class FloatingWindowManager(private val context: Context) {
 
     fun dismiss() {
         if (!isShowing) return
+        cleanup { releaseImeFocus() }
+        if (config.rememberPosition) cleanup { savePosition() }
+        releaseViews()
+        onDismiss?.invoke()
+        AppLogger.i(TAG, "悬浮窗已关闭")
+    }
 
-        releaseImeFocus()
+    private inline fun cleanup(action: () -> Unit) {
+        runCatching(action).onFailure { AppLogger.w(TAG, "Floating window cleanup failed", it) }
+    }
 
-        handler.removeCallbacks(autoHideTitleRunnable)
-
-        try {
-
-            if (config.rememberPosition) {
-                savePosition()
-            }
-
-            webView?.let { wv ->
-                wv.stopLoading()
-                wv.onPause()
-                (wv.parent as? ViewGroup)?.removeView(wv)
-                wv.removeAllViews()
-                wv.destroy()
-            }
-            webView = null
-            titleBarView = null
-            backButtonView = null
-            forwardButtonView = null
-            fullscreenButtonView = null
-            savedWindowBounds = null
-            isFullscreen = false
-
-            miniButton?.let { windowManager.removeView(it) }
-            miniButton = null
-
-            floatingView?.let { windowManager.removeView(it) }
-            floatingView = null
-
-            isShowing = false
-            isMinimized = false
-            isTitleBarHidden = false
-
-            onDismiss?.invoke()
-            AppLogger.i(TAG, "悬浮窗已关闭")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "关闭悬浮窗失败", e)
+    private fun releaseViews() {
+        isShowing = false
+        handler.removeCallbacksAndMessages(null)
+        webView?.let { view ->
+            cleanup { (view.parent as? ViewGroup)?.removeView(view) }
+            cleanup { view.destroy() }
         }
+        webView = null
+        titleBarView = null
+        backButtonView = null
+        forwardButtonView = null
+        fullscreenButtonView = null
+        savedWindowBounds = null
+        isFullscreen = false
+        miniButton?.let { view -> cleanup { windowManager.removeView(view) } }
+        miniButton = null
+        floatingView?.let { view ->
+            if (view.parent != null) cleanup { windowManager.removeView(view) }
+        }
+        floatingView = null
+        isMinimized = false
+        isTitleBarHidden = false
+        onWebViewConfigure = null
+        onWebViewCreated = null
+        onWebViewPageFinished = null
     }
 
     fun isShowing(): Boolean = isShowing

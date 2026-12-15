@@ -19,7 +19,7 @@ class PrivateNetworkBridgeXhrTest {
                 .map { File(it, "node") }.firstOrNull { it.isFile && it.canExecute() }?.absolutePath
         assumeTrue("Node.js is required to execute the network bridge scripts", node != null)
         val webView = tmp.newFile("webview.js").apply {
-            writeText(WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT)
+            writeText(PrivateNetworkApiBridgeScriptHolder.SCRIPT)
         }
         val gecko = listOf(File("."), File(".."))
             .map { File(it, "app/src/main/assets/web_extensions/wta_native_bridge/content_script.js") }

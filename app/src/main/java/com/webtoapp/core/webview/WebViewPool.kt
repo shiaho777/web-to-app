@@ -16,111 +16,69 @@ object WebViewPool {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pool = ArrayDeque<WebView>(MAX_POOL_SIZE)
 
-    @Volatile
-    private var isPrewarmed = false
+    private val borrowed = java.util.WeakHashMap<WebView, Boolean>()
 
     fun prewarm(context: Context) {
-        if (isPrewarmed) return
-        isPrewarmed = true
-
         val appContext = context.applicationContext
-
         mainHandler.post {
-            try {
-                val startTime = System.currentTimeMillis()
-                val webView = createPrewarmedWebView(appContext)
-                synchronized(pool) {
-                    if (pool.size < MAX_POOL_SIZE) {
-                        pool.addLast(webView)
-                    } else {
-                        webView.destroy()
-                    }
-                }
-                val elapsed = System.currentTimeMillis() - startTime
-                AppLogger.i(TAG, "WebView prewarmed in ${elapsed}ms (pool size: ${pool.size})")
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "WebView prewarm failed", e)
-            }
+            if (pool.isEmpty()) replenish(appContext)
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @androidx.annotation.MainThread
     fun acquire(context: Context): WebView {
-        val webView = synchronized(pool) {
-            pool.removeLastOrNull()
+        val pooled = pool.removeLastOrNull()
+        val view = pooled ?: WebView(MutableContextWrapper(context))
+        if (pooled != null) {
+            (view.context as MutableContextWrapper).baseContext = context
+            val appContext = context.applicationContext
+            mainHandler.post { replenish(appContext) }
         }
-
-        return if (webView != null) {
-
-            (webView.context as? MutableContextWrapper)?.baseContext = context
-            AppLogger.d(TAG, "WebView acquired from pool (remaining: ${pool.size})")
-
-            replenishPool(context.applicationContext)
-
-            webView
-        } else {
-            AppLogger.d(TAG, "Pool empty, creating new WebView")
-            WebView(context)
-        }
+        borrowed[view] = true
+        return view
     }
 
+    @androidx.annotation.MainThread
     fun recycle(webView: WebView) {
-        try {
-
-            webView.stopLoading()
-            webView.loadUrl("about:blank")
-            webView.clearHistory()
-            webView.removeAllViews()
-
-            synchronized(pool) {
-                if (pool.size < MAX_POOL_SIZE) {
-                    pool.addLast(webView)
-                    AppLogger.d(TAG, "WebView recycled to pool (pool size: ${pool.size})")
-                    return
-                }
-            }
-
-            webView.destroy()
-            AppLogger.d(TAG, "Pool full, WebView destroyed")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "WebView recycle failed, destroying", e)
-            try { webView.destroy() } catch (_: Exception) {}
-        }
-    }
-
-    fun release() {
-        synchronized(pool) {
-            pool.forEach { webView ->
-                try {
-                    webView.destroy()
-                } catch (_: Exception) {}
-            }
-            pool.clear()
-        }
-        isPrewarmed = false
-        AppLogger.i(TAG, "WebView pool released")
-    }
-
-    fun poolSize(): Int = synchronized(pool) { pool.size }
-
-    private fun replenishPool(appContext: Context) {
-        mainHandler.post {
-            synchronized(pool) {
-                if (pool.size >= MAX_POOL_SIZE) return@post
-            }
+        val reusable = borrowed.remove(webView) ?: return
+        if (reusable && pool.size < MAX_POOL_SIZE && webView.context is MutableContextWrapper) {
             try {
-                val webView = createPrewarmedWebView(appContext)
-                synchronized(pool) {
-                    if (pool.size < MAX_POOL_SIZE) {
-                        pool.addLast(webView)
-                        AppLogger.d(TAG, "Pool replenished (pool size: ${pool.size})")
-                    } else {
-                        webView.destroy()
-                    }
-                }
+                webView.stopLoading()
+                webView.loadUrl("about:blank")
+                webView.clearHistory()
+                webView.removeAllViews()
+                val wrapper = webView.context as MutableContextWrapper
+                wrapper.baseContext = wrapper.applicationContext
+                pool.addLast(webView)
+                return
             } catch (e: Exception) {
-                AppLogger.e(TAG, "Pool replenish failed", e)
+                AppLogger.e(TAG, "WebView recycle failed", e)
             }
+        }
+        destroy(webView)
+    }
+
+    @androidx.annotation.MainThread
+    fun release() {
+        mainHandler.removeCallbacksAndMessages(null)
+        borrowed.entries.forEach { it.setValue(false) }
+        while (pool.isNotEmpty()) destroy(pool.removeLast())
+    }
+
+    private fun destroy(view: WebView) {
+        runCatching { view.destroy() }
+            .onFailure { AppLogger.w(TAG, "WebView destruction failed", it) }
+    }
+
+    @androidx.annotation.MainThread
+    fun poolSize(): Int = pool.size
+
+    private fun replenish(appContext: Context) {
+        if (pool.size >= MAX_POOL_SIZE) return
+        try {
+            pool.addLast(createPrewarmedWebView(appContext))
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "WebView prewarm failed", e)
         }
     }
 

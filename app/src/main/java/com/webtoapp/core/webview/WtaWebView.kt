@@ -10,9 +10,17 @@ import android.view.inputmethod.InputConnection
 import android.webkit.WebView
 
 class WtaWebView(context: Context) : WebView(context) {
+    internal var owner: WebViewManager? = null
+    private var destroyed = false
+
     override fun destroy() {
-        WebViewStreamRoutes.destroy(this)
-        super.destroy()
+        if (destroyed) return
+        destroyed = true
+        try {
+            owner?.discardWebView(this) ?: WebViewStreamRoutes.destroy(this)
+        } finally {
+            super.destroy()
+        }
     }
 
     var siteId: String? = null
