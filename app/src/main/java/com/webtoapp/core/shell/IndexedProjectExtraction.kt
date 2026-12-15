@@ -1,9 +1,8 @@
-package com.webtoapp.ui.shell
+package com.webtoapp.core.shell
 
 import android.content.Context
 import com.webtoapp.core.crypto.AssetDecryptor
 import com.webtoapp.core.crypto.CryptoConstants
-import com.webtoapp.core.shell.StartupAssetIndex
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream

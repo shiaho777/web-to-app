@@ -1,6 +1,8 @@
 package com.webtoapp.ui.webview
 
-sealed class WordPressPreviewState {
+sealed interface ServerPreviewState
+
+sealed class WordPressPreviewState : ServerPreviewState {
     object Idle : WordPressPreviewState()
     object CheckingDeps : WordPressPreviewState()
     object Downloading : WordPressPreviewState()
@@ -10,7 +12,7 @@ sealed class WordPressPreviewState {
     data class Error(val message: String, val throwable: Throwable? = null) : WordPressPreviewState()
 }
 
-sealed class PhpAppPreviewState {
+sealed class PhpAppPreviewState : ServerPreviewState {
     object Idle : PhpAppPreviewState()
     object CheckingDeps : PhpAppPreviewState()
     object Downloading : PhpAppPreviewState()
@@ -19,7 +21,7 @@ sealed class PhpAppPreviewState {
     data class Error(val message: String, val throwable: Throwable? = null) : PhpAppPreviewState()
 }
 
-sealed class PythonAppPreviewState {
+sealed class PythonAppPreviewState : ServerPreviewState {
     object Idle : PythonAppPreviewState()
     object Starting : PythonAppPreviewState()
     object InstallingDeps : PythonAppPreviewState()
@@ -28,7 +30,7 @@ sealed class PythonAppPreviewState {
     data class Error(val message: String, val throwable: Throwable? = null) : PythonAppPreviewState()
 }
 
-sealed class NodeJsAppPreviewState {
+sealed class NodeJsAppPreviewState : ServerPreviewState {
     object Idle : NodeJsAppPreviewState()
     object Starting : NodeJsAppPreviewState()
 
@@ -37,7 +39,7 @@ sealed class NodeJsAppPreviewState {
     data class Error(val message: String, val throwable: Throwable? = null) : NodeJsAppPreviewState()
 }
 
-sealed class GoAppPreviewState {
+sealed class GoAppPreviewState : ServerPreviewState {
     object Idle : GoAppPreviewState()
     object Starting : GoAppPreviewState()
     object StartingServer : GoAppPreviewState()

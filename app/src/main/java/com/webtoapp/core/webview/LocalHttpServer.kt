@@ -16,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 @SuppressLint("StaticFieldLeak")
 class LocalHttpServer(
@@ -99,13 +98,19 @@ class LocalHttpServer(
     private var clientSockets: Set<Socket> = emptySet()
 
     private var executor = createExecutor()
-    private val isRunning = AtomicBoolean(false)
     private val acceptThreadName = "LocalHttpServer-Accept"
 
-    private var rootDirectory: File? = null
-    private var rootCanonicalPath: String? = null
-    private var memorySite: MemorySite? = null
-    private var crossOriginIsolationEnabled: Boolean = false
+    private class ServingSite(
+        val allocation: PortManager.PortAllocation,
+        val preferredPort: Int,
+        val root: File,
+        val canonicalPath: String?,
+        val memory: MemorySite?,
+        val isolated: Boolean
+    )
+
+    @Volatile
+    private var activeSite: ServingSite? = null
 
     private fun createExecutor(): ThreadPoolExecutor {
         return ThreadPoolExecutor(
@@ -121,8 +126,7 @@ class LocalHttpServer(
         return executor
     }
 
-    var actualPort: Int = 0
-        private set
+    val actualPort: Int get() = activeSite?.allocation?.port ?: 0
 
     @Synchronized
     fun start(
@@ -133,25 +137,20 @@ class LocalHttpServer(
         preferredPort: Int = -1,
         memorySite: MemorySite? = null,
     ): String {
-        if (isRunning.get() &&
-            rootDirectory == rootDir &&
-            this.memorySite === memorySite &&
-            crossOriginIsolationEnabled == enableCrossOriginIsolation
+        val current = activeSite
+        if (current != null && current.root == rootDir && current.memory === memorySite &&
+            current.isolated == enableCrossOriginIsolation &&
+            current.preferredPort == preferredPort &&
+            PortManager.getAllocation(current.allocation.port) === current.allocation
         ) {
-
-            return buildLoopbackBaseUrl(actualPort)
+            return buildLoopbackBaseUrl(current.allocation.port)
         }
 
         stop()
 
-        rootDirectory = if (memorySite == null) rootDir else null
-        this.memorySite = memorySite
-        crossOriginIsolationEnabled = enableCrossOriginIsolation
-
-        var claimedPort = 0
+        var claimed: PortManager.PortAllocation? = null
         try {
-            rootCanonicalPath = rootDirectory?.canonicalPath
-
+            val canonicalPath = if (memorySite == null) rootDir.canonicalPath else null
             val effectiveOwner = owner.ifBlank { rootDir.name }
             val preferred = when {
                 preferredPort > 0 -> preferredPort
@@ -159,55 +158,23 @@ class LocalHttpServer(
                 port > 0 -> port
                 else -> 0
             }
-            val allocatedPort = PortManager.allocateForLocalHttp(
-                owner = effectiveOwner,
-                preferred = preferred,
-                conflictPolicy = if (preferred > 0) conflictPolicy else PortManager.ConflictPolicy.REASSIGN
-            )
-
-            if (allocatedPort == PortManager.PORT_CONFLICT) {
-                throw PortConflictException(preferred)
-            }
-            if (allocatedPort in 1..65535) {
-                claimedPort = allocatedPort
-            }
-
-            val bindPort = if (allocatedPort in 1..65535) allocatedPort else 0
-            if (bindPort == 0) {
-                AppLogger.w(TAG, "端口分配失败(allocate=$allocatedPort),回退系统自动分配")
-            }
-
+            claimed = PortManager.claimLocalHttp(effectiveOwner, preferred, conflictPolicy)
+            val bindPort = claimed?.port ?: 0
             val bindAddress = java.net.Inet4Address.getByName(LOOPBACK_HOST)
             val listener = ServerSocket(bindPort, 50, bindAddress)
+            serverSocket = listener
             val clients = Collections.newSetFromMap(ConcurrentHashMap<Socket, Boolean>())
             val workers = ensureExecutor()
             val responseHeaders = commonResponseHeaders(buildLoopbackBaseUrl(listener.localPort), enableCrossOriginIsolation)
-            serverSocket = listener
             clientSockets = clients
-            actualPort = listener.localPort
-            isRunning.set(true)
-
-            when {
-                allocatedPort <= 0 -> {
-                    PortManager.trackExternal(
-                        actualPort,
-                        "localhttp:$effectiveOwner",
-                        PortManager.PortRange.LOCAL_HTTP
-                    )
+            if (claimed == null) claimed = PortManager.trackBoundLocalHttp(listener.localPort, effectiveOwner)
+            val site = ServingSite(claimed, preferredPort, rootDir, canonicalPath, memorySite, enableCrossOriginIsolation)
+            check(PortManager.registerStopHandlerIfCurrent(claimed) {
+                synchronized(this@LocalHttpServer) {
+                    if (serverSocket === listener) stopResourcesOnly()
                 }
-                actualPort != allocatedPort -> {
-                    PortManager.release(allocatedPort)
-                    PortManager.trackExternal(
-                        actualPort,
-                        "localhttp:$effectiveOwner",
-                        PortManager.PortRange.LOCAL_HTTP
-                    )
-                }
-            }
-
-            PortManager.registerStopHandler(actualPort) {
-                stopResourcesOnly()
-            }
+            })
+            activeSite = site
 
             AppLogger.i(
                 TAG,
@@ -223,7 +190,7 @@ class LocalHttpServer(
                         try {
                             workers.execute {
                                 try {
-                                    if (!listener.isClosed) handleClient(clientSocket, responseHeaders)
+                                    if (!listener.isClosed) handleClient(clientSocket, responseHeaders, site)
                                 } finally {
                                     clients.remove(clientSocket)
                                     runCatching { clientSocket.close() }
@@ -246,11 +213,8 @@ class LocalHttpServer(
 
             return buildLoopbackBaseUrl(actualPort)
         } catch (e: Exception) {
-            val portToRelease = if (actualPort > 0) actualPort else claimedPort
             stopResourcesOnly()
-            if (portToRelease > 0) {
-                try { PortManager.release(portToRelease) } catch (_: Exception) {}
-            }
+            claimed?.let(PortManager::releaseIfCurrent)
             if (e is PortConflictException) {
                 AppLogger.w(TAG, "本地服务器端口冲突: ${e.port}")
             } else {
@@ -262,38 +226,24 @@ class LocalHttpServer(
 
     @Synchronized
     fun stop() {
-        if (!isRunning.get() && actualPort == 0 && serverSocket == null) return
-
-        val portToRelease = actualPort
+        val site = activeSite ?: return
         stopResourcesOnly()
-        if (portToRelease > 0) {
-            PortManager.release(portToRelease)
-        }
+        PortManager.releaseIfCurrent(site.allocation)
         AppLogger.i(TAG, "服务器已停止")
     }
 
-    @Synchronized
     private fun stopResourcesOnly() {
-        if (!isRunning.get() && serverSocket == null && actualPort == 0) return
-        isRunning.set(false)
-        try {
-            serverSocket?.close()
-        } catch (_: Exception) {
-        }
+        activeSite = null
+        runCatching { serverSocket?.close() }
+            .onFailure { AppLogger.w(TAG, "Local HTTP listener close failed", it) }
         serverSocket = null
         clientSockets.forEach { socket -> runCatching { socket.close() } }
         clientSockets = emptySet()
-        actualPort = 0
-        memorySite = null
-        try {
-            if (!executor.isShutdown) {
-                executor.shutdownNow()
-            }
-        } catch (_: Exception) {
-        }
+        runCatching { executor.shutdownNow() }
+            .onFailure { AppLogger.w(TAG, "Local HTTP worker shutdown failed", it) }
     }
 
-    private fun handleClient(socket: Socket, commonHeaders: String) {
+    private fun handleClient(socket: Socket, commonHeaders: String, site: ServingSite) {
         try {
             socket.soTimeout = 30_000
             socket.tcpNoDelay = true
@@ -341,7 +291,7 @@ class LocalHttpServer(
                 val path = URLDecoder.decode(parts[1].substringBefore('?'), "UTF-8").ifEmpty { "/" }
                 val request = ClientRequest(parts[0] == "HEAD", ifNoneMatch, range, ifRange)
                 val response = ClientResponse(output, commonHeaders, buffer, keepAlive, request)
-                serve(path, response)
+                serve(path, response, site)
                 if (!response.keepAlive) return
                 socket.soTimeout = KEEP_ALIVE_IDLE_MS
             }
@@ -351,15 +301,15 @@ class LocalHttpServer(
         }
     }
 
-    private fun serve(path: String, response: ClientResponse) {
-        val site = memorySite
+    private fun serve(path: String, response: ClientResponse, source: ServingSite) {
+        val site = source.memory
         if (site != null) {
             serveMemory(site, path, response)
             return
         }
 
-        val root = rootDirectory ?: return
-        val rootCanonical = rootCanonicalPath ?: return
+        val root = source.root
+        val rootCanonical = source.canonicalPath ?: return
         val relative = path.removePrefix("/")
         val file = File(root, relative.ifEmpty { "index.html" })
         val fileCanonical = file.canonicalPath
@@ -552,13 +502,15 @@ class LocalHttpServer(
     }
 
     internal fun openDirectResource(request: android.webkit.WebResourceRequest, pageUrl: String?): android.webkit.WebResourceResponse? {
+        val source = activeSite ?: return null
+        val port = source.allocation.port
         val url = request.url
         if (request.isForMainFrame || request.method != "GET" || url.scheme != "http" ||
-            url.host != LOOPBACK_HOST || url.port != actualPort || url.encodedQuery != null ||
-            crossOriginIsolationEnabled
+            url.host != LOOPBACK_HOST || url.port != port || url.encodedQuery != null ||
+            source.isolated
         ) return null
-        val site = memorySite?.takeIf { it.cacheControl == "no-cache" } ?: return null
-        val origin = buildLoopbackBaseUrl(actualPort)
+        val site = source.memory?.takeIf { it.cacheControl == "no-cache" } ?: return null
+        val origin = buildLoopbackBaseUrl(port)
         if (pageUrl?.startsWith("$origin/") != true) return null
         val headers = request.requestHeaders.orEmpty()
         if (headers.keys.any { it.equals("Range", true) || it.equals("If-Range", true) || it.equals("If-None-Match", true) } ||
