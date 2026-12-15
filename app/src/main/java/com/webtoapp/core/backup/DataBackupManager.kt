@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.room.withTransaction
 import com.webtoapp.core.app.projectDirectory
 import com.webtoapp.util.SafeZip
-import kotlinx.coroutines.NonCancellable
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.apkbuilder.BuildMetadataWriter
@@ -86,26 +85,19 @@ class DataBackupManager(private val context: Context) {
         private const val KEYSTORE_DIR = "local/keystores/"
         private const val ADBLOCK_DIR = "local/adblock/"
 
-        private val MANAGED_FILES_DIRS = listOf(
+        private val PROJECT_DIRS = setOf(
+            "html_projects", "nodejs_projects", "php_projects", "python_projects", "go_projects", "wordpress_projects"
+        )
 
-            "extension_modules",
-            "extensions",
-            "plugins",
-            "plugin_config",
-            "html_projects",
+        private val PLUGIN_DIRS = setOf("extension_modules", "extensions", "plugins", "plugin_config")
+
+        private val MANAGED_FILES_DIRS = PROJECT_DIRS + PLUGIN_DIRS + listOf(
             "splash_media",
             "website_icons",
             "custom_ca",
             "aicoding",
             "app_icons",
             "media_apps",
-
-            "nodejs_projects",
-            "php_projects",
-            "python_projects",
-            "go_projects",
-            "wordpress_projects",
-
             "frontend_builds",
             "docs_projects",
             "scraped_sites"
@@ -586,7 +578,7 @@ class DataBackupManager(private val context: Context) {
                 config.publishedPerAppSigning != null) {
                 app
             } else {
-                val packageName = ApkBuilder.resolvePackageName(app)
+                val packageName = ApkBuilder.customPackageName(app) ?: app.packageName ?: ApkBuilder.legacyPackageName(app.name)
                 app.copy(
                     packageName = app.packageName ?: packageName.takeIf { ApkBuilder.customPackageName(app) == null },
                     apkExportConfig = config.copy(publishedPerAppSigning = PublishedPerAppSigning(packageName, null))
@@ -600,7 +592,6 @@ class DataBackupManager(private val context: Context) {
                 Strings.signingBackupInvalid
             }
         }
-        if (data.selectedFileCount == null) PerAppSigningIdentity.restore(context, signingKeys)
         return apps
     }
 
@@ -628,8 +619,7 @@ class DataBackupManager(private val context: Context) {
         onProgress: (Int, Int, String) -> Unit = { _, _, _ -> }
     ): Result<ImportResult> = withContext(Dispatchers.IO) {
         val extractedFiles = mutableListOf<File>()
-        val createdAppIds = mutableListOf<Long>()
-        var localsCommitted = false
+        val localChanges = RestoreFiles()
         val pendingLocalEntries = mutableListOf<PendingLocalEntry>()
         val temporaryScripts = mutableListOf<File>()
         val restore = ProjectRestore(context)
@@ -707,8 +697,7 @@ class DataBackupManager(private val context: Context) {
                                 skippedFiles++
                             }
                             resource -> {
-                                val isolated = backupData == null || backupData?.selectedFileCount != null
-                                val extractedPath = extractResourceFile(name, zipIn, entryGuard, isolated)
+                                val extractedPath = extractResourceFile(name, zipIn, entryGuard)
                                 if (extractedPath != null) {
                                     extractedResources[entry.name] = extractedPath
                                     if (entry.name.startsWith(BACKUP_SCRIPTS)) temporaryScripts += File(extractedPath)
@@ -797,112 +786,37 @@ class DataBackupManager(private val context: Context) {
             onProgress(60, 100, Strings.backupImportingData)
             coroutineContext.ensureActive()
 
-            val selected = selection
-            val keys = signingKeys.orEmpty()
             if (data.selectedFileCount != null) {
                 check(!looksLikeSourceBundle && data.appCount == data.apps.size && data.apps.isNotEmpty() &&
                     data.selectedFileCount == pendingLocalEntries.size + extractedResources.size + skippedFiles &&
                     data.apps.map { it.id }.toSet().size == data.apps.size) { Strings.backupInvalidFormat }
-                val projects = restoreSigningReferences(data, false, keys)
-                val result = restoreSelection(
-                    repository, data, projects, selected, keys, pendingLocalEntries, extractedResources, restore, onProgress
-                )
-                restoreComplete = true
-                return@withContext Result.success(result)
             }
-
-            val appsToRestore = restoreSigningReferences(data, looksLikeSourceBundle, keys)
-            val missingSigningKeys = appsToRestore.count(::needsSigningKey)
-
-            var importedCount = 0
-            var skippedCount = 0
-            var duplicateCount = 0
-            val categoryIdMap = restoreCategories(data.categories)
-
-            val existingAppKeys = repository.allWebApps.first()
-                .mapTo(HashSet()) { backupDedupKey(it) }
-
-            val appIdMap = mutableMapOf<Long, Long>()
-            val importThrottle = ProgressThrottle()
-
-            appsToRestore.forEachIndexed { index, app ->
-                coroutineContext.ensureActive()
-                if (importThrottle.shouldEmit()) {
-                    onProgress(
-                        60 + (index * 35 / appsToRestore.size),
-                        100,
-                        Strings.backupImportingApp.format(app.name)
-                    )
-                }
-
-                try {
-
-                    val appWithLocalPaths = updateAppPathsToLocal(app, extractedResources)
-
-                    if (!existingAppKeys.add(backupDedupKey(appWithLocalPaths))) {
-                        AppLogger.i(TAG, "跳过重复应用: ${app.name}")
-                        duplicateCount++
-                        return@forEachIndexed
-                    }
-
-                    val newApp = appWithLocalPaths.copy(
-                        id = 0,
-                        categoryId = remapCategoryId(appWithLocalPaths.categoryId, categoryIdMap),
-                        createdAt = System.currentTimeMillis(),
-                        updatedAt = System.currentTimeMillis()
-                    )
-
-                    val newId = if (temporaryScripts.isEmpty()) repository.createWebApp(newApp) else {
-                        repository.insertEditorApp(newApp) { restore.restoreScripts(it, extractedResources, false) }.id
-                    }
-                    if (app.id != 0L && newId > 0L) {
-                        appIdMap[app.id] = newId
-                    }
-                    createdAppIds.add(newId)
-                    importedCount++
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "导入应用失败: ${app.name}", e)
-                    skippedCount++
-                }
+            val keys = signingKeys.orEmpty()
+            val projects = restoreSigningReferences(data, looksLikeSourceBundle, keys)
+            if (data.selectedFileCount == null) {
+                stageLegacyExtensionFiles(pendingLocalEntries, modulesJsonBytes, builtInStatesJsonBytes)
             }
-
-            localsCommitted = true
-            val localsRestored = commitPendingLocalEntries(pendingLocalEntries, appIdMap)
-
-            restoreUsageStats(data.usageStats, appIdMap)
-
-            restoreHealthRecords(data.healthRecords, appIdMap)
-
-            restoreExtensionFiles(modulesJsonBytes, builtInStatesJsonBytes)
-
-            onProgress(100, 100, Strings.backupImportComplete)
-
+            val result = restoreProjects(
+                repository, data, projects, selection, keys, pendingLocalEntries, extractedResources,
+                restore, localChanges, onProgress
+            )
             restoreComplete = true
-            Result.success(ImportResult(
-                totalCount = data.appCount,
-                importedCount = importedCount,
-                skippedCount = skippedCount,
-                duplicateCount = duplicateCount,
-                localFilesRestored = localsRestored,
-                missingSigningKeys = missingSigningKeys
-            ))
-
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) {
-                rollbackFailedImport(repository, createdAppIds, localsCommitted, extractedFiles)
+            localChanges.finish()
+            if (!result.selectedProjects && pendingLocalEntries.any { it.isPluginFile() }) {
+                com.webtoapp.core.plugin.PluginStore.release()
             }
+            Result.success(result)
+        } catch (e: CancellationException) {
             throw e
-        } catch (e: SigningBackupPasswordRequired) {
-            cleanupExtractedFiles(extractedFiles)
-            Result.failure(e)
         } catch (e: Exception) {
             AppLogger.e(TAG, "导入失败", e)
-            rollbackFailedImport(repository, createdAppIds, localsCommitted, extractedFiles)
             Result.failure(e)
         } finally {
-            if (!restoreComplete) restore.discard()
+            if (!restoreComplete) {
+                localChanges.rollback()
+                restore.discard()
+                cleanupExtractedFiles(extractedFiles)
+            }
             cleanupExtractedFiles(temporaryScripts)
             discardPendingLocalEntries(pendingLocalEntries)
         }
@@ -926,7 +840,51 @@ class DataBackupManager(private val context: Context) {
         }
     }
 
-    private suspend fun restoreSelection(
+    private fun splitProjectFiles(
+        entries: List<PendingLocalEntry>,
+        incoming: List<WebApp>,
+        resources: Map<String, String>,
+        scoped: Boolean
+    ): Pair<List<PendingLocalEntry>, List<PendingLocalEntry>> {
+        val projects = linkedMapOf<String, PendingLocalEntry>()
+        val other = mutableListOf<PendingLocalEntry>()
+        val root = context.filesDir.canonicalFile
+        val legacyFrontendIds = incoming.filter { it.appType == AppType.FRONTEND }
+            .mapNotNull { it.htmlConfig?.projectId }.toSet()
+        for (entry in entries) {
+            if (!entry.zipPath.startsWith(LOCAL_FILES_DIR)) {
+                other += entry
+                continue
+            }
+            val relative = entry.targetFile.relativeTo(root).invariantSeparatorsPath
+            val folder = relative.substringBefore('/')
+            val id = relative.substringAfter('/').substringBefore('/')
+            if (folder == "frontend_builds" && id in legacyFrontendIds) {
+                val path = LOCAL_FILES_DIR + "html_projects/" + relative.substringAfter('/')
+                projects.putIfAbsent(path, entry.copy(zipPath = path))
+            } else if (folder in PROJECT_DIRS) {
+                val path = LOCAL_FILES_DIR + relative
+                projects[path] = entry.copy(zipPath = path)
+            } else {
+                other += entry
+            }
+        }
+        if (!scoped) {
+            for (app in incoming) {
+                val html = app.htmlConfig ?: continue
+                if (html.projectId.isBlank()) continue
+                for (file in html.files) {
+                    val temp = resources[file.path]?.let(::File) ?: continue
+                    val relative = "html_projects/${html.projectId}/${file.name}"
+                    val path = LOCAL_FILES_DIR + relative
+                    projects.putIfAbsent(path, PendingLocalEntry(path, File(root, relative), temp))
+                }
+            }
+        }
+        return projects.values.toList() to other
+    }
+
+    private suspend fun restoreProjects(
         repository: WebAppRepository,
         data: BackupData,
         projects: List<WebApp>,
@@ -935,73 +893,97 @@ class DataBackupManager(private val context: Context) {
         entries: List<PendingLocalEntry>,
         resources: Map<String, String>,
         restore: ProjectRestore,
+        localChanges: RestoreFiles,
         onProgress: (Int, Int, String) -> Unit
     ): ImportResult {
-        val existing = repository.allWebApps.first().associateBy(::backupDedupKey)
-        val known = existing.keys.toMutableSet()
+        val scoped = data.selectedFileCount != null
+        val existing = repository.allWebApps.first()
+        val ids = projects.map { it.id }.filter { it > 0 }
+        check(ids.size == ids.distinct().size) { Strings.backupInvalidFormat }
+        val byKey = existing.associate { backupDedupKey(it) to it.id }.toMutableMap()
+        val known = byKey.keys.toMutableSet()
         val requested = if (selection == null) projects else projects.filter { it.id in selection.ids }
         val incoming = requested.filter { known.add(backupDedupKey(it)) }
         val duplicates = (selection?.duplicateCount ?: 0) + requested.size - incoming.size
         val incomingIds = incoming.mapTo(hashSetOf()) { it.id }
         val unused = resources.filterKeys { key ->
-            key.removePrefix(RESOURCES_DIR).substringAfter('/').substringBefore('_').toLongOrNull() !in incomingIds
+            val owner = key.removePrefix(RESOURCES_DIR).substringAfter('/').substringBefore('_').substringBefore('/').toLongOrNull()
+            if (scoped) owner !in incomingIds else owner != null && owner !in incomingIds
         }
         cleanupExtractedFiles(unused.values.map(::File))
-        restore.install(entries, incoming.flatMap(::appProjectDirs).toSet())
-        val prepared = incoming.map { restore.rebase(updateAppPathsToLocal(it, resources)) }
+
+        val required = incoming.flatMap(::appProjectDirs).toSet()
+        val reserved = existing.flatMap(::appProjectDirs).toSet()
+        val (projectFiles, localFiles) = splitProjectFiles(entries, incoming, resources, scoped)
+        if (scoped) check(localFiles.isEmpty()) { Strings.backupInvalidFormat }
+        restore.install(projectFiles, required, if (scoped) required else reserved)
+        val prepared = incoming.map { app ->
+            val local = updateAppPathsToLocal(app, resources)
+            val saved = restore.rebase(local, requireProject = scoped)
+            if (!scoped && saved.htmlConfig?.projectDir != null) {
+                val retained = saved.htmlConfig.files.mapTo(hashSetOf()) { it.path }
+                val redundant = app.htmlConfig?.files.orEmpty().mapNotNull { resources[it.path] }
+                    .filterNot { it in retained }
+                cleanupExtractedFiles(redundant.map(::File))
+            }
+            saved
+        }
         val database = AppDatabase.getInstance(context)
         val references = incoming.mapNotNull { it.apkExportConfig?.publishedPerAppSigning }.toSet()
-        val includedKeys = signingKeys.filter { (name, key) ->
+        val includedKeys = if (!scoped) signingKeys else signingKeys.filter { (name, key) ->
             PublishedPerAppSigning(name, PerAppSigningIdentity.fingerprint(key.certificate)) in references
         }
-        database.withTransaction {
-            val categories = restoreCategories(data.categories.filter { category -> prepared.any { it.categoryId == category.id } })
-            check(prepared.all { it.categoryId == null || it.categoryId in categories }) { Strings.backupInvalidFormat }
-            val mappedIds = projects.associate { app -> app.id to (existing[backupDedupKey(app)]?.id ?: 0L) }.toMutableMap()
-            for (app in prepared) {
-                mappedIds[app.id] = repository.createWebApp(WebApp(name = app.name, url = app.url))
+        val localsRestored = database.withTransaction {
+            val categories = restoreCategories(if (scoped) {
+                data.categories.filter { category -> prepared.any { it.categoryId == category.id } }
+            } else data.categories)
+            if (scoped) check(prepared.all { it.categoryId == null || it.categoryId in categories }) {
+                Strings.backupInvalidFormat
             }
-            prepared.forEachIndexed { index, app ->
+            val inserted = prepared.mapIndexed { index, app ->
                 coroutineContext.ensureActive()
-                onProgress(65 + index * 34 / prepared.size, 100, Strings.backupImportingApp.format(app.name))
-                val saved = app.copy(
-                    id = mappedIds.getValue(app.id),
+                val now = System.currentTimeMillis()
+                val draft = app.copy(
+                    id = 0,
                     categoryId = categories[app.categoryId],
-                    multiWebConfig = app.multiWebConfig?.let { multi ->
-                        multi.copy(sites = multi.sites.map { site ->
-                            site.copy(sourceAppId = mappedIds[site.sourceAppId] ?: 0L)
-                        })
-                    }
+                    createdAt = if (scoped) app.createdAt else now,
+                    updatedAt = if (scoped) app.updatedAt else now
                 )
-                database.webAppDao().update(restore.restoreScripts(saved, resources, true))
+                repository.insertProject(draft).also { byKey[backupDedupKey(incoming[index])] = it.id }
+            }
+            val mappedIds = projects.filter { it.id > 0 }.associate { app ->
+                app.id to (byKey[backupDedupKey(app)] ?: 0L)
+            }
+            inserted.forEachIndexed { index, app ->
+                coroutineContext.ensureActive()
+                onProgress(65 + index * 30 / inserted.size, 100, Strings.backupImportingApp.format(app.name))
+                val saved = app.copy(multiWebConfig = app.multiWebConfig?.let { multi ->
+                    multi.copy(sites = multi.sites.map { site ->
+                        site.copy(sourceAppId = mappedIds[site.sourceAppId] ?: 0L)
+                    })
+                })
+                database.webAppDao().update(restore.restoreScripts(saved, resources, scoped))
+            }
+            if (!scoped) {
+                val newIds = mappedIds.filterKeys { it in incomingIds }
+                restoreUsageStats(data.usageStats, newIds)
+                restoreHealthRecords(data.healthRecords, newIds)
+                stageLocalChanges(localFiles, mappedIds.filterValues { it > 0 }, localChanges)
             }
             coroutineContext.ensureActive()
             PerAppSigningIdentity.restore(context, includedKeys)
             onProgress(100, 100, Strings.backupImportComplete)
+            localChanges.changed || (!scoped && restore.hasProjects)
         }
         return ImportResult(
-            totalCount = projects.size,
+            totalCount = data.appCount,
             importedCount = prepared.size,
-            skippedCount = projects.size - duplicates - prepared.size,
+            skippedCount = (data.appCount - duplicates - prepared.size).coerceAtLeast(0),
             duplicateCount = duplicates,
-            selectedProjects = true,
-            missingSigningKeys = incoming.count(::needsSigningKey)
+            selectedProjects = scoped,
+            localFilesRestored = localsRestored,
+            missingSigningKeys = (if (scoped) incoming else projects).count(::needsSigningKey)
         )
-    }
-
-    private suspend fun rollbackFailedImport(
-        repository: WebAppRepository,
-        createdAppIds: List<Long>,
-        localsCommitted: Boolean,
-        extractedFiles: List<File>
-    ) {
-        createdAppIds.forEach { id ->
-            runCatching { repository.deleteWebAppById(id) }
-                .onFailure { AppLogger.w(TAG, "回滚导入应用失败: $id", it) }
-        }
-        if (createdAppIds.isEmpty() && !localsCommitted) {
-            cleanupExtractedFiles(extractedFiles)
-        }
     }
 
     internal fun backupDedupKey(app: WebApp): String {
@@ -1095,11 +1077,6 @@ class DataBackupManager(private val context: Context) {
         return idMap
     }
 
-    private fun remapCategoryId(categoryId: Long?, categoryIdMap: Map<Long, Long>): Long? {
-        if (categoryId == null) return null
-        return categoryIdMap[categoryId] ?: categoryId
-    }
-
     private suspend fun restoreUsageStats(
         usageStats: List<AppUsageStats>,
         appIdMap: Map<Long, Long>
@@ -1146,20 +1123,19 @@ class DataBackupManager(private val context: Context) {
         }.getOrNull() ?: throw com.google.gson.JsonParseException("Failed to parse WebApp with defaults")
     }
 
-    private fun restoreExtensionFiles(modulesJsonBytes: ByteArray?, builtInStatesJsonBytes: ByteArray?) {
-        runCatching {
-            com.webtoapp.core.plugin.PluginStore.release()
-
-            if (modulesJsonBytes != null || builtInStatesJsonBytes != null) {
-                val extensionDir = File(context.filesDir, "extension_modules").apply { mkdirs() }
-                modulesJsonBytes?.let { File(extensionDir, "modules.json").writeBytes(it) }
-                builtInStatesJsonBytes?.let { File(extensionDir, "builtin_states.json").writeBytes(it) }
-            }
-
-            com.webtoapp.core.plugin.PluginStore.getInstance(context)
-            AppLogger.i(TAG, "插件数据已恢复并重新加载")
-        }.onFailure { e ->
-            AppLogger.w(TAG, "恢复插件配置失败", e)
+    private fun stageLegacyExtensionFiles(
+        entries: MutableList<PendingLocalEntry>,
+        modules: ByteArray?,
+        states: ByteArray?
+    ) {
+        for ((name, bytes) in listOf("modules.json" to modules, "builtin_states.json" to states)) {
+            if (bytes == null) continue
+            val path = "extension_modules/$name"
+            val target = checkNotNull(resolveSafeChild(context.filesDir, path)) { Strings.backupInvalidFormat }
+            if (entries.any { it.targetFile == target }) continue
+            val file = File.createTempFile("wta_backup_", ".part", context.cacheDir)
+            entries += PendingLocalEntry(LOCAL_FILES_DIR + path, target, file)
+            file.writeBytes(bytes)
         }
     }
 
@@ -1575,8 +1551,7 @@ class DataBackupManager(private val context: Context) {
     private fun extractResourceFile(
         zipPath: String,
         zipIn: ZipInputStream,
-        guard: com.webtoapp.util.SafeZip.EntryGuard,
-        scoped: Boolean
+        guard: com.webtoapp.util.SafeZip.EntryGuard
     ): String? {
         return try {
             val (targetDir, prefix) = when {
@@ -1600,9 +1575,7 @@ class DataBackupManager(private val context: Context) {
 
             val relativePath = zipPath.removePrefix(prefix).ifBlank { zipPath.substringAfterLast('/') }
             val destination = resolveSafeChild(targetDir, relativePath) ?: return null
-            val targetFile = if (scoped || prefix == BACKUP_SCRIPTS || (prefix != HTML_DIR && destination.exists())) {
-                File.createTempFile("restore_", ".${destination.extension.take(16)}", targetDir)
-            } else destination
+            val targetFile = File.createTempFile("restore_", ".${destination.extension.take(16)}", targetDir)
             targetFile.parentFile?.mkdirs()
             try {
                 FileOutputStream(targetFile).use { output -> guard.copyTo(zipIn, output) }
@@ -1614,9 +1587,7 @@ class DataBackupManager(private val context: Context) {
         } catch (e: com.webtoapp.util.SafeZip.ZipBombException) {
             throw e
         } catch (e: Exception) {
-            if (scoped || zipPath.startsWith(BACKUP_SCRIPTS)) throw e
-            AppLogger.w(TAG, "解压资源文件失败: $zipPath", e)
-            null
+            throw IOException(zipPath, e)
         }
     }
 
@@ -1633,7 +1604,15 @@ class DataBackupManager(private val context: Context) {
         val zipPath: String,
         val targetFile: File,
         val tempFile: File
-    )
+    ) {
+        fun isPluginFile(): Boolean {
+            val path = zipPath.removePrefix(LOCAL_FILES_DIR)
+            return path.substringBefore('/') in PLUGIN_DIRS || path == com.webtoapp.core.plugin.PluginStore.STATE_FILE
+        }
+
+        fun keepExisting(): Boolean = zipPath == AI_CONFIG_DATASTORE_ENTRY ||
+            zipPath.startsWith(KEYSTORE_DIR) || (zipPath.startsWith(LOCAL_FILES_DIR) && !isPluginFile())
+    }
 
     internal fun stageLocalBackupEntry(
         zipPath: String,
@@ -1693,9 +1672,8 @@ class DataBackupManager(private val context: Context) {
             tempFile.delete()
             throw e
         } catch (e: Exception) {
-            AppLogger.w(TAG, "暂存本地备份数据失败: $zipPath", e)
             tempFile.delete()
-            null
+            throw IOException(zipPath, e)
         }
     }
 
@@ -1703,37 +1681,36 @@ class DataBackupManager(private val context: Context) {
         pending: List<PendingLocalEntry>,
         appIdMap: Map<Long, Long> = emptyMap()
     ): Boolean {
-        var committed = false
-        pending.forEach { entry ->
-            if (entry.zipPath == AI_CONFIG_DATASTORE_ENTRY && entry.targetFile.exists()) {
-                AppLogger.i(TAG, "Keeping the local AI config; backup keys are device-bound")
-                entry.tempFile.delete()
-                return@forEach
-            }
-            runCatching {
-                entry.targetFile.parentFile?.mkdirs()
-                when (entry.zipPath) {
-                    ACTIVATION_DATASTORE_ENTRY -> {
-                        val restored = remapActivationDataStore(entry.tempFile.readBytes(), appIdMap)
-                        entry.targetFile.writeBytes(restored)
-                    }
-                    HOST_RUNTIME_DATASTORE_ENTRY -> {
-                        val sanitized = stripHostRuntimeMcpKeys(entry.tempFile.readBytes())
-                        entry.targetFile.writeBytes(sanitized)
-                    }
-                    GALLERY_POSITIONS_PREFS_ENTRY -> {
-                        val remapped = remapGalleryPositionsXml(entry.tempFile.readText(), appIdMap)
-                        entry.targetFile.writeText(remapped)
-                    }
-                    else -> entry.tempFile.copyTo(entry.targetFile, overwrite = true)
-                }
-                committed = true
-            }.onFailure { e ->
-                AppLogger.w(TAG, "恢复本地数据失败: ${entry.zipPath}", e)
-            }
-            entry.tempFile.delete()
+        val changes = RestoreFiles()
+        return try {
+            stageLocalChanges(pending, appIdMap, changes)
+            changes.finish()
+            changes.changed
+        } catch (e: IOException) {
+            changes.rollback()
+            AppLogger.w(TAG, "Could not restore local files", e)
+            false
+        } finally {
+            discardPendingLocalEntries(pending)
         }
-        return committed
+    }
+
+    private fun stageLocalChanges(
+        pending: List<PendingLocalEntry>,
+        appIdMap: Map<Long, Long>,
+        changes: RestoreFiles
+    ) {
+        for (entry in pending) {
+            val target = entry.targetFile
+            if (target.exists() && entry.keepExisting()) continue
+            val source = entry.tempFile
+            when (entry.zipPath) {
+                ACTIVATION_DATASTORE_ENTRY -> source.writeBytes(remapActivationDataStore(source.readBytes(), appIdMap))
+                HOST_RUNTIME_DATASTORE_ENTRY -> source.writeBytes(stripHostRuntimeMcpKeys(source.readBytes()))
+                GALLERY_POSITIONS_PREFS_ENTRY -> source.writeText(remapGalleryPositionsXml(source.readText(), appIdMap))
+            }
+            changes.replace(source, target)
+        }
     }
 
     private fun discardPendingLocalEntries(pending: List<PendingLocalEntry>) {

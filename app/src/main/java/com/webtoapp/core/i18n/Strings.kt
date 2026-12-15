@@ -1877,6 +1877,8 @@ object Strings {
     val invalidCertificate: String get() = StringsC.invalidCertificate
     val invalidCertificatePrivateKey: String get() = StringsC.invalidCertificatePrivateKey
     val invalidCertificateUnrecognized: String get() = StringsC.invalidCertificateUnrecognized
+    val preflightPackageConflict: String get() = StringsC.preflightPackageConflict
+    val preflightPackageConflictMessage: String get() = StringsC.preflightPackageConflictMessage
     val preflightPackageAutoTitle: String get() = StringsC.preflightPackageAutoTitle
     val preflightPackageAutoMessage: String get() = StringsC.preflightPackageAutoMessage
     val preflightIconMissingTitle: String get() = StringsC.preflightIconMissingTitle

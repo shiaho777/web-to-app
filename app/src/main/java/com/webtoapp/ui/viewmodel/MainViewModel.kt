@@ -526,7 +526,7 @@ class MainViewModel(
                 }
                 draft.webViewConfig.injectScripts.any { it.code.length > UserScriptStorage.EXTERNAL_STORAGE_THRESHOLD } ->
                     repository.insertEditorApp(draft, scripts::prepare)
-                else -> draft.copy(id = repository.createWebApp(draft))
+                else -> repository.insertProject(draft)
             }
             committed = true
             return saved

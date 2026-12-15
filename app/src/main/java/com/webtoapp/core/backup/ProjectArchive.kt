@@ -50,6 +50,7 @@ internal class ProjectRestore(context: Context) {
     private val root = context.filesDir.canonicalFile
     private val directories = mutableMapOf<Pair<String, String>, File>()
     private val created = mutableListOf<File>()
+    val hasProjects get() = directories.isNotEmpty()
 
     fun restoreScripts(app: WebApp, resources: Map<String, String>, scoped: Boolean): WebApp {
         val restored = mutableMapOf<String, String>()
@@ -71,7 +72,8 @@ internal class ProjectRestore(context: Context) {
 
     suspend fun install(
         entries: List<DataBackupManager.PendingLocalEntry>,
-        required: Set<Pair<String, String>>
+        required: Set<Pair<String, String>>,
+        reserved: Set<Pair<String, String>>
     ) {
         for (entry in entries) {
             currentCoroutineContext().ensureActive()
@@ -80,7 +82,11 @@ internal class ProjectRestore(context: Context) {
             val key = parts[0] to parts[1]
             if (key !in required) continue
             val project = directories.getOrPut(key) {
-                val dir = File(File(root, key.first), UUID.randomUUID().toString())
+                val parent = File(root, key.first)
+                val original = File(parent, key.second)
+                check(parent.parentFile == root && original.parentFile == parent &&
+                    original.canonicalFile == original) { Strings.backupInvalidFormat }
+                val dir = if (key in reserved || original.exists()) File(parent, UUID.randomUUID().toString()) else original
                 check(dir.canonicalFile == dir && dir.mkdirs()) { Strings.fileLibraryIoError }
                 created += dir
                 dir
@@ -92,7 +98,7 @@ internal class ProjectRestore(context: Context) {
         }
     }
 
-    fun rebase(app: WebApp): WebApp {
+    fun rebase(app: WebApp, requireProject: Boolean): WebApp {
         fun id(folder: String, original: String) = directories[folder to original]?.name ?: original
         fun html(config: HtmlConfig): HtmlConfig {
             val dir = directories["html_projects" to config.projectId] ?: return config
@@ -138,7 +144,12 @@ internal class ProjectRestore(context: Context) {
                 )
             }
         )
-        if (result.needsProject()) check(result.projectDirectory(root) in directories.values) { Strings.backupInvalidFormat }
+        if (result.needsProject()) {
+            val folder = result.projectDirectory(root)
+            if (requireProject || folder?.exists() == true) {
+                check(folder in directories.values) { Strings.backupInvalidFormat }
+            }
+        }
         return result
     }
 

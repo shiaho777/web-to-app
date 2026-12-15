@@ -463,9 +463,9 @@ class DataBackupManagerTest {
         val projects = listOf("Review One", "Review Two").map {
             WebApp(name = it, url = "", apkExportConfig = ApkExportConfig(perAppSigningEnabled = true))
         }
-        val packages = projects.map { ApkBuilder.resolvePackageName(it) }
-        val keys = packages.map { PerAppSigningIdentity.identityFor(context, it) }
         val ids = projects.map { repository.createWebApp(it) }
+        val packages = ids.map { ApkBuilder.resolvePackageName(checkNotNull(repository.getWebApp(it))) }
+        val keys = packages.map { PerAppSigningIdentity.identityFor(context, it) }
         val password = "backup-review-password"
         val (_, uri) = backupFileUri()
         val saved = manager.exportSelectedProjects(repository, ids.toSet() + unsigned, uri, password).getOrThrow()
@@ -490,5 +490,109 @@ class DataBackupManagerTest {
         assertThat(PerAppSigningIdentity.readExisting(context, packages.first())?.certSha256Hex())
             .isEqualTo(keys.first().certSha256Hex())
         assertThat(PerAppSigningIdentity.readExisting(context, packages.last())).isNull()
+    }
+
+    @Test
+    fun fullRestoreSkipsDuplicateProjectFilesAndIsolatesDirectoryCollisions(): Unit = runBlocking {
+        val path = make("nodejs_projects/shared/server.js", "old")
+        val node = WebApp(name = "Node", url = "http://127.0.0.1:3000", appType = AppType.NODEJS_APP,
+            nodejsConfig = NodeJsConfig(projectId = "shared", projectName = "Node"))
+        val source = repository.createWebApp(node)
+        val (_, uri) = backupFileUri()
+        manager.exportAllData(repository, uri).getOrThrow()
+        path.writeText("new")
+        val duplicate = manager.importAllData(repository, uri).getOrThrow()
+        assertThat(duplicate.duplicateCount).isEqualTo(1)
+        assertThat(duplicate.importedCount).isEqualTo(0)
+        assertThat(path.readText()).isEqualTo("new")
+        repository.deleteWebAppById(source)
+        repository.createWebApp(node.copy(name = "Other"))
+        val result = manager.importAllData(repository, uri).getOrThrow()
+        assertThat(result.importedCount).isEqualTo(1)
+        val imported = repository.allWebApps.first().single { it.name == node.name }
+        val folder = imported.nodejsConfig!!.projectId
+        assertThat(folder).isNotEqualTo("shared")
+        assertThat(File(context.filesDir, "nodejs_projects/$folder/server.js").readText()).isEqualTo("old")
+        assertThat(path.readText()).isEqualTo("new")
+    }
+
+    @Test
+    fun fullRestoreCannotAdoptUnrelatedLocalSourceWhenBackupHasNoFiles(): Unit = runBlocking {
+        val node = WebApp(name = "Node", url = "", appType = AppType.NODEJS_APP,
+            nodejsConfig = NodeJsConfig(projectId = "missing", projectName = "Node"))
+        repository.createWebApp(node)
+        val (_, uri) = backupFileUri()
+        manager.exportAllData(repository, uri).getOrThrow()
+        wipeApps()
+        val local = make("nodejs_projects/missing/server.js", "local")
+        assertThat(manager.importAllData(repository, uri).isFailure).isTrue()
+        assertThat(repository.getWebAppCount()).isEqualTo(0)
+        assertThat(local.readText()).isEqualTo("local")
+    }
+
+    @Test
+    fun fullRestoreRollsBackWhenSettingsCannotBeWritten(): Unit = runBlocking {
+        val settings = make("datastore/theme_settings.preferences_pb", "saved")
+        val server = make("nodejs_projects/app/server.js", "old")
+        repository.createWebApp(WebApp(name = "Node", url = "", appType = AppType.NODEJS_APP,
+            nodejsConfig = NodeJsConfig(projectId = "app", projectName = "Node")))
+        val (_, uri) = backupFileUri()
+        manager.exportAllData(repository, uri).getOrThrow()
+        wipeApps()
+        server.parentFile!!.deleteRecursively()
+        check(settings.delete() && settings.mkdir())
+        val result = manager.importAllData(repository, uri)
+        assertThat(result.exceptionOrNull()).isInstanceOf(java.io.IOException::class.java)
+        assertThat(settings.isDirectory).isTrue()
+        assertThat(server.exists()).isFalse()
+        assertThat(repository.getWebAppCount()).isEqualTo(0)
+    }
+
+    @Test
+    fun fullRestoreMapsNewExistingAndMissingSourcesWithoutReusingForeignIds(): Unit = runBlocking {
+        val source = WebApp(name = "Source", url = "https://one.example")
+        val shared = WebApp(name = "Shared", url = "https://two.example")
+        val oldId = repository.createWebApp(source)
+        val sharedId = repository.createWebApp(shared)
+        val multi = WebApp(name = "Group", url = "", appType = AppType.MULTI_WEB,
+            multiWebConfig = MultiWebConfig(sites = listOf(oldId, sharedId, 999L).map {
+                MultiWebSite(id = it.toString(), type = "EXISTING", sourceAppId = it)
+            }))
+        repository.createWebApp(multi)
+        val (_, uri) = backupFileUri()
+        manager.exportAllData(repository, uri).getOrThrow()
+        wipeApps()
+        repository.createWebApp(WebApp(id = oldId, name = "Unrelated", url = "https://unrelated.example"))
+        val existing = repository.createWebApp(shared)
+        val result = manager.importAllData(repository, uri).getOrThrow()
+        assertThat(result.duplicateCount).isEqualTo(1)
+        val saved = repository.allWebApps.first()
+        val newId = saved.single { it.name == source.name }.id
+        assertThat(newId).isNotEqualTo(oldId)
+        val sites = saved.single { it.name == multi.name }.multiWebConfig!!.sites
+        assertThat(sites.map { it.sourceAppId }).containsExactly(newId, existing, 0L).inOrder()
+    }
+
+    @Test
+    fun fullRestoreRollsBackLocalSettingsProjectsAndRowsOnCancellation(): Unit = runBlocking {
+        val settings = make("datastore/theme_settings.preferences_pb", "saved")
+        val server = make("nodejs_projects/app/server.js", "old")
+        val node = WebApp(name = "Node", url = "", appType = AppType.NODEJS_APP,
+            nodejsConfig = NodeJsConfig(projectId = "app", projectName = "Node"))
+        repository.createWebApp(node)
+        val (_, uri) = backupFileUri()
+        manager.exportAllData(repository, uri).getOrThrow()
+        wipeApps()
+        server.parentFile!!.deleteRecursively()
+        settings.writeText("keep")
+        val result = runCatching {
+            manager.importAllData(repository, uri) { percent, _, _ ->
+                if (percent == 100) throw kotlinx.coroutines.CancellationException()
+            }
+        }
+        assertThat(result.exceptionOrNull()).isInstanceOf(kotlinx.coroutines.CancellationException::class.java)
+        assertThat(settings.readText()).isEqualTo("keep")
+        assertThat(server.exists()).isFalse()
+        assertThat(repository.getWebAppCount()).isEqualTo(0)
     }
 }

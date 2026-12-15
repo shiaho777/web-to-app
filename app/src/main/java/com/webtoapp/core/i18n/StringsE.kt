@@ -7820,16 +7820,16 @@ object StringsE {
     }
 
     val backupRestoreWarning: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "重复应用会跳过。完整备份中的本机设置和同名文件仍可能替换现有内容。"
-        AppLanguage.ENGLISH -> "Duplicate apps are skipped. Local settings and files with matching names may still be replaced."
-        AppLanguage.ARABIC -> "سيتم تخطي التطبيقات المكررة. قد تُستبدل الإعدادات المحلية والملفات التي تحمل الاسم نفسه."
-        AppLanguage.PORTUGUESE -> "Apps duplicados serão ignorados. Configurações locais e arquivos com o mesmo nome podem ser substituídos."
-        AppLanguage.SPANISH -> "Se omiten las apps duplicadas. Pueden reemplazarse ajustes locales y archivos con el mismo nombre."
-        AppLanguage.FRENCH -> "Les applications en double sont ignorées. Les réglages locaux et les fichiers de même nom peuvent être remplacés."
-        AppLanguage.GERMAN -> "Doppelte Apps werden übersprungen. Lokale Einstellungen und gleichnamige Dateien können überschrieben werden."
-        AppLanguage.RUSSIAN -> "Повторы приложений пропускаются. Локальные настройки и одноимённые файлы могут быть заменены."
-        AppLanguage.JAPANESE -> "重複するアプリはスキップします。端末の設定や同名ファイルは上書きされる場合があります。"
-        AppLanguage.KOREAN -> "중복 앱은 건너뜁니다. 로컬 설정과 이름이 같은 파일은 덮어쓸 수 있습니다."
+        AppLanguage.CHINESE -> "重复项目及其源码会跳过。完整恢复可能替换本机设置和插件数据。"
+        AppLanguage.ENGLISH -> "Duplicate projects and their source files are skipped. A full restore may replace local settings and plugin data."
+        AppLanguage.ARABIC -> "يتم تخطي المشاريع المكررة وملفات مصدرها. قد تستبدل الاستعادة الكاملة الإعدادات المحلية وبيانات الإضافات."
+        AppLanguage.PORTUGUESE -> "Projetos duplicados e seus arquivos de código são ignorados. A restauração completa pode substituir configurações locais e dados de plugins."
+        AppLanguage.SPANISH -> "Se omiten los proyectos duplicados y sus archivos fuente. La restauración completa puede sustituir los ajustes locales y los datos de los complementos."
+        AppLanguage.FRENCH -> "Les projets en double et leurs fichiers sources sont ignorés. Une restauration complète peut remplacer les paramètres locaux et les données des extensions."
+        AppLanguage.GERMAN -> "Doppelte Projekte und ihre Quelldateien werden übersprungen. Eine vollständige Wiederherstellung kann lokale Einstellungen und Plugin-Daten ersetzen."
+        AppLanguage.RUSSIAN -> "Повторяющиеся проекты и их исходные файлы пропускаются. Полное восстановление может заменить локальные настройки и данные плагинов."
+        AppLanguage.JAPANESE -> "重複するプロジェクトとそのソースファイルはスキップされます。完全復元では端末の設定やプラグインデータが置き換わる場合があります。"
+        AppLanguage.KOREAN -> "중복 프로젝트와 해당 소스 파일은 건너뜁니다. 전체 복원 시 로컬 설정과 플러그인 데이터가 교체될 수 있습니다."
     }
 
     val backupSkipped: String get() = when (Strings.lang) {

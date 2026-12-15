@@ -1,6 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
 import android.content.Context
+import androidx.core.content.pm.PackageInfoCompat
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.util.AppConstants
@@ -69,7 +70,7 @@ object BuildMetadataWriter {
                 .put("host", JSONObject()
                     .put("packageName", context.packageName)
                     .put("versionName", hostInfo?.versionName ?: JSONObject.NULL)
-                    .put("versionCode", hostInfo?.longVersionCode ?: JSONObject.NULL)
+                    .put("versionCode", hostInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: JSONObject.NULL)
                     .put("deviceSdk", android.os.Build.VERSION.SDK_INT))
 
             val out = File(apkFile.parentFile, apkFile.nameWithoutExtension + ".build.json")
@@ -77,14 +78,14 @@ object BuildMetadataWriter {
             AppLogger.i(TAG, "Build metadata written: ${out.name}")
             out
         } catch (e: Exception) {
-            AppLogger.w(TAG, "Build metadata write failed (build is unaffected): ${e.message}")
+            AppLogger.w(TAG, "Build metadata write failed: ${e.message}")
             null
         }
     }
 
     internal fun findLegacyAutomaticPackageName(context: Context, app: WebApp): String? {
         if (app.packageName != null || ApkBuilder.customPackageName(app) != null) return null
-        val packageName = ApkBuilder.generatePackageName(app.name)
+        val packageName = ApkBuilder.legacyPackageName(app.name)
         if (app.apkExportConfig?.perAppSigningEnabled == true &&
             PerAppSigningIdentity.existingFingerprint(context, packageName) != null) {
             return packageName

@@ -44,12 +44,24 @@ class WebAppRepository(
 
     suspend fun getWebApp(id: Long): WebApp? = webAppDao.getWebAppById(id)
 
-    suspend fun createWebApp(webApp: WebApp): Long {
-        return webAppDao.insert(webApp)
+    private fun newPackageName() = "com.w2a.p" + UUID.randomUUID().toString().replace("-", "")
+
+    private fun WebApp.withProjectIdentity(): WebApp {
+        if (packageName != null) return this
+        val published = apkExportConfig?.publishedPerAppSigning?.packageName
+            ?.takeIf { apkExportConfig.customPackageName.isNullOrBlank() }
+        return copy(packageName = published ?: newPackageName())
     }
 
+    internal suspend fun insertProject(webApp: WebApp): WebApp {
+        val project = webApp.withProjectIdentity()
+        return project.copy(id = webAppDao.insert(project))
+    }
+
+    suspend fun createWebApp(webApp: WebApp): Long = insertProject(webApp).id
+
     internal suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp =
-        webAppDao.insertEditorApp(draft, prepare)
+        webAppDao.insertEditorApp(draft.withProjectIdentity(), prepare)
 
     suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
         webAppDao.updateBuildOptions(id, options)
@@ -106,7 +118,7 @@ class WebAppRepository(
 
     suspend fun createWebApps(webApps: List<WebApp>): List<Long> {
         if (webApps.isEmpty()) return emptyList()
-        return webAppDao.insertAll(webApps)
+        return webAppDao.insertAll(webApps.map { it.withProjectIdentity() })
     }
 
     suspend fun updateWebApps(webApps: List<WebApp>) {
@@ -186,7 +198,7 @@ class WebAppRepository(
                     createdAt = now,
                     updatedAt = now,
                     isActivated = false,
-                    packageName = "com.w2a.p" + UUID.randomUUID().toString().replace("-", ""),
+                    packageName = newPackageName(),
                     apkExportConfig = original.apkExportConfig?.copy(
                         customPackageName = null,
                         publishedPerAppSigning = null
