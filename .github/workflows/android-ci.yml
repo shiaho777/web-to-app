@@ -11,9 +11,6 @@ permissions:
   contents: read
 
 concurrency:
-  # Group per ref AND event type: routine pushes to the same branch still cancel
-  # their superseded check runs, but a workflow_dispatch packaging run is never
-  # cancelled by a merge push landing on the same ref mid-build.
   group: android-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
@@ -25,6 +22,8 @@ jobs:
     steps:
       - name: Download code
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - name: Prepare Java
         uses: actions/setup-java@v5
@@ -53,14 +52,30 @@ jobs:
 
       - name: Run checks
         run: |
+          skip_sync=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && ! git diff --quiet --no-renames HEAD^1 HEAD -- \
+              shell/ app/src/main/ app/src/test/java/com/webtoapp/core/apkbuilder/ \
+              app/build.gradle.kts app/proguard-rules.pro build.gradle.kts gradle/ \
+              scripts/generate_shell_strings.py .github/workflows/android-ci.yml; then
+            skip_sync=false
+          fi
           ./gradlew --no-daemon --no-configuration-cache \
             -Dkotlin.compiler.execution.strategy=in-process \
-            -PskipShellTemplateSync=true \
+            -PskipShellTemplateSync="$skip_sync" \
             -PallowDebugSignedRelease=true \
             :app:compileStandardDebugKotlin \
             :shell:compileDebugKotlin \
             :app:testStandardDebugUnitTest \
             :app:checkConfigFieldDrift
+          if [[ "$skip_sync" == false ]]; then
+            template=app/src/main/assets/template/webview_shell.apk
+            cmp shell/build/outputs/apk/release/shell-release.apk "$template"
+            signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+            "$signer" verify --min-sdk-version 24 "$template"
+            for name in WebToApp-Demo WebToApp-SAEP-encrypted-false WebToApp-SAEP-encrypted-true; do
+              "$signer" verify "app/build/outputs/demo/$name.apk"
+            done
+          fi
 
       - name: Compile F-Droid variant
         run: |
@@ -119,8 +134,6 @@ jobs:
             :shell:assembleDebug \
             :shell:assembleRelease
 
-      # End-to-end proof that the export pipeline produces an installable APK: a real
-      # Robolectric build through ApkBuilder against the freshly built shell template.
       - name: Build generated demo APK
         run: |
           ./gradlew --no-daemon --no-configuration-cache \

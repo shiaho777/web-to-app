@@ -19,7 +19,7 @@ WebToApp 只构建一份 release 模板 `webview_shell.apk`。手机导出时会
 
 第一条命令将 `shell/build/outputs/apk/release/shell-release.apk` 复制到 `app/src/main/assets/template/webview_shell.apk`。这是本地构建产物，无需提交。第二条命令将构建器安装到连接的设备或模拟器。用这个构建器重新导出并安装测试项目。
 
-宿主的 `preBuild` 默认会触发同步。CI 编译和单元测试使用 `-PskipShellTemplateSync=true`，跳过了 release 模板打包和 R8 处理。
+宿主的 `preBuild` 默认会同步模板。涉及宿主主代码、Shell、导出测试或相关构建配置的 PR 会在 CI 中构建 Release 模板、比对同步结果，并验证模板和三个示例 APK 的签名。使用 `-PskipShellTemplateSync=true` 的检查会跳过模板构建。
 
 ## 跟踪启动过程
 

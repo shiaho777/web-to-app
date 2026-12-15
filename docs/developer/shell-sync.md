@@ -19,7 +19,7 @@ Without release credentials, add `-PallowDebugSignedRelease=true` to the standar
 
 The first command copies `shell/build/outputs/apk/release/shell-release.apk` to `app/src/main/assets/template/webview_shell.apk`. This local build output stays out of Git. The second command installs the builder on a connected device or emulator. Export and install a test project from that builder.
 
-The host’s `preBuild` normally triggers sync. CI uses `-PskipShellTemplateSync=true` for compile and unit checks. Those checks skip the release packaging and R8 steps.
+The host’s `preBuild` normally syncs the template. For PRs changing host main sources, the shell, export tests or selected build files, CI builds the release template, compares the synced bytes and verifies signatures on the template and three demo APKs. Checks using `-PskipShellTemplateSync=true` skip the template build.
 
 ## Trace startup
 
