@@ -33,6 +33,7 @@ import com.webtoapp.core.download.DependencyDownloadEngine
 import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.GodotAndroidRuntime
+import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.animation.CardCollapseTransition
@@ -44,11 +45,20 @@ import com.webtoapp.ui.theme.ifDescriptionsShown
 
 internal class BuildInspection(val version: String, val report: ApkExportPreflightReport)
 
-internal fun inspectBuild(context: Context, request: WebApp, engineError: String?): BuildInspection {
+internal suspend fun inspectBuild(context: Context, request: WebApp, engineError: String?): BuildInspection {
     val app = request.prepareBuild(context)
     val config = requireNotNull(app.apkExportConfig)
     val version = config.customVersionName?.takeIf { it.isNotBlank() } ?: "1.0.0"
     val issues = ApkExportPreflight.check(context, app).issues.toMutableList()
+    val packageName = ApkBuilder.resolvePackageName(app)
+    val conflict = AppDatabase.getInstance(context).projectPackageDao()
+        .candidates(app.id, packageName).firstOrNull { it.matches(packageName) }
+    if (conflict != null) {
+        issues += ApkExportPreflightIssue(
+            ApkExportPreflightSeverity.Warning, "packageConflict", Strings.preflightPackageConflict,
+            Strings.preflightPackageConflictMessage.format(conflict.name), packageName
+        )
+    }
     if (engineError != null) {
         issues += ApkExportPreflightIssue(
             ApkExportPreflightSeverity.Error, "engine", Strings.apkRuntimeTitle, engineError

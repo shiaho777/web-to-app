@@ -1994,16 +1994,42 @@ object StringsC {
     }
 
     val preflightPackageAutoMessage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "导出时会根据应用名称生成包名。正式分发前建议设置稳定包名。"
-        AppLanguage.ENGLISH -> "The package name will be generated from the app name during export. Set a stable package name before distribution."
-        AppLanguage.ARABIC -> "سيتم إنشاء اسم الحزمة من اسم التطبيق أثناء التصدير. يوصى بتحديد اسم حزمة ثابت قبل التوزيع."
-        AppLanguage.PORTUGUESE -> "O nome do pacote será gerado a partir do nome do app durante a exportação. Defina um nome de pacote estável antes da distribuição."
-        AppLanguage.SPANISH -> "El nombre del paquete se generará a partir del nombre de la app durante la exportación. Establezca un nombre de paquete estable antes de la distribución."
-        AppLanguage.FRENCH -> "Le nom du paquet sera généré à partir du nom de l'application lors de l'export. Définissez un nom de paquet stable avant la distribution."
-        AppLanguage.GERMAN -> "Der Paketname wird beim Export aus dem App-Namen generiert. Legen Sie vor der Verteilung einen stabilen Paketnamen fest."
-        AppLanguage.RUSSIAN -> "Имя пакета будет сгенерировано из имени приложения при экспорте. Установите стабильное имя пакета перед распространением."
-        AppLanguage.JAPANESE -> "エクスポート時にアプリ名からパッケージ名が生成されます。配布前に安定したパッケージ名を設定してください。"
-        AppLanguage.KOREAN -> "내보낼 때 앱 이름에서 패키지 이름이 생성됩니다. 배포 전에 안정적인 패키지 이름을 설정하세요."
+        AppLanguage.CHINESE -> "首次构建后会保留自动包名。更新已发布应用时，请核对包名和签名。"
+        AppLanguage.ENGLISH -> "The first build saves the automatic package name. Check the package name and signing key before updating a published app."
+        AppLanguage.ARABIC -> "يُحفظ اسم الحزمة التلقائي بعد أول بناء. تحقّق من اسم الحزمة ومفتاح التوقيع قبل تحديث تطبيق منشور."
+        AppLanguage.PORTUGUESE -> "A primeira compilação salva o nome automático do pacote. Confira o nome do pacote e a chave de assinatura antes de atualizar um app publicado."
+        AppLanguage.SPANISH -> "La primera compilación guarda el nombre automático del paquete. Comprueba el nombre del paquete y la clave de firma antes de actualizar una aplicación publicada."
+        AppLanguage.FRENCH -> "La première compilation enregistre le nom de paquet automatique. Vérifiez ce nom et la clé de signature avant de mettre à jour une application publiée."
+        AppLanguage.GERMAN -> "Der erste Build speichert den automatischen Paketnamen. Prüfe vor dem Update einer veröffentlichten App den Paketnamen und den Signaturschlüssel."
+        AppLanguage.RUSSIAN -> "При первой сборке сохраняется автоматически созданное имя пакета. Перед обновлением опубликованного приложения проверьте имя пакета и ключ подписи."
+        AppLanguage.JAPANESE -> "初回ビルドで自動生成されたパッケージ名が保存されます。公開済みアプリの更新前にパッケージ名と署名鍵を確認してください。"
+        AppLanguage.KOREAN -> "첫 빌드 후 자동 패키지 이름이 저장됩니다. 게시한 앱을 업데이트하기 전에 패키지 이름과 서명 키를 확인하세요."
+    }
+
+    val preflightPackageConflict: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "其他项目也在使用此包名"
+        AppLanguage.ENGLISH -> "Another project uses this package name"
+        AppLanguage.ARABIC -> "يستخدم مشروع آخر اسم الحزمة هذا"
+        AppLanguage.PORTUGUESE -> "Outro projeto usa este nome de pacote"
+        AppLanguage.SPANISH -> "Otro proyecto usa este nombre de paquete"
+        AppLanguage.FRENCH -> "Un autre projet utilise ce nom de paquet"
+        AppLanguage.GERMAN -> "Ein anderes Projekt verwendet diesen Paketnamen"
+        AppLanguage.RUSSIAN -> "Другое приложение использует это имя пакета"
+        AppLanguage.JAPANESE -> "同じパッケージ名を使うプロジェクトがあります"
+        AppLanguage.KOREAN -> "다른 프로젝트가 이 패키지 이름을 사용합니다"
+    }
+
+    val preflightPackageConflictMessage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "安装时可能会替换「%s」或因签名不同而失败。如需同时安装，请为新项目设置其他包名。"
+        AppLanguage.ENGLISH -> "Installation may replace “%s” or fail if the signatures differ. To install both, give the new project a different package name."
+        AppLanguage.ARABIC -> "قد يحل التطبيق محل «%s» أو يفشل التثبيت إذا اختلف التوقيع. لتثبيت التطبيقين، اختر اسم حزمة آخر للمشروع الجديد."
+        AppLanguage.PORTUGUESE -> "A instalação pode substituir “%s” ou falhar se as assinaturas forem diferentes. Para instalar ambos, use outro nome de pacote no novo projeto."
+        AppLanguage.SPANISH -> "La instalación puede sustituir a «%s» o fallar si las firmas difieren. Para instalar ambas aplicaciones, usa otro nombre de paquete en el proyecto nuevo."
+        AppLanguage.FRENCH -> "L’installation peut remplacer « %s » ou échouer si les signatures diffèrent. Pour installer les deux, choisissez un autre nom de paquet pour le nouveau projet."
+        AppLanguage.GERMAN -> "Die Installation kann „%s“ ersetzen oder bei abweichender Signatur fehlschlagen. Wähle für das neue Projekt einen anderen Paketnamen, um beide Apps zu installieren."
+        AppLanguage.RUSSIAN -> "Установка может заменить «%s» или завершиться ошибкой из-за разных подписей. Чтобы установить оба приложения, задайте новому проекту другое имя пакета."
+        AppLanguage.JAPANESE -> "「%s」が上書きされるか、署名の違いでインストールに失敗する場合があります。両方を使うには新しいプロジェクトに別のパッケージ名を設定してください。"
+        AppLanguage.KOREAN -> "설치 시 “%s” 앱이 교체되거나 서명이 다르면 설치에 실패할 수 있습니다. 두 앱을 모두 설치하려면 새 프로젝트에 다른 패키지 이름을 지정하세요."
     }
 
     val preflightIconMissingTitle: String get() = when (Strings.lang) {

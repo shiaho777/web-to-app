@@ -5,7 +5,7 @@ Export or import all app data — configs, icons, splash screens, BGM, and other
 ## How it works
 
 - **Export Data** — writes every app's configuration and resource files into a single `.zip` backup.
-- **Import Data** — restores a previously exported `.zip`. Imported apps are added as new entries; existing data is never overwritten.
+- **Import Data** — restores a previously exported `.zip`. Duplicate projects and their source files are skipped. If a new project needs a folder that already exists, WebToApp creates a separate folder. Check the preview before a full restore, which can replace local settings and plugin data.
 - If local settings files were restored, the app asks before restarting so they take effect.
 
 ## When to use
@@ -14,7 +14,7 @@ Moving projects between devices, or taking a snapshot before a major update.
 
 ## Notes
 
-- Importing adds new apps rather than merging — export a backup before updating the app.
+- Multi-Site projects reconnect to imported or matching local projects. If the backup omits a source project, select it again in the editor.
 - The backup is a plain `.zip` you can store anywhere.
 
 ## Source export archives

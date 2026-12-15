@@ -143,7 +143,10 @@ class ApkBuilder(private val context: Context) {
                 ?: webApp.packageName?.takeIf(PACKAGE_NAME_REGEX::matches)
                 ?: generatePackageName(webApp.name)
 
-        fun generatePackageName(appName: String): String {
+        fun generatePackageName(appName: String): String =
+            "com.w2a.p" + java.util.UUID.nameUUIDFromBytes(appName.toByteArray()).toString().replace("-", "")
+
+        internal fun legacyPackageName(appName: String): String {
             val raw = appName.hashCode().let {
                 if (it < 0) (-it).toString(36) else it.toString(36)
             }.take(4).padStart(4, '0')
@@ -347,7 +350,9 @@ class ApkBuilder(private val context: Context) {
         val current = AppDatabase.getInstance(context).webAppDao().getWebAppById(webApp.id) ?: return webApp
         val config = webApp.apkExportConfig ?: ApkExportConfig()
         return webApp.copy(
-            packageName = current.packageName ?: webApp.packageName,
+            packageName = current.packageName
+                ?: BuildMetadataWriter.findLegacyAutomaticPackageName(context, current)
+                ?: webApp.packageName,
             apkExportConfig = config.copy(
                 publishedPerAppSigning = current.apkExportConfig?.publishedPerAppSigning
                     ?: config.publishedPerAppSigning
