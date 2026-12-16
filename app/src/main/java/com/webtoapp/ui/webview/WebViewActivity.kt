@@ -65,7 +65,6 @@ import com.webtoapp.core.webview.LocalHttpServer
 import com.webtoapp.core.webview.LongPressHandler
 import com.webtoapp.core.webview.LongPressHapticGate
 import com.webtoapp.core.webview.VideoPosterCompat
-import com.webtoapp.core.webview.WebScrollTracker
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.core.webview.WebViewManager
 import com.webtoapp.core.host.HostRuntimePrefs
@@ -78,6 +77,7 @@ import com.webtoapp.data.model.SplashOrientation
 import com.webtoapp.data.model.SplashType
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.SwipeRefreshZone
 import com.webtoapp.data.model.withNotificationPolyfill
 import com.webtoapp.data.model.hasAnyToolbarItem
 import com.webtoapp.data.model.isBrowserToolbarVisible
@@ -994,9 +994,11 @@ open class WebViewActivity : AppCompatActivity() {
 
     private fun showPreview(savedInstanceState: Bundle?, previewApp: WebApp?, savedApp: WebApp?) {
         previewStarted = true
+        var refreshConfig by mutableStateOf((previewApp ?: savedApp)?.webViewConfig)
         if (savedApp != null) {
             lifecycleScope.launch {
                 WebToAppApplication.repository.getWebAppById(savedApp.id).collect { current ->
+                    if (current != null) refreshConfig = current.webViewConfig
                     if (!isFinishing && (current == null ||
                             PreviewTrust.forApp(this@WebViewActivity, current).activity(this@WebViewActivity is WebViewDocumentActivity) != this@WebViewActivity.javaClass)) {
                         finish()
@@ -1068,6 +1070,8 @@ open class WebViewActivity : AppCompatActivity() {
                 directUrl = directUrl,
                 previewApp = previewApp,
                 savedApp = savedApp,
+                swipeRefreshEnabled = refreshConfig?.swipeRefreshEnabled != false,
+                swipeRefreshZone = refreshConfig?.swipeRefreshZone ?: SwipeRefreshZone.TOP_EDGE,
                 testUrl = testUrl,
                 testModuleIds = testModuleIds,
                 onStatusBarConfigChanged = { config ->
@@ -1675,6 +1679,8 @@ fun WebViewScreen(
     directUrl: String?,
     previewApp: com.webtoapp.data.model.WebApp? = null,
     savedApp: WebApp? = null,
+    swipeRefreshEnabled: Boolean,
+    swipeRefreshZone: SwipeRefreshZone,
     testUrl: String? = null,
     testModuleIds: List<String>? = null,
     onStatusBarConfigChanged: ((com.webtoapp.data.model.WebViewConfig) -> Unit)? = null,
@@ -2270,7 +2276,6 @@ fun WebViewScreen(
                 isLoading = true
                 currentUrl = url ?: ""
                 errorMessage = null
-                webViewRef?.let { WebScrollTracker.reset(it) }
                 if (usesPageEdgeColor(webApp ?: previewApp)) {
                     statusBarColorTracker?.reset()
                     statusBarAutoColor = null
@@ -2320,7 +2325,6 @@ fun WebViewScreen(
                 webViewRef?.let {
                     canGoBack = it.canGoBack()
                     canGoForward = it.canGoForward()
-                    WebScrollTracker.injectScript(it)
                     VideoPosterCompat.injectScript(it)
 
                     if (webApp?.webViewConfig?.longPressMenuEnabled ?: true) {
@@ -3138,6 +3142,8 @@ fun WebViewScreen(
                             independentSessions = multiWebConfig.independentSessions
                         ),
                         webViewConfig = com.webtoapp.core.shell.WebViewShellConfig(
+                            swipeRefreshEnabled = swipeRefreshEnabled,
+                            swipeRefreshZone = swipeRefreshZone.name,
                             injectScripts = mwApp.webViewConfig.injectScripts.map { s ->
                                 com.webtoapp.core.shell.ShellUserScript(
                                     name = s.name,
@@ -3190,12 +3196,9 @@ fun WebViewScreen(
                             onWebViewCreated(wv, null)
                             tracker.scheduleSample(80L, settle = true)
                         },
-                        swipeRefreshEnabled = mwApp.webViewConfig.swipeRefreshEnabled,
+                        swipeRefreshEnabled = swipeRefreshEnabled,
                         isRefreshing = isRefreshing,
-                        onRefresh = {
-                            isRefreshing = true
-                            reloadBrowser()
-                        },
+                        onRefresh = { isRefreshing = true },
                         onBrowserSurfaceCreated = { surface ->
                             browserSurfaceRef = surface
                             (context as? WebViewActivity)?.browserSurface = surface
@@ -3238,7 +3241,6 @@ fun WebViewScreen(
                 key(webViewRecreationKey) {
 
                 var isConsoleExpanded by remember { mutableStateOf(false) }
-                val swipeRefreshEnabled = webApp?.webViewConfig?.swipeRefreshEnabled != false
 
                 Box(modifier = Modifier.fillMaxSize()) {
 
@@ -3251,7 +3253,6 @@ fun WebViewScreen(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                         ViewGroup.LayoutParams.MATCH_PARENT
                                     )
-                                    isEnabled = swipeRefreshEnabled
                                     val surface = com.webtoapp.core.engine.BrowserSurface.fromWebView(parked)
                                     tag = surface
                                     browserSurfaceRef = surface
@@ -3271,21 +3272,6 @@ fun WebViewScreen(
                                     android.graphics.Color.parseColor("#6750A4"),
                                     android.graphics.Color.parseColor("#7F67BE")
                                 )
-                                gestureZone = webApp?.webViewConfig?.swipeRefreshZone
-                                    ?: com.webtoapp.data.model.SwipeRefreshZone.TOP_EDGE
-                                isEnabled = swipeRefreshEnabled
-                                setOnRefreshListener {
-                                    isRefreshing = true
-                                    val surface = tag as? BrowserSurface
-                                    if (surface != null) surface.reload() else reloadBrowser()
-                                }
-
-                                var swipeChildWebView: WebView? = null
-                                setOnChildScrollUpCallback { _, _ ->
-                                    val wv = swipeChildWebView ?: return@setOnChildScrollUpCallback false
-                                    WebScrollTracker.scrollUpBlocked(wv, wv.scrollY)
-                                }
-
                                 val explicitTestIds = isTestMode && !testModuleIds.isNullOrEmpty()
                                 val pluginIds = if (explicitTestIds) {
                                     testModuleIds!!
@@ -3494,7 +3480,6 @@ fun WebViewScreen(
                                     tracker.attach()
                                     statusBarColorTracker = tracker
                                     onWebViewCreated(this, webApp)
-                                    WebScrollTracker.install(this)
 
                                     webViewRef = this
 
@@ -3516,14 +3501,9 @@ fun WebViewScreen(
                                         adBlocker.runWhenRulesInstalled { loadUrl(startUrl) }
                                     }
                                     }
-                                    swipeChildWebView = createdWebView
                                     addView(createdWebView)
                                 } else {
-                                    swipeChildWebView = null
                                     webViewRef = null
-                                    setOnChildScrollUpCallback { _, child ->
-                                        child?.canScrollVertically(-1) == true
-                                    }
                                     addView(
                                         surface.view,
                                         ViewGroup.LayoutParams(
@@ -3539,9 +3519,8 @@ fun WebViewScreen(
                             }
                         },
                         update = { swipeLayout ->
-                            swipeLayout.isEnabled = swipeRefreshEnabled
-                            if (swipeLayout.isRefreshing != isRefreshing) {
-                                swipeLayout.isRefreshing = isRefreshing
+                            swipeLayout.bindRefresh(swipeRefreshEnabled, swipeRefreshZone, isRefreshing) {
+                                isRefreshing = true
                             }
                         },
                         onRelease = { swipeLayout ->

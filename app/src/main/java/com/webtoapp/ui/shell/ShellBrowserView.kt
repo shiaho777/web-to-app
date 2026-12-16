@@ -22,7 +22,6 @@ import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.engine.EngineViewFactory
 import com.webtoapp.core.shell.ShellConfig
-import com.webtoapp.core.webview.WebScrollTracker
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.core.webview.WebViewManager
 import com.webtoapp.core.webview.WebViewRestoreGuard
@@ -115,13 +114,8 @@ internal fun ShellBrowserAndroidView(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
-                        isEnabled = swipeRefreshEnabled
                         val surface = BrowserSurface.fromWebView(parked)
                         tag = surface
-                        setOnRefreshListener {
-                            onRefresh()
-                            surface.reload()
-                        }
                         onSurfaceCreated?.invoke(surface)
                         onWebViewCreated(parked)
                         onWebViewRefUpdated(parked)
@@ -143,22 +137,6 @@ internal fun ShellBrowserAndroidView(
                         android.graphics.Color.parseColor("#6750A4"),
                         android.graphics.Color.parseColor("#7F67BE")
                     )
-                    gestureZone = webViewConfig.swipeRefreshZone
-                    isEnabled = swipeRefreshEnabled
-                    var surfaceRef: BrowserSurface? = null
-                    setOnRefreshListener {
-                        onRefresh()
-                        surfaceRef?.reload()
-                    }
-                    setOnChildScrollUpCallback { _, child ->
-                        val wv = child as? WebView
-                        if (wv != null) {
-                            WebScrollTracker.scrollUpBlocked(wv, wv.scrollY)
-                        } else {
-                            child?.canScrollVertically(-1) == true
-                        }
-                    }
-
                     val surface = EngineViewFactory.create(
                         context = ctx,
                         engineTypeName = config.engineType,
@@ -176,7 +154,6 @@ internal fun ShellBrowserAndroidView(
                         appOriginUrl = config.targetUrl,
                         webProfileName = webProfileName
                     )
-                    surfaceRef = surface
                     tag = surface
                     onSurfaceCreated?.invoke(surface)
 
@@ -251,7 +228,6 @@ internal fun ShellBrowserAndroidView(
                     }
 
                     if (wv != null) {
-                        WebScrollTracker.install(wv)
                         onWebViewCreated(wv)
                         onWebViewRefUpdated(wv)
                     }
@@ -300,10 +276,7 @@ internal fun ShellBrowserAndroidView(
                 }
             },
             update = { swipeLayout ->
-                swipeLayout.isEnabled = swipeRefreshEnabled
-                if (swipeLayout.isRefreshing != isRefreshing) {
-                    swipeLayout.isRefreshing = isRefreshing
-                }
+                swipeLayout.bindRefresh(swipeRefreshEnabled, webViewConfig.swipeRefreshZone, isRefreshing, onRefresh)
             },
             onRelease = { swipeLayout ->
                 deferredNavigation = null

@@ -18,18 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * On-device proof that a binary `responseType` survives the private-network XHR wrapper.
- *
- * The wrapper (`BridgedXHR`) used to keep `responseType` on itself and never forward it
- * to the native request. The native request therefore stayed on the default text type,
- * every binary loader received a String, and three.js reported
- * `Unexpected token 'g', "glTF0!..." is not valid JSON` for a 62 MB GLB.
- *
- * These tests run the real script in a real WebView against a real HTTP response, set
- * the type the way `GLTFLoader` does, and read back what the page actually receives.
- * They fail if either half regresses: the forwarding, or the responseText handling.
- */
 @RunWith(AndroidJUnit4::class)
 class BridgedXhrResponseTypeInstrumentedTest {
 
@@ -101,10 +89,7 @@ class BridgedXhrResponseTypeInstrumentedTest {
     fun binaryResponseNeverArrivesAsText() {
         val result = runProbe()
 
-        // The defect this pins: `response` was a String, so a GLB went to JSON.parse.
         assertEquals("[object ArrayBuffer]", result.getString("responseClass"))
-        // responseText has no text form under a binary type; it must stay a readable
-        // empty string rather than throwing InvalidStateError at the page.
         assertEquals("string:0", result.getString("responseText"))
     }
 
@@ -120,8 +105,6 @@ class BridgedXhrResponseTypeInstrumentedTest {
     fun readyStateConstantsSurviveTheWrapper() {
         val result = runProbe()
 
-        // A page that writes `xhr.readyState === XMLHttpRequest.DONE` reads the
-        // constant off the constructor the wrapper replaced.
         assertEquals(4, result.getInt("doneConstant"))
         assertEquals(0, result.getInt("unsentConstant"))
     }
@@ -129,7 +112,7 @@ class BridgedXhrResponseTypeInstrumentedTest {
     private fun runProbe(): JSONObject {
         val view = requireNotNull(webView) { "WebView is not ready" }
 
-        eval(view, WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT)
+        eval(view, PrivateNetworkApiBridgeScriptHolder.SCRIPT)
         eval(view, PROBE_SCRIPT)
 
         val deadline = System.currentTimeMillis() + 30_000
@@ -156,14 +139,12 @@ class BridgedXhrResponseTypeInstrumentedTest {
         return result[0] ?: "null"
     }
 
-    /** `evaluateJavascript` hands back a JSON literal; a string result arrives quoted. */
     private fun unquote(raw: String): String {
         if (raw.isEmpty() || raw == "null") return ""
         return JSONTokener(raw).nextValue() as? String ?: raw
     }
 
     private companion object {
-        /** Private host, so the wrapper installs (it is a local packaged page). */
         const val BASE_URL = "http://127.0.0.1:8080/"
         const val TEXT_BODY = "hello-from-webtoapp"
 

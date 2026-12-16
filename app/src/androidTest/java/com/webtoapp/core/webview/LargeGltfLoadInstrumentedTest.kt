@@ -22,21 +22,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * End-to-end proof against the 3D project that reported the crash.
- *
- * Runs the project's own `index.html`, its `three.r128.js` + `GLTFLoader.js`, and the
- * real 62 MB `scene.glb`, inside this app's WebView with the private-network XHR wrapper
- * installed exactly the way the app installs it (document-start script).
- *
- * The wrapper used to swallow `responseType`, so `GLTFLoader` received a String and three.js
- * failed with `Unexpected token 'g', "glTF0!..." is not valid JSON`. Success here means
- * `window.__3.model` exists — the callback the page itself only runs after the GLB parsed.
- *
- * The fixture is pushed by hand (62 MB does not belong in a test APK):
- *   adb push <decrypted>/html /data/local/tmp/wta3d_html
- *   adb shell run-as com.webtoapp cp -r /data/local/tmp/wta3d_html files/wta3d/html
- */
 @RunWith(AndroidJUnit4::class)
 class LargeGltfLoadInstrumentedTest {
 
@@ -88,15 +73,13 @@ class LargeGltfLoadInstrumentedTest {
                     loaded.countDown()
                 }
             }
-            // Document-start scripts only apply to loads registered after the call, so
-            // this has to happen before loadUrl — the same order the app uses.
             assertTrue(
                 "document-start scripts are unavailable on this WebView",
                 WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
             )
             WebViewCompat.addDocumentStartJavaScript(
                 view,
-                WebViewManager.PrivateNetworkApiBridgeScriptHolder.SCRIPT,
+                PrivateNetworkApiBridgeScriptHolder.SCRIPT,
                 setOf("*")
             )
             webView = view
@@ -111,25 +94,18 @@ class LargeGltfLoadInstrumentedTest {
             "model did not load: $vi\nconsole:\n" + console.takeLast(20).joinToString("\n"),
             vi.startsWith("ok")
         )
-        // Pin the real scene: the expected GLB has 204 meshes / ~954k triangles.
-        // A stub or a partial parse would not reach these numbers.
         val meshes = Regex("meshes=(\\d+)").find(vi)?.groupValues?.get(1)?.toInt() ?: -1
         val triangles = Regex("tris=(\\d+)").find(vi)?.groupValues?.get(1)?.toInt() ?: -1
-        // Without the wrapper in place this test proves nothing: the page would use the
-        // stock XMLHttpRequest and pass whether or not the wrapper forwards responseType.
         assertTrue(
             "the XHR wrapper was not installed, so this run proves nothing: $vi",
             vi.contains("wrapper=BridgedXHR")
         )
         assertTrue("expected the full scene, got $vi", meshes >= 150)
         assertTrue("expected real geometry, got $vi", triangles >= 500_000)
-        // 62 MB cannot cross WebView and parse to 1.7M vertices instantly; a verdict
-        // this fast would mean the probe read a stale marker.
         assertTrue("suspiciously fast (${outcome.elapsedMs}ms): $vi", outcome.elapsedMs >= 200)
         println("[gltf] $vi in ${outcome.elapsedMs}ms")
     }
 
-    /** Polls the page's own success marker and its error banner. */
     private fun awaitModel(view: WebView, timeoutMs: Long): Outcome {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val started = System.currentTimeMillis()
@@ -172,7 +148,6 @@ class LargeGltfLoadInstrumentedTest {
 
     private data class Outcome(val verdict: String, val elapsedMs: Long)
 
-    /** Minimal static file server: correct Content-Length, streams the body. */
     private fun startServer(directory: File): Int {
         val socket = ServerSocket(0, 16, java.net.InetAddress.getByName("127.0.0.1"))
         server = socket

@@ -15,7 +15,6 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.webview.LongPressHandler
 import com.webtoapp.core.webview.LongPressHapticGate
 import com.webtoapp.core.webview.VideoPosterCompat
-import com.webtoapp.core.webview.WebScrollTracker
 import com.webtoapp.core.webview.WebViewCallbacks
 
 private fun isLocalRuntimeShellUrl(url: String?): Boolean {
@@ -58,7 +57,6 @@ fun createShellWebViewCallbacks(
             (context as? ShellActivity)?.onShellPageStarted()
             updateLoading(true)
             updateUrl(url ?: "")
-            webViewRefProvider()?.let { WebScrollTracker.reset(it) }
             resetStatusBarAutoColor()
             com.webtoapp.core.shell.ShellLogger.logWebView("开始加载", url ?: "")
         }
@@ -112,7 +110,6 @@ fun createShellWebViewCallbacks(
             webViewRefProvider()?.let {
                 val isLocalRuntimePage = isLocalRuntimeShellUrl(url)
                 updateNavigation(it.canGoBack(), it.canGoForward())
-                WebScrollTracker.injectScript(it)
                 VideoPosterCompat.injectScript(it)
 
                 if (config.translateEnabled && !isLocalRuntimePage) {
