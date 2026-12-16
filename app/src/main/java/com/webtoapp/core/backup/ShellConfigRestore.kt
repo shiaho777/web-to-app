@@ -319,6 +319,8 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             javaScriptEnabled = wv.javaScriptEnabled,
             domStorageEnabled = wv.domStorageEnabled,
             allowFileAccess = wv.allowFileAccess,
+            allowFileAccessFromFileURLs = wv.allowFileAccessFromFileURLs,
+            allowUniversalAccessFromFileURLs = wv.allowUniversalAccessFromFileURLs,
             allowContentAccess = wv.allowContentAccess,
             cacheEnabled = wv.cacheEnabled,
             clearBrowsingDataOnLaunch = wv.clearBrowsingDataOnLaunch,

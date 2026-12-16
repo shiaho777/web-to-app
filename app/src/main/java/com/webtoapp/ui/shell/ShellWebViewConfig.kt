@@ -14,7 +14,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         javaScriptEnabled = config.webViewConfig.javaScriptEnabled,
         domStorageEnabled = config.webViewConfig.domStorageEnabled,
         allowFileAccess = needsFileAccess,
-        allowContentAccess = config.webViewConfig.allowContentAccess || needsFileAccess,
+        allowContentAccess = config.webViewConfig.allowContentAccess || isLocalFileApp || config.htmlUsesFileScheme,
         cacheEnabled = config.webViewConfig.cacheEnabled && !config.webViewConfig.clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch,
         clientCertificateAuthEnabled = config.webViewConfig.clientCertificateAuthEnabled,
@@ -49,6 +49,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         toolbarShowConsole = config.webViewConfig.toolbarShowConsole,
         toolbarShowFind = config.webViewConfig.toolbarShowFind,
         showStatusBarInFullscreen = config.webViewConfig.showStatusBarInFullscreen,
+        hideStatusBarInVideoFullscreen = config.webViewConfig.hideStatusBarInVideoFullscreen,
         showNavigationBarInFullscreen = config.webViewConfig.showNavigationBarInFullscreen,
         showToolbarInFullscreen = config.webViewConfig.showToolbarInFullscreen,
         displayCutoutMode = try {
@@ -79,7 +80,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
 
         statusBarColorModeDark = try { com.webtoapp.data.model.StatusBarColorMode.valueOf(config.webViewConfig.statusBarColorModeDark) } catch (e: Exception) { com.webtoapp.data.model.StatusBarColorMode.TRANSPARENT },
         statusBarColorDark = config.webViewConfig.statusBarColorDark,
-        statusBarDarkIconsDark = config.webViewConfig.statusBarDarkIconsDark ?: false,
+        statusBarDarkIconsDark = config.webViewConfig.statusBarDarkIconsDark,
         statusBarBackgroundTypeDark = try { com.webtoapp.data.model.StatusBarBackgroundType.valueOf(config.webViewConfig.statusBarBackgroundTypeDark) } catch (e: Exception) { com.webtoapp.data.model.StatusBarBackgroundType.COLOR },
         statusBarBackgroundImageDark = config.webViewConfig.statusBarBackgroundImageDark,
         statusBarBackgroundAlphaDark = config.webViewConfig.statusBarBackgroundAlphaDark,
@@ -303,8 +304,8 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
             showRenderCrashErrorUi = config.webViewConfig.errorPageConfig.showRenderCrashErrorUi
         ),
 
-        allowFileAccessFromFileURLs = isLocalFileApp,
-        allowUniversalAccessFromFileURLs = isLocalFileApp,
+        allowFileAccessFromFileURLs = config.webViewConfig.allowFileAccessFromFileURLs,
+        allowUniversalAccessFromFileURLs = config.webViewConfig.allowUniversalAccessFromFileURLs,
 
         proxyMode = config.webViewConfig.proxyMode,
         proxyHost = config.webViewConfig.proxyHost,

@@ -4,7 +4,11 @@ import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.WebApp
 
-internal fun WebApp.buildMultiWebBlock(context: Context?, packageName: String): MultiWebBlock {
+internal fun WebApp.buildMultiWebBlock(
+    context: Context?,
+    packageName: String,
+    isPreview: Boolean = false
+): MultiWebBlock {
     val repo = context?.let {
         try {
             org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
@@ -18,7 +22,7 @@ internal fun WebApp.buildMultiWebBlock(context: Context?, packageName: String): 
                 val resolved = resolveMultiWebSiteSource(sourceApp, parentAppId = this.id, siteName = site.name)
                 resolved?.let {
                     runCatching {
-                        buildSiteShellConfig(it, packageName, site.id, context)
+                        buildSiteShellConfig(it, packageName, site.id, context, isPreview)
                     }.getOrElse { e ->
                         AppLogger.w("ApkBuilder", "MultiWeb site \"${site.name}\" config skipped (${e.message}), using its URL")
                         null
@@ -134,7 +138,8 @@ internal fun resolveMultiWebSiteSource(
     sourceApp: WebApp?,
     parentAppId: Long,
     siteName: String
-): WebApp? {    if (sourceApp == null) return null
+): WebApp? {
+    if (sourceApp == null) return null
     if (sourceApp.appType == com.webtoapp.data.model.AppType.MULTI_WEB) {
         AppLogger.w(
             "ApkBuilder",

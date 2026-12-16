@@ -13,6 +13,31 @@ internal object ApkConfigJsonFactory {
 
     internal fun toShellConfigJson(config: ApkConfig): String = configGson.toJson(config.toShellPayload())
 
+    internal fun multiWebPreview(config: ApkConfig): com.webtoapp.core.shell.ShellConfig {
+        val web = configGson.fromJson(
+            configGson.toJsonTree(config.webViewConfigPayload()),
+            com.webtoapp.core.shell.WebViewShellConfig::class.java
+        )
+        val multi = configGson.fromJson(
+            configGson.toJsonTree(config.multiWebConfigPayload() - "sites"),
+            com.webtoapp.core.shell.MultiWebShellConfig::class.java
+        )
+        return com.webtoapp.core.shell.ShellConfig(
+            appName = config.appName,
+            appType = config.appType,
+            engineType = config.engineType,
+            androidTvMode = config.meta.androidTvMode,
+            multiWebConfig = multi.copy(sites = config.multiWeb.sites),
+            webViewConfig = web.copy(
+                statusBarBackgroundImage = config.statusBar.backgroundImage,
+                statusBarBackgroundImageDark = config.statusBar.backgroundImageDark,
+                floatingWindowConfig = web.floatingWindowConfig.copy(
+                    minimizedIconPath = config.floatingWindow.minimizedIconPath
+                )
+            )
+        )
+    }
+
     fun create(config: ApkConfig, gson: com.google.gson.Gson = configGson): String {
         ApkConfigValidator.requireValid(config)
         return gson.toJson(config.toShellPayload())
@@ -158,6 +183,8 @@ internal object ApkConfigJsonFactory {
         "javaScriptEnabled" to webView.javaScriptEnabled,
         "domStorageEnabled" to webView.domStorageEnabled,
         "allowFileAccess" to webView.allowFileAccess,
+        "allowFileAccessFromFileURLs" to webView.allowFileAccessFromFileURLs,
+        "allowUniversalAccessFromFileURLs" to webView.allowUniversalAccessFromFileURLs,
         "allowContentAccess" to webView.allowContentAccess,
         "cacheEnabled" to webView.cacheEnabled,
         "clearBrowsingDataOnLaunch" to webView.clearBrowsingDataOnLaunch,

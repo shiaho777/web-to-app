@@ -183,6 +183,20 @@ internal fun mergeSitePlugins(
     )
 }
 
+internal fun resolveSiteWebViewConfig(
+    parent: com.webtoapp.core.shell.WebViewShellConfig,
+    site: com.webtoapp.core.shell.WebViewShellConfig?,
+    sitesUseOwnConfig: Boolean,
+    androidTvMode: Boolean
+): com.webtoapp.core.shell.WebViewShellConfig {
+    val base = if (sitesUseOwnConfig && site != null) site else parent
+    val scripts = site?.injectScripts.orEmpty()
+    val merged = if (scripts.isEmpty()) base else base.copy(
+        injectScripts = scripts + parent.injectScripts.filter { candidate -> scripts.none { it.name == candidate.name } }
+    )
+    return if (androidTvMode) merged.forAndroidTv() else merged
+}
+
 @Composable
 private fun SiteContent(
     site: MultiWebSiteShellConfig,
@@ -198,11 +212,10 @@ private fun SiteContent(
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {}
 ) {
     val siteCfg = site.siteShellConfig
-    val parentScripts = config.webViewConfig.injectScripts
-    val siteScripts = siteCfg?.webViewConfig?.injectScripts.orEmpty()
-    val mergedScripts = siteScripts +
-        parentScripts.filter { parent -> siteScripts.none { it.name == parent.name } }
-    val sitesUseOwn = config.multiWebConfig?.sitesUseOwnConfig == true
+    val sitesUseOwn = config.multiWebConfig.sitesUseOwnConfig
+    val siteWebView = remember(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode) {
+        resolveSiteWebViewConfig(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode)
+    }
     val merged = mergeSitePlugins(
         sitesUseOwnConfig = sitesUseOwn,
         parentEnabled = config.pluginsEnabled,
@@ -212,12 +225,6 @@ private fun SiteContent(
         siteIds = siteCfg?.pluginIds.orEmpty(),
         sitePlugins = siteCfg?.embeddedPlugins.orEmpty(),
     )
-    val baseWvConfig = if (sitesUseOwn) {
-        siteCfg?.webViewConfig
-    } else {
-        config.webViewConfig
-    }
-    val siteWebView = baseWvConfig ?: config.webViewConfig
     val effectiveConfig = siteCfg?.copy(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
         androidTvMode = config.androidTvMode,
@@ -228,9 +235,7 @@ private fun SiteContent(
         embeddedPlugins = merged.embeddedPlugins,
         pluginEntryStyle = config.pluginEntryStyle,
         pluginPanelStyle = config.pluginPanelStyle,
-        webViewConfig = (if (config.androidTvMode) siteWebView.forAndroidTv() else siteWebView).copy(
-            injectScripts = mergedScripts
-        )
+        webViewConfig = siteWebView
     ) ?: ShellConfig(
         appName = site.name,
         appType = "WEB",
@@ -245,11 +250,11 @@ private fun SiteContent(
         embeddedPlugins = merged.embeddedPlugins,
         pluginEntryStyle = config.pluginEntryStyle,
         pluginPanelStyle = config.pluginPanelStyle,
-        webViewConfig = config.webViewConfig.copy(
-            injectScripts = mergedScripts
-        )
+        webViewConfig = siteWebView
     )
-    val siteWvCfg = remember(site.id, effectiveConfig.webViewConfig) { buildWebViewConfig(effectiveConfig) }
+    val siteWvCfg = remember(siteWebView, effectiveConfig.appType, effectiveConfig.htmlUsesFileScheme) {
+        buildWebViewConfig(effectiveConfig)
+    }
 
     var recreationTick by remember(site.id) { mutableIntStateOf(0) }
     var liveWebView by remember(site.id) { mutableStateOf<WebView?>(null) }
@@ -307,7 +312,7 @@ private fun SiteContent(
         webViewCallbacks = siteCallbacks,
         webViewManager = lazyOf(webViewManager),
         deepLinkUrl = site.url.takeIf { site.appType == "WEB" && it.isNotBlank() },
-        swipeRefreshEnabled = swipeRefreshEnabled,
+        swipeRefreshEnabled = if (sitesUseOwn) siteWvCfg.swipeRefreshEnabled else swipeRefreshEnabled,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         onWebViewCreated = { wv ->
