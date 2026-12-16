@@ -3,6 +3,7 @@ package com.webtoapp.ui.viewmodel
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Stable
+import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.activation.ActivationCode
 import com.webtoapp.core.appearance.DeviceDisguiseConfig
 import com.webtoapp.data.model.ActivationDialogConfig
@@ -71,8 +72,8 @@ fun WebApp.toEditState(): EditState {
         activationRequireEveryTime = synced.activationRequireEveryTime,
         activationDialogConfig = synced.activationDialogConfig ?: ActivationDialogConfig(),
         activationRemoteConfig = synced.activationRemoteConfig,
-        announcementEnabled = synced.announcementEnabled,
-        announcement = synced.announcement ?: Announcement(),
+        announcementEnabled = synced.enabledAnnouncement != null,
+        announcement = synced.announcement?.copy(enabled = true) ?: Announcement(),
         adBlockEnabled = synced.adBlockEnabled,
         adBlockRules = synced.adBlockRules,
         adBlockSubscriptions = synced.adBlockSubscriptions,
@@ -108,13 +109,6 @@ fun EditState.withRuntimePermissionsSyncedFromFeatures(): EditState {
 }
 
 
-/**
- * Applies the "browser toolbar" master toggle to a [WebViewConfig] (#654 redesign).
- *
- * Turning the toolbar on flips every item flag on — the user then trims individual
- * buttons from the all-on slate. Turning it off flips them all off: "off" means no
- * toolbar at all, so a re-enable must not resurrect stale per-item choices.
- */
 fun WebViewConfig.withBrowserToolbarEnabled(enabled: Boolean): WebViewConfig = copy(
     browserToolbarEnabled = enabled,
     toolbarShowTitle = enabled,

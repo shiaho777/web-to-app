@@ -51,17 +51,20 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import com.webtoapp.ui.components.WebSwipeRefreshLayout
 import com.webtoapp.WebToAppApplication
+import com.webtoapp.core.announcement.AnnouncementManager
+import com.webtoapp.core.announcement.enabledAnnouncement
+import com.webtoapp.core.apkbuilder.buildTranslateBlock
 import com.webtoapp.core.apkbuilder.orderedBgmTracks
 import com.webtoapp.core.apkbuilder.previewBgmConfig
 import com.webtoapp.ui.shared.configureEdgeToEdge
+import com.webtoapp.ui.shell.AnnouncementEffects
 import com.webtoapp.ui.shell.BgmOverlays
 import com.webtoapp.ui.shell.rememberBgmPlayerState
+import com.webtoapp.ui.shell.shouldTranslatePage
 import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
 import com.webtoapp.ui.shell.BrowserInputPanels
-import com.webtoapp.core.apkbuilder.buildTranslateBlock
 import com.webtoapp.ui.shell.LocalBrowserChromeHost
-import com.webtoapp.ui.shell.shouldTranslatePage
 import com.webtoapp.core.webview.HtmlRuntimeLoadInspector
 import com.webtoapp.core.port.PortConflictException
 import com.webtoapp.core.port.PortManager
@@ -1702,7 +1705,10 @@ fun WebViewScreen(
     val activity = context as android.app.Activity
     val repository = WebToAppApplication.repository
     val activation = WebToAppApplication.activation
-    val announcement = WebToAppApplication.announcement
+    val announcement = remember(previewApp) {
+        if (previewApp == null) WebToAppApplication.announcement
+        else AnnouncementManager(context.applicationContext, DraftAnnouncementStore())
+    }
     val adBlocker = WebToAppApplication.adBlock
 
     val isTestMode = !testUrl.isNullOrBlank()
@@ -1714,12 +1720,11 @@ fun WebViewScreen(
     var pageTitle by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showActivationDialog by remember { mutableStateOf(false) }
-    var showAnnouncementDialog by remember { mutableStateOf(false) }
+    val showAnnouncementDialog = remember(appId, previewApp) { mutableStateOf(false) }
     var remainingDaysNotice by remember {
         mutableStateOf<com.webtoapp.core.activation.RemainingDaysNotice?>(null)
     }
     var remainingDaysIncludeSplash by remember { mutableStateOf(false) }
-    var remainingDaysFromLaunch by remember { mutableStateOf(true) }
 
     var remoteDeliveredUrl by remember { mutableStateOf<String?>(null) }
 
@@ -1764,17 +1769,10 @@ fun WebViewScreen(
     val scope = rememberCoroutineScope()
     val longPressHandler = remember { LongPressHandler(context, scope) }
 
-    suspend fun openPreviewAnnouncement(fromLaunch: Boolean) {
-        val app = webApp ?: return
-        if (!isActivated || !app.announcementEnabled) return
-        showAnnouncementDialog = if (fromLaunch) {
-            if (app.announcement?.triggerOnLaunch == true) {
-                announcement.shouldShowAnnouncementForTrigger(appId, app.announcement, isLaunch = true)
-            } else {
-                false
-            }
-        } else {
-            announcement.shouldShowAnnouncement(appId, app.announcement)
+    suspend fun openPreviewAnnouncement() {
+        val notice = webApp?.enabledAnnouncement ?: return
+        if (isActivated && announcement.shouldShowAnnouncement(appId, notice)) {
+            showAnnouncementDialog.value = true
         }
     }
 
@@ -1903,6 +1901,7 @@ fun WebViewScreen(
                 if (previewApp.adBlockEnabled) adBlocker.releaseRuleInstall()
             }
 
+            openPreviewAnnouncement()
             (activity as? WebViewActivity)?.fullscreenVideoOrientation =
                 previewApp.webViewConfig.fullscreenVideoOrientation
 
@@ -2024,9 +2023,8 @@ fun WebViewScreen(
                 if (launchNotice != null) {
                     remainingDaysNotice = launchNotice
                     remainingDaysIncludeSplash = true
-                    remainingDaysFromLaunch = true
                 } else {
-                    openPreviewAnnouncement(fromLaunch = true)
+                    openPreviewAnnouncement()
                     openPreviewSplash()
                 }
 
@@ -2106,67 +2104,9 @@ fun WebViewScreen(
         }
     }
 
-    DisposableEffect(Unit) {
-
-        if (webApp?.announcementEnabled == true && webApp?.announcement?.triggerOnNoNetwork == true) {
-            announcement.startNetworkMonitoring()
-        }
-
-        onDispose {
-            announcement.stopNetworkMonitoring()
-        }
-    }
-
-    val networkAvailable by announcement.isNetworkAvailable.collectAsStateWithLifecycle()
-    var lastNetworkState by remember { mutableStateOf(true) }
-
-    LaunchedEffect(networkAvailable, webApp, isActivated) {
-
-        if (lastNetworkState && !networkAvailable && isActivated) {
-            val app = webApp
-            if (app != null && app.announcementEnabled && app.announcement?.triggerOnNoNetwork == true) {
-                val shouldShow = announcement.shouldShowAnnouncementForTrigger(
-                    appId,
-                    app.announcement,
-                    isNoNetwork = true
-                )
-                if (shouldShow && !showAnnouncementDialog) {
-                    showAnnouncementDialog = true
-                }
-            }
-        }
-        lastNetworkState = networkAvailable
-    }
-
-    LaunchedEffect(webApp, isActivated) {
-        val app = webApp ?: return@LaunchedEffect
-        if (!isActivated) return@LaunchedEffect
-
-        val intervalMinutes = app.announcement?.triggerIntervalMinutes ?: 0
-        if (!app.announcementEnabled || intervalMinutes <= 0) return@LaunchedEffect
-
-        if (app.announcement?.triggerIntervalIncludeLaunch == true) {
-            announcement.resetIntervalTrigger(appId)
-        }
-
-        while (true) {
-            val nextDelay = announcement.getMillisUntilNextIntervalAnnouncement(appId, app.announcement)
-            delay(nextDelay.coerceIn(1_000L, intervalMinutes * 60 * 1000L))
-
-            if (!isActivated || webApp != app) break
-
-            if (announcement.shouldTriggerIntervalAnnouncement(appId, app.announcement)) {
-                val shouldShow = announcement.shouldShowAnnouncementForTrigger(
-                    appId,
-                    app.announcement,
-                    isInterval = true
-                )
-                if (shouldShow && !showAnnouncementDialog) {
-                    showAnnouncementDialog = true
-                    announcement.markIntervalTrigger(appId)
-                }
-            }
-        }
+    val activeAnnouncement = webApp?.enabledAnnouncement
+    if (isActivationChecked && isActivated && activeAnnouncement != null) {
+        AnnouncementEffects(announcement, appId, activeAnnouncement, showAnnouncementDialog)
     }
 
     LaunchedEffect(showSplash, splashCountdown) {
@@ -3684,9 +3624,8 @@ fun WebViewScreen(
                     if (notice != null) {
                         remainingDaysNotice = notice
                         remainingDaysIncludeSplash = false
-                        remainingDaysFromLaunch = false
                     } else {
-                        openPreviewAnnouncement(fromLaunch = false)
+                        openPreviewAnnouncement()
                     }
                 }
             }
@@ -3698,19 +3637,18 @@ fun WebViewScreen(
             notice = notice,
             onDismiss = {
                 val includeSplash = remainingDaysIncludeSplash
-                val fromLaunch = remainingDaysFromLaunch
                 remainingDaysNotice = null
                 scope.launch {
-                    openPreviewAnnouncement(fromLaunch)
+                    openPreviewAnnouncement()
                     if (includeSplash) openPreviewSplash()
                 }
             }
         )
     }
 
-    if (showAnnouncementDialog && webApp?.announcement != null) {
-        val ann = webApp!!.announcement!!
-com.webtoapp.ui.components.announcement.AnnouncementDialog(
+    if (showAnnouncementDialog.value && activeAnnouncement != null) {
+        val ann = activeAnnouncement
+        com.webtoapp.ui.components.announcement.AnnouncementDialog(
             config = com.webtoapp.ui.components.announcement.AnnouncementConfig(
                 announcement = ann,
                 template = ann.template.toUiTemplate(),
@@ -3719,7 +3657,7 @@ com.webtoapp.ui.components.announcement.AnnouncementDialog(
                 }
             ),
             onDismiss = {
-                showAnnouncementDialog = false
+                showAnnouncementDialog.value = false
                 val scope = (context as? AppCompatActivity)?.lifecycleScope
                 scope?.launch {
                     announcement.markAnnouncementShown(appId, ann.version)

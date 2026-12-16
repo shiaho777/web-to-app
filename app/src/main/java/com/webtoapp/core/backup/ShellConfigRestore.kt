@@ -1,5 +1,6 @@
 package com.webtoapp.core.backup
 
+import com.webtoapp.core.announcement.toAnnouncement
 import com.webtoapp.core.errorpage.ErrorPageConfig
 import com.webtoapp.core.errorpage.ErrorPageMode
 import com.webtoapp.core.errorpage.ErrorPageStyle
@@ -7,8 +8,6 @@ import com.webtoapp.core.errorpage.MiniGameType
 import com.webtoapp.core.kernel.KernelFlavor
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.data.model.ActivationDialogConfig
-import com.webtoapp.data.model.Announcement
-import com.webtoapp.data.model.AnnouncementTemplateType
 import com.webtoapp.data.model.ApkEncryptionConfig
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
@@ -295,24 +294,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             )
         } else null,
         announcementEnabled = announcementEnabled,
-        announcement = Announcement(
-            title = announcementTitle,
-            content = announcementContent,
-            contentIsHtml = announcementContentIsHtml,
-            linkUrl = announcementLink.ifBlank { null },
-            linkText = announcementLinkText.ifBlank { null },
-            showOnce = announcementShowOnce,
-            enabled = announcementEnabled,
-            version = announcementVersion,
-            template = enumOrDefault(announcementTemplate, AnnouncementTemplateType.MINIMAL),
-            requireConfirmation = announcementRequireConfirmation,
-            allowNeverShow = announcementAllowNeverShow,
-            triggerOnLaunch = announcementTriggerOnLaunch,
-            triggerOnNoNetwork = announcementTriggerOnNoNetwork,
-            triggerIntervalMinutes = announcementTriggerIntervalMinutes,
-            triggerIntervalIncludeLaunch = announcementTriggerIntervalIncludeLaunch,
-            showIcon = announcementShowIcon
-        ),
+        announcement = toAnnouncement().copy(enabled = true),
         adBlockEnabled = adBlockEnabled,
         adBlockRules = adBlockRules,
         adBlockSubscriptions = adBlockSubscriptions,

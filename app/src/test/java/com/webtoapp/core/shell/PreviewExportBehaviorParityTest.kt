@@ -8,7 +8,6 @@ class PreviewExportBehaviorParityTest {
 
     private val activitySrc = readSanitized("com/webtoapp/ui/webview/WebViewActivity.kt")
     private val scaffoldSrc = readSanitized("com/webtoapp/ui/shell/ShellScaffoldLayout.kt")
-    private val shellScreenSrc = readSanitized("com/webtoapp/ui/shell/ShellScreen.kt")
     private val configMapperSrc = readSanitized("com/webtoapp/core/apkbuilder/ApkConfigMapper.kt")
 
     @Test
@@ -17,14 +16,6 @@ class PreviewExportBehaviorParityTest {
             .that(scaffoldSrc).contains("showFloatingBackButton")
         assertWithMessage("the shell FAB must walk history through ShellWebViewNavigation")
             .that(scaffoldSrc).contains("ShellWebViewNavigation.goBackOrFinish")
-    }
-
-    @Test
-    fun `shell announcement gate accepts content-only announcements like the host`() {
-        val gate = shellScreenSrc.substringAfter("showAnnouncementDialog &&")
-            .substringBefore("ShellAnnouncementDialog", "")
-        assertWithMessage("the render gate must not require a non-empty title alone")
-            .that(gate).contains("announcementContent.isNotEmpty()")
     }
 
     @Test

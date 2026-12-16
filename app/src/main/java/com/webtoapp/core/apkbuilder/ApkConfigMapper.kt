@@ -1,6 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
 import android.content.Context
+import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.BgmShellItem
@@ -190,7 +191,7 @@ private fun WebApp.buildAdBlockBlock(): AdBlockBlock = AdBlockBlock(
 )
 
 private fun WebApp.buildAnnouncementBlock(): AnnouncementBlock = AnnouncementBlock(
-    enabled = announcementEnabled,
+    enabled = enabledAnnouncement != null,
     title = announcement?.title ?: "",
     content = announcement?.content ?: "",
     contentIsHtml = announcement?.contentIsHtml ?: false,

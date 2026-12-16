@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webtoapp.core.announcement.toAnnouncement
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.APP_AD_BLOCK_ASSET
@@ -25,7 +25,6 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.shell.installBundledRules
 import com.webtoapp.core.webview.LongPressHandler
 import com.webtoapp.core.webview.WebViewCallbacks
-import com.webtoapp.data.model.Announcement
 import com.webtoapp.data.model.hasAnyToolbarItem
 import com.webtoapp.data.model.isBrowserToolbarVisible
 import com.webtoapp.ui.components.RemainingDaysNoticeDialog
@@ -38,17 +37,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val CONSOLE_LOG_CAP = 500
-
-internal fun buildShellAnnouncement(config: ShellConfig): Announcement = Announcement(
-    title = config.announcementTitle,
-    content = config.announcementContent,
-    linkUrl = config.announcementLink.ifEmpty { null },
-    showOnce = config.announcementShowOnce,
-    version = config.announcementVersion,
-    triggerOnLaunch = config.announcementTriggerOnLaunch,
-    triggerOnNoNetwork = config.announcementTriggerOnNoNetwork,
-    triggerIntervalMinutes = config.announcementTriggerIntervalMinutes
-)
 
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +60,7 @@ fun ShellScreen(
     val activity = context as android.app.Activity
     val activation by remember { lazy { WebToAppApplication.activation } }
     val announcement by remember { lazy { WebToAppApplication.announcement } }
+    val activeAnnouncement = remember(config) { if (config.announcementEnabled) config.toAnnouncement() else null }
     val adBlocker = remember(config.adBlockEnabled) {
         if (config.adBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() } else null
     }
@@ -86,12 +75,11 @@ fun ShellScreen(
     var pageTitle by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showActivationDialog by remember { mutableStateOf(false) }
-    var showAnnouncementDialog by remember { mutableStateOf(false) }
+    val showAnnouncementDialog = remember(activeAnnouncement) { mutableStateOf(false) }
     var remainingDaysNotice by remember {
         mutableStateOf<com.webtoapp.core.activation.RemainingDaysNotice?>(null)
     }
     var remainingDaysIncludeSplash by remember { mutableStateOf(false) }
-    var remainingDaysFromLaunch by remember { mutableStateOf(true) }
 
     var showConsole by remember { mutableStateOf(false) }
     var consoleMessages by remember { mutableStateOf<List<ConsoleLogEntry>>(emptyList()) }
@@ -166,14 +154,9 @@ fun ShellScreen(
                 ?: com.webtoapp.core.activation.ActivationCode.fromLegacyString(raw)
         }
 
-    suspend fun openShellAnnouncement(fromLaunch: Boolean) {
-        if (!isActivated || !config.announcementEnabled) return
-        if (config.announcementTitle.isEmpty() && config.announcementContent.isEmpty()) return
-        val ann = buildShellAnnouncement(config)
-        showAnnouncementDialog = if (fromLaunch) {
-            announcement.shouldShowAnnouncementForTrigger(-1L, ann, isLaunch = true)
-        } else {
-            announcement.shouldShowAnnouncement(-1L, ann)
+    suspend fun openShellAnnouncement() {
+        if (isActivated && activeAnnouncement != null && announcement.shouldShowAnnouncement(-1L, activeAnnouncement)) {
+            showAnnouncementDialog.value = true
         }
     }
 
@@ -237,13 +220,12 @@ fun ShellScreen(
                 if (notice != null) {
                     remainingDaysNotice = notice
                     remainingDaysIncludeSplash = true
-                    remainingDaysFromLaunch = true
                 }
             }
         }
 
         if (remainingDaysNotice == null) {
-            openShellAnnouncement(fromLaunch = true)
+            openShellAnnouncement()
         }
 
         val validOrientationModes = setOf("PORTRAIT", "LANDSCAPE", "REVERSE_PORTRAIT", "REVERSE_LANDSCAPE", "SENSOR_PORTRAIT", "SENSOR_LANDSCAPE", "AUTO")
@@ -301,50 +283,8 @@ fun ShellScreen(
 
     }
 
-    if (config.announcementEnabled && config.announcementTriggerOnNoNetwork) {
-        DisposableEffect(announcement) {
-            announcement.startNetworkMonitoring()
-            onDispose { announcement.stopNetworkMonitoring() }
-        }
-
-        val networkAvailable by announcement.isNetworkAvailable.collectAsStateWithLifecycle()
-        var lastNetworkState by remember { mutableStateOf(true) }
-        LaunchedEffect(networkAvailable, isActivated) {
-            if (lastNetworkState && !networkAvailable && isActivated) {
-                val shouldShow = announcement.shouldShowAnnouncementForTrigger(
-                    -1L,
-                    buildShellAnnouncement(config),
-                    isNoNetwork = true
-                )
-                if (shouldShow && !showAnnouncementDialog) {
-                    showAnnouncementDialog = true
-                }
-            }
-            lastNetworkState = networkAvailable
-        }
-    }
-
-    LaunchedEffect(isActivated) {
-        val intervalMinutes = config.announcementTriggerIntervalMinutes
-        if (!isActivated || !config.announcementEnabled || intervalMinutes <= 0) return@LaunchedEffect
-
-        if (config.announcementTriggerIntervalIncludeLaunch) {
-            announcement.resetIntervalTrigger(-1L)
-        }
-
-        val ann = buildShellAnnouncement(config)
-        while (true) {
-            val nextDelay = announcement.getMillisUntilNextIntervalAnnouncement(-1L, ann)
-            delay(nextDelay.coerceIn(1_000L, intervalMinutes * 60_000L))
-
-            if (announcement.shouldTriggerIntervalAnnouncement(-1L, ann)) {
-                val shouldShow = announcement.shouldShowAnnouncementForTrigger(-1L, ann, isInterval = true)
-                if (shouldShow && !showAnnouncementDialog) {
-                    showAnnouncementDialog = true
-                    announcement.markIntervalTrigger(-1L)
-                }
-            }
-        }
+    if (isActivationChecked && isActivated && activeAnnouncement != null) {
+        AnnouncementEffects(announcement, -1L, activeAnnouncement, showAnnouncementDialog)
     }
 
     fun usesPageEdgeColor(): Boolean {
@@ -697,9 +637,8 @@ fun ShellScreen(
                     if (notice != null) {
                         remainingDaysNotice = notice
                         remainingDaysIncludeSplash = false
-                        remainingDaysFromLaunch = false
                     } else {
-                        openShellAnnouncement(fromLaunch = false)
+                        openShellAnnouncement()
                     }
                 }
             }
@@ -711,22 +650,20 @@ fun ShellScreen(
             notice = notice,
             onDismiss = {
                 val includeSplash = remainingDaysIncludeSplash
-                val fromLaunch = remainingDaysFromLaunch
                 remainingDaysNotice = null
                 scope.launch {
-                    openShellAnnouncement(fromLaunch)
+                    openShellAnnouncement()
                     if (includeSplash) openShellSplash()
                 }
             }
         )
     }
 
-    if (showAnnouncementDialog &&
-        (config.announcementTitle.isNotEmpty() || config.announcementContent.isNotEmpty())
-    ) {
+    if (showAnnouncementDialog.value && activeAnnouncement != null) {
         ShellAnnouncementDialog(
-            config = config,
-            onDismiss = { showAnnouncementDialog = false }
+            shellAnnouncement = activeAnnouncement,
+            hasCustomIcon = config.announcementHasCustomIcon,
+            onDismiss = { showAnnouncementDialog.value = false }
         )
     }
 

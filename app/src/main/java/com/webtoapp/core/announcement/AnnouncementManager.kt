@@ -21,7 +21,12 @@ import kotlinx.coroutines.flow.first
 
 private val Context.announcementDataStore: DataStore<Preferences> by previewPreferences(name = "announcement")
 
-class AnnouncementManager(private val context: Context) {
+class AnnouncementManager internal constructor(
+    private val context: Context,
+    private val store: DataStore<Preferences>
+) {
+    constructor(context: Context) : this(context, context.announcementDataStore)
+
 
     companion object {
         private const val TAG = "AnnouncementManager"
@@ -161,49 +166,49 @@ class AnnouncementManager(private val context: Context) {
     }
 
     private suspend fun getLastIntervalTriggerTime(appId: Long): Long {
-        return context.announcementDataStore.data.first()[
+        return store.data.first()[
             longPreferencesKey("announcement_interval_trigger_$appId")
         ] ?: 0L
     }
 
     suspend fun markIntervalTrigger(appId: Long) {
-        context.announcementDataStore.edit { preferences ->
+        store.edit { preferences ->
             preferences[longPreferencesKey("announcement_interval_trigger_$appId")] = System.currentTimeMillis()
         }
     }
 
     suspend fun resetIntervalTrigger(appId: Long) {
-        context.announcementDataStore.edit { preferences ->
+        store.edit { preferences ->
             preferences.remove(longPreferencesKey("announcement_interval_trigger_$appId"))
         }
     }
 
     private suspend fun isNeverShow(appId: Long): Boolean {
-        return context.announcementDataStore.data.first()[
+        return store.data.first()[
             booleanPreferencesKey("announcement_never_show_$appId")
         ] ?: false
     }
 
     suspend fun markNeverShow(appId: Long) {
-        context.announcementDataStore.edit { preferences ->
+        store.edit { preferences ->
             preferences[booleanPreferencesKey("announcement_never_show_$appId")] = true
         }
     }
 
     private suspend fun getShownVersion(appId: Long): Int {
-        return context.announcementDataStore.data.first()[
+        return store.data.first()[
             intPreferencesKey("announcement_shown_$appId")
         ] ?: 0
     }
 
     suspend fun markAnnouncementShown(appId: Long, version: Int) {
-        context.announcementDataStore.edit { preferences ->
+        store.edit { preferences ->
             preferences[intPreferencesKey("announcement_shown_$appId")] = version
         }
     }
 
     suspend fun resetAnnouncementStatus(appId: Long) {
-        context.announcementDataStore.edit { preferences ->
+        store.edit { preferences ->
             preferences.remove(intPreferencesKey("announcement_shown_$appId"))
         }
     }
