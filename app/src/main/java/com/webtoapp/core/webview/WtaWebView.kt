@@ -11,6 +11,7 @@ import android.webkit.WebView
 
 class WtaWebView(context: Context) : WebView(context) {
     internal var owner: WebViewManager? = null
+    internal var pageColors: PageColorObservation? = null
     private var destroyed = false
 
     override fun destroy() {
@@ -54,7 +55,13 @@ class WtaWebView(context: Context) : WebView(context) {
         addJavascriptInterface(backgroundHold, BackgroundMediaScript.JS_INTERFACE)
     }
 
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        pageColors?.onVisibilityChanged(isShown && windowVisibility == View.VISIBLE)
+    }
+
     override fun onWindowVisibilityChanged(visibility: Int) {
+        pageColors?.onVisibilityChanged(isShown && visibility == View.VISIBLE)
         if (keepPlayingInBackground && visibility != View.VISIBLE) {
             super.onWindowVisibilityChanged(View.VISIBLE)
             return

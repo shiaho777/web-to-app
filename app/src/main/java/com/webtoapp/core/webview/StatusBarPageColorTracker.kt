@@ -18,7 +18,7 @@ import java.util.Locale
 import org.json.JSONObject
 
 object StatusBarPageColorSampler {
-    private val sampleScript = """
+    internal val sampleScript = """
         (function() {
             function clamp(v) {
                 return Math.max(0, Math.min(255, Math.round(v || 0)));
@@ -27,9 +27,12 @@ object StatusBarPageColorSampler {
                 var hex = clamp(v).toString(16).toUpperCase();
                 return hex.length === 1 ? '0' + hex : hex;
             }
+            var renderTop = false;
+            var samplingTop = true;
             function rgbaToHex(r, g, b, a) {
                 if (a == null) a = 1;
                 if (a <= 0.02) return null;
+                if (samplingTop && a < 1) renderTop = true;
                 return '#' + toHex(r) + toHex(g) + toHex(b);
             }
             function parseColor(value) {
@@ -65,33 +68,38 @@ object StatusBarPageColorSampler {
                 if (isNaN(r) || isNaN(g) || isNaN(b) || isNaN(a)) return null;
                 return rgbaToHex(r, g, b, a);
             }
-            function colorFromElement(element, skipBackgroundImages) {
-                var current = element;
-                while (current) {
-                    try {
-                        var style = getComputedStyle(current);
-                        if (skipBackgroundImages && style.backgroundImage && style.backgroundImage !== 'none') return null;
-                        var color = parseColor(style.backgroundColor);
-                        if (color) return color;
-                    } catch (e) {
+            function colorFromElement(element) {
+                var color = null;
+                for (var current = element; current; current = current.parentElement) {
+                    var style = getComputedStyle(current);
+                    if (style.opacity === '0') return null;
+                    if (samplingTop && Number(style.opacity) < 1) renderTop = true;
+                    if (color) continue;
+                    if (samplingTop && style.backgroundImage && style.backgroundImage !== 'none') {
+                        renderTop = true;
+                        return null;
                     }
-                    current = current.parentElement;
+                    color = parseColor(style.backgroundColor);
                 }
-                return null;
+                return color;
             }
-            function sampleArea(y, skipBackgroundImages) {
-                var width = Math.max(1, window.innerWidth || 0);
-                var height = Math.max(1, window.innerHeight || 0);
-                var sampleY = Math.max(1, Math.min(height - 1, Math.round(y)));
-                var xs = [0.2, 0.5, 0.8].map(function(ratio) {
-                    return Math.max(1, Math.min(width - 1, Math.round(width * ratio)));
-                });
-                for (var i = 0; i < xs.length; i++) {
-                    var element = document.elementFromPoint(xs[i], sampleY);
-                    var color = colorFromElement(element, skipBackgroundImages);
+            function samplePoint(x, y) {
+                var stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [document.elementFromPoint(x, y)];
+                for (var i = 0; i < stack.length; i++) {
+                    var color = colorFromElement(stack[i]);
                     if (color) return color;
                 }
                 return null;
+            }
+            function sampleArea(y) {
+                var width = Math.max(1, window.innerWidth || 0);
+                var height = Math.max(1, window.innerHeight || 0);
+                var sampleY = Math.max(1, Math.min(height - 1, Math.round(y)));
+                var colors = [0.2, 0.5, 0.8].map(function(ratio) {
+                    return samplePoint(Math.max(1, Math.min(width - 1, Math.round(width * ratio))), sampleY);
+                });
+                if (colors[0] && colors[0] === colors[2]) return colors[0];
+                return colors[1] || colors[0] || colors[2];
             }
             function metaThemeColor() {
                 var tags = document.querySelectorAll('meta[name="theme-color" i]');
@@ -103,13 +111,14 @@ object StatusBarPageColorSampler {
                 }
                 return null;
             }
-            var top = sampleArea(1, true) ||
-                sampleArea(6, true) ||
-                sampleArea(12, true) ||
-                sampleArea(20, true) ||
-                sampleArea((window.visualViewport && window.visualViewport.offsetTop) || 1, true) ||
+            var top = sampleArea(1) ||
+                sampleArea(6) ||
+                sampleArea(12) ||
+                sampleArea(20) ||
+                sampleArea((window.visualViewport && window.visualViewport.offsetTop) || 1) ||
                 metaThemeColor() ||
                 null;
+            samplingTop = false;
             var bottom = sampleArea(heightEdge(-1)) ||
                 sampleArea(heightEdge(-8)) ||
                 sampleArea(heightEdge(-24)) ||
@@ -122,16 +131,19 @@ object StatusBarPageColorSampler {
                 colorFromElement(document.documentElement) ||
                 top ||
                 bottom;
-            return JSON.stringify({ top: top, bottom: bottom, page: page });
+            return JSON.stringify({ top: top, bottom: bottom, page: page, renderTop: renderTop });
         })();
     """.trimIndent()
 
     fun sample(webView: WebView, sampleRenderedTop: Boolean, onColors: (PageEdgeColors) -> Unit) {
         try {
             webView.evaluateJavascript(sampleScript) { result ->
-                val colors = decodePageEdgeColors(result)
-                if (sampleRenderedTop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && usesWebViewDarkening(webView)) {
-                    sampleRenderedTop(webView) { renderedTop ->
+                val sample = decodeSample(result)
+                val colors = sample.colors
+                if (sampleRenderedTop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    (sample.renderTop || usesWebViewDarkening(webView))
+                ) {
+                    sampleRenderedTop(webView, sample.renderTop) { renderedTop ->
                         onColors(if (renderedTop == null) colors else colors.copy(top = renderedTop))
                     }
                 } else {
@@ -151,7 +163,7 @@ object StatusBarPageColorSampler {
                 WebSettingsCompat.getForceDark(webView.settings) == WebSettingsCompat.FORCE_DARK_ON)
 
     @RequiresApi(Build.VERSION_CODES.O)
-    private fun sampleRenderedTop(webView: WebView, onColor: (String?) -> Unit) {
+    private fun sampleRenderedTop(webView: WebView, useMedian: Boolean, onColor: (String?) -> Unit) {
         val window = activityWindow(webView.context) ?: return onColor(null)
         val handler = webView.handler ?: return onColor(null)
         val bounds = Rect()
@@ -178,7 +190,7 @@ object StatusBarPageColorSampler {
                 val color = if (result == PixelCopy.SUCCESS) {
                     val pixels = IntArray(bitmap.width * bitmap.height)
                     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                    representativeRenderedPageColor(pixels)
+                    representativeRenderedPageColor(pixels, useMedian)
                 } else {
                     null
                 }
@@ -202,16 +214,23 @@ object StatusBarPageColorSampler {
         return null
     }
 
-    fun decodePageEdgeColors(result: String?): PageEdgeColors {
-        if (result.isNullOrBlank() || result == "null") return PageEdgeColors(null, null)
-        val text = unwrapJsString(result) ?: return PageEdgeColors(null, null)
-        if (text.startsWith("#")) return PageEdgeColors(text, text, text)
-        val parsed = runCatching { JSONObject(text) }.getOrNull()
-            ?: return PageEdgeColors(null, null)
-        return PageEdgeColors(
-            top = parsed.optString("top").takeIf { it.isNotBlank() && it != "null" },
-            bottom = parsed.optString("bottom").takeIf { it.isNotBlank() && it != "null" },
-            page = parsed.optString("page").takeIf { it.isNotBlank() && it != "null" }
+    internal data class Sample(val colors: PageEdgeColors, val renderTop: Boolean = false)
+
+    fun decodePageEdgeColors(result: String?): PageEdgeColors = decodeSample(result).colors
+
+    internal fun decodeSample(result: String?): Sample {
+        val empty = Sample(PageEdgeColors(null, null))
+        if (result.isNullOrBlank() || result == "null") return empty
+        val text = unwrapJsString(result) ?: return empty
+        if (text.startsWith("#")) return Sample(PageEdgeColors(text, text, text))
+        val parsed = runCatching { JSONObject(text) }.getOrNull() ?: return empty
+        return Sample(
+            PageEdgeColors(
+                top = parsed.optString("top").takeIf { it.isNotBlank() && it != "null" },
+                bottom = parsed.optString("bottom").takeIf { it.isNotBlank() && it != "null" },
+                page = parsed.optString("page").takeIf { it.isNotBlank() && it != "null" }
+            ),
+            parsed.optBoolean("renderTop")
         )
     }
 
@@ -228,15 +247,19 @@ object StatusBarPageColorSampler {
 
 data class PageEdgeColors(val top: String?, val bottom: String?, val page: String? = null)
 
-internal fun representativeRenderedPageColor(pixels: IntArray): String? {
-    val mostCommon = pixels.asIterable()
-        .filter { it ushr 24 == 255 }
-        .groupingBy { it }
-        .eachCount()
-        .maxByOrNull { it.value }
-        ?.takeIf { it.value > pixels.size / 2 }
-        ?.key ?: return null
-    return String.format(Locale.ROOT, "#%06X", mostCommon and 0xFFFFFF)
+internal fun representativeRenderedPageColor(pixels: IntArray, useMedian: Boolean = false): String? {
+    val opaque = pixels.filter { it ushr 24 == 255 }
+    if (opaque.size <= pixels.size / 2) return null
+    val dominant = opaque.groupingBy { it }.eachCount().maxByOrNull { it.value }
+    val rgb = when {
+        dominant != null && dominant.value > pixels.size / 2 -> dominant.key and 0xFFFFFF
+        useMedian -> {
+            fun median(shift: Int) = opaque.map { (it ushr shift) and 255 }.sorted()[opaque.size / 2]
+            (median(16) shl 16) or (median(8) shl 8) or median(0)
+        }
+        else -> return null
+    }
+    return String.format(Locale.ROOT, "#%06X", rgb)
 }
 
 internal fun statusBarSampleDelays(firstDelayMs: Long, settle: Boolean): LongArray {
@@ -275,6 +298,15 @@ class StatusBarPageColorTracker(
     private val shouldSampleRenderedTop: () -> Boolean = { true }
 ) {
     private val gate = PageColorSampleGate()
+    private var burst = gate.begin()
+    private var attached = false
+    private var ready = false
+    private var changePending = false
+    private val observation get() = (webView as? WtaWebView)?.pageColors
+    private val change = Runnable {
+        changePending = false
+        if (ready) sample(burst)
+    }
     private val pending = ArrayList<Runnable>(3)
     private val scrollListeners = java.util.concurrent.CopyOnWriteArrayList<(Int) -> Unit>()
 
@@ -287,50 +319,87 @@ class StatusBarPageColorTracker(
     }
 
     fun attach() {
-        webView.setOnScrollChangeListener { _, _, _, _, _ ->
-            val y = webView.scrollY
-            onScroll?.invoke(y)
-            scrollListeners.forEach { it(y) }
-            scheduleSample(48L)
-        }
+        if (attached) return
+        attached = true
+        val source = observation
+        if (source != null) source.add(this)
+        else webView.setOnScrollChangeListener { _, _, y, _, _ -> onScrollChanged(y) }
     }
 
     fun detach() {
+        if (!attached) return
+        attached = false
         cancelPending()
-        webView.setOnScrollChangeListener(null)
+        observation?.remove(this) ?: webView.setOnScrollChangeListener(null)
     }
 
     fun reset() {
+        ready = false
         cancelPending()
+        observation?.refresh()
         onColors(PageEdgeColors(null, null))
     }
 
+    internal fun watchesPage() = attached && ready && shouldSample() && shouldSampleRenderedTop()
+
+    internal fun onVisibilityChanged(visible: Boolean) {
+        if (visible) scheduleSample(48L, settle = true) else cancelPending()
+    }
+
+    internal fun onPageColorChange() {
+        if (watchesPage()) queueChange()
+    }
+
+    internal fun onScrollChanged(y: Int) {
+        onScroll?.invoke(y)
+        scrollListeners.forEach { it(y) }
+        queueChange()
+    }
+
+    private fun queueChange() {
+        if (!attached || !ready || changePending) return
+        changePending = true
+        webView.postDelayed(change, 48L)
+    }
+
     fun scheduleSample(delayMs: Long = 0L, settle: Boolean = false) {
-        val burst = cancelPending()
-        if (!shouldSample()) {
+        if (!attached) return
+        cancelPending()
+        ready = shouldSample()
+        if (!ready) {
+            observation?.refresh()
             onColors(PageEdgeColors(null, null))
             return
         }
+        val generation = burst
         for (delay in statusBarSampleDelays(delayMs, settle)) {
             val task = Runnable {
-                val sampleId = gate.open(burst) ?: return@Runnable
-                if (!shouldSample()) {
-                    if (gate.accept(burst, sampleId)) onColors(PageEdgeColors(null, null))
-                    return@Runnable
-                }
-                StatusBarPageColorSampler.sample(webView, shouldSampleRenderedTop()) { colors ->
-                    if (gate.accept(burst, sampleId)) onColors(colors)
-                }
+                if (generation != burst) return@Runnable
+                observation?.refresh()
+                sample(generation)
             }
             pending.add(task)
             webView.postDelayed(task, delay)
         }
     }
 
-    private fun cancelPending(): Int {
-        val burst = gate.begin()
+    private fun sample(generation: Int) {
+        if (!webView.isShown || webView.windowVisibility != android.view.View.VISIBLE) return
+        val sampleId = gate.open(generation) ?: return
+        if (!shouldSample()) {
+            if (gate.accept(generation, sampleId)) onColors(PageEdgeColors(null, null))
+            return
+        }
+        StatusBarPageColorSampler.sample(webView, shouldSampleRenderedTop()) { colors ->
+            if (gate.accept(generation, sampleId)) onColors(colors)
+        }
+    }
+
+    private fun cancelPending() {
+        burst = gate.begin()
+        webView.removeCallbacks(change)
+        changePending = false
         for (task in pending) webView.removeCallbacks(task)
         pending.clear()
-        return burst
     }
 }
