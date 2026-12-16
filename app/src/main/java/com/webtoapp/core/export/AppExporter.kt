@@ -15,6 +15,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.host.AdvancedAppTypes
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebApp
@@ -286,7 +287,7 @@ class AppExporter(private val context: Context) {
         "activationCodeList" to activationCodeList,
         "adBlockEnabled" to adBlockEnabled,
         "adBlockRules" to adBlockRules,
-        "announcementEnabled" to announcementEnabled,
+        "announcementEnabled" to (enabledAnnouncement != null),
         "announcement" to announcement,
         "webViewConfig" to webViewConfig
     )

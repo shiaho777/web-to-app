@@ -62,8 +62,8 @@ fun ShellActivationDialog(
                     config.activationCodes
                 )
             }
-            // AlreadyActivated counts too: re-entering the card that already backs
-            // the grant must still let the user in, not trap them on the dialog.
+
+
             when (result) {
                 is ActivationResult.Success -> onActivated(result.url)
                 is ActivationResult.AlreadyActivated -> onActivated(null)
@@ -90,30 +90,14 @@ internal fun parseOfflinePolicy(
 }
 
 @Composable
-fun ShellAnnouncementDialog(
-    config: ShellConfig,
+internal fun ShellAnnouncementDialog(
+    shellAnnouncement: Announcement,
+    hasCustomIcon: Boolean,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val announcement = WebToAppApplication.announcement
-
-    val shellAnnouncement = Announcement(
-        title = config.announcementTitle,
-        content = config.announcementContent,
-        contentIsHtml = config.announcementContentIsHtml,
-        linkUrl = config.announcementLink.ifEmpty { null },
-        linkText = config.announcementLinkText.ifEmpty { null },
-        template = try {
-            com.webtoapp.data.model.AnnouncementTemplateType.valueOf(config.announcementTemplate).toUiTemplate().type
-        } catch (e: Exception) {
-            com.webtoapp.data.model.AnnouncementTemplateType.MINIMAL
-        },
-        requireConfirmation = config.announcementRequireConfirmation,
-        allowNeverShow = config.announcementAllowNeverShow,
-        showIcon = config.announcementShowIcon
-    )
-
-    val customIconBitmap = if (config.announcementHasCustomIcon) {
+    val customIconBitmap = if (hasCustomIcon) {
         try {
             val bytes = com.webtoapp.core.crypto.AssetDecryptor(context).loadAsset("announcement_icon.png")
             com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapBytes(bytes)
@@ -130,12 +114,12 @@ fun ShellAnnouncementDialog(
             onDismiss()
             val scope = (context as? AppCompatActivity)?.lifecycleScope
             scope?.launch {
-                announcement.markAnnouncementShown(-1L, config.announcementVersion)
+                announcement.markAnnouncementShown(-1L, shellAnnouncement.version)
             }
         },
         onLinkClick = { url ->
-            // Guarded like the preview's announcement dialog: normalize, reject blank targets,
-            // and survive a missing browser app instead of crashing inside composition.
+
+
             try {
                 val safeUrl = normalizeExternalUrlForIntent(url)
                 if (safeUrl.isBlank()) {
