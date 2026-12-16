@@ -693,10 +693,12 @@ private fun WebApp.buildBgmBlock(): BgmBlock {
     )
 }
 
-private fun WebApp.buildTranslateBlock(): TranslateBlock = TranslateBlock(
+internal fun WebApp.buildTranslateBlock(): TranslateBlock = TranslateBlock(
     enabled = translateEnabled,
     targetLanguage = translateConfig?.targetLanguage?.code ?: "zh-CN",
-    showButton = translateConfig?.showFloatingButton ?: true
+    showButton = translateConfig?.showFloatingButton ?: true,
+    autoOnLoad = translateConfig?.autoTranslateOnLoad ?: true,
+    preferredEngine = translateConfig?.preferredEngine?.name ?: "AUTO"
 )
 
 private fun WebApp.buildPluginBlock(context: Context?): PluginBlock = PluginBlock(

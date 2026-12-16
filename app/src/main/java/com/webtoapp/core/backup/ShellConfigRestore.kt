@@ -78,6 +78,7 @@ import com.webtoapp.data.model.StatusBarColorMode
 import com.webtoapp.data.model.SwipeRefreshZone
 import com.webtoapp.data.model.ThirdPartyCookieMode
 import com.webtoapp.data.model.TranslateConfig
+import com.webtoapp.data.model.TranslateEngine
 import com.webtoapp.data.model.TranslateLanguage
 import com.webtoapp.data.model.UserAgentMode
 import com.webtoapp.data.model.UserScript
@@ -665,7 +666,9 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
         translateEnabled = translateEnabled,
         translateConfig = TranslateConfig(
             targetLanguage = TranslateLanguage.entries.firstOrNull { it.code == translateTargetLanguage } ?: TranslateLanguage.CHINESE,
-            showFloatingButton = translateShowButton
+            showFloatingButton = translateShowButton,
+            preferredEngine = enumOrDefault(translatePreferredEngine, TranslateEngine.AUTO),
+            autoTranslateOnLoad = translateAutoOnLoad
         ),
         pluginsEnabled = pluginsEnabled,
         pluginIds = pluginIds,

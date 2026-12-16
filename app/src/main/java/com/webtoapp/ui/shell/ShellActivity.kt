@@ -746,8 +746,10 @@ class ShellActivity : AppCompatActivity() {
                             }
                         }
 
-                        translateBridge = TranslateBridge(wv, lifecycleScope)
-                        wv.addJavascriptInterface(translateBridge!!, TranslateBridge.JS_INTERFACE_NAME)
+                        if (config.translateEnabled) {
+                            translateBridge = TranslateBridge(wv, lifecycleScope)
+                            wv.addJavascriptInterface(translateBridge!!, TranslateBridge.JS_INTERFACE_NAME)
+                        }
 
                         val downloadLocationMode = try {
                             com.webtoapp.data.model.DownloadLocationMode.valueOf(config.webViewConfig.downloadLocationMode)
@@ -981,6 +983,9 @@ class ShellActivity : AppCompatActivity() {
             putExtra(FloatingWindowService.EXTRA_TRANSLATE_ENABLED, config.translateEnabled)
             putExtra(FloatingWindowService.EXTRA_TRANSLATE_TARGET_LANGUAGE, config.translateTargetLanguage)
             putExtra(FloatingWindowService.EXTRA_TRANSLATE_SHOW_BUTTON, config.translateShowButton)
+            putExtra(FloatingWindowService.EXTRA_TRANSLATE_AUTO_ON_LOAD, config.translateAutoOnLoad)
+            putExtra(FloatingWindowService.EXTRA_TRANSLATE_ENGINE, config.translatePreferredEngine)
+            putExtra(FloatingWindowService.EXTRA_APP_TYPE, config.appType)
         }
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

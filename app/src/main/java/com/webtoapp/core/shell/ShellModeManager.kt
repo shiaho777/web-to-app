@@ -364,6 +364,12 @@ data class ShellConfig(
     @SerializedName("translateShowButton")
     val translateShowButton: Boolean = true,
 
+    @SerializedName("translateAutoOnLoad")
+    val translateAutoOnLoad: Boolean = true,
+
+    @SerializedName("translatePreferredEngine")
+    val translatePreferredEngine: String = "AUTO",
+
     @SerializedName("pluginsEnabled")
     val pluginsEnabled: Boolean = false,
 

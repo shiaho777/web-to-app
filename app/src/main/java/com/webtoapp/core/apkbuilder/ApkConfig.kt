@@ -316,6 +316,8 @@ data class ApkConfig(
     val translateEnabled: Boolean get() = translate.enabled
     val translateTargetLanguage: String get() = translate.targetLanguage
     val translateShowButton: Boolean get() = translate.showButton
+    val translateAutoOnLoad: Boolean get() = translate.autoOnLoad
+    val translatePreferredEngine: String get() = translate.preferredEngine
 
     val pluginsEnabled: Boolean get() = plugin.enabled
     val pluginIds: List<String> get() = plugin.pluginIds
@@ -798,7 +800,9 @@ data class BgmBlock(
 data class TranslateBlock(
     val enabled: Boolean = false,
     val targetLanguage: String = "zh-CN",
-    val showButton: Boolean = true
+    val showButton: Boolean = true,
+    val autoOnLoad: Boolean = true,
+    val preferredEngine: String = "AUTO"
 )
 
 data class PluginBlock(
