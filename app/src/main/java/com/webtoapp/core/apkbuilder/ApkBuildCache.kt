@@ -1,6 +1,8 @@
 package com.webtoapp.core.apkbuilder
 
 import android.content.Context
+import com.webtoapp.core.shell.APP_AD_BLOCK_ASSET
+import com.webtoapp.core.shell.SITE_AD_BLOCK_DIRECTORY
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.WebApp
 import org.json.JSONObject
@@ -128,7 +130,7 @@ class ApkBuildCache(private val context: Context) {
         perfFingerprint: String? = null,
         signingFingerprint: String? = null,
         multiWebSiteGalleryItems: List<com.webtoapp.data.model.GalleryItem> = emptyList(),
-        compiledAdBlock: ByteArray? = null,
+        compiledAdBlock: Map<String, ByteArray> = emptyMap(),
         multiWebSiteMediaPaths: List<String> = emptyList()
     ): IncrementalPlan {
         if (encryptionEnabled) return IncrementalPlan.encrypted(forceFullRebuild)
@@ -309,7 +311,8 @@ class ApkBuildCache(private val context: Context) {
         if (entryName == ApkTemplate.CONFIG_PATH) return true
         if (entryName == "${ApkTemplate.CONFIG_PATH}.enc") return true
         if (entryName == "assets/encryption_meta.json") return true
-        if (entryName == "assets/wta_adblock_compiled.txt") return true
+        if (entryName == "assets/$APP_AD_BLOCK_ASSET") return true
+        if (entryName.startsWith("assets/$SITE_AD_BLOCK_DIRECTORY")) return true
         if (entryName == "assets/statusbar_background.png") return true
         if (entryName == "assets/statusbar_background_dark.png") return true
         if (entryName == "assets/announcement_icon.png") return true
@@ -434,13 +437,13 @@ class ApkBuildCache(private val context: Context) {
         statusBarImageDark: String?,
         floatingIcon: String?,
         multiWebSiteGalleryItems: List<com.webtoapp.data.model.GalleryItem> = emptyList(),
-        compiledAdBlock: ByteArray? = null,
+        compiledAdBlock: Map<String, ByteArray> = emptyMap(),
         multiWebSiteMediaPaths: List<String> = emptyList()
     ): String {
         val parts = mutableListOf<String>()
         parts += "configJson=${ApkConfigJsonFactory.create(config)}"
-        if (compiledAdBlock != null) {
-            parts += "compiledAdBlock=" + MessageDigest.getInstance("SHA-256").digest(compiledAdBlock).toHexString()
+        for ((asset, bytes) in compiledAdBlock.toSortedMap()) {
+            parts += "$asset=" + MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
         }
         config.meta.nativeLaunchSceneJson?.let { parts += "nativeLaunchScene=${sha256(it)}" }
         if (config.gallery.useLaunchCatalog) {

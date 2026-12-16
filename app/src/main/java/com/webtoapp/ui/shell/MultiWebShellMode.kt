@@ -52,7 +52,11 @@ import com.webtoapp.core.webview.multiWebSiteMatchesQuery
 import com.webtoapp.core.shell.EmbeddedShellPlugin
 import com.webtoapp.core.shell.forAndroidTv
 import com.webtoapp.core.shell.MultiWebShellConfig
+import com.webtoapp.core.adblock.AdBlocker
 import com.webtoapp.core.shell.MultiWebSiteShellConfig
+import com.webtoapp.core.shell.installBundledRules
+import com.webtoapp.core.shell.ownAdBlock
+import com.webtoapp.core.webview.WebViewManager
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.core.webview.FileChooserLifetime
@@ -142,7 +146,11 @@ fun MultiWebShellMode(
         multiWebConfig.projectId.takeIf { previewAppId != null && it.isNotBlank() && it !in listOf(".", "..") && java.io.File(it).name == it }
             ?.let { java.io.File(context.filesDir, "html_projects/$it") }
     }
-    CompositionLocalProvider(LocalMultiWebStyle provides multiWebConfig, LocalMultiWebProject provides root) {
+    CompositionLocalProvider(
+        LocalMultiWebStyle provides multiWebConfig,
+        LocalMultiWebProject provides root,
+        LocalMultiWebPreview provides (previewAppId != null)
+    ) {
         when (multiWebConfig.displayMode.uppercase()) {
             "TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.BOTTOM, onTopTabColor)
             "TOP_TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.TOP, onTopTabColor)
@@ -197,6 +205,41 @@ internal fun resolveSiteWebViewConfig(
     return if (androidTvMode) merged.forAndroidTv() else merged
 }
 
+private val LocalMultiWebPreview = staticCompositionLocalOf { false }
+
+@Composable
+private fun rememberSiteManager(
+    parent: WebViewManager,
+    config: ShellConfig,
+    site: MultiWebSiteShellConfig?
+): WebViewManager {
+    val policy = site?.ownAdBlock(config.multiWebConfig.sitesUseOwnConfig) ?: return parent
+    val context = LocalContext.current
+    val preview = LocalMultiWebPreview.current
+    val blocker = remember(site.id, policy, preview) {
+        if (policy.enabled) AdBlocker().also { it.holdRuleInstall() } else null
+    }
+    if (blocker != null) {
+        LaunchedEffect(blocker) {
+            try {
+                if (preview) {
+                    blocker.prepareRuntimeFilters(context, true, policy.rules, policy.subscriptions)
+                } else {
+                    val asset = policy.asset(config.adBlockEnabled, config.adBlockSubscriptions)
+                    blocker.installBundledRules(context, policy.rules, asset)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("MultiWeb", "Failed to install site ad-block rules", e)
+            } finally {
+                blocker.releaseRuleInstall()
+            }
+        }
+    }
+    return remember(context, site.id, blocker) { WebViewManager(context, blocker) }
+}
+
 @Composable
 private fun SiteContent(
     site: MultiWebSiteShellConfig,
@@ -211,6 +254,7 @@ private fun SiteContent(
     onRefresh: () -> Unit,
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {}
 ) {
+    val siteManager = rememberSiteManager(webViewManager, config, site)
     val siteCfg = site.siteShellConfig
     val sitesUseOwn = config.multiWebConfig.sitesUseOwnConfig
     val siteWebView = remember(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode) {
@@ -278,7 +322,7 @@ private fun SiteContent(
     }
     val currentSiteCallbacks by rememberUpdatedState(siteCallbacks)
 
-    DisposableEffect(lifecycleOwner, site.id, registry) {
+    DisposableEffect(lifecycleOwner, site.id, registry, siteManager) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 if (recreateOnResume) {
@@ -292,7 +336,7 @@ private fun SiteContent(
                     stillCurrent = { liveWebView === wv }
                 ) {
                     currentSiteCallbacks.onRenderProcessGone(wv, false)
-                    webViewManager.destroyRetiredWebView(wv)
+                    siteManager.destroyRetiredWebView(wv)
                 }
             }
         }
@@ -310,7 +354,7 @@ private fun SiteContent(
         webViewRecreationKey = site.id.hashCode() + recreationTick,
         webViewConfig = siteWvCfg,
         webViewCallbacks = siteCallbacks,
-        webViewManager = lazyOf(webViewManager),
+        webViewManager = lazyOf(siteManager),
         deepLinkUrl = site.url.takeIf { site.appType == "WEB" && it.isNotBlank() },
         swipeRefreshEnabled = if (sitesUseOwn) siteWvCfg.swipeRefreshEnabled else swipeRefreshEnabled,
         isRefreshing = isRefreshing,
@@ -1254,6 +1298,7 @@ private fun FeedMode(
     val sitesById = remember(sites) { sites.associateBy { it.id } }
     var feedItems by remember { mutableStateOf<List<FeedItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var openSiteId by rememberSaveable { mutableStateOf("") }
     var openUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var openTitle by rememberSaveable { mutableStateOf("") }
     var articleWebView by remember { mutableStateOf<WebView?>(null) }
@@ -1314,7 +1359,7 @@ private fun FeedMode(
         LaunchedEffect(openUrl) {
             webViewCallbacks.onTitleChanged(openTitle)
         }
-        key(openUrl) {
+        key(openSiteId, openUrl) {
             MultiWebDetail(onClose = ::closeArticle) {
                 ShellContentRouter(
                     appType = "WEB",
@@ -1322,7 +1367,7 @@ private fun FeedMode(
                     webViewRecreationKey = (openUrl ?: "").hashCode(),
                     webViewConfig = webViewConfig,
                     webViewCallbacks = webViewCallbacks,
-                    webViewManager = lazyOf(webViewManager),
+                    webViewManager = lazyOf(rememberSiteManager(webViewManager, config, sitesById[openSiteId])),
                     deepLinkUrl = openUrl,
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
@@ -1409,7 +1454,11 @@ private fun FeedMode(
                             )
                         }
                         items(feedItems) { item ->
-                            FeedItemCard(item = item, site = sitesById[item.siteId], onClick = { openUrl = item.url; openTitle = item.title })
+                            FeedItemCard(item = item, site = sitesById[item.siteId], onClick = {
+                                openSiteId = item.siteId
+                                openUrl = item.url
+                                openTitle = item.title
+                            })
                         }
                     }
                 }

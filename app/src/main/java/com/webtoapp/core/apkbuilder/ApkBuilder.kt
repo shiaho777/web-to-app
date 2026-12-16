@@ -648,12 +648,9 @@ class ApkBuilder(private val context: Context) {
             }
 
             logger.section("Incremental Build Plan")
-            val compiledAdBlock = if (config.adBlock.enabled) {
-                WebToAppApplication.adBlock.compileRulesText(
-                    context = context,
-                    subscriptionUrls = config.adBlock.subscriptions
-                ).toByteArray(Charsets.UTF_8)
-            } else null
+            val compiledAdBlock = config.compileAdBlockAssets { subscriptions ->
+                WebToAppApplication.adBlock.compileRulesText(context, subscriptionUrls = subscriptions)
+            }
             val incrementalPlan = if (encryptionConfig.enabled) {
                 IncrementalPlan.encrypted(forceFullRebuild)
             } else {
@@ -1018,7 +1015,7 @@ class ApkBuilder(private val context: Context) {
         abiFilters: List<String> = emptyList(),
         staticPackDir: File? = null,
         perfConfig: com.webtoapp.core.linux.PerformanceOptimizer.OptimizeConfig? = null,
-        compiledAdBlock: ByteArray? = null,
+        compiledAdBlock: Map<String, ByteArray> = emptyMap(),
         mode: ModifyApkMode = ModifyApkMode.FULL,
         saepEnabled: Boolean = false,
         signingCertHash: () -> ByteArray = { signer.getCertificateSignatureHash() },
@@ -1319,10 +1316,9 @@ class ApkBuilder(private val context: Context) {
                     writeConfigEntry(zipOut, config, assetEncryptor, encryptionConfig)
                 }
 
-                if (config.adBlock.enabled) {
-                    val rules = checkNotNull(compiledAdBlock)
+                for ((asset, rules) in compiledAdBlock) {
                     if (rules.isNotEmpty()) {
-                        writeEntryDeflated(zipOut, "assets/wta_adblock_compiled.txt", rules)
+                        writeEntryDeflated(zipOut, "assets/$asset", rules)
                         logger.log("AdBlock compiled rules bundled (${rules.size} bytes)")
                     }
                 }

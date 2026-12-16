@@ -16,6 +16,8 @@ class ApkBuildCacheTest {
     fun `content replaceable entries cover config and project assets`() {
         val cache = ApkBuildCache(RuntimeEnvironment.getApplication())
         assertThat(cache.isContentReplaceableEntry(ApkTemplate.CONFIG_PATH)).isTrue()
+        assertThat(cache.isContentReplaceableEntry("assets/wta_adblock_compiled.txt")).isTrue()
+        assertThat(cache.isContentReplaceableEntry("assets/wta_adblock_sites/key.txt")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/html/index.html")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/wta_web_metadata/frontend_app.bin")).isTrue()
         assertThat(cache.isContentReplaceableEntry("assets/nodejs_app/server.js")).isTrue()
@@ -55,7 +57,8 @@ class ApkBuildCacheTest {
             )
         )
 
-        fun planWith(manifest: String?, perf: String?) = cache.plan(
+        fun planWith(manifest: String?, perf: String?, rules: Map<String, ByteArray> = emptyMap()) = cache.plan(
+            compiledAdBlock = rules,
             webApp = webApp,
             packageName = "com.demo.overlay",
             config = config,
@@ -75,6 +78,11 @@ class ApkBuildCacheTest {
         )
 
         val base = planWith(null, null)
+        val first = planWith(null, null, mapOf("wta_adblock_sites/key.txt" to byteArrayOf(1)))
+        val updated = planWith(null, null, mapOf("wta_adblock_sites/key.txt" to byteArrayOf(2)))
+        assertThat(first.contentFingerprint).isNotEqualTo(updated.contentFingerprint)
+        assertThat(first.contentFingerprint).isNotEqualTo(base.contentFingerprint)
+        assertThat(first.identityFingerprint).isEqualTo(updated.identityFingerprint)
         val withSched = planWith("android.permission.SCHEDULE_EXACT_ALARM|ScheduledStartReceiver", null)
         assertThat(withSched.identityFingerprint).isNotEqualTo(base.identityFingerprint)
 
