@@ -1895,7 +1895,7 @@ fun WebViewScreen(
         }
 
         if (previewApp != null) {
-            if (!AdvancedAppTypes.isUsable(context, previewApp.appType)) {
+            if (!AdvancedAppTypes.awaitUsable(context, previewApp.appType)) {
                 Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
                 activity.finish()
                 return@LaunchedEffect
@@ -1963,7 +1963,7 @@ fun WebViewScreen(
 
         if (appId > 0) {
             val app = savedApp
-            if (app != null && !AdvancedAppTypes.isUsable(context, app.appType)) {
+            if (app != null && !AdvancedAppTypes.awaitUsable(context, app.appType)) {
                 Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
                 activity.finish()
                 return@LaunchedEffect
