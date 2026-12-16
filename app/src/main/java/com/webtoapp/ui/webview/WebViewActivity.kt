@@ -59,7 +59,9 @@ import com.webtoapp.ui.shell.rememberBgmPlayerState
 import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
 import com.webtoapp.ui.shell.BrowserInputPanels
+import com.webtoapp.core.apkbuilder.buildTranslateBlock
 import com.webtoapp.ui.shell.LocalBrowserChromeHost
+import com.webtoapp.ui.shell.shouldTranslatePage
 import com.webtoapp.core.webview.HtmlRuntimeLoadInspector
 import com.webtoapp.core.port.PortConflictException
 import com.webtoapp.core.port.PortManager
@@ -2261,12 +2263,11 @@ fun WebViewScreen(
                         AppLogger.d("WebViewActivity", "Skip long-press enhancer: long-press menu disabled for $url")
                     }
 
-                    val tc = webApp?.translateConfig
-                    if (webApp?.translateEnabled == true && tc != null) {
+                    val app = webApp
+                    if (app?.translateEnabled == true && shouldTranslatePage(app.appType.name, url)) {
+                        val options = app.buildTranslateBlock()
                         com.webtoapp.ui.shell.injectTranslateScript(
-                            it,
-                            tc.targetLanguage.code,
-                            tc.showFloatingButton
+                            it, options.targetLanguage, options.showButton, options.autoOnLoad, options.preferredEngine
                         )
                     }
                     statusBarColorTracker?.scheduleSample(80L, settle = true)

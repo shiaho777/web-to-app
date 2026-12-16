@@ -1,11 +1,36 @@
 package com.webtoapp.ui.shell
 
-internal fun translatePageScript(targetLanguage: String, showButton: Boolean): String = """
+import android.webkit.WebView
+import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.core.webview.DocumentDownloadPolicy
+import com.webtoapp.util.JsStrings
+
+internal fun shouldTranslatePage(appType: String, url: String?): Boolean {
+    if (url.isNullOrBlank() || url == "about:blank") return false
+    return when (appType) {
+        "HTML", "FRONTEND", "WORDPRESS", "NODEJS_APP", "PHP_APP", "PYTHON_APP", "GO_APP" ->
+            !DocumentDownloadPolicy.isLoopbackUrl(url)
+        else -> true
+    }
+}
+
+internal fun translatePageScript(
+    targetLanguage: String,
+    showButton: Boolean,
+    autoOnLoad: Boolean = true,
+    preferredEngine: String = "AUTO"
+): String = """
         (function() {
             if (window._translateInjected) return;
             window._translateInjected = true;
 
-            var targetLang = '$targetLanguage';
+            var targetLang = ${JsStrings.quote(targetLanguage)};
+            var preferredEngine = ${JsStrings.quote(preferredEngine)};
+            var engineOrder = ['GOOGLE', 'MYMEMORY', 'LIBRE', 'LINGVA'];
+            var firstEngine = Math.max(0, engineOrder.indexOf(preferredEngine));
+            if (preferredEngine !== 'AUTO' && window._nativeTranslate && window._nativeTranslate.setEngine) {
+                window._nativeTranslate.setEngine(preferredEngine);
+            }
             var showBtn = $showButton;
             var pendingCallbacks = {};
             var callbackIdCounter = 0;
@@ -100,7 +125,7 @@ internal fun translatePageScript(targetLanguage: String, showButton: Boolean): S
                         window._translateCallback(callbackId, null, 'All engines failed');
                         return;
                     }
-                    engines[index]()
+                    engines[(firstEngine + index) % engines.length]()
                         .then(function(results) {
                             window._translateCallback(callbackId, JSON.stringify(results), null);
                         })
@@ -369,6 +394,7 @@ internal fun translatePageScript(targetLanguage: String, showButton: Boolean): S
                 isTranslated = true;
                 isTranslating = false;
                 setFabState('translated');
+                startDynamicObserver();
             }
 
             var dynamicObserver = null;
@@ -407,14 +433,26 @@ internal fun translatePageScript(targetLanguage: String, showButton: Boolean): S
                 }
             }
 
-            setTimeout(function() {
-                translatePage().then(function() {
-                    startDynamicObserver();
-                });
-            }, 1500);
+            if ($autoOnLoad) {
+                setTimeout(function() {
+                    if (!isTranslated && !isTranslating) translatePage();
+                }, 1500);
+            }
         })();
 """.trimIndent()
 
-internal fun injectTranslateScript(webView: android.webkit.WebView, targetLanguage: String, showButton: Boolean) {
-    webView.evaluateJavascript(translatePageScript(targetLanguage, showButton), null)
+internal fun ShellConfig.injectPageTranslation(webView: WebView, url: String?) {
+    if (translateEnabled && shouldTranslatePage(appType, url)) {
+        injectTranslateScript(webView, translateTargetLanguage, translateShowButton, translateAutoOnLoad, translatePreferredEngine)
+    }
+}
+
+internal fun injectTranslateScript(
+    webView: WebView,
+    targetLanguage: String,
+    showButton: Boolean,
+    autoOnLoad: Boolean = true,
+    preferredEngine: String = "AUTO"
+) {
+    webView.evaluateJavascript(translatePageScript(targetLanguage, showButton, autoOnLoad, preferredEngine), null)
 }

@@ -19,7 +19,7 @@ import com.webtoapp.core.webview.DownloadBridge
 import com.webtoapp.core.webview.TranslateBridge
 import com.webtoapp.data.model.FloatingWindowConfig
 import com.webtoapp.data.model.withNotificationPolyfill
-import com.webtoapp.ui.shell.injectTranslateScript
+import com.webtoapp.ui.shell.injectPageTranslation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +41,9 @@ class FloatingWindowService : Service() {
         const val EXTRA_TRANSLATE_ENABLED = "extra_translate_enabled"
         const val EXTRA_TRANSLATE_TARGET_LANGUAGE = "extra_translate_target_language"
         const val EXTRA_TRANSLATE_SHOW_BUTTON = "extra_translate_show_button"
+        const val EXTRA_TRANSLATE_AUTO_ON_LOAD = "extra_translate_auto_on_load"
+        const val EXTRA_TRANSLATE_ENGINE = "extra_translate_engine"
+        const val EXTRA_APP_TYPE = "extra_app_type"
 
         const val ACTION_SHOW = "action_show"
         const val ACTION_DISMISS = "action_dismiss"
@@ -89,8 +92,6 @@ class FloatingWindowService : Service() {
                 val url = intent?.getStringExtra(EXTRA_URL) ?: ""
                 val appName = intent?.getStringExtra(EXTRA_APP_NAME) ?: ""
                 val translateEnabled = intent?.getBooleanExtra(EXTRA_TRANSLATE_ENABLED, false) == true
-                val translateTargetLanguage = intent?.getStringExtra(EXTRA_TRANSLATE_TARGET_LANGUAGE) ?: "zh-CN"
-                val translateShowButton = intent?.getBooleanExtra(EXTRA_TRANSLATE_SHOW_BUTTON, true) != false
 
                 val config = if (configJson != null) {
                     try {
@@ -114,15 +115,6 @@ class FloatingWindowService : Service() {
                     )
                 } else {
                     startForeground(NOTIFICATION_ID, notification)
-                }
-
-                val translateBridgeFactory: ((WebView) -> Unit)? = if (translateEnabled) {
-                    { webView ->
-                        val translateBridge = TranslateBridge(webView, serviceScope)
-                        webView.addJavascriptInterface(translateBridge, TranslateBridge.JS_INTERFACE_NAME)
-                    }
-                } else {
-                    null
                 }
 
                 val shellConfig = try {
@@ -152,39 +144,31 @@ class FloatingWindowService : Service() {
                     }
                 }
 
-                val webViewConfigurator = shellConfig?.let { sc ->
-                    buildWebViewManagerConfigurator(
-                        shellConfig = sc,
-                        translateBridgeFactory = translateBridgeFactory,
-                        downloadBridgeFactory = downloadBridgeFactory,
-                        translateEnabled = translateEnabled,
-                        translateTargetLanguage = translateTargetLanguage,
-                        translateShowButton = translateShowButton
-                    )
-                }
-
+                val webViewConfigurator = shellConfig?.let { buildWebViewManagerConfigurator(it) }
                 floatingWindowManager.onDismiss = {
                     stopWindowRuntime()
                     stopSelf()
                 }
+                floatingWindowManager.onWebViewConfigure = webViewConfigurator
+                floatingWindowManager.onWebViewCreated = { webView ->
+                    if (shellConfig?.translateEnabled ?: translateEnabled) {
+                        webView.addJavascriptInterface(TranslateBridge(webView, serviceScope), TranslateBridge.JS_INTERFACE_NAME)
+                    }
+                    downloadBridgeFactory(webView)
+                }
                 if (webViewConfigurator != null) {
-
-                    floatingWindowManager.onWebViewConfigure = webViewConfigurator
-
-                    floatingWindowManager.onWebViewCreated = null
-
                     floatingWindowManager.onWebViewPageFinished = null
                 } else {
-
-                    floatingWindowManager.onWebViewConfigure = null
-                    floatingWindowManager.onWebViewCreated = { webView ->
-                        translateBridgeFactory?.invoke(webView)
-                        downloadBridgeFactory(webView)
-                    }
-                    floatingWindowManager.onWebViewPageFinished = { webView, _ ->
-                        if (translateEnabled) {
-                            injectTranslateScript(webView, translateTargetLanguage, translateShowButton)
-                        }
+                    val translation = com.webtoapp.core.shell.ShellConfig(
+                        appType = intent?.getStringExtra(EXTRA_APP_TYPE) ?: "WEB",
+                        translateEnabled = translateEnabled,
+                        translateTargetLanguage = intent?.getStringExtra(EXTRA_TRANSLATE_TARGET_LANGUAGE) ?: "zh-CN",
+                        translateShowButton = intent?.getBooleanExtra(EXTRA_TRANSLATE_SHOW_BUTTON, true) != false,
+                        translateAutoOnLoad = intent?.getBooleanExtra(EXTRA_TRANSLATE_AUTO_ON_LOAD, true) != false,
+                        translatePreferredEngine = intent?.getStringExtra(EXTRA_TRANSLATE_ENGINE) ?: "AUTO"
+                    )
+                    floatingWindowManager.onWebViewPageFinished = { webView, pageUrl ->
+                        translation.injectPageTranslation(webView, pageUrl)
                         webView.evaluateJavascript(DownloadBridge.getInjectionScript(), null)
                     }
                 }
@@ -255,12 +239,7 @@ class FloatingWindowService : Service() {
     }
 
     private fun buildWebViewManagerConfigurator(
-        shellConfig: com.webtoapp.core.shell.ShellConfig,
-        translateBridgeFactory: ((WebView) -> Unit)?,
-        downloadBridgeFactory: (WebView) -> Unit,
-        translateEnabled: Boolean,
-        translateTargetLanguage: String,
-        translateShowButton: Boolean
+        shellConfig: com.webtoapp.core.shell.ShellConfig
     ): (WebView) -> Unit {
         val webViewConfig = com.webtoapp.ui.shell.buildWebViewConfig(shellConfig)
         val downloadLocationMode = try {
@@ -284,9 +263,6 @@ class FloatingWindowService : Service() {
             override fun onPageStarted(url: String?) {
 
                 floatingWindowManager.getWebView()?.let { webView ->
-                    translateBridgeFactory?.invoke(webView)
-                    downloadBridgeFactory(webView)
-
                     if (shellConfig.webViewConfig.enableNativeBridge || shellConfig.webViewConfig.enableNotificationPolyfill) {
                         val capabilities = if (!shellConfig.webViewConfig.enableNativeBridge) {
                             com.webtoapp.data.model.notificationPolyfillOnlyCapabilities()
@@ -352,9 +328,7 @@ class FloatingWindowService : Service() {
 
             override fun onPageFinished(url: String?) {
                 val webView = floatingWindowManager.getWebView() ?: return
-                if (translateEnabled) {
-                    injectTranslateScript(webView, translateTargetLanguage, translateShowButton)
-                }
+                shellConfig.injectPageTranslation(webView, url)
                 webView.evaluateJavascript(DownloadBridge.getInjectionScript(), null)
 
                 floatingWindowManager.reinjectImeFocusTracker()

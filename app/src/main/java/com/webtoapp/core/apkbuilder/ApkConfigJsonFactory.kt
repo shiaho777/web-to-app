@@ -135,6 +135,8 @@ internal object ApkConfigJsonFactory {
         "translateEnabled" to translate.enabled,
         "translateTargetLanguage" to translate.targetLanguage,
         "translateShowButton" to translate.showButton,
+        "translateAutoOnLoad" to translate.autoOnLoad,
+        "translatePreferredEngine" to translate.preferredEngine,
         "pluginsEnabled" to plugin.enabled,
         "pluginIds" to plugin.pluginIds,
         "embeddedPlugins" to plugin.embeddedPlugins.map { it.toPayload() },
