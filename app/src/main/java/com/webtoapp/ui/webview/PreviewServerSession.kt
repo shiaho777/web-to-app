@@ -2,7 +2,6 @@ package com.webtoapp.ui.webview
 
 import android.content.Context
 import android.net.Uri
-import com.webtoapp.core.golang.GoBuildEnvironment
 import com.webtoapp.core.golang.GoDependencyManager
 import com.webtoapp.core.golang.GoRuntime
 import com.webtoapp.core.i18n.Strings
@@ -13,6 +12,7 @@ import com.webtoapp.core.python.PythonRuntime
 import com.webtoapp.core.sample.SampleProjectExtractor
 import com.webtoapp.core.shell.findStaticDocumentRoot
 import com.webtoapp.core.shell.hasInstalledWordPressDatabase
+import com.webtoapp.core.shell.resolveGoBinaryName
 import com.webtoapp.core.webview.LocalHttpServer
 import com.webtoapp.core.wordpress.WordPressDependencyManager
 import com.webtoapp.core.wordpress.WordPressManager
@@ -322,28 +322,27 @@ internal class PreviewServerSession(
         val runtime = GoRuntime(context)
         val project = runtime.getProjectDir(config.projectId)
         if (!project.isDirectory) return fail(GoAppPreviewState.Error(Strings.goProjectNotFound))
-        findStaticDocumentRoot(project, includeWeb = true)?.let { return serve(it) }
-        var binary = config.binaryName.ifBlank { runtime.detectBinary(project).orEmpty() }
-        if (binary.isBlank() && File(project, "go.mod").isFile && GoDependencyManager.isGoToolchainReady(context)) {
-            publish(GoAppPreviewState.StartingServer)
-            val built = GoBuildEnvironment.buildProject(context = context, projectDir = project, binaryName = project.name)
-            binary = built?.relativeTo(project)?.path ?: runtime.detectBinary(project).orEmpty()
+        val binary = resolveGoBinaryName(config.binaryName) { runtime.detectBinary(project) }
+        val canBuild = binary.isEmpty() && File(project, "go.mod").isFile && GoDependencyManager.isGoToolchainReady(context)
+        if (binary.isEmpty() && !canBuild) {
+            findStaticDocumentRoot(project, includeWeb = true)?.let { return serve(it) }
+            val entry = previewEntry(project, preferExisting = true) {
+                runtime.generatePreviewHtml(project, config.framework, binary)
+            }
+            return serve(project, entry)
         }
-        if (binary.isNotBlank()) {
-            publish(GoAppPreviewState.StartingServer)
-            stopBackend = runtime::stopServer
-            val port = runtime.startServer(
-                projectDir = project.absolutePath,
-                binaryName = binary,
-                port = config.serverPort,
-                portConflictMode = config.portConflictMode,
-                envVars = config.envVars
-            )
-            if (port > 0) return "http://127.0.0.1:$port"
-        }
-        val entry = previewEntry(project, preferExisting = binary.isBlank()) {
-            runtime.generatePreviewHtml(project, config.framework, binary)
-        }
-        return serve(project, entry)
+
+        publish(GoAppPreviewState.StartingServer)
+        stopBackend = runtime::stopServer
+        val port = runtime.startServer(
+            projectDir = project.absolutePath,
+            binaryName = binary,
+            port = config.serverPort,
+            portConflictMode = config.portConflictMode,
+            envVars = config.envVars
+        )
+        if (port > 0) return "http://127.0.0.1:$port"
+        val message = (runtime.serverState.value as? GoRuntime.ServerState.Error)?.message
+        return fail(GoAppPreviewState.Error(message ?: Strings.goServerStartFailed))
     }
 }

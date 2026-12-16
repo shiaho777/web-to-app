@@ -2,10 +2,12 @@ package com.webtoapp.ui.webview
 
 import android.app.Application
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.golang.GoRuntime
 import com.webtoapp.core.nodejs.NodeRuntime
 import com.webtoapp.core.port.PortManager
 import com.webtoapp.core.shell.findStaticDocumentRoot
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.GoAppConfig
 import com.webtoapp.data.model.NodeJsBuildMode
 import com.webtoapp.data.model.NodeJsConfig
 import com.webtoapp.data.model.WebApp
@@ -57,6 +59,28 @@ class PreviewServerSessionTest {
         index("build")
         val dist = index("dist")
         assertThat(findStaticDocumentRoot(root)).isEqualTo(dist)
+    }
+
+    @Test
+    fun configuredGoServerWinsOverPublicIndex(): Unit = runBlocking {
+        val go = GoAppConfig(projectId = "mixed", binaryName = "server")
+        val project = GoRuntime(context).getProjectDir(go.projectId)
+        val public = File(project, "public").apply { mkdirs() }
+        File(public, "index.html").writeText("static")
+        val app = web.copy(appType = AppType.GO_APP, goAppConfig = go)
+        val states = mutableListOf<ServerPreviewState>()
+        val outcome = runCatching {
+            PreviewServerSession(context, app, {
+                states.add(it)
+                if (it == GoAppPreviewState.StartingServer) throw CancellationException("stop before exec")
+            }, {}).use { it.start() }
+        }
+        assertThat(outcome.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+        assertThat(states).containsExactly(GoAppPreviewState.Starting, GoAppPreviewState.StartingServer).inOrder()
+        val staticOnly = app.copy(goAppConfig = go.copy(binaryName = ""))
+        PreviewServerSession(context, staticOnly, {}, {}).use {
+            assertThat(URL(checkNotNull(it.start())).readText()).isEqualTo("static")
+        }
     }
 
     @Test
