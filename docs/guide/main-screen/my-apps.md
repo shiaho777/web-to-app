@@ -5,8 +5,18 @@
 ## Find a project
 
 - Switch between **list and grid** in the top bar. The builder remembers your choice. [List view](/guide/main-screen/app-list) shows more detail and supports drag to reorder.
-- Pick a [category](/guide/main-screen/categories) or change the sort order at the end of the category row.
-- Use [Search](/guide/main-screen/search) to filter by name or URL. If a project seems to be missing, clear the search and select **All**.
+- Pick a [category](/guide/main-screen/categories) or use **Sort** in the bottom bar.
+- [Search and filter](/guide/main-screen/search) by name, URL, category, type or enabled features.
+
+## Rename or duplicate
+
+Use **⋮ → Rename** on a project to keep its package name. To install two versions side by side, choose **Duplicate app**. The copy gets a new package name and its own saved settings and project files. External links and library assets remain shared.
+
+## Manage several projects
+
+1. Tap **Select apps** and pick projects. Switch categories to add more.
+2. Tap the selected count to review **Current results** and **Outside current results**. **Select all** applies to visible results only. Changing filters keeps earlier selections.
+3. Choose **Move**, [Back up](/guide/more-features/data-backup) or [Delete](/guide/app-actions/delete). Review the confirmation list before deleting.
 
 ## Start a project
 

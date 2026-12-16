@@ -1,6 +1,6 @@
 # Create App
 
-Tap **Create App** on [My Apps](/guide/main-screen/my-apps). A scrollable sheet opens with two options per row. Choose a type to open its editor, or dismiss the sheet to return to your projects.
+Tap **Create App** on [My Apps](/guide/main-screen/my-apps). Search for a project type, check which runtime it needs and tap the type to open its editor.
 
 | What you have | Choose |
 | --- | --- |

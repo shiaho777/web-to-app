@@ -1,7 +1,9 @@
 # Search projects
 
-Tap the magnifying glass on [My Apps](/guide/main-screen/my-apps). Enter part of a name or URL in the search box below the top bar. Results update as you type and ignore letter case.
+Tap the magnifying glass on [My Apps](/guide/main-screen/my-apps). Search matches names, URLs, categories, app types and enabled features. Every word separated by spaces must match, even if the words appear in different fields.
 
-Search applies within the selected [category](/guide/main-screen/categories). Choose **All** to search every project. Tap **×** to clear the query and close search.
+Use **Filter apps** to combine conditions. For example, select Web and HTML, then check ad blocking and announcements. Results include either type, with both features enabled.
+
+The current [category](/guide/main-screen/categories) narrows the results further. To see every project again, use **Clear search and filters** and select **All**.
 
 Looking for a setting such as **Webpage Text Size**? Use [Search settings in the editor](/guide/app-actions/edit-common-config/) instead.

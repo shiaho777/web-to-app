@@ -238,7 +238,9 @@ WebToApp has a large number of switches. The sections below group them by use ca
 - **Keystore management** — create, import, export, delete, and certificate-fingerprint viewing; PKCS12/PFX/JKS/BKS import including Android Studio upload-key cases where store and key passwords differ.
 - **Signature schemes** — V1, V2, V3 independently controlled, with auto-fallback for legacy certificates; custom V1 signer filename for `META-INF/<name>.SF` / `.RSA`.
 - **Performance options** — image compression, WebP conversion, code minification, lazy loading, DNS prefetch, and preload hints.
-- **Full project and app-data backup/restore.**
+- **Build history** lets you search previous APKs, read failure reports and inspect package size. Rebuilding the same version keeps the previous successful output.
+- **Manage projects in batches.** Filter by type and enabled features, then move, back up or delete apps across categories. Duplicate a project to install a separate copy.
+- **[Selective restore](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup).** Review duplicates before importing, restore selected projects or migrate the workspace with a full backup.
 
 </details>
 

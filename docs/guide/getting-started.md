@@ -12,7 +12,7 @@ You can also download the builder APK from [GitHub Releases](https://github.com/
 
 </div>
 
-Open WebToApp, confirm the language and follow or skip the tour. If you defer a permission, you can review it later in [About → App permissions](/guide/more-features/about).
+Preview and confirm your language, then choose the appearance. Pick a project type in the tour to open its editor or continue to **My Apps**. If you defer a permission, you can review it later in [About → App permissions](/guide/more-features/about).
 
 ## 2. Save a web project
 

@@ -4,6 +4,10 @@ On **My Apps**, tap **⋮** on a project. Choose **Edit** for a Web project or *
 
 Use **Search settings** at the top to find a control such as **Webpage Text Size**, **Proxy Password** or the **Camera** permission. Tap a result to reveal it without changing the parent switches. [Config Templates](/guide/app-actions/edit-common-config/config-templates) in the top bar lets you reuse browser settings.
 
+## Review changes and preview
+
+Undo or redo edits, or restore just one group of settings in the change list. **Save & preview** writes changes to the current project before opening the browser or player. To try a different configuration while keeping the original intact, duplicate the project first in [My Apps](/guide/main-screen/my-apps).
+
 ## Basic
 
 [App Icon](./app-icon) · [App Name](./app-name) · [Website URL and PWA analysis](./url-webpage) for Web projects
