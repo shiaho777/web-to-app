@@ -5,6 +5,8 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.BgmShellItem
 import com.webtoapp.core.shell.LrcShellTheme
+import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.data.model.BgmItem
 import com.webtoapp.data.model.AnnouncementTemplateType
 import com.webtoapp.data.model.ApkRuntimePermissions
 import com.webtoapp.data.model.HtmlLoadMode
@@ -641,8 +643,26 @@ private fun WebApp.buildGalleryBlock(): GalleryBlock {
     )
 }
 
-private fun WebApp.buildBgmBlock(): BgmBlock {
-    val playlist = bgmConfig?.playlist?.sortedBy { it.sortOrder }?.mapIndexed { index, item ->
+internal fun WebApp.orderedBgmTracks(): List<BgmItem> =
+    bgmConfig?.playlist.orEmpty().sortedBy { it.sortOrder }
+
+internal fun WebApp.previewBgmConfig(tracks: List<BgmItem>): ShellConfig {
+    val block = buildBgmBlock(tracks)
+    return ShellConfig(
+        bgmEnabled = block.enabled,
+        bgmPlaylist = block.playlist,
+        bgmPlayMode = block.playMode,
+        bgmVolume = block.volume,
+        bgmAutoPlay = block.autoPlay,
+        bgmShowLyrics = block.showLyrics,
+        bgmLrcTheme = block.lrcTheme,
+        bgmShowFloatingPlayer = block.showFloatingPlayer,
+        bgmShowNotificationPlayer = block.showNotificationPlayer
+    )
+}
+
+private fun WebApp.buildBgmBlock(tracks: List<BgmItem> = orderedBgmTracks()): BgmBlock {
+    val playlist = tracks.mapIndexed { index, item ->
         val coverExt = item.coverPath?.let { path ->
             val raw = when {
                 path.startsWith("asset:///") -> path.substringAfterLast('.', "jpg")
@@ -658,11 +678,11 @@ private fun WebApp.buildBgmBlock(): BgmBlock {
             id = item.id,
             name = item.name,
             assetPath = "bgm/bgm_$index.mp3",
-            lrcAssetPath = if (item.lrcData != null) "bgm/bgm_$index.lrc" else null,
+            lrcAssetPath = if (!item.lrcData?.lines.isNullOrEmpty()) "bgm/bgm_$index.lrc" else null,
             coverAssetPath = coverExt?.let { "bgm/bgm_$index.$it" },
             sortOrder = item.sortOrder
         )
-    } ?: emptyList()
+    }
     val theme = bgmConfig?.lrcTheme?.let {
         LrcShellTheme(
             id = it.id,

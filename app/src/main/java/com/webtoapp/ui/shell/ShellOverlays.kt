@@ -11,11 +11,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.webtoapp.core.bgm.bgmControlEnabled
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.i18n.Strings
 
 @Composable
-fun BoxScope.ShellLyricsOverlay(
+internal fun BoxScope.BgmOverlays(state: BgmPlayerState?) {
+    if (state == null) return
+    ShellLyricsOverlay(state.config, state)
+    if (bgmControlEnabled(state.config.bgmShowFloatingPlayer)) {
+        BgmFloatingPlayer(
+            title = state.title,
+            playing = state.isPlaying,
+            onToggle = state::toggle,
+            onPrevious = state::previous,
+            onNext = state::next,
+            onClose = state::pause
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.ShellLyricsOverlay(
     config: ShellConfig,
     bgmState: BgmPlayerState
 ) {
