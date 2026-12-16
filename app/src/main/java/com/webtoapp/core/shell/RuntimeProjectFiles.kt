@@ -210,6 +210,9 @@ internal fun prepareRuntimeProject(context: Context, root: String, directory: Fi
 internal fun Map<String, String>.withRuntimeData(data: File): Map<String, String> =
     this + ("WTA_DATA_DIR" to data.absolutePath)
 
+internal fun resolveGoBinaryName(configured: String, detect: () -> String?): String =
+    configured.trim().ifEmpty { detect().orEmpty() }
+
 internal fun findStaticDocumentRoot(project: File, includeWeb: Boolean = false): File? {
     val candidates = buildList {
         addAll(listOf("dist", "build", "public", "static"))
