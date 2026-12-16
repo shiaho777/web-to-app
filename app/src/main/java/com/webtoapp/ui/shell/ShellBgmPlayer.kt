@@ -1,7 +1,6 @@
 package com.webtoapp.ui.shell
 
 import android.content.Context
-import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import androidx.compose.runtime.*
@@ -12,46 +11,18 @@ import com.webtoapp.core.bgm.bgmControlEnabled
 import com.webtoapp.core.bgm.bgmManualNextIndex
 import com.webtoapp.core.bgm.bgmPreviousAction
 import com.webtoapp.core.bgm.bgmPreviousLinearIndex
+import com.webtoapp.core.bgm.toLrcText
+import com.webtoapp.core.crypto.CryptoException
 import com.webtoapp.core.crypto.SecureAssetLoader
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.data.model.BgmItem
 import com.webtoapp.data.model.LrcData
 import com.webtoapp.data.model.LrcLine
 import java.io.File
 import kotlinx.coroutines.delay
 
-private val BGM_LRC_TIME_REGEX = Regex("""\[(\d{2}):(\d{2})\.(\d{2,3})](.*)""")
-
-class BgmPlayerState internal constructor(
-    private val _player: MutableState<MediaPlayer?>,
-    private val _currentIndex: MutableIntState,
-    private val _isPlaying: MutableState<Boolean>,
-    private val _currentLrcData: MutableState<LrcData?>,
-    private val _currentLrcLineIndex: MutableIntState,
-    private val _currentPosition: MutableLongState,
-    private val _title: MutableState<String>,
-    private val transport: BgmTransport
-) {
-    var player: MediaPlayer? by _player
-    var currentIndex: Int by _currentIndex
-    var isPlaying: Boolean by _isPlaying
-    var currentLrcData: LrcData? by _currentLrcData
-    var currentLrcLineIndex: Int by _currentLrcLineIndex
-    var currentPosition: Long by _currentPosition
-    var title: String by _title
-
-    fun toggle() {
-        if (isPlaying) transport.pause() else transport.play()
-    }
-
-    fun pause() {
-        if (isPlaying) transport.pause()
-    }
-
-    fun next() = transport.next()
-
-    fun previous() = transport.previous()
-}
+private val BGM_LRC_TIME_REGEX = Regex("""\[(\d{2,}):(\d{2})\.(\d{2,3})](.*)""")
 
 internal data class BgmShuffleOrder(
     val order: List<Int> = emptyList(),
@@ -110,55 +81,69 @@ internal fun parseLrcText(text: String): LrcData? {
     return if (lines.isNotEmpty()) LrcData(lines = lines) else null
 }
 
-private class ShellBgmSession(
+class BgmPlayerState internal constructor(
     private val context: Context,
-    initialConfig: ShellConfig,
-    private val secureAssetLoader: SecureAssetLoader,
-    private val playerState: MutableState<MediaPlayer?>,
-    private val indexState: MutableIntState,
-    private val playingState: MutableState<Boolean>,
-    private val lrcState: MutableState<LrcData?>,
-    private val lrcLineState: MutableIntState,
-    private val positionState: MutableLongState,
-    private val titleState: MutableState<String>,
-    private val tempFiles: MutableMap<String, File>
+    config: ShellConfig,
+    private val previewTracks: List<BgmItem>?
 ) {
-    var config: ShellConfig = initialConfig.withSortedBgmPlaylist()
-        set(value) {
-            field = value.withSortedBgmPlaylist()
-        }
-    private var order: BgmShuffleOrder = BgmShuffleOrder()
+    val config = config.withSortedBgmPlaylist()
+    private val secureAssetLoader by lazy { SecureAssetLoader.getInstance(context) }
+    private val tempFiles = mutableMapOf<String, File>()
+    private var player: MediaPlayer? = null
+    private var currentIndex = 0
+    private var order = BgmShuffleOrder()
+    private var released = false
+    var title by mutableStateOf("")
+        private set
+    var isPlaying by mutableStateOf(false)
+        private set
+    var currentLrcData by mutableStateOf<LrcData?>(null)
+        private set
+    var currentLrcLineIndex by mutableIntStateOf(-1)
+        private set
 
-    fun startInitial(autoPlay: Boolean) {
-        val playlist = config.bgmPlaylist
-        if (playlist.isEmpty()) return
-        order = initialBgmOrder(playlist.size, config.bgmPlayMode == "SHUFFLE")
-        val index = order.currentIndex().coerceIn(0, playlist.lastIndex)
-        preparePlayer(index, autoPlay)
+    internal val transport = BgmTransport().also {
+        it.play = ::play
+        it.pause = ::pause
+        it.next = ::next
+        it.previous = ::previous
+        it.seek = ::seek
     }
 
-    fun play() {
-        val mp = playerState.value
+    fun toggle() {
+        if (isPlaying) pause() else play()
+    }
+
+    internal fun startInitial() {
+        order = initialBgmOrder(config.bgmPlaylist.size, config.bgmPlayMode == "SHUFFLE")
+        preparePlayer(order.currentIndex(), config.bgmAutoPlay)
+    }
+
+    private fun play() {
+        if (released) return
+        val mp = player
         if (mp == null) {
-            startInitial(autoPlay = true)
+            preparePlayer(currentIndex, true)
             return
         }
         try {
             mp.start()
-            playingState.value = true
-        } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "恢复 BGM 失败", e)
-            startInitial(autoPlay = true)
+            isPlaying = true
+        } catch (e: IllegalStateException) {
+            AppLogger.e("BgmPlayer", "Cannot resume track", e)
+            clearPlayer()
         }
     }
 
     fun pause() {
+        if (!isPlaying) return
         try {
-            playerState.value?.pause()
-        } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "暂停 BGM 失败", e)
+            player?.pause()
+        } catch (e: IllegalStateException) {
+            AppLogger.e("BgmPlayer", "Cannot pause track", e)
+            clearPlayer()
         }
-        playingState.value = false
+        isPlaying = false
     }
 
     fun next() {
@@ -169,7 +154,7 @@ private class ShellBgmSession(
             order = advanceBgmOrder(order, size)
             order.currentIndex()
         } else {
-            bgmManualNextIndex(indexState.intValue, size)
+            bgmManualNextIndex(currentIndex, size)
         }
         preparePlayer(index, autoStart = true)
     }
@@ -177,11 +162,7 @@ private class ShellBgmSession(
     fun previous() {
         val size = config.bgmPlaylist.size
         if (size == 0) return
-        val position = try {
-            playerState.value?.currentPosition?.toLong() ?: positionState.longValue
-        } catch (e: Exception) {
-            positionState.longValue
-        }
+        val position = player?.currentPosition?.toLong() ?: 0L
         if (bgmPreviousAction(position) == BgmPreviousAction.RESTART) {
             seek(0L)
             return
@@ -191,71 +172,98 @@ private class ShellBgmSession(
             order = order.copy(pos = bgmPreviousLinearIndex(order.pos, order.order.size))
             order.currentIndex()
         } else {
-            bgmPreviousLinearIndex(indexState.intValue, size)
+            bgmPreviousLinearIndex(currentIndex, size)
         }
         preparePlayer(index, autoStart = true)
     }
 
-    fun seek(positionMs: Long) {
-        try {
-            playerState.value?.seekTo(positionMs.coerceAtLeast(0L).toInt())
-            positionState.longValue = positionMs.coerceAtLeast(0L)
-        } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "BGM 拖动进度失败", e)
-        }
+    private fun seek(positionMs: Long) {
+        val mp = player ?: return
+        val target = positionMs.coerceIn(0L, mp.duration.coerceAtLeast(0).toLong())
+        mp.seekTo(target.toInt())
+        updateLyrics(target)
     }
 
-    fun release() {
-        playerState.value?.let { player ->
-            runCatching {
-                if (player.isPlaying) player.stop()
-            }
-            runCatching { player.release() }
+    private fun updateLyrics(positionMs: Long) {
+        currentLrcLineIndex = currentLrcData?.lines?.indexOfLast { it.startTime <= positionMs } ?: -1
+    }
+
+    internal fun refreshLyrics() {
+        player?.let { updateLyrics(it.currentPosition.toLong()) }
+    }
+
+    internal fun publish(notifier: BgmMediaNotifier) {
+        val mp = player
+        if (mp == null) {
+            notifier.hide()
+            return
         }
-        playerState.value = null
-        playingState.value = false
-        tempFiles.values.forEach { file ->
-            runCatching { if (file.exists()) file.delete() }
-        }
+        notifier.publish(title, isPlaying, mp.currentPosition.toLong(), mp.duration.toLong())
+    }
+
+    private fun clearPlayer() {
+        val mp = player
+        player = null
+        mp?.release()
+        isPlaying = false
+        currentLrcData = null
+        currentLrcLineIndex = -1
+        title = ""
+    }
+
+    internal fun release() {
+        released = true
+        clearPlayer()
+        tempFiles.values.forEach { it.delete() }
         tempFiles.clear()
     }
 
     private fun preparePlayer(index: Int, autoStart: Boolean) {
+        if (released) return
         val item = config.bgmPlaylist.getOrNull(index) ?: return
-        val player = playerState.value ?: MediaPlayer().also { playerState.value = it }
+        clearPlayer()
+        currentIndex = index
         try {
-            player.reset()
-            player.setAudioAttributes(
+            val mp = MediaPlayer()
+            player = mp
+            mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            setBgmDataSource(player, item.assetPath)
-            player.setVolume(config.bgmVolume, config.bgmVolume)
-            player.isLooping = config.bgmPlayMode == "LOOP" && config.bgmPlaylist.size == 1
-            player.setOnCompletionListener { onCompleted() }
-            player.prepare()
-            indexState.intValue = index
-            titleState.value = item.name
-            positionState.longValue = 0L
-            loadLrc(index)
-            if (autoStart) {
-                player.start()
-                playingState.value = true
+            val preview = previewTracks?.get(index)
+            if (preview != null && !preview.path.startsWith("asset:///")) {
+                mp.setDataSource(preview.path)
             } else {
-                playingState.value = false
+                setBgmDataSource(mp, preview?.path ?: item.assetPath)
             }
+            mp.setVolume(config.bgmVolume, config.bgmVolume)
+            mp.isLooping = config.bgmPlayMode == "LOOP" && config.bgmPlaylist.size == 1
+            mp.setOnCompletionListener { if (player === it) onCompleted() }
+            mp.setOnErrorListener { failed, what, extra ->
+                if (player === failed) {
+                    AppLogger.e("BgmPlayer", "Playback error $what/$extra")
+                    clearPlayer()
+                }
+                true
+            }
+            mp.prepare()
+            title = item.name
+            if (config.bgmShowLyrics && item.lrcAssetPath != null) {
+                currentLrcData = loadLrc(item.lrcAssetPath, preview)
+            }
+            if (autoStart) play()
         } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "播放 BGM 失败: ${item.name}", e)
-            playingState.value = false
+            clearPlayer()
+            AppLogger.e("BgmPlayer", "Cannot prepare track: ${item.name}", e)
         }
     }
 
     private fun onCompleted() {
         val size = config.bgmPlaylist.size
         if (size == 0) {
-            playingState.value = false
+            isPlaying = false
             return
         }
         val nextIndex = when (config.bgmPlayMode) {
@@ -264,15 +272,15 @@ private class ShellBgmSession(
                 order.currentIndex()
             }
             "SEQUENTIAL" -> {
-                val current = indexState.intValue
+                val current = currentIndex
                 if (current + 1 < size) current + 1 else -1
             }
-            else -> bgmManualNextIndex(indexState.intValue, size)
+            else -> bgmManualNextIndex(currentIndex, size)
         }
         if (nextIndex in 0 until size) {
             preparePlayer(nextIndex, autoStart = true)
         } else {
-            playingState.value = false
+            isPlaying = false
         }
     }
 
@@ -289,9 +297,8 @@ private class ShellBgmSession(
                 return
             }
 
-            // Decrypt straight into the temp file: a long lossless track buffered
-            // whole is the same OOM that hit media and gallery video.
-            val tempFile = File(context.cacheDir, "shell_bgm_${normalizedPath.hashCode()}.mp3")
+            val tempFile = File.createTempFile("shell_bgm_", ".mp3", context.cacheDir)
+            tempFiles[normalizedPath] = tempFile
             val stream = secureAssetLoader.openAssetStream(normalizedPath)
                 ?: throw java.io.IOException("BGM 资源不可读: $normalizedPath")
             stream.use { input ->
@@ -299,168 +306,65 @@ private class ShellBgmSession(
                     input.copyTo(output, 64 * 1024)
                 }
             }
-            tempFiles[normalizedPath] = tempFile
             player.setDataSource(tempFile.absolutePath)
             AppLogger.d("ShellActivity", "BGM 解密加载成功: $normalizedPath (${tempFile.length()} bytes)")
             return
         }
 
-        val afd: AssetFileDescriptor = context.assets.openFd(normalizedPath)
-        player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-        afd.close()
+        context.assets.openFd(normalizedPath).use { afd ->
+            player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        }
     }
 
-    private fun loadLrc(bgmIndex: Int) {
-        if (!config.bgmShowLyrics) {
-            lrcState.value = null
-            lrcLineState.intValue = -1
-            return
+    private fun loadLrc(path: String, preview: BgmItem?): LrcData? {
+        val text = if (preview == null) {
+            try {
+                secureAssetLoader.loadAssetAsString(normalizeBgmAssetPath(path))
+            } catch (e: CryptoException) {
+                AppLogger.w("BgmPlayer", "Cannot load lyrics: $path", e)
+                null
+            }
+        } else {
+            preview.lrcData?.toLrcText()
         }
-        val bgmItem = config.bgmPlaylist.getOrNull(bgmIndex) ?: return
-        val lrcPath = bgmItem.lrcAssetPath
-        if (lrcPath == null) {
-            lrcState.value = null
-            lrcLineState.intValue = -1
-            return
-        }
-        try {
-            val lrcText = secureAssetLoader.loadAssetAsString(normalizeBgmAssetPath(lrcPath))
-            lrcState.value = parseLrcText(lrcText)
-            lrcLineState.intValue = -1
-            AppLogger.d("ShellActivity", "LRC 加载成功: $lrcPath, ${lrcState.value?.lines?.size} 行")
-        } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "加载 LRC 失败: $lrcPath", e)
-            lrcState.value = null
-            lrcLineState.intValue = -1
-        }
+        return text?.let(::parseLrcText)
     }
 }
 
 @Composable
-fun rememberBgmPlayerState(
+internal fun rememberBgmPlayerState(
     context: Context,
-    config: ShellConfig,
-    enabled: Boolean = true
-): BgmPlayerState {
-    val bgmPlayerState = remember { mutableStateOf<MediaPlayer?>(null) }
-    var bgmPlayer by bgmPlayerState
-    val currentBgmIndexState = remember { mutableIntStateOf(0) }
-    val isBgmPlayingState = remember { mutableStateOf(false) }
-    var isBgmPlaying by isBgmPlayingState
-    val currentLrcDataState = remember { mutableStateOf<LrcData?>(null) }
-    var currentLrcData by currentLrcDataState
-    val currentLrcLineIndexState = remember { mutableIntStateOf(-1) }
-    var currentLrcLineIndex by currentLrcLineIndexState
-    val bgmCurrentPositionState = remember { mutableLongStateOf(0L) }
-    var bgmCurrentPosition by bgmCurrentPositionState
-    val titleState = remember { mutableStateOf("") }
-    val secureAssetLoader = remember(context) { SecureAssetLoader.getInstance(context) }
-    val bgmTempFiles = remember { mutableMapOf<String, File>() }
-    val transport = remember { BgmTransport() }
-    val notifier = remember(context) { BgmMediaNotifier(context, transport) }
-    val session = remember(context) {
-        ShellBgmSession(
-            context = context,
-            initialConfig = config,
-            secureAssetLoader = secureAssetLoader,
-            playerState = bgmPlayerState,
-            indexState = currentBgmIndexState,
-            playingState = isBgmPlayingState,
-            lrcState = currentLrcDataState,
-            lrcLineState = currentLrcLineIndexState,
-            positionState = bgmCurrentPositionState,
-            titleState = titleState,
-            tempFiles = bgmTempFiles
-        )
+    config: ShellConfig?,
+    enabled: Boolean,
+    previewTracks: List<BgmItem>? = null
+): BgmPlayerState? {
+    if (!enabled || config == null || !config.bgmEnabled || config.bgmPlaylist.isEmpty()) return null
+    val session = remember(context, config, previewTracks) {
+        BgmPlayerState(context, config, previewTracks)
     }
-    session.config = config
-    transport.play = { session.play() }
-    transport.pause = { session.pause() }
-    transport.next = { session.next() }
-    transport.previous = { session.previous() }
-    transport.seek = { session.seek(it) }
-
-    LaunchedEffect(config.bgmEnabled, enabled) {
-        if (!enabled || !session.config.bgmEnabled || session.config.bgmPlaylist.isEmpty()) return@LaunchedEffect
-        try {
-            session.startInitial(autoPlay = session.config.bgmAutoPlay)
-            AppLogger.d("ShellActivity", "BGM 播放器初始化成功: ${session.config.bgmPlaylist.getOrNull(currentBgmIndexState.intValue)?.name}")
-        } catch (e: Exception) {
-            AppLogger.e("ShellActivity", "初始化 BGM 播放器失败", e)
-        }
+    DisposableEffect(session) {
+        session.startInitial()
+        onDispose { session.release() }
     }
-
-    LaunchedEffect(isBgmPlaying) {
-        if (!isBgmPlaying) return@LaunchedEffect
-        while (isBgmPlaying) {
-            val mp = bgmPlayer
-            if (mp != null) {
-                try {
-                    if (mp.isPlaying) {
-                        bgmCurrentPosition = mp.currentPosition.toLong()
-                        val lrcData = currentLrcData
-                        if (lrcData != null) {
-                            val newIndex = lrcData.lines.indexOfLast { it.startTime <= bgmCurrentPosition }
-                            if (newIndex != currentLrcLineIndex) {
-                                currentLrcLineIndex = newIndex
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                }
+    if (session.isPlaying && session.currentLrcData != null) {
+        LaunchedEffect(session) {
+            while (true) {
+                session.refreshLyrics()
+                delay(100)
             }
-            delay(100)
         }
     }
-
-    val showNotification = enabled && config.bgmEnabled && bgmControlEnabled(config.bgmShowNotificationPlayer)
-    LaunchedEffect(showNotification) {
-        if (!showNotification) {
-            notifier.hide()
-            return@LaunchedEffect
+    if (bgmControlEnabled(config.bgmShowNotificationPlayer)) {
+        val notifier = remember(session) { BgmMediaNotifier(context, session.transport) }
+        DisposableEffect(notifier) {
+            onDispose { notifier.release() }
         }
-        while (true) {
-            val mp = bgmPlayerState.value
-            if (mp != null) {
-                val playing = try {
-                    mp.isPlaying
-                } catch (e: Exception) {
-                    false
-                }
-                if (playing != isBgmPlayingState.value) {
-                    isBgmPlayingState.value = playing
-                }
-                val position = try {
-                    mp.currentPosition.toLong()
-                } catch (e: Exception) {
-                    0L
-                }
-                val duration = try {
-                    mp.duration.toLong()
-                } catch (e: Exception) {
-                    0L
-                }
-                notifier.publish(titleState.value, playing, position, duration)
+        LaunchedEffect(notifier) {
+            while (true) {
+                session.publish(notifier)
+                delay(500)
             }
-            delay(500)
         }
     }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            notifier.release()
-            session.release()
-        }
-    }
-
-    return BgmPlayerState(
-        _player = bgmPlayerState,
-        _currentIndex = currentBgmIndexState,
-        _isPlaying = isBgmPlayingState,
-        _currentLrcData = currentLrcDataState,
-        _currentLrcLineIndex = currentLrcLineIndexState,
-        _currentPosition = bgmCurrentPositionState,
-        _title = titleState,
-        transport = transport
-    )
+    return session
 }

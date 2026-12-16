@@ -387,7 +387,7 @@ fun ShellScreen(
         }
     }
 
-    val bgmState = rememberBgmPlayerState(context, config, enabled = isActivated)
+    val bgmState = rememberBgmPlayerState(context, config, enabled = isActivationChecked && isActivated)
 
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val webViewCallbacks = remember {
