@@ -49,6 +49,11 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val languagePickerTitle: String get() = StringsE.languagePickerTitle
+    val languagePickerHint: String get() = StringsE.languagePickerHint
+    val deviceLanguage: String get() = StringsE.deviceLanguage
+    val continueInLanguage: String get() = StringsE.continueInLanguage
+
     val selectProjects: String get() = StringsA.selectProjects
     val categoryMoveConflict: String get() = StringsA.categoryMoveConflict
     val categoryMoved: String get() = StringsA.categoryMoved
@@ -3259,7 +3264,16 @@ object Strings {
     val startupPermissionTitle: String get() = StringsE.startupPermissionTitle
     val startupPermissionNotificationsMessage: String get() = StringsE.startupPermissionNotificationsMessage
     val startupPermissionStorageMessage: String get() = StringsE.startupPermissionStorageMessage
-    val startupPermissionContinue: String get() = StringsE.startupPermissionContinue
+    val enableProgressNotifications: String get() = StringsE.enableProgressNotifications
+    val allowStorageAccess: String get() = StringsE.allowStorageAccess
+    val permissionOptional: String get() = StringsE.permissionOptional
+    val permissionBuildProgress: String get() = StringsE.permissionBuildProgress
+    val permissionDownloadActions: String get() = StringsE.permissionDownloadActions
+    val permissionSharedFiles: String get() = StringsE.permissionSharedFiles
+    val permissionWithoutNotifications: String get() = StringsE.permissionWithoutNotifications
+    val permissionWithoutStorage: String get() = StringsE.permissionWithoutStorage
+    val permissionGuideUnavailable: String get() = StringsE.permissionGuideUnavailable
+    val permissionStorageRead: String get() = StringsE.permissionStorageRead
     val startupPermissionManageLater: String get() = StringsE.startupPermissionManageLater
     val startupPermissionLater: String get() = StringsE.startupPermissionLater
     val hostPermissionsTitle: String get() = StringsE.hostPermissionsTitle
@@ -3267,6 +3281,7 @@ object Strings {
     val hostPermissionStorage: String get() = StringsE.hostPermissionStorage
     val hostPermissionNotGranted: String get() = StringsE.hostPermissionNotGranted
     val hostPermissionSettingsUnavailable: String get() = StringsE.hostPermissionSettingsUnavailable
+    val homeFirstApp: String get() = StringsE.homeFirstApp
     val emptyStateHint: String get() = StringsE.emptyStateHint
     val onboardingSkip: String get() = StringsE.onboardingSkip
     val onboardingNext: String get() = StringsE.onboardingNext
@@ -3277,6 +3292,14 @@ object Strings {
     val onboardingPage2Body: String get() = StringsE.onboardingPage2Body
     val onboardingPage3Title: String get() = StringsE.onboardingPage3Title
     val onboardingPage3Body: String get() = StringsE.onboardingPage3Body
+    val onboardingWebsite: String get() = StringsE.onboardingWebsite
+    val onboardingHtml: String get() = StringsE.onboardingHtml
+    val onboardingFrontend: String get() = StringsE.onboardingFrontend
+    val onboardingMultiWeb: String get() = StringsE.onboardingMultiWeb
+    val onboardingGallery: String get() = StringsE.onboardingGallery
+    val onboardingPreview: String get() = StringsE.onboardingPreview
+    val onboardingBuild: String get() = StringsE.onboardingBuild
+    val onboardingBackup: String get() = StringsE.onboardingBackup
     val featureTourTitle: String get() = StringsE.featureTourTitle
     val featureTourDesc: String get() = StringsE.featureTourDesc
     val madeWithLove: String get() = StringsE.madeWithLove

@@ -111,7 +111,7 @@ internal fun AboutSupport(version: AppVersionInfo.Info) {
             onDismissRequest = { showTour = false },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            OnboardingScreen(onFinished = { showTour = false })
+            OnboardingScreen(replay = true, onFinished = { showTour = false })
         }
     }
     if (showDiagnostics) {

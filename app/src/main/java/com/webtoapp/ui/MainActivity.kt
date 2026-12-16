@@ -4,17 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -31,6 +25,8 @@ import com.webtoapp.ui.agent.components.PermissionDialog
 import com.webtoapp.ui.components.FirstLaunchLanguageScreen
 import com.webtoapp.ui.components.HostStartupPermissionGuide
 import com.webtoapp.ui.animation.DialogBackdrop
+import com.webtoapp.ui.animation.StartupPage
+import com.webtoapp.ui.animation.StartupTransition
 import com.webtoapp.ui.design.LocalDialogBackdrop
 import com.webtoapp.ui.navigation.AppNavigation
 import com.webtoapp.ui.shared.configureEdgeToEdge
@@ -42,8 +38,6 @@ import com.webtoapp.ui.theme.rememberThemeRevealState
 import com.webtoapp.ui.webview.WebViewActivity
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-private enum class StartupPage { Loading, Language, Onboarding, Home }
 
 class MainActivity : ComponentActivity() {
 
@@ -123,7 +117,7 @@ class MainActivity : ComponentActivity() {
                 val onboardingCompleted by remember {
                     onboardingPrefs.completedFlow.map<Boolean, Boolean?> { it }
                 }.collectAsState(initial = null)
-                val onboardingScope = rememberCoroutineScope()
+                var firstEditor by rememberSaveable { mutableStateOf<String?>(null) }
                 val startupReady = hasSelectedLanguage == true && onboardingCompleted == true
                 val startupPage = when {
                     hasSelectedLanguage == false -> StartupPage.Language
@@ -142,28 +136,23 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
                         ) {
-                            val motion = MaterialTheme.motionScheme
-                            AnimatedContent(
-                                targetState = startupPage,
-                                transitionSpec = {
-                                    if (initialState == StartupPage.Loading || targetState == StartupPage.Loading) {
-                                        (EnterTransition.None togetherWith ExitTransition.None).using(null)
-                                    } else {
-                                        (fadeIn(motion.defaultEffectsSpec()) togetherWith
-                                            fadeOut(motion.fastEffectsSpec())).using(null)
-                                    }
-                                },
-                                label = "startupPage"
-                            ) { page ->
+                            StartupTransition(startupPage) { page ->
                                 when (page) {
                                     StartupPage.Loading -> Unit
                                     StartupPage.Language -> FirstLaunchLanguageScreen()
                                     StartupPage.Onboarding -> com.webtoapp.ui.components.OnboardingScreen(
-                                        onFinished = {
-                                            onboardingScope.launch { onboardingPrefs.setCompleted(true) }
+                                        onFinished = { editor ->
+                                            firstEditor = editor
+                                            onboardingPrefs.setCompleted(true)
                                         }
                                     )
-                                    StartupPage.Home -> AppNavigation()
+                                    StartupPage.Home -> AppNavigation(
+                                        initialEditor = firstEditor,
+                                        onEditorOpened = { firstEditor = null },
+                                        startupDialogs = { messages ->
+                                            if (startupReady) HostStartupPermissionGuide(onboardingPrefs, messages)
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -194,8 +183,6 @@ class MainActivity : ComponentActivity() {
                         HostMcpController.prompter.respondChoice(req.id, response)
                     }
                 }
-
-                if (startupReady) HostStartupPermissionGuide(onboardingPrefs)
             }
         }
     }

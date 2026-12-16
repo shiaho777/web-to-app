@@ -5,6 +5,58 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val languagePickerTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择语言"
+        AppLanguage.ENGLISH -> "Choose your language"
+        AppLanguage.ARABIC -> "اختر لغتك"
+        AppLanguage.PORTUGUESE -> "Escolha o idioma"
+        AppLanguage.SPANISH -> "Elige tu idioma"
+        AppLanguage.FRENCH -> "Choisissez la langue"
+        AppLanguage.GERMAN -> "Sprache wählen"
+        AppLanguage.RUSSIAN -> "Выберите язык"
+        AppLanguage.JAPANESE -> "言語を選択"
+        AppLanguage.KOREAN -> "언어 선택"
+    }
+
+    val languagePickerHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "稍后可在首页切换语言。"
+        AppLanguage.ENGLISH -> "You can change this later on the home screen."
+        AppLanguage.ARABIC -> "يمكنك تغيير اللغة لاحقًا من الشاشة الرئيسية."
+        AppLanguage.PORTUGUESE -> "Você pode mudar o idioma depois na tela inicial."
+        AppLanguage.SPANISH -> "Puedes cambiarlo después en la pantalla de inicio."
+        AppLanguage.FRENCH -> "Vous pourrez la modifier depuis l’écran d’accueil."
+        AppLanguage.GERMAN -> "Du kannst die Sprache später auf der Startseite ändern."
+        AppLanguage.RUSSIAN -> "Язык можно изменить на главном экране."
+        AppLanguage.JAPANESE -> "言語は後からホーム画面で変更できます。"
+        AppLanguage.KOREAN -> "나중에 홈 화면에서 언어를 변경할 수 있습니다."
+    }
+
+    val deviceLanguage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统语言"
+        AppLanguage.ENGLISH -> "Device language"
+        AppLanguage.ARABIC -> "لغة الجهاز"
+        AppLanguage.PORTUGUESE -> "Idioma do dispositivo"
+        AppLanguage.SPANISH -> "Idioma del dispositivo"
+        AppLanguage.FRENCH -> "Langue de l’appareil"
+        AppLanguage.GERMAN -> "Gerätesprache"
+        AppLanguage.RUSSIAN -> "Язык устройства"
+        AppLanguage.JAPANESE -> "端末の言語"
+        AppLanguage.KOREAN -> "기기 언어"
+    }
+
+    val continueInLanguage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用中文继续"
+        AppLanguage.ENGLISH -> "Continue in English"
+        AppLanguage.ARABIC -> "المتابعة بالعربية"
+        AppLanguage.PORTUGUESE -> "Continuar em português"
+        AppLanguage.SPANISH -> "Continuar en español"
+        AppLanguage.FRENCH -> "Continuer en français"
+        AppLanguage.GERMAN -> "Auf Deutsch fortfahren"
+        AppLanguage.RUSSIAN -> "Продолжить на русском"
+        AppLanguage.JAPANESE -> "日本語で続ける"
+        AppLanguage.KOREAN -> "한국어로 계속"
+    }
+
     val previewNeedsUpdatedWebView: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "请更新 Android 系统 WebView，以使用此项目的证书信任设置进行预览。"
         AppLanguage.ENGLISH -> "Update Android System WebView to preview this project with its certificate trust settings."
@@ -4055,7 +4107,7 @@ object StringsE {
     }
 
     val startupPermissionNotificationsMessage: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "通知用于显示构建进度和运行时下载状态。"
+        AppLanguage.CHINESE -> "查看构建进度和运行时下载状态。"
         AppLanguage.ENGLISH -> "Notifications show build progress and runtime download status."
         AppLanguage.ARABIC -> "تعرض الإشعارات تقدّم البناء وحالة تنزيل بيئات التشغيل."
         AppLanguage.PORTUGUESE -> "As notificações mostram o progresso da compilação e dos downloads de ambientes de execução."
@@ -4081,8 +4133,8 @@ object StringsE {
     }
 
     val startupPermissionManageLater: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "可以稍后在「${Strings.about} → $hostPermissionsTitle」中管理。"
-        AppLanguage.ENGLISH -> "You can manage this permission later in ${Strings.about} → $hostPermissionsTitle."
+        AppLanguage.CHINESE -> "稍后可在「${Strings.about} → $hostPermissionsTitle」中修改。"
+        AppLanguage.ENGLISH -> "Change this anytime in ${Strings.about} → $hostPermissionsTitle."
         AppLanguage.ARABIC -> "يمكنك إدارة هذا الإذن لاحقًا من «${Strings.about} ← $hostPermissionsTitle»."
         AppLanguage.PORTUGUESE -> "Você pode gerenciar esta permissão mais tarde em ${Strings.about} → $hostPermissionsTitle."
         AppLanguage.SPANISH -> "Puedes gestionar este permiso más adelante en ${Strings.about} → $hostPermissionsTitle."
@@ -4093,17 +4145,134 @@ object StringsE {
         AppLanguage.KOREAN -> "나중에 「${Strings.about} → $hostPermissionsTitle」에서 이 권한을 관리할 수 있습니다."
     }
 
-    val startupPermissionContinue: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "继续"
-        AppLanguage.ENGLISH -> "Continue"
-        AppLanguage.ARABIC -> "متابعة"
-        AppLanguage.PORTUGUESE -> "Continuar"
-        AppLanguage.SPANISH -> "Continuar"
-        AppLanguage.FRENCH -> "Continuer"
-        AppLanguage.GERMAN -> "Weiter"
-        AppLanguage.RUSSIAN -> "Продолжить"
-        AppLanguage.JAPANESE -> "続行"
-        AppLanguage.KOREAN -> "계속"
+    val enableProgressNotifications: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "开启通知"
+        AppLanguage.ENGLISH -> "Enable notifications"
+        AppLanguage.ARABIC -> "تفعيل الإشعارات"
+        AppLanguage.PORTUGUESE -> "Ativar notificações"
+        AppLanguage.SPANISH -> "Activar notificaciones"
+        AppLanguage.FRENCH -> "Activer les notifications"
+        AppLanguage.GERMAN -> "Benachrichtigungen aktivieren"
+        AppLanguage.RUSSIAN -> "Включить уведомления"
+        AppLanguage.JAPANESE -> "通知をオンにする"
+        AppLanguage.KOREAN -> "알림 켜기"
+    }
+
+    val allowStorageAccess: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许访问"
+        AppLanguage.ENGLISH -> "Allow access"
+        AppLanguage.ARABIC -> "السماح بالوصول"
+        AppLanguage.PORTUGUESE -> "Permitir acesso"
+        AppLanguage.SPANISH -> "Permitir acceso"
+        AppLanguage.FRENCH -> "Autoriser l’accès"
+        AppLanguage.GERMAN -> "Zugriff erlauben"
+        AppLanguage.RUSSIAN -> "Разрешить доступ"
+        AppLanguage.JAPANESE -> "アクセスを許可"
+        AppLanguage.KOREAN -> "접근 허용"
+    }
+
+    val permissionOptional: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可选"
+        AppLanguage.ENGLISH -> "Optional"
+        AppLanguage.ARABIC -> "اختياري"
+        AppLanguage.PORTUGUESE -> "Opcional"
+        AppLanguage.SPANISH -> "Opcional"
+        AppLanguage.FRENCH -> "Facultatif"
+        AppLanguage.GERMAN -> "Optional"
+        AppLanguage.RUSSIAN -> "Необязательно"
+        AppLanguage.JAPANESE -> "任意"
+        AppLanguage.KOREAN -> "선택"
+    }
+
+    val permissionBuildProgress: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在通知栏查看构建进度。"
+        AppLanguage.ENGLISH -> "Track build progress in your notifications."
+        AppLanguage.ARABIC -> "تابع التقدم في لوحة الإشعارات عند استخدام تطبيقات أخرى."
+        AppLanguage.PORTUGUESE -> "Acompanhe o progresso nas notificações enquanto usa outros apps."
+        AppLanguage.SPANISH -> "Consulta el progreso en las notificaciones mientras usas otras apps."
+        AppLanguage.FRENCH -> "Suivez la progression dans les notifications en utilisant d’autres applis."
+        AppLanguage.GERMAN -> "Verfolge den Fortschritt in den Benachrichtigungen, auch in anderen Apps."
+        AppLanguage.RUSSIAN -> "Следите за ходом сборки в уведомлениях, пока работаете в других приложениях."
+        AppLanguage.JAPANESE -> "ほかのアプリを使いながら通知欄で進捗を確認できます。"
+        AppLanguage.KOREAN -> "다른 앱을 사용하는 동안에도 알림창에서 진행 상황을 확인하세요."
+    }
+
+    val permissionDownloadActions: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "查看下载速度，暂停或继续下载。"
+        AppLanguage.ENGLISH -> "Check the speed, pause or resume a download."
+        AppLanguage.ARABIC -> "تحقّق من السرعة وأوقف التنزيل مؤقتًا أو استأنفه."
+        AppLanguage.PORTUGUESE -> "Veja a velocidade, pause ou retome o download."
+        AppLanguage.SPANISH -> "Consulta la velocidad, pausa o reanuda la descarga."
+        AppLanguage.FRENCH -> "Consultez la vitesse, suspendez ou reprenez un téléchargement."
+        AppLanguage.GERMAN -> "Prüfe die Geschwindigkeit, pausiere den Download oder setze ihn fort."
+        AppLanguage.RUSSIAN -> "Проверяйте скорость, приостанавливайте и возобновляйте загрузку."
+        AppLanguage.JAPANESE -> "速度を確認したり、ダウンロードを一時停止・再開したりできます。"
+        AppLanguage.KOREAN -> "속도를 확인하고 다운로드를 일시 중지하거나 재개하세요."
+    }
+
+    val permissionSharedFiles: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "共享文件"
+        AppLanguage.ENGLISH -> "Shared files"
+        AppLanguage.ARABIC -> "الملفات المشتركة"
+        AppLanguage.PORTUGUESE -> "Arquivos compartilhados"
+        AppLanguage.SPANISH -> "Archivos compartidos"
+        AppLanguage.FRENCH -> "Fichiers partagés"
+        AppLanguage.GERMAN -> "Geteilte Dateien"
+        AppLanguage.RUSSIAN -> "Общие файлы"
+        AppLanguage.JAPANESE -> "共有ファイル"
+        AppLanguage.KOREAN -> "공유 파일"
+    }
+
+    val permissionWithoutNotifications: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不开启通知也能正常构建和下载。"
+        AppLanguage.ENGLISH -> "Builds and downloads also work without notifications."
+        AppLanguage.ARABIC -> "يمكنك البناء والتنزيل حتى بدون إشعارات."
+        AppLanguage.PORTUGUESE -> "Você pode compilar e baixar sem notificações."
+        AppLanguage.SPANISH -> "Puedes compilar y descargar sin activar las notificaciones."
+        AppLanguage.FRENCH -> "Vous pouvez compiler et télécharger sans notifications."
+        AppLanguage.GERMAN -> "Builds und Downloads funktionieren auch ohne Benachrichtigungen."
+        AppLanguage.RUSSIAN -> "Сборка и загрузка работают и без уведомлений."
+        AppLanguage.JAPANESE -> "通知がオフでもビルドやダウンロードはできます。"
+        AppLanguage.KOREAN -> "알림을 꺼도 빌드와 다운로드는 계속 사용할 수 있어요."
+    }
+
+    val permissionWithoutStorage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不授权也能创建网页应用，但部分共享文件将无法读取。"
+        AppLanguage.ENGLISH -> "You can still create web apps, but some shared files may be unavailable."
+        AppLanguage.ARABIC -> "يمكنك إنشاء تطبيقات الويب، لكن قد يتعذّر الوصول إلى بعض الملفات المشتركة."
+        AppLanguage.PORTUGUESE -> "Você ainda pode criar apps da web, mas alguns arquivos compartilhados podem ficar inacessíveis."
+        AppLanguage.SPANISH -> "Puedes crear apps web, pero es posible que no puedas leer algunos archivos compartidos."
+        AppLanguage.FRENCH -> "Vous pouvez créer des applis web, mais certains fichiers partagés risquent d’être inaccessibles."
+        AppLanguage.GERMAN -> "Du kannst weiterhin Web-Apps erstellen. Manche geteilten Dateien sind eventuell nicht verfügbar."
+        AppLanguage.RUSSIAN -> "Можно создавать веб-приложения, но некоторые общие файлы могут быть недоступны."
+        AppLanguage.JAPANESE -> "許可しなくてもウェブアプリを作成できますが、一部の共有ファイルは読み込めません。"
+        AppLanguage.KOREAN -> "권한 없이도 웹 앱을 만들 수 있지만 일부 공유 파일을 읽지 못할 수 있어요."
+    }
+
+    val permissionGuideUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读取权限引导设置，请稍后重试。"
+        AppLanguage.ENGLISH -> "Couldn’t load the permission guide. Try again later."
+        AppLanguage.ARABIC -> "تعذّر تحميل دليل الأذونات. حاول مرة أخرى لاحقًا."
+        AppLanguage.PORTUGUESE -> "Não foi possível carregar o guia de permissões. Tente novamente mais tarde."
+        AppLanguage.SPANISH -> "No se pudo cargar la guía de permisos. Inténtalo más tarde."
+        AppLanguage.FRENCH -> "Impossible de charger le guide des autorisations. Réessayez plus tard."
+        AppLanguage.GERMAN -> "Die Berechtigungshinweise konnten nicht geladen werden. Versuche es später erneut."
+        AppLanguage.RUSSIAN -> "Не удалось загрузить сведения о разрешениях. Повторите попытку позже."
+        AppLanguage.JAPANESE -> "権限ガイドを読み込めませんでした。後でもう一度お試しください。"
+        AppLanguage.KOREAN -> "권한 안내를 불러오지 못했어요. 나중에 다시 시도하세요."
+    }
+
+    val permissionStorageRead: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许在此设备上读取共享存储中的媒体文件。"
+        AppLanguage.ENGLISH -> "Read media files in shared storage on this device."
+        AppLanguage.ARABIC -> "قراءة ملفات الوسائط في مساحة التخزين المشتركة على هذا الجهاز."
+        AppLanguage.PORTUGUESE -> "Ler arquivos de mídia no armazenamento compartilhado deste dispositivo."
+        AppLanguage.SPANISH -> "Leer archivos multimedia del almacenamiento compartido de este dispositivo."
+        AppLanguage.FRENCH -> "Lire les fichiers multimédias du stockage partagé de cet appareil."
+        AppLanguage.GERMAN -> "Mediendateien im gemeinsamen Speicher dieses Geräts lesen."
+        AppLanguage.RUSSIAN -> "Чтение медиафайлов из общего хранилища этого устройства."
+        AppLanguage.JAPANESE -> "端末の共有ストレージからメディアファイルを読み取ります。"
+        AppLanguage.KOREAN -> "이 기기의 공유 저장소에서 미디어 파일을 읽습니다."
     }
 
     val hostPermissionsTitle: String get() = when (Strings.lang) {
@@ -4171,17 +4340,30 @@ object StringsE {
         AppLanguage.KOREAN -> "WebToApp의 Android 설정을 열 수 없습니다."
     }
 
+    val homeFirstApp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "创建你的第一个应用"
+        AppLanguage.ENGLISH -> "Build your first app"
+        AppLanguage.ARABIC -> "أنشئ تطبيقك الأول"
+        AppLanguage.PORTUGUESE -> "Crie seu primeiro app"
+        AppLanguage.SPANISH -> "Crea tu primera app"
+        AppLanguage.FRENCH -> "Créez votre première appli"
+        AppLanguage.GERMAN -> "Erstelle deine erste App"
+        AppLanguage.RUSSIAN -> "Создайте первое приложение"
+        AppLanguage.JAPANESE -> "最初のアプリを作ろう"
+        AppLanguage.KOREAN -> "첫 앱을 만들어 보세요"
+    }
+
     val emptyStateHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "把网页、前端项目或本地服务器打包成真正的 Android 应用，全程在手机上完成。"
-        AppLanguage.ENGLISH -> "Turn websites, frontend projects, or local servers into real Android apps — entirely on your phone."
-        AppLanguage.ARABIC -> "حوّل المواقع أو مشاريع الواجهة الأمامية أو الخوادم المحلية إلى تطبيقات Android حقيقية — بالكامل على هاتفك."
-        AppLanguage.PORTUGUESE -> "Transforme sites, projetos frontend ou servidores locais em apps Android reais — tudo no seu celular."
-        AppLanguage.SPANISH -> "Convierte sitios web, proyectos frontend o servidores locales en apps Android reales, todo desde tu teléfono."
-        AppLanguage.FRENCH -> "Transformez des sites web, des projets frontend ou des serveurs locaux en véritables applications Android — entièrement sur votre téléphone."
-        AppLanguage.GERMAN -> "Verwandle Websites, Frontend-Projekte oder lokale Server in echte Android-Apps — komplett auf deinem Handy."
-        AppLanguage.RUSSIAN -> "Превращайте сайты, фронтенд-проекты или локальные серверы в настоящие Android-приложения — целиком на телефоне."
-        AppLanguage.JAPANESE -> "ウェブサイトやフロントエンドプロジェクト、ローカルサーバーを本物の Android アプリに。すべてスマホ上で完結します。"
-        AppLanguage.KOREAN -> "웹사이트, 프론트엔드 프로젝트, 로컬 서버를 진짜 Android 앱으로 만드세요. 모든 과정이 휴대폰에서 이루어집니다."
+        AppLanguage.CHINESE -> "从网址、HTML 文件或前端项目开始。预览效果后，直接在手机上生成 APK。"
+        AppLanguage.ENGLISH -> "Start with a URL, an HTML file or a frontend project. Preview your app and build the APK on your phone."
+        AppLanguage.ARABIC -> "أدخل رابطًا أو استورد ملف HTML أو مشروع واجهة أمامية. عاين تطبيقك وأنشئ ملف APK على هاتفك."
+        AppLanguage.PORTUGUESE -> "Use um link, um arquivo HTML ou um projeto de front-end. Veja a prévia e gere o APK no celular."
+        AppLanguage.SPANISH -> "Usa una URL, un archivo HTML o un proyecto frontend. Previsualiza la app y genera el APK en tu móvil."
+        AppLanguage.FRENCH -> "Partez d’une URL, d’un fichier HTML ou d’un projet front-end. Prévisualisez l’appli et générez l’APK sur votre téléphone."
+        AppLanguage.GERMAN -> "Starte mit einer URL, einer HTML-Datei oder einem Frontend-Projekt. Sieh dir die Vorschau an und erstelle die APK auf deinem Smartphone."
+        AppLanguage.RUSSIAN -> "Введите адрес сайта или импортируйте HTML-файл или фронтенд-проект. Проверьте результат и соберите APK на телефоне."
+        AppLanguage.JAPANESE -> "URL を入力するか、HTML ファイルやフロントエンドのプロジェクトを読み込みます。プレビューで確認し、スマホで APK を作成できます。"
+        AppLanguage.KOREAN -> "URL을 입력하거나 HTML 파일 또는 프런트엔드 프로젝트를 가져오세요. 앱을 미리 보고 휴대전화에서 APK를 만들 수 있어요."
     }
 
     val onboardingSkip: String get() = when (Strings.lang) {
@@ -4211,96 +4393,185 @@ object StringsE {
     }
 
     val onboardingStart: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "开始使用"
-        AppLanguage.ENGLISH -> "Get started"
-        AppLanguage.ARABIC -> "ابدأ الآن"
-        AppLanguage.PORTUGUESE -> "Começar"
-        AppLanguage.SPANISH -> "Empezar"
-        AppLanguage.FRENCH -> "Commencer"
-        AppLanguage.GERMAN -> "Loslegen"
-        AppLanguage.RUSSIAN -> "Начать"
-        AppLanguage.JAPANESE -> "はじめる"
-        AppLanguage.KOREAN -> "시작하기"
+        AppLanguage.CHINESE -> "开始创建"
+        AppLanguage.ENGLISH -> "Start creating"
+        AppLanguage.ARABIC -> "ابدأ الإنشاء"
+        AppLanguage.PORTUGUESE -> "Começar a criar"
+        AppLanguage.SPANISH -> "Empezar a crear"
+        AppLanguage.FRENCH -> "Commencer la création"
+        AppLanguage.GERMAN -> "Erstellung starten"
+        AppLanguage.RUSSIAN -> "Начать создание"
+        AppLanguage.JAPANESE -> "作成を始める"
+        AppLanguage.KOREAN -> "만들기 시작"
     }
-
     val onboardingPage1Title: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "手机上的 APK 工坊"
-        AppLanguage.ENGLISH -> "An APK workshop on your phone"
-        AppLanguage.ARABIC -> "ورشة APK على هاتفك"
-        AppLanguage.PORTUGUESE -> "Uma oficina de APK no seu celular"
-        AppLanguage.SPANISH -> "Un taller de APK en tu teléfono"
-        AppLanguage.FRENCH -> "Un atelier d'APK sur votre téléphone"
-        AppLanguage.GERMAN -> "Eine APK-Werkstatt auf deinem Handy"
-        AppLanguage.RUSSIAN -> "Мастерская APK на вашем телефоне"
-        AppLanguage.JAPANESE -> "スマホ上の APK 工房"
-        AppLanguage.KOREAN -> "휴대폰 위의 APK 공방"
+        AppLanguage.CHINESE -> "欢迎使用 WebToApp"
+        AppLanguage.ENGLISH -> "Welcome to WebToApp"
+        AppLanguage.ARABIC -> "مرحبًا بك في WebToApp"
+        AppLanguage.PORTUGUESE -> "Boas-vindas ao WebToApp"
+        AppLanguage.SPANISH -> "Te damos la bienvenida a WebToApp"
+        AppLanguage.FRENCH -> "Bienvenue sur WebToApp"
+        AppLanguage.GERMAN -> "Willkommen bei WebToApp"
+        AppLanguage.RUSSIAN -> "Добро пожаловать в WebToApp"
+        AppLanguage.JAPANESE -> "WebToApp へようこそ"
+        AppLanguage.KOREAN -> "WebToApp에 오신 것을 환영합니다"
     }
-
     val onboardingPage1Body: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "把网页、HTML、前端项目打包成可安装的 Android 应用。无需电脑，构建、签名、导出全部在设备上完成。"
-        AppLanguage.ENGLISH -> "Package websites, HTML, and frontend projects into installable Android apps. No computer needed — building, signing, and exporting all happen on your device."
-        AppLanguage.ARABIC -> "حوّل المواقع وHTML ومشاريع الواجهة الأمامية إلى تطبيقات Android قابلة للتثبيت. لا حاجة لحاسوب — البناء والتوقيع والتصدير تتم على جهازك."
-        AppLanguage.PORTUGUESE -> "Empacote sites, HTML e projetos frontend em apps Android instaláveis. Sem computador — compilação, assinatura e exportação acontecem no seu dispositivo."
-        AppLanguage.SPANISH -> "Empaqueta sitios web, HTML y proyectos frontend en apps Android instalables. Sin ordenador: compilar, firmar y exportar ocurre en tu dispositivo."
-        AppLanguage.FRENCH -> "Empaquetez des sites web, du HTML et des projets frontend en applications Android installables. Sans ordinateur — compilation, signature et export se font sur votre appareil."
-        AppLanguage.GERMAN -> "Verpacke Websites, HTML und Frontend-Projekte in installierbare Android-Apps. Kein Computer nötig — Bauen, Signieren und Exportieren passieren auf deinem Gerät."
-        AppLanguage.RUSSIAN -> "Упаковывайте сайты, HTML и фронтенд-проекты в устанавливаемые Android-приложения. Без компьютера — сборка, подпись и экспорт происходят на устройстве."
-        AppLanguage.JAPANESE -> "ウェブサイトや HTML、フロントエンドプロジェクトをインストール可能な Android アプリに。パソコン不要で、ビルド・署名・エクスポートまですべて端末上で完了します。"
-        AppLanguage.KOREAN -> "웹사이트, HTML, 프론트엔드 프로젝트를 설치 가능한 Android 앱으로 패키징하세요. 컴퓨터 없이 빌드, 서명, 내보내기까지 모두 기기에서 이루어집니다."
+        AppLanguage.CHINESE -> "在手机上把网页或项目做成 Android 应用。先选一个喜欢的界面，稍后也能在外观设置中更改。"
+        AppLanguage.ENGLISH -> "Turn a website or project into an Android app on your phone. Pick a look now or change it later in Appearance."
+        AppLanguage.ARABIC -> "حوّل موقعًا أو مشروعًا إلى تطبيق Android على هاتفك. اختر المظهر الآن أو غيّره لاحقًا من إعدادات المظهر."
+        AppLanguage.PORTUGUESE -> "Crie apps Android a partir de sites ou projetos no celular. Escolha o visual agora ou altere depois em Aparência."
+        AppLanguage.SPANISH -> "Convierte una web o un proyecto en una app Android desde el móvil. Elige un estilo ahora o cámbialo más tarde en Apariencia."
+        AppLanguage.FRENCH -> "Transformez un site ou un projet en appli Android sur votre téléphone. Choisissez un thème ici ou plus tard dans Apparence."
+        AppLanguage.GERMAN -> "Erstelle auf deinem Smartphone aus Websites oder Projekten Android-Apps. Das Design kannst du später unter „Darstellung“ ändern."
+        AppLanguage.RUSSIAN -> "Превратите сайт или проект в Android-приложение прямо на телефоне. Тему можно сменить позже в настройках оформления."
+        AppLanguage.JAPANESE -> "ウェブサイトやプロジェクトをスマホで Android アプリにできます。外観は後から設定で変更できます。"
+        AppLanguage.KOREAN -> "휴대전화에서 웹사이트나 프로젝트를 Android 앱으로 만드세요. 화면 스타일은 나중에 모양 설정에서 바꿀 수 있어요."
     }
-
     val onboardingPage2Title: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "不只是套壳浏览器"
-        AppLanguage.ENGLISH -> "More than a WebView wrapper"
-        AppLanguage.ARABIC -> "أكثر من مجرد غلاف WebView"
-        AppLanguage.PORTUGUESE -> "Mais que um wrapper de WebView"
-        AppLanguage.SPANISH -> "Más que un envoltorio de WebView"
-        AppLanguage.FRENCH -> "Plus qu'un simple wrapper WebView"
-        AppLanguage.GERMAN -> "Mehr als eine WebView-Hülle"
-        AppLanguage.RUSSIAN -> "Больше, чем обёртка WebView"
-        AppLanguage.JAPANESE -> "ただの WebView ラッパーではありません"
-        AppLanguage.KOREAN -> "단순한 WebView 래퍼가 아닙니다"
+        AppLanguage.CHINESE -> "从什么开始？"
+        AppLanguage.ENGLISH -> "What are you starting with?"
+        AppLanguage.ARABIC -> "بماذا تريد أن تبدأ؟"
+        AppLanguage.PORTUGUESE -> "Por onde começar?"
+        AppLanguage.SPANISH -> "¿Con qué quieres empezar?"
+        AppLanguage.FRENCH -> "Quel est votre point de départ ?"
+        AppLanguage.GERMAN -> "Womit möchtest du starten?"
+        AppLanguage.RUSSIAN -> "С чего начнём?"
+        AppLanguage.JAPANESE -> "何から始めますか？"
+        AppLanguage.KOREAN -> "무엇으로 시작할까요?"
     }
-
     val onboardingPage2Body: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Node.js、PHP、Python、Go、WordPress 都能在手机上真实运行。内置油猴脚本、Chrome 扩展和模块市场，应用功能随你扩展。"
-        AppLanguage.ENGLISH -> "Node.js, PHP, Python, Go, and WordPress really run on your phone. Built-in userscripts, Chrome extensions, and a module market let you extend any app."
-        AppLanguage.ARABIC -> "تعمل Node.js وPHP وPython وGo وWordPress فعلياً على هاتفك. سكربتات المستخدم وإضافات Chrome وسوق الوحدات تتيح لك توسيع أي تطبيق."
-        AppLanguage.PORTUGUESE -> "Node.js, PHP, Python, Go e WordPress rodam de verdade no seu celular. Userscripts, extensões do Chrome e um mercado de módulos integrados para estender qualquer app."
-        AppLanguage.SPANISH -> "Node.js, PHP, Python, Go y WordPress se ejecutan de verdad en tu teléfono. Userscripts, extensiones de Chrome y un mercado de módulos integrados para ampliar cualquier app."
-        AppLanguage.FRENCH -> "Node.js, PHP, Python, Go et WordPress s'exécutent vraiment sur votre téléphone. Userscripts, extensions Chrome et marché de modules intégrés pour étendre chaque application."
-        AppLanguage.GERMAN -> "Node.js, PHP, Python, Go und WordPress laufen wirklich auf deinem Handy. Userscripts, Chrome-Erweiterungen und ein Modul-Markt erweitern jede App."
-        AppLanguage.RUSSIAN -> "Node.js, PHP, Python, Go и WordPress действительно работают на телефоне. Встроенные юзерскрипты, расширения Chrome и рынок модулей расширяют любое приложение."
-        AppLanguage.JAPANESE -> "Node.js・PHP・Python・Go・WordPress がスマホ上で実際に動きます。ユーザースクリプト、Chrome 拡張、モジュールマーケットでアプリを自由に拡張できます。"
-        AppLanguage.KOREAN -> "Node.js, PHP, Python, Go, WordPress가 휴대폰에서 실제로 실행됩니다. 내장 유저스크립트, Chrome 확장, 모듈 마켓으로 어떤 앱이든 확장할 수 있습니다."
+        AppLanguage.CHINESE -> "选择你手头的内容，下一步会显示对应的操作。其他类型可在首页的「创建应用」中找到。"
+        AppLanguage.ENGLISH -> "Choose what you have to see the next steps. For more options, tap Create App on the home screen."
+        AppLanguage.ARABIC -> "اختر ما لديك لمعرفة الخطوات التالية. لمزيد من الخيارات، اضغط على إنشاء تطبيق في الشاشة الرئيسية."
+        AppLanguage.PORTUGUESE -> "Selecione o que você tem para ver as etapas. Para mais opções, toque em Criar app na tela inicial."
+        AppLanguage.SPANISH -> "Elige tu contenido para ver los pasos. Hay más opciones en Crear aplicación en la pantalla de inicio."
+        AppLanguage.FRENCH -> "Choisissez votre contenu pour voir la marche à suivre. D’autres options sont disponibles via Créer une application sur l’accueil."
+        AppLanguage.GERMAN -> "Wähle deine Inhalte für die passende Anleitung. Weitere Optionen findest du unter „App erstellen“ auf der Startseite."
+        AppLanguage.RUSSIAN -> "Выберите исходный материал, чтобы увидеть инструкцию. Больше вариантов в разделе «Создать приложение» на главном экране."
+        AppLanguage.JAPANESE -> "素材に合わせて次の手順を表示します。ほかの種類はホームの「アプリを作成」で選べます。"
+        AppLanguage.KOREAN -> "가지고 있는 자료를 선택하면 다음 단계가 표시돼요. 다른 유형은 홈의 앱 만들기에서 선택하세요."
     }
-
     val onboardingPage3Title: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "你的数据留在设备上"
-        AppLanguage.ENGLISH -> "Your data stays on your device"
-        AppLanguage.ARABIC -> "تبقى بياناتك على جهازك"
-        AppLanguage.PORTUGUESE -> "Seus dados ficam no seu dispositivo"
-        AppLanguage.SPANISH -> "Tus datos permanecen en tu dispositivo"
-        AppLanguage.FRENCH -> "Vos données restent sur votre appareil"
-        AppLanguage.GERMAN -> "Deine Daten bleiben auf deinem Gerät"
-        AppLanguage.RUSSIAN -> "Ваши данные остаются на устройстве"
-        AppLanguage.JAPANESE -> "データは端末内に留まります"
-        AppLanguage.KOREAN -> "데이터는 기기에 남습니다"
+        AppLanguage.CHINESE -> "从项目到 APK"
+        AppLanguage.ENGLISH -> "From project to APK"
+        AppLanguage.ARABIC -> "من المشروع إلى ملف APK"
+        AppLanguage.PORTUGUESE -> "Do projeto ao APK"
+        AppLanguage.SPANISH -> "Del proyecto al APK"
+        AppLanguage.FRENCH -> "Du projet à l’APK"
+        AppLanguage.GERMAN -> "Vom Projekt zur APK"
+        AppLanguage.RUSSIAN -> "От проекта до APK"
+        AppLanguage.JAPANESE -> "プロジェクトから APK へ"
+        AppLanguage.KOREAN -> "프로젝트에서 APK까지"
     }
-
     val onboardingPage3Body: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "无账号、无遥测、无广告。项目和密钥保存在应用私有存储，随时可以整体备份导出。"
-        AppLanguage.ENGLISH -> "No accounts, no telemetry, no ads. Projects and keys live in private app storage, and everything can be backed up and exported anytime."
-        AppLanguage.ARABIC -> "بدون حسابات ولا قياس عن بُعد ولا إعلانات. تُحفظ المشاريع والمفاتيح في تخزين خاص، ويمكن نسخ كل شيء احتياطياً وتصديره في أي وقت."
-        AppLanguage.PORTUGUESE -> "Sem contas, sem telemetria, sem anúncios. Projetos e chaves ficam no armazenamento privado do app, e tudo pode ser copiado e exportado a qualquer momento."
-        AppLanguage.SPANISH -> "Sin cuentas, sin telemetría, sin anuncios. Los proyectos y las claves se guardan en el almacenamiento privado de la app, y todo se puede respaldar y exportar en cualquier momento."
-        AppLanguage.FRENCH -> "Pas de compte, pas de télémétrie, pas de publicité. Projets et clés restent dans le stockage privé de l'application, et tout peut être sauvegardé et exporté à tout moment."
-        AppLanguage.GERMAN -> "Keine Konten, keine Telemetrie, keine Werbung. Projekte und Schlüssel liegen im privaten App-Speicher und lassen sich jederzeit sichern und exportieren."
-        AppLanguage.RUSSIAN -> "Без аккаунтов, телеметрии и рекламы. Проекты и ключи хранятся в приватном хранилище приложения, всё можно сохранить и экспортировать в любой момент."
-        AppLanguage.JAPANESE -> "アカウントなし・テレメトリーなし・広告なし。プロジェクトと鍵はアプリのプライベートストレージに保存され、いつでもまとめてバックアップ・エクスポートできます。"
-        AppLanguage.KOREAN -> "계정 없음, 원격 분석 없음, 광고 없음. 프로젝트와 키는 앱의 비공개 저장소에 보관되며, 언제든지 전체 백업하고 내보낼 수 있습니다."
+        AppLanguage.CHINESE -> "先保存项目，确认预览效果后再构建。每一步都可以在手机上完成。"
+        AppLanguage.ENGLISH -> "Save your project, check the preview, then build. You can do it all on your phone."
+        AppLanguage.ARABIC -> "احفظ مشروعك وتحقق من المعاينة ثم أنشئ ملف APK. يمكنك تنفيذ كل ذلك على هاتفك."
+        AppLanguage.PORTUGUESE -> "Salve o projeto, confira a prévia e gere o APK. Faça tudo pelo celular."
+        AppLanguage.SPANISH -> "Guarda el proyecto, comprueba la vista previa y genera el APK desde tu móvil."
+        AppLanguage.FRENCH -> "Enregistrez le projet, vérifiez l’aperçu puis générez l’APK, le tout sur votre téléphone."
+        AppLanguage.GERMAN -> "Speichere dein Projekt, prüfe die Vorschau und erstelle die APK direkt auf dem Smartphone."
+        AppLanguage.RUSSIAN -> "Сохраните проект, проверьте его в предпросмотре и соберите APK прямо на телефоне."
+        AppLanguage.JAPANESE -> "保存してプレビューを確認し、APK をビルドします。すべてスマホで完結します。"
+        AppLanguage.KOREAN -> "휴대전화에서 프로젝트를 저장하고 미리 본 다음 APK를 빌드하세요."
     }
-
+    val onboardingWebsite: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "输入网站地址，给应用取个名字并保存。"
+        AppLanguage.ENGLISH -> "Enter the website URL, name your app and save it."
+        AppLanguage.ARABIC -> "أدخل رابط الموقع وسمِّ تطبيقك ثم احفظه."
+        AppLanguage.PORTUGUESE -> "Insira a URL do site, dê um nome ao app e salve."
+        AppLanguage.SPANISH -> "Introduce la URL, ponle un nombre a la app y guárdala."
+        AppLanguage.FRENCH -> "Saisissez l’URL, nommez votre appli et enregistrez-la."
+        AppLanguage.GERMAN -> "Gib die URL und einen App-Namen ein und speichere das Projekt."
+        AppLanguage.RUSSIAN -> "Укажите адрес сайта и название приложения, затем сохраните проект."
+        AppLanguage.JAPANESE -> "サイトの URL とアプリ名を入力して保存します。"
+        AppLanguage.KOREAN -> "웹사이트 주소와 앱 이름을 입력하고 저장하세요."
+    }
+    val onboardingHtml: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导入 HTML 文件或 ZIP 包，确认入口页面后保存。"
+        AppLanguage.ENGLISH -> "Import an HTML file or ZIP, check the start page and save."
+        AppLanguage.ARABIC -> "استورد ملف HTML أو ZIP وتحقّق من صفحة البداية ثم احفظ المشروع."
+        AppLanguage.PORTUGUESE -> "Importe um HTML ou ZIP, confira a página inicial e salve."
+        AppLanguage.SPANISH -> "Importa un HTML o ZIP, revisa la página de inicio y guarda."
+        AppLanguage.FRENCH -> "Importez un fichier HTML ou ZIP, vérifiez la page d’accueil et enregistrez."
+        AppLanguage.GERMAN -> "Importiere eine HTML- oder ZIP-Datei, prüfe die Startseite und speichere das Projekt."
+        AppLanguage.RUSSIAN -> "Импортируйте HTML или ZIP, проверьте стартовую страницу и сохраните проект."
+        AppLanguage.JAPANESE -> "HTML または ZIP を読み込み、開始ページを確認して保存します。"
+        AppLanguage.KOREAN -> "HTML 또는 ZIP 파일을 가져와 시작 페이지를 확인하고 저장하세요."
+    }
+    val onboardingFrontend: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导入前端项目，检查构建配置后生成静态页面。"
+        AppLanguage.ENGLISH -> "Import your frontend project, check the build settings and generate the static files."
+        AppLanguage.ARABIC -> "استورد مشروع الواجهة الأمامية وراجع إعدادات البناء ثم أنشئ الملفات الثابتة."
+        AppLanguage.PORTUGUESE -> "Importe o projeto frontend, confira a configuração de compilação e gere os arquivos estáticos."
+        AppLanguage.SPANISH -> "Importa tu proyecto frontend, revisa la compilación y genera los archivos estáticos."
+        AppLanguage.FRENCH -> "Importez le projet front-end, vérifiez les paramètres de compilation et générez les fichiers statiques."
+        AppLanguage.GERMAN -> "Importiere dein Frontend-Projekt, prüfe die Build-Einstellungen und erzeuge die statischen Dateien."
+        AppLanguage.RUSSIAN -> "Импортируйте фронтенд-проект, проверьте настройки сборки и создайте статические файлы."
+        AppLanguage.JAPANESE -> "フロントエンドを読み込み、ビルド設定を確認して静的ファイルを生成します。"
+        AppLanguage.KOREAN -> "프런트엔드 프로젝트를 가져와 빌드 설정을 확인하고 정적 파일을 생성하세요."
+    }
+    val onboardingMultiWeb: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加多个网址，选择切换方式后保存。"
+        AppLanguage.ENGLISH -> "Add the URLs, choose how to switch between sites and save."
+        AppLanguage.ARABIC -> "أضف الروابط واختر طريقة التنقل بين المواقع ثم احفظ المشروع."
+        AppLanguage.PORTUGUESE -> "Adicione as URLs, escolha como alternar entre sites e salve."
+        AppLanguage.SPANISH -> "Añade las URL, elige cómo cambiar de sitio y guarda."
+        AppLanguage.FRENCH -> "Ajoutez les URL, choisissez comment passer d’un site à l’autre et enregistrez."
+        AppLanguage.GERMAN -> "Füge URLs hinzu, wähle die Navigation zwischen den Seiten und speichere das Projekt."
+        AppLanguage.RUSSIAN -> "Добавьте адреса сайтов, выберите способ переключения и сохраните проект."
+        AppLanguage.JAPANESE -> "複数の URL を追加し、切り替え方法を選んで保存します。"
+        AppLanguage.KOREAN -> "주소를 여러 개 추가하고 사이트 전환 방식을 선택한 뒤 저장하세요."
+    }
+    val onboardingGallery: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择照片和视频，按想要的顺序排列并保存。"
+        AppLanguage.ENGLISH -> "Select photos and videos, arrange them in order and save."
+        AppLanguage.ARABIC -> "اختر الصور ومقاطع الفيديو ورتّبها ثم احفظ المشروع."
+        AppLanguage.PORTUGUESE -> "Selecione fotos e vídeos, organize a sequência e salve."
+        AppLanguage.SPANISH -> "Selecciona fotos y vídeos, ordénalos y guarda."
+        AppLanguage.FRENCH -> "Sélectionnez vos photos et vidéos, classez-les et enregistrez."
+        AppLanguage.GERMAN -> "Wähle Fotos und Videos aus, sortiere sie und speichere das Projekt."
+        AppLanguage.RUSSIAN -> "Выберите фото и видео, расставьте их по порядку и сохраните проект."
+        AppLanguage.JAPANESE -> "写真や動画を選び、順番を整えて保存します。"
+        AppLanguage.KOREAN -> "사진과 동영상을 선택하고 순서를 정한 다음 저장하세요."
+    }
+    val onboardingPreview: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在「我的应用」中点开项目，检查内容和交互。"
+        AppLanguage.ENGLISH -> "Open the project in My Apps to check the content and controls."
+        AppLanguage.ARABIC -> "افتح المشروع من تطبيقاتي وتحقّق من المحتوى وعناصر التحكم."
+        AppLanguage.PORTUGUESE -> "Abra o projeto em Meus apps e confira o conteúdo e os controles."
+        AppLanguage.SPANISH -> "Abre el proyecto en Mis aplicaciones y comprueba el contenido y los controles."
+        AppLanguage.FRENCH -> "Ouvrez le projet dans Mes applications pour tester le contenu et les commandes."
+        AppLanguage.GERMAN -> "Öffne das Projekt unter „Meine Apps“ und prüfe Inhalte und Bedienung."
+        AppLanguage.RUSSIAN -> "Откройте проект в разделе «Мои приложения» и проверьте содержимое и управление."
+        AppLanguage.JAPANESE -> "「マイアプリ」から開き、表示や操作を確認します。"
+        AppLanguage.KOREAN -> "내 앱에서 프로젝트를 열어 내용과 동작을 확인하세요."
+    }
+    val onboardingBuild: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从项目菜单选择「构建 APK」。初次尝试可保留默认设置。"
+        AppLanguage.ENGLISH -> "Choose Build APK from the project menu. Try the default settings for your first build."
+        AppLanguage.ARABIC -> "اختر بناء APK من قائمة المشروع. يمكنك استخدام الإعدادات الافتراضية في المرة الأولى."
+        AppLanguage.PORTUGUESE -> "Escolha Gerar APK no menu do projeto. Use as configurações padrão na primeira vez."
+        AppLanguage.SPANISH -> "Elige Generar APK en el menú del proyecto. Prueba primero los ajustes predeterminados."
+        AppLanguage.FRENCH -> "Dans le menu du projet, choisissez Générer l’APK. Commencez avec les réglages par défaut."
+        AppLanguage.GERMAN -> "Wähle im Projektmenü „APK erstellen“. Für den ersten Versuch genügen die Standardeinstellungen."
+        AppLanguage.RUSSIAN -> "Выберите «Собрать APK» в меню проекта. Для первой сборки подойдут настройки по умолчанию."
+        AppLanguage.JAPANESE -> "プロジェクトのメニューで「APK をビルド」を選びます。初回は既定の設定で試せます。"
+        AppLanguage.KOREAN -> "프로젝트 메뉴에서 APK 빌드를 선택하세요. 처음에는 기본 설정으로 시도해 보세요."
+    }
+    val onboardingBackup: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "换设备前请备份项目和签名密钥。更新已安装的应用需要原来的密钥。"
+        AppLanguage.ENGLISH -> "Back up projects and signing keys before switching phones. Updates need the original key."
+        AppLanguage.ARABIC -> "انسخ المشاريع ومفاتيح التوقيع احتياطيًا قبل تغيير الهاتف. تحتاج التحديثات إلى المفتاح الأصلي."
+        AppLanguage.PORTUGUESE -> "Faça backup dos projetos e das chaves de assinatura antes de trocar de celular. Atualizações exigem a chave original."
+        AppLanguage.SPANISH -> "Antes de cambiar de móvil, guarda una copia de los proyectos y las claves de firma. Para actualizar necesitas la clave original."
+        AppLanguage.FRENCH -> "Avant de changer de téléphone, sauvegardez vos projets et clés de signature. Les mises à jour nécessitent la clé d’origine."
+        AppLanguage.GERMAN -> "Sichere vor einem Gerätewechsel Projekte und Signaturschlüssel. Updates benötigen den ursprünglichen Schlüssel."
+        AppLanguage.RUSSIAN -> "Перед сменой телефона сохраните копию проектов и ключей подписи. Для обновлений нужен исходный ключ."
+        AppLanguage.JAPANESE -> "機種変更前にプロジェクトと署名鍵をバックアップしましょう。更新には元の鍵が必要です。"
+        AppLanguage.KOREAN -> "기기를 바꾸기 전에 프로젝트와 서명 키를 백업하세요. 업데이트에는 원래 키가 필요합니다."
+    }
     val featureTourTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "功能导览"
         AppLanguage.ENGLISH -> "Feature tour"

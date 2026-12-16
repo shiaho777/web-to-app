@@ -11,9 +11,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -41,7 +43,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -65,7 +66,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,10 +106,10 @@ import com.webtoapp.ui.components.LanguageSelectorButton
 import com.webtoapp.ui.components.MoveToCategoryDialog
 import com.webtoapp.ui.design.WtaFullEmptyState
 import com.webtoapp.ui.design.WtaIconButton
-import com.webtoapp.ui.design.WtaMorphingShape
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.progressMotionEnabled
 import com.webtoapp.ui.design.rememberHapticClick
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ThemeManager
@@ -126,6 +129,7 @@ private val HomeCreateButtonBottomSpace = 88.dp
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
+    snackbarHostState: SnackbarHostState,
     onCreateApp: () -> Unit,
     onCreateMediaApp: () -> Unit = {},
     onCreateGalleryApp: () -> Unit = {},
@@ -159,7 +163,8 @@ fun HomeScreen(
     onOpenFileManager: () -> Unit = {},
     onBuildApk: (WebApp) -> Unit = {},
 ) {
-    val summaries by viewModel.webAppSummaries.collectAsStateWithLifecycle()
+    val library by viewModel.webAppSummaries.collectAsStateWithLifecycle()
+    val summaries = library.orEmpty()
     val deletion = viewModel.homeDeletion
     val deleteReview by deletion.review.collectAsStateWithLifecycle()
     val appListSort by viewModel.appListSort.collectAsStateWithLifecycle()
@@ -237,7 +242,6 @@ fun HomeScreen(
     var showFabMenu by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val homeThemeManager = remember { ThemeManager.getInstance(context) }
     val savedMode by homeThemeManager.homeViewModeFlow.collectAsStateWithLifecycle()
@@ -415,7 +419,7 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            val visible = summaries.isEmpty() && !selecting && !isSearchActive
+            val visible = library?.isEmpty() == true && !selecting && !isSearchActive
             val motion = MaterialTheme.motionScheme
             val createAppLabel = Strings.createApp
             AnimatedVisibility(
@@ -512,6 +516,7 @@ fun HomeScreen(
                     .weight(weight = 1f, fill = true)
                     .imePadding()
             ) {
+                if (library == null) return@Box
                 if (apps.isEmpty() && (hasCriteria || selectedCategoryId != null)) {
                     val expandCategory = selectedCategoryId != null && (!hasCriteria || projects.counts.getValue(0L) > 0)
                     WtaFullEmptyState(
@@ -532,7 +537,6 @@ fun HomeScreen(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(bottom = HomeCreateButtonBottomSpace)
-                            .verticalScroll(rememberScrollState())
                     )
                 } else {
 
@@ -1361,42 +1365,42 @@ private fun HomeSelectionBar(
 @Composable
 private fun HomeEmptyState(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp, vertical = WtaSpacing.ScreenVertical),
-        horizontalAlignment = Alignment.CenterHorizontally
+    val typography = MaterialTheme.typography
+    val motion = MaterialTheme.motionScheme
+    val animate = progressMotionEnabled()
+    val entrance = remember { MutableTransitionState(!animate).apply { targetState = true } }
+    val offset = with(LocalDensity.current) { WtaSpacing.Medium.roundToPx() }
+    AnimatedVisibility(
+        visibleState = entrance,
+        modifier = modifier,
+        enter = fadeIn(motion.defaultEffectsSpec()) +
+            slideInVertically(motion.defaultSpatialSpec()) { offset },
+        label = "homeEmptyEntrance"
     ) {
-        Box(
-            modifier = Modifier.size(232.dp),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier
+                .widthIn(max = 416.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = WtaSpacing.ExtraLarge, vertical = WtaSpacing.ScreenVertical),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            WtaMorphingShape(
-                startPolygon = MaterialShapes.Cookie9Sided,
-                endPolygon = MaterialShapes.Sunny,
-                color = colors.secondaryContainer,
-                modifier = Modifier.size(164.dp)
-            )
-            Icon(
-                imageVector = Icons.Outlined.AppShortcut,
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = colors.onSecondaryContainer
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = Strings.msgNoApps,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = colors.onSurface,
-            textAlign = TextAlign.Center
-        )
-        if (LocalShowDescriptions.current) {
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = Strings.emptyStateHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
+                text = Strings.homeFirstApp,
+                modifier = Modifier.semantics { heading() },
+                style = typography.headlineSmallEmphasized.copy(lineBreak = LineBreak.Heading),
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
+            if (LocalShowDescriptions.current) {
+                Spacer(Modifier.height(WtaSpacing.ContentGap))
+                Text(
+                    text = Strings.emptyStateHint,
+                    style = typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
