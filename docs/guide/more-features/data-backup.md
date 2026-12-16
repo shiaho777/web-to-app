@@ -1,21 +1,20 @@
 # Data Backup
 
-Export or import all app data — configs, icons, splash screens, BGM, and other resource files. Open it from [⋮ → Data Backup](/guide/main-screen/more).
+## Back up selected projects
 
-## How it works
+On [My Apps](/guide/main-screen/my-apps), tap **Select apps**, choose projects, tap the selected count to review the list and choose **Back up**. The archive includes the selected projects’ settings, files, linked assets and categories. If you plan to sign updates on another device, you can include signing keys. Keep archives containing keys private.
 
-- **Export Data** — writes every app's configuration and resource files into a single `.zip` backup.
-- **Import Data** — restores a previously exported `.zip`. Duplicate projects and their source files are skipped. If a new project needs a folder that already exists, WebToApp creates a separate folder. Check the preview before a full restore, which can replace local settings and plugin data.
-- If local settings files were restored, the app asks before restarting so they take effect.
+## Back up the workspace
 
-## When to use
+Before upgrading or changing devices, open [⋮ → Data Backup](/guide/main-screen/more), choose **Export Data** and save the ZIP file off the device.
 
-Moving projects between devices, or taking a snapshot before a major update.
+## Restore projects
 
-## Notes
+1. In **Data Backup → Import Data**, select the ZIP file. **Review import** lists new and duplicate projects. WebToApp skips duplicates and their source files.
+2. Choose which projects to restore. Check the scope before confirming a full restore, which can replace local settings and plugin data.
+3. Confirm the import. If a new project needs a folder that already exists, WebToApp creates a separate folder. After restoring local settings, the app asks whether to restart.
 
-- Multi-Site projects reconnect to imported or matching local projects. If the backup omits a source project, select it again in the editor.
-- The backup is a plain `.zip` you can store anywhere.
+Multi-Site projects reconnect to imported or matching local projects. If a source is missing, select it again in the editor.
 
 ## Source export archives
 

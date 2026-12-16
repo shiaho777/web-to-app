@@ -6,6 +6,10 @@ Each new project gets its own package name. Renaming a project keeps that name. 
 
 Each successful build has its own APK and metadata file in build history. Rebuilding the same version or cancelling a build leaves previous APKs available.
 
+## Review checks and history
+
+Check the effective settings and resolve any blocking issues before building. Follow the current stage during the build. On success, save or share the APK or inspect its size breakdown. If a build fails, search the build history for that attempt to open the original error report.
+
 ## The build dialog
 
 - **Browser engine** — Web, Multi-Site, HTML, and Frontend projects can use System WebView or GeckoView on builder editions that include GeckoView. GeckoView downloads on first use. The F-Droid edition uses System WebView for browser-based APKs.

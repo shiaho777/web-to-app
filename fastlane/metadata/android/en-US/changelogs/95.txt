@@ -1,0 +1,7 @@
+- Filter projects, rename or duplicate them, and move, back up or delete a selection.
+- Review a backup and choose which projects to restore.
+- Undo edits and save changes before preview.
+- Check APK builds, revisit earlier versions and inspect Play bundles.
+- Search files, review plugin installs and manage runtime downloads.
+- Keep local server data across upgrades.
+- Fix differences in refresh, ad blocking, translation, announcements and music between preview and exported apps.
