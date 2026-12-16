@@ -79,8 +79,7 @@ class WebViewConfigBooleanCoverageTest {
         val shellWvFields = flippedShellWv.javaClass.declaredFields.associateBy { it.name }
 
         val knownDerivedOrIntentional = setOf(
-            "allowFileAccess", "allowFileAccessFromFileURLs",
-            "allowUniversalAccessFromFileURLs", "cacheEnabled",
+            "allowFileAccess", "cacheEnabled",
             "pwaOfflineEnabled", "staticAssetPackIncludeImages", "staticAssetPackIncludeCdn",
             "enableAppReturn"
         )
@@ -135,8 +134,7 @@ class WebViewConfigBooleanCoverageTest {
             .toSet()
 
         val knownDerivedOrIntentional = setOf(
-            "allowFileAccess", "allowFileAccessFromFileURLs",
-            "allowUniversalAccessFromFileURLs", "cacheEnabled",
+            "allowFileAccess", "cacheEnabled",
             "pwaOfflineEnabled", "staticAssetPackIncludeImages", "staticAssetPackIncludeCdn",
             "enableAppReturn"
         )

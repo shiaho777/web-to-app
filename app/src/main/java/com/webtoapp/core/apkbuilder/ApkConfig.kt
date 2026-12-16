@@ -475,6 +475,8 @@ data class WebViewBlock(
     val javaScriptEnabled: Boolean = true,
     val domStorageEnabled: Boolean = true,
     val allowFileAccess: Boolean = false,
+    val allowFileAccessFromFileURLs: Boolean = false,
+    val allowUniversalAccessFromFileURLs: Boolean = false,
     val allowContentAccess: Boolean = true,
     val cacheEnabled: Boolean = true,
     val clearBrowsingDataOnLaunch: Boolean = false,

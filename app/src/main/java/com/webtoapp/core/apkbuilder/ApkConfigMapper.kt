@@ -21,20 +21,11 @@ fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig
         apkExportConfig?.encryptionConfig?.enabled != true
     val effectiveTargetUrl = computeEffectiveTargetUrl(packageName)
     val bakedDarkMode = context?.let { ThemeManager.getInstance(it).currentDarkMode.name } ?: "SYSTEM"
-    return ApkConfig(
-        meta = buildMetaBlock(packageName, effectiveTargetUrl, htmlUsesFileScheme, bakedDarkMode),
+    val meta = buildMetaBlock(packageName, effectiveTargetUrl, htmlUsesFileScheme, bakedDarkMode)
+    return buildBrowserConfig(meta, context).copy(
         activation = buildActivationBlock(),
         adBlock = buildAdBlockBlock(),
         announcement = buildAnnouncementBlock(),
-        webView = buildWebViewBlock(context),
-        webViewBehavior = buildWebViewBehaviorBlock(),
-        screenAwake = buildScreenAwakeBlock(),
-        statusBar = buildStatusBarBlock(),
-        floatingWindow = buildFloatingWindowBlock(),
-        proxy = buildProxyBlock(),
-        dns = buildDnsBlock(),
-        tlsFingerprint = buildTlsFingerprintBlock(),
-        errorPage = buildErrorPageBlock(),
         splash = buildSplashBlock(),
         media = buildMediaBlock(),
         html = buildHtmlBlock(),
@@ -46,8 +37,6 @@ fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig
         optionalServices = buildOptionalServicesBlock(),
         disguise = buildDisguiseBlock(),
         deepLink = buildDeepLinkBlock(packageName),
-        shareReceive = buildShareReceiveBlock(),
-        openWith = buildOpenWithBlock(),
         wordpress = buildWordpressBlock(),
         nodejs = buildNodejsBlock(),
         phpApp = buildPhpAppBlock(),
@@ -55,6 +44,29 @@ fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig
         goApp = buildGoAppBlock(),
         multiWeb = buildMultiWebBlock(context, packageName)
     )
+}
+
+private fun WebApp.buildBrowserConfig(meta: MetaBlock, context: Context?, preview: Boolean = false) =
+    ApkConfig(
+        meta = meta,
+        webView = buildWebViewBlock(context),
+        webViewBehavior = buildWebViewBehaviorBlock(),
+        screenAwake = buildScreenAwakeBlock(),
+        statusBar = buildStatusBarBlock(),
+        floatingWindow = buildFloatingWindowBlock(),
+        proxy = buildProxyBlock(),
+        dns = buildDnsBlock(),
+        tlsFingerprint = buildTlsFingerprintBlock(),
+        errorPage = buildErrorPageBlock(preview),
+        shareReceive = buildShareReceiveBlock(),
+        openWith = buildOpenWithBlock(),
+    )
+
+internal fun WebApp.buildMultiWebPreview(context: Context?): com.webtoapp.core.shell.ShellConfig {
+    val meta = buildMetaBlock("preview", url, false, "SYSTEM")
+    val browser = buildBrowserConfig(meta, null, preview = true)
+    val sites = buildMultiWebBlock(context, meta.packageName, isPreview = true)
+    return ApkConfigJsonFactory.multiWebPreview(browser.copy(multiWeb = sites))
 }
 
 private fun WebApp.computeEffectiveTargetUrl(packageName: String): String = when (appType) {
@@ -240,6 +252,8 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         javaScriptEnabled = javaScriptEnabled,
         domStorageEnabled = domStorageEnabled,
         allowFileAccess = allowFileAccess,
+        allowFileAccessFromFileURLs = allowFileAccessFromFileURLs,
+        allowUniversalAccessFromFileURLs = allowUniversalAccessFromFileURLs,
         allowContentAccess = allowContentAccess,
         cacheEnabled = cacheEnabled && !clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = clearBrowsingDataOnLaunch,
@@ -314,6 +328,15 @@ private fun WebApp.buildWebViewBlock(context: Context?): WebViewBlock {
     } else {
         block
     }
+}
+
+internal fun WebApp.withPreviewBrowserSettings(): WebApp {
+    val notification = exportsWebNotificationPolyfill()
+    return copy(webViewConfig = webViewConfig.copy(
+        enableNotificationPolyfill = notification,
+        nativeBridgeCapabilities = webViewConfig.nativeBridgeCapabilities.withNotificationPolyfill(notification),
+        injectScripts = buildExportInjectScripts(webViewConfig, null)
+    ))
 }
 
 private fun WebApp.exportsWebNotificationPolyfill(): Boolean =
@@ -500,7 +523,7 @@ private fun WebApp.buildTlsFingerprintBlock(): TlsFingerprintBlock = TlsFingerpr
     forceHttp3 = webViewConfig.forceHttp3
 )
 
-private fun WebApp.buildErrorPageBlock(): ErrorPageBlock {
+private fun WebApp.buildErrorPageBlock(preview: Boolean): ErrorPageBlock {
     val ep = webViewConfig.errorPageConfig
     return ErrorPageBlock(
         mode = ep.mode.name,
@@ -509,7 +532,7 @@ private fun WebApp.buildErrorPageBlock(): ErrorPageBlock {
         miniGameType = ep.miniGameType.name,
         autoRetrySeconds = ep.autoRetrySeconds,
         customHtml = ep.customHtml ?: "",
-        customMediaPath = resolveErrorPageMediaPath(ep.customMediaPath),
+        customMediaPath = if (preview) ep.customMediaPath.orEmpty() else resolveErrorPageMediaPath(ep.customMediaPath),
         retryButtonText = ep.retryButtonText,
         showHttp4xxErrorUi = ep.showHttp4xxErrorUi,
         showHttp5xxErrorUi = ep.showHttp5xxErrorUi,

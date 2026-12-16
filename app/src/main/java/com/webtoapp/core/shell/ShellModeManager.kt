@@ -1107,6 +1107,12 @@ data class WebViewShellConfig(
     @SerializedName("allowFileAccess")
     val allowFileAccess: Boolean = false,
 
+    @SerializedName("allowFileAccessFromFileURLs")
+    val allowFileAccessFromFileURLs: Boolean = false,
+
+    @SerializedName("allowUniversalAccessFromFileURLs")
+    val allowUniversalAccessFromFileURLs: Boolean = false,
+
     @SerializedName("allowContentAccess")
     val allowContentAccess: Boolean = true,
 

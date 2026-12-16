@@ -1,4 +1,7 @@
 package com.webtoapp.ui.webview
+import com.webtoapp.core.apkbuilder.buildMultiWebPreview
+import com.webtoapp.core.apkbuilder.withPreviewBrowserSettings
+import com.webtoapp.core.shell.forDevice
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.webview.BackgroundMediaRuntime
 import com.webtoapp.core.engine.EngineViewFactory
@@ -1884,34 +1887,6 @@ fun WebViewScreen(
         }
     }
 
-    var sourceAppShellConfigs by remember { mutableStateOf<Map<Long, com.webtoapp.core.shell.ShellConfig>>(emptyMap()) }
-    LaunchedEffect(webApp?.id, webApp?.multiWebConfig?.sites) {
-        val app = webApp ?: return@LaunchedEffect
-        val sites = app.multiWebConfig?.sites ?: return@LaunchedEffect
-        val ids = sites.filter { it.sourceAppId > 0 }.mapNotNull { it.sourceAppId }.distinct()
-        if (ids.isEmpty()) {
-            sourceAppShellConfigs = emptyMap()
-            return@LaunchedEffect
-        }
-        val activityContext = activity
-        val resolved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val repo = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
-                com.webtoapp.data.repository.WebAppRepository::class.java
-            )
-            ids.mapNotNull src@ { srcId ->
-                val source = try {
-                    repo.getWebApp(srcId)
-                } catch (_: Exception) { null } ?: return@src null
-                val site = sites.firstOrNull { it.sourceAppId == srcId } ?: return@src null
-                val shell = try {
-                    com.webtoapp.core.apkbuilder.buildSiteShellConfig(source, "preview", site.id, activityContext, isPreview = true)
-                } catch (_: Exception) { null } ?: return@src null
-                srcId to shell
-            }.toMap()
-        }
-        sourceAppShellConfigs = resolved
-    }
-
     LaunchedEffect(appId, directUrl, testUrl, previewApp) {
         if (isTestMode) {
             isActivated = true
@@ -3059,6 +3034,13 @@ fun WebViewScreen(
                 val mwApp = webApp
                 val multiWebConfig = mwApp?.multiWebConfig
                 if (mwApp != null && multiWebConfig != null && multiWebConfig.sites.isNotEmpty()) {
+                    val previewConfig by androidx.compose.runtime.produceState<com.webtoapp.core.shell.ShellConfig?>(
+                        initialValue = null, mwApp
+                    ) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            mwApp.buildMultiWebPreview(context)
+                        }
+                    }
                     val pluginStore = remember {
                         com.webtoapp.core.plugin.PluginStore.getInstance(context)
                     }
@@ -3088,134 +3070,85 @@ fun WebViewScreen(
                         }
                     }
                     val readyPlugins = mwPlugins
-                    if (readyPlugins != null) {
-                    val shellConfig = com.webtoapp.core.shell.ShellConfig(
-                        appName = mwApp.name,
-                        appType = "MULTI_WEB",
-                        engineType = mwApp.apkExportConfig?.engineType ?: "SYSTEM_WEBVIEW",
-                        multiWebConfig = com.webtoapp.core.shell.MultiWebShellConfig(
-                            sites = multiWebConfig.sites.map { site ->
-                                val siteShellConfig = sourceAppShellConfigs[site.sourceAppId]
-                                com.webtoapp.core.shell.MultiWebSiteShellConfig(
-                                    id = site.id,
-                                    name = site.name,
-                                    url = site.url,
-                                    type = site.type,
-                                    localFilePath = site.localFilePath,
-                                    iconEmoji = site.iconEmoji,
-                                    category = site.category,
-                                    cssSelector = site.cssSelector,
-                                    linkSelector = site.linkSelector,
-                                    enabled = site.enabled,
-                                    sourceAppId = site.sourceAppId,
-                                    sourceProjectId = site.sourceProjectId,
-                                    artwork = site.artwork,
-                                    faviconUrl = site.faviconUrl,
-                                    themeColor = site.themeColor,
-                                    sortIndex = site.sortIndex,
-                                    appType = site.appType,
-                                    siteProjectId = site.siteProjectId,
-                                    siteShellConfig = siteShellConfig
-                                )
-                            },
-                            displayMode = multiWebConfig.displayMode,
-                            refreshInterval = multiWebConfig.refreshInterval,
-                            showSiteIcons = multiWebConfig.showSiteIcons,
-                            cardColumns = com.webtoapp.ui.shell.resolvedGridColumns(
-                                multiWebConfig.cardColumns,
-                                com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_COLUMNS,
-                                com.webtoapp.ui.shell.MULTI_WEB_MAX_CARD_COLUMNS
-                            ),
-                            drawerColumns = com.webtoapp.ui.shell.resolvedGridColumns(
-                                multiWebConfig.drawerColumns,
-                                com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_DRAWER_COLUMNS,
-                                com.webtoapp.ui.shell.MULTI_WEB_MAX_DRAWER_COLUMNS
-                            ),
-                            drawerEntry = multiWebConfig.drawerEntry,
-                            drawerFabAnchor = multiWebConfig.drawerFabAnchor,
-                            cardAspectRatio = com.webtoapp.ui.shell.resolvedCardAspect(multiWebConfig.cardAspectRatio),
-                            sitesUseOwnConfig = multiWebConfig.sitesUseOwnConfig,
-                            projectId = multiWebConfig.projectId,
-                            startTab = multiWebConfig.startTab,
-                            startSiteId = multiWebConfig.startSiteId,
-                            appearance = multiWebConfig.appearance,
-                            independentSessions = multiWebConfig.independentSessions
-                        ),
-                        webViewConfig = com.webtoapp.core.shell.WebViewShellConfig(
-                            swipeRefreshEnabled = swipeRefreshEnabled,
-                            swipeRefreshZone = swipeRefreshZone.name,
-                            injectScripts = mwApp.webViewConfig.injectScripts.map { s ->
-                                com.webtoapp.core.shell.ShellUserScript(
-                                    name = s.name,
-                                    code = s.code,
-                                    enabled = s.enabled,
-                                    runAt = s.runAt.name
-                                )
-                            }
-                        ),
-                        pluginsEnabled = mwApp.pluginsEnabled,
-                        pluginIds = readyPlugins.first,
-                        embeddedPlugins = readyPlugins.second,
-                        pluginEntryStyle = previewPluginEntryStyle.name,
-                        pluginPanelStyle = previewPluginPanelStyle.name,
-                        browserDisguiseConfig = mwApp.browserDisguiseConfig,
-                        deviceDisguiseConfig = mwApp.deviceDisguiseConfig
-                    )
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        com.webtoapp.ui.shell.LocalPageScrollTracker provides statusBarColorTracker
-                    ) {
-                    com.webtoapp.ui.shell.MultiWebShellMode(
-                        config = shellConfig,
-                        previewAppId = mwApp.id,
-                        webViewConfig = mwApp.webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = webViewManager,
-                        onTopTabColor = { topTabColor = it },
-                        onWebViewCreated = { wv ->
-                            statusBarColorTracker?.detach()
-                            val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
-                                webView = wv,
-                                shouldSample = { true },
-                                onColors = { colors ->
-                                    WindowHelper.setImeGapColor(colors.page)
-                                    if (usesPageEdgeColor(webApp ?: previewApp)) {
-                                        if (statusBarAutoColor != colors.top) {
-                                            statusBarAutoColor = colors.top
-                                            onStatusBarAutoColorChanged?.invoke(colors.top)
+                    val readyConfig = previewConfig
+                    if (readyPlugins != null && readyConfig != null) {
+                        val isTv = remember(context) { com.webtoapp.util.TvUtils.isTv(context) }
+                        val shellConfig = remember(
+                            readyConfig, mwApp, readyPlugins, previewPluginEntryStyle, previewPluginPanelStyle,
+                            swipeRefreshEnabled, swipeRefreshZone, isTv
+                        ) {
+                            readyConfig.copy(
+                                webViewConfig = readyConfig.webViewConfig.copy(
+                                    swipeRefreshEnabled = swipeRefreshEnabled,
+                                    swipeRefreshZone = swipeRefreshZone.name
+                                ),
+                                pluginsEnabled = mwApp.pluginsEnabled,
+                                pluginIds = readyPlugins.first,
+                                embeddedPlugins = readyPlugins.second,
+                                pluginEntryStyle = previewPluginEntryStyle.name,
+                                pluginPanelStyle = previewPluginPanelStyle.name,
+                                browserDisguiseConfig = mwApp.browserDisguiseConfig,
+                                deviceDisguiseConfig = mwApp.deviceDisguiseConfig
+                            ).forDevice(isTv)
+                        }
+                        val parentWebViewConfig = remember(shellConfig.webViewConfig) {
+                            com.webtoapp.ui.shell.buildWebViewConfig(shellConfig)
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.webtoapp.ui.shell.LocalPageScrollTracker provides statusBarColorTracker
+                        ) {
+                            com.webtoapp.ui.shell.MultiWebShellMode(
+                                config = shellConfig,
+                                previewAppId = mwApp.id,
+                                webViewConfig = parentWebViewConfig,
+                                webViewCallbacks = webViewCallbacks,
+                                webViewManager = webViewManager,
+                                onTopTabColor = { topTabColor = it },
+                                onWebViewCreated = { wv ->
+                                    statusBarColorTracker?.detach()
+                                    val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
+                                        webView = wv,
+                                        shouldSample = { true },
+                                        onColors = { colors ->
+                                            WindowHelper.setImeGapColor(colors.page)
+                                            if (usesPageEdgeColor(webApp ?: previewApp)) {
+                                                if (statusBarAutoColor != colors.top) {
+                                                    statusBarAutoColor = colors.top
+                                                    onStatusBarAutoColorChanged?.invoke(colors.top)
+                                                }
+                                                if (pageBottomAutoColor != colors.bottom) {
+                                                    pageBottomAutoColor = colors.bottom
+                                                    onPageBottomColorChanged?.invoke(colors.bottom)
+                                                }
+                                            }
                                         }
-                                        if (pageBottomAutoColor != colors.bottom) {
-                                            pageBottomAutoColor = colors.bottom
-                                            onPageBottomColorChanged?.invoke(colors.bottom)
+                                    )
+                                    tracker.attach()
+                                    statusBarColorTracker = tracker
+                                    webViewRef = wv
+                                    onWebViewCreated(wv, null)
+                                    tracker.scheduleSample(80L, settle = true)
+                                },
+                                swipeRefreshEnabled = parentWebViewConfig.swipeRefreshEnabled,
+                                isRefreshing = isRefreshing,
+                                onRefresh = { isRefreshing = true },
+                                onBrowserSurfaceCreated = { surface ->
+                                    browserSurfaceRef = surface
+                                    (context as? WebViewActivity)?.browserSurface = surface
+                                    if (surface.webView == null &&
+                                        (mwApp.webViewConfig.enableMediaSession || mwApp.webViewConfig.backgroundMediaPlayback)
+                                    ) {
+                                        val geckoEngine = surface.engine as? com.webtoapp.core.engine.GeckoViewEngine
+                                        if (geckoEngine != null) {
+                                            (context as? WebViewActivity)?.let { host ->
+                                                host.geckoMediaAdapter?.runCatching { release() }
+                                                host.geckoMediaAdapter = com.webtoapp.core.engine.GeckoMediaSessionAdapter(host, geckoEngine)
+                                                host.backgroundMedia.bind(host.geckoMediaAdapter)
+                                            }
                                         }
                                     }
                                 }
                             )
-                            tracker.attach()
-                            statusBarColorTracker = tracker
-                            webViewRef = wv
-                            onWebViewCreated(wv, null)
-                            tracker.scheduleSample(80L, settle = true)
-                        },
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = { isRefreshing = true },
-                        onBrowserSurfaceCreated = { surface ->
-                            browserSurfaceRef = surface
-                            (context as? WebViewActivity)?.browserSurface = surface
-                            if (surface.webView == null &&
-                                (mwApp.webViewConfig.enableMediaSession || mwApp.webViewConfig.backgroundMediaPlayback)
-                            ) {
-                                val geckoEngine = surface.engine as? com.webtoapp.core.engine.GeckoViewEngine
-                                if (geckoEngine != null) {
-                                    (context as? WebViewActivity)?.let { host ->
-                                        host.geckoMediaAdapter?.runCatching { release() }
-                                        host.geckoMediaAdapter = com.webtoapp.core.engine.GeckoMediaSessionAdapter(host, geckoEngine)
-                                        host.backgroundMedia.bind(host.geckoMediaAdapter)
-                                    }
-                                }
-                            }
-                        }
-                    )
                         }
                     }
                 } else {
@@ -3285,9 +3218,10 @@ fun WebViewScreen(
                                     webApp?.pluginsEnabled == true
                                 }
 
+                                val effectiveWebApp = webApp?.withPreviewBrowserSettings()
                                 val previewEngineType = webApp?.apkExportConfig?.engineType
                                     ?: if (webApp?.webViewConfig?.dnsConfig?.echEffective == true) "GECKOVIEW" else "SYSTEM_WEBVIEW"
-                                val previewWebViewConfig = (webApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()).let { cfg ->
+                                val previewWebViewConfig = (effectiveWebApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()).let { cfg ->
                                     if (cfg.clearBrowsingDataOnLaunch) {
                                         cfg.copy(cacheEnabled = false, pwaOfflineEnabled = false)
                                     } else {
@@ -3357,7 +3291,6 @@ fun WebViewScreen(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                         ViewGroup.LayoutParams.MATCH_PARENT
                                     )
-                                    val effectiveWebApp = webApp
                                     if (effectiveWebApp != null) {
                                         if (effectiveWebApp.webViewConfig.enableNativeBridge ||
                                             effectiveWebApp.webViewConfig.enableNotificationPolyfill

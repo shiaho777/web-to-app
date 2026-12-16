@@ -12,8 +12,10 @@ class WebViewStatePersistenceParityTest {
 
     @Test
     fun `multi-site preview preserves the refresh zone and both surfaces rebind after restoration`() {
-        val multi = activitySrc.substringAfter("val shellConfig = com.webtoapp.core.shell.ShellConfig(")
+        val multi = activitySrc.substringAfter("val mwApp = webApp")
             .substringBefore("com.webtoapp.ui.shell.MultiWebShellMode(")
+        assertWithMessage("Preview must use the shared browser and site configuration")
+            .that(multi).contains("mwApp.buildMultiWebPreview(context)")
         assertWithMessage("The preview shell must not fall back to TOP_EDGE")
             .that(multi).contains("swipeRefreshZone = swipeRefreshZone.name")
         val browser = readSanitized("com/webtoapp/ui/shell/ShellBrowserView.kt")
