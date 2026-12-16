@@ -5,7 +5,7 @@
 ## Find a project
 
 - Switch between **list and grid** in the top bar. The builder remembers your choice. [List view](/guide/main-screen/app-list) shows more detail and supports drag to reorder.
-- Pick a [category](/guide/main-screen/categories) or change the sort order at the end of the category row.
+- Pick a [category](/guide/main-screen/categories) or use **Sort** in the bottom bar.
 - [Search and filter](/guide/main-screen/search) by name, URL, category, type or enabled features.
 
 ## Rename or duplicate

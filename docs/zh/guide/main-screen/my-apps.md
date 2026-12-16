@@ -5,7 +5,7 @@
 ## 找到项目
 
 - 点顶栏的视图按钮切换**列表和网格**，下次打开会沿用上次选择。[列表视图](/zh/guide/main-screen/app-list)显示更多详情，还支持拖动排序。
-- 在顶栏下方选择[分类](/zh/guide/main-screen/categories)，或点分类栏末尾的排序按钮。
+- 在顶栏下方选择[分类](/zh/guide/main-screen/categories)，或点底栏的排序按钮。
 - 用[搜索和筛选](/zh/guide/main-screen/search)按名称、网址、分类、类型和已启用的功能查找项目。
 
 ## 重命名或创建副本
