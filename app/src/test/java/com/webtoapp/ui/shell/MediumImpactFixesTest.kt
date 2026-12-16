@@ -131,13 +131,14 @@ class MediumImpactFixesTest {
     }
 
     @Test
-    fun `site ad block rules are merged when sites use their own config`() {
+    fun `site rule installation is scoped to the originating browser and feed article`() {
         val screen = readSanitized("com/webtoapp/ui/shell/ShellScreen.kt")
-        assertWithMessage("site-level ad block must activate the rule install")
-            .that(screen).contains("siteAdBlockActive")
-        assertWithMessage("site source rules must be merged into the compiled set")
-            .that(screen).contains("siteShellConfig?.adBlockRules.orEmpty()")
-        assertWithMessage("the hold must arm for site-level ad block too")
-            .that(screen).contains("if (effectiveAdBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() }")
+        val sites = readSanitized("com/webtoapp/ui/shell/MultiWebShellMode.kt")
+        assertWithMessage("the parent must not inherit child filters")
+            .that(screen).doesNotContain("siteShellConfig?.adBlockRules")
+        assertWithMessage("site content must receive a scoped browser manager")
+            .that(sites).contains("webViewManager = lazyOf(siteManager)")
+        assertWithMessage("articles retain their originating site")
+            .that(sites).contains("rememberSiteManager(webViewManager, config, sitesById[openSiteId])")
     }
 }

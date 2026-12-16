@@ -22,6 +22,7 @@ import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.ExportPermissionCatalog
 import com.webtoapp.data.model.LrcData
+import com.webtoapp.core.bgm.toLrcText
 import com.webtoapp.data.model.PermissionFeatureDefaults
 import com.webtoapp.data.model.PublishedPerAppSigning
 import com.webtoapp.data.model.WebApp
@@ -648,12 +649,9 @@ class ApkBuilder(private val context: Context) {
             }
 
             logger.section("Incremental Build Plan")
-            val compiledAdBlock = if (config.adBlock.enabled) {
-                WebToAppApplication.adBlock.compileRulesText(
-                    context = context,
-                    subscriptionUrls = config.adBlock.subscriptions
-                ).toByteArray(Charsets.UTF_8)
-            } else null
+            val compiledAdBlock = config.compileAdBlockAssets { subscriptions ->
+                WebToAppApplication.adBlock.compileRulesText(context, subscriptionUrls = subscriptions)
+            }
             val incrementalPlan = if (encryptionConfig.enabled) {
                 IncrementalPlan.encrypted(forceFullRebuild)
             } else {
@@ -1018,7 +1016,7 @@ class ApkBuilder(private val context: Context) {
         abiFilters: List<String> = emptyList(),
         staticPackDir: File? = null,
         perfConfig: com.webtoapp.core.linux.PerformanceOptimizer.OptimizeConfig? = null,
-        compiledAdBlock: ByteArray? = null,
+        compiledAdBlock: Map<String, ByteArray> = emptyMap(),
         mode: ModifyApkMode = ModifyApkMode.FULL,
         saepEnabled: Boolean = false,
         signingCertHash: () -> ByteArray = { signer.getCertificateSignatureHash() },
@@ -1319,10 +1317,9 @@ class ApkBuilder(private val context: Context) {
                     writeConfigEntry(zipOut, config, assetEncryptor, encryptionConfig)
                 }
 
-                if (config.adBlock.enabled) {
-                    val rules = checkNotNull(compiledAdBlock)
+                for ((asset, rules) in compiledAdBlock) {
                     if (rules.isNotEmpty()) {
-                        writeEntryDeflated(zipOut, "assets/wta_adblock_compiled.txt", rules)
+                        writeEntryDeflated(zipOut, "assets/$asset", rules)
                         logger.log("AdBlock compiled rules bundled (${rules.size} bytes)")
                     }
                 }
@@ -2723,7 +2720,7 @@ builtins.__import__ = _w2a_import
 
                 val lrcData = lrcDataList.getOrNull(index)
                 if (lrcData != null && lrcData.lines.isNotEmpty()) {
-                    val lrcContent = convertLrcDataToLrcString(lrcData)
+                    val lrcContent = lrcData.toLrcText()
                     val lrcAssetName = "bgm/bgm_$index.lrc"
                     val lrcBytes = lrcContent.toByteArray(Charsets.UTF_8)
 
@@ -3046,28 +3043,6 @@ builtins.__import__ = _w2a_import
         } catch (e: Exception) {
             "UTF-8"
         }
-    }
-
-    private fun convertLrcDataToLrcString(lrcData: LrcData): String {
-        val sb = StringBuilder()
-
-        lrcData.title?.let { sb.appendLine("[ti:$it]") }
-        lrcData.artist?.let { sb.appendLine("[ar:$it]") }
-        lrcData.album?.let { sb.appendLine("[al:$it]") }
-        sb.appendLine()
-
-        lrcData.lines.forEach { line ->
-            val minutes = line.startTime / 60000
-            val seconds = (line.startTime % 60000) / 1000
-            val centiseconds = (line.startTime % 1000) / 10
-            sb.appendLine("[%02d:%02d.%02d]%s".format(minutes, seconds, centiseconds, line.text))
-
-            line.translation?.let { translation ->
-                sb.appendLine("[%02d:%02d.%02d]%s".format(minutes, seconds, centiseconds, translation))
-            }
-        }
-
-        return sb.toString()
     }
 
     private fun debugApkStructure(apkFile: File): Boolean {

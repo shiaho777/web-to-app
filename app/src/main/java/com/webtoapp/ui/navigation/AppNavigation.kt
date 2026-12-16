@@ -270,6 +270,7 @@ private fun AppEditorDestination(
 ) {
     val scope = currentKoinScope()
     val editor = remember(entry) { entry.editor(scope) }
+    val previewScope = rememberCoroutineScope()
     val category = rememberSaveable { initialCategory ?: 0L }
     val id = entry.savedStateHandle.get<Long>("savedEditorId") ?: entry.arguments?.getLong("appId")?.takeIf { it > 0 }
     var ready by remember(editor) { mutableStateOf(editor.currentApp.value != null) }
@@ -304,17 +305,19 @@ private fun AppEditorDestination(
         onPreview = { context, appId ->
             entry.savedStateHandle["savedEditorId"] = appId
             val app = editor.currentApp.value?.takeIf { it.id == appId }
-            when {
-                app == null -> Toast.makeText(context, Strings.appNotFound, Toast.LENGTH_SHORT).show()
-                !AdvancedAppTypes.isUsable(context, app.appType) ->
-                    Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
-                app.appType == AppType.GALLERY -> {
-                    val gallery = app.galleryConfig
-                    if (gallery != null && gallery.hasContent) GalleryPlayerActivity.launch(context, gallery, 0, appId)
-                    else Toast.makeText(context, Strings.galleryEmpty, Toast.LENGTH_SHORT).show()
+            previewScope.launch {
+                when {
+                    app == null -> Toast.makeText(context, Strings.appNotFound, Toast.LENGTH_SHORT).show()
+                    !AdvancedAppTypes.awaitUsable(context, app.appType) ->
+                        Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
+                    app.appType == AppType.GALLERY -> {
+                        val gallery = app.galleryConfig
+                        if (gallery != null && gallery.hasContent) GalleryPlayerActivity.launch(context, gallery, 0, appId)
+                        else Toast.makeText(context, Strings.galleryEmpty, Toast.LENGTH_SHORT).show()
+                    }
+                    app.appType == AppType.IMAGE || app.appType == AppType.VIDEO -> MediaAppActivity.startForPreview(context, app)
+                    else -> WebViewActivity.start(context, appId)
                 }
-                app.appType == AppType.IMAGE || app.appType == AppType.VIDEO -> MediaAppActivity.startForPreview(context, app)
-                else -> WebViewActivity.start(context, appId)
             }
         },
         onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) }
@@ -439,19 +442,21 @@ fun AppNavigation(
                             }
                         },
                         onPreviewApp = { summary ->
-                            if (!AdvancedAppTypes.isUsable(context, summary.appType)) {
-                                Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
-                            } else when (summary.appType) {
-                                AppType.GALLERY -> previewScope.launch {
-                                    val config = viewModel.getWebApp(summary.id)?.galleryConfig
-                                        ?: return@launch
-                                    GalleryPlayerActivity.launch(context, config, 0, summary.id)
+                            previewScope.launch {
+                                if (!AdvancedAppTypes.awaitUsable(context, summary.appType)) {
+                                    Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
+                                } else when (summary.appType) {
+                                    AppType.GALLERY -> {
+                                        val config = viewModel.getWebApp(summary.id)?.galleryConfig
+                                            ?: return@launch
+                                        GalleryPlayerActivity.launch(context, config, 0, summary.id)
+                                    }
+                                    AppType.IMAGE, AppType.VIDEO -> {
+                                        val app = viewModel.getWebApp(summary.id) ?: return@launch
+                                        MediaAppActivity.startForPreview(context, app)
+                                    }
+                                    else -> WebViewActivity.start(context, summary.id)
                                 }
-                                AppType.IMAGE, AppType.VIDEO -> previewScope.launch {
-                                    val app = viewModel.getWebApp(summary.id) ?: return@launch
-                                    MediaAppActivity.startForPreview(context, app)
-                                }
-                                else -> WebViewActivity.start(context, summary.id)
                             }
                         },
                         onOpenAppModifier = { navController.navigate(Routes.APP_MODIFIER) },

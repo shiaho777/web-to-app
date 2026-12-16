@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.toArgb
 import com.webtoapp.core.announcement.toAnnouncement
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.shell.APP_AD_BLOCK_ASSET
 import com.webtoapp.core.shell.ShellConfig
+import com.webtoapp.core.shell.installBundledRules
 import com.webtoapp.core.webview.LongPressHandler
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.hasAnyToolbarItem
@@ -59,11 +61,8 @@ fun ShellScreen(
     val activation by remember { lazy { WebToAppApplication.activation } }
     val announcement by remember { lazy { WebToAppApplication.announcement } }
     val activeAnnouncement = remember(config) { if (config.announcementEnabled) config.toAnnouncement() else null }
-    val siteAdBlockActive = config.multiWebConfig?.sitesUseOwnConfig == true &&
-        config.multiWebConfig?.sites?.any { it.enabled && it.siteShellConfig?.adBlockEnabled == true } == true
-    val effectiveAdBlockEnabled = config.adBlockEnabled || siteAdBlockActive
-    val adBlocker = remember(effectiveAdBlockEnabled) {
-        if (effectiveAdBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() } else null
+    val adBlocker = remember(config.adBlockEnabled) {
+        if (config.adBlockEnabled) WebToAppApplication.adBlock.also { it.holdRuleInstall() } else null
     }
 
     val appType = config.appType.trim().uppercase()
@@ -173,20 +172,9 @@ fun ShellScreen(
 
         if (adBlocker != null) {
             try {
-                adBlocker.installCompiledRules { addRule ->
-                    val siteRules = if (config.multiWebConfig?.sitesUseOwnConfig == true) {
-                        config.multiWebConfig.sites
-                            .filter { it.enabled && it.siteShellConfig?.adBlockEnabled == true }
-                            .flatMap { it.siteShellConfig?.adBlockRules.orEmpty() }
-                    } else emptyList()
-                    (config.adBlockRules + siteRules).distinct().forEach(addRule)
-                    val bundled = try {
-                        context.assets.open("wta_adblock_compiled.txt")
-                    } catch (_: java.io.FileNotFoundException) {
-                        null
-                    }
-                    bundled?.bufferedReader()?.useLines { rules -> rules.forEach(addRule) }
-                }
+                adBlocker.installBundledRules(context, config.adBlockRules, APP_AD_BLOCK_ASSET)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e("ShellScreen", "Failed to install ad-block rules", e)
             } finally {
@@ -327,7 +315,7 @@ fun ShellScreen(
         }
     }
 
-    val bgmState = rememberBgmPlayerState(context, config, enabled = isActivated)
+    val bgmState = rememberBgmPlayerState(context, config, enabled = isActivationChecked && isActivated)
 
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val webViewCallbacks = remember {

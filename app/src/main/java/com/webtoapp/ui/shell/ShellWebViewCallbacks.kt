@@ -112,14 +112,12 @@ fun createShellWebViewCallbacks(
                 updateNavigation(it.canGoBack(), it.canGoForward())
                 VideoPosterCompat.injectScript(it)
 
-                if (config.translateEnabled && !isLocalRuntimePage) {
-                    injectTranslateScript(it, config.translateTargetLanguage, config.translateShowButton)
-                }
+                config.injectPageTranslation(it, url)
 
                 if (!isLocalRuntimePage && config.webViewConfig.longPressMenuEnabled) {
                     longPressHandler.injectLongPressEnhancer(it)
                 } else {
-                    AppLogger.d("ShellActivity", "Skip Shell onPageFinished enhancements for local runtime page: $url")
+                    AppLogger.d("ShellActivity", "Skip long-press enhancer for page: $url")
                 }
 
             }

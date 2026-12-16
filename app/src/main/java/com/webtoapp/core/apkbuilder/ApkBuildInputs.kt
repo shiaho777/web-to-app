@@ -20,7 +20,7 @@ import kotlinx.coroutines.CancellationException
 
 internal class ApkBuildInputs(private val context: Context, private val app: WebApp) {
     private val type = app.appType
-    private val playlist = app.bgmConfig?.playlist.orEmpty().takeIf { app.bgmEnabled }.orEmpty()
+    private val playlist = if (app.bgmEnabled) app.orderedBgmTracks() else emptyList()
     val bgmPlaylistPaths = playlist.map { it.path }
     val bgmCoverPaths = playlist.map { it.coverPath }
     val bgmLrcDataList = playlist.map { it.lrcData }

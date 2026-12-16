@@ -53,13 +53,14 @@ import com.webtoapp.ui.components.WebSwipeRefreshLayout
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.announcement.AnnouncementManager
 import com.webtoapp.core.announcement.enabledAnnouncement
-import com.webtoapp.core.bgm.BgmMediaNotifier
-import com.webtoapp.core.bgm.BgmPlayer
-import com.webtoapp.core.bgm.BgmTransport
-import com.webtoapp.core.bgm.bgmControlEnabled
+import com.webtoapp.core.apkbuilder.buildTranslateBlock
+import com.webtoapp.core.apkbuilder.orderedBgmTracks
+import com.webtoapp.core.apkbuilder.previewBgmConfig
 import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.AnnouncementEffects
-import com.webtoapp.ui.shell.BgmFloatingPlayer
+import com.webtoapp.ui.shell.BgmOverlays
+import com.webtoapp.ui.shell.rememberBgmPlayerState
+import com.webtoapp.ui.shell.shouldTranslatePage
 import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
 import com.webtoapp.ui.shell.BrowserInputPanels
@@ -1741,26 +1742,12 @@ fun WebViewScreen(
     var splashCountdown by remember { mutableIntStateOf(0) }
     var originalOrientation by remember { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
 
-    val bgmPlayer = remember { BgmPlayer(context) }
-    val bgmTransport = remember { BgmTransport() }
-    val bgmNotifier = remember { BgmMediaNotifier(context, bgmTransport) }
-    var bgmTrackTitle by remember { mutableStateOf("") }
-    var bgmPlaying by remember { mutableStateOf(false) }
-
-    DisposableEffect(bgmPlayer) {
-        bgmTransport.play = { bgmPlayer.play() }
-        bgmTransport.pause = { bgmPlayer.pause() }
-        bgmTransport.next = { bgmPlayer.playNext() }
-        bgmTransport.previous = { bgmPlayer.playPrevious() }
-        bgmTransport.seek = { bgmPlayer.seekTo(it) }
-        bgmPlayer.setOnTrackChangedListener { item ->
-            bgmTrackTitle = item?.name.orEmpty()
-        }
-        bgmPlayer.setOnPlayStateChangedListener { playing ->
-            bgmPlaying = playing
-        }
-        onDispose { }
+    val musicApp = webApp?.takeIf { it.bgmEnabled && !it.bgmConfig?.playlist.isNullOrEmpty() }
+    val tracks = remember(musicApp?.bgmConfig) { musicApp?.orderedBgmTracks() }
+    val musicConfig = remember(tracks, musicApp?.bgmConfig) {
+        if (tracks != null) musicApp?.previewBgmConfig(tracks) else null
     }
+    val bgmState = rememberBgmPlayerState(context, musicConfig, isActivationChecked && isActivated, tracks)
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var browserSurfaceRef by remember { mutableStateOf<BrowserSurface?>(null) }
@@ -1893,7 +1880,7 @@ fun WebViewScreen(
         }
 
         if (previewApp != null) {
-            if (!AdvancedAppTypes.isUsable(context, previewApp.appType)) {
+            if (!AdvancedAppTypes.awaitUsable(context, previewApp.appType)) {
                 Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
                 activity.finish()
                 return@LaunchedEffect
@@ -1962,7 +1949,7 @@ fun WebViewScreen(
 
         if (appId > 0) {
             val app = savedApp
-            if (app != null && !AdvancedAppTypes.isUsable(context, app.appType)) {
+            if (app != null && !AdvancedAppTypes.awaitUsable(context, app.appType)) {
                 Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
                 activity.finish()
                 return@LaunchedEffect
@@ -2041,10 +2028,6 @@ fun WebViewScreen(
                     openPreviewSplash()
                 }
 
-                if (app.bgmEnabled && app.bgmConfig != null && isActivated) {
-                    bgmPlayer.initialize(app.bgmConfig)
-                }
-
                 (activity as? WebViewActivity)?.fullscreenVideoOrientation =
                     app.webViewConfig.fullscreenVideoOrientation
 
@@ -2118,39 +2101,6 @@ fun WebViewScreen(
 
             isActivated = true
             isActivationChecked = true
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            bgmNotifier.release()
-            bgmPlayer.release()
-        }
-    }
-
-    val bgmNotificationOn = webApp?.bgmEnabled == true &&
-        isActivated &&
-        bgmControlEnabled(webApp?.bgmConfig?.showNotificationPlayer) &&
-        webApp?.bgmConfig?.playlist?.isNotEmpty() == true
-    LaunchedEffect(bgmNotificationOn) {
-        if (!bgmNotificationOn) {
-            bgmNotifier.hide()
-            return@LaunchedEffect
-        }
-        while (true) {
-            val track = bgmPlayer.getCurrentTrack()
-            if (track != null) {
-                val playing = bgmPlayer.isPlaying()
-                if (playing != bgmPlaying) bgmPlaying = playing
-                if (track.name.isNotBlank() && track.name != bgmTrackTitle) bgmTrackTitle = track.name
-                bgmNotifier.publish(
-                    title = track.name,
-                    playing = playing,
-                    positionMs = bgmPlayer.getCurrentPosition(),
-                    durationMs = bgmPlayer.getDuration()
-                )
-            }
-            delay(500)
         }
     }
 
@@ -2253,12 +2203,11 @@ fun WebViewScreen(
                         AppLogger.d("WebViewActivity", "Skip long-press enhancer: long-press menu disabled for $url")
                     }
 
-                    val tc = webApp?.translateConfig
-                    if (webApp?.translateEnabled == true && tc != null) {
+                    val app = webApp
+                    if (app?.translateEnabled == true && shouldTranslatePage(app.appType.name, url)) {
+                        val options = app.buildTranslateBlock()
                         com.webtoapp.ui.shell.injectTranslateScript(
-                            it,
-                            tc.targetLanguage.code,
-                            tc.showFloatingButton
+                            it, options.targetLanguage, options.showButton, options.autoOnLoad, options.preferredEngine
                         )
                     }
                     statusBarColorTracker?.scheduleSample(80L, settle = true)
@@ -3475,6 +3424,8 @@ fun WebViewScreen(
                 }
             }
 
+            BgmOverlays(bgmState)
+
             ServerPreviewOverlay(previewState) { previewRetry++ }
 
             if (webApp?.webViewConfig?.showFloatingBackButton == true &&
@@ -3604,21 +3555,6 @@ fun WebViewScreen(
     SideEffect { onStatusBarAppearanceChanged(appearance) }
     if (!hideToolbar || statusConfig?.showStatusBarInFullscreen == true) {
         StatusBarOverlay(appearance, statusBarHeightDp, Modifier.align(Alignment.TopStart))
-    }
-
-    val previewBgm = webApp
-    if (previewBgm != null && previewBgm.bgmEnabled && isActivated &&
-        bgmControlEnabled(previewBgm.bgmConfig?.showFloatingPlayer) &&
-        previewBgm.bgmConfig?.playlist?.isNotEmpty() == true
-    ) {
-        BgmFloatingPlayer(
-            title = bgmTrackTitle,
-            playing = bgmPlaying,
-            onToggle = { if (bgmPlayer.isPlaying()) bgmPlayer.pause() else bgmPlayer.play() },
-            onPrevious = { bgmPlayer.playPrevious() },
-            onNext = { bgmPlayer.playNext() },
-            onClose = { if (bgmPlayer.isPlaying()) bgmPlayer.pause() }
-        )
     }
 
     }

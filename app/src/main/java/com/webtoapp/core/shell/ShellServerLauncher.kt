@@ -185,7 +185,7 @@ object ShellServerLauncher {
         val data = prepareRuntimeProject(context, config.siteAssetBase.ifBlank { "go_app" }, project)
         val go = config.goAppConfig
         val runtime = GoRuntime(context)
-        val binaryName = go.binaryName.ifEmpty { runtime.detectBinary(project).orEmpty() }
+        val binaryName = resolveGoBinaryName(go.binaryName) { runtime.detectBinary(project) }
         if (binaryName.isEmpty()) return previewOrError(project, config, Strings.goBinaryNotFound)
         val binary = File(project, binaryName)
         if (binary.isFile && !binary.canExecute() && GoDependencyManager.parseElf(binary).isValid) {

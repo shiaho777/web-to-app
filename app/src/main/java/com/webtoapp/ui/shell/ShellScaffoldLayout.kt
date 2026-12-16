@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.webtoapp.core.bgm.bgmControlEnabled
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.ui.design.WtaButton
@@ -60,7 +59,7 @@ fun BoxScope.ShellScaffoldLayout(
     webViewCallbacks: WebViewCallbacks,
     webViewManager: Lazy<com.webtoapp.core.webview.WebViewManager>,
     deepLinkUrl: String?,
-    bgmState: BgmPlayerState,
+    bgmState: BgmPlayerState?,
 
     swipeRefreshEnabled: Boolean,
     isRefreshing: Boolean,
@@ -236,7 +235,7 @@ fun BoxScope.ShellScaffoldLayout(
                 onTopTabColor = onTopTabColor
             )
 
-            ShellLyricsOverlay(config = config, bgmState = bgmState)
+            BgmOverlays(bgmState)
 
             if (webViewConfig.showFloatingBackButton && !showToolbar && canGoBack) {
                 var fabAlpha by remember { mutableFloatStateOf(0.9f) }
@@ -279,20 +278,6 @@ fun BoxScope.ShellScaffoldLayout(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.cdBack)
                 }
-            }
-
-            if (config.bgmEnabled &&
-                bgmControlEnabled(config.bgmShowFloatingPlayer) &&
-                config.bgmPlaylist.isNotEmpty()
-            ) {
-                BgmFloatingPlayer(
-                    title = bgmState.title,
-                    playing = bgmState.isPlaying,
-                    onToggle = { bgmState.toggle() },
-                    onPrevious = { bgmState.previous() },
-                    onNext = { bgmState.next() },
-                    onClose = { bgmState.pause() }
-                )
             }
 
             if (autoRefreshRemaining > 0 && webViewConfig.autoRefreshShowCountdown) {
