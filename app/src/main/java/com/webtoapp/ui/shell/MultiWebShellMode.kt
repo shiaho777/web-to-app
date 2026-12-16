@@ -249,7 +249,7 @@ private fun SiteContent(
             injectScripts = mergedScripts
         )
     )
-    val siteWvCfg = remember(site.id) { buildWebViewConfig(effectiveConfig) }
+    val siteWvCfg = remember(site.id, effectiveConfig.webViewConfig) { buildWebViewConfig(effectiveConfig) }
 
     var recreationTick by remember(site.id) { mutableIntStateOf(0) }
     var liveWebView by remember(site.id) { mutableStateOf<WebView?>(null) }
