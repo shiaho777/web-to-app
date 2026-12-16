@@ -10,6 +10,8 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,12 +58,17 @@ class MediaAppActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (!HostRuntimePrefs.getInstance(this).isAdvancedFeaturesEnabledBlocking()) {
-            Toast.makeText(this, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
-            finish()
-            return
+        lifecycleScope.launch {
+            if (HostRuntimePrefs.getInstance(this@MediaAppActivity).advancedFeaturesEnabled()) {
+                openMedia()
+            } else {
+                Toast.makeText(this@MediaAppActivity, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
+                finish()
+            }
         }
+    }
 
+    private fun openMedia() {
         val webAppJson = intent.getStringExtra(EXTRA_WEB_APP)
         val config = if (webAppJson != null) {
 

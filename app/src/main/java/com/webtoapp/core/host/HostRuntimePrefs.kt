@@ -71,6 +71,7 @@ class HostRuntimePrefs private constructor(private val context: Context) {
     init {
         scope.launch {
             context.hostRuntimeDataStore.data.collect { prefs ->
+                cachedAdvancedFeatures = prefs[KEY_ADVANCED_FEATURES] ?: false
                 val stored = prefs[KEY_SEPARATE_TASKS] ?: false
                 val pending = pendingSeparateTasks
                 if (pending == null || pending == stored) {
@@ -82,9 +83,6 @@ class HostRuntimePrefs private constructor(private val context: Context) {
         }
         scope.launch {
             mcpFlow.collect { cachedMcp = it }
-        }
-        scope.launch {
-            advancedFeaturesFlow.collect { cachedAdvancedFeatures = it }
         }
     }
 
@@ -120,19 +118,22 @@ class HostRuntimePrefs private constructor(private val context: Context) {
         }
     }
 
+    suspend fun advancedFeaturesEnabled(): Boolean =
+        context.hostRuntimeDataStore.data.first()[KEY_ADVANCED_FEATURES] ?: false
+
     fun isAdvancedFeaturesEnabledBlocking(): Boolean {
         cachedAdvancedFeatures?.let { return it }
         return if (Looper.myLooper() == Looper.getMainLooper()) {
-            advancedFeaturesFlow.value.also { cachedAdvancedFeatures = it }
+            advancedFeaturesFlow.value
         } else {
             try {
                 runBlocking {
-                    val value = context.hostRuntimeDataStore.data.first()[KEY_ADVANCED_FEATURES] ?: false
+                    val value = advancedFeaturesEnabled()
                     cachedAdvancedFeatures = value
                     value
                 }
             } catch (_: Exception) {
-                advancedFeaturesFlow.value.also { cachedAdvancedFeatures = it }
+                advancedFeaturesFlow.value
             }
         }
     }
