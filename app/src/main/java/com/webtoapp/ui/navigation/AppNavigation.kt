@@ -2,6 +2,7 @@ package com.webtoapp.ui.navigation
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.DialogProperties
@@ -32,6 +33,7 @@ import com.webtoapp.ui.design.WtaLoadingState
 import com.webtoapp.ui.design.WtaErrorState
 import com.webtoapp.ui.design.WtaScreen
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -320,7 +322,11 @@ private fun AppEditorDestination(
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    initialEditor: String? = null,
+    onEditorOpened: () -> Unit = {},
+    startupDialogs: @Composable (SnackbarHostState) -> Unit = {}
+) {
 
     val navController = rememberNavController()
     val transitions = rememberPageTransitions()
@@ -345,9 +351,26 @@ fun AppNavigation() {
         openProject(app, route) { it.projectSource().project = app }
     }
 
-    com.webtoapp.ui.components.StartupUpdateCheck(
-        onOpenAbout = { navController.navigate(Routes.ABOUT) }
-    )
+    val homeMessages = remember { SnackbarHostState() }
+    var waitingForHome by rememberSaveable { mutableStateOf(initialEditor != null) }
+    if (waitingForHome) {
+        LaunchedEffect(initialEditor, navController) {
+            if (initialEditor != null) {
+                if (navController.currentDestination?.route == Routes.HOME) {
+                    navController.navigate(initialEditor)
+                }
+                onEditorOpened()
+            } else {
+                navController.currentBackStackEntryFlow.first { it.destination.route == Routes.HOME }
+                waitingForHome = false
+            }
+        }
+    } else {
+        com.webtoapp.ui.components.StartupUpdateCheck(
+            onOpenAbout = { navController.navigate(Routes.ABOUT) }
+        )
+        startupDialogs(homeMessages)
+    }
 
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
         fun NavGraphBuilder.projectEditor(
@@ -377,6 +400,7 @@ fun AppNavigation() {
                 ProjectPage(this) {
                     HomeScreen(
                         viewModel = viewModel,
+                        snackbarHostState = homeMessages,
                         onCreateApp = {
                             navController.navigate(Routes.CREATE_APP)
                         },
@@ -456,7 +480,7 @@ fun AppNavigation() {
 
             composable(Routes.STATS) {
                 val apps by viewModel.webAppSummaries.collectAsStateWithLifecycle()
-                StatsScreen(apps = apps, onBack = { navController.popBackStackSafely() })
+                StatsScreen(apps = apps.orEmpty(), onBack = { navController.popBackStackSafely() })
             }
 
             composable(Routes.CREATE_APP) { entry ->

@@ -128,6 +128,9 @@ import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaCardTone
 import com.webtoapp.ui.design.WtaExpandIn
+import com.webtoapp.ui.components.permissionSummary
+import com.webtoapp.ui.components.permissionTitle
+import com.webtoapp.ui.design.WtaBadge
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaIconPlate
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -221,25 +224,27 @@ private fun AboutHostPermissions() {
         WtaSettingCard {
             permissions.forEachIndexed { index, permission ->
                 if (index > 0) WtaSectionDivider()
-                val (title, icon) = when (permission) {
-                    HostPermission.NOTIFICATIONS -> Strings.hostPermissionNotifications to Icons.Rounded.Notifications
-                    HostPermission.LEGACY_STORAGE -> Strings.hostPermissionStorage to Icons.Rounded.Folder
-                }
+                val allowed = granted[permission] == true
                 WtaSettingRow(
-                    title = title,
-                    subtitle = if (granted[permission] == true) Strings.granted else Strings.hostPermissionNotGranted,
-                    icon = icon,
+                    title = permission.permissionTitle,
+                    subtitle = permission.permissionSummary.ifDescriptionsShown(),
+                    icon = when (permission) {
+                        HostPermission.NOTIFICATIONS -> Icons.Rounded.Notifications
+                        HostPermission.LEGACY_STORAGE -> Icons.Rounded.Folder
+                    },
                     onClick = {
                         if (!permission.openSettings(context)) {
                             Toast.makeText(context, Strings.hostPermissionSettingsUnavailable, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
-                    Icon(
-                        Icons.Rounded.NorthEast,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(WtaSize.IconSmall)
+                    WtaBadge(
+                        text = if (allowed) Strings.granted else Strings.hostPermissionNotGranted,
+                        icon = Icons.Rounded.NorthEast,
+                        containerColor = if (allowed) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (allowed) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

@@ -74,7 +74,7 @@ class FirstFiveMinutesGateTest {
             .contains("val startupReady = hasSelectedLanguage == true && onboardingCompleted == true")
         assertWithMessage("The permission guide must be gated on startup readiness")
             .that(main)
-            .contains("if (startupReady) HostStartupPermissionGuide(onboardingPrefs)")
+            .contains("if (startupReady) HostStartupPermissionGuide(onboardingPrefs, messages)")
         assertWithMessage("The permission guide must not run before composition")
             .that(beforeContent)
             .doesNotContain("HostStartupPermissionGuide(")

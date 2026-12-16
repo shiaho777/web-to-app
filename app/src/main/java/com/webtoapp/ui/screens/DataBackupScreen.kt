@@ -46,7 +46,7 @@ internal fun DataBackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val document by model.documentName.collectAsStateWithLifecycle()
     val lastFull by model.lastFullBackup.collectAsStateWithLifecycle()
     val signingIds by model.signingIds.collectAsStateWithLifecycle(initialValue = null)
-    val apps by viewModel.webAppSummaries.collectAsStateWithLifecycle()
+    val apps = viewModel.webAppSummaries.collectAsStateWithLifecycle().value.orEmpty()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var choosing by rememberSaveable { mutableStateOf(false) }

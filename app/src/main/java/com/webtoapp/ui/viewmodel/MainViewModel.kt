@@ -54,8 +54,8 @@ class MainViewModel(
     val webApps: StateFlow<List<WebApp>> = repository.allWebApps
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val webAppSummaries: StateFlow<List<WebAppSummary>> = repository.allWebAppSummaries
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val webAppSummaries: StateFlow<List<WebAppSummary>?> = repository.allWebAppSummaries
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val categories: StateFlow<List<AppCategory>> = categoryRepository.allCategories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -119,7 +119,7 @@ class MainViewModel(
         if (visibleIdsInOrder.isEmpty()) return
         viewModelScope.launch {
             try {
-                val fullIds = webAppSummaries.value
+                val fullIds = (webAppSummaries.value ?: return@launch)
                     .sortedForHome(AppListSort.CUSTOM)
                     .map { it.id }
                 repository.setHomeSortOrder(mergeVisibleOrder(fullIds, visibleIdsInOrder))
