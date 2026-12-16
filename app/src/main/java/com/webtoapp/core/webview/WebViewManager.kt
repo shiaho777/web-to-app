@@ -1074,7 +1074,12 @@ class WebViewManager(
         }
 
         managedWebViews[webView] = true
-        if (webView is WtaWebView) webView.owner = this
+        if (webView is WtaWebView) {
+            webView.owner = this
+            if (config.javaScriptEnabled && webView.pageColors == null) {
+                webView.pageColors = PageColorObservation(webView)
+            }
+        }
         if (config.javaScriptEnabled && config.enableNativeBridge) {
             if (webView !in speechBridges) {
                 WebSpeechSynthesisBridge.install(webView)?.let { speechBridges[webView] = it }
@@ -2781,7 +2786,11 @@ class WebViewManager(
     }
 
     fun discardWebView(webView: WebView) {
-        if (webView is WtaWebView && webView.owner === this) webView.owner = null
+        if (webView is WtaWebView && webView.owner === this) {
+            webView.pageColors?.dispose()
+            webView.pageColors = null
+            webView.owner = null
+        }
         if (loopbackMainFrameRetryView === webView) cancelLoopbackMainFrameRetry()
         tappedPopupHandoffs.remove(webView)?.let { cleanup("popup handoff") { it.remove(webView) } }
         WebViewStreamRoutes.destroy(webView)

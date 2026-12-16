@@ -2762,6 +2762,12 @@ fun WebViewScreen(
     }
 
     val statusConfig = (webApp ?: previewApp)?.webViewConfig
+    val sampleRenderedTop = androidx.compose.runtime.rememberUpdatedState(
+        usesPageEdgeColor(webApp ?: previewApp) && statusConfig != null &&
+            (!hideToolbar || shouldShowTopBar || statusConfig.showStatusBarInFullscreen ||
+                statusConfig.showNavigationBarInFullscreen || statusConfig.fullscreenPadTop > 0 ||
+                statusConfig.fullscreenPadBottom > 0 || statusConfig.fullscreenPadStart > 0 || statusConfig.fullscreenPadEnd > 0)
+    )
     val statusBarHeightDp = statusConfig?.statusBarHeightDp ?: -1
     val previewMode = if (previewDark) statusConfig?.statusBarColorModeDark else statusConfig?.statusBarColorMode
     val previewBgType = if (previewDark) statusConfig?.statusBarBackgroundTypeDark else statusConfig?.statusBarBackgroundType
@@ -3003,6 +3009,7 @@ fun WebViewScreen(
                                     val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
                                         webView = wv,
                                         shouldSample = { true },
+                                        shouldSampleRenderedTop = { sampleRenderedTop.value },
                                         onColors = { colors ->
                                             WindowHelper.setImeGapColor(colors.page)
                                             if (usesPageEdgeColor(webApp ?: previewApp)) {
@@ -3290,6 +3297,7 @@ fun WebViewScreen(
                                     val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
                                         webView = this,
                                         shouldSample = { true },
+                                        shouldSampleRenderedTop = { sampleRenderedTop.value },
                                         onColors = { colors ->
                                             WindowHelper.setImeGapColor(colors.page)
                                             if (usesPageEdgeColor(webApp ?: previewApp)) {

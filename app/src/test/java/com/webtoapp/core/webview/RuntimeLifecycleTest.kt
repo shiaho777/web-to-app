@@ -68,6 +68,46 @@ class RuntimeLifecycleTest {
         ) { _, method, _ -> if (method.returnType == Boolean::class.java) false else null } as WebViewCallbacks
 
     @Test
+    fun `complex backgrounds request rendered color without dropping other edges`() {
+        val sample = StatusBarPageColorSampler.decodeSample(
+            """{"top":null,"bottom":"#FFFFFF","page":"#FFEEEE","renderTop":true}"""
+        )
+        assertThat(sample.renderTop).isTrue()
+        assertThat(sample.colors).isEqualTo(PageEdgeColors(null, "#FFFFFF", "#FFEEEE"))
+        assertThat(StatusBarPageColorSampler.decodeSample("""{"top":"#FFFFFF"}""").renderTop).isFalse()
+    }
+
+    @Test
+    fun pageAndTabColorsShareOneViewUntilTheirIndividualTrackersDetach() {
+        val manager = WebViewManager(app, null)
+        val view = WtaWebView(app)
+        manager.configureWebView(view, WebViewConfig(), callbacks(), pluginsEnabled = false)
+        val source = checkNotNull(view.pageColors)
+        val pageScroll = mutableListOf<Int>()
+        val tabScroll = mutableListOf<Int>()
+        val page = StatusBarPageColorTracker(view, { true }, {}, { pageScroll.add(it) })
+        val tab = StatusBarPageColorTracker(view, { true }, {}, { tabScroll.add(it) })
+        page.attach()
+        page.scheduleSample()
+        tab.attach()
+        tab.scheduleSample()
+        assertThat(page.watchesPage()).isTrue()
+        assertThat(tab.watchesPage()).isTrue()
+        view.scrollTo(0, 10)
+        page.reset()
+        assertThat(page.watchesPage()).isFalse()
+        page.detach()
+        manager.configureWebView(view, WebViewConfig(), callbacks(), pluginsEnabled = false)
+        assertThat(view.pageColors).isSameInstanceAs(source)
+        view.scrollTo(0, 20)
+        assertThat(pageScroll).containsExactly(10)
+        assertThat(tabScroll).containsExactly(10, 20).inOrder()
+        view.destroy()
+        assertThat(tab.watchesPage()).isFalse()
+        assertThat(view.pageColors).isNull()
+    }
+
+    @Test
     fun staticPackRoutesFollowTheirOwnWebViewLifetime() {
         val routes = ServiceWorkerRequestRouter::class.java.getDeclaredField("handlers").apply {
             isAccessible = true
