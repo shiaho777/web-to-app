@@ -2,6 +2,7 @@ package com.webtoapp.util
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -17,6 +18,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.io.PushbackInputStream
 import java.io.RandomAccessFile
+import java.util.UUID
 
 internal data class DownloadArtifact(
     val name: String,
@@ -36,28 +38,67 @@ internal data class DownloadArtifact(
         ): DownloadArtifact = synchronized(mediaStoreSaveLock) {
             RandomAccessFile(File(context.noBackupFilesDir, "mediastore-download.lock"), "rw").use { lockFile ->
                 lockFile.channel.lock().use {
-                    val resolver = context.contentResolver
-                    val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, requestedName)
-                        put(MediaStore.Downloads.MIME_TYPE, mimeType)
-                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                        put(MediaStore.Downloads.IS_PENDING, 1)
-                    }
-                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                        ?: throw IOException(Strings.cannotWriteFile)
+                    savePendingDownload(context, requestedName, mimeType, true, write)
+                }
+            }
+        }
+
+        @RequiresApi(Build.VERSION_CODES.Q)
+        private fun savePendingDownload(
+            context: Context,
+            name: String,
+            mimeType: String,
+            canRetry: Boolean,
+            write: (OutputStream) -> Unit
+        ): DownloadArtifact {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = try {
+                resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IOException(Strings.cannotWriteFile)
+            } catch (e: SQLiteConstraintException) {
+                if (!canRetry || !e.isDownloadPathConflict()) throw e
+                return savePendingDownload(context, retryName(name), mimeType, false, write)
+            }
+            var published = false
+            try {
+                val output = resolver.openOutputStream(uri) ?: throw IOException(Strings.cannotWriteFile)
+                output.use(write)
+                val backup = if (canRetry) resolver.openInputStream(uri) ?: throw IOException(Strings.cannotWriteFile) else null
+                backup.use { source ->
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
                     try {
-                        val output = resolver.openOutputStream(uri) ?: throw IOException(Strings.cannotWriteFile)
-                        output.use(write)
-                        values.clear()
-                        values.put(MediaStore.Downloads.IS_PENDING, 0)
                         if (resolver.update(uri, values, null, null) != 1) throw IOException(Strings.cannotWriteFile)
-                        fromUri(context, uri, requestedName)
-                    } catch (e: Exception) {
+                        published = true
+                    } catch (e: SQLiteConstraintException) {
+                        if (source == null || !e.isDownloadPathConflict()) throw e
+                        return savePendingDownload(context, retryName(name), mimeType, false) { source.copyTo(it) }
+                    }
+                }
+                return fromUri(context, uri, name)
+            } finally {
+                if (!published) {
+                    try {
                         resolver.delete(uri, null, null)
-                        throw e
+                    } catch (e: RuntimeException) {
+                        AppLogger.w("DownloadArtifact", "Could not remove pending download", e)
                     }
                 }
             }
+        }
+
+        private fun SQLiteConstraintException.isDownloadPathConflict(): Boolean =
+            message?.contains("UNIQUE constraint failed: files._data", ignoreCase = true) == true
+
+        private fun retryName(name: String): String {
+            val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+            return name.take(dot) + "-" + UUID.randomUUID().toString().take(8) + name.substring(dot)
         }
 
         fun fromFile(file: File): DownloadArtifact = DownloadArtifact(file.name, file.absolutePath)
