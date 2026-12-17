@@ -70,7 +70,7 @@ internal class StatsModel(
 
     fun check(apps: List<WebAppSummary>) {
         if (checking.value != null || apps.isEmpty()) return
-        val urls = apps.associate { it.id to it.url }
+        val urls = apps.healthTargets()
         checking.value = CheckProgress(urls.size, urls.keys)
         viewModelScope.launch {
             try {

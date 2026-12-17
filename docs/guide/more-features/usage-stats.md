@@ -13,9 +13,13 @@ Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](
 
 ## URL health
 
-- **Check** — test one app's target URL, or check all.
+- **Check Now** — test one app's target URL, or check all.
 - **Status** — online / slow / offline / unknown, with response time and last-checked timestamp.
 - The same status appears as a [health dot](/guide/main-screen/app-list) on app cards.
+
+Automatic checks cover HTTP and HTTPS. For HTTPS, each project uses the same system, user and imported CA settings as site analysis. Anti-capture disables trust in user-installed CAs. The certificate must still match the hostname.
+
+After installing a CA on the device, tap **Check Now** to refresh the result immediately. If the check fails, look for the reason next to the status, such as a DNS lookup error or a certificate mismatch.
 
 ## Notes
 

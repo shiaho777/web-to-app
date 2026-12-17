@@ -1117,6 +1117,78 @@ object StringsA {
         AppLanguage.JAPANESE -> "オフライン"
         AppLanguage.KOREAN -> "오프라인"
     }
+    val healthCaConfig: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法加载 CA 证书"
+        AppLanguage.ENGLISH -> "Could not load CA certificates"
+        AppLanguage.ARABIC -> "تعذر تحميل شهادات CA"
+        AppLanguage.PORTUGUESE -> "Falha ao carregar certificados de CA"
+        AppLanguage.SPANISH -> "No se pudieron cargar los certificados de CA"
+        AppLanguage.FRENCH -> "Chargement des certificats CA impossible"
+        AppLanguage.GERMAN -> "CA-Zertifikate konnten nicht geladen werden"
+        AppLanguage.RUSSIAN -> "Не удалось загрузить сертификаты ЦС"
+        AppLanguage.JAPANESE -> "CA 証明書を読み込めません"
+        AppLanguage.KOREAN -> "CA 인증서 로드 실패"
+    }
+    val healthCertificate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "证书验证失败"
+        AppLanguage.ENGLISH -> "Certificate verification failed"
+        AppLanguage.ARABIC -> "فشل التحقق من الشهادة"
+        AppLanguage.PORTUGUESE -> "Falha ao verificar o certificado"
+        AppLanguage.SPANISH -> "Error al verificar el certificado"
+        AppLanguage.FRENCH -> "Échec de vérification du certificat"
+        AppLanguage.GERMAN -> "Zertifikatsprüfung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Ошибка проверки сертификата"
+        AppLanguage.JAPANESE -> "証明書の検証に失敗しました"
+        AppLanguage.KOREAN -> "인증서 확인 실패"
+    }
+    val healthHostname: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "证书与主机名不匹配"
+        AppLanguage.ENGLISH -> "Certificate hostname mismatch"
+        AppLanguage.ARABIC -> "اسم المضيف لا يطابق الشهادة"
+        AppLanguage.PORTUGUESE -> "O certificado não corresponde ao host"
+        AppLanguage.SPANISH -> "El certificado no coincide con el host"
+        AppLanguage.FRENCH -> "Le certificat ne correspond pas au nom d’hôte"
+        AppLanguage.GERMAN -> "Zertifikat passt nicht zum Hostnamen"
+        AppLanguage.RUSSIAN -> "Сертификат не соответствует имени хоста"
+        AppLanguage.JAPANESE -> "証明書のホスト名が一致しません"
+        AppLanguage.KOREAN -> "인증서 호스트 이름 불일치"
+    }
+    val healthTls: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "TLS 握手失败"
+        AppLanguage.ENGLISH -> "TLS handshake failed"
+        AppLanguage.ARABIC -> "فشلت مصافحة TLS"
+        AppLanguage.PORTUGUESE -> "Falha na negociação TLS"
+        AppLanguage.SPANISH -> "Error de negociación TLS"
+        AppLanguage.FRENCH -> "Échec de la négociation TLS"
+        AppLanguage.GERMAN -> "TLS-Handshake fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Ошибка согласования TLS"
+        AppLanguage.JAPANESE -> "TLS ハンドシェイクに失敗しました"
+        AppLanguage.KOREAN -> "TLS 핸드셰이크 실패"
+    }
+    val healthDns: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "域名解析失败"
+        AppLanguage.ENGLISH -> "DNS lookup failed"
+        AppLanguage.ARABIC -> "فشل استعلام DNS"
+        AppLanguage.PORTUGUESE -> "Falha na resolução de DNS"
+        AppLanguage.SPANISH -> "Error de resolución DNS"
+        AppLanguage.FRENCH -> "Échec de résolution DNS"
+        AppLanguage.GERMAN -> "DNS-Auflösung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Ошибка разрешения DNS"
+        AppLanguage.JAPANESE -> "DNS 名前解決に失敗しました"
+        AppLanguage.KOREAN -> "DNS 조회 실패"
+    }
+    val healthConnection: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法连接服务器"
+        AppLanguage.ENGLISH -> "Could not connect to server"
+        AppLanguage.ARABIC -> "تعذر الاتصال بالخادم"
+        AppLanguage.PORTUGUESE -> "Falha ao conectar ao servidor"
+        AppLanguage.SPANISH -> "No se pudo conectar al servidor"
+        AppLanguage.FRENCH -> "Connexion au serveur impossible"
+        AppLanguage.GERMAN -> "Serververbindung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Не удалось подключиться к серверу"
+        AppLanguage.JAPANESE -> "サーバーに接続できません"
+        AppLanguage.KOREAN -> "서버 연결 실패"
+    }
     val healthUnknown: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "未检测"
         AppLanguage.ENGLISH -> "Unknown"

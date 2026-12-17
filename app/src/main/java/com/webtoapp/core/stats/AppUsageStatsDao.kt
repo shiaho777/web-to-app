@@ -1,7 +1,13 @@
 package com.webtoapp.core.stats
 
 import androidx.room.*
+import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.WebViewConfig
 import kotlinx.coroutines.flow.Flow
+
+data class HealthSettings(val apkExportConfig: ApkExportConfig?, val webViewConfig: WebViewConfig)
+
+private const val CURRENT_PROJECT = "id = :appId AND url = :url AND updatedAt = :updatedAt"
 
 private const val HEALTH_CHECK_NOT_IN_FUTURE =
     "checkedAt <= strftime('%s', 'now') * 1000 + CAST(substr(strftime('%f', 'now'), 4) AS INTEGER)"
@@ -61,6 +67,19 @@ interface AppUsageStatsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHealthRecord(record: AppHealthRecord): Long
+
+    @Query("SELECT apkExportConfig, webViewConfig FROM web_apps WHERE $CURRENT_PROJECT")
+    suspend fun getHealthSettings(appId: Long, url: String, updatedAt: Long): HealthSettings?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM web_apps WHERE $CURRENT_PROJECT)")
+    suspend fun isCurrentProject(appId: Long, url: String, updatedAt: Long): Boolean
+
+    @Transaction
+    suspend fun saveHealthIfCurrent(record: AppHealthRecord, updatedAt: Long): Boolean {
+        if (!isCurrentProject(record.appId, record.url, updatedAt)) return false
+        insertHealthRecord(record)
+        return true
+    }
 
     @Query(LATEST_APP_HEALTH)
     suspend fun getLatestHealthRecord(appId: Long): AppHealthRecord?

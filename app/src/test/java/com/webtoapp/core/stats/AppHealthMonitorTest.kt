@@ -1,0 +1,174 @@
+package com.webtoapp.core.stats
+
+import android.app.Application
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import com.webtoapp.data.database.AppDatabase
+import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.CustomCaCertificate
+import com.webtoapp.data.model.NetworkTrustConfig
+import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.WebViewConfig
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.bouncycastle.asn1.x500.X500Name
+import org.bouncycastle.asn1.x509.Extension
+import org.bouncycastle.asn1.x509.GeneralName
+import org.bouncycastle.asn1.x509.GeneralNames
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
+import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
+import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import java.math.BigInteger
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.SocketException
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.util.Date
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
+import kotlin.concurrent.thread
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class AppHealthMonitorTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val db = Room.inMemoryDatabaseBuilder(
+        ApplicationProvider.getApplicationContext(), AppDatabase::class.java
+    ).allowMainThreadQueries().build()
+    private val device = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+    private val repository = AppStatsRepository(db.appUsageStatsDao())
+    private val monitor = AppHealthMonitor(repository) { device }
+    private val loopback = InetAddress.getByName("127.0.0.1")
+    private lateinit var site: ServerSocket
+    private val url get() = "https://127.0.0.1:${site.localPort}/"
+    private val trustUser = NetworkTrustConfig(trustUserCa = true)
+
+    @Before
+    fun start() {
+        val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val name = X500Name("CN=Private site")
+        val now = System.currentTimeMillis()
+        val builder = JcaX509v3CertificateBuilder(
+            name, BigInteger.ONE, Date(now - 60_000), Date(now + 3_600_000), name, keys.public
+        )
+        builder.addExtension(Extension.subjectAlternativeName, false, GeneralNames(GeneralName(GeneralName.iPAddress, "127.0.0.1")))
+        val certificate = JcaX509CertificateConverter().getCertificate(
+            builder.build(JcaContentSignerBuilder("SHA256withRSA").build(keys.private))
+        )
+        val roots = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply {
+            init(null as KeyStore?)
+        }.trustManagers.filterIsInstance<X509TrustManager>().single().acceptedIssuers
+        device.setCertificateEntry("system:test", roots.first())
+        device.setCertificateEntry("user:site", certificate)
+        val password = charArrayOf()
+        val serverKeys = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            setKeyEntry("site", keys.private, password, arrayOf(certificate))
+        }
+        val managers = KeyManagerFactory.getInstance("SunX509", "SunJSSE").apply { init(serverKeys, password) }
+        val tls = SSLContext.getInstance("TLS", "SunJSSE").apply { init(managers.keyManagers, null, null) }
+        site = tls.serverSocketFactory.createServerSocket(0, 10, loopback)
+        serve(site) { if (it.startsWith("HEAD ")) "405 Method Not Allowed" else "200 OK" }
+    }
+
+    private fun serve(server: ServerSocket, response: (String) -> String) = thread(isDaemon = true) {
+        while (!server.isClosed) {
+            try {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5000
+                    val reader = socket.getInputStream().bufferedReader()
+                    val request = reader.readLine() ?: return@use
+                    while (!reader.readLine().isNullOrEmpty()) Unit
+                    val headers = "HTTP/1.1 ${response(request)}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+                    socket.getOutputStream().write(headers.toByteArray())
+                }
+            } catch (failure: IOException) {
+                if (!server.isClosed && failure !is SSLException && failure !is SocketException) throw failure
+            }
+        }
+    }
+
+    @After
+    fun stop() {
+        site.close()
+        monitor.destroy()
+        db.close()
+    }
+
+    private suspend fun project(
+        trust: NetworkTrustConfig = NetworkTrustConfig(),
+        antiCapture: Boolean = false,
+        address: String = url
+    ): WebApp {
+        val app = WebApp(
+            name = "Private site",
+            url = address,
+            apkExportConfig = ApkExportConfig(networkTrustConfig = trust),
+            webViewConfig = WebViewConfig(antiCapture = antiCapture)
+        )
+        return app.copy(id = db.webAppDao().insert(app))
+    }
+
+    private suspend fun check(app: WebApp) =
+        requireNotNull(monitor.checkUrl(app.id, HealthTarget(app.url, app.updatedAt)))
+
+    @Test
+    fun sameAddressHonorsEachProjectAndStillVerifiesHostname() = runBlocking {
+        val enabled = project(trustUser)
+        val disabled = project()
+        val protected = project(trustUser, antiCapture = true)
+        val file = temp.newFile().apply { writeBytes(device.getCertificate("user:site").encoded) }
+        val ca = CustomCaCertificate("site", "Site", file.absolutePath, "")
+        val imported = project(NetworkTrustConfig(trustSystemCa = false, customCaCertificates = listOf(ca)))
+        monitor.checkHomeUrls(db.webAppDao().getAllWebAppSummaries().first().healthTargets())
+        val records = monitor.allHealthRecords.first().associateBy { it.appId }
+        assertThat(records.getValue(enabled.id).httpStatusCode).isEqualTo(200)
+        assertThat(records.getValue(disabled.id).errorMessage).isEqualTo("certificate")
+        assertThat(records.getValue(protected.id).errorMessage).isEqualTo("certificate")
+        assertThat(records.getValue(imported.id).httpStatusCode).isEqualTo(200)
+        assertThat(check(project(trustUser, address = url.replace("127.0.0.1", "localhost"))).errorMessage).isEqualTo("hostname")
+        file.delete()
+        assertThat(check(imported).errorMessage).isEqualTo("ca_config")
+    }
+
+    @Test
+    fun redirectUsesProjectTrustAndOldResultsCannotOverwriteEdits() = runBlocking {
+        val redirect = ServerSocket(0, 10, loopback)
+        serve(redirect) { "302 Found\r\nLocation: $url" }
+        try {
+            val app = project(address = "http://127.0.0.1:${redirect.localPort}/")
+            val old = check(app)
+            assertThat(old.status).isEqualTo(HealthStatus.OFFLINE)
+            val changed = app.copy(
+                apkExportConfig = ApkExportConfig(networkTrustConfig = trustUser),
+                updatedAt = old.checkedAt + 1
+            )
+            db.webAppDao().update(changed)
+            assertThat(check(changed).httpStatusCode).isEqualTo(200)
+            val stale = HealthTarget(app.url, app.updatedAt)
+            assertThat(monitor.checkUrl(app.id, stale)).isNull()
+            assertThat(repository.saveHealthRecord(old, stale)).isFalse()
+            assertThat(repository.getHealthHistory(app.id, 0).first()).hasSize(2)
+        } finally {
+            redirect.close()
+        }
+    }
+}

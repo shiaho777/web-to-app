@@ -62,9 +62,11 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
 
     fun getHealthHistory(appId: Long, since: Long): Flow<List<AppHealthRecord>> = dao.getHealthHistory(appId, since)
 
-    suspend fun saveHealthRecord(record: AppHealthRecord) {
-        dao.insertHealthRecord(record)
-    }
+    internal suspend fun healthSettings(appId: Long, target: HealthTarget): HealthSettings? =
+        dao.getHealthSettings(appId, target.url, target.updatedAt)
+
+    internal suspend fun saveHealthRecord(record: AppHealthRecord, target: HealthTarget): Boolean =
+        dao.saveHealthIfCurrent(record, target.updatedAt)
 
     suspend fun getRecentHealthRecords(appId: Long, limit: Int = 50): List<AppHealthRecord> {
         return try {

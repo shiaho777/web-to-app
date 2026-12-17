@@ -144,6 +144,12 @@ object Strings {
     val healthOnline: String get() = StringsA.healthOnline
     val healthSlow: String get() = StringsA.healthSlow
     val healthOffline: String get() = StringsA.healthOffline
+    val healthCaConfig: String get() = StringsA.healthCaConfig
+    val healthCertificate: String get() = StringsA.healthCertificate
+    val healthHostname: String get() = StringsA.healthHostname
+    val healthTls: String get() = StringsA.healthTls
+    val healthDns: String get() = StringsA.healthDns
+    val healthConnection: String get() = StringsA.healthConnection
     val healthUnknown: String get() = StringsA.healthUnknown
     val healthCheckNow: String get() = StringsA.healthCheckNow
     val healthResponseTime: String get() = StringsA.healthResponseTime

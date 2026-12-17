@@ -14,7 +14,7 @@ import com.webtoapp.core.appmodifier.InstalledAppInfo
 import com.webtoapp.core.stats.AppHealthMonitor
 import com.webtoapp.core.stats.AppStatsRepository
 import com.webtoapp.core.stats.BatchImportService
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.core.stats.healthTargets
 import kotlinx.coroutines.flow.first
 import org.koin.java.KoinJavaComponent
 
@@ -46,8 +46,8 @@ class GetUsageStatsTool : Tool {
 class CheckAppHealthTool : Tool {
     override val name = "CheckAppHealth"
     override val description = """
-        Check URL health (online/offline/slow) for one or all web apps via HTTP HEAD.
-        Pass appId for a single app; omit to check all web apps with URLs.
+        Check HTTP or HTTPS health for web apps using each project's CA settings. Try HEAD and use GET if HEAD is unsupported.
+        Pass appId for a single app or omit it to check all web apps with URLs.
     """.trimIndent()
     override val parametersSchema: JsonElement = jsonSchema {
         integer("appId", "Check a single app only.")
@@ -57,20 +57,16 @@ class CheckAppHealthTool : Tool {
         args.get("appId")?.asLong?.let { "Checking URL health of app $it" }
             ?: "Checking URL health of all apps"
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
-        // The explicit type argument is required: with two null literals the KoinJavaComponent
-        // overloads make inference ambiguous and the compile fails.
-        val repo = KoinJavaComponent.get<AppStatsRepository>(AppStatsRepository::class.java, null, null)
-        val monitor = AppHealthMonitor.getInstance(ctx.androidContext, repo)
+        val monitor = KoinJavaComponent.get<AppHealthMonitor>(AppHealthMonitor::class.java, null, null)
         val appId = args.get("appId")?.asLong
+        val targets = ctx.appRepository.allWebAppSummaries.first().healthTargets()
         if (appId != null) {
-            val app = ctx.appRepository.getWebApp(appId) ?: return ToolResult.error("CheckAppHealth: app $appId not found.")
-            val url = app.url.takeIf { it.startsWith("http") } ?: return ToolResult.error("CheckAppHealth: app has no http URL.")
-            val record = monitor.checkUrl(appId, url)
+            val target = targets[appId] ?: return ToolResult.error("CheckAppHealth: no HTTP(S) web app with ID $appId.")
+            val record = monitor.checkUrl(appId, target) ?: return ToolResult.error("CheckAppHealth: app $appId changed during the check.")
             return ToolResult.ok("App $appId: status=${record.status}, code=${record.httpStatusCode}, responseTime=${record.responseTimeMs}ms")
         }
-        val apps = ctx.appRepository.allWebApps.first()
-        monitor.checkApps(apps)
-        val records = repo.getAllLatestHealthRecords().first()
+        monitor.checkUrls(targets)
+        val records = monitor.allHealthRecords.first().filter { it.appId in targets }
         if (records.isEmpty()) return ToolResult.ok("No health records. No web apps with http URLs found.")
         val lines = records.joinToString("\n") { r ->
             "- appId=${r.appId} status=${r.status} code=${r.httpStatusCode} time=${r.responseTimeMs}ms"

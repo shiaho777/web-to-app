@@ -150,10 +150,15 @@ internal fun WebsiteHealthPanel(
 private fun healthSample(sample: AppHealthRecord, format: StatsFormatter): String = buildList {
     if (sample.httpStatusCode > 0) add("HTTP ${sample.httpStatusCode}")
     if (sample.responseTimeMs >= 0) add(format.latency(sample.responseTimeMs))
-    if (isEmpty()) add(when {
-        sample.errorMessage == "timeout" -> Strings.failoverTriggerTimeout
-        sample.status == HealthStatus.OFFLINE -> Strings.failoverTriggerNetworkError
-        else -> sample.status.label
+    if (isEmpty()) add(when (sample.errorMessage) {
+        "timeout" -> Strings.failoverTriggerTimeout
+        "dns", "UnknownHostException" -> Strings.healthDns
+        "connect", "ConnectException" -> Strings.healthConnection
+        "ca_config" -> Strings.healthCaConfig
+        "certificate" -> Strings.healthCertificate
+        "hostname", "SSLPeerUnverifiedException" -> Strings.healthHostname
+        "tls", "SSLHandshakeException", "SSLException" -> Strings.healthTls
+        else -> if (sample.status == HealthStatus.OFFLINE) Strings.failoverTriggerNetworkError else sample.status.label
     })
 }.joinToString(" · ")
 
