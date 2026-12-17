@@ -81,10 +81,10 @@
     <td align="center" valign="top" width="25%"><img src="../assets/screenshots/12-agent.jpg" width="200" alt="Agent 界面与建议卡片"><br><sub><b>Agent</b><br>描述需求,AI 来构建</sub></td>
   </tr>
   <tr>
-    <td align="center" valign="top" width="25%"><img src="../assets/screenshots/13-agent-chat.jpg" width="200" alt="Agent 对话会话"><br><sub><b>Agent</b><br>一次实际构建对话</sub></td>
+    <td align="center" valign="top" width="25%"><img src="../assets/screenshots/13-agent-chat.jpg" width="200" alt="用 Agent 创建全屏 OpenAI 应用的示例对话"><br><sub><b>Agent</b><br>应用构建示例对话</sub></td>
     <td align="center" valign="top" width="25%"><img src="../assets/screenshots/14-build-environment.jpg" width="200" alt="本地构建环境"><br><sub><b>构建环境</b><br>Node、npm 与本地工具链</sub></td>
     <td align="center" valign="top" width="25%"><img src="../assets/screenshots/15-plugins.jpg" width="200" alt="插件列表"><br><sub><b>插件</b><br>内置模块与模块市场</sub></td>
-    <td align="center" valign="top" width="25%"><img src="../assets/screenshots/16-about.jpg" width="200" alt="关于页"><br><sub><b>关于</b><br>版本与社区链接</sub></td>
+    <td align="center" valign="top" width="25%"><img src="../assets/screenshots/16-about.jpg" width="200" alt="关于页"><br><sub><b>关于</b><br>版本与帮助反馈</sub></td>
   </tr>
 </table>
 

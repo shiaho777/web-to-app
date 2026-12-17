@@ -81,10 +81,10 @@ Start with a URL, local files or a server project. Preview it on your phone and 
     <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/12-agent.jpg" width="200" alt="Agent screen with build suggestions"><br><sub><b>Agent</b><br>describe it, AI builds it</sub></td>
   </tr>
   <tr>
-    <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/13-agent-chat.jpg" width="200" alt="Agent chat session"><br><sub><b>Agent</b><br>a live build session</sub></td>
+    <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/13-agent-chat.jpg" width="200" alt="Sample Agent conversation about building a fullscreen OpenAI app"><br><sub><b>Agent</b><br>sample app-building chat</sub></td>
     <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/14-build-environment.jpg" width="200" alt="Local build environment"><br><sub><b>Build env</b><br>Node, npm & build tools</sub></td>
     <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/15-plugins.jpg" width="200" alt="Plugins list"><br><sub><b>Plugins</b><br>Built-in & market modules</sub></td>
-    <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/16-about.jpg" width="200" alt="About page"><br><sub><b>About</b><br>version & community links</sub></td>
+    <td align="center" valign="top" width="25%"><img src=".github/assets/screenshots/16-about.jpg" width="200" alt="About page"><br><sub><b>About</b><br>version & support</sub></td>
   </tr>
 </table>
 
