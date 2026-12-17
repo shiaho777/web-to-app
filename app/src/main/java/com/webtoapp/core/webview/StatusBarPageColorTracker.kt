@@ -29,13 +29,16 @@ object StatusBarPageColorSampler {
             }
             var renderTop = false;
             var samplingTop = true;
+            var samplingBottom = false;
+            var renderBottom = false;
             function rgbaToHex(r, g, b, a) {
                 if (a == null) a = 1;
                 if (a <= 0.02) return null;
                 if (samplingTop && a < 1) renderTop = true;
                 return '#' + toHex(r) + toHex(g) + toHex(b);
             }
-            function parseColor(value) {
+            function parseColor(value, convert) {
+                convert = convert || rgbaToHex;
                 if (!value) return null;
                 var color = String(value).trim();
                 if (!color || color === 'transparent') return null;
@@ -46,14 +49,14 @@ object StatusBarPageColorSampler {
                         var g = parseInt(hex[1] + hex[1], 16);
                         var b = parseInt(hex[2] + hex[2], 16);
                         var a = hex.length === 4 ? parseInt(hex[3] + hex[3], 16) / 255 : 1;
-                        return rgbaToHex(r, g, b, a);
+                        return convert(r, g, b, a);
                     }
                     if (hex.length === 6 || hex.length === 8) {
                         var r = parseInt(hex.slice(0, 2), 16);
                         var g = parseInt(hex.slice(2, 4), 16);
                         var b = parseInt(hex.slice(4, 6), 16);
                         var a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
-                        return rgbaToHex(r, g, b, a);
+                        return convert(r, g, b, a);
                     }
                     return null;
                 }
@@ -66,7 +69,7 @@ object StatusBarPageColorSampler {
                 var b = parseFloat(parts[2]);
                 var a = parts.length > 3 ? parseFloat(parts[3]) : 1;
                 if (isNaN(r) || isNaN(g) || isNaN(b) || isNaN(a)) return null;
-                return rgbaToHex(r, g, b, a);
+                return convert(r, g, b, a);
             }
             var topSurface = null;
             function colorFromElement(element, paint) {
@@ -85,8 +88,51 @@ object StatusBarPageColorSampler {
                 }
                 return color;
             }
+            function bottomPoint(stack) {
+                var r = 0, g = 0, b = 0, remaining = 1, opacity = 1;
+                function composite(red, green, blue, alpha) {
+                    var weight = remaining * alpha * opacity;
+                    r += weight * red;
+                    g += weight * green;
+                    b += weight * blue;
+                    remaining -= weight;
+                    if (alpha > 0 && alpha < 1) renderBottom = true;
+                }
+                for (var i = 0; i < stack.length && remaining > 0; i++) {
+                    var element = stack[i];
+                    if (!element) continue;
+                    var style = getComputedStyle(element);
+                    opacity = style.opacity == null ? 1 : Number(style.opacity);
+                    if (opacity === 0) continue;
+                    if (opacity < 1 || (style.backgroundImage && style.backgroundImage !== 'none') ||
+                        (style.filter && style.filter !== 'none') || /^(IMG|VIDEO|CANVAS|IFRAME|SVG)$/i.test(element.tagName)) {
+                        renderBottom = true;
+                    }
+                    parseColor(style.backgroundColor, composite);
+                }
+                if (remaining === 1) return null;
+                if (!renderBottom) {
+                    for (var parent = element.parentElement; parent; parent = parent.parentElement) {
+                        var ancestor = getComputedStyle(parent);
+                        if (Number(ancestor.opacity) < 1 || (ancestor.filter && ancestor.filter !== 'none')) {
+                            renderBottom = true;
+                            break;
+                        }
+                    }
+                }
+                var canvas = 255 * remaining;
+                return rgbaToHex(r + canvas, g + canvas, b + canvas, 1);
+            }
             function samplePoint(x, y, paint) {
                 var stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [document.elementFromPoint(x, y)];
+                if (samplingBottom) {
+                    if (!document.elementsFromPoint) {
+                        for (var parent = stack[0] && stack[0].parentElement; parent; parent = parent.parentElement) {
+                            stack.push(parent);
+                        }
+                    }
+                    return bottomPoint(stack);
+                }
                 for (var i = 0; i < stack.length; i++) {
                     var color = colorFromElement(stack[i], paint);
                     if (color) return color;
@@ -102,6 +148,7 @@ object StatusBarPageColorSampler {
                     return samplePoint(Math.max(1, Math.min(width - 1, Math.round(width * ratio))), sampleY, paints[index]);
                 });
                 var color = colors[0] && colors[0] === colors[2] ? colors[0] : colors[1] || colors[0] || colors[2];
+                if (samplingBottom && (colors[0] !== colors[1] || colors[1] !== colors[2])) renderBottom = true;
                 if (samplingTop && color) {
                     var left = paints[0].surface, center = paints[1].surface, right = paints[2].surface;
                     if (left && left === right) topSurface = left;
@@ -168,10 +215,14 @@ object StatusBarPageColorSampler {
                 null;
             samplingTop = false;
             var topForeground = headerForeground();
-            var bottom = sampleArea(heightEdge(-1)) ||
-                sampleArea(heightEdge(-8)) ||
-                sampleArea(heightEdge(-24)) ||
-                top;
+            samplingBottom = true;
+            var bottom = sampleArea(heightEdge(-1));
+            if (!bottom) {
+                renderBottom = true;
+                bottom = sampleArea(heightEdge(-8)) || sampleArea(heightEdge(-24)) ||
+                    bottomPoint([document.body, document.documentElement]);
+            }
+            samplingBottom = false;
             function heightEdge(delta) {
                 var height = Math.max(1, window.innerHeight || 0);
                 return Math.max(1, Math.min(height - 1, height + delta));
@@ -180,23 +231,32 @@ object StatusBarPageColorSampler {
                 colorFromElement(document.documentElement) ||
                 top ||
                 bottom;
-            return JSON.stringify({ top: top, bottom: bottom, page: page, topForeground: topForeground, renderTop: renderTop });
+            return JSON.stringify({
+                top: top, bottom: bottom, page: page, topForeground: topForeground,
+                renderTop: renderTop, renderBottom: renderBottom
+            });
         })();
     """.trimIndent()
 
-    fun sample(webView: WebView, sampleRenderedTop: Boolean, onColors: (PageEdgeColors) -> Unit) {
+    fun sample(
+        webView: WebView,
+        sampleRenderedTop: Boolean,
+        sampleRenderedBottom: Boolean,
+        onColors: (PageEdgeColors) -> Unit
+    ) {
         try {
             webView.evaluateJavascript(sampleScript) { result ->
                 val sample = decodeSample(result)
-                val colors = sample.colors
-                if (sampleRenderedTop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    (sample.renderTop || usesWebViewDarkening(webView))
-                ) {
-                    sampleRenderedTop(webView, sample.renderTop) { renderedTop ->
-                        onColors(colors.withRenderedTop(renderedTop))
-                    }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || (!sampleRenderedTop && !sampleRenderedBottom)) {
+                    onColors(sample.colors)
+                    return@evaluateJavascript
+                }
+                val darkening = usesWebViewDarkening(webView)
+                val top = sampleRenderedTop && (sample.renderTop || darkening)
+                if (top || sampleRenderedBottom) {
+                    sampleRenderedEdges(webView, sample, top, sampleRenderedBottom, darkening, onColors)
                 } else {
-                    onColors(colors)
+                    onColors(sample.colors)
                 }
             }
         } catch (_: Exception) {
@@ -212,27 +272,61 @@ object StatusBarPageColorSampler {
                 WebSettingsCompat.getForceDark(webView.settings) == WebSettingsCompat.FORCE_DARK_ON)
 
     @RequiresApi(Build.VERSION_CODES.O)
-    private fun sampleRenderedTop(webView: WebView, useMedian: Boolean, onColor: (String?) -> Unit) {
-        val window = activityWindow(webView.context) ?: return onColor(null)
-        val handler = webView.handler ?: return onColor(null)
+    private fun sampleRenderedEdges(
+        webView: WebView,
+        sample: Sample,
+        top: Boolean,
+        bottom: Boolean,
+        darkening: Boolean,
+        onColors: (PageEdgeColors) -> Unit
+    ) {
+        val window = activityWindow(webView.context) ?: return onColors(sample.colors)
+        val handler = webView.handler ?: return onColors(sample.colors)
         val bounds = Rect()
-        if (!webView.getGlobalVisibleRect(bounds)) return onColor(null)
-        val rootLocation = IntArray(2)
-        webView.rootView.getLocationInWindow(rootLocation)
-        bounds.offset(rootLocation[0], rootLocation[1])
-        val statusBarHeight = ViewCompat.getRootWindowInsets(webView)
-            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-        val top = maxOf(bounds.top, rootLocation[1] + statusBarHeight)
-        val stripHeight = (20 * webView.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        val horizontalMargin = bounds.width() / 10
-        val strip = Rect(
-            bounds.left + horizontalMargin,
-            top,
-            bounds.right - horizontalMargin,
-            minOf(top + stripHeight, bounds.bottom)
+        if (!webView.getGlobalVisibleRect(bounds)) return onColors(sample.colors)
+        val root = webView.rootView
+        val origin = IntArray(2)
+        root.getLocationInWindow(origin)
+        bounds.offset(origin[0], origin[1])
+        val insets = ViewCompat.getRootWindowInsets(webView)?.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout()
+        ) ?: androidx.core.graphics.Insets.NONE
+        val content = Rect(
+            origin[0] + insets.left, origin[1] + insets.top,
+            origin[0] + root.width - insets.right, origin[1] + root.height - insets.bottom
         )
-        if (strip.isEmpty) return onColor(null)
+        val copyBottom = bottom && (sample.renderBottom || darkening || bounds.bottom > content.bottom)
+        if (!top && !copyBottom) return onColors(sample.colors)
+        val stripHeight = (20 * webView.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        val visible = Rect(bounds)
+        if (!visible.intersect(content)) return onColors(sample.colors)
+        var colors = sample.colors
+        var pending = if (top && copyBottom) 2 else 1
+        fun deliver() {
+            if (--pending == 0) onColors(colors)
+        }
+        if (top) {
+            copyStrip(window, handler, pageEdgeStrip(visible, stripHeight, false), sample.renderTop) { rendered ->
+                colors = colors.withRenderedTop(rendered)
+                deliver()
+            }
+        }
+        if (copyBottom) {
+            copyStrip(window, handler, pageEdgeStrip(visible, stripHeight, true), true) { rendered ->
+                if (rendered != null) colors = colors.copy(bottom = rendered)
+                deliver()
+            }
+        }
+    }
 
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun copyStrip(
+        window: Window,
+        handler: android.os.Handler,
+        strip: Rect,
+        useMedian: Boolean,
+        onColor: (String?) -> Unit
+    ) {
         val bitmap = Bitmap.createBitmap(24, 8, Bitmap.Config.ARGB_8888)
         try {
             PixelCopy.request(window, strip, bitmap, { result ->
@@ -263,7 +357,11 @@ object StatusBarPageColorSampler {
         return null
     }
 
-    internal data class Sample(val colors: PageEdgeColors, val renderTop: Boolean = false)
+    internal data class Sample(
+        val colors: PageEdgeColors,
+        val renderTop: Boolean = false,
+        val renderBottom: Boolean = false
+    )
 
     fun decodePageEdgeColors(result: String?): PageEdgeColors = decodeSample(result).colors
 
@@ -280,7 +378,8 @@ object StatusBarPageColorSampler {
                 page = parsed.optString("page").takeIf { it.isNotBlank() && it != "null" },
                 topForeground = parsed.optString("topForeground").takeIf { it.isNotBlank() && it != "null" }
             ),
-            parsed.optBoolean("renderTop")
+            parsed.optBoolean("renderTop"),
+            parsed.optBoolean("renderBottom")
         )
     }
 
@@ -303,6 +402,13 @@ data class PageEdgeColors(
 ) {
     internal fun withRenderedTop(rendered: String?): PageEdgeColors =
         if (rendered == null || rendered == top) this else copy(top = rendered, topForeground = null)
+}
+
+internal fun pageEdgeStrip(visible: Rect, height: Int, bottom: Boolean): Rect {
+    val margin = visible.width() / 10
+    val size = minOf(height, visible.height())
+    val y = if (bottom) visible.bottom - size else visible.top
+    return Rect(visible.left + margin, y, visible.right - margin, y + size)
 }
 
 internal fun representativeRenderedPageColor(pixels: IntArray, useMedian: Boolean = false): String? {
@@ -353,7 +459,8 @@ class StatusBarPageColorTracker(
     private val shouldSample: () -> Boolean,
     private val onColors: (PageEdgeColors) -> Unit,
     private val onScroll: ((Int) -> Unit)? = null,
-    private val shouldSampleRenderedTop: () -> Boolean = { true }
+    private val shouldSampleRenderedTop: () -> Boolean = { true },
+    private val shouldSampleRenderedBottom: () -> Boolean = { false }
 ) {
     private val gate = PageColorSampleGate()
     private var burst = gate.begin()
@@ -398,7 +505,7 @@ class StatusBarPageColorTracker(
         onColors(PageEdgeColors(null, null))
     }
 
-    internal fun watchesPage() = attached && ready && shouldSample() && shouldSampleRenderedTop()
+    internal fun watchesPage() = attached && ready && shouldSample() && (shouldSampleRenderedTop() || shouldSampleRenderedBottom())
 
     internal fun onVisibilityChanged(visible: Boolean) {
         if (visible) scheduleSample(48L, settle = true) else cancelPending()
@@ -448,7 +555,7 @@ class StatusBarPageColorTracker(
             if (gate.accept(generation, sampleId)) onColors(PageEdgeColors(null, null))
             return
         }
-        StatusBarPageColorSampler.sample(webView, shouldSampleRenderedTop()) { colors ->
+        StatusBarPageColorSampler.sample(webView, shouldSampleRenderedTop(), shouldSampleRenderedBottom()) { colors ->
             if (gate.accept(generation, sampleId)) onColors(colors)
         }
     }

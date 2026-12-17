@@ -324,7 +324,6 @@ open class WebViewActivity : AppCompatActivity() {
     private var statusBarDarkIconsDark: Boolean? = null
     private var statusBarBackgroundTypeDark: com.webtoapp.data.model.StatusBarBackgroundType = com.webtoapp.data.model.StatusBarBackgroundType.COLOR
     private var statusBarAppearance: StatusBarAppearance? = null
-    private var statusBarAutoColor: String? = null
     private var pageBottomAutoColor: String? = null
     internal var keyboardAdjustMode: KeyboardAdjustMode = KeyboardAdjustMode.RESIZE
     internal var displayCutoutMode: DisplayCutoutMode = DisplayCutoutMode.SHORT_EDGES
@@ -345,7 +344,6 @@ open class WebViewActivity : AppCompatActivity() {
             activity = this,
             mode = mode.name,
             sampleBottom = pageBottomAutoColor,
-            sampleTop = statusBarAutoColor,
             custom = custom,
             darkIcons = if (isDark) statusBarDarkIconsDark else statusBarDarkIcons,
             isDark = isDark
@@ -1095,11 +1093,6 @@ open class WebViewActivity : AppCompatActivity() {
                     statusBarDarkIconsDark = config.statusBarDarkIconsDark
                     statusBarBackgroundTypeDark = config.statusBarBackgroundTypeDark
                 },
-                onStatusBarAutoColorChanged = { color ->
-                    if (statusBarAutoColor == color) return@WebViewScreen
-                    statusBarAutoColor = color
-                    refreshStatusBarAppearance()
-                },
                 onPageBottomColorChanged = { color ->
                     if (pageBottomAutoColor == color) return@WebViewScreen
                     pageBottomAutoColor = color
@@ -1694,7 +1687,6 @@ fun WebViewScreen(
     testUrl: String? = null,
     testModuleIds: List<String>? = null,
     onStatusBarConfigChanged: ((com.webtoapp.data.model.WebViewConfig) -> Unit)? = null,
-    onStatusBarAutoColorChanged: ((String?) -> Unit)? = null,
     onPageBottomColorChanged: ((String?) -> Unit)? = null,
     onStatusBarAppearanceChanged: (StatusBarAppearance) -> Unit = {},
     onSavedAppLoaded: ((WebApp) -> Unit)? = null,
@@ -1832,7 +1824,6 @@ fun WebViewScreen(
         if (!usesPageEdgeColor(webApp ?: previewApp)) return
         val previous = pageEdges
         pageEdges = colors
-        if (previous.top != colors.top) onStatusBarAutoColorChanged?.invoke(colors.top)
         if (previous.bottom != colors.bottom) onPageBottomColorChanged?.invoke(colors.bottom)
     }
 
@@ -1865,7 +1856,6 @@ fun WebViewScreen(
 
             if (!usesPageEdgeColor(app)) {
                 pageEdges = PageEdgeColors(null, null)
-                onStatusBarAutoColorChanged?.invoke(null)
                 onPageBottomColorChanged?.invoke(null)
             } else {
                 statusBarColorTracker?.scheduleSample(80L, settle = true)
@@ -1877,7 +1867,6 @@ fun WebViewScreen(
         onDispose {
             statusBarColorTracker?.detach()
             statusBarColorTracker = null
-            onStatusBarAutoColorChanged?.invoke(null)
             onPageBottomColorChanged?.invoke(null)
         }
     }
@@ -2159,7 +2148,6 @@ fun WebViewScreen(
                 if (usesPageEdgeColor(webApp ?: previewApp)) {
                     statusBarColorTracker?.reset()
                     pageEdges = PageEdgeColors(null, null)
-                    onStatusBarAutoColorChanged?.invoke(null)
                     onPageBottomColorChanged?.invoke(null)
                 }
                 if (!false) {
@@ -2777,6 +2765,13 @@ fun WebViewScreen(
     )
     val statusBarHeightDp = statusConfig?.statusBarHeightDp ?: -1
     val previewMode = if (previewDark) statusConfig?.statusBarColorModeDark else statusConfig?.statusBarColorMode
+    val sampleRenderedBottom = androidx.compose.runtime.rememberUpdatedState(
+        statusConfig != null && PageEdgeChrome.needsBottomSample(
+            previewMode?.name,
+            !hideToolbar || statusConfig.showNavigationBarInFullscreen,
+            statusConfig.fullscreenPadBottom
+        )
+    )
     val previewBgType = if (previewDark) statusConfig?.statusBarBackgroundTypeDark else statusConfig?.statusBarBackgroundType
     val customBand = if (previewDark) statusConfig?.statusBarColorDark else statusConfig?.statusBarColor
     val classicSystemBars = WindowHelper.isClassicKeyboardResize(statusConfig?.keyboardAdjustMode)
@@ -2865,7 +2860,7 @@ fun WebViewScreen(
         val previewModeName = previewMode?.name ?: "TRANSPARENT"
         val topBand = parseBandColor(PageEdgeChrome.topBandHex(previewModeName, pageEdges.top, customBand, previewDark))
         val bottomBand = parseBandColor(
-            PageEdgeChrome.bottomBandHex(previewModeName, pageEdges.bottom, pageEdges.top, customBand, previewDark)
+            PageEdgeChrome.bottomBandHex(previewModeName, pageEdges.bottom, customBand, previewDark)
         )
         val bottomBandPx = with(density) { padBottom.toPx() }
         val bands = Modifier.pageEdgeBands(topBand, bottomBand, bottomBandPx)
@@ -3023,6 +3018,7 @@ fun WebViewScreen(
                                         webView = wv,
                                         shouldSample = { true },
                                         shouldSampleRenderedTop = { sampleRenderedTop.value },
+                                        shouldSampleRenderedBottom = { sampleRenderedBottom.value },
                                         onColors = ::updatePageColors
                                     )
                                     tracker.attach()
@@ -3299,6 +3295,7 @@ fun WebViewScreen(
                                         webView = this,
                                         shouldSample = { true },
                                         shouldSampleRenderedTop = { sampleRenderedTop.value },
+                                        shouldSampleRenderedBottom = { sampleRenderedBottom.value },
                                         onColors = ::updatePageColors
                                     )
                                     tracker.attach()

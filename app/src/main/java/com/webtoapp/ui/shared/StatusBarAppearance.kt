@@ -104,8 +104,7 @@ private fun preferDarkStatusIcons(background: Int, pageForeground: String?): Boo
     ) {
         return ColorUtils.calculateLuminance(foreground) < ColorUtils.calculateLuminance(background)
     }
-    return ColorUtils.calculateContrast(Color.BLACK, background) >=
-        ColorUtils.calculateContrast(Color.WHITE, background)
+    return PageEdgeChrome.preferDarkIcons(background)
 }
 
 private fun parseStatusBarColor(hex: String?): Int? =
