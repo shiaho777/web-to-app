@@ -1,7 +1,8 @@
 package com.webtoapp.core.webview
 
 import android.content.Context
-import android.os.Build
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.util.Base64
@@ -15,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
+import java.io.IOException
 
 class PrintBridge(
     private val context: Context,
@@ -24,6 +25,35 @@ class PrintBridge(
 ) {
     companion object {
         const val JS_INTERFACE_NAME = "AndroidPrint"
+
+        internal fun printAttributes(pdf: File? = null): PrintAttributes {
+            val mediaSize = if (pdf != null && hasLandscapeFirstPage(pdf)) {
+                PrintAttributes.MediaSize.UNKNOWN_LANDSCAPE
+            } else {
+                PrintAttributes.MediaSize.UNKNOWN_PORTRAIT
+            }
+            return PrintAttributes.Builder()
+                .setMediaSize(mediaSize)
+                .setResolution(PrintAttributes.Resolution("default", "default", 300, 300))
+                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                .build()
+        }
+
+        private fun hasLandscapeFirstPage(pdf: File): Boolean {
+            return try {
+                ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer ->
+                        renderer.pageCount > 0 && renderer.openPage(0).use { it.width > it.height }
+                    }
+                }
+            } catch (e: IOException) {
+                AppLogger.w("PrintBridge", "Cannot read PDF page dimensions", e)
+                false
+            } catch (e: SecurityException) {
+                AppLogger.w("PrintBridge", "Cannot inspect protected PDF", e)
+                false
+            }
+        }
 
         fun getInjectionScript(): String {
             return """
@@ -161,13 +191,7 @@ class PrintBridge(
 
                 val printAdapter = webView.createPrintDocumentAdapter(jobName)
 
-                val printAttrs = PrintAttributes.Builder()
-                    .setMediaSize(PrintAttributes.MediaSize.UNKNOWN_LANDSCAPE)
-                    .setResolution(PrintAttributes.Resolution("default", "default", 300, 300))
-                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                    .build()
-
-                printManager.print(jobName, printAdapter, printAttrs)
+                printManager.print(jobName, printAdapter, printAttributes())
                 Toast.makeText(context, Strings.printStarted, Toast.LENGTH_SHORT).show()
                 AppLogger.d("PrintBridge", "Print job started: $jobName")
             } catch (e: Exception) {
@@ -264,11 +288,10 @@ class PrintBridge(
             var tempFile: File? = null
             try {
                 val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                tempFile = File(context.cacheDir, "print_${System.currentTimeMillis()}.pdf")
-
-                FileOutputStream(tempFile).use { fos ->
-                    fos.write(decodedBytes)
-                }
+                val pdf = File.createTempFile("print_", ".pdf", context.cacheDir)
+                tempFile = pdf
+                pdf.writeBytes(decodedBytes)
+                val printAttrs = printAttributes(pdf)
 
                 withContext(Dispatchers.Main) {
                     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
@@ -278,13 +301,7 @@ class PrintBridge(
                     }
 
                     val jobName = filename.ifBlank { Strings.printDocument }
-                    val printAdapter = PdfPrintDocumentAdapter(tempFile!!.absolutePath)
-
-                    val printAttrs = PrintAttributes.Builder()
-                        .setMediaSize(PrintAttributes.MediaSize.UNKNOWN_LANDSCAPE)
-                        .setResolution(PrintAttributes.Resolution("default", "default", 300, 300))
-                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                        .build()
+                    val printAdapter = PdfPrintDocumentAdapter(pdf.absolutePath)
 
                     printManager.print(jobName, printAdapter, printAttrs)
                     Toast.makeText(context, Strings.printStarted, Toast.LENGTH_SHORT).show()
