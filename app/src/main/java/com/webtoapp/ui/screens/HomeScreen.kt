@@ -80,6 +80,7 @@ import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.stats.healthTargets
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.HomeProjects
 import com.webtoapp.data.home.HomeSelection
@@ -552,14 +553,11 @@ fun HomeScreen(
                     val healthRecords: List<com.webtoapp.core.stats.AppHealthRecord> = healthRecordsState?.value ?: emptyList()
                     val healthMap = remember(healthRecords) { healthRecords.associateBy { it.appId } }
 
-                    val healthUrls = remember(apps) {
-                        apps.filter { it.appType == AppType.WEB && it.url.startsWith("http") }
-                            .associate { it.id to it.url }
-                    }
-                    LaunchedEffect(healthUrls, healthMonitor) {
-                        if (healthMonitor != null && healthUrls.isNotEmpty()) {
+                    LaunchedEffect(apps, healthMonitor) {
+                        if (healthMonitor != null && apps.isNotEmpty()) {
                             delay(800)
-                            healthMonitor.checkHomeUrls(healthUrls)
+                            val targets = withContext(Dispatchers.Default) { apps.healthTargets() }
+                            healthMonitor.checkHomeUrls(targets)
                         }
                     }
 

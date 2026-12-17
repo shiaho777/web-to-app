@@ -10,8 +10,9 @@ import org.junit.Test
 class HomeHealthChecksTest {
     private val now = 4_000_000L
     private val url = "https://example.org"
-    private val targets = mapOf(1L to url, 2L to url, 3L to url)
-    private val checked = mutableListOf<Map<Long, String>>()
+    private val target = HealthTarget(url, now - 2_000_000)
+    private val targets = mapOf(1L to target, 2L to target, 3L to target)
+    private val checked = mutableListOf<Map<Long, HealthTarget>>()
 
     private fun scheduler(records: List<AppHealthRecord>) = AutomaticHealthChecks(
         latest = { records },
@@ -26,7 +27,15 @@ class HomeHealthChecksTest {
             AppHealthRecord(appId = 2L, url = "https://other.example", checkedAt = now)
         ))
         assertThat(checks.run(targets)).isEqualTo(1_799_999L)
-        assertThat(checked.single()).containsExactly(2L, url, 3L, url)
+        assertThat(checked.single()).containsExactly(2L, target, 3L, target)
+    }
+
+    @Test
+    fun savingOneProjectInvalidatesOnlyItsOwnFreshResult() = runTest {
+        val checks = scheduler(targets.keys.map { AppHealthRecord(appId = it, url = url, checkedAt = now - 10) })
+        val saved = target.copy(updatedAt = now)
+        checks.run(targets + (1L to saved))
+        assertThat(checked.single()).containsExactly(1L, saved)
     }
 
     @Test
@@ -37,13 +46,13 @@ class HomeHealthChecksTest {
             AppHealthRecord(appId = 3L, url = url, checkedAt = now - 1_799_999)
         ))
         assertThat(checks.run(targets)).isEqualTo(60_000L)
-        assertThat(checked.single()).containsExactly(1L, url, 2L, url)
+        assertThat(checked.single()).containsExactly(1L, target, 2L, target)
     }
 
     @Test
     fun coldStartWaitsOnlyUntilTheFirstFreshResultExpires() = runTest {
         val checks = scheduler(targets.map { (id, address) ->
-            AppHealthRecord(appId = id, url = address, checkedAt = now - id * 300_000)
+            AppHealthRecord(appId = id, url = address.url, checkedAt = now - id * 300_000)
         })
         assertThat(checks.run(targets)).isEqualTo(900_000L)
         assertThat(checked).isEmpty()
@@ -66,11 +75,11 @@ class HomeHealthChecksTest {
         )
         val monitor = launch { checks.run(targets) }
         entered.await()
-        val changed = "https://changed.example"
-        checks.run(mapOf(1L to url, 2L to changed, 4L to url))
-        assertThat(checked.last()).containsExactly(2L, changed, 4L, url)
+        val changed = target.copy(updatedAt = now)
+        checks.run(mapOf(1L to target, 2L to changed, 4L to target))
+        assertThat(checked.last()).containsExactly(2L, changed, 4L, target)
         monitor.cancelAndJoin()
         assertThat(checks.run(targets)).isEqualTo(1_800_000L)
-        assertThat(checked).containsExactly(targets, mapOf(2L to changed, 4L to url), targets).inOrder()
+        assertThat(checked).containsExactly(targets, mapOf(2L to changed, 4L to target), targets).inOrder()
     }
 }

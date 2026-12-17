@@ -38,20 +38,20 @@ class WebAppDaoHttpWebAppsTest {
     }
 
     @Test
-    fun `http web apps only returns web apps with http urls`() = runTest {
+    fun `monitor includes HTTP and HTTPS web projects only`() = runTest {
         dao.insert(WebApp(name = "A", url = "http://a.com", appType = AppType.WEB))
         dao.insert(WebApp(name = "B", url = "https://b.com", appType = AppType.WEB))
         dao.insert(WebApp(name = "C", url = "http://c.com", appType = AppType.HTML))
 
+        dao.insert(WebApp(name = "D", url = "file:///site", appType = AppType.WEB))
         val apps = dao.getHttpWebApps().first()
 
-        assertThat(apps).hasSize(1)
-        assertThat(apps.single().name).isEqualTo("A")
+        assertThat(apps.map { it.name }).containsExactly("A", "B")
     }
 
     @Test
-    fun `http web apps still match uppercase http scheme`() = runTest {
-        dao.insert(WebApp(name = "A", url = "HTTP://a.com", appType = AppType.WEB))
+    fun `http web apps still match uppercase HTTPS scheme`() = runTest {
+        dao.insert(WebApp(name = "A", url = "HTTPS://a.com", appType = AppType.WEB))
 
         val apps = dao.getHttpWebApps().first()
 
@@ -61,10 +61,11 @@ class WebAppDaoHttpWebAppsTest {
 
     @Test
     fun `monitor query does not load or parse project settings`() = runTest {
-        val id = dao.insert(WebApp(name = "Test", url = "http://example.test"))
+        val app = WebApp(name = "Test", url = "https://example.test")
+        val id = dao.insert(app)
         db.openHelper.writableDatabase.execSQL("UPDATE web_apps SET webViewConfig = 'malformed'")
 
         assertThat(dao.getHttpWebApps().first())
-            .containsExactly(WebAppStartupCandidate(id, "Test", "http://example.test"))
+            .containsExactly(WebAppStartupCandidate(id, app.name, app.url, app.updatedAt))
     }
 }

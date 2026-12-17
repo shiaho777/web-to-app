@@ -27,6 +27,7 @@ data class WebAppStartupCandidate(
     val id: Long,
     val name: String,
     val url: String,
+    val updatedAt: Long,
 )
 
 internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = copy(
@@ -63,7 +64,7 @@ interface WebAppDao {
 
     @Query(
         """
-        SELECT id, name, url
+        SELECT id, name, url, updatedAt
         FROM web_apps
         WHERE appType = :appType
             AND iconPath IS NULL
@@ -79,10 +80,10 @@ interface WebAppDao {
 
     @Query(
         """
-        SELECT id, name, url
+        SELECT id, name, url, updatedAt
         FROM web_apps
         WHERE appType = :appType
-            AND url LIKE 'http://%'
+            AND (url LIKE 'http://%' OR url LIKE 'https://%')
         ORDER BY updatedAt DESC
         """
     )

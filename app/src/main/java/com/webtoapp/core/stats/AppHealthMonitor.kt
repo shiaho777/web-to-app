@@ -1,21 +1,30 @@
 package com.webtoapp.core.stats
 
-import android.content.Context
+import com.webtoapp.core.host.ProjectCaTrust
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.model.AppType
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.NetworkTrustConfig
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import java.security.KeyStore
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 class AppHealthMonitor(
-    private val context: Context,
-    private val repository: AppStatsRepository
+    private val repository: AppStatsRepository,
+    private val loadDeviceStore: () -> KeyStore = ProjectCaTrust::openDeviceStore
 ) {
     companion object {
         private const val TAG = "AppHealthMonitor"
@@ -26,15 +35,6 @@ class AppHealthMonitor(
 
         internal fun canMonitor(type: AppType, url: String): Boolean =
             type == AppType.WEB && url.toHttpUrlOrNull() != null
-
-        @Volatile
-        private var INSTANCE: AppHealthMonitor? = null
-
-        fun getInstance(context: Context, repository: AppStatsRepository): AppHealthMonitor {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: AppHealthMonitor(context.applicationContext, repository).also { INSTANCE = it }
-            }
-        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -54,56 +54,87 @@ class AppHealthMonitor(
 
     private val automatic = AutomaticHealthChecks(
         latest = { allHealthRecords.first() },
-        check = { urls -> checkUrls(urls.filterValues { it.toHttpUrlOrNull() != null }) }
+        check = { checkUrls(it) }
     )
-    private val slots = kotlinx.coroutines.sync.Semaphore(MAX_CONCURRENT_CHECKS)
+    private val slots = Semaphore(MAX_CONCURRENT_CHECKS)
 
-    suspend fun checkUrl(appId: Long, url: String): AppHealthRecord {
-        return withContext(Dispatchers.IO) {
-            val record = try {
-                val startTime = System.nanoTime()
-                val request = Request.Builder()
-                    .url(url)
-                    .head()
-                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36")
-                    .build()
-
-                val headStatus = httpClient.newCall(request).execute().use { it.code }
-                val statusCode = if (headStatus == 405 || headStatus == 501) {
-                    ensureActive()
-                    httpClient.newCall(request.newBuilder().get().build()).execute().use { it.code }
-                } else headStatus
+    internal suspend fun checkUrl(appId: Long, target: HealthTarget): AppHealthRecord? =
+        slots.withPermit {
+            withContext(Dispatchers.IO) {
+                val settings = repository.healthSettings(appId, target) ?: return@withContext null
+                val record = probe(appId, target.url, settings)
                 ensureActive()
-                val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
-
-                val status = when {
-                    statusCode in 200..399 && responseTime < SLOW_THRESHOLD_MS -> HealthStatus.ONLINE
-                    statusCode in 200..399 -> HealthStatus.SLOW
-                    else -> HealthStatus.OFFLINE
-                }
-
-                AppHealthRecord(
-                    appId = appId,
-                    url = url,
-                    status = status,
-                    responseTimeMs = responseTime,
-                    httpStatusCode = statusCode
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                AppHealthRecord(
-                    appId = appId,
-                    url = url,
-                    status = HealthStatus.OFFLINE,
-                    responseTimeMs = -1,
-                    errorMessage = if (e is java.io.InterruptedIOException) "timeout" else e.javaClass.simpleName
-                )
+                if (repository.saveHealthRecord(record, target)) record else null
             }
-            repository.saveHealthRecord(record)
-            record
         }
+
+    private suspend fun probe(appId: Long, url: String, settings: HealthSettings): AppHealthRecord {
+        fun offline(reason: String) = AppHealthRecord(
+            appId = appId,
+            url = url,
+            status = HealthStatus.OFFLINE,
+            responseTimeMs = -1,
+            errorMessage = reason
+        )
+
+        val client = try {
+            val trust = settings.apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
+            httpClient.newBuilder().apply {
+                ProjectCaTrust.configure(this, trust, settings.webViewConfig.antiCapture, loadDeviceStore)
+            }.build()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return offline("ca_config")
+        }
+
+        return try {
+            val startTime = System.nanoTime()
+            val request = Request.Builder()
+                .url(url)
+                .head()
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36")
+                .build()
+
+            val headStatus = client.newCall(request).execute().use { it.code }
+            val statusCode = if (headStatus == 405 || headStatus == 501) {
+                currentCoroutineContext().ensureActive()
+                client.newCall(request.newBuilder().get().build()).execute().use { it.code }
+            } else headStatus
+            currentCoroutineContext().ensureActive()
+            val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+
+            val status = when {
+                statusCode in 200..399 && responseTime < SLOW_THRESHOLD_MS -> HealthStatus.ONLINE
+                statusCode in 200..399 -> HealthStatus.SLOW
+                else -> HealthStatus.OFFLINE
+            }
+
+            AppHealthRecord(
+                appId = appId,
+                url = url,
+                status = status,
+                responseTimeMs = responseTime,
+                httpStatusCode = statusCode
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            offline(healthFailureCode(e))
+        }
+    }
+
+    private fun healthFailureCode(error: Exception): String = when {
+        error is InterruptedIOException -> "timeout"
+        error is UnknownHostException -> "dns"
+        error is ConnectException -> "connect"
+        error is SSLPeerUnverifiedException -> "hostname"
+        generateSequence<Throwable>(error) { it.cause }.any {
+            it is CertificateException || it is CertPathValidatorException
+        } -> "certificate"
+        error is SSLException -> "tls"
+        else -> "network"
     }
 
     private suspend fun automaticCheck(block: suspend () -> Long): Long {
@@ -117,16 +148,11 @@ class AppHealthMonitor(
         }
     }
 
-    suspend fun checkApps(apps: List<WebApp>) {
-        checkUrls(apps.filter { canMonitor(it.appType, it.url) }
-            .associate { it.id to it.url })
-    }
-
-    internal suspend fun checkHomeUrls(urls: Map<Long, String>) {
+    internal suspend fun checkHomeUrls(urls: Map<Long, HealthTarget>) {
         automaticCheck { automatic.run(urls) }
     }
 
-    internal suspend fun checkUrls(urls: Map<Long, String>, onChecked: (Long) -> Unit = {}) {
+    internal suspend fun checkUrls(urls: Map<Long, HealthTarget>, onChecked: (Long) -> Unit = {}) {
         if (urls.isEmpty()) return
         AppLogger.i(TAG, "开始批量健康检测: ${urls.size} 个应用")
 
@@ -136,10 +162,10 @@ class AppHealthMonitor(
                 launch(Dispatchers.IO) {
                     while (true) {
                         ensureActive()
-                        val (id, url) = synchronized(iterator) {
+                        val (id, target) = synchronized(iterator) {
                             if (iterator.hasNext()) iterator.next() else null
                         } ?: break
-                        slots.withPermit { checkUrl(id, url) }
+                        checkUrl(id, target)
                         onChecked(id)
                     }
                 }
@@ -155,7 +181,9 @@ class AppHealthMonitor(
         monitorJob = scope.launch {
             while (isActive) {
                 val wait = automaticCheck {
-                    automatic.run(appsFlow.first().associate { it.id to it.url })
+                    val targets = appsFlow.first().filter { it.url.toHttpUrlOrNull() != null }
+                        .associate { it.id to HealthTarget(it.url, it.updatedAt) }
+                    automatic.run(targets)
                 }
                 delay(wait)
             }
@@ -170,7 +198,7 @@ class AppHealthMonitor(
 
     fun destroy() {
         stopMonitoring()
-        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        scope.cancel()
     }
 
     suspend fun getHealthSummary(appId: Long): AppHealthSummary? {

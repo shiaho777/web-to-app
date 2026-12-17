@@ -40,7 +40,7 @@ val managerModule = module {
     single { ShellModeManager(androidContext()) }
     single { KeyManager.getInstance(androidContext()) }
     single { AppUsageTracker(get()) }
-    single { AppHealthMonitor.getInstance(androidContext(), get()) }
+    single { AppHealthMonitor(get()) }
     single { WebsiteScreenshotService.getInstance(androidContext()) }
     single { BatchImportService(androidContext(), get()) }
 }
