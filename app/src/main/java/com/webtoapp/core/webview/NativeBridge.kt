@@ -1545,16 +1545,17 @@ await WtaDirectory.write('exports/image.png', pngBytes);
         }
     }
 
-    private val pendingHttp = mutableMapOf<String, BridgeHttpCancellation>()
+    private val pendingHttp = mutableMapOf<String, BridgeHttpStream>()
 
     @JavascriptInterface
     fun httpRequestStreamAsync(requestJson: String, callbackId: String) {
         val initialView = webViewProvider()
         val initialPage = initialView?.let(WebViewStreamRoutes::current)
-        val transfer = BridgeHttpCancellation()
+        val stream = BridgeHttpStream()
+        val transfer = stream.transfer
         val accepted = synchronized(pendingHttp) {
             if (callbackId.length > 128 || pendingHttp.size >= 32 || pendingHttp.containsKey(callbackId)) false else {
-                pendingHttp[callbackId] = transfer
+                pendingHttp[callbackId] = stream
                 true
             }
         }
@@ -1570,13 +1571,14 @@ await WtaDirectory.write('exports/image.png', pngBytes);
                 view to page
             }
             val (view, page) = owner ?: return@launch
-            val watch = page.watch(transfer) ?: return@launch
-            var streamUrl: String? = null
-            var delivered = false
+            val watch = page.watch(stream) ?: return@launch
+            fun isCurrentPage() = !transfer.isClosed() &&
+                webViewProvider() === view && WebViewStreamRoutes.isCurrent(view, page)
+            var streamingResponse: okhttp3.Response? = null
             try {
                 val reportUpload: (Long, Long) -> Unit = { loaded, total ->
                     view.post {
-                        if (!transfer.isClosed() && webViewProvider() === view && WebViewStreamRoutes.isCurrent(view, page)) {
+                        if (isCurrentPage()) {
                             val quotedId = com.webtoapp.util.JsStrings.quote(callbackId)
                             deliverHttpScriptToView(
                                 view,
@@ -1593,52 +1595,42 @@ await WtaDirectory.write('exports/image.png', pngBytes);
                     ) {
                         response.close()
                     } else {
-                        val headers = buildMap {
-                            put("Cache-Control", "no-store")
-                            put("X-Content-Type-Options", "nosniff")
-                            put("Content-Security-Policy", "sandbox; default-src 'none'")
-                            val length = body.contentLength()
-                            if (length >= 0) put("Content-Length", length.toString())
-                        }
-                        streamUrl = page.register(oneShot = true, close = {
-                            transfer.close()
-                            response.close()
-                        }) {
-                            android.webkit.WebResourceResponse(
-                                "application/octet-stream", null, 200, "OK", headers, body.byteStream()
-                            )
-                        }
-                        if (streamUrl == null) {
-                            response.close()
-                            return@executeHttpRequest privateNetworkBridgeError("BUSY", "The response could not be transferred")
-                        }
-                        metadata.put("streamUrl", streamUrl)
+                        metadata.put("bodyId", callbackId)
+                        streamingResponse = response
                     }
                     metadata.toString()
                 }
-                withContext(Dispatchers.Main) {
-                    if (!transfer.isClosed() && webViewProvider() === view && WebViewStreamRoutes.isCurrent(view, page)) {
-                        delivered = deliverHttpResultToView(view, callbackId, result)
+                val delivered = withContext(Dispatchers.Main) {
+                    isCurrentPage() && deliverHttpResultToView(view, callbackId, result)
+                }
+                if (!delivered) return@launch
+                val input = streamingResponse?.body?.byteStream() ?: return@launch
+                val quotedId = com.webtoapp.util.JsStrings.quote(callbackId)
+                stream.send(input) { bytes ->
+                    val chunk = if (bytes == null) "null" else "'${Base64.encodeToString(bytes, Base64.NO_WRAP)}'"
+                    val script = "window.__wtaNativeHttpChunk && window.__wtaNativeHttpChunk($quotedId, $chunk);"
+                    withContext(Dispatchers.Main) {
+                        isCurrentPage() && deliverHttpScriptToView(view, script)
                     }
                 }
             } finally {
                 watch.close()
-                if (!delivered) {
-                    transfer.close()
-                    streamUrl?.let(page::release)
-                }
+                stream.close()
+                streamingResponse?.close()
             }
         }
-        job.invokeOnCompletion { cause ->
-            synchronized(pendingHttp) { if (pendingHttp[callbackId] === transfer) pendingHttp.remove(callbackId) }
-            if (cause != null) transfer.close()
+        job.invokeOnCompletion {
+            synchronized(pendingHttp) { pendingHttp.remove(callbackId) }
         }
     }
 
     @JavascriptInterface
+    fun readHttpBody(callbackId: String): Boolean =
+        synchronized(pendingHttp) { pendingHttp[callbackId] }?.pull() == true
+
+    @JavascriptInterface
     fun cancelHttpRequest(callbackId: String) {
-        val transfer = synchronized(pendingHttp) { pendingHttp[callbackId] }
-        transfer?.close()
+        synchronized(pendingHttp) { pendingHttp[callbackId] }?.close()
     }
 
     @JavascriptInterface
@@ -2479,6 +2471,9 @@ class PrivateNetworkNativeBridgeAdapter(
     fun httpRequestStreamAsync(requestJson: String, callbackId: String) {
         delegate.httpRequestStreamAsync(requestJson, callbackId)
     }
+
+    @JavascriptInterface
+    fun readHttpBody(callbackId: String): Boolean = delegate.readHttpBody(callbackId)
 
     @JavascriptInterface
     fun cancelHttpRequest(callbackId: String) {

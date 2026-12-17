@@ -208,22 +208,88 @@ internal object PrivateNetworkApiBridgeScriptHolder {
                     });
                 }
 
-                async function bridgeBody(result, signal) {
-                    if (!result.streamUrl) return result.bodyBase64 ? base64ToBytes(result.bodyBase64) : null;
-                    try {
-                        var transfer = await nativeFetch(result.streamUrl, { cache: 'no-store', signal: signal });
-                        if (!transfer.ok) throw new TypeError('Native HTTP response is unavailable');
-                        return transfer.body;
-                    } catch (error) {
-                        releaseBridgeBody(result);
-                        throw error;
+                var bodyReads = Object.create(null);
+                window.__wtaNativeHttpChunk = function(id, chunk) {
+                    var read = bodyReads[id];
+                    if (read) read(chunk);
+                };
+
+                function releaseBridgeBody(result) {
+                    if (result.bodyId) {
+                        window.NativeBridge.cancelHttpRequest(result.bodyId);
+                        result.bodyId = null;
                     }
                 }
 
-                function releaseBridgeBody(result) {
-                    if (result.streamUrl && window.NativeBridge && typeof window.NativeBridge.releaseStreamUrl === 'function') {
-                        window.NativeBridge.releaseStreamUrl(result.streamUrl);
+                function bridgeBody(result, signal) {
+                    if (!result.bodyId) return result.bodyBase64 ? base64ToBytes(result.bodyBase64) : null;
+                    var id = result.bodyId;
+                    var controller;
+                    var pending;
+                    var timer;
+
+                    function finishRead() {
+                        clearTimeout(timer);
+                        delete bodyReads[id];
+                        if (pending) pending();
+                        pending = null;
                     }
+
+                    function close() {
+                        finishRead();
+                        if (signal) signal.removeEventListener('abort', onAbort);
+                        releaseBridgeBody(result);
+                    }
+
+                    function fail(error) {
+                        close();
+                        controller.error(error);
+                    }
+
+                    function onAbort() {
+                        fail(abortReason(signal));
+                    }
+
+                    return new ReadableStream({
+                        start: function(stream) {
+                            controller = stream;
+                            if (signal && signal.aborted) onAbort();
+                            else if (signal) signal.addEventListener('abort', onAbort, { once: true });
+                        },
+                        pull: function() {
+                            return new Promise(function(resolve) {
+                                pending = resolve;
+                                bodyReads[id] = function(chunk) {
+                                    finishRead();
+                                    if (chunk === null) return fail(new TypeError('Native HTTP response interrupted'));
+                                    if (chunk === '') {
+                                        close();
+                                        controller.close();
+                                        return;
+                                    }
+                                    try {
+                                        controller.enqueue(base64ToBytes(chunk));
+                                    } catch (error) {
+                                        fail(error);
+                                    }
+                                };
+                                timer = setTimeout(function() {
+                                    fail(new DOMException('Native HTTP read timed out', 'TimeoutError'));
+                                }, 125000);
+                                try {
+                                    if (!window.NativeBridge.readHttpBody(id)) {
+                                        fail(new TypeError('Native HTTP response is unavailable'));
+                                    }
+                                } catch (error) {
+                                    fail(error);
+                                }
+                            });
+                        },
+                        cancel: close
+                    }, {
+                        highWaterMark: 65536,
+                        size: function(bytes) { return bytes.byteLength; }
+                    });
                 }
 
                 async function fetchViaBridge(request, isWrite) {
@@ -239,20 +305,19 @@ internal object PrivateNetworkApiBridgeScriptHolder {
                         body: request.body === null ? null : await request.arrayBuffer()
                     }, signal, true);
                     var status = Number(result.status || 0);
-                    var body = request.method === 'HEAD' || status === 204 || status === 205 || status === 304
-                        ? null : await bridgeBody(result, signal);
-                    if (result.streamUrl && signal) {
-                        if (signal.aborted) {
-                            releaseBridgeBody(result);
-                            throw abortReason(signal);
-                        }
-                        signal.addEventListener('abort', function() { releaseBridgeBody(result); }, { once: true });
+                    try {
+                        if (signal && signal.aborted) throw abortReason(signal);
+                        var body = request.method === 'HEAD' || status === 204 || status === 205 || status === 304
+                            ? null : bridgeBody(result, signal);
+                        return new Response(body, {
+                            status: status,
+                            statusText: String(result.statusText || ''),
+                            headers: result.headers || {}
+                        });
+                    } catch (error) {
+                        releaseBridgeBody(result);
+                        throw error;
                     }
-                    return new Response(body, {
-                        status: status,
-                        statusText: String(result.statusText || ''),
-                        headers: result.headers || {}
-                    });
                 }
 
                 if (nativeFetch) {
