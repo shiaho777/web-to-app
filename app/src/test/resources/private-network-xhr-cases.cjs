@@ -7,7 +7,7 @@ const body = new Uint8Array([10, 20, 30]);
 const httpCalls = [];
 const nativeCalls = [];
 const canceled = [];
-const released = [];
+const streams = new Map();
 let reply;
 let outcome = 'success';
 
@@ -56,20 +56,28 @@ const window = {
     location: new URL('http://127.0.0.1:9998/app'),
     __wta_private_network_scope__: 'CORS_BYPASS',
     XMLHttpRequest: BrowserXHR,
-    fetch: async () => new Response(body),
+    fetch: async () => new Response('<!doctype html><title>offline</title>'),
     NativeBridge: {
         httpRequestStreamAsync(raw, id) {
             const request = JSON.parse(raw);
             httpCalls.push(request);
+            streams.set(id, [Buffer.from(body).toString('base64'), '']);
             const respond = () => window.__wtaNativeHttpResponse(id, JSON.stringify({
-                ok: true, status: 200, streamUrl: '/.webtoapp/stream/test',
+                ok: true, status: 200, bodyId: id,
                 url: request.url, headers: {}, contentLength: body.length
             }));
             if (outcome === 'hold') reply = respond;
             else queueMicrotask(respond);
         },
-        cancelHttpRequest(id) { canceled.push(id); },
-        releaseStreamUrl(url) { released.push(url); },
+        readHttpBody(id) {
+            const chunk = streams.get(id).shift();
+            queueMicrotask(() => window.__wtaNativeHttpChunk(id, chunk));
+            return true;
+        },
+        cancelHttpRequest(id) {
+            if (streams.get(id)?.length) canceled.push(id);
+            streams.delete(id);
+        },
         httpRequest() {
             assert.fail('A streamed XHR must not use the buffered bridge');
         }
@@ -168,7 +176,8 @@ async function request(method, withCredentials = false) {
     reply();
     await finished;
     assert.deepEqual(reentrantEvents, ['load', 'once']);
-    assert.ok(released.includes('/.webtoapp/stream/test'));
+    assert.equal(canceled.length, 3);
+    assert.equal(streams.size, 0);
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;

@@ -39,7 +39,82 @@ function requestBody(payload) {
     return Buffer.from(payload.bodyBase64, 'base64').toString();
 }
 
+function streamHarness(chunks) {
+    const state = setup({ browser: () => new Response('<!doctype html><title>App</title>') });
+    const { window } = state;
+    const reads = [];
+    const canceled = [];
+    const writes = [];
+    Object.assign(window.NativeBridge, {
+        httpRequestStreamAsync(raw, id) {
+            writes.push(JSON.parse(raw));
+            window.__wtaNativeHttpResponse(id, JSON.stringify({
+                ok: true, status: 200, headers: { 'Content-Type': 'application/json' }, bodyId: id
+            }));
+        },
+        readHttpBody(id) {
+            reads.push(id);
+            if (!chunks.length) return true;
+            const chunk = chunks.shift();
+            queueMicrotask(() => window.__wtaNativeHttpChunk(id, chunk));
+            return true;
+        },
+        cancelHttpRequest(id) { canceled.push(id); }
+    });
+    const post = signal => window.fetch(api, { method: 'POST', body: 'chat', signal });
+    return { ...state, post, reads, canceled, writes };
+}
+
+async function testStream() {
+    const json = Buffer.from('{"reply":"在的🐟"}');
+    const encoded = [json.subarray(0, 11), json.subarray(11)].map(part => part.toString('base64'));
+    {
+        const { post, routes, writes, reads } = streamHarness([...encoded, '']);
+        const response = await post();
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('content-type'), 'application/json');
+        assert.equal(reads.length, 1);
+        assert.deepEqual(await response.json(), { reply: '在的🐟' });
+        assert.equal(reads.length, 3);
+        assert.equal(writes.length, 1);
+        assert.deepEqual(routes(), []);
+    }
+
+    {
+        const { post, canceled, window, reads } = streamHarness([encoded[0]]);
+        const controller = new AbortController();
+        const reader = (await post(controller.signal)).body.getReader();
+        assert.deepEqual(Buffer.from((await reader.read()).value), json.subarray(0, 11));
+        const waiting = reader.read();
+        controller.abort();
+        await assert.rejects(waiting, { name: 'AbortError' });
+        assert.deepEqual(canceled, [reads[0]]);
+        window.__wtaNativeHttpChunk(reads[0], encoded[1]);
+    }
+
+    {
+        const { post, canceled, reads } = streamHarness([]);
+        const response = await post();
+        await response.body.cancel();
+        assert.deepEqual(canceled, [reads[0]]);
+    }
+
+    {
+        const { post, routes, writes } = streamHarness([encoded[0], null]);
+        await assert.rejects((await post()).text(), /interrupted/);
+        assert.equal(writes.length, 1);
+        assert.deepEqual(routes(), []);
+    }
+
+    {
+        const { post, window } = streamHarness([]);
+        window.NativeBridge.readHttpBody = () => false;
+        await assert.rejects((await post()).text(), /unavailable/);
+    }
+}
+
 async function test() {
+    await testStream();
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
         const { window, calls, routes } = setup();
         const response = await window.fetch(api, { method, body: 'unchanged' });
