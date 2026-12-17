@@ -1,5 +1,6 @@
 package com.webtoapp.core.stats
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -50,6 +51,7 @@ enum class HealthStatus {
     UNKNOWN,
     ONLINE,
     SLOW,
+    PARTIAL,
     OFFLINE
 }
 
@@ -57,7 +59,8 @@ enum class HealthStatus {
     tableName = "app_health_records",
     indices = [
         Index(value = ["appId"]),
-        Index(value = ["checkedAt"])
+        Index(value = ["checkedAt"]),
+        Index(value = ["appId", "siteId", "checkedAt"])
     ],
     foreignKeys = [
         ForeignKey(
@@ -77,7 +80,8 @@ data class AppHealthRecord(
     val responseTimeMs: Long = 0,
     val httpStatusCode: Int = 0,
     val errorMessage: String? = null,
-    val checkedAt: Long = System.currentTimeMillis()
+    val checkedAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "''") val siteId: String = ""
 )
 
 data class AppHealthSummary(

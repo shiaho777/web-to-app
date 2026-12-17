@@ -1093,6 +1093,18 @@ object StringsA {
         AppLanguage.JAPANESE -> "オンライン"
         AppLanguage.KOREAN -> "온라인"
     }
+    val healthPartial: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "部分离线"
+        AppLanguage.ENGLISH -> "Partly offline"
+        AppLanguage.ARABIC -> "غير متصل جزئيًا"
+        AppLanguage.PORTUGUESE -> "Parcialmente offline"
+        AppLanguage.SPANISH -> "Parcialmente sin conexión"
+        AppLanguage.FRENCH -> "Partiellement hors ligne"
+        AppLanguage.GERMAN -> "Teilweise offline"
+        AppLanguage.RUSSIAN -> "Частично недоступно"
+        AppLanguage.JAPANESE -> "一部オフライン"
+        AppLanguage.KOREAN -> "일부 오프라인"
+    }
     val healthSlow: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "慢速"
         AppLanguage.ENGLISH -> "Slow"

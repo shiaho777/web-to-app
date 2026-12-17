@@ -58,15 +58,15 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
 
     fun getAllLatestHealthRecords(): Flow<List<AppHealthRecord>> = dao.getAllLatestHealthRecords()
 
-    fun getLatestHealthRecord(appId: Long): Flow<AppHealthRecord?> = dao.getLatestHealthRecordFlow(appId)
+    fun getLatestHealthRecord(appId: Long, siteId: String = "") = dao.getLatestHealthRecordFlow(appId, siteId)
 
-    fun getHealthHistory(appId: Long, since: Long): Flow<List<AppHealthRecord>> = dao.getHealthHistory(appId, since)
+    internal fun getHealthHistory(key: HealthKey, since: Long) = dao.getHealthHistory(key.appId, since, key.siteId)
 
     internal suspend fun healthSettings(appId: Long, target: HealthTarget): HealthSettings? =
-        dao.getHealthSettings(appId, target.url, target.updatedAt)
+        dao.getHealthSettings(appId, target.projectUrl, target.updatedAt)
 
     internal suspend fun saveHealthRecord(record: AppHealthRecord, target: HealthTarget): Boolean =
-        dao.saveHealthIfCurrent(record, target.updatedAt)
+        dao.saveHealthIfCurrent(record, target.projectUrl, target.updatedAt)
 
     suspend fun getRecentHealthRecords(appId: Long, limit: Int = 50): List<AppHealthRecord> {
         return try {
@@ -77,9 +77,9 @@ class AppStatsRepository(private val dao: AppUsageStatsDao) {
         }
     }
 
-    suspend fun getUptimePercent(appId: Long): Float {
+    suspend fun getUptimePercent(appId: Long, siteId: String = ""): Float {
         val since = System.currentTimeMillis() - 24 * 60 * 60 * 1000
-        return dao.getUptimePercent(appId, since) ?: 0f
+        return dao.getUptimePercent(appId, since, siteId) ?: 0f
     }
 
     suspend fun cleanupOldHealthRecords() {

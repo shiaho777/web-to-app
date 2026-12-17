@@ -74,6 +74,7 @@ private val HealthStatus.label: String
     get() = when (this) {
         HealthStatus.ONLINE -> Strings.healthOnline
         HealthStatus.SLOW -> Strings.healthSlow
+        HealthStatus.PARTIAL -> Strings.healthPartial
         HealthStatus.OFFLINE -> Strings.healthOffline
         HealthStatus.UNKNOWN -> ""
     }
@@ -110,7 +111,7 @@ internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier
             val semantic = WtaColors.semantic
             val dot = when (health) {
                 HealthStatus.ONLINE -> semantic.success
-                HealthStatus.SLOW -> semantic.warning
+                HealthStatus.SLOW, HealthStatus.PARTIAL -> semantic.warning
                 HealthStatus.OFFLINE -> semantic.error
                 HealthStatus.UNKNOWN -> semantic.neutral
             }

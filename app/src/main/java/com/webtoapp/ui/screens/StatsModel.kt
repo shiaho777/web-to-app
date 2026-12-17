@@ -54,27 +54,27 @@ private fun UsageDay.plusUsage(next: UsageDay) = copy(
 internal fun WebAppSummary.matchesStats(query: String) =
     query.isBlank() || name.contains(query.trim(), true) || url.contains(query.trim(), true)
 
-internal data class CheckProgress(val total: Int, val pending: Set<Long>)
+internal data class CheckProgress(val total: Int, val pending: Set<HealthKey>)
 
 internal class StatsModel(
     private val repository: AppStatsRepository,
     private val monitor: AppHealthMonitor
 ) : ViewModel() {
     val stats = repository.allStats
-    val latest = monitor.allHealthRecords
+    val sites = monitor.sites
     val checking = MutableStateFlow<CheckProgress?>(null)
     val clearing = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
 
-    fun history(appId: Long, since: Long) = repository.getHealthHistory(appId, since)
+    fun history(key: HealthKey, since: Long) = repository.getHealthHistory(key, since)
 
-    fun check(apps: List<WebAppSummary>) {
-        if (checking.value != null || apps.isEmpty()) return
-        val urls = apps.healthTargets()
+    fun check(sites: List<HealthSite>) {
+        if (checking.value != null || sites.isEmpty()) return
+        val urls = sites.associate { it.key to it.target }
         checking.value = CheckProgress(urls.size, urls.keys)
         viewModelScope.launch {
             try {
-                monitor.checkUrls(urls) { id ->
+                monitor.checkUrls(urls) { id, _ ->
                     checking.update { it?.copy(pending = it.pending - id) }
                 }
                 message.value = Strings.usageCheckDone

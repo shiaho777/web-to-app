@@ -1,28 +1,20 @@
 package com.webtoapp.core.stats
 
-import com.webtoapp.data.dao.WebAppSummary
-
-internal data class HealthTarget(val url: String, val updatedAt: Long)
-
-internal fun List<WebAppSummary>.healthTargets(): Map<Long, HealthTarget> =
-    filter { AppHealthMonitor.canMonitor(it.appType, it.url) }
-        .associate { it.id to HealthTarget(it.url, it.updatedAt) }
-
 internal class AutomaticHealthChecks(
     private val latest: suspend () -> List<AppHealthRecord>,
-    private val check: suspend (Map<Long, HealthTarget>) -> Unit,
+    private val check: suspend (Map<HealthKey, HealthTarget>) -> Unit,
     private val now: () -> Long = System::currentTimeMillis
 ) {
-    private val active = mutableSetOf<Pair<Long, HealthTarget>>()
+    private val active = mutableSetOf<Pair<HealthKey, HealthTarget>>()
 
-    suspend fun run(urls: Map<Long, HealthTarget>): Long {
+    suspend fun run(urls: Map<HealthKey, HealthTarget>): Long {
         if (urls.isEmpty()) return INTERVAL_MS
         val claimed = synchronized(active) {
             urls.filter { (id, target) -> active.add(id to target) }
         }
         if (claimed.isEmpty()) return RETRY_MS
         try {
-            val records = latest().associateBy { it.appId }
+            val records = latest().associateBy { it.key }
             val started = now()
             var next = if (claimed.size == urls.size) Long.MAX_VALUE else started + RETRY_MS
             val pending = claimed.filter { (id, target) ->

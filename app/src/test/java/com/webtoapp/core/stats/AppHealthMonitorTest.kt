@@ -6,7 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.CustomCaCertificate
+import com.webtoapp.data.model.MultiWebConfig
+import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
@@ -57,7 +60,7 @@ class AppHealthMonitorTest {
     ).allowMainThreadQueries().build()
     private val device = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
     private val repository = AppStatsRepository(db.appUsageStatsDao())
-    private val monitor = AppHealthMonitor(repository) { device }
+    private val monitor = AppHealthMonitor(repository, db.webAppDao().getHttpWebApps()) { device }
     private val loopback = InetAddress.getByName("127.0.0.1")
     private lateinit var site: ServerSocket
     private val url get() = "https://127.0.0.1:${site.localPort}/"
@@ -132,7 +135,7 @@ class AppHealthMonitorTest {
     }
 
     private suspend fun check(app: WebApp) =
-        requireNotNull(monitor.checkUrl(app.id, HealthTarget(app.url, app.updatedAt)))
+        requireNotNull(monitor.checkUrl(HealthKey(app.id), HealthTarget(app.url, app.updatedAt)))
 
     @Test
     fun sameAddressHonorsEachProjectAndStillVerifiesHostname() = runBlocking {
@@ -142,8 +145,8 @@ class AppHealthMonitorTest {
         val file = temp.newFile().apply { writeBytes(device.getCertificate("user:site").encoded) }
         val ca = CustomCaCertificate("site", "Site", file.absolutePath, "")
         val imported = project(NetworkTrustConfig(trustSystemCa = false, customCaCertificates = listOf(ca)))
-        monitor.checkHomeUrls(db.webAppDao().getAllWebAppSummaries().first().healthTargets())
-        val records = monitor.allHealthRecords.first().associateBy { it.appId }
+        monitor.checkHomeUrls(monitor.targets.first())
+        val records = monitor.sites.first().mapNotNull { it.record }.associateBy { it.appId }
         assertThat(records.getValue(enabled.id).httpStatusCode).isEqualTo(200)
         assertThat(records.getValue(disabled.id).errorMessage).isEqualTo("certificate")
         assertThat(records.getValue(protected.id).errorMessage).isEqualTo("certificate")
@@ -151,6 +154,53 @@ class AppHealthMonitorTest {
         assertThat(check(project(trustUser, address = url.replace("127.0.0.1", "localhost"))).errorMessage).isEqualTo("hostname")
         file.delete()
         assertThat(check(imported).errorMessage).isEqualTo("ca_config")
+    }
+
+    @Test
+    fun multiSiteProbesKeepSeparateTrustHistoryAndDiscardResultsAfterEditing() = runBlocking {
+        val first = MultiWebSite(id = "docs", name = "Docs", url = url)
+        val other = first.copy(id = "admin", webViewConfig = WebViewConfig(antiCapture = true))
+        val config = MultiWebConfig(sites = listOf(first, other), sitesUseOwnConfig = true)
+        val app = WebApp(
+            name = "Multi",
+            url = "",
+            appType = AppType.MULTI_WEB,
+            multiWebConfig = config,
+            apkExportConfig = ApkExportConfig(networkTrustConfig = trustUser)
+        )
+        val id = db.webAppDao().insert(app)
+        val key = HealthKey(id, first.id)
+        val sibling = HealthKey(id, other.id)
+        val targets = monitor.targets.first()
+        assertThat(targets.keys).containsExactly(key, sibling)
+        monitor.checkHomeUrls(targets)
+        monitor.checkHomeUrls(targets)
+        val sites = monitor.sites.first()
+        assertThat(sites.projectHealth()).isEqualTo(HealthStatus.PARTIAL)
+        assertThat(repository.getHealthHistory(key, 0).first().single().httpStatusCode).isEqualTo(200)
+        assertThat(repository.getHealthHistory(sibling, 0).first().single().errorMessage).isEqualTo("certificate")
+        val old = requireNotNull(sites.first { it.key == key }.record)
+        db.webAppDao().update(app.copy(
+            id = id,
+            multiWebConfig = config.copy(sites = listOf(other.copy(enabled = false), first.copy(url = url + "new"))),
+            updatedAt = old.checkedAt + 1
+        ))
+        assertThat(repository.saveHealthRecord(old, targets.getValue(key))).isFalse()
+        val remaining = monitor.sites.first().single()
+        assertThat(remaining.key).isEqualTo(key)
+        assertThat(remaining.status).isEqualTo(HealthStatus.UNKNOWN)
+        monitor.checkUrls(monitor.targets.first())
+        assertThat(monitor.sites.first().single().record?.httpStatusCode).isEqualTo(200)
+        assertThat(repository.getHealthHistory(sibling, 0).first()).hasSize(1)
+
+        db.webAppDao().update(app.copy(
+            id = id,
+            multiWebConfig = config.copy(sites = listOf(first.copy(webViewConfig = WebViewConfig(antiCapture = false)))),
+            webViewConfig = WebViewConfig(antiCapture = true),
+            updatedAt = old.checkedAt + 2
+        ))
+        monitor.checkUrls(monitor.targets.first())
+        assertThat(monitor.sites.first().single().record?.errorMessage).isEqualTo("certificate")
     }
 
     @Test
@@ -168,9 +218,9 @@ class AppHealthMonitorTest {
             db.webAppDao().update(changed)
             assertThat(check(changed).httpStatusCode).isEqualTo(200)
             val stale = HealthTarget(app.url, app.updatedAt)
-            assertThat(monitor.checkUrl(app.id, stale)).isNull()
+            assertThat(monitor.checkUrl(HealthKey(app.id), stale)).isNull()
             assertThat(repository.saveHealthRecord(old, stale)).isFalse()
-            assertThat(repository.getHealthHistory(app.id, 0).first()).hasSize(2)
+            assertThat(repository.getHealthHistory(HealthKey(app.id), 0).first()).hasSize(2)
         } finally {
             redirect.close()
         }

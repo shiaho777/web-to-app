@@ -45,6 +45,7 @@ class AppUsageStatsTest {
             HealthStatus.UNKNOWN,
             HealthStatus.ONLINE,
             HealthStatus.SLOW,
+            HealthStatus.PARTIAL,
             HealthStatus.OFFLINE
         )
     }

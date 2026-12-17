@@ -17,7 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.stats.AppHealthRecord
+import com.webtoapp.core.stats.HealthSite
 import com.webtoapp.core.stats.HealthStatus
+import com.webtoapp.core.stats.projectHealth
+import com.webtoapp.data.model.AppType
 import com.webtoapp.core.stats.StatsFormat
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.ui.design.*
@@ -27,13 +30,14 @@ import java.util.concurrent.TimeUnit
 private val HealthStatus.label get() = when (this) {
     HealthStatus.ONLINE -> Strings.healthOnline
     HealthStatus.SLOW -> Strings.healthSlow
+    HealthStatus.PARTIAL -> Strings.healthPartial
     HealthStatus.OFFLINE -> Strings.healthOffline
     HealthStatus.UNKNOWN -> Strings.healthUnknown
 }
 
 private fun HealthStatus.tint(colors: WtaSemanticPalette) = when (this) {
     HealthStatus.ONLINE -> colors.success
-    HealthStatus.SLOW -> colors.warning
+    HealthStatus.SLOW, HealthStatus.PARTIAL -> colors.warning
     HealthStatus.OFFLINE -> colors.error
     HealthStatus.UNKNOWN -> colors.neutral
 }
@@ -42,22 +46,26 @@ private val statusOrder = listOf(HealthStatus.OFFLINE, HealthStatus.SLOW, Health
 
 @Composable
 internal fun WebsiteHealthPanel(
-    apps: List<WebAppSummary>, records: List<AppHealthRecord>, now: Long, query: String,
+    apps: List<WebAppSummary>, sites: List<HealthSite>, now: Long, query: String,
     progress: CheckProgress?, model: StatsModel
 ) {
     var filter by rememberSaveable { mutableStateOf<HealthStatus?>(null) }
-    var detail by rememberSaveable { mutableStateOf<Long?>(null) }
-    val current = remember(apps, records) {
-        val urls = apps.associate { it.id to it.url }
-        records.filter { urls[it.appId] == it.url }.associateBy { it.appId }
+    var detailApp by rememberSaveable { mutableStateOf<Long?>(null) }
+    var detailSite by rememberSaveable { mutableStateOf("") }
+    val groups = remember(sites) { sites.groupBy { it.key.appId } }
+    val filtered = remember(groups, apps, filter, query) {
+        val term = query.trim()
+        apps.mapNotNull { app ->
+            val group = groups[app.id] ?: return@mapNotNull null
+            val matches = group.filter { site ->
+                (filter == null || site.status == filter) &&
+                    (app.name.contains(term, true) || site.target.name.contains(term, true) || site.target.url.contains(term, true))
+            }
+            if (matches.isEmpty()) null else app to matches
+        }.sortedWith(compareBy<Pair<WebAppSummary, List<HealthSite>>> { (_, matches) ->
+            matches.minOf { statusOrder.indexOf(it.status) }
+        }.thenBy { it.first.name.lowercase() })
     }
-    val filtered = remember(current, apps, filter, query) {
-        apps.filter { app ->
-            app.matchesStats(query) && (filter == null || (current[app.id]?.status ?: HealthStatus.UNKNOWN) == filter)
-        }.sortedWith(compareBy<WebAppSummary> { statusOrder.indexOf(current[it.id]?.status ?: HealthStatus.UNKNOWN) }
-            .thenBy { it.name.lowercase() })
-    }
-    val format = rememberStatsFormatter()
     val motion = MaterialTheme.motionScheme
     val fade = motion.fastEffectsSpec<Float>()
     val placement = motion.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
@@ -71,8 +79,8 @@ internal fun WebsiteHealthPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Strings.usageRequests, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold)
-                    WtaButton({ model.check(apps) }, if (progress == null) Strings.usageCheckAll else Strings.usageChecking,
-                        enabled = apps.isNotEmpty() && progress == null, variant = WtaButtonVariant.Tonal,
+                    WtaButton({ model.check(sites) }, if (progress == null) Strings.usageCheckAll else Strings.usageChecking,
+                        enabled = sites.isNotEmpty() && progress == null, variant = WtaButtonVariant.Tonal,
                         leadingIcon = Icons.Outlined.Refresh)
                 }
                 Spacer(Modifier.height(WtaSpacing.Medium))
@@ -80,7 +88,7 @@ internal fun WebsiteHealthPanel(
                     val colors = WtaColors.semantic
                     for (status in listOf(HealthStatus.ONLINE, HealthStatus.SLOW, HealthStatus.OFFLINE, HealthStatus.UNKNOWN)) {
                         val active = filter == status
-                        val count = apps.count { (current[it.id]?.status ?: HealthStatus.UNKNOWN) == status }
+                        val count = sites.count { it.status == status }
                         Surface(selected = active, onClick = { filter = if (active) null else status },
                             modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
                             color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -107,43 +115,84 @@ internal fun WebsiteHealthPanel(
             }
         }
         if (filtered.isEmpty()) item("empty") {
-            StatsEmpty(if (apps.isEmpty()) Strings.usageNoSites else Strings.statsNoMatch)
+            StatsEmpty(if (sites.isEmpty()) Strings.usageNoSites else Strings.statsNoMatch)
         }
-        items(filtered, key = { it.id }) { app ->
-            val latest = current[app.id]
-            val status = latest?.status ?: HealthStatus.UNKNOWN
-            val busy = progress?.pending?.contains(app.id) == true
+        items(filtered, key = { it.first.id }) { (app, matches) ->
+            val group = groups.getValue(app.id)
+            val multi = app.appType == AppType.MULTI_WEB
+            var expanded by rememberSaveable(filter, query) { mutableStateOf(filter != null || query.isNotBlank()) }
             WtaCard(Modifier.fillMaxWidth().animateItem(fade, placement, fade), contentPadding = PaddingValues(0.dp)) {
-                WtaSettingRow(
-                    title = app.name,
-                    subtitle = app.url,
-                    subtitleMaxLines = 1,
-                    iconContent = { StatsIcon(app) }, showIconPlate = false,
-                    onClick = { detail = app.id }
-                ) {
-                    Text(status.label, style = MaterialTheme.typography.labelLarge, color = status.tint(WtaColors.semantic))
-                    if (busy) {
-                        Box(Modifier.size(WtaSize.TouchTarget), contentAlignment = Alignment.Center) {
-                            WtaLoadingIndicator(size = WtaSize.IconSmall)
-                        }
-                    } else WtaIconButton({ model.check(listOf(app)) }, Icons.Outlined.Refresh, Strings.healthCheckNow,
-                        enabled = progress == null)
+                if (multi) {
+                    val status = group.projectHealth()
+                    val counts = group.groupingBy { it.status }.eachCount()
+                    val summary = statusOrder.asReversed().mapNotNull { state ->
+                        counts[state]?.let { "${state.label} $it" }
+                    }.joinToString(" · ")
+                    WtaSettingRow(
+                        title = app.name,
+                        subtitle = summary,
+                        iconContent = { StatsIcon(app) }, showIconPlate = false,
+                        onClick = { expanded = !expanded }
+                    ) {
+                        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            if (expanded) Strings.collapse else Strings.expand, tint = status.tint(WtaColors.semantic))
+                        CheckButton(group, progress, model)
+                    }
                 }
-                if (latest != null) {
-                    WtaSectionDivider()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                        Text(healthSample(latest, format), Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium)
-                        Text(StatsFormat.formatRelative(latest.checkedAt), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!multi || expanded) {
+                    for (site in matches) {
+                        if (multi) WtaSectionDivider()
+                        SiteRow(app, site, multi, progress, model) {
+                            detailApp = app.id
+                            detailSite = site.key.siteId
+                        }
                     }
                 }
             }
         }
     }
-    apps.firstOrNull { it.id == detail }?.let { app ->
-        HealthHistory(app, model, now, progress, dismiss = { detail = null })
+    val app = apps.firstOrNull { it.id == detailApp }
+    val selected = groups[detailApp]?.firstOrNull { it.key.siteId == detailSite }
+    if (app != null && selected != null) {
+        HealthHistory(app, selected, model, now, progress, dismiss = { detailApp = null })
+    }
+}
+
+@Composable
+private fun CheckButton(sites: List<HealthSite>, progress: CheckProgress?, model: StatsModel) {
+    if (progress != null && sites.any { it.key in progress.pending }) {
+        Box(Modifier.size(WtaSize.TouchTarget), contentAlignment = Alignment.Center) {
+            WtaLoadingIndicator(size = WtaSize.IconSmall)
+        }
+    } else WtaIconButton({ model.check(sites) }, Icons.Outlined.Refresh, Strings.healthCheckNow, enabled = progress == null)
+}
+
+@Composable
+private fun SiteRow(
+    app: WebAppSummary, site: HealthSite, nested: Boolean, progress: CheckProgress?, model: StatsModel, open: () -> Unit
+) {
+    val format = rememberStatsFormatter()
+    Column(if (nested) Modifier.padding(start = WtaSpacing.Medium) else Modifier) {
+        WtaSettingRow(
+            title = site.target.name,
+            subtitle = site.target.url,
+            subtitleMaxLines = 1,
+            iconContent = if (nested) null else { { StatsIcon(app) } }, showIconPlate = false,
+            onClick = open
+        ) {
+            Text(site.status.label, style = MaterialTheme.typography.labelLarge, color = site.status.tint(WtaColors.semantic))
+            CheckButton(listOf(site), progress, model)
+        }
+        site.record?.let { latest ->
+            if (!nested) WtaSectionDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                Text(healthSample(latest, format), Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium)
+                Text(StatsFormat.formatRelative(latest.checkedAt), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -165,11 +214,11 @@ private fun healthSample(sample: AppHealthRecord, format: StatsFormatter): Strin
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HealthHistory(
-    app: WebAppSummary, model: StatsModel, now: Long, progress: CheckProgress?, dismiss: () -> Unit
+    app: WebAppSummary, site: HealthSite, model: StatsModel, now: Long, progress: CheckProgress?, dismiss: () -> Unit
 ) {
     val start = now - TimeUnit.DAYS.toMillis(7)
-    val records by remember(app.id, start) { model.history(app.id, start) }.collectAsStateWithLifecycle(initialValue = null)
-    val history = remember(records, app.url) { records.orEmpty().filter { it.url == app.url }.asReversed() }
+    val records by remember(site.key, start) { model.history(site.key, start) }.collectAsStateWithLifecycle(initialValue = null)
+    val history = remember(records, site.target.url) { records.orEmpty().filter { it.url == site.target.url }.asReversed() }
     val format = rememberStatsFormatter()
     val recent = history.takeWhile { it.checkedAt > now - TimeUnit.HOURS.toMillis(24) }
     val ok = recent.count { it.status == HealthStatus.ONLINE || it.status == HealthStatus.SLOW }
@@ -181,15 +230,15 @@ private fun HealthHistory(
             item {
                 Column(Modifier.fillMaxWidth().padding(bottom = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
-                    WtaSettingRow(app.name, subtitle = app.url, iconContent = { StatsIcon(app) }, showIconPlate = false,
+                    WtaSettingRow(site.target.name, subtitle = site.target.url, iconContent = { StatsIcon(app) }, showIconPlate = false,
                         contentPadding = PaddingValues(0.dp))
                     if (history.isNotEmpty()) {
                         val success = if (recent.isEmpty()) "—" else "${format.share(ok.toLong(), recent.size.toLong())} · $ok / ${recent.size}"
                         StatsValue(Strings.usageSuccess24, success)
                         StatsValue(Strings.healthLastChecked, format.timestamp(history.first().checkedAt))
                     }
-                    WtaButton({ model.check(listOf(app)) },
-                        if (progress?.pending?.contains(app.id) == true) Strings.usageChecking else Strings.healthCheckNow,
+                    WtaButton({ model.check(listOf(site)) },
+                        if (progress?.pending?.contains(site.key) == true) Strings.usageChecking else Strings.healthCheckNow,
                         Modifier.fillMaxWidth(), enabled = progress == null, leadingIcon = Icons.Outlined.Refresh)
                     Text("${Strings.usageHistory} · ${Strings.usageWeek}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }

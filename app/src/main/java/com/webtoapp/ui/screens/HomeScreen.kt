@@ -80,7 +80,7 @@ import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
-import com.webtoapp.core.stats.healthTargets
+import com.webtoapp.core.stats.projectHealth
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.home.HomeProjects
 import com.webtoapp.data.home.HomeSelection
@@ -549,15 +549,15 @@ fun HomeScreen(
                         try { org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.AppHealthMonitor::class.java) }
                         catch (e: Exception) { null }
                     }
-                    val healthRecordsState = healthMonitor?.allHealthRecords?.collectAsState(initial = emptyList<com.webtoapp.core.stats.AppHealthRecord>())
-                    val healthRecords: List<com.webtoapp.core.stats.AppHealthRecord> = healthRecordsState?.value ?: emptyList()
-                    val healthMap = remember(healthRecords) { healthRecords.associateBy { it.appId } }
-
-                    LaunchedEffect(apps, healthMonitor) {
-                        if (healthMonitor != null && apps.isNotEmpty()) {
+                    val sites = healthMonitor?.sites?.collectAsState(initial = emptyList())?.value.orEmpty()
+                    val healthMap = remember(sites) {
+                        sites.groupBy { it.key.appId }.mapValues { it.value.projectHealth() }
+                    }
+                    val healthTargets = remember(sites) { sites.associate { it.key to it.target } }
+                    LaunchedEffect(healthTargets, healthMonitor) {
+                        if (healthMonitor != null && healthTargets.isNotEmpty()) {
                             delay(800)
-                            val targets = withContext(Dispatchers.Default) { apps.healthTargets() }
-                            healthMonitor.checkHomeUrls(targets)
+                            healthMonitor.checkHomeUrls(healthTargets)
                         }
                     }
 
@@ -740,7 +740,7 @@ fun HomeScreen(
                                     categoryNames[app.categoryId]?.let { Strings.category to it }
                                 ) + details,
                                 actions = actionsFor(app),
-                                health = healthMap[id]?.status,
+                                health = healthMap[id],
                                 onDismiss = { actionAppId = null }
                             )
                         }
@@ -846,7 +846,7 @@ fun HomeScreen(
                                         category = categoryNames[app.categoryId],
                                         showFeatures = hasCriteria,
                                         onMore = { actionAppId = app.id },
-                                        healthStatus = healthMap[app.id]?.takeIf { it.url == app.url }?.status,
+                                        healthStatus = healthMap[app.id],
                                         modifier = Modifier.fillMaxWidth().animateItem(fade, placement, fade)
                                     )
                                 }
@@ -1013,7 +1013,7 @@ fun HomeScreen(
                                             showFeatures = hasCriteria,
                                             onMore = { actionAppId = app.id },
                                             onEdit = { openProject(app.id, onEditAppCore) },
-                                            healthStatus = healthMap[app.id]?.takeIf { it.url == app.url }?.status,
+                                            healthStatus = healthMap[app.id],
                                             previewImageLoader = previewImageLoader,
                                             screenshotPath = previewPath,
                                             screenshotVersion = version,
