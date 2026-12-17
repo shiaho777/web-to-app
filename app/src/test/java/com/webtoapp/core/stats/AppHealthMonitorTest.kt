@@ -12,6 +12,7 @@ import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.internal.platform.Platform
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
 import org.bouncycastle.asn1.x509.GeneralName
@@ -28,8 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
-import java.math.BigInteger
 import java.io.IOException
+import java.math.BigInteger
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketException
@@ -50,6 +51,7 @@ class AppHealthMonitorTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    private val originalPlatform = Platform.get()
     private val db = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext(), AppDatabase::class.java
     ).allowMainThreadQueries().build()
@@ -63,6 +65,7 @@ class AppHealthMonitorTest {
 
     @Before
     fun start() {
+        Platform.resetForTests()
         val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val name = X500Name("CN=Private site")
         val now = System.currentTimeMillis()
@@ -108,6 +111,7 @@ class AppHealthMonitorTest {
 
     @After
     fun stop() {
+        Platform.resetForTests(originalPlatform)
         site.close()
         monitor.destroy()
         db.close()
