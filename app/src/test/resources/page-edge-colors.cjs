@@ -52,7 +52,7 @@ assert.equal(first, mutations)
 assert.ok(options.childList && options.subtree && options.attributes)
 for (const name of ['style', 'class', 'hidden', 'data-theme', 'content']) assert.ok(options.attributeFilter.includes(name))
 assert.equal(timers.size, 0)
-assert.deepEqual(colors(), {top: '#3399DB', bottom: '#F0F0F0', page: '#F0F0F0', renderTop: false})
+assert.deepEqual(colors(), {top: '#3399DB', bottom: '#F0F0F0', page: '#F0F0F0', renderTop: false, renderBottom: false})
 overlay = () => false
 mutations()
 assert.equal(delay, 120)
@@ -155,3 +155,40 @@ assert.equal(colors().topForeground, undefined)
 banner.backgroundColor = 'rgb(232, 76, 61)'
 overlay = x => x === 50
 assert.equal(colors().topForeground, undefined)
+
+overlay = () => false
+header.backgroundColor = '#353a40'
+body.backgroundColor = 'transparent'
+const originalPoints = document.elementsFromPoint
+const shade = { backgroundColor: 'rgba(0, 0, 0, 0.6)' }
+const paper = { backgroundColor: 'rgb(255, 255, 255)' }
+let layers = [shade, paper]
+document.elementsFromPoint = (x, y) => y > 500 ? layers : originalPoints(x, y)
+assert.equal(colors().bottom, '#666666')
+assert.equal(colors().renderBottom, true)
+assert.equal(colors().renderTop, false)
+shade.backgroundColor = 'rgba(0, 0, 0, 0.714)'
+assert.equal(colors().bottom, '#494949')
+layers = [body]
+assert.equal(colors().top, '#353A40')
+assert.equal(colors().bottom, null)
+assert.equal(colors().renderBottom, true)
+body.backgroundColor = '#494949'
+assert.equal(colors().bottom, '#494949')
+assert.equal(colors().renderBottom, false)
+layers = [paper, shade]
+assert.equal(colors().bottom, '#FFFFFF')
+assert.equal(colors().renderBottom, false)
+for (const layer of [{tagName: 'CANVAS'}, {opacity: '0.5'}, {backgroundImage: 'linear-gradient(red, blue)'}]) {
+    layers = [layer, paper]
+    assert.equal(colors().renderBottom, true)
+    assert.equal(colors().renderTop, false)
+}
+layers = [{backgroundColor: '#000', opacity: '0.6'}, paper]
+assert.equal(colors().bottom, '#666666')
+assert.equal(colors().renderBottom, true)
+layers = [{backgroundColor: '#000', parentElement: {opacity: '0.6'}}, paper]
+assert.equal(colors().renderBottom, true)
+document.elementsFromPoint = undefined
+document.elementFromPoint = (x, y) => y > 500 ? {...shade, parentElement: paper} : header
+assert.equal(colors().bottom, '#494949')

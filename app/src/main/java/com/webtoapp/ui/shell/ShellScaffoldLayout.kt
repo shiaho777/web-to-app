@@ -203,7 +203,7 @@ fun BoxScope.ShellScaffoldLayout(
         val customBand = if (shellDark) config.webViewConfig.statusBarColorDark else config.webViewConfig.statusBarColor
         val topBand = parseBandColor(PageEdgeChrome.topBandHex(shellMode, pageTopColor, customBand, shellDark))
         val bottomBand = parseBandColor(
-            PageEdgeChrome.bottomBandHex(shellMode, pageBottomColor, pageTopColor, customBand, shellDark)
+            PageEdgeChrome.bottomBandHex(shellMode, pageBottomColor, customBand, shellDark)
         )
         val bottomBandPx = with(density) { padBottom.toPx() }
         val bands = Modifier.pageEdgeBands(topBand, bottomBand, bottomBandPx)

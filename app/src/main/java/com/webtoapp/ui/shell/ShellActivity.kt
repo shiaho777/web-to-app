@@ -82,7 +82,6 @@ class ShellActivity : AppCompatActivity() {
     private var statusBarDarkIconsDark: Boolean? = null
     private var statusBarBackgroundTypeDark: String = "COLOR"
     private var statusBarAppearance: StatusBarAppearance? = null
-    private var statusBarAutoColor: String? = null
     private var pageBottomAutoColor: String? = null
     private var keyboardAdjustMode: KeyboardAdjustMode = KeyboardAdjustMode.RESIZE
     private var displayCutoutMode: DisplayCutoutMode = DisplayCutoutMode.SHORT_EDGES
@@ -143,7 +142,6 @@ class ShellActivity : AppCompatActivity() {
             activity = this,
             mode = mode,
             sampleBottom = pageBottomAutoColor,
-            sampleTop = statusBarAutoColor,
             custom = custom,
             darkIcons = if (isDark) statusBarDarkIconsDark else statusBarDarkIcons,
             isDark = isDark
@@ -861,11 +859,6 @@ class ShellActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         com.webtoapp.core.shell.ShellLogger.e("ShellActivity", "WebView 初始化失败", e)
                     }
-                },
-                onStatusBarAutoColorChanged = { color ->
-                    if (statusBarAutoColor == color) return@ShellScreen
-                    statusBarAutoColor = color
-                    refreshStatusBarAppearance()
                 },
                 onPageBottomColorChanged = { color ->
                     if (pageBottomAutoColor == color) return@ShellScreen

@@ -2,10 +2,13 @@ package com.webtoapp.ui.shared
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Rect
 import android.view.View
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.webview.StatusBarPageColorSampler
+import com.webtoapp.core.webview.pageEdgeStrip
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,33 +25,77 @@ class PageEdgeChromeTest {
         assertThat(PageEdgeChrome.topBandHex("TRANSPARENT", "#112233", "#FF0000", false)).isEqualTo("#112233")
         assertThat(PageEdgeChrome.topBandHex("PAGE_TOP", null, "#FF0000", false)).isNull()
         assertThat(
-            PageEdgeChrome.bottomBandHex("PAGE_TOP", null, "#112233", "#FF0000", false)
-        ).isEqualTo("#112233")
+            PageEdgeChrome.bottomBandHex("PAGE_TOP", null, "#FF0000", false)
+        ).isEqualTo(PageEdgeChrome.LIGHT)
         assertThat(
-            PageEdgeChrome.bottomBandHex("TRANSPARENT", "#445566", "#112233", null, true)
+            PageEdgeChrome.bottomBandHex("TRANSPARENT", "#445566", null, true)
         ).isEqualTo("#445566")
-        assertThat(PageEdgeChrome.bottomBandHex("TRANSPARENT", null, null, "#FF0000", false)).isNull()
+        assertThat(PageEdgeChrome.bottomBandHex("TRANSPARENT", null, "#FF0000", false)).isEqualTo(PageEdgeChrome.LIGHT)
     }
 
     @Test
     fun `theme and custom bands stay on the configured color`() {
         assertThat(PageEdgeChrome.topBandHex("THEME", "#112233", "#FF0000", false)).isEqualTo(PageEdgeChrome.LIGHT)
-        assertThat(PageEdgeChrome.bottomBandHex("THEME", "#112233", "#445566", "#FF0000", true))
+        assertThat(PageEdgeChrome.bottomBandHex("THEME", "#112233", "#FF0000", true))
             .isEqualTo(PageEdgeChrome.DARK)
         assertThat(PageEdgeChrome.topBandHex("CUSTOM", "#112233", "#ABCDEF", false)).isEqualTo("#ABCDEF")
-        assertThat(PageEdgeChrome.bottomBandHex("CUSTOM", "#112233", "#445566", null, false))
+        assertThat(PageEdgeChrome.bottomBandHex("CUSTOM", "#112233", null, false))
             .isEqualTo(PageEdgeChrome.LIGHT)
     }
 
     @Test
     fun `navigation bar follows the same mode`() {
-        assertThat(PageEdgeChrome.navigationBarHex("TRANSPARENT", "#112233", "#445566", null, false)).isNull()
-        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", "#112233", "#445566", null, false)).isEqualTo("#112233")
-        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", null, "#445566", null, false)).isEqualTo("#445566")
-        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", "  ", null, null, true)).isEqualTo(PageEdgeChrome.DARK)
-        assertThat(PageEdgeChrome.navigationBarHex("CUSTOM", null, null, "#ABCDEF", false)).isEqualTo("#ABCDEF")
-        assertThat(PageEdgeChrome.navigationBarHex("THEME", "#112233", "#445566", "#ABCDEF", false))
+        assertThat(PageEdgeChrome.navigationBarHex("TRANSPARENT", "#112233", null, false)).isNull()
+        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", "#112233", null, false)).isEqualTo("#112233")
+        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", null, null, false)).isEqualTo(PageEdgeChrome.LIGHT)
+        assertThat(PageEdgeChrome.navigationBarHex("PAGE_TOP", "  ", null, true)).isEqualTo(PageEdgeChrome.DARK)
+        assertThat(PageEdgeChrome.navigationBarHex("CUSTOM", null, "#ABCDEF", false)).isEqualTo("#ABCDEF")
+        assertThat(PageEdgeChrome.navigationBarHex("THEME", "#112233", "#ABCDEF", false))
             .isEqualTo(PageEdgeChrome.LIGHT)
+    }
+
+    @Test
+    fun `only visible page-dependent surfaces need bottom pixels`() {
+        for (mode in listOf("PAGE_TOP", "TRANSPARENT")) {
+            assertThat(PageEdgeChrome.needsBottomSample(mode, true, 0)).isTrue()
+            assertThat(PageEdgeChrome.needsBottomSample(mode, false, 48)).isTrue()
+            assertThat(PageEdgeChrome.needsBottomSample(mode, false, 0)).isFalse()
+        }
+        for (mode in listOf("THEME", "CUSTOM", null)) {
+            assertThat(PageEdgeChrome.needsBottomSample(mode, true, 48)).isFalse()
+        }
+    }
+
+    @Test
+    fun `rendered bottom requests are independent of the top and use the visible edge`() {
+        val sample = StatusBarPageColorSampler.decodeSample(
+            """{"top":"#353A40","bottom":null,"renderBottom":true}"""
+        )
+        assertThat(sample.renderTop).isFalse()
+        assertThat(sample.renderBottom).isTrue()
+        assertThat(sample.colors.bottom).isNull()
+        val visible = Rect(20, 60, 1020, 1720)
+        assertThat(pageEdgeStrip(visible, 50, true)).isEqualTo(Rect(120, 1670, 920, 1720))
+        assertThat(pageEdgeStrip(visible, 50, false)).isEqualTo(Rect(120, 60, 920, 110))
+        assertThat(pageEdgeStrip(Rect(0, 50, 100, 60), 50, true)).isEqualTo(Rect(10, 50, 90, 60))
+    }
+
+    @Test
+    fun `navigation icons follow the bottom unless explicitly configured`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val window = activity.window
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        for (bottom in listOf("#666666", "#494949", "#FFFFFF")) {
+            PageEdgeChrome.applyNavigationBar(activity, "PAGE_TOP", bottom, null, null, false)
+            assertThat(window.navigationBarColor).isEqualTo(Color.parseColor(bottom))
+            assertThat(window.isNavigationBarContrastEnforced).isFalse()
+            assertThat(controller.isAppearanceLightNavigationBars).isEqualTo(bottom == "#FFFFFF")
+        }
+        PageEdgeChrome.applyNavigationBar(activity, "TRANSPARENT", "#494949", null, null, false)
+        assertThat(window.navigationBarColor).isEqualTo(Color.TRANSPARENT)
+        assertThat(controller.isAppearanceLightNavigationBars).isFalse()
+        PageEdgeChrome.applyNavigationBar(activity, "PAGE_TOP", "#494949", null, true, false)
+        assertThat(controller.isAppearanceLightNavigationBars).isTrue()
     }
 
     @Test

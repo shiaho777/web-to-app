@@ -30,6 +30,7 @@ import com.webtoapp.data.model.hasAnyToolbarItem
 import com.webtoapp.data.model.isBrowserToolbarVisible
 import com.webtoapp.ui.components.RemainingDaysNoticeDialog
 import com.webtoapp.ui.components.StatusBarOverlay
+import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
@@ -48,7 +49,6 @@ fun ShellScreen(
     deepLinkUrl: String? = null,
     onWebViewCreated: (WebView) -> Unit,
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
-    onStatusBarAutoColorChanged: (String?) -> Unit = {},
     onPageBottomColorChanged: (String?) -> Unit = {},
     onPageScroll: ((Int) -> Unit)? = null,
     onStatusBarAppearanceChanged: (StatusBarAppearance) -> Unit,
@@ -363,7 +363,6 @@ fun ShellScreen(
                 statusBarColorTracker?.reset()
                 val previous = pageEdges
                 pageEdges = PageEdgeColors(null, null)
-                if (previous.top != null) onStatusBarAutoColorChanged(null)
                 if (previous.bottom != null) onPageBottomColorChanged(null)
             },
             scheduleStatusBarAutoColorSample = {
@@ -489,7 +488,6 @@ fun ShellScreen(
         onDispose {
             statusBarColorTracker?.detach()
             statusBarColorTracker = null
-            onStatusBarAutoColorChanged(null)
             onPageBottomColorChanged(null)
         }
     }
@@ -516,6 +514,13 @@ fun ShellScreen(
             statusConfig.showNavigationBarInFullscreen || statusConfig.fullscreenPadTop > 0 ||
             statusConfig.fullscreenPadBottom > 0 || statusConfig.fullscreenPadStart > 0 || statusConfig.fullscreenPadEnd > 0)
     )
+    val sampleRenderedBottom = rememberUpdatedState(
+        PageEdgeChrome.needsBottomSample(
+            if (isDarkTheme) statusConfig.statusBarColorModeDark else statusConfig.statusBarColorMode,
+            !hideToolbar || statusConfig.showNavigationBarInFullscreen,
+            statusConfig.fullscreenPadBottom
+        )
+    )
     val handleWebViewCreated: (WebView) -> Unit = remember(onWebViewCreated, config, prerender) {
         { webView ->
             prerender?.attach(webView)
@@ -524,13 +529,13 @@ fun ShellScreen(
                 webView = webView,
                 shouldSample = { true },
                 shouldSampleRenderedTop = { sampleRenderedTop.value },
+                shouldSampleRenderedBottom = { sampleRenderedBottom.value },
                 onScroll = { y -> pageScrollCallback.value?.invoke(y) },
                 onColors = { colors ->
                     com.webtoapp.ui.shared.WindowHelper.setImeGapColor(colors.page)
                     if (usesPageEdgeColor()) {
                         val previous = pageEdges
                         pageEdges = colors
-                        if (previous.top != colors.top) onStatusBarAutoColorChanged(colors.top)
                         if (previous.bottom != colors.bottom) onPageBottomColorChanged(colors.bottom)
                     }
                 }
