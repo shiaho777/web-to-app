@@ -112,7 +112,12 @@ fun BoxScope.ShellScaffoldLayout(
         toolbarShowFind = toolbarCfg.toolbarShowFind
     )
 
-    CompositionLocalProvider(LocalBrowserChromeHost provides if (showToolbar) chromeHost else null) {
+    val sitePluginEntry = remember(config.packageName) { mutableStateOf(false) }
+    val showPluginEntry = if (appType == "MULTI_WEB") sitePluginEntry.value else config.pluginsEnabled
+    CompositionLocalProvider(
+        LocalBrowserChromeHost provides if (showToolbar) chromeHost else null,
+        LocalMultiWebPluginEntry provides sitePluginEntry
+    ) {
     Scaffold(
 
         contentWindowInsets = webViewScaffoldInsets(hideToolbar, webViewConfig.keyboardAdjustMode),
@@ -139,7 +144,7 @@ fun BoxScope.ShellScaffoldLayout(
                     showFindButton = toolbarVisibility.showFind,
                     showFindBar = showFindBar,
                     onToggleFindBar = onToggleFindBar,
-                    showPluginButton = config.pluginsEnabled,
+                    showPluginButton = showPluginEntry,
                     leadingAction = chromeHost.leadingAction
                 )
             }
@@ -318,7 +323,7 @@ fun BoxScope.ShellScaffoldLayout(
                 }
             )
 
-            if (config.pluginsEnabled && (!config.androidTvMode || config.embeddedPlugins.any { it.hasPanel })) {
+            if (showPluginEntry && (appType == "MULTI_WEB" || !config.androidTvMode || config.embeddedPlugins.any { it.hasPanel })) {
                 val pluginContext = LocalContext.current
                 val pluginsUnsupported = remember(config.engineType, webViewConfig.dnsConfig.echEffective) {
                     com.webtoapp.core.engine.EngineViewFactory.resolveEngineType(

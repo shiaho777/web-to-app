@@ -65,6 +65,7 @@ import com.webtoapp.ui.shell.BrowserChromeBar
 import com.webtoapp.ui.shell.BrowserChromeHost
 import com.webtoapp.ui.shell.BrowserInputPanels
 import com.webtoapp.ui.shell.LocalBrowserChromeHost
+import com.webtoapp.ui.shell.LocalMultiWebPluginEntry
 import com.webtoapp.core.webview.HtmlRuntimeLoadInspector
 import com.webtoapp.core.port.PortConflictException
 import com.webtoapp.core.port.PortManager
@@ -2746,8 +2747,6 @@ fun WebViewScreen(
 
     val previewPluginEntryStyle = com.webtoapp.core.plugin.PluginEntryStyle.TOOLBAR
     val previewPluginPanelStyle = com.webtoapp.core.plugin.PluginPanelStyle.BOTTOM_SHEET
-    val previewPluginsEnabled = webApp?.pluginsEnabled == true ||
-        (isTestMode && !testModuleIds.isNullOrEmpty())
 
     LaunchedEffect(hideToolbar) {
 
@@ -2775,8 +2774,14 @@ fun WebViewScreen(
     val classicSystemBars = WindowHelper.isClassicKeyboardResize(statusConfig?.keyboardAdjustMode)
 
     val isMultiWeb = webApp?.appType == com.webtoapp.data.model.AppType.MULTI_WEB
+    val sitePluginEntry = remember(webApp?.id) { mutableStateOf(false) }
+    val previewPluginsEnabled = (isTestMode && !testModuleIds.isNullOrEmpty()) ||
+        (if (isMultiWeb) sitePluginEntry.value else webApp?.pluginsEnabled == true)
     Box(modifier = Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalBrowserChromeHost provides if (shouldShowTopBar) chromeHost else null) {
+    CompositionLocalProvider(
+        LocalBrowserChromeHost provides if (shouldShowTopBar) chromeHost else null,
+        LocalMultiWebPluginEntry provides sitePluginEntry
+    ) {
     Scaffold(
 
         contentWindowInsets = webViewScaffoldInsets(hideToolbar, toolbarCfg?.keyboardAdjustMode),
@@ -3522,7 +3527,7 @@ fun WebViewScreen(
                 }
             }
 
-            if (previewPluginsEnabled || webApp?.appType == com.webtoapp.data.model.AppType.MULTI_WEB) {
+            if (previewPluginsEnabled) {
                 val pluginEngineName = webApp?.apkExportConfig?.engineType
                 val pluginWebConfig = webApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()
                 val pluginsUnsupported = remember(pluginEngineName, pluginWebConfig.dnsConfig.echEffective) {

@@ -1,6 +1,9 @@
 package com.webtoapp.core.plugin
 
 import android.webkit.WebView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.util.GsonProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,18 +48,17 @@ object PluginHostState {
     private val _sheetOpen = MutableStateFlow(false)
     val sheetOpen: StateFlow<Boolean> = _sheetOpen.asStateFlow()
 
-    @Volatile
-    var session: PluginSession? = null
+    var session by mutableStateOf<PluginSession?>(null)
         private set
 
+    @Synchronized
     internal fun publishSession(session: PluginSession?) {
+        if (this.session === session) return
+        dismissPanel()
+        dismissPluginSheet()
+        _panelRequest.value = null
         this.session = session
-        if (session == null) {
-            _entries.value = emptyList()
-            _panelRequest.value = null
-            _panelOpen.value = false
-            _sheetOpen.value = false
-        }
+        _entries.value = emptyList()
     }
 
     fun openPluginSheet() {
@@ -67,20 +69,13 @@ object PluginHostState {
         _sheetOpen.value = false
     }
 
-    internal fun publishEntries(entries: List<Entry>) {
-        _entries.value = entries
+    @Synchronized
+    internal fun publishEntries(owner: PluginSession, entries: List<Entry>) {
+        if (session === owner) _entries.value = entries
     }
 
     internal fun updateBadge(pluginId: String, text: String, color: String) {
-        _entries.value = _entries.value.map {
-            if (it.pluginId == pluginId) it.copy(badge = text, badgeColor = color) else it
-        }
-    }
-
-    internal fun updateMenuCommands(pluginId: String, names: List<String>) {
-        _entries.value = _entries.value.map {
-            if (it.pluginId == pluginId) it.copy(menuCommands = names) else it
-        }
+        session?.updateBadge(pluginId, text, color)
     }
 
     internal fun requestPanel(request: PanelRequest) {
@@ -167,23 +162,25 @@ class PluginSession(
 
     fun resolvedFor(id: String): Resolved? = resolvedPlugins.firstOrNull { it.plugin.id == id }
 
+    private var entries: List<PluginHostState.Entry> = emptyList()
+
+    @Synchronized
     private fun publishEntries() {
-        PluginHostState.publishEntries(
-            resolvedPlugins
-                .filter { it.plugin.showInToolbar }
-                .map { r ->
-                    PluginHostState.Entry(
-                        pluginId = r.plugin.id,
-                        name = r.plugin.localizedName(),
-                        icon = r.plugin.icon,
-                        kind = r.plugin.kind,
-                        matchesCurrentUrl = r.plugin.matchesUrl(currentUrl),
-                        hasPanel = r.plugin.hasPanel,
-                        entryStyle = r.plugin.entryStyle,
-                        panelStyle = r.plugin.panelStyle
-                    )
-                }
-        )
+        entries = resolvedPlugins
+            .filter { it.plugin.showInToolbar }
+            .map { r ->
+                PluginHostState.Entry(
+                    pluginId = r.plugin.id,
+                    name = r.plugin.localizedName(),
+                    icon = r.plugin.icon,
+                    kind = r.plugin.kind,
+                    matchesCurrentUrl = r.plugin.matchesUrl(currentUrl),
+                    hasPanel = r.plugin.hasPanel,
+                    entryStyle = r.plugin.entryStyle,
+                    panelStyle = r.plugin.panelStyle
+                )
+            }
+        PluginHostState.publishEntries(this, entries)
     }
 
     fun activeFor(url: String, appAttachedOnly: Boolean = false): List<Resolved> =
@@ -245,6 +242,7 @@ class PluginSession(
     var exitAppHandler: (() -> Unit)? = null
 
     fun activateEntry(pluginId: String) {
+        if (PluginHostState.session !== this) return
         val resolved = resolvedFor(pluginId) ?: return
         when {
             resolved.plugin.kind == PluginKind.CHROME_EXTENSION -> {
@@ -266,8 +264,20 @@ class PluginSession(
         )
     }
 
+    @Synchronized
+    internal fun updateBadge(pluginId: String, text: String, color: String) {
+        entries = entries.map {
+            if (it.pluginId == pluginId) it.copy(badge = text, badgeColor = color) else it
+        }
+        PluginHostState.publishEntries(this, entries)
+    }
+
+    @Synchronized
     fun updateMenuCommands(scriptId: String, names: List<String>) {
-        PluginHostState.updateMenuCommands(scriptId, names)
+        entries = entries.map {
+            if (it.pluginId == scriptId) it.copy(menuCommands = names) else it
+        }
+        PluginHostState.publishEntries(this, entries)
     }
 
     fun userscriptsFor(runAt: PluginRunAt, url: String, appAttachedOnly: Boolean = false): List<Resolved> =
@@ -288,6 +298,10 @@ class PluginSession(
         issuedTokens.clear()
         resolvedPlugins = emptyList()
         panelEvaluator = null
+        detach()
+    }
+
+    fun detach() {
         if (PluginHostState.session === this) {
             PluginHostState.publishSession(null)
         }
@@ -298,7 +312,7 @@ class PluginSession(
         override fun pluginFor(pluginId: String): Plugin? = this@PluginSession.pluginFor(pluginId)
 
         override fun onBadge(pluginId: String, text: String, color: String) {
-            PluginHostState.updateBadge(pluginId, text, color)
+            updateBadge(pluginId, text, color)
         }
 
         override fun onPanelOpen(pluginId: String) {
@@ -307,7 +321,7 @@ class PluginSession(
         }
 
         override fun onPanelClose(pluginId: String) {
-            PluginHostState.dismissPanel()
+            if (PluginHostState.session === this@PluginSession) PluginHostState.dismissPanel()
         }
 
         override fun onPanelMessage(pluginId: String, json: String) {
@@ -334,9 +348,10 @@ class PluginSession(
         }
     }
 
+    @Synchronized
     fun attach() {
         PluginHostState.publishSession(this)
-        publishEntries()
+        PluginHostState.publishEntries(this, entries)
     }
 
     var panelRequestOverride: ((Resolved) -> PluginHostState.PanelRequest?)? = null
@@ -352,12 +367,13 @@ class PluginSession(
                 }
 
                 override fun onPanelClose(pluginId: String) {
-                    PluginHostState.dismissPanel()
+                    if (PluginHostState.session === this@PluginSession) PluginHostState.dismissPanel()
                 }
             }
         )
 
     private fun openPanelRequest(resolved: Resolved) {
+        if (PluginHostState.session !== this) return
         val req = (panelRequestOverride?.invoke(resolved)
             ?: PluginHostState.PanelRequest(
                 pluginId = resolved.plugin.id,
