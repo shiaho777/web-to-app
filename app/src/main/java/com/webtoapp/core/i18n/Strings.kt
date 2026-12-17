@@ -1074,6 +1074,7 @@ object Strings {
     val copiedAllLogs: String get() = StringsA.copiedAllLogs
     val console: String get() = StringsA.console
     val pageZoomLabel: String get() = StringsA.pageZoomLabel
+    val pageZoomRangeHint: String get() = StringsA.pageZoomRangeHint
     val pageZoomReset: String get() = StringsA.pageZoomReset
     val webTextSize: String get() = StringsA.webTextSize
     val webTextSizeHint: String get() = StringsA.webTextSizeHint

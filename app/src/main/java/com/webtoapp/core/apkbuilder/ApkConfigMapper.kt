@@ -353,6 +353,7 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     return WebViewBehaviorBlock(
     initialScale = webViewConfig.initialScale,
     pageZoomPercent = webViewConfig.pageZoomPercent,
+    pageZoomBasisPoints = webViewConfig.pageZoomBasisPoints,
     textZoomPercent = webViewConfig.textZoomPercent,
     viewportMode = webViewConfig.viewportMode.name,
     customViewportWidth = webViewConfig.customViewportWidth,

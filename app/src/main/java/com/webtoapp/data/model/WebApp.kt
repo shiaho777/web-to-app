@@ -334,6 +334,7 @@ data class WebViewConfig(
 
     val initialScale: Int = 0,
     val pageZoomPercent: Int = 100,
+    val pageZoomBasisPoints: Int? = null,
     val textZoomPercent: Int? = null,
     val viewportMode: ViewportMode = ViewportMode.DEFAULT,
     val customViewportWidth: Int = 0,

@@ -1,30 +1,71 @@
 package com.webtoapp.core.webview
 
 import android.webkit.WebView
+import java.math.BigDecimal
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
+
+internal val pageZoomRange = 2500..50000
+
+internal fun pageZoomValue(percent: Int, basisPoints: Int?): Int =
+    basisPoints?.takeIf { it in pageZoomRange }
+        ?: (percent.takeIf { it > 0 } ?: 100).coerceAtMost(Int.MAX_VALUE / 100) * 100
+
+internal fun formatPageZoom(basisPoints: Int): String =
+    BigDecimal.valueOf(basisPoints.toLong(), 2).stripTrailingZeros().toPlainString()
 
 internal data class PageZoomPlan(
     val zoomActive: Boolean,
-    val initialScalePercent: Int
+    val initialScalePercent: Int,
+    val preciseZoom: Int? = null
 )
 
-internal fun planPageZoom(pageZoomPercent: Int, initialScaleField: Int): PageZoomPlan {
-    val zoom = if (pageZoomPercent > 0) pageZoomPercent else 100
-    if (zoom != 100) return PageZoomPlan(zoomActive = true, initialScalePercent = zoom)
-    return PageZoomPlan(zoomActive = false, initialScalePercent = if (initialScaleField > 0) initialScaleField else 0)
+internal fun planPageZoom(pageZoomPercent: Int, initialScaleField: Int, basisPoints: Int? = null): PageZoomPlan {
+    val value = pageZoomValue(pageZoomPercent, basisPoints)
+    if (value == 10000) return PageZoomPlan(false, initialScaleField.coerceAtLeast(0))
+    return PageZoomPlan(true, (value / 100.0).roundToInt(), basisPoints?.takeIf { it in pageZoomRange })
 }
 
-internal fun WebView.applySystemPageZoom(zoomPercent: Int) {
+internal fun WebView.applySystemPageZoom(zoomPercent: Int, preciseZoom: Int? = null) {
     settings.useWideViewPort = false
     settings.loadWithOverviewMode = false
     settings.textZoom = 100
-    setInitialScale((zoomPercent * resources.displayMetrics.density).roundToInt().coerceAtLeast(1))
+    val density = resources.displayMetrics.density
+    val initial = if (preciseZoom == null) {
+        (zoomPercent * density).roundToInt()
+    } else {
+        val targetScale = preciseZoom / 10000.0 * density
+        val widthPx = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val layoutWidthWithHeadroom = ceil(widthPx / targetScale) + 1
+        floor(100.0 * widthPx / layoutWidthWithHeadroom).toInt()
+    }
+    setInitialScale(initial.coerceAtLeast(1))
 }
 
-internal fun pageZoomDocumentScript(pageZoomPercent: Int): String? {
-    val plan = planPageZoom(pageZoomPercent, 0)
-    if (!plan.zoomActive) return null
-    return PAGE_ZOOM_JS.replace("PCT_PLACEHOLDER", plan.initialScalePercent.toString())
+internal class PageZoomCorrection(private val basisPoints: Int) {
+    private var pending = true
+
+    fun onVisible(view: WtaWebView) {
+        if (!pending) return
+        pending = false
+        view.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+            @Suppress("DEPRECATION")
+            override fun onComplete(requestId: Long) {
+                if (view.pageZoomCorrection !== this@PageZoomCorrection) return
+                view.pageZoomCorrection = null
+                val target = basisPoints / 10000f * view.resources.displayMetrics.density
+                val factor = target / view.scale
+                if (factor > 1f && factor <= 100f) view.zoomBy(factor)
+            }
+        })
+    }
+}
+
+internal fun pageZoomDocumentScript(pageZoomPercent: Int, basisPoints: Int? = null): String? {
+    val value = pageZoomValue(pageZoomPercent, basisPoints)
+    if (value == 10000) return null
+    return PAGE_ZOOM_JS.replace("PCT_PLACEHOLDER", formatPageZoom(value))
 }
 
 private const val PAGE_ZOOM_JS = """(function(){

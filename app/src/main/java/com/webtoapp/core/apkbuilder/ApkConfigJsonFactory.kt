@@ -256,6 +256,7 @@ internal object ApkConfigJsonFactory {
         "openTappedLinksInBrowser" to webView.openTappedLinksInBrowser,
         "initialScale" to webViewBehavior.initialScale,
         "pageZoomPercent" to webViewBehavior.pageZoomPercent,
+        "pageZoomBasisPoints" to webViewBehavior.pageZoomBasisPoints,
         "textZoomPercent" to webViewBehavior.textZoomPercent,
         "viewportMode" to webViewBehavior.viewportMode,
         "customViewportWidth" to webViewBehavior.customViewportWidth,

@@ -4,6 +4,20 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class PageZoomPlanTest {
+    @Test
+    fun precisionTakesPrecedenceEvenWhenRoundedToDefault() {
+        for (value in listOf(9999, 10001)) {
+            val plan = planPageZoom(100, 82, value)
+            assertThat(plan.zoomActive).isTrue()
+            assertThat(plan.preciseZoom).isEqualTo(value)
+        }
+        assertThat(pageZoomDocumentScript(100, 9999)).contains("var PCT=99.99;")
+        assertThat(pageZoomDocumentScript(100, 10001)).contains("var PCT=100.01;")
+        assertThat(planPageZoom(100, 82, 10000)).isEqualTo(planPageZoom(100, 82))
+        assertThat(planPageZoom(80, 0, -1)).isEqualTo(planPageZoom(80, 0))
+        assertThat(planPageZoom(80, 0, 50001)).isEqualTo(planPageZoom(80, 0))
+    }
+
 
     @Test
     fun `zoom out activates whole-page scale`() {
