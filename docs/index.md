@@ -11,7 +11,7 @@ hero:
   actions:
     - theme: brand
       text: Get Started
-      link: /guide/introduction
+      link: /guide/getting-started
     - theme: alt
       text: Developer Docs
       link: /developer/
@@ -23,21 +23,27 @@ features:
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/><path d="M4 9h5"/></svg>
     title: Real on-device runtimes
     details: Node, PHP, Python, Go and WordPress run as native binaries inside the APK.
+    link: /guide/config/runtimes
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/></svg>
     title: Hardened networking
     details: DoH, TLS fingerprint matching, ECH, per-app proxies and CORS bypass.
+    link: /guide/config/network
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     title: Self-contained builds
     details: AXML/ARSC patching, permission pruning, V1–V3 signing and a Play-ready AAB.
+    link: /guide/app-actions/build-apk
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4M14 2v4M10 18v4M14 18v4M2 10h4M2 14h4M18 10h4M18 14h4"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
     title: Extensible after shipping
     details: Add JS/CSS modules, userscripts or MV3 extensions without rebuilding.
+    link: /extensions/
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
     title: Privacy & fingerprint defense
     details: Vector fingerprint disguise, hosts ad-blocking, AES-256 resource encryption.
+    link: /guide/config/privacy
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
     title: 10 UI languages
     details: Chinese, English, Arabic (RTL) and seven more, switchable at runtime.
+    link: /guide/main-screen/language
 ---
 
 <div class="wta-home">
@@ -66,7 +72,7 @@ features:
 
 <div class="wta-tile">
 
-[**Web and Multi-Web**](/guide/app-types/multi-web)
+[**Web**](/guide/app-types/web) and [**Multi-Web**](/guide/app-types/multi-web)
 
 URL wrappers, tabbed hubs, portals, and link feeds.
 
@@ -74,7 +80,7 @@ URL wrappers, tabbed hubs, portals, and link feeds.
 
 <div class="wta-tile">
 
-[**HTML and Offline Pack**](/guide/app-types/html)
+[**HTML**](/guide/app-types/html) and [**Offline Pack**](/guide/app-types/offline-pack)
 
 Package local HTML or zip builds, or scrape a site into a self-contained offline APK.
 
@@ -84,15 +90,15 @@ Package local HTML or zip builds, or scrape a site into a self-contained offline
 
 [**Frontend**](/guide/app-types/frontend)
 
-Ship React, Vue, or Vite builds as a localhost-served APK.
+Package React, Vue or Vite builds with optional local hosting.
 
 </div>
 
 <div class="wta-tile">
 
-[**Server runtimes**](/guide/app-types/nodejs)
+[**Server runtimes**](/guide/config/runtimes)
 
-fork+exec Node.js, PHP, Python, or Go binaries that serve on a local port.
+Run [Node.js](/guide/app-types/nodejs), [PHP](/guide/app-types/php), [Python](/guide/app-types/python) or [Go](/guide/app-types/go) on the device.
 
 </div>
 
@@ -106,7 +112,7 @@ A full portable WordPress site with PHP and SQLite running on-device.
 
 <div class="wta-tile">
 
-[**Media and Gallery**](/guide/app-types/media)
+[**Media**](/guide/app-types/media) and [**Gallery**](/guide/app-types/gallery)
 
 Image and video players, albums, and portfolios as standalone apps.
 
@@ -178,7 +184,7 @@ Clone and rebrand installed APKs, batch-import definitions, export templates.
 
 <div class="wta-stat"><b>10</b><span>UI languages</span></div>
 
-<div class="wta-stat"><b>20</b><span>ad-filter lists</span></div>
+<div class="wta-stat"><b>23</b><span>ad-filter lists</span></div>
 
 </div>
 

@@ -1,3 +1,7 @@
+---
+outline: [2, 3]
+---
+
 # FAQ
 
 Practical questions, organized by topic. For full detail, follow the links.

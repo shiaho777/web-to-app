@@ -533,3 +533,366 @@ html {
     display: none;
   }
 }
+
+.doc-bar { display: flex; align-items: center; margin-bottom: 18px; gap: 4px }
+.doc-bar nav { display: flex; align-items: center; flex-wrap: wrap; flex: 1; gap: 3px 9px; font-size: 13px; font-weight: 520; color: var(--vp-c-text-2) }
+.doc-bar nav > * + *::before { content: '/'; display: inline-block; color: var(--vp-c-text-3); margin-inline-end: 9px; opacity: .65 }
+.doc-bar button, .bookmarks button { display: grid; place-items: center; color: var(--vp-c-text-2); border-radius: 8px; width: 37px; height: 37px; transition: color .2s, background .2s }
+.doc-bar button svg { width: 18px }
+.doc-bar button[aria-pressed=true] { background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1) }
+.doc-bar button[aria-pressed=true] svg { fill: currentColor }
+.doc-bar nav a:hover, .bookmarks a:hover, .to-top:hover { color: var(--vp-c-brand-1) }
+.bookmarks { padding-bottom: 14px; margin: 12px 0; border-bottom: 1px solid var(--vp-c-divider); font-size: 14px }
+.bookmarks summary { cursor: pointer; color: var(--vp-c-brand-1); font-weight: 620; gap: 9px; list-style: none; padding-block: 6px }
+.bookmarks summary::-webkit-details-marker { display: none }
+.bookmarks summary span { margin-left: auto; font-size: 12px; line-height: 21px; background: var(--vp-c-brand-soft); padding: 0 8px; border-radius: 8px }
+.bookmarks summary, .bookmarks div { display: flex; align-items: center }
+.bookmarks a { flex: 1; padding: 6px 0; line-height: 1.5; color: var(--vp-c-text-2) }
+.bookmarks button { flex-shrink: 0; margin-right: -8px }
+.bookmarks button svg { transform: rotate(45deg); width: 16px }
+.notice { position: fixed; left: 50%; transform: translateX(-50%); bottom: 32px; padding: 10px 18px; border-radius: 12px; background: var(--vp-c-text-1); color: var(--vp-c-bg); box-shadow: var(--vp-shadow-2); font-size: 14px; z-index: 65; pointer-events: none; width: max-content; max-width: 92% }
+.to-top { display: flex; gap: 6px; align-items: center; color: var(--vp-c-text-2); margin: 0 auto 28px; font-size: 14px }
+.to-top svg { width: 15px }
+@media (max-width: 959px) {
+  #app .VPSidebar .link { padding-block: 5px }
+  .doc-bar button { width: 44px; height: 44px }
+  .doc-bar { margin-bottom: 12px }
+  .doc-bar nav a:first-child:not(:last-child), .doc-bar nav a:nth-child(2)::before { display: none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .reading-line { position: fixed; top: var(--reading-offset, calc(var(--vp-nav-height) - 2px)); left: 0; right: 0; z-index: 40; height: 2px; transform-origin: left; background: var(--vp-c-brand-3); animation: read linear both; animation-timeline: scroll(root) }
+    @keyframes read { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  }
+}
+
+.wta-tile:focus-within,
+.doc-bar button:hover,
+.bookmarks button:hover {
+  background-color: var(--wta-surface-hover);
+}
+
+.wta-release-meta:hover {
+  color: var(--vp-c-text-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.section-filter {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--vp-sidebar-bg-color);
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  min-height: 38px;
+  border: 1px solid var(--wta-hairline);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.filter-field:focus-within {
+  border-color: var(--wta-hairline-strong);
+  box-shadow: 0 0 0 2px var(--wta-hairline);
+}
+
+.filter-field input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  outline: none;
+  color: var(--vp-c-text-1);
+}
+
+.filter-field button {
+  display: grid;
+  place-items: center;
+  margin-right: -8px;
+  min-width: 32px;
+  height: 32px;
+}
+
+.filter-field svg {
+  width: 17px;
+}
+
+.filter-field button:not([aria-controls]) svg {
+  transform: rotate(45deg);
+}
+
+.filter-field button:hover {
+  color: var(--vp-c-text-1);
+}
+
+#app .VPDocOutlineItem > li:has(.nested) > .outline-link {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.section-filter.filtering {
+  position: static;
+}
+
+.filtering .filter-field {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+}
+
+.section-filter.filtering ~ .group,
+.section-filter.filtering ~ .bookmarks {
+  display: none;
+}
+
+.filter-results {
+  margin-top: 12px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.filter-results a {
+  display: block;
+  padding: 8px 10px;
+  margin: 4px -10px;
+  border-radius: 8px;
+  line-height: 1.45;
+  color: var(--vp-c-text-1);
+}
+
+.filter-results a:hover,
+.filter-results a:focus-visible {
+  background: var(--wta-surface-hover);
+}
+
+.bookmarks small,
+.filter-results small {
+  display: block;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+
+.bookmarks a {
+  min-width: 0;
+}
+
+.bookmarks small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app .VPDoc .content-container,
+#app .VPDoc .content {
+  min-width: 0;
+}
+
+#app .vp-doc :where(p, li, td, h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+
+#app .vp-doc :where(table, div[class*="language-"] pre) {
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+#app .vp-doc table :is(th, td) {
+  min-width: 7em;
+}
+
+#app .VPDocOutlineItem .outline-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  padding: 5px 0 6px;
+}
+
+#app .VPDocOutlineItem.nested {
+  padding-right: 0;
+}
+
+#app :is(a, button, summary, [role="button"]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+#app .VPSidebar .item {
+  scroll-margin-block: 64px 12px;
+}
+
+#app .VPSidebar .link {
+  border-radius: 6px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+
+#app .VPSidebar .link:hover {
+  background-color: var(--wta-surface-hover);
+}
+
+.wta-tile {
+  position: relative;
+}
+
+.wta-tile:not(:has(p + p a)) p:first-child > a:only-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-width: 959px) {
+  #app .VPSidebar:has(.section-filter) { padding-top: 0 }
+  .section-filter { padding-top: max(12px, env(safe-area-inset-top)) }
+  .reading-line { --reading-offset: 0px }
+  .filter-field input { height: 42px; font-size: 16px }
+  .bookmarks button, .filter-field button { width: 42px; height: 42px }
+  .bookmarks a { padding-block: 10px }
+  #app .VPDocOutlineItem .outline-link { padding-block: 10px }
+}
+
+@media (max-width: 639px) {
+  #app .VPHero .image-container .VPImage { width: 120px; height: 120px }
+  #app .VPHero .actions .action { width: 100% }
+  #app .VPHero .actions { margin-inline: auto }
+  .VPHero .wta-release { display: flex }
+  .VPHero .wta-release-meta { display: inline; padding-block: 10px }
+  .wta-release-btn { min-height: 42px }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --wta-spring: cubic-bezier(.18, 1.2, .36, 1);
+    --wta-settle: cubic-bezier(.2, .8, .3, 1);
+  }
+
+  @supports (animation-timing-function: linear(0, 1)) {
+    :root {
+      --wta-spring: linear(0, .071, .224, .413, .59, .743, .857, .935, .985, 1.013, 1.026, 1.028, 1.025, 1.02, 1.014, 1.009, 1.005, 1.002, 1);
+    }
+  }
+
+  html, body, .VPContent, .VPSidebar, .VPFeature, .VPFooter, .wta-types > div, .wta-stat, .wta-steps li {
+    transition: background-color .19s, border-color .19s, color .16s;
+  }
+
+  #app :is(.VPFeature.link, .VPButton, .pager-link, .doc-bar button, .wta-cta a, .wta-tile) {
+    transition: background-color .16s, border-color .16s, color .16s, opacity .15s, scale .3s var(--wta-spring);
+  }
+
+  #app :is(.VPFeature.link, .VPButton, .pager-link, .doc-bar button, .wta-cta a, .wta-tile):active {
+    scale: .98;
+    transition-duration: .085s;
+    transition-timing-function: ease-out;
+  }
+
+  #app .doc-bar button[aria-pressed=true] svg {
+    animation: save-page .32s var(--wta-spring);
+  }
+
+  #app .VPDocAsideOutline .outline-marker {
+    transition: top .28s var(--wta-spring), opacity .14s;
+  }
+
+  #app .VPFlyout .menu,
+  #app .VPLocalNavOutlineDropdown .flyout-enter-active {
+    transition: transform .28s var(--wta-spring), visibility .15s, opacity .15s;
+  }
+
+  #app .VPNavScreen.fade-enter-active .container {
+    transition: transform .3s var(--wta-spring);
+  }
+
+  #app .VPNavScreen.fade-enter-active,
+  #app .VPNavScreen.fade-leave-active,
+  #app .VPBackdrop {
+    transition: opacity .16s;
+  }
+
+  #app .VPSwitch .check {
+    transition: transform .28s var(--wta-spring) !important;
+  }
+
+  .VPLocalSearchBox .shell {
+    animation: search-enter .24s var(--wta-spring);
+  }
+
+  .VPLocalSearchBox .backdrop {
+    animation: dim .15s ease-out;
+  }
+
+  .feedback-enter-active {
+    transition: opacity .14s, translate .27s var(--wta-spring);
+  }
+
+  .feedback-leave-active {
+    transition: opacity .12s, translate .12s ease-in;
+  }
+
+  .feedback-enter-from,
+  .feedback-leave-to {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    #app .VPSidebar .collapsible > .items {
+      display: block;
+      height: auto;
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      overflow-clip-margin: 10px;
+      transition: height .22s var(--wta-settle), opacity .15s, visibility .22s;
+    }
+
+    #app .VPSidebar .collapsible.collapsed > .items {
+      height: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 959px) {
+    #app .VPSidebar {
+      transition: transform .18s ease-in, opacity .18s, visibility .18s;
+      visibility: hidden;
+    }
+
+    #app .VPSidebar.open {
+      visibility: visible;
+      transition: transform .28s var(--wta-settle), opacity .14s;
+    }
+  }
+
+  @keyframes search-enter {
+    from { opacity: 0; translate: 0 -8px }
+    to { opacity: 1; translate: 0 0 }
+  }
+
+  @keyframes dim {
+    from { opacity: 0 }
+  }
+
+  @keyframes save-page {
+    from { scale: .74 }
+    65% { scale: 1.12 }
+    to { scale: 1 }
+  }
+}
+
+@media (prefers-reduced-transparency: no-preference) and (prefers-reduced-motion: no-preference) {
+  .VPLocalSearchBox .backdrop, .VPBackdrop { backdrop-filter: blur(4px) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .VPSidebar:not(.open) { transition: none }
+  @media (max-width: 959px) {
+    #app .VPSidebar:not(.open) { visibility: hidden }
+  }
+}

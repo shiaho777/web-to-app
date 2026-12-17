@@ -11,7 +11,7 @@ hero:
   actions:
     - theme: brand
       text: 快速开始
-      link: /zh/guide/introduction
+      link: /zh/guide/getting-started
     - theme: alt
       text: 开发者文档
       link: /zh/developer/
@@ -23,21 +23,27 @@ features:
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/><path d="M4 9h5"/></svg>
     title: 真实的设备端运行时
     details: Node、PHP、Python、Go 与 WordPress 以原生二进制在 APK 内运行。
+    link: /zh/guide/config/runtimes
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/></svg>
     title: 加固网络栈
     details: DoH、TLS 指纹匹配、ECH、按应用代理与 CORS 绕过。
+    link: /zh/guide/config/network
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
     title: 自包含构建
     details: AXML/ARSC 打补丁、权限裁剪、V1–V3 签名与 Play 级 AAB。
+    link: /zh/guide/app-actions/build-apk
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4M14 2v4M10 18v4M14 18v4M2 10h4M2 14h4M18 10h4M18 14h4"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
     title: 发布后仍可扩展
     details: 添加 JS/CSS 模块、用户脚本或 MV3 扩展,无需重新构建。
+    link: /zh/extensions/
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
     title: 隐私与指纹防护
     details: 矢量指纹伪装、hosts 去广告、AES-256 资源加密。
+    link: /zh/guide/config/privacy
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
     title: 10 种界面语言
     details: 中文、英文、阿拉伯语(RTL)等十种,运行时随时切换。
+    link: /zh/guide/main-screen/language
 ---
 
 <div class="wta-home">
@@ -66,7 +72,7 @@ features:
 
 <div class="wta-tile">
 
-[**Web 与 Multi-Web**](/zh/guide/app-types/multi-web)
+[**Web**](/zh/guide/app-types/web) 与 [**Multi-Web**](/zh/guide/app-types/multi-web)
 
 URL 封装、多标签页枢纽、门户与链接流。
 
@@ -74,7 +80,7 @@ URL 封装、多标签页枢纽、门户与链接流。
 
 <div class="wta-tile">
 
-[**HTML 与离线包**](/zh/guide/app-types/html)
+[**HTML**](/zh/guide/app-types/html) 与 [**离线包**](/zh/guide/app-types/offline-pack)
 
 打包本地 HTML 或 zip 构建,或抓取整站生成自包含的离线 APK。
 
@@ -84,15 +90,15 @@ URL 封装、多标签页枢纽、门户与链接流。
 
 [**Frontend**](/zh/guide/app-types/frontend)
 
-把 React、Vue、Vite 构建产物发布成 localhost 服务的 APK。
+打包 React、Vue 或 Vite 构建产物，可选本地服务模式。
 
 </div>
 
 <div class="wta-tile">
 
-[**服务端运行时**](/zh/guide/app-types/nodejs)
+[**服务端运行时**](/zh/guide/config/runtimes)
 
-fork+exec Node.js、PHP、Python、Go 原生二进制,在本地端口提供服务。
+在手机上运行 [Node.js](/zh/guide/app-types/nodejs)、[PHP](/zh/guide/app-types/php)、[Python](/zh/guide/app-types/python) 或 [Go](/zh/guide/app-types/go) 服务。
 
 </div>
 
@@ -106,7 +112,7 @@ fork+exec Node.js、PHP、Python、Go 原生二进制,在本地端口提供服�
 
 <div class="wta-tile">
 
-[**媒体与相册**](/zh/guide/app-types/media)
+[**媒体**](/zh/guide/app-types/media)与[**相册**](/zh/guide/app-types/gallery)
 
 图片和视频播放器、相册集、作品集,打包成独立应用。
 
@@ -178,7 +184,7 @@ Termux 风格的设备端环境,带有构建和运行项目所需的真实工具
 
 <div class="wta-stat"><b>10</b><span>种界面语言</span></div>
 
-<div class="wta-stat"><b>20</b><span>个去广告列表</span></div>
+<div class="wta-stat"><b>23</b><span>个去广告列表</span></div>
 
 </div>
 

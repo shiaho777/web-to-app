@@ -1,8 +1,21 @@
 import { defineConfig } from 'vitepress'
 
 const base = process.env.DOCS_BASE || '/web-to-app/'
+const siteUrl = 'https://shiaho777.github.io' + base
 
 type Lang = 'en' | 'zh'
+
+function tokenize(text: string) {
+  const original = text.split(/[\n\r\p{Z}\p{P}]+/u)
+  if (!/\p{Script=Han}/u.test(text)) return original
+  if (typeof Intl.Segmenter !== 'function') return original
+  const words = new Intl.Segmenter('zh', { granularity: 'word' })
+  const terms = new Set(original)
+  for (const { segment, isWordLike } of words.segment(text)) {
+    if (isWordLike && segment.length > 1) terms.add(segment)
+  }
+  return [...terms]
+}
 
 const t = {
   en: {
@@ -252,7 +265,7 @@ const t = {
 function nav(lang: Lang, prefix: string) {
   const s = t[lang]
   return [
-    { text: s.nav.guide, link: `${prefix}/guide/introduction` },
+    { text: s.nav.guide, link: `${prefix}/guide/introduction`, activeMatch: `^${prefix}/guide/` },
     { text: s.nav.developer, link: `${prefix}/developer/` },
     { text: s.nav.extensions, link: `${prefix}/extensions/` },
     { text: s.nav.privacy, link: `${prefix}/privacy` }
@@ -272,6 +285,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.mainScreen,
+        collapsed: false,
         items: [
           { text: s.guide.myApps, link: `${prefix}/guide/main-screen/my-apps` },
           { text: s.guide.uiConfig, link: `${prefix}/guide/main-screen/dark-light` },
@@ -285,6 +299,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.create,
+        collapsed: false,
         items: [
           { text: s.guide.typesOverview, link: `${prefix}/guide/app-types/` },
           { text: s.guide.web, link: `${prefix}/guide/app-types/web` },
@@ -303,6 +318,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.appActions,
+        collapsed: false,
         items: [
           { text: s.guide.editCore, link: `${prefix}/guide/app-actions/edit-core-config` },
           { text: s.guide.editCommon, link: `${prefix}/guide/app-actions/edit-common-config/` },
@@ -316,6 +332,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.cc.title,
+        collapsed: false,
         items: [
           {
             text: s.cc.basicInfo,
@@ -374,6 +391,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.moreFeatures,
+        collapsed: false,
         items: [
           {
             text: s.guide.moreAiTools,
@@ -418,6 +436,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.config,
+        collapsed: false,
         items: [
           { text: s.guide.configOverview, link: `${prefix}/guide/config/` },
           { text: s.guide.network, link: `${prefix}/guide/config/network` },
@@ -428,7 +447,7 @@ function sidebar(lang: Lang, prefix: string) {
       },
       {
         text: s.guide.faq,
-        items: [{ text: s.guide.faq, link: `${prefix}/guide/faq` }]
+        link: `${prefix}/guide/faq`
       }
     ],
     [`${prefix}/developer/`]: [
@@ -457,6 +476,7 @@ function sidebar(lang: Lang, prefix: string) {
           { text: s.ext.cssModule, link: `${prefix}/extensions/css-module` },
           { text: s.ext.userscript, link: `${prefix}/extensions/userscript` },
           { text: s.ext.chromeMv3, link: `${prefix}/extensions/chrome-mv3` },
+          { text: 'NativeBridge', link: `${prefix}/extensions/native-bridge` },
           { text: s.ext.apiRef, link: `${prefix}/extensions/api-reference` },
           { text: s.ext.publish, link: `${prefix}/extensions/publish` }
         ]
@@ -470,6 +490,14 @@ function themeConfig(lang: Lang, prefix: string) {
   const isZh = lang === 'zh'
   return {
     nav: nav(lang, prefix),
+    notFound: {
+      title: isZh ? '页面未找到' : 'Page not found',
+      quote: isZh ? '请检查网址，或用顶部搜索查找相关文档。' : 'Check the address or use the search above to find a page.',
+      linkLabel: isZh ? '返回首页' : 'Back to home',
+      linkText: isZh ? '返回首页' : 'Back to home'
+    },
+    langMenuLabel: isZh ? '切换语言' : 'Change language',
+    skipToContentLabel: isZh ? '跳到正文' : 'Skip to content',
     sidebar: sidebar(lang, prefix),
     outline: { label: isZh ? '本页目录' : 'On this page' },
     docFooter: {
@@ -477,8 +505,8 @@ function themeConfig(lang: Lang, prefix: string) {
       next: isZh ? '下一页' : 'Next'
     },
     darkModeSwitchLabel: isZh ? '外观' : 'Appearance',
-    lightModeSwitchText: isZh ? '浅色' : 'Light',
-    darkModeSwitchText: isZh ? '深色' : 'Dark',
+    lightModeSwitchTitle: isZh ? '切换到浅色主题' : 'Switch to light theme',
+    darkModeSwitchTitle: isZh ? '切换到深色主题' : 'Switch to dark theme',
     sidebarMenuLabel: isZh ? '菜单' : 'Menu',
     returnToTopLabel: isZh ? '返回顶部' : 'Return to top',
     lastUpdated: {
@@ -491,34 +519,40 @@ function themeConfig(lang: Lang, prefix: string) {
     },
     footer: {
       message: isZh ? '以 Unlicense 发布。' : 'Released under the Unlicense.',
-      copyright: isZh
-        ? 'Built by shiaho · <a href="https://shiaho777.github.io/web-to-app/zh/privacy">隐私权政策</a>'
-        : 'Built by shiaho · <a href="https://shiaho777.github.io/web-to-app/privacy">Privacy Policy</a>'
+      copyright: `Built by shiaho · <a href="${base}${isZh ? 'zh/' : ''}privacy">${s.nav.privacy}</a>`
     }
   }
 }
 
 export default defineConfig({
   title: 'WebToApp',
+  sitemap: { hostname: siteUrl },
+  transformHead({ pageData, title, description }) {
+    if (pageData.isNotFound) return [['meta', { name: 'robots', content: 'noindex' }]]
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    const url = siteUrl + path
+    const relative = path.replace(/^zh\//, '')
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['link', { rel: 'alternate', hreflang: 'en', href: siteUrl + relative }],
+      ['link', { rel: 'alternate', hreflang: 'zh-CN', href: siteUrl + 'zh/' + relative }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }]
+    ]
+  },
   description:
-    'Build Android APKs from web projects, directly on your phone — on-device runtimes, hardened networking, and Play-ready export.',
+    'Create, preview and sign Android apps from websites, local files and server projects on your phone.',
   lang: 'en',
   base,
+  appearance: { disableTransition: false },
   cleanUrls: true,
   lastUpdated: true,
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}logo.png` }],
     ['meta', { name: 'theme-color', content: '#3b82f6' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'WebToApp' }],
-    [
-      'meta',
-      {
-        property: 'og:description',
-        content: 'An on-device APK workshop that goes far beyond URL wrapping.'
-      }
-    ],
-    ['meta', { property: 'og:image', content: `${base}social-preview.png` }]
+    ['meta', { property: 'og:image', content: `${siteUrl}social-preview.png` }]
   ],
   locales: {
     root: {
@@ -530,7 +564,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       title: 'WebToApp',
-      description: '在手机上直接把网页项目构建成 Android APK —— 设备端运行时、加固网络栈、Play 级导出。',
+      description: '在手机上将网站、本地文件或服务端项目做成 Android 应用，预览效果并构建带签名的 APK。',
       themeConfig: themeConfig('zh', '/zh')
     }
   },
@@ -540,11 +574,15 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
+        miniSearch: { options: { tokenize } },
+        translations: { button: { buttonText: 'Search', buttonAriaLabel: 'Search documentation' } },
         locales: {
           zh: {
             translations: {
               button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
               modal: {
+                displayDetails: '显示搜索结果详情',
+                backButtonTitle: '关闭搜索',
                 noResultsText: '无法找到相关结果',
                 resetButtonTitle: '清除查询条件',
                 footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
