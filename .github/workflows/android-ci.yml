@@ -52,22 +52,26 @@ jobs:
 
       - name: Run checks
         run: |
-          skip_sync=true
+          verify_template=false
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && ! git diff --quiet --no-renames HEAD^1 HEAD -- \
               shell/ app/src/main/ app/src/test/java/com/webtoapp/core/apkbuilder/ \
               app/build.gradle.kts app/proguard-rules.pro build.gradle.kts gradle/ \
               scripts/generate_shell_strings.py .github/workflows/android-ci.yml; then
-            skip_sync=false
+            verify_template=true
+            ./gradlew --no-daemon --no-configuration-cache \
+              -Dkotlin.compiler.execution.strategy=in-process \
+              -PallowDebugSignedRelease=true \
+              :app:syncShellTemplateApk
           fi
           ./gradlew --no-daemon --no-configuration-cache \
             -Dkotlin.compiler.execution.strategy=in-process \
-            -PskipShellTemplateSync="$skip_sync" \
+            -PskipShellTemplateSync=true \
             -PallowDebugSignedRelease=true \
             :app:compileStandardDebugKotlin \
             :shell:compileDebugKotlin \
             :app:testStandardDebugUnitTest \
             :app:checkConfigFieldDrift
-          if [[ "$skip_sync" == false ]]; then
+          if [[ "$verify_template" == true ]]; then
             template=app/src/main/assets/template/webview_shell.apk
             cmp shell/build/outputs/apk/release/shell-release.apk "$template"
             signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
