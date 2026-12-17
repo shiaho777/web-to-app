@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
+import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.announcement.toAnnouncement
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.logging.AppLogger
@@ -32,6 +33,7 @@ import com.webtoapp.ui.components.StatusBarOverlay
 import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
+import com.webtoapp.ui.shared.stableTopForeground
 import com.webtoapp.util.TvUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,9 +139,8 @@ fun ShellScreen(
     var browserSurfaceRef by remember {
         mutableStateOf<com.webtoapp.core.engine.BrowserSurface?>(null)
     }
-    var statusBarAutoColor by remember { mutableStateOf<String?>(null) }
+    var pageEdges by remember { mutableStateOf(PageEdgeColors(null, null)) }
     var topTabColor by remember { mutableStateOf<String?>(null) }
-    var pageBottomAutoColor by remember { mutableStateOf<String?>(null) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
     var showLongPressMenu by remember { mutableStateOf(false) }
@@ -360,14 +361,10 @@ fun ShellScreen(
             resetStatusBarAutoColor = {
                 if (!usesPageEdgeColor()) return@createShellWebViewCallbacks
                 statusBarColorTracker?.reset()
-                if (statusBarAutoColor != null) {
-                    statusBarAutoColor = null
-                    onStatusBarAutoColorChanged(null)
-                }
-                if (pageBottomAutoColor != null) {
-                    pageBottomAutoColor = null
-                    onPageBottomColorChanged(null)
-                }
+                val previous = pageEdges
+                pageEdges = PageEdgeColors(null, null)
+                if (previous.top != null) onStatusBarAutoColorChanged(null)
+                if (previous.bottom != null) onPageBottomColorChanged(null)
             },
             scheduleStatusBarAutoColorSample = {
                 statusBarColorTracker?.scheduleSample(56L, settle = true)
@@ -531,14 +528,10 @@ fun ShellScreen(
                 onColors = { colors ->
                     com.webtoapp.ui.shared.WindowHelper.setImeGapColor(colors.page)
                     if (usesPageEdgeColor()) {
-                        if (statusBarAutoColor != colors.top) {
-                            statusBarAutoColor = colors.top
-                            onStatusBarAutoColorChanged(colors.top)
-                        }
-                        if (pageBottomAutoColor != colors.bottom) {
-                            pageBottomAutoColor = colors.bottom
-                            onPageBottomColorChanged(colors.bottom)
-                        }
+                        val previous = pageEdges
+                        pageEdges = colors
+                        if (previous.top != colors.top) onStatusBarAutoColorChanged(colors.top)
+                        if (previous.bottom != colors.bottom) onPageBottomColorChanged(colors.bottom)
                     }
                 }
             )
@@ -612,8 +605,8 @@ fun ShellScreen(
             }
         },
         statusBarHeightDp = statusConfig.statusBarHeightDp,
-        pageTopColor = statusBarAutoColor,
-        pageBottomColor = pageBottomAutoColor,
+        pageTopColor = pageEdges.top,
+        pageBottomColor = pageEdges.bottom,
         onTopTabColor = { topTabColor = it }
     )
 
@@ -709,7 +702,8 @@ fun ShellScreen(
         backgroundImage = if (isDarkTheme) statusConfig.statusBarBackgroundImageDark else statusConfig.statusBarBackgroundImage,
         backgroundAlpha = if (isDarkTheme) statusConfig.statusBarBackgroundAlphaDark else statusConfig.statusBarBackgroundAlpha,
         darkIcons = if (isDarkTheme) statusConfig.statusBarDarkIconsDark else statusConfig.statusBarDarkIcons,
-        pageTop = statusBarAutoColor,
+        pageTop = pageEdges.top,
+        pageForeground = pageEdges.stableTopForeground(),
         topTabColor = topTabColor,
         themeColor = MaterialTheme.colorScheme.background.toArgb(),
         pageBehindBar = hideToolbar && !showToolbar,

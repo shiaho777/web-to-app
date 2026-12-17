@@ -1,4 +1,5 @@
 package com.webtoapp.ui.webview
+import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.apkbuilder.buildMultiWebPreview
 import com.webtoapp.core.apkbuilder.withPreviewBrowserSettings
 import com.webtoapp.core.shell.forDevice
@@ -113,6 +114,7 @@ import com.webtoapp.ui.components.StatusBarOverlay
 import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
+import com.webtoapp.ui.shared.stableTopForeground
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
 import com.webtoapp.ui.shared.parseBandColor
@@ -1796,9 +1798,8 @@ fun WebViewScreen(
     var showFindBar by remember { mutableStateOf(false) }
     var consoleMessages by remember { mutableStateOf<List<ConsoleLogEntry>>(emptyList()) }
 
-    var statusBarAutoColor by remember { mutableStateOf<String?>(null) }
+    var pageEdges by remember { mutableStateOf(PageEdgeColors(null, null)) }
     var topTabColor by remember { mutableStateOf<String?>(null) }
-    var pageBottomAutoColor by remember { mutableStateOf<String?>(null) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
     var previewRetry by remember { mutableIntStateOf(0) }
@@ -1824,6 +1825,15 @@ fun WebViewScreen(
             config.statusBarColorMode in pageModes) ||
             (config.statusBarBackgroundTypeDark == com.webtoapp.data.model.StatusBarBackgroundType.COLOR &&
                 config.statusBarColorModeDark in pageModes)
+    }
+
+    fun updatePageColors(colors: PageEdgeColors) {
+        WindowHelper.setImeGapColor(colors.page)
+        if (!usesPageEdgeColor(webApp ?: previewApp)) return
+        val previous = pageEdges
+        pageEdges = colors
+        if (previous.top != colors.top) onStatusBarAutoColorChanged?.invoke(colors.top)
+        if (previous.bottom != colors.bottom) onPageBottomColorChanged?.invoke(colors.bottom)
     }
 
     LaunchedEffect(webApp?.id, webApp?.apkExportConfig?.isolationConfig) {
@@ -1854,8 +1864,7 @@ fun WebViewScreen(
             }
 
             if (!usesPageEdgeColor(app)) {
-                statusBarAutoColor = null
-                pageBottomAutoColor = null
+                pageEdges = PageEdgeColors(null, null)
                 onStatusBarAutoColorChanged?.invoke(null)
                 onPageBottomColorChanged?.invoke(null)
             } else {
@@ -2149,8 +2158,7 @@ fun WebViewScreen(
                 errorMessage = null
                 if (usesPageEdgeColor(webApp ?: previewApp)) {
                     statusBarColorTracker?.reset()
-                    statusBarAutoColor = null
-                    pageBottomAutoColor = null
+                    pageEdges = PageEdgeColors(null, null)
                     onStatusBarAutoColorChanged?.invoke(null)
                     onPageBottomColorChanged?.invoke(null)
                 }
@@ -2855,9 +2863,9 @@ fun WebViewScreen(
             toolbarCfg?.keyboardAdjustMode
         )
         val previewModeName = previewMode?.name ?: "TRANSPARENT"
-        val topBand = parseBandColor(PageEdgeChrome.topBandHex(previewModeName, statusBarAutoColor, customBand, previewDark))
+        val topBand = parseBandColor(PageEdgeChrome.topBandHex(previewModeName, pageEdges.top, customBand, previewDark))
         val bottomBand = parseBandColor(
-            PageEdgeChrome.bottomBandHex(previewModeName, pageBottomAutoColor, statusBarAutoColor, customBand, previewDark)
+            PageEdgeChrome.bottomBandHex(previewModeName, pageEdges.bottom, pageEdges.top, customBand, previewDark)
         )
         val bottomBandPx = with(density) { padBottom.toPx() }
         val bands = Modifier.pageEdgeBands(topBand, bottomBand, bottomBandPx)
@@ -3015,19 +3023,7 @@ fun WebViewScreen(
                                         webView = wv,
                                         shouldSample = { true },
                                         shouldSampleRenderedTop = { sampleRenderedTop.value },
-                                        onColors = { colors ->
-                                            WindowHelper.setImeGapColor(colors.page)
-                                            if (usesPageEdgeColor(webApp ?: previewApp)) {
-                                                if (statusBarAutoColor != colors.top) {
-                                                    statusBarAutoColor = colors.top
-                                                    onStatusBarAutoColorChanged?.invoke(colors.top)
-                                                }
-                                                if (pageBottomAutoColor != colors.bottom) {
-                                                    pageBottomAutoColor = colors.bottom
-                                                    onPageBottomColorChanged?.invoke(colors.bottom)
-                                                }
-                                            }
-                                        }
+                                        onColors = ::updatePageColors
                                     )
                                     tracker.attach()
                                     statusBarColorTracker = tracker
@@ -3303,19 +3299,7 @@ fun WebViewScreen(
                                         webView = this,
                                         shouldSample = { true },
                                         shouldSampleRenderedTop = { sampleRenderedTop.value },
-                                        onColors = { colors ->
-                                            WindowHelper.setImeGapColor(colors.page)
-                                            if (usesPageEdgeColor(webApp ?: previewApp)) {
-                                                if (statusBarAutoColor != colors.top) {
-                                                    statusBarAutoColor = colors.top
-                                                    onStatusBarAutoColorChanged?.invoke(colors.top)
-                                                }
-                                                if (pageBottomAutoColor != colors.bottom) {
-                                                    pageBottomAutoColor = colors.bottom
-                                                    onPageBottomColorChanged?.invoke(colors.bottom)
-                                                }
-                                            }
-                                        }
+                                        onColors = ::updatePageColors
                                     )
                                     tracker.attach()
                                     statusBarColorTracker = tracker
@@ -3558,7 +3542,8 @@ fun WebViewScreen(
         backgroundImage = if (previewDark) statusConfig?.statusBarBackgroundImageDark else statusConfig?.statusBarBackgroundImage,
         backgroundAlpha = (if (previewDark) statusConfig?.statusBarBackgroundAlphaDark else statusConfig?.statusBarBackgroundAlpha) ?: 1f,
         darkIcons = if (previewDark) statusConfig?.statusBarDarkIconsDark else statusConfig?.statusBarDarkIcons,
-        pageTop = statusBarAutoColor,
+        pageTop = pageEdges.top,
+        pageForeground = pageEdges.stableTopForeground(),
         topTabColor = topTabColor,
         themeColor = (if (shouldShowTopBar) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background).toArgb(),
         pageBehindBar = hideToolbar && !shouldShowTopBar,

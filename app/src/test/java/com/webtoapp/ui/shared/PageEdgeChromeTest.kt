@@ -75,6 +75,45 @@ class PageEdgeChromeTest {
     }
 
     @Test
+    fun `page foreground belongs to the same rendered background`() {
+        val sample = StatusBarPageColorSampler.decodePageEdgeColors(
+            """{"top":"#3598DB","topForeground":"#FFFFFF","bottom":"#FFFFFF"}"""
+        )
+        assertThat(sample.topForeground).isEqualTo("#FFFFFF")
+        assertThat(sample.withRenderedTop("#3598DB")).isEqualTo(sample)
+        assertThat(sample.withRenderedTop("#101010")).isEqualTo(PageEdgeColors("#101010", "#FFFFFF"))
+    }
+
+    @Test
+    fun `automatic icons match legible text on solid blue and red headers`() {
+        for (mode in listOf("PAGE_TOP", "TRANSPARENT")) {
+            for (color in listOf("#3598DB", "#E84C3D")) {
+                val light = statusBar(mode, pageTop = color, pageForeground = "#FFFFFF")
+                assertThat(light.darkIcons).isFalse()
+                assertThat(light.bandColor).isEqualTo(Color.parseColor(color))
+                assertThat(statusBar(mode, pageTop = color, pageForeground = "#000000").darkIcons).isTrue()
+                assertThat(statusBar(mode, pageTop = color).darkIcons).isTrue()
+                assertThat(statusBar(mode, pageTop = color, pageForeground = "#FFFFFF", darkIcons = true).darkIcons).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `poor contrast and unrelated surfaces do not inherit the page foreground`() {
+        val blue = "#3598DB"
+        val white = "#FFFFFF"
+        assertThat(statusBar(pageTop = blue, pageForeground = "#CCCCCC").darkIcons).isTrue()
+        assertThat(statusBar(pageTop = blue, pageForeground = "#80FFFFFF").darkIcons).isTrue()
+        assertThat(statusBar(pageTop = "#FFFF00", pageForeground = white).darkIcons).isTrue()
+        assertThat(statusBar(pageTop = "#101010", pageForeground = "#000000").darkIcons).isFalse()
+        assertThat(statusBar(pageTop = blue, topTabColor = blue, pageForeground = white).darkIcons).isTrue()
+        assertThat(statusBar(pageTop = blue, browserToolbarVisible = true, themeColor = Color.parseColor(blue),
+            pageForeground = white).darkIcons).isTrue()
+        assertThat(statusBar("CUSTOM", pageTop = blue, customColor = blue, pageForeground = white).darkIcons).isTrue()
+        assertThat(statusBar("PAGE_TOP", pageTop = blue, backgroundAlpha = 0.2f, pageForeground = white).darkIcons).isTrue()
+    }
+
+    @Test
     fun `normal transparent layout paints the sampled color and switches icons with it`() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val light = statusBar(pageTop = "#E2EAEE")
@@ -180,10 +219,11 @@ class PageEdgeChromeTest {
         themeColor: Int = Color.WHITE,
         pageBehindBar: Boolean = false,
         browserToolbarVisible: Boolean = false,
-        classicWindow: Boolean = false
+        classicWindow: Boolean = false,
+        pageForeground: String? = null
     ) = resolveStatusBarAppearance(
         mode, customColor, "COLOR", null, backgroundAlpha, darkIcons, pageTop, topTabColor,
-        themeColor, pageBehindBar, browserToolbarVisible, classicWindow
+        themeColor, pageBehindBar, browserToolbarVisible, classicWindow, pageForeground
     )
 
     private fun readSource(relativePath: String): String {

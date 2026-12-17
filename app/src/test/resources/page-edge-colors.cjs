@@ -105,3 +105,53 @@ assert.equal(observing, false)
 assert.equal(timers.size, 0)
 run(install)
 assert.ok(observing)
+
+overlay = () => true
+banner.backgroundColor = 'rgb(53, 152, 219)'
+const label = { color: 'rgb(255, 255, 255)', parentElement: banner }
+const secondary = { color: 'rgb(0, 0, 0)', parentElement: banner }
+const text = (parentElement, top) => ({
+    nodeType: 3, nodeValue: 'Header', parentElement,
+    rect: { left: 20, right: 80, top, bottom: top + 16, width: 60, height: 16 }
+})
+let nodes = [text(label, 12)]
+context.NodeFilter = { SHOW_ELEMENT: 1, SHOW_TEXT: 4 }
+document.createTreeWalker = root => {
+    let index = 0
+    return { nextNode: () => root === banner && nodes[index++] }
+}
+document.createRange = () => ({
+    selectNodeContents(node) { this.node = node },
+    getBoundingClientRect() { return this.node.rect }
+})
+document.elementFromPoint = (x, y) => y < 30 ? label : secondary
+assert.equal(colors().topForeground, '#FFFFFF')
+label.color = 'rgb(0, 0, 0)'
+assert.equal(colors().topForeground, '#000000')
+banner.backgroundColor = 'rgb(232, 76, 61)'
+label.color = 'rgb(255, 255, 255)'
+assert.equal(colors().topForeground, '#FFFFFF')
+label.opacity = '0.5'
+assert.equal(colors().topForeground, undefined)
+delete label.opacity
+label.backgroundColor = 'rgb(20, 20, 20)'
+assert.equal(colors().topForeground, undefined)
+delete label.backgroundColor
+label.webkitTextFillColor = 'rgba(255, 255, 255, 0.1)'
+assert.equal(colors().topForeground, undefined)
+delete label.webkitTextFillColor
+nodes.push(text(secondary, 34))
+assert.equal(colors().topForeground, undefined)
+nodes = [text(secondary, 120)]
+assert.equal(colors().topForeground, undefined)
+nodes = [text(secondary, 12)]
+assert.equal(colors().topForeground, undefined)
+nodes = [text(label, 12)]
+banner.backgroundImage = 'linear-gradient(red, blue)'
+assert.equal(colors().topForeground, undefined)
+delete banner.backgroundImage
+banner.backgroundColor = 'rgba(232, 76, 61, 0.5)'
+assert.equal(colors().topForeground, undefined)
+banner.backgroundColor = 'rgb(232, 76, 61)'
+overlay = x => x === 50
+assert.equal(colors().topForeground, undefined)

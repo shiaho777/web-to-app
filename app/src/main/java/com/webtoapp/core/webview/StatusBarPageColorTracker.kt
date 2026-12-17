@@ -68,7 +68,8 @@ object StatusBarPageColorSampler {
                 if (isNaN(r) || isNaN(g) || isNaN(b) || isNaN(a)) return null;
                 return rgbaToHex(r, g, b, a);
             }
-            function colorFromElement(element) {
+            var topSurface = null;
+            function colorFromElement(element, paint) {
                 var color = null;
                 for (var current = element; current; current = current.parentElement) {
                     var style = getComputedStyle(current);
@@ -80,13 +81,14 @@ object StatusBarPageColorSampler {
                         return null;
                     }
                     color = parseColor(style.backgroundColor);
+                    if (color && paint) paint.surface = current;
                 }
                 return color;
             }
-            function samplePoint(x, y) {
+            function samplePoint(x, y, paint) {
                 var stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [document.elementFromPoint(x, y)];
                 for (var i = 0; i < stack.length; i++) {
-                    var color = colorFromElement(stack[i]);
+                    var color = colorFromElement(stack[i], paint);
                     if (color) return color;
                 }
                 return null;
@@ -95,11 +97,57 @@ object StatusBarPageColorSampler {
                 var width = Math.max(1, window.innerWidth || 0);
                 var height = Math.max(1, window.innerHeight || 0);
                 var sampleY = Math.max(1, Math.min(height - 1, Math.round(y)));
-                var colors = [0.2, 0.5, 0.8].map(function(ratio) {
-                    return samplePoint(Math.max(1, Math.min(width - 1, Math.round(width * ratio))), sampleY);
+                var paints = [{}, {}, {}];
+                var colors = [0.2, 0.5, 0.8].map(function(ratio, index) {
+                    return samplePoint(Math.max(1, Math.min(width - 1, Math.round(width * ratio))), sampleY, paints[index]);
                 });
-                if (colors[0] && colors[0] === colors[2]) return colors[0];
-                return colors[1] || colors[0] || colors[2];
+                var color = colors[0] && colors[0] === colors[2] ? colors[0] : colors[1] || colors[0] || colors[2];
+                if (samplingTop && color) {
+                    var left = paints[0].surface, center = paints[1].surface, right = paints[2].surface;
+                    if (left && left === right) topSurface = left;
+                    else if (center && (center === left || center === right)) topSurface = center;
+                }
+                return color;
+            }
+            function onHeaderSurface(element) {
+                for (var current = element; current; current = current.parentElement) {
+                    var style = getComputedStyle(current);
+                    if (Number(style.opacity) < 1 || style.visibility === 'hidden' ||
+                        (style.filter && style.filter !== 'none') ||
+                        (style.mixBlendMode && style.mixBlendMode !== 'normal')) return false;
+                    if (current === topSurface) return true;
+                    if (style.backgroundImage && style.backgroundImage !== 'none') return false;
+                    if (parseColor(style.backgroundColor)) return false;
+                }
+                return false;
+            }
+            function headerForeground() {
+                if (renderTop || !topSurface || topSurface === document.body ||
+                    topSurface === document.documentElement || !document.createTreeWalker) return;
+                var walker = document.createTreeWalker(topSurface, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+                var range = document.createRange();
+                var foreground;
+                var measured = 0;
+                for (var i = 0; i < 40 && measured < 8; i++) {
+                    var node = walker.nextNode();
+                    if (!node) break;
+                    if (node.nodeType !== 3 || !node.nodeValue.trim()) continue;
+                    measured++;
+                    range.selectNodeContents(node);
+                    var rect = range.getBoundingClientRect();
+                    var x = (rect.left + rect.right) / 2;
+                    var y = (rect.top + rect.bottom) / 2;
+                    if (rect.width < 2 || rect.height < 2 || x < 0 || x >= window.innerWidth || y < 0 || y > 64) continue;
+                    var element = node.parentElement;
+                    if (document.elementFromPoint(x, y) !== element || !onHeaderSurface(element)) continue;
+                    var style = getComputedStyle(element);
+                    var text = style.webkitTextFillColor || style.color;
+                    if (!text || text.indexOf('rgb(') !== 0) continue;
+                    var color = parseColor(text);
+                    if (foreground && foreground !== color) return;
+                    foreground = color;
+                }
+                return foreground;
             }
             function metaThemeColor() {
                 var tags = document.querySelectorAll('meta[name="theme-color" i]');
@@ -119,6 +167,7 @@ object StatusBarPageColorSampler {
                 metaThemeColor() ||
                 null;
             samplingTop = false;
+            var topForeground = headerForeground();
             var bottom = sampleArea(heightEdge(-1)) ||
                 sampleArea(heightEdge(-8)) ||
                 sampleArea(heightEdge(-24)) ||
@@ -131,7 +180,7 @@ object StatusBarPageColorSampler {
                 colorFromElement(document.documentElement) ||
                 top ||
                 bottom;
-            return JSON.stringify({ top: top, bottom: bottom, page: page, renderTop: renderTop });
+            return JSON.stringify({ top: top, bottom: bottom, page: page, topForeground: topForeground, renderTop: renderTop });
         })();
     """.trimIndent()
 
@@ -144,7 +193,7 @@ object StatusBarPageColorSampler {
                     (sample.renderTop || usesWebViewDarkening(webView))
                 ) {
                     sampleRenderedTop(webView, sample.renderTop) { renderedTop ->
-                        onColors(if (renderedTop == null) colors else colors.copy(top = renderedTop))
+                        onColors(colors.withRenderedTop(renderedTop))
                     }
                 } else {
                     onColors(colors)
@@ -228,7 +277,8 @@ object StatusBarPageColorSampler {
             PageEdgeColors(
                 top = parsed.optString("top").takeIf { it.isNotBlank() && it != "null" },
                 bottom = parsed.optString("bottom").takeIf { it.isNotBlank() && it != "null" },
-                page = parsed.optString("page").takeIf { it.isNotBlank() && it != "null" }
+                page = parsed.optString("page").takeIf { it.isNotBlank() && it != "null" },
+                topForeground = parsed.optString("topForeground").takeIf { it.isNotBlank() && it != "null" }
             ),
             parsed.optBoolean("renderTop")
         )
@@ -245,7 +295,15 @@ object StatusBarPageColorSampler {
     }
 }
 
-data class PageEdgeColors(val top: String?, val bottom: String?, val page: String? = null)
+data class PageEdgeColors(
+    val top: String?,
+    val bottom: String?,
+    val page: String? = null,
+    val topForeground: String? = null
+) {
+    internal fun withRenderedTop(rendered: String?): PageEdgeColors =
+        if (rendered == null || rendered == top) this else copy(top = rendered, topForeground = null)
+}
 
 internal fun representativeRenderedPageColor(pixels: IntArray, useMedian: Boolean = false): String? {
     val opaque = pixels.filter { it ushr 24 == 255 }

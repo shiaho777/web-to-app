@@ -3,8 +3,16 @@ package com.webtoapp.ui.shared
 import android.app.Activity
 import android.graphics.Color
 import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowInsetsControllerCompat
+import com.webtoapp.core.webview.PageEdgeColors
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 data class StatusBarAppearance(
@@ -24,6 +32,18 @@ data class StatusBarAppearance(
     }
 }
 
+@Composable
+internal fun PageEdgeColors.stableTopForeground(): String? {
+    var settled by remember(top) { mutableStateOf(topForeground) }
+    LaunchedEffect(top, topForeground) {
+        if (settled != topForeground) {
+            delay(120L)
+            settled = topForeground
+        }
+    }
+    return settled
+}
+
 internal fun resolveStatusBarAppearance(
     mode: String,
     customColor: String?,
@@ -36,7 +56,8 @@ internal fun resolveStatusBarAppearance(
     themeColor: Int,
     pageBehindBar: Boolean,
     browserToolbarVisible: Boolean,
-    classicWindow: Boolean
+    classicWindow: Boolean,
+    pageForeground: String? = null
 ): StatusBarAppearance {
     val imagePath = backgroundImage?.takeIf { backgroundType == "IMAGE" && !classicWindow }
     val alpha = backgroundAlpha.coerceIn(0f, 1f)
@@ -62,8 +83,9 @@ internal fun resolveStatusBarAppearance(
         themeColor
     )
     val drawBand = !classicWindow && (!transparent || !pageBehindBar)
-    val useDarkIcons = darkIcons ?: (ColorUtils.calculateContrast(Color.BLACK, visibleColor) >=
-        ColorUtils.calculateContrast(Color.WHITE, visibleColor))
+    val followsPage = imagePath == null && !browserToolbarVisible && tabColor == null &&
+        (mode == "PAGE_TOP" || (transparent && !classicWindow)) && visibleColor == sampledColor
+    val useDarkIcons = darkIcons ?: preferDarkStatusIcons(visibleColor, pageForeground.takeIf { followsPage })
     return StatusBarAppearance(
         bandColor = visibleColor.takeIf { drawBand && imagePath == null },
         imagePath = imagePath,
@@ -71,6 +93,19 @@ internal fun resolveStatusBarAppearance(
         darkIcons = useDarkIcons,
         windowColor = if (classicWindow) visibleColor else Color.TRANSPARENT
     )
+}
+
+private const val MIN_HEADER_CONTRAST = 3.0
+
+private fun preferDarkStatusIcons(background: Int, pageForeground: String?): Boolean {
+    val foreground = parseStatusBarColor(pageForeground)
+    if (foreground != null && Color.alpha(foreground) == 255 &&
+        ColorUtils.calculateContrast(foreground, background) >= MIN_HEADER_CONTRAST
+    ) {
+        return ColorUtils.calculateLuminance(foreground) < ColorUtils.calculateLuminance(background)
+    }
+    return ColorUtils.calculateContrast(Color.BLACK, background) >=
+        ColorUtils.calculateContrast(Color.WHITE, background)
 }
 
 private fun parseStatusBarColor(hex: String?): Int? =
