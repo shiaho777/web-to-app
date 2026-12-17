@@ -100,6 +100,7 @@ class ShellConfigRestoreTest {
                 longPressMenuEnabled = true,
                 longPressMenuStyle = LongPressMenuStyle.FULL,
                 pageZoomPercent = 80,
+                pageZoomBasisPoints = 8001,
                 textZoomPercent = 125,
                 viewportMode = ViewportMode.CUSTOM,
                 customViewportWidth = 1280,
@@ -162,6 +163,7 @@ class ShellConfigRestoreTest {
         assertThat(restored.downloadLocationMode).isEqualTo(DownloadLocationMode.APP_PRIVATE)
         assertThat(restored.longPressMenuStyle).isEqualTo(LongPressMenuStyle.FULL)
         assertThat(restored.pageZoomPercent).isEqualTo(80)
+        assertThat(restored.pageZoomBasisPoints).isEqualTo(8001)
         assertThat(restored.textZoomPercent).isEqualTo(125)
         assertThat(restored.viewportMode).isEqualTo(ViewportMode.CUSTOM)
         assertThat(restored.customViewportWidth).isEqualTo(1280)

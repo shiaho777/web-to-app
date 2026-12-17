@@ -1,13 +1,17 @@
 package com.webtoapp.core.webview
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.webtoapp.ui.MainActivity
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -22,11 +26,16 @@ import org.junit.runner.RunWith
 class PageZoomInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val finishedUrls = ArrayBlockingQueue<String>(8)
-    private lateinit var webView: WebView
+    private lateinit var webView: WtaWebView
+    private var scenario: ActivityScenario<MainActivity>? = null
 
     @After
     fun destroyWebView() {
-        if (::webView.isInitialized) instrumentation.runOnMainSync { webView.destroy() }
+        if (::webView.isInitialized) instrumentation.runOnMainSync {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
+        scenario?.close()
     }
 
     @Test
@@ -70,14 +79,52 @@ class PageZoomInstrumentedTest {
         assertSettledScale(1.5)
     }
 
-    private fun loadPage(zoomPercent: Int, textZoomPercent: Int? = null) {
+    @Test
+    fun fractionalZoomOutSurvivesReload() {
+        loadPage(100, preciseZoom = 9999)
+        assertPreciseScale(0.9999)
+        instrumentation.runOnMainSync { webView.reload() }
+        awaitPage(LANDING_URL)
+        assertPreciseScale(0.9999)
+    }
+
+    @Test
+    fun fractionalZoomInSurvivesLateViewportChanges() {
+        loadPage(100, preciseZoom = 10001)
+        assertPreciseScale(1.0001)
+    }
+
+    @Test
+    fun customZoomNearUpperLimitLeavesRoomForLayoutRounding() {
+        loadPage(500, preciseZoom = 49999)
+        assertPreciseScale(4.9999)
+    }
+
+    private fun assertPreciseScale(expected: Double) {
+        val report = viewportReport(expected)
+        assertEquals("visual viewport scale", expected, report.getDouble("currentScale"), 0.00004)
+    }
+
+    private fun loadPage(zoomPercent: Int, textZoomPercent: Int? = null, preciseZoom: Int? = null) {
+        var host: MainActivity? = null
+        if (preciseZoom != null) {
+            scenario = ActivityScenario.launch(MainActivity::class.java).onActivity { host = it }
+        }
         instrumentation.runOnMainSync {
-            webView = WebView(instrumentation.targetContext).apply {
+            webView = WtaWebView(host ?: instrumentation.targetContext).apply {
                 settings.javaScriptEnabled = true
                 settings.useWideViewPort = true
-                applySystemPageZoom(zoomPercent)
+                applySystemPageZoom(zoomPercent, preciseZoom)
                 applyConfiguredTextZoom(textZoomPercent)
                 webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                        pageZoomCorrection = preciseZoom?.let(::PageZoomCorrection)
+                    }
+
+                    override fun onPageCommitVisible(view: WebView, url: String) {
+                        pageZoomCorrection?.onVisible(this@apply)
+                    }
+
                     override fun shouldInterceptRequest(
                         view: WebView,
                         request: WebResourceRequest
@@ -96,6 +143,7 @@ class PageZoomInstrumentedTest {
                     }
 
                     override fun onPageFinished(view: WebView, url: String) {
+                        pageZoomCorrection?.onVisible(this@apply)
                         finishedUrls.offer(url)
                     }
                 }
@@ -104,6 +152,7 @@ class PageZoomInstrumentedTest {
                     View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY)
                 )
                 layout(0, 0, measuredWidth, measuredHeight)
+                host?.addContentView(this, ViewGroup.LayoutParams(600, 800))
                 loadUrl(LANDING_URL)
             }
         }
@@ -115,23 +164,29 @@ class PageZoomInstrumentedTest {
         instrumentation.runOnMainSync { assertEquals(url, webView.url) }
     }
 
-    private fun viewportReport(): JSONObject {
+    private fun viewportReport(expectedScale: Double? = null): JSONObject {
         val deadline = SystemClock.uptimeMillis() + 10_000
+        var latest: JSONObject? = null
         while (SystemClock.uptimeMillis() < deadline) {
             val ready = CountDownLatch(1)
             var result: String? = null
             instrumentation.runOnMainSync {
-                webView.evaluateJavascript("window.zoomReport || null") {
+                webView.evaluateJavascript("window.zoomReport && Object.assign({currentScale:visualViewport.scale}, window.zoomReport)") {
                     result = it
                     ready.countDown()
                 }
             }
             assertTrue(ready.await(3, TimeUnit.SECONDS))
             val json = result
-            if (json != null && json.startsWith("{")) return JSONObject(json)
+            if (json != null && json.startsWith("{")) {
+                latest = JSONObject(json)
+                if (expectedScale == null || kotlin.math.abs(latest.getDouble("currentScale") - expectedScale) < 0.00004) {
+                    return latest
+                }
+            }
             SystemClock.sleep(40)
         }
-        error("WebView did not report its viewport")
+        return latest ?: error("WebView did not report its viewport")
     }
 
     private fun assertScaleAndHeight(report: JSONObject, scale: Double) {

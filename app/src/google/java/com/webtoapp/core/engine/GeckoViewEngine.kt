@@ -2013,7 +2013,7 @@ class GeckoViewEngine(
     private fun injectPageZoomIfNeeded(url: String?) {
         val cfg = lastConfig ?: return
         if (!cfg.javaScriptEnabled) return
-        val script = com.webtoapp.core.webview.pageZoomDocumentScript(cfg.pageZoomPercent) ?: return
+        val script = com.webtoapp.core.webview.pageZoomDocumentScript(cfg.pageZoomPercent, cfg.pageZoomBasisPoints) ?: return
         if (url.isNullOrBlank() || url.startsWith("javascript:") || url.startsWith("about:")) return
         if (pageZoomInjectedUrl == url) return
         pageZoomInjectedUrl = url

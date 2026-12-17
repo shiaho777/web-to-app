@@ -12,10 +12,12 @@ import android.webkit.WebView
 class WtaWebView(context: Context) : WebView(context) {
     internal var owner: WebViewManager? = null
     internal var pageColors: PageColorObservation? = null
+    internal var pageZoomCorrection: PageZoomCorrection? = null
     private var destroyed = false
 
     override fun destroy() {
         if (destroyed) return
+        pageZoomCorrection = null
         destroyed = true
         try {
             owner?.discardWebView(this) ?: WebViewStreamRoutes.destroy(this)
@@ -36,7 +38,10 @@ class WtaWebView(context: Context) : WebView(context) {
         private set
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) lastInputWasPrimed = dispatchingActivationPrimer
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            lastInputWasPrimed = dispatchingActivationPrimer
+            if (!dispatchingActivationPrimer) pageZoomCorrection = null
+        }
         return super.dispatchTouchEvent(event)
     }
 

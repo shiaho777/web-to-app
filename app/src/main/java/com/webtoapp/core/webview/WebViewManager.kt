@@ -1108,7 +1108,9 @@ class WebViewManager(
 
         val preferLandscapeEmbeddedViewport = config.landscapeMode && !isDesktopModeRequested
 
-        val zoomPlan = planPageZoom(config.pageZoomPercent, config.initialScale)
+        val zoomPlan = planPageZoom(config.pageZoomPercent, config.initialScale, config.pageZoomBasisPoints)
+        val zoomLabel = zoomPlan.preciseZoom?.let(::formatPageZoom) ?: zoomPlan.initialScalePercent.toString()
+        if (webView is WtaWebView) webView.pageZoomCorrection = null
 
         webView.apply {
             settings.apply {
@@ -1145,7 +1147,7 @@ class WebViewManager(
                 }
 
                 if (zoomPlan.zoomActive) {
-                    AppLogger.d("WebViewManager", "Page zoom active: viewport modes deferred (${config.pageZoomPercent}%)")
+                    AppLogger.d("WebViewManager", "Page zoom active: viewport modes deferred ($zoomLabel%)")
                 } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN) {
                     useWideViewPort = true
                     loadWithOverviewMode = true
@@ -1274,8 +1276,8 @@ class WebViewManager(
             isHorizontalScrollBarEnabled = false
 
             if (zoomPlan.zoomActive) {
-                applySystemPageZoom(zoomPlan.initialScalePercent)
-                AppLogger.d("WebViewManager", "Set system page zoom: ${zoomPlan.initialScalePercent}%")
+                applySystemPageZoom(zoomPlan.initialScalePercent, zoomPlan.preciseZoom)
+                AppLogger.d("WebViewManager", "Set system page zoom: $zoomLabel%")
             } else if (config.initialScale > 0) {
                 setInitialScale(config.initialScale)
                 AppLogger.d("WebViewManager", "Set initial scale: ${config.initialScale}%")
@@ -1305,7 +1307,7 @@ class WebViewManager(
                 tappedPopupHandoffs.remove(this)?.remove(this)
             }
 
-            webViewClient = createWebViewClient(config, callbacks, applyViewportMode = !zoomPlan.zoomActive)
+            webViewClient = createWebViewClient(config, callbacks, zoomPlan)
 
             webChromeClient = createWebChromeClient(config, callbacks)
 
@@ -1649,8 +1651,9 @@ class WebViewManager(
     private fun createWebViewClient(
         config: WebViewConfig,
         callbacks: WebViewCallbacks,
-        applyViewportMode: Boolean
+        zoomPlan: PageZoomPlan
     ): WebViewClient {
+        val applyViewportMode = !zoomPlan.zoomActive
         var diagPageStartTime = 0L
         var diagRequestCount = 0
         var diagBlockedCount = 0
@@ -1882,6 +1885,7 @@ class WebViewManager(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                if (view is WtaWebView) view.pageZoomCorrection = zoomPlan.preciseZoom?.let(::PageZoomCorrection)
                 if (!url.isNullOrBlank() && url != "about:blank" && url != currentMainFrameUrl) {
                     rememberMainFrameReferer(currentMainFrameUrl)
                 }
@@ -2046,6 +2050,7 @@ class WebViewManager(
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 super.onPageCommitVisible(view, url)
+                if (view is WtaWebView && view.url == url) view.pageZoomCorrection?.onVisible(view)
                 currentMainFrameUrl = url ?: currentMainFrameUrl
 
                 val elapsed = System.currentTimeMillis() - diagPageStartTime
@@ -2074,6 +2079,7 @@ class WebViewManager(
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                if (view is WtaWebView && view.url == url) view.pageZoomCorrection?.onVisible(view)
                 view?.let { speechBridges[it]?.injectFallback(it) }
                 currentMainFrameUrl = url ?: currentMainFrameUrl
                 val elapsed = System.currentTimeMillis() - diagPageStartTime

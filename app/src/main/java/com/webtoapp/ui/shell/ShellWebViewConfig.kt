@@ -93,6 +93,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
 
         initialScale = config.webViewConfig.initialScale,
         pageZoomPercent = config.webViewConfig.pageZoomPercent,
+        pageZoomBasisPoints = config.webViewConfig.pageZoomBasisPoints,
         textZoomPercent = config.webViewConfig.textZoomPercent,
         viewportMode = try { com.webtoapp.data.model.ViewportMode.valueOf(config.webViewConfig.viewportMode) } catch (e: Exception) { com.webtoapp.data.model.ViewportMode.DEFAULT },
         customViewportWidth = config.webViewConfig.customViewportWidth,

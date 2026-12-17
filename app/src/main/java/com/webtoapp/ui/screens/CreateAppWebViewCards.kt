@@ -39,6 +39,8 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.BuildConfig
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.webview.formatPageZoom
+import com.webtoapp.core.webview.pageZoomValue
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
@@ -1004,21 +1006,18 @@ fun BrowserAdvancedConfigCard(
                                 onCheckedChange = { onConfigChange(config.copy(zoomEnabled = it)) }
                             )
                             WtaSectionDivider()
+                            val pageZoom = pageZoomValue(config.pageZoomPercent, config.pageZoomBasisPoints)
                             var pageZoomDialogOpen by remember { mutableStateOf(false) }
                             WtaChoiceRow(
                                 title = Strings.pageZoomSettingLabel,
                                 subtitle = Strings.pageZoomSettingHint.ifDescriptionsShown(),
-                                value = "${if (config.pageZoomPercent <= 0) 100 else config.pageZoomPercent}%",
+                                value = "${formatPageZoom(pageZoom)}%",
                                 onClick = { pageZoomDialogOpen = true }
                             )
                             if (pageZoomDialogOpen) {
                                 com.webtoapp.ui.components.ZoomPresetsDialog(
-                                    currentZoom = config.pageZoomPercent.takeIf { it > 0 } ?: 100,
-                                    onSelect = { percent ->
-                                        onConfigChange(config.copy(
-                                            pageZoomPercent = percent ?: 100
-                                        ))
-                                    },
+                                    currentZoom = pageZoom,
+                                    onSelect = { onConfigChange(config.withPageZoom(it)) },
                                     onDismiss = { pageZoomDialogOpen = false }
                                 )
                             }

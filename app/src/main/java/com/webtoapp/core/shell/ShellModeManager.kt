@@ -1275,6 +1275,9 @@ data class WebViewShellConfig(
     @SerializedName("pageZoomPercent")
     val pageZoomPercent: Int = 100,
 
+    @SerializedName("pageZoomBasisPoints")
+    val pageZoomBasisPoints: Int? = null,
+
     @SerializedName("textZoomPercent")
     val textZoomPercent: Int? = null,
 

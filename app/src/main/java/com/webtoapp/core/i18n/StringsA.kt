@@ -12903,6 +12903,19 @@ object StringsA {
         AppLanguage.KOREAN -> "페이지 확대"
     }
 
+    val pageZoomRangeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请输入 25% 到 500% 之间的数值，最多两位小数"
+        AppLanguage.ENGLISH -> "Enter 25% to 500% with up to two decimal places"
+        AppLanguage.ARABIC -> "أدخل نسبة من 25٪ إلى 500٪ بمنزلتين عشريتين كحد أقصى"
+        AppLanguage.PORTUGUESE -> "Insira de 25% a 500% com até duas casas decimais"
+        AppLanguage.SPANISH -> "Introduce entre 25 % y 500 % con hasta dos decimales"
+        AppLanguage.FRENCH -> "Saisissez de 25 % à 500 % avec deux décimales maximum"
+        AppLanguage.GERMAN -> "25 % bis 500 % mit bis zu zwei Nachkommastellen eingeben"
+        AppLanguage.RUSSIAN -> "Введите от 25 % до 500 %, до двух знаков после запятой"
+        AppLanguage.JAPANESE -> "25%～500% の範囲で小数点以下2桁まで入力できます"
+        AppLanguage.KOREAN -> "25%에서 500% 사이의 값을 소수점 둘째 자리까지 입력하세요"
+    }
+
     val pageZoomReset: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "重置"
         AppLanguage.ENGLISH -> "Reset"

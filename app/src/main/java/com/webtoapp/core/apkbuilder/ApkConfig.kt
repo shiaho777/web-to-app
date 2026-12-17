@@ -545,6 +545,7 @@ data class WebViewBlock(
 data class WebViewBehaviorBlock(
     val initialScale: Int = 0,
     val pageZoomPercent: Int = 100,
+    val pageZoomBasisPoints: Int? = null,
     val textZoomPercent: Int? = null,
     val viewportMode: String = "DEFAULT",
     val customViewportWidth: Int = 0,
