@@ -55,6 +55,7 @@ import com.webtoapp.core.shell.MultiWebShellConfig
 import com.webtoapp.core.adblock.AdBlocker
 import com.webtoapp.core.shell.MultiWebSiteShellConfig
 import com.webtoapp.core.shell.installBundledRules
+import com.webtoapp.core.shell.SiteAdBlock
 import com.webtoapp.core.shell.ownAdBlock
 import com.webtoapp.core.webview.WebViewManager
 import com.webtoapp.core.shell.ShellConfig
@@ -205,15 +206,61 @@ internal fun resolveSiteWebViewConfig(
     return if (androidTvMode) merged.forAndroidTv() else merged
 }
 
+internal val LocalMultiWebPluginEntry = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
+internal fun ShellConfig.pluginsForSite(site: MultiWebSiteShellConfig?): MergedSitePlugins {
+    val child = site?.siteShellConfig
+    return mergeSitePlugins(
+        sitesUseOwnConfig = multiWebConfig.sitesUseOwnConfig,
+        parentEnabled = pluginsEnabled,
+        parentIds = pluginIds,
+        parentPlugins = embeddedPlugins,
+        siteEnabled = child?.pluginsEnabled == true,
+        siteIds = child?.pluginIds.orEmpty(),
+        sitePlugins = child?.embeddedPlugins.orEmpty(),
+    )
+}
+
 private val LocalMultiWebPreview = staticCompositionLocalOf { false }
 
 @Composable
 private fun rememberSiteManager(
     parent: WebViewManager,
     config: ShellConfig,
-    site: MultiWebSiteShellConfig?
+    site: MultiWebSiteShellConfig?,
+    plugins: MergedSitePlugins,
+    selected: Boolean
 ): WebViewManager {
-    val policy = site?.ownAdBlock(config.multiWebConfig.sitesUseOwnConfig) ?: return parent
+    val policy = site?.ownAdBlock(config.multiWebConfig.sitesUseOwnConfig)
+    val manager = when {
+        policy != null -> {
+            val blocker = rememberSiteBlocker(config, site, policy)
+            remember(parent, site.id, blocker) { parent.createSiteManager(blocker) }
+        }
+        plugins.pluginsEnabled -> remember(parent, site?.id) { parent.createSiteManager() }
+        else -> parent
+    }
+    if (selected && plugins.pluginsEnabled) {
+        val entry = LocalMultiWebPluginEntry.current
+        val visible = !config.androidTvMode || plugins.embeddedPlugins.any { it.hasPanel }
+        DisposableEffect(manager, entry, visible) {
+            manager.setPluginHostActive(true)
+            entry?.value = visible
+            onDispose {
+                manager.setPluginHostActive(false)
+                entry?.value = false
+            }
+        }
+    }
+    return manager
+}
+
+@Composable
+private fun rememberSiteBlocker(
+    config: ShellConfig,
+    site: MultiWebSiteShellConfig,
+    policy: SiteAdBlock
+): AdBlocker? {
     val context = LocalContext.current
     val preview = LocalMultiWebPreview.current
     val blocker = remember(site.id, policy, preview) {
@@ -237,7 +284,7 @@ private fun rememberSiteManager(
             }
         }
     }
-    return remember(context, site.id, blocker) { WebViewManager(context, blocker) }
+    return blocker
 }
 
 @Composable
@@ -252,23 +299,16 @@ private fun SiteContent(
     swipeRefreshEnabled: Boolean,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
+    selected: Boolean = true,
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {}
 ) {
-    val siteManager = rememberSiteManager(webViewManager, config, site)
+    val merged = config.pluginsForSite(site)
+    val siteManager = rememberSiteManager(webViewManager, config, site, merged, selected)
     val siteCfg = site.siteShellConfig
     val sitesUseOwn = config.multiWebConfig.sitesUseOwnConfig
     val siteWebView = remember(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode) {
         resolveSiteWebViewConfig(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode)
     }
-    val merged = mergeSitePlugins(
-        sitesUseOwnConfig = sitesUseOwn,
-        parentEnabled = config.pluginsEnabled,
-        parentIds = config.pluginIds,
-        parentPlugins = config.embeddedPlugins,
-        siteEnabled = siteCfg?.pluginsEnabled == true,
-        siteIds = siteCfg?.pluginIds.orEmpty(),
-        sitePlugins = siteCfg?.embeddedPlugins.orEmpty(),
-    )
     val effectiveConfig = siteCfg?.copy(
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
         androidTvMode = config.androidTvMode,
@@ -760,6 +800,7 @@ private fun TabsMode(
                             SiteContent(
                                 site = site,
                                 config = config,
+                                selected = index == selectedTab,
                                 webViewConfig = webViewConfig,
                                 webViewCallbacks = samplingCallbacks,
                                 webViewManager = webViewManager,
@@ -1349,11 +1390,18 @@ private fun FeedMode(
     }
 
     if (openUrl != null) {
-        val urlCfg = remember(openUrl) {
+        val site = sitesById[openSiteId]
+        val plugins = config.pluginsForSite(site)
+        val urlCfg = remember(openUrl, openTitle, config, plugins) {
             (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
                 appName = openTitle,
                 appType = "WEB",
-                targetUrl = openUrl ?: ""
+                targetUrl = openUrl ?: "",
+                pluginsEnabled = plugins.pluginsEnabled,
+                pluginIds = plugins.pluginIds,
+                embeddedPlugins = plugins.embeddedPlugins,
+                pluginEntryStyle = config.pluginEntryStyle,
+                pluginPanelStyle = config.pluginPanelStyle
             )
         }
         LaunchedEffect(openUrl) {
@@ -1367,7 +1415,7 @@ private fun FeedMode(
                     webViewRecreationKey = (openUrl ?: "").hashCode(),
                     webViewConfig = webViewConfig,
                     webViewCallbacks = webViewCallbacks,
-                    webViewManager = lazyOf(rememberSiteManager(webViewManager, config, sitesById[openSiteId])),
+                    webViewManager = lazyOf(rememberSiteManager(webViewManager, config, site, plugins, selected = true)),
                     deepLinkUrl = openUrl,
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
@@ -1756,6 +1804,7 @@ private fun DrawerMode(
                                 SiteContent(
                                     site = site,
                                     config = config,
+                                    selected = isVisible,
                                     webViewConfig = webViewConfig,
                                     webViewCallbacks = webViewCallbacks,
                                     webViewManager = webViewManager,

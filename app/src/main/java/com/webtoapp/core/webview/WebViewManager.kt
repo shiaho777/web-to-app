@@ -713,6 +713,15 @@ class WebViewManager(
     private var expectLatePluginPayloads: Boolean = false
 
     private var pluginSession: com.webtoapp.core.plugin.PluginSession? = null
+    private var pluginHostActive = true
+
+    internal fun createSiteManager(blocker: AdBlocker? = adBlocker): WebViewManager =
+        WebViewManager(context, blocker).apply { pluginHostActive = false }
+
+    internal fun setPluginHostActive(active: Boolean) {
+        pluginHostActive = active
+        if (active) pluginSession?.attach() else pluginSession?.detach()
+    }
 
     private var gmBridge: com.webtoapp.core.extension.GreasemonkeyBridge? = null
     private var geoBridge: GeolocationBridge? = null
@@ -1474,7 +1483,7 @@ class WebViewManager(
                     }
                 }
                 session.setPlugins(pluginPayloads)
-                session.attach()
+                if (pluginHostActive) session.attach()
                 addJavascriptInterface(session.bridge, "__hcjBridge")
                 pluginSession = session
             }

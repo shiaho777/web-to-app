@@ -138,7 +138,12 @@ class MediumImpactFixesTest {
             .that(screen).doesNotContain("siteShellConfig?.adBlockRules")
         assertWithMessage("site content must receive a scoped browser manager")
             .that(sites).contains("webViewManager = lazyOf(siteManager)")
+        val article = sites.substringAfter("private fun FeedMode(").substringBefore("private fun DrawerMode(")
         assertWithMessage("articles retain their originating site")
-            .that(sites).contains("rememberSiteManager(webViewManager, config, sitesById[openSiteId])")
+            .that(article).contains("val site = sitesById[openSiteId]")
+        assertWithMessage("articles use the originating site's plugins")
+            .that(article).contains("val plugins = config.pluginsForSite(site)")
+        assertWithMessage("articles use the originating site's browser manager")
+            .that(article).contains("rememberSiteManager(webViewManager, config, site, plugins, selected = true)")
     }
 }
