@@ -142,6 +142,7 @@ object Strings {
     val healthLastChecked: String get() = StringsA.healthLastChecked
     val healthTitle: String get() = StringsA.healthTitle
     val healthOnline: String get() = StringsA.healthOnline
+    val healthPartial: String get() = StringsA.healthPartial
     val healthSlow: String get() = StringsA.healthSlow
     val healthOffline: String get() = StringsA.healthOffline
     val healthCaConfig: String get() = StringsA.healthCaConfig

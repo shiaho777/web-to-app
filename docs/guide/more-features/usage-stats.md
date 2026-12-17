@@ -13,9 +13,13 @@ Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](
 
 ## URL health
 
-- **Check Now** — test one app's target URL, or check all.
-- **Status** — online / slow / offline / unknown, with response time and last-checked timestamp.
-- The same status appears as a [health dot](/guide/main-screen/app-list) on app cards.
+**Site Health** counts websites. A single-site app contributes one URL. A multi-site app contributes each enabled HTTP or HTTPS website, including linked web projects. Disabled sites, local files and embedded runtimes are skipped.
+
+- Tap a multi-site app to see the results for each website. Search by app name, site name or URL, or tap a status count to filter the list.
+- Use the refresh button on an app to check its whole group, the one on a website to check just that site, or **Check all** to refresh every site.
+- Tap a website for response times, the success rate over 24 hours and seven days of history. Sites keep separate results even when they share a URL. Changing a URL hides samples from the previous address.
+
+The [home screen](/guide/main-screen/app-list) shows one dot for the whole group.
 
 Automatic checks cover HTTP and HTTPS. For HTTPS, each project uses the same system, user and imported CA settings as site analysis. Anti-capture disables trust in user-installed CAs. The certificate must still match the hostname.
 

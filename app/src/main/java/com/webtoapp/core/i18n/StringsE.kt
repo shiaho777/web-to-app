@@ -14851,16 +14851,16 @@ object StringsE {
     }
 
     val usageSitesHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "仅检测 HTTP 和 HTTPS 网页应用。响应达到 2 秒标为慢速。"
-        AppLanguage.ENGLISH -> "Only HTTP and HTTPS web apps are checked. Responses taking 2 seconds or more are marked slow."
-        AppLanguage.ARABIC -> "يتم فحص تطبيقات HTTP وHTTPS فقط. تُعد الاستجابة التي تستغرق ثانيتين أو أكثر بطيئة."
-        AppLanguage.PORTUGUESE -> "Só os apps Web HTTP e HTTPS são verificados. Respostas de 2 segundos ou mais são lentas."
-        AppLanguage.SPANISH -> "Solo se comprueban apps web HTTP y HTTPS. Una respuesta de 2 segundos o más se marca como lenta."
-        AppLanguage.FRENCH -> "Seules les applis Web HTTP et HTTPS sont vérifiées. Une réponse de 2 secondes ou plus est lente."
-        AppLanguage.GERMAN -> "Nur HTTP- und HTTPS-Web-Apps werden geprüft. Ab 2 Sekunden gilt eine Antwort als langsam."
-        AppLanguage.RUSSIAN -> "Проверяются только веб-приложения HTTP и HTTPS. Ответ от 2 секунд считается медленным."
-        AppLanguage.JAPANESE -> "HTTP と HTTPS のウェブアプリのみ対象です。応答が2秒以上なら低速と表示します。"
-        AppLanguage.KOREAN -> "HTTP 및 HTTPS 웹 앱만 점검합니다. 응답이 2초 이상 걸리면 느림으로 표시합니다."
+        AppLanguage.CHINESE -> "按网站统计，包含多站点应用中已启用的 HTTP 和 HTTPS 网站。响应达到 2 秒标为慢速。"
+        AppLanguage.ENGLISH -> "Counts include each enabled HTTP or HTTPS website in multi-site apps. Responses taking 2 seconds or more are marked slow."
+        AppLanguage.ARABIC -> "تشمل الأعداد كل موقع HTTP أو HTTPS مفعّل في التطبيقات متعددة المواقع. تُعد الاستجابة بطيئة إذا استغرقت ثانيتين أو أكثر."
+        AppLanguage.PORTUGUESE -> "A contagem inclui cada site HTTP ou HTTPS ativo em apps com vários sites. Respostas de 2 segundos ou mais são lentas."
+        AppLanguage.SPANISH -> "Se cuenta cada sitio HTTP o HTTPS activo en las apps multisitio. Las respuestas de 2 segundos o más se marcan como lentas."
+        AppLanguage.FRENCH -> "Chaque site HTTP ou HTTPS activé dans une appli multisite est compté. Les réponses de 2 secondes ou plus sont lentes."
+        AppLanguage.GERMAN -> "Jede aktive HTTP- oder HTTPS-Seite in Multi-Site-Apps zählt einzeln. Ab 2 Sekunden gilt eine Antwort als langsam."
+        AppLanguage.RUSSIAN -> "Учитывается каждый активный сайт HTTP или HTTPS в приложениях с несколькими сайтами. Ответ от 2 секунд считается медленным."
+        AppLanguage.JAPANESE -> "複数サイトアプリで有効な HTTP・HTTPS サイトも個別に集計します。応答に 2 秒以上かかると低速と表示します。"
+        AppLanguage.KOREAN -> "멀티 사이트 앱에서 활성화된 HTTP 및 HTTPS 사이트도 개별 집계합니다. 응답 시간이 2초 이상이면 느림으로 표시합니다."
     }
 
     val usageHistory: String get() = when (Strings.lang) {

@@ -127,7 +127,6 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
                 webAppRepository = webAppRepository,
             ),
             backgroundServicesStartup = BackgroundServicesStartup(
-                webAppRepository = webAppRepository,
                 healthMonitor = healthMonitor,
                 screenshotService = screenshotService,
             ),

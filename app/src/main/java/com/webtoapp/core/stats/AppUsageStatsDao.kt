@@ -13,7 +13,7 @@ private const val HEALTH_CHECK_NOT_IN_FUTURE =
     "checkedAt <= strftime('%s', 'now') * 1000 + CAST(substr(strftime('%f', 'now'), 4) AS INTEGER)"
 
 private const val LATEST_APP_HEALTH =
-    "SELECT * FROM app_health_records WHERE appId = :appId AND $HEALTH_CHECK_NOT_IN_FUTURE ORDER BY checkedAt DESC, id DESC LIMIT 1"
+    "SELECT * FROM app_health_records WHERE appId = :appId AND siteId = :siteId AND $HEALTH_CHECK_NOT_IN_FUTURE ORDER BY checkedAt DESC, id DESC LIMIT 1"
 
 @Dao
 interface AppUsageStatsDao {
@@ -75,20 +75,20 @@ interface AppUsageStatsDao {
     suspend fun isCurrentProject(appId: Long, url: String, updatedAt: Long): Boolean
 
     @Transaction
-    suspend fun saveHealthIfCurrent(record: AppHealthRecord, updatedAt: Long): Boolean {
-        if (!isCurrentProject(record.appId, record.url, updatedAt)) return false
+    suspend fun saveHealthIfCurrent(record: AppHealthRecord, projectUrl: String, updatedAt: Long): Boolean {
+        if (!isCurrentProject(record.appId, projectUrl, updatedAt)) return false
         insertHealthRecord(record)
         return true
     }
 
     @Query(LATEST_APP_HEALTH)
-    suspend fun getLatestHealthRecord(appId: Long): AppHealthRecord?
+    suspend fun getLatestHealthRecord(appId: Long, siteId: String = ""): AppHealthRecord?
 
     @Query(LATEST_APP_HEALTH)
-    fun getLatestHealthRecordFlow(appId: Long): Flow<AppHealthRecord?>
+    fun getLatestHealthRecordFlow(appId: Long, siteId: String = ""): Flow<AppHealthRecord?>
 
-    @Query("SELECT * FROM app_health_records WHERE appId = :appId AND checkedAt > :since ORDER BY checkedAt ASC")
-    fun getHealthHistory(appId: Long, since: Long): Flow<List<AppHealthRecord>>
+    @Query("SELECT * FROM app_health_records WHERE appId = :appId AND siteId = :siteId AND checkedAt > :since ORDER BY checkedAt ASC")
+    fun getHealthHistory(appId: Long, since: Long, siteId: String = ""): Flow<List<AppHealthRecord>>
 
     @Query("SELECT * FROM app_health_records WHERE appId = :appId ORDER BY checkedAt DESC LIMIT :limit")
     suspend fun getRecentHealthRecords(appId: Long, limit: Int = 50): List<AppHealthRecord>
@@ -97,9 +97,10 @@ interface AppUsageStatsDao {
     suspend fun getAllHealthRecords(): List<AppHealthRecord>
 
     @Query("""
-        SELECT h.* FROM web_apps a JOIN app_health_records h ON h.id = (
+        SELECT h.* FROM (SELECT DISTINCT appId, siteId FROM app_health_records) keys
+        JOIN app_health_records h ON h.id = (
             SELECT id FROM app_health_records
-            WHERE appId = a.id AND url = a.url AND $HEALTH_CHECK_NOT_IN_FUTURE
+            WHERE appId = keys.appId AND siteId = keys.siteId AND $HEALTH_CHECK_NOT_IN_FUTURE
             ORDER BY checkedAt DESC, id DESC LIMIT 1
         )
     """)
@@ -113,7 +114,7 @@ interface AppUsageStatsDao {
             SUM(CASE WHEN status = 'ONLINE' OR status = 'SLOW' THEN 1 ELSE 0 END) AS FLOAT
         ) / COUNT(*)
         FROM app_health_records
-        WHERE appId = :appId AND checkedAt > :since AND $HEALTH_CHECK_NOT_IN_FUTURE
+        WHERE appId = :appId AND siteId = :siteId AND checkedAt > :since AND $HEALTH_CHECK_NOT_IN_FUTURE
     """)
-    suspend fun getUptimePercent(appId: Long, since: Long): Float?
+    suspend fun getUptimePercent(appId: Long, since: Long, siteId: String = ""): Float?
 }

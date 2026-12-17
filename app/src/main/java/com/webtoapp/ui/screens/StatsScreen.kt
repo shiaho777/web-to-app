@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.stats.AppHealthMonitor
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.ui.components.AppIconImage
 import com.webtoapp.ui.design.*
@@ -41,7 +40,7 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
     val scope = currentKoinScope()
     val model: StatsModel = viewModel { StatsModel(scope.get(), scope.get()) }
     val stats by model.stats.collectAsStateWithLifecycle(initialValue = null)
-    val records by model.latest.collectAsStateWithLifecycle(initialValue = null)
+    val sites by model.sites.collectAsStateWithLifecycle(initialValue = null)
     val checking by model.checking.collectAsStateWithLifecycle()
     val clearing by model.clearing.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
@@ -64,7 +63,6 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
     var reset by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val focus = LocalFocusManager.current
-    val monitored = remember(apps) { apps.filter { AppHealthMonitor.canMonitor(it.appType, it.url) } }
     LaunchedEffect(usage) {
         search = false
         focus.clearFocus()
@@ -76,7 +74,7 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
         }
     }
     WtaScreen(title = Strings.statsTitle, onBack = onBack, snackbarHostState = snackbar, actions = {
-        if (if (usage) !stats.isNullOrEmpty() else monitored.isNotEmpty()) {
+        if (if (usage) !stats.isNullOrEmpty() else !sites.isNullOrEmpty()) {
             WtaIconButton({
                 search = !search
                 if (!search) {
@@ -93,7 +91,7 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
     }) {
         Column(Modifier.fillMaxSize()) {
             WtaTabRow(
-                tabs = listOf(WtaTab(Strings.usageOverview), WtaTab(Strings.healthTitle, count = monitored.size)),
+                tabs = listOf(WtaTab(Strings.usageOverview), WtaTab(Strings.healthTitle, count = sites?.size ?: 0)),
                 pagerState = pager,
                 modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)
             )
@@ -124,9 +122,9 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
                     if (snapshot == null) WtaLoadingState()
                     else UsageStatsPanel(apps, snapshot, now, usageQuery, clear = { reset = it })
                 } else {
-                    val snapshot = records
+                    val snapshot = sites
                     if (snapshot == null) WtaLoadingState()
-                    else WebsiteHealthPanel(monitored, snapshot, now, healthQuery, checking, model)
+                    else WebsiteHealthPanel(apps, snapshot, now, healthQuery, checking, model)
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.webtoapp.data.dao
 import androidx.room.*
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.MultiWebConfig
 import com.webtoapp.data.model.WebApp
 import kotlinx.coroutines.flow.Flow
 
@@ -28,6 +29,8 @@ data class WebAppStartupCandidate(
     val name: String,
     val url: String,
     val updatedAt: Long,
+    val appType: AppType = AppType.WEB,
+    val multiWebConfig: MultiWebConfig? = null,
 )
 
 internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = copy(
@@ -64,7 +67,7 @@ interface WebAppDao {
 
     @Query(
         """
-        SELECT id, name, url, updatedAt
+        SELECT id, name, url, updatedAt, appType, NULL AS multiWebConfig
         FROM web_apps
         WHERE appType = :appType
             AND iconPath IS NULL
@@ -80,10 +83,11 @@ interface WebAppDao {
 
     @Query(
         """
-        SELECT id, name, url, updatedAt
+        SELECT id, name, url, updatedAt, appType,
+            CASE WHEN appType = 'MULTI_WEB' THEN multiWebConfig END AS multiWebConfig
         FROM web_apps
-        WHERE appType = :appType
-            AND (url LIKE 'http://%' OR url LIKE 'https://%')
+        WHERE (appType = :appType AND (url LIKE 'http://%' OR url LIKE 'https://%'))
+            OR appType = 'MULTI_WEB'
         ORDER BY updatedAt DESC
         """
     )
