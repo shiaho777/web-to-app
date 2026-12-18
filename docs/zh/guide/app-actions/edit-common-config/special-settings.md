@@ -11,7 +11,7 @@
 - **方向 polyfill** —— `enableOrientationPolyfill`。
 - **兼容 polyfill** —— 一组兼容 shim(`enableCompatPolyfills`)。
 - **原生桥** —— 暴露带能力门控的 [`window.NativeBridge`](/zh/extensions/native-bridge)（`enableNativeBridge`、`nativeBridgeCapabilities`）。**文件夹**能力默认关闭。打开后，页面可选择一个目录，并在系统 WebView 上通过 `WtaDirectory` 列出、读取和写入。授权留在那台设备上，导出的应用需要再选一次。
-- **打印桥** —— 拦截 `window.print()` 和 PDF 输出到 Android 打印框架(`enablePrintBridge`)。
+- **打印桥**将 `window.print()` 和 PDF 交给 Android 打印框架（`enablePrintBridge`）。网页默认纵向打印，PDF 按第一页选择横向或纵向。可在系统打印对话框中更改方向和纸张大小。
 - **媒体会话桥** —— 把网页媒体接入系统媒体通知和锁屏控制,支持蓝牙耳机和 Android Auto(`enableMediaSession`)。
 - **后台继续播放** —— 离开应用后，正在播放的声音继续，通知栏可以暂停。画面会停，回到应用后接着播(`backgroundMediaPlayback`，默认关闭；打开时会同时打开媒体会话)。
 - **网页分享** —— 网页把文字和文件交给系统分享面板，由用户选择目标应用（`enableShareBridge`，默认开启）。说明文字可以和文件一起送出。文档使用和文件选择器相同的 MIME 类型。
@@ -22,7 +22,7 @@
 - **与其他应用同时播放** —— 让预览和导出使用 GeckoView，网页声音可以与其他应用同时播放。确认后会切换内核，未安装 GeckoView 时可前往「浏览器内核」下载。关闭选项会切回系统 WebView。GeckoView 会增加导出 APK 的体积，使用 ECH 时需要保留 GeckoView。音量由网页播放器和设备控制。
 - **媒体自动播放** —— 带范围(`mediaAutoplayEnabled`、`mediaAutoplayScope`:仅视频……)。
 - **图片修复** —— 修复损坏的图片(`enableImageRepair`)。
-- **滚动记忆** —— 记住滚动位置(`enableScrollMemory`)。
+- **滚动记忆**按网址在当前会话中保存滚动位置（`enableScrollMemory`）。手动滚动或页面跳转会停止恢复。带有授权码或令牌的登录回调网址会被跳过。
 - **启动时继续浏览** —— 网页应用可在**浏览体验**分组开启。下次打开时会回到上次加载的网页，恢复页面滚动位置。默认关闭，开启启动时清除浏览数据后不可用。通过链接打开应用时优先进入指定页面。
 - **返回状态保留** —— `enableBackStatePreservation`。
 - **Blob 下载拦截** —— 带范围和大小阈值(`enableBlobDownloadInterception`、`blobInterceptThresholdMb`)。仅系统 WebView;GeckoView 应用不需要这个开关也能保存 blob 和 `data:` 下载。
@@ -60,7 +60,7 @@
 - **防截屏** —— 阻止屏幕截取(`antiCapture`)。
 - **视频全屏时隐藏状态栏** —— 网页视频进入 HTML5 全屏播放时强制隐藏状态栏,退出全屏后恢复(`hideStatusBarInVideoFullscreen`,默认开启)。视频全屏期间优先于[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)中的"全屏显示状态栏"选项。
 - **文件 URL 的文件访问** —— `allowFileAccessFromFileURLs`、`allowUniversalAccessFromFileURLs`。
-- **错误页** —— 可自定义主页面加载失败时显示的内容。系统 WebView 和 GeckoView 在离线时都会使用此页，也可分别为 HTTP 4xx 和 5xx 响应启用它。遇到 Cloudflare 验证时会保留原页面，方便用户完成验证。
+- **错误页** —— 可自定义主页面加载失败时显示的内容。系统 WebView 和 GeckoView 在离线时都会使用此页，也可分别为 HTTP 4xx 和 5xx 响应启用它。遇到 Cloudflare 验证时会保留原页面，方便用户完成验证。如果登录后返回的 HTTPS 网页带有非空的 `code` 和 `state`，即使服务器以 404 返回 HTML，系统 WebView 也会保留该页面，让网站完成登录。
 - **性能优化** —— `performanceOptimization`。
 - **PWA 离线** —— 离线缓存策略(`pwaOfflineEnabled`、`pwaOfflineStrategy`)。
 - **每次打开都是新会话** —— 在 **网络与离线** 卡片上,与 PWA 离线相邻(`clearBrowsingDataOnLaunch`)。默认关闭。生成的 APK 会在每次冷启动(包括第二次打开)清除 Cookie、站点存储和磁盘上的 WebView 资料。它不能和 PWA 离线同时开启。保持关闭则资料目录保留。

@@ -14,9 +14,9 @@ RepoType: git
 Repo: https://github.com/shiaho777/web-to-app.git
 
 Builds:
-  - versionName: "3.1.0"
-    versionCode: 95
-    commit: v3.1.0
+  - versionName: "3.1.1"
+    versionCode: 96
+    commit: v3.1.1
     subdir: app
     gradle:
       - standard
@@ -55,5 +55,5 @@ MaintainerNotes: |-
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
 UpdateCheckData: app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([^"]+)"
-CurrentVersion: "3.1.0"
-CurrentVersionCode: 95
+CurrentVersion: "3.1.1"
+CurrentVersionCode: 96

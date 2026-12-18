@@ -154,7 +154,7 @@ WebToApp has a large number of switches. The sections below group them by use ca
 - **Dual engine** — System WebView by default, or an optional GeckoView (Firefox) runtime downloaded on first use.
 - **Kernel flavor disguise** — present as Chrome, Edge, Samsung Internet, Firefox, or Safari-style while keeping the real engine.
 - **Desktop mode**, custom User-Agent, and JS/CSS injection at document-start / end / idle.
-- **Page zoom** — set a per-app starting scale for the whole page. System WebView applies it before loading the site. GeckoView applies it through the page's viewport.
+- **[Page zoom](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/advanced-settings).** Choose a preset or set the initial zoom per app from 25% to 500% with up to two decimal places, such as 99.99%.
 - **Web app navigation** — reopen the last page and scroll position on launch, or open tapped dashboard links in the system browser.
 - **Android TV** — enable Android TV compatibility when exporting a web-based project to use the same APK on phones and TVs. TV users can move the cursor with the D-pad and switch sites with the remote. [Build APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk)
 - **Native launch content** — package a public first screen for Web and Multi-Site APKs while the configured browser loads the live page. See the [APK export guide](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export#public-native-launch-content).
@@ -287,7 +287,7 @@ WebToApp ships a built-in AI agent (open from **⋮ → Agent**) that can operat
 | Ports & engines | Scan/kill ports, check/select/delete browser engines (WebView, GeckoView) |
 | Runtimes | Status, install, and cache-clear for Node.js, PHP, Python, Go, WordPress, Linux env |
 | Ad-block | Rule counts, import/remove/enable/disable hosts subscriptions |
-| Stats & health | Usage statistics, URL health checks |
+| [Stats & health](https://shiaho777.github.io/web-to-app/guide/more-features/usage-stats) | App usage, response times, success rates and failure reasons for each website in a Multi-Site project |
 | App modifier | List installed apps, clone/rebrand, batch import, export templates |
 | Build env & compliance | Initialize Linux build env, install components, Google Play policy checks |
 | Modules | List, create, update extension modules |
