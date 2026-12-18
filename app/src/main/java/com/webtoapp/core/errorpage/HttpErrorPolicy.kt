@@ -1,8 +1,29 @@
 package com.webtoapp.core.errorpage
 
 import com.webtoapp.core.webview.CloudflareCompat
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object HttpErrorPolicy {
+
+    fun isAuthorizationCallback(url: String?): Boolean {
+        if (url == null || '?' !in url) return false
+        val target = url.toHttpUrlOrNull() ?: return false
+        return target.isHttps &&
+            !target.queryParameterValues("code").singleOrNull().isNullOrBlank() &&
+            !target.queryParameterValues("state").singleOrNull().isNullOrBlank()
+    }
+
+    fun shouldPreserveCallback(
+        statusCode: Int,
+        method: String?,
+        url: String?,
+        mimeType: String?
+    ): Boolean {
+        if (statusCode != 404 || method != "GET") return false
+        val type = mimeType?.substringBefore(';')?.trim()
+        return (type.equals("text/html", true) || type.equals("application/xhtml+xml", true)) &&
+            isAuthorizationCallback(url)
+    }
 
     fun errorUiEnabled(config: ErrorPageConfig, statusCode: Int): Boolean = when {
         statusCode in 500..599 -> config.showHttp5xxErrorUi

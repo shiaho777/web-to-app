@@ -349,17 +349,16 @@ object AppLogger {
             val pid = Process.myPid()
             val tid = Process.myTid()
 
+            val safeMessage = redactAuthParameters(
+                if (throwable == null) message else message + "\n" + getStackTraceString(throwable)
+            )
             val logLine = buildString {
                 append("$timestamp ")
                 append("$pid-$tid ")
                 append("[${level.label}] ")
                 append("[${category.label}] ")
                 append("[$tag] ")
-                append(message)
-                if (throwable != null) {
-                    append("\n")
-                    append(getStackTraceString(throwable))
-                }
+                append(safeMessage)
             }
 
             if (fileLoggingEnabled) {
@@ -373,12 +372,12 @@ object AppLogger {
             if (logToLogcat) {
                 val logcatTag = "[$category] $tag"
                 when (level) {
-                    Level.VERBOSE -> Log.v(logcatTag, message, throwable)
-                    Level.DEBUG -> Log.d(logcatTag, message, throwable)
-                    Level.INFO -> Log.i(logcatTag, message, throwable)
-                    Level.WARN -> Log.w(logcatTag, message, throwable)
-                    Level.ERROR -> Log.e(logcatTag, message, throwable)
-                    Level.FATAL -> Log.wtf(logcatTag, message, throwable)
+                    Level.VERBOSE -> Log.v(logcatTag, safeMessage)
+                    Level.DEBUG -> Log.d(logcatTag, safeMessage)
+                    Level.INFO -> Log.i(logcatTag, safeMessage)
+                    Level.WARN -> Log.w(logcatTag, safeMessage)
+                    Level.ERROR -> Log.e(logcatTag, safeMessage)
+                    Level.FATAL -> Log.wtf(logcatTag, safeMessage)
                 }
             }
 
@@ -450,9 +449,9 @@ object AppLogger {
                     append("\n$separator\n")
                 }
 
-                writeDirectly(crashInfo)
+                writeDirectly(redactAuthParameters(crashInfo))
 
-                Log.e(TAG, "Application crash logged", throwable)
+                Log.e(TAG, "Application crash logged")
 
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to log crash", e)
