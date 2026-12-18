@@ -154,7 +154,7 @@ WebToApp 的开关非常多。下面按使用场景分组,并用可折叠区段�
 - **双引擎** —— 默认系统 WebView,可选 GeckoView(Firefox)运行时(首次使用时下载)。
 - **内核风味伪装** —— 对外表现为 Chrome、Edge、Samsung Internet、Firefox 或 Safari 风格,但真实引擎不变。
 - **桌面模式**、自定义 User-Agent,以及 document-start / end / idle 三种时机的 JS/CSS 注入。
-- **页面缩放** —— 为每个应用设置整页的初始缩放比例。系统 WebView 在加载网站前设置初始比例。GeckoView 通过页面视口应用缩放。
+- **[页面缩放](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/advanced-settings)**。为每个应用选择预设比例，或在 25% 到 500% 之间输入自定义值，最多保留两位小数，例如 99.99%。
 - **网页导航** —— 启动时恢复上次页面和滚动位置，也可让点击的仪表盘链接在系统浏览器中打开。
 - **Android TV** —— 导出网页类项目时可开启「兼容 Android TV」，让手机和电视安装同一个 APK。在电视上可用遥控器方向键移动光标，也可用遥控器切换站点。[构建 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)
 - **公开原生首屏** —— 网页和多站点 APK 可在浏览器加载在线页面时先显示打包的首屏内容。见 [APK 导出指南](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#公开原生首屏)。
@@ -287,7 +287,7 @@ WebToApp 内置了一个 AI Agent(从 **⋮ → Agent** 打开),可以通过自�
 | 端口与引擎 | 扫描/终止端口,查看/切换/删除浏览器引擎(WebView、GeckoView) |
 | 运行时 | Node.js、PHP、Python、Go、WordPress、本地构建环境的状态查看、安装和缓存清理 |
 | 广告拦截 | 规则数量统计,导入/删除/启用/停用 hosts 订阅 |
-| 统计与健康 | 使用统计、URL 健康检查 |
+| [统计与健康](https://shiaho777.github.io/web-to-app/zh/guide/more-features/usage-stats) | 查看应用用量、多站点应用中各网站的响应时间、可用率和检测失败原因 |
 | 应用修改器 | 列出已安装应用、克隆/换壳、批量导入、导出模板 |
 | 构建环境与合规 | 初始化 Linux 构建环境、安装组件、Google Play 合规检查 |
 | 模块 | 列出、创建、更新扩展模块 |

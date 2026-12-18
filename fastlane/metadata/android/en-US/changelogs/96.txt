@@ -1,0 +1,6 @@
+- Set initial page zoom to two decimal places.
+- Check each website in a Multi-Site project and see why HTTPS checks fail.
+- Match system bars to the page and plugin controls to the active site.
+- Start web prints in portrait and use the first PDF page for orientation.
+- Fix sign-in callbacks, scroll restoration and service worker interference with page requests.
+- Save downloads under a new name when Android has a stale file record.

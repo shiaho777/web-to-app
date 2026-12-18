@@ -11,7 +11,7 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 - **Orientation polyfill** — `enableOrientationPolyfill`.
 - **Compat polyfills** — a bundle of compatibility shims (`enableCompatPolyfills`).
 - **Native bridge** — expose [`window.NativeBridge`](/extensions/native-bridge) with capability gates (`enableNativeBridge`, `nativeBridgeCapabilities`). The **Folder** capability stays off until enabled. The page then picks one directory and can list, read, and write it through `WtaDirectory` on the system WebView. The grant is kept on that device, so an exported app asks again.
-- **Print bridge** — intercept `window.print()` and PDF output to the Android print framework (`enablePrintBridge`).
+- **Print bridge** sends `window.print()` and PDFs to Android (`enablePrintBridge`). Web pages start in portrait. For a PDF, the first page determines the initial orientation. You can change orientation and paper size in the system print dialog.
 - **Media Session bridge** — bridge web media to the system media notification and lock-screen controls, including Bluetooth headsets and Android Auto (`enableMediaSession`).
 - **Keep playing in background** — audio that is already playing continues after you leave, and the notification can pause it. The picture stops until you come back (`backgroundMediaPlayback`, off by default; turning it on also turns on the media session).
 - **Share from the page** — the page hands text and files to the system share sheet, and the user picks the target app (`enableShareBridge`, on by default). A caption can go with the files. Documents use the same MIME types as the file chooser.
@@ -22,7 +22,7 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 - **Play alongside other apps** — uses GeckoView for preview and export so web audio can play alongside other apps. Confirm the engine change and download GeckoView from Browser Kernel if needed. Turning the setting off switches to System WebView. GeckoView adds to the exported APK size, and ECH requires GeckoView. Playback volume is controlled by the page and the device.
 - **Media autoplay** — with scope (`mediaAutoplayEnabled`, `mediaAutoplayScope`: video-only, …).
 - **Image repair** — fix broken images (`enableImageRepair`).
-- **Scroll memory** — remember scroll position (`enableScrollMemory`).
+- **Scroll memory** saves the scroll position for each URL in the current session (`enableScrollMemory`). Restoration stops when you scroll or the URL changes. Sign-in callbacks carrying authorization codes or tokens are skipped.
 - **Resume Last Page on Launch** — under **Browsing**, enable this for a Web App to reopen the last loaded page and restore its document scroll position. The toggle is off by default and is unavailable when browsing data is cleared on launch. Opening a specific link takes precedence over resuming.
 - **Back-state preservation** — `enableBackStatePreservation`.
 - **Blob download interception** — with scope and size threshold (`enableBlobDownloadInterception`, `blobInterceptThresholdMb`). System WebView only; GeckoView apps save blob and `data:` downloads without this switch.
@@ -60,7 +60,7 @@ For platforms that return to an **https** callback on the wrapped site's own hos
 - **Anti-capture** — block screen capture (`antiCapture`).
 - **Hide status bar in video fullscreen** — force-hide the status bar while a web video plays in HTML5 fullscreen, restoring it on exit (`hideStatusBarInVideoFullscreen`, on by default). Overrides the [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) "show status bar in fullscreen" option while the video holds the screen.
 - **File access from file URLs** — `allowFileAccessFromFileURLs`, `allowUniversalAccessFromFileURLs`.
-- **Error page** — choose the page shown when the main page cannot load. Offline failures use this page on both System WebView and GeckoView. You can also enable it separately for HTTP 4xx and 5xx responses. Cloudflare challenges remain interactive so visitors can complete them.
+- **Error page** — choose the page shown when the main page cannot load. Offline failures use this page on both System WebView and GeckoView. You can also enable it separately for HTTP 4xx and 5xx responses. Cloudflare challenges remain interactive so visitors can complete them. For an HTTPS sign-in callback with nonempty `code` and `state` parameters, System WebView keeps the HTML returned by a GET request even on a 404 so the site can finish signing you in.
 - **Performance optimization** — `performanceOptimization`.
 - **PWA offline** — offline cache strategy (`pwaOfflineEnabled`, `pwaOfflineStrategy`).
 - **Fresh session on launch** — on the **Network & Offline** card, next to PWA offline (`clearBrowsingDataOnLaunch`). Off by default. The generated APK then clears cookies, site storage, and the on-disk WebView profile on each cold start, including the second launch. It cannot be on together with PWA offline. Leaving it off keeps the profile.
