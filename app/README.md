@@ -24,3 +24,11 @@ Edit shared runtime code here. The [shell build](../shell/build.gradle.kts) sele
 [`clone-host/`](clone-host/) is a host-only library. Its Gradle name remains `:clone-host` and `syncCloneHostDex` stays disabled.
 
 The [musl patches and compiler helper](src/main/cpp/musl/) are inputs to `:app:buildMuslBridge`. The helper supplies the `__mulxc3` routine missing from the Android NDK’s `x86_64` runtime.
+
+## Sample projects
+
+[SamplePage](src/main/java/com/webtoapp/core/sample/SamplePage.kt) assembles each project from [shared UI files](src/main/assets/sample_projects/ui/) and the runtime files under its original ID. The default page language is Chinese. IDs ending in `-en` or `-ar` select English or right-to-left Arabic. The same extracted directory feeds preview and export.
+
+Edit the file named after the sample ID for its behavior and `ivory.css` for shared styles. Frontend samples include a ready-to-open `dist/index.html` and editable Vite sources. After changing the Vue or React lockfile, run `python3 scripts/build_sample_frontends.py` from the repository root to refresh the offline runtimes and notices.
+
+Increment `SAMPLE_CONTENT_VERSION` in [SampleProjectExtractor](src/main/java/com/webtoapp/core/sample/SampleProjectExtractor.kt) when shipping new sample content. Each version gets a separate directory to preserve earlier projects. Run `./gradlew :app:testStandardDebugUnitTest --tests '*SampleProjectExtractorTest'` to check all languages, cache repair and concurrent imports.

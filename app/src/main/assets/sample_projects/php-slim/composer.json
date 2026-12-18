@@ -1,9 +1,8 @@
 {
-  "name": "demo/slim-api",
-  "description": "Slim REST API 示例",
+  "name": "webtoapp/tasks",
   "require": {
-    "php": "^8.0",
-    "slim/slim": "^4.12",
-    "slim/psr7": "^1.6"
+    "php": "^8.1",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*"
   }
 }

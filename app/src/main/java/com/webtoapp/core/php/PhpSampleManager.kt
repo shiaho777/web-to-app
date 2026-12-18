@@ -14,19 +14,19 @@ object PhpSampleManager {
                 id = "php-laravel$suffix",
                 name = Strings.samplePhpLaravelName,
                 description = Strings.samplePhpLaravelDesc,
-                frameworkName = "Laravel",
-                icon = "priority_high",
-                tags = listOf("Laravel 10", Strings.sampleTagMvc, "Blade"),
-                brandColor = 0xFFFF2D20
+                frameworkName = "PHP",
+                icon = "edit",
+                tags = listOf("PHP 8", "Markdown", Strings.sampleTagSqlite),
+                brandColor = 0xFF925A43
             ),
             TypedSampleProject(
                 id = "php-slim$suffix",
                 name = Strings.samplePhpSlimName,
                 description = Strings.samplePhpSlimDesc,
-                frameworkName = "Slim",
-                icon = "priority_low",
-                tags = listOf("Slim 4", Strings.sampleTagRest, Strings.sampleTagLightweight),
-                brandColor = 0xFF74B72E
+                frameworkName = "PHP",
+                icon = "check",
+                tags = listOf("PHP 8", Strings.sampleTagRest, Strings.sampleTagSqlite),
+                brandColor = 0xFF496451
             ),
             TypedSampleProject(
                 id = "php-vanilla$suffix",

@@ -1,0 +1,88 @@
+function monitor(title, engine, endpoint, metrics) {
+  const panel = div('grid')
+  const history = div('bars')
+  const raw = el('pre')
+  let paused = false,
+    busy = false,
+    series = [],
+    selected = 0,
+    latest
+  const state = sub('')
+  const caption = h('')
+  const pause = action(t('暂停', 'Pause', 'إيقاف مؤقت'), () => {
+    paused = !paused
+    pause.textContent = paused ? t('继续', 'Resume', 'استئناف') : t('暂停', 'Pause', 'إيقاف مؤقت')
+    if (!paused) refresh()
+  })
+  function display() {
+    const values = metrics(latest)
+    panel.replaceChildren(
+      ...values.map(([label, n, unit], i) =>
+        button(
+          [sub(label), h(n + ' ' + unit)],
+          () => {
+            selected = i
+            display()
+          },
+          'panel',
+          {
+            'aria-pressed': String(i === selected),
+            style:
+              'background:' +
+              (selected === i ? 'var(--sage)' : 'var(--card)') +
+              ';color:var(--ink);text-align:start',
+          }
+        )
+      )
+    )
+    caption.textContent = values[selected][0]
+    const points = series.map((x) => x[selected][1])
+    const max = Math.max(1, ...points)
+    history.replaceChildren(
+      ...Array.from({ length: 18 }, (_, i) => {
+        const x = points[i]
+        return div(
+          '',
+          el('i', {
+            style:
+              'height:' +
+              (x == null ? 0 : Math.max(3, (x / max) * 100)) +
+              '%;background:' +
+              (x == null ? 'var(--line)' : '#4e705d'),
+          }),
+          el('small', {}, i === points.length - 1 ? '●' : '')
+        )
+      })
+    )
+    raw.textContent = JSON.stringify(latest, null, 2)
+  }
+  async function refresh() {
+    if (busy) return
+    busy = true
+    try {
+      const a = performance.now()
+      latest = await api(endpoint)
+      latest.roundTrip = Math.round((performance.now() - a) * 10) / 10
+      series = [...series, metrics(latest)].slice(-18)
+      display()
+      state.textContent = new Date().toLocaleTimeString(locale)
+    } catch (err) {
+      state.textContent = text.error
+      console.error(err)
+    } finally {
+      busy = false
+    }
+  }
+  render(
+    title,
+    engine,
+    pause,
+    panel,
+    card(row(caption, iconBtn('refresh', text.refresh, refresh)), history, state),
+    card(el('details', {}, el('summary', {}, 'GET ' + endpoint), raw))
+  )
+  refresh()
+  setInterval(() => {
+    if (!paused && !document.hidden) refresh()
+  }, 2500)
+}

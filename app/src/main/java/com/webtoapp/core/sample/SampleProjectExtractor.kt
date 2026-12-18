@@ -1,12 +1,15 @@
 package com.webtoapp.core.sample
 
 import android.content.Context
-import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.logging.AppLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
 data class TypedSampleProject(
@@ -24,8 +27,9 @@ object SampleProjectExtractor {
     private const val TAG = "SampleProjectExtractor"
     private const val SAMPLES_DIR = "sample_projects"
 
-    private const val SAMPLE_CONTENT_VERSION = 6
+    private const val SAMPLE_CONTENT_VERSION = 7
 
+    private val extractionLocks = ConcurrentHashMap<String, Mutex>()
     private val hiddenAssetsLock = Any()
     private val hiddenAssetsCache = mutableMapOf<String, Set<String>>()
 
@@ -50,79 +54,63 @@ object SampleProjectExtractor {
         forceRefresh: Boolean = false
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val outputDir = File(context.filesDir, "sample_projects/$projectId")
-
-            val versionFile = File(outputDir, ".version")
-            val currentVersion = getAppVersionCode(context)
-            val cachedVersion = if (versionFile.exists()) versionFile.readText().trim().toLongOrNull() else null
-
-            if (!forceRefresh && outputDir.exists() && cachedVersion == currentVersion) {
-
-                if (outputDir.listFiles()?.any { it.name != ".version" } == true) {
-                    AppLogger.d(TAG, "示例项目已存在且版本匹配: ${outputDir.absolutePath}")
-                    return@withContext Result.success(outputDir.absolutePath)
-                }
+            val page = SamplePage(projectId)
+            extractionLocks.getOrPut(projectId) { Mutex() }.withLock {
+                Result.success(extract(context, projectId, page, forceRefresh).absolutePath)
             }
-
-            AppLogger.i(TAG, "解压示例项目: $projectId (版本: $cachedVersion -> $currentVersion)")
-
-            outputDir.deleteRecursively()
-            outputDir.mkdirs()
-
-            val assetPath = "$SAMPLES_DIR/$projectId"
-            copyAssetFolder(context, assetPath, outputDir)
-            ensureSharedSampleAssets(context, projectId, outputDir)
-
-            versionFile.writeText(currentVersion.toString())
-
-            AppLogger.i(TAG, "示例项目已解压: ${outputDir.absolutePath}")
-            Result.success(outputDir.absolutePath)
-
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "解压示例项目失败: $projectId", e)
             Result.failure(e)
         }
     }
 
-    private fun getAppVersionCode(context: Context): Long {
-        return try {
-            val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                packageInfo.longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                packageInfo.versionCode.toLong()
-            }
+    private suspend fun extract(context: Context, projectId: String, page: SamplePage, forceRefresh: Boolean): File {
+        val outputDir = File(context.filesDir, "$SAMPLES_DIR/v$SAMPLE_CONTENT_VERSION/$projectId")
 
-            val sampleVersion = SAMPLE_CONTENT_VERSION.toLong()
-            versionCode xor sampleVersion xor (packageInfo.lastUpdateTime / 1000)
-        } catch (e: Exception) {
-            0L
+        val versionFile = File(outputDir, ".version")
+        val cached = versionFile.isFile && versionFile.readText() == SAMPLE_CONTENT_VERSION.toString()
+        if (!forceRefresh && cached && page.isComplete(outputDir)) {
+            return outputDir
         }
+        if (forceRefresh) check(outputDir.deleteRecursively())
+        outputDir.mkdirs()
+        versionFile.delete()
+
+        val assetPath = "$SAMPLES_DIR/${page.id}"
+        if (!page.pageOnly) copyAssetFolder(context, assetPath, outputDir)
+        page.write(outputDir) { path ->
+            context.assets.open("$SAMPLES_DIR/ui/$path").bufferedReader().use { it.readText() }
+        }
+        check(page.isComplete(outputDir)) { "Incomplete sample $projectId" }
+        ensureSharedSampleAssets(context, projectId, outputDir)
+
+        versionFile.writeText(SAMPLE_CONTENT_VERSION.toString())
+
+        AppLogger.i(TAG, "示例项目已解压: ${outputDir.absolutePath}")
+        return outputDir
     }
 
     private fun copyAssetFolder(context: Context, assetPath: String, targetDir: File) {
         val assetManager = context.assets
 
-        try {
-            val files = assetManager.list(assetPath) ?: return
+        val files = checkNotNull(assetManager.list(assetPath))
 
-            if (files.isEmpty()) {
-                assetManager.open(assetPath).use { input ->
-                    File(targetDir.parent, targetDir.name).outputStream().use { output ->
-                        input.copyTo(output)
-                    }
+        if (files.isEmpty()) {
+            assetManager.open(assetPath).use { input ->
+                checkNotNull(targetDir.parentFile).mkdirs()
+                targetDir.outputStream().use { output ->
+                    input.copyTo(output)
                 }
-            } else {
-                targetDir.mkdirs()
-                for (file in files) {
-                    copyAssetFolder(context, "$assetPath/$file", File(targetDir, file))
-                }
-
-                supplementHiddenAssetsFromApk(context, assetPath, targetDir, visibleNames = files.toSet())
             }
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "复制文件失败: $assetPath", e)
+        } else {
+            targetDir.mkdirs()
+            for (file in files) {
+                copyAssetFolder(context, "$assetPath/$file", File(targetDir, file))
+            }
+
+            supplementHiddenAssetsFromApk(context, assetPath, targetDir, visibleNames = files.toSet())
         }
     }
 
