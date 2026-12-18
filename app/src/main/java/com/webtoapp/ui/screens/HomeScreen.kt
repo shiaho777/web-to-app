@@ -565,9 +565,7 @@ fun HomeScreen(
                         return try {
                             org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.WebsiteScreenshotService::class.java)
                         } catch (e: Exception) {
-                            val resolveMessage = "service resolve failed: ${e.message}"
-                            com.webtoapp.core.logging.AppLogger.w("ScreenshotFlow", resolveMessage)
-                            android.util.Log.w("ScreenshotFlow", resolveMessage, e)
+                            com.webtoapp.core.logging.AppLogger.w("ScreenshotFlow", "service resolve failed", e)
                             null
                         }
                     }
