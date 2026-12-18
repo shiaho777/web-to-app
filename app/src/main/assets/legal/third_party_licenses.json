@@ -38,7 +38,9 @@
     { "name": "AndroidX Credentials (standard builds only)", "version": "1.5.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/credentials" },
     { "name": "googleid (Google ID, standard builds only)", "version": "1.1.1", "spdx": "Apache-2.0", "spdxNote": "Client library license; Google sign-in services are governed by Google's terms of service.", "url": "https://developers.google.com/identity" },
     { "name": "AndroidX Media", "version": "1.7.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/media" },
-    { "name": "Kotlin Standard Library", "version": "2.x", "spdx": "Apache-2.0", "url": "https://kotlinlang.org/" }
+    { "name": "Kotlin Standard Library", "version": "2.x", "spdx": "Apache-2.0", "url": "https://kotlinlang.org/" },
+    { "name": "Vue", "version": "3.5.46", "spdx": "MIT", "url": "https://github.com/vuejs/core" },
+    { "name": "React and React DOM", "version": "18.3.1", "spdx": "MIT", "url": "https://github.com/facebook/react" }
   ],
   "runtimes": [
     { "name": "Godot Engine Android", "version": "4.7.1", "spdx": "MIT", "spdxNote": "Downloaded for native Godot export. Bundled third-party licenses are included in godot_android/NOTICE.txt.", "url": "https://godotengine.org/license/" },

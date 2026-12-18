@@ -16,7 +16,7 @@ object PythonSampleManager {
                 description = Strings.samplePythonFlaskDesc,
                 frameworkName = "Flask",
                 icon = "science",
-                tags = listOf("Flask 3", Strings.sampleTagWsgi, "Jinja2"),
+                tags = listOf("Flask 3", Strings.sampleTagWsgi, "JSON"),
                 brandColor = 0xFF333333
             ),
             TypedSampleProject(
@@ -34,7 +34,7 @@ object PythonSampleManager {
                 description = Strings.samplePythonDjangoDesc,
                 frameworkName = "Django",
                 icon = "eco",
-                tags = listOf("Django 5", Strings.sampleTagOrm, Strings.sampleTagAdmin),
+                tags = listOf("Django 5", Strings.sampleTagOrm, Strings.sampleTagSqlite),
                 brandColor = 0xFF092E20
             )
         )

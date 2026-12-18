@@ -16,16 +16,16 @@ object WordPressSampleManager {
                 description = Strings.sampleWpBlogDesc,
                 frameworkName = "WordPress",
                 icon = "📝",
-                tags = listOf("WP 6.4", Strings.sampleTagBlog, Strings.sampleTagSqlite),
+                tags = listOf("WordPress", Strings.sampleTagBlog, Strings.sampleTagSqlite),
                 brandColor = 0xFF21759B
             ),
             TypedSampleProject(
                 id = "wp-woocommerce$suffix",
                 name = Strings.sampleWpWooName,
                 description = Strings.sampleWpWooDesc,
-                frameworkName = "WooCommerce",
+                frameworkName = "WordPress",
                 icon = "🛒",
-                tags = listOf("WooCommerce", Strings.sampleTagEcommerce, Strings.sampleTagSqlite),
+                tags = listOf("WordPress", Strings.sampleTagEcommerce, "JS"),
                 brandColor = 0xFF96588A
             ),
             TypedSampleProject(
