@@ -6,12 +6,6 @@
 
 ### Build Android APKs from web projects, directly on your phone.
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=shiaho.webtoapp">
-    <img src=".github/assets/google-play-en.png" width="368" alt="Get WebToApp on Google Play">
-  </a>
-</p>
-
 Start with a URL, local files or a server project. Preview it on your phone and build a signed APK. WebToApp also supports plugins, on-device runtimes and Google Play bundles for eligible projects.
 
 **English** · [简体中文](.github/docs/README_CN.md)
@@ -43,6 +37,12 @@ Start with a URL, local files or a server project. Preview it on your phone and 
 <p align="center">
   <a href="https://trendshift.io/repositories/22597?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-22597" target="_blank" rel="noopener noreferrer">
     <img src="https://trendshift.io/api/badge/repositories/22597" alt="shiaho777%2Fweb-to-app | Trendshift" width="250" height="55">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=shiaho.webtoapp">
+    <img src="docs/public/google-play-en.png" width="368" alt="Get WebToApp on Google Play">
   </a>
 </p>
 
@@ -141,7 +141,7 @@ Node.js, PHP, Python, Go, WordPress, image, and video stay in the app. Turn them
 
 ## Quick start
 
-1. Install WebToApp from [Google Play](https://play.google.com/store/apps/details?id=shiaho.webtoapp) or [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) on **Android 7.0 (API 24) or newer**.
+1. Download the builder from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) and install it on **Android 7.0 (API 24) or newer**.
 2. On **My Apps**, tap **Create App → Web**, enter an app name and website URL, then tap **Save**.
 3. Tap the project card to preview it. To adjust it, tap **⋮ → Edit** on the card and use **Search settings**.
 4. Tap **⋮ → Build APK → Build** on the project card. When the build finishes, tap **Install** and test the standalone app.

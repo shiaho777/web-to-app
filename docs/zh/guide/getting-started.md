@@ -8,7 +8,7 @@
 
 <LatestRelease variant="install" />
 
-也可以从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载构建器 APK。
+如果无法使用 Google Play，可以从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载 APK。两个版本各自保存项目，更新时请沿用原来的安装渠道。
 
 </div>
 

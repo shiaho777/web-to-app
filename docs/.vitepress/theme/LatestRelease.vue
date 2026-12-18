@@ -35,8 +35,9 @@ async function refreshRelease() {
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 
+defineProps<{ variant?: 'install' }>()
 const { lang } = useData()
 const zh = computed(() => lang.value.startsWith('zh'))
 const download = computed(() => info.value?.apk || info.value?.page || releases)
@@ -50,6 +51,21 @@ onMounted(refreshRelease)
 </script>
 
 <template>
+  <div class="wta-play">
+    <a href="https://play.google.com/store/apps/details?id=shiaho.webtoapp" target="_blank" rel="noreferrer">
+      <img
+        :src="withBase(zh ? '/google-play-zh-cn.png' : '/google-play-en.png')"
+        :alt="zh ? '在 Google Play 下载 WebToApp' : 'Get WebToApp on Google Play'"
+        :width="zh ? 264 : 302"
+      >
+    </a>
+    <span v-if="variant === 'install'">
+      {{ zh ? '点徽章打开 Google Play，确认开发者是 shiaho，然后点「安装」。' : 'Tap the badge to open Google Play. Check that the developer is shiaho, then tap Install.' }}
+    </span>
+    <span v-else>
+      {{ zh ? '通过 Google Play 安装和更新 WebToApp。支持 Android 7.0 及以上版本。' : 'Install and update WebToApp through Google Play on Android 7.0 or later.' }}
+    </span>
+  </div>
   <div class="wta-release">
     <a class="wta-release-btn" :href="download" target="_blank" rel="noreferrer">
       <svg

@@ -6,12 +6,6 @@
 
 ### 在手机上把 Web 项目打包成可安装的 Android APK。
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=shiaho.webtoapp">
-    <img src="../assets/google-play-zh-cn.png" width="320" alt="在 Google Play 下载 WebToApp">
-  </a>
-</p>
-
 导入网址、本地文件或服务端项目，在设备上预览、签名和安装。支持插件和本地运行时，符合条件的项目还可以导出 Google Play 所需的 AAB。
 
 [English](../../README.md) · **简体中文**
@@ -43,6 +37,12 @@
 <p align="center">
   <a href="https://trendshift.io/repositories/22597?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-22597" target="_blank" rel="noopener noreferrer">
     <img src="https://trendshift.io/api/badge/trendshift/repositories/22597/weekly?language=Kotlin" alt="shiaho777%2Fweb-to-app | Trendshift" width="250" height="55">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=shiaho.webtoapp">
+    <img src="../../docs/public/google-play-zh-cn.png" width="320" alt="在 Google Play 下载 WebToApp">
   </a>
 </p>
 
@@ -141,7 +141,7 @@ Node.js、PHP、Python、Go、WordPress、图片和视频的代码仍在应用�
 
 ## 快速上手
 
-1. 在 Android 7.0（API 24）或更高版本的设备上，从 [Google Play](https://play.google.com/store/apps/details?id=shiaho.webtoapp) 或 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 安装 WebToApp。
+1. 从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载构建器，安装到 Android 7.0（API 24）或更高版本的设备。
 2. 在「我的应用」点**创建应用 → 网页**，填写应用名称和网站地址，点**保存**。
 3. 点项目卡片预览。需要调整时，点卡片上的 **⋮ → 编辑**，用「搜索设置」定位选项。
 4. 点卡片上的 **⋮ → 构建 APK → 构建**。完成后点**安装**，在独立应用中验证效果。

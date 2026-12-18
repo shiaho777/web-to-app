@@ -406,6 +406,37 @@ html {
   opacity: 0.88;
 }
 
+.wta-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.wta-play a {
+  max-width: 100%;
+}
+
+.wta-play img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 646 / 250;
+}
+
+.wta-play span {
+  flex: 1 1 180px;
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+.VPHero .wta-play {
+  margin-top: 18px;
+}
+
 .wta-release {
   display: flex;
   flex-wrap: wrap;
@@ -505,12 +536,27 @@ html {
     width: 100%;
   }
 
+  .VPHero .wta-play,
   .VPHero .wta-release {
     justify-content: center;
   }
 }
 
 @media (max-width: 639px) {
+  .wta-play {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .wta-play span {
+    flex: none;
+  }
+
+  .wta-install .wta-release {
+    justify-content: center;
+    margin-top: 12px;
+  }
+
   .VPHero .image-container .VPImage {
     width: 120px;
     height: 120px;

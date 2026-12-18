@@ -16,6 +16,10 @@ outline: [2, 3]
 
 Android 7.0(API 24)或更高。
 
+### 已经装了 GitHub 版，能换到 Google Play 版吗？
+
+可以。[Google Play 版](https://play.google.com/store/apps/details?id=shiaho.webtoapp)（`shiaho.webtoapp`）和 [GitHub 版](https://github.com/shiaho777/web-to-app/releases)（`com.webtoapp`）可以同时安装。要迁移项目，先在 GitHub 版[导出备份](/zh/guide/more-features/data-backup)，再到 Google Play 版导入。确认项目能正常打开后，再决定是否卸载旧版。
+
 ### 构建应用需要电脑吗?
 
 不需要。整个构建 —— 二进制打补丁、签名、AAB 导出 —— 都在设备上完成。只有当你想从源码构建 WebToApp 本身时才需要电脑。

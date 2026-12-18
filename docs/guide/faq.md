@@ -16,6 +16,10 @@ Yes. WebToApp is open source under [The Unlicense](https://github.com/shiaho777/
 
 Android 7.0 (API 24) or newer.
 
+### Can I switch from the GitHub APK to Google Play?
+
+Yes. [Google Play](https://play.google.com/store/apps/details?id=shiaho.webtoapp) installs `shiaho.webtoapp` alongside the [GitHub edition](https://github.com/shiaho777/web-to-app/releases) (`com.webtoapp`). To move your projects, [export a backup](/guide/more-features/data-backup) from the GitHub edition and import it into the Play edition. Check that your projects open before removing the old app.
+
 ### Do I need a PC to build apps?
 
 No. The entire build — binary patching, signing, and AAB export — happens on-device. A PC is only needed if you want to build WebToApp itself from source.

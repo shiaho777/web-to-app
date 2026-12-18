@@ -8,7 +8,7 @@ Turn a website into an installable APK. You need an Android device running **And
 
 <LatestRelease variant="install" />
 
-You can also download the builder APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases).
+If Google Play is unavailable, download the APK from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases). For updates, use the same source you installed from. The two editions store projects separately.
 
 </div>
 
