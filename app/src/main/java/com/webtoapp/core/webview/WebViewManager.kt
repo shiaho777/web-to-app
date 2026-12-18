@@ -2092,7 +2092,10 @@ class WebViewManager(
                         }
                     }
 
-                    if (view != null && shouldRetryLoopbackMainFrameRequest(failedUrl, errorCode, rawDescription, description)) {
+                    val authorizationCallback = HttpErrorPolicy.isAuthorizationCallback(failedUrl)
+                    if (view != null && !authorizationCallback &&
+                        shouldRetryLoopbackMainFrameRequest(failedUrl, errorCode, rawDescription, description)
+                    ) {
                         val isSameRetry = failedUrl == loopbackMainFrameRetryUrl
                         val currentRetry = if (isSameRetry) loopbackMainFrameRetryCount else 0
                         if (currentRetry < LOOPBACK_MAIN_FRAME_MAX_RETRIES) {
@@ -2176,6 +2179,7 @@ class WebViewManager(
                     }
 
                     if (view != null &&
+                        !authorizationCallback &&
                         !isLocalRuntimeUrl(failedUrl) &&
                         !wasRecentlyInterceptedForDownload(failedUrl) &&
                         offlineNavigationRetry.shouldSilentRetry(
@@ -2255,6 +2259,10 @@ class WebViewManager(
                     val failedUrl = request.url?.toString()
                     val description = HttpErrorPolicy.describe(statusCode, reasonPhrase)
                     AppLogger.w("WebViewManager", "Main-frame HTTP error: url=$failedUrl code=$statusCode reason=$reason")
+                    if (HttpErrorPolicy.shouldPreserveCallback(statusCode, request.method, failedUrl, errorResponse?.mimeType)) {
+                        AppLogger.d("WebViewManager", "Preserving the authorization callback document")
+                        return
+                    }
                     val isCloudflareResponse = HttpErrorPolicy.keepsServerResponse(
                         statusCode = statusCode,
                         url = failedUrl,

@@ -2,7 +2,6 @@ package com.webtoapp.core.stats
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.util.Log
 import android.view.View
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -46,8 +45,6 @@ class WebsiteScreenshotService(private val context: Context) {
         File(context.filesDir, SCREENSHOT_DIR).also { it.mkdirs() }
     }
 
-    // Captures run an offscreen WebView on the main thread and take seconds each;
-    // serialize so list auto-capture and manual taps queue instead of piling up.
     private val captureMutex = Mutex()
 
     suspend fun captureScreenshot(appId: Long, url: String, app: WebApp? = null): String? = captureMutex.withLock {
@@ -65,14 +62,10 @@ class WebsiteScreenshotService(private val context: Context) {
     private suspend fun captureScreenshotLocked(appId: Long, url: String, app: WebApp?): String? {
         val scheme = android.net.Uri.parse(url).scheme?.lowercase(java.util.Locale.ROOT)
         if (scheme != "http" && scheme != "https" && scheme != "file") {
-            val invalidUrlMessage = "service skipped invalid url: appId=$appId, url=$url"
-            AppLogger.i("ScreenshotFlow", invalidUrlMessage)
-            Log.i("ScreenshotFlow", invalidUrlMessage)
+            AppLogger.i("ScreenshotFlow", "service skipped invalid url: appId=$appId, url=$url")
             return null
         }
 
-        // Rule parsing and plugin reads overlap the page load. A miss still
-        // captures the raw page; the card must not fail closed.
         return coroutineScope {
         val styles = app?.let {
             async(Dispatchers.IO) {
@@ -87,9 +80,7 @@ class WebsiteScreenshotService(private val context: Context) {
         withContext(Dispatchers.Main) {
 
             try {
-                val startMessage = "service start: appId=$appId, url=$url"
-                AppLogger.i("ScreenshotFlow", startMessage)
-                Log.i("ScreenshotFlow", startMessage)
+                AppLogger.i("ScreenshotFlow", "service start: appId=$appId, url=$url")
                 val isFileUrl = scheme == "file"
 
                 if (!slowDrawEnabled) {
@@ -130,9 +121,7 @@ class WebsiteScreenshotService(private val context: Context) {
                 webView.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, loadUrl: String?) {
                         super.onPageFinished(view, loadUrl)
-                        val finishedMessage = "service page finished: appId=$appId, loadUrl=$loadUrl"
-                        AppLogger.i("ScreenshotFlow", finishedMessage)
-                        Log.i("ScreenshotFlow", finishedMessage)
+                        AppLogger.i("ScreenshotFlow", "service page finished: appId=$appId, loadUrl=$loadUrl")
                         if (pageLoaded.isActive) {
                             pageLoaded.complete(true)
                         }
@@ -148,9 +137,7 @@ class WebsiteScreenshotService(private val context: Context) {
                         val failingUrl = request.url?.toString()
                         val description = error?.description?.toString()
                         AppLogger.w(TAG, "页面加载出错: $failingUrl → $description")
-                        val errorMessage = "service page error: appId=$appId, code=${error?.errorCode}, failingUrl=$failingUrl, description=$description"
-                        AppLogger.i("ScreenshotFlow", errorMessage)
-                        Log.i("ScreenshotFlow", errorMessage)
+                        AppLogger.i("ScreenshotFlow", "service page error: appId=$appId, code=${error?.errorCode}, failingUrl=$failingUrl, description=$description")
                         if (pageLoaded.isActive) {
                             pageLoaded.complete(false)
                         }
@@ -158,22 +145,16 @@ class WebsiteScreenshotService(private val context: Context) {
                 }
 
                 AppLogger.d(TAG, "开始加载: $url")
-                val loadMessage = "service loadUrl: appId=$appId, url=$url"
-                AppLogger.i("ScreenshotFlow", loadMessage)
-                Log.i("ScreenshotFlow", loadMessage)
+                AppLogger.i("ScreenshotFlow", "service loadUrl: appId=$appId, url=$url")
                 webView.loadUrl(url)
 
                 val loadCompleted = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
                     pageLoaded.await()
                 }
-                val waitMessage = "service wait finished: appId=$appId, pageLoaded=$loadCompleted"
-                AppLogger.i("ScreenshotFlow", waitMessage)
-                Log.i("ScreenshotFlow", waitMessage)
+                AppLogger.i("ScreenshotFlow", "service wait finished: appId=$appId, pageLoaded=$loadCompleted")
 
                 if (loadCompleted == false) {
-                    val skipMessage = "service capture skipped: appId=$appId, url=$url, reason=main frame load failed"
-                    AppLogger.w("ScreenshotFlow", skipMessage)
-                    Log.w("ScreenshotFlow", skipMessage)
+                    AppLogger.w("ScreenshotFlow", "service capture skipped: appId=$appId, url=$url, reason=main frame load failed")
                     destroyWebView(webView)
                     return@withContext null
                 }
@@ -190,15 +171,11 @@ class WebsiteScreenshotService(private val context: Context) {
 
                 val path = doCapture(webView, appId)
                 destroyWebView(webView)
-                val resultMessage = "service capture finished: appId=$appId, path=$path"
-                AppLogger.i("ScreenshotFlow", resultMessage)
-                Log.i("ScreenshotFlow", resultMessage)
+                AppLogger.i("ScreenshotFlow", "service capture finished: appId=$appId, path=$path")
                 path
             } catch (e: Exception) {
                 AppLogger.e(TAG, "截图失败: $url → ${e.message}")
-                val exceptionMessage = "service exception: appId=$appId, url=$url, error=${e.message}"
-                AppLogger.e("ScreenshotFlow", exceptionMessage, e)
-                Log.e("ScreenshotFlow", exceptionMessage, e)
+                AppLogger.e("ScreenshotFlow", "service exception: appId=$appId, url=$url, error=${e.message}", e)
                 null
             }
         }

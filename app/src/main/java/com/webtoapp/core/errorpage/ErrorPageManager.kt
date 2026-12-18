@@ -1,5 +1,7 @@
 package com.webtoapp.core.errorpage
 
+import com.webtoapp.core.logging.redactAuthParameters
+
 class ErrorPageManager(private val config: ErrorPageConfig) {
 
     private fun formatErrorCode(code: Int): String {
@@ -129,25 +131,11 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         val retryBtnText = config.retryButtonText.ifBlank { strings.retryButton }
         val showGame = config.showMiniGame
         val gameType = config.miniGameType
-        val autoRetry = config.autoRetrySeconds
+        val autoRetry = if (HttpErrorPolicy.isAuthorizationCallback(failedUrl)) 0 else config.autoRetrySeconds
 
         if (style != ErrorPageStyle.MATERIAL) {
             return generateLegacyPage(style, strings, retryBtnText, showGame, gameType, autoRetry, failedUrl, diagnostic, report)
         }
-
-        // failedUrl is attacker-controllable (whatever URL the app failed to load).
-        // JS-encode it first — the old ' -> \' swap left backslashes alone, so `\';payload;//`
-        // escaped the JS string — then escape single quotes for the single-quoted JS string
-        // literals it is interpolated into, and neutralize "</" so the payload cannot close
-        // the host <script> block either. For the onclick= attributes use [attrSafeUrl]:
-        // the `\"` pair must become &quot; there or it closes the HTML attribute early.
-        val safeUrl = failedUrl
-            ?.let { com.webtoapp.util.JsStrings.escape(it) }
-            ?.replace("</", "<\\/")
-            ?: ""
-        val attrSafeUrl = safeUrl.replace("\\\"", "&quot;")
-
-        val gameJs = if (showGame) ErrorPageGames.getGameJs(gameType) else ""
 
         return """
 <!DOCTYPE html>
@@ -242,7 +230,6 @@ body{
 
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
 
-/* Game overlay */
 .game-overlay{
     position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;
     display:none;flex-direction:column;align-items:center;justify-content:center;
@@ -262,7 +249,6 @@ body{
 .game-close:active{background:rgba(255,255,255,0.12);transform:scale(0.97);}
 canvas{border-radius:12px;margin-top:8px;touch-action:none;}
 
-/* Diagnostic card */
 .diag-card{
     max-width:380px;width:100%;margin:0 0 22px 0;
     padding:14px 16px;border-radius:14px;text-align:start;
@@ -332,6 +318,19 @@ ${if (showGame) """
 </div>
 """ else ""}
 
+${retryScript(failedUrl, autoRetry, showGame, gameType)}
+</body>
+</html>
+        """.trimIndent()
+    }
+
+    private fun retryScript(failedUrl: String?, autoRetry: Int, showGame: Boolean, gameType: MiniGameType): String {
+        val safeUrl = failedUrl
+            ?.let { com.webtoapp.util.JsStrings.escape(it) }
+            ?.replace("</", "<\\/")
+            ?: ""
+        val gameJs = if (showGame) ErrorPageGames.getGameJs(gameType) else ""
+        return """
 <script>
 var __retryUrl='$safeUrl';
 function retryLoad(){
@@ -355,19 +354,17 @@ __startAutoRetry();
 ${if (showGame) """
 var __gameStarted=false;
 function showGame(){
-    __stopAutoRetry();
+    ${if (autoRetry > 0) "__stopAutoRetry();" else ""}
     document.getElementById('gameOverlay').classList.add('active');
     if(!__gameStarted){__gameStarted=true;startGame();}
 }
-function hideGame(){document.getElementById('gameOverlay').classList.remove('active');__startAutoRetry();}
+function hideGame(){document.getElementById('gameOverlay').classList.remove('active');${if (autoRetry > 0) "__startAutoRetry();" else ""}}
 function startGame(){
     $gameJs
 }
 """ else ""}
 </script>
-</body>
-</html>
-        """.trimIndent()
+"""
     }
 
     private fun generateLegacyPage(
@@ -385,20 +382,6 @@ function startGame(){
         val resolvedSubtitle = diagnostic?.cause ?: strings.subtitle
         val styleCss = ErrorPageStyles.getStyleCss(style)
         val styleBody = ErrorPageStyles.getStyleBody(style, resolvedTitle, resolvedSubtitle)
-        val gameJs = if (showGame) ErrorPageGames.getGameJs(gameType) else ""
-
-        // failedUrl is attacker-controllable (whatever URL the app failed to load).
-        // JS-encode it first — the old ' -> \' swap left backslashes alone, so `\';payload;//`
-        // escaped the JS string — then escape single quotes for the single-quoted JS string
-        // literals it is interpolated into, and neutralize "</" so the payload cannot close
-        // the host <script> block either. For the onclick= attributes use [attrSafeUrl]:
-        // the `\"` pair must become &quot; there or it closes the HTML attribute early.
-        val safeUrl = failedUrl
-            ?.let { com.webtoapp.util.JsStrings.escape(it) }
-            ?.replace("</", "<\\/")
-            ?: ""
-        val attrSafeUrl = safeUrl.replace("\\\"", "&quot;")
-
         return """
 <!DOCTYPE html>
 <html lang="${strings.langCode}" dir="${strings.dir}">
@@ -429,7 +412,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;d
 .game-link:hover,.game-link:active{opacity:0.8;}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
 
-/* 游戏容器 */
 .game-overlay{
     position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;
     display:none;flex-direction:column;align-items:center;justify-content:center;
@@ -448,7 +430,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;d
 .game-close:active{background:rgba(255,255,255,0.1);}
 canvas{border-radius:8px;margin-top:4px;touch-action:none;}
 
-/* Diagnostic card (legacy) */
 .diag-card{
     max-width:380px;width:100%;margin:0 auto 18px auto;
     padding:12px 14px;border-radius:12px;text-align:start;
@@ -490,39 +471,7 @@ ${if (showGame) """
 </div>
 """ else ""}
 
-<script>
-var __retryUrl='$safeUrl';
-function retryLoad(){
-    if(__retryUrl)location.href=__retryUrl;
-    else location.reload();
-}
-${if (autoRetry > 0) """
-var __autoRetryTimer=null;
-function __stopAutoRetry(){if(__autoRetryTimer){clearInterval(__autoRetryTimer);__autoRetryTimer=null;}}
-function __startAutoRetry(){
-    if(__autoRetryTimer)return;
-    var sec=$autoRetry,el=document.getElementById('countdown');
-    __autoRetryTimer=setInterval(function(){
-        sec--;if(el)el.textContent=sec;
-        if(sec<=0){__stopAutoRetry();retryLoad();}
-    },1000);
-}
-__startAutoRetry();
-""" else ""}
-
-${if (showGame) """
-var __gameStarted=false;
-function showGame(){
-    __stopAutoRetry();
-    document.getElementById('gameOverlay').classList.add('active');
-    if(!__gameStarted){__gameStarted=true;startGame();}
-}
-function hideGame(){document.getElementById('gameOverlay').classList.remove('active');__startAutoRetry();}
-function startGame(){
-    $gameJs
-}
-""" else ""}
-</script>
+${retryScript(failedUrl, autoRetry, showGame, gameType)}
 </body>
 </html>
         """.trimIndent()
@@ -533,12 +482,6 @@ function startGame(){
         val mediaPath = config.customMediaPath ?: ""
         val retryBtnText = config.retryButtonText.ifBlank { strings.retryButton }
         val isVideo = mediaPath.endsWith(".mp4") || mediaPath.endsWith(".webm")
-        // failedUrl is attacker-controllable (whatever URL the app failed to load).
-        // JS-encode it first — the old ' -> \' swap left backslashes alone, so `\';payload;//`
-        // escaped the JS string — then escape single quotes for the single-quoted JS string
-        // literals it is interpolated into, and neutralize "</" so the payload cannot close
-        // the host <script> block either. For the onclick= attributes use [attrSafeUrl]:
-        // the `\"` pair must become &quot; there or it closes the HTML attribute early.
         val safeUrl = failedUrl
             ?.let { com.webtoapp.util.JsStrings.escape(it) }
             ?.replace("</", "<\\/")
@@ -709,12 +652,6 @@ body{
     ): String {
         val strings = getStrings()
         val retryBtnText = config.retryButtonText.ifBlank { strings.retryButton }
-        // failedUrl is attacker-controllable (whatever URL the app failed to load).
-        // JS-encode it first — the old ' -> \' swap left backslashes alone, so `\';payload;//`
-        // escaped the JS string — then escape single quotes for the single-quoted JS string
-        // literals it is interpolated into, and neutralize "</" so the payload cannot close
-        // the host <script> block either. For the onclick= attributes use [attrSafeUrl]:
-        // the `\"` pair must become &quot; there or it closes the HTML attribute early.
         val safeUrl = failedUrl
             ?.let { com.webtoapp.util.JsStrings.escape(it) }
             ?.replace("</", "<\\/")
@@ -812,7 +749,7 @@ ${errorDetailsHtml(report, strings)}
         sb.appendLine("device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         sb.appendLine("time: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}")
         sb.append("===============================")
-        return sb.toString()
+        return redactAuthParameters(sb.toString())
     }
 
     private fun jsEscape(raw: String): String = raw
