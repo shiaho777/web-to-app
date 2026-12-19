@@ -1,6 +1,8 @@
 package com.webtoapp.ui.shell
 
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,64 @@ import com.webtoapp.core.webview.WebViewManager
 import com.webtoapp.core.webview.WebViewRestoreGuard
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.components.WebSwipeRefreshLayout
+
+internal fun View.installBrowserTouch(onLongPress: ((Float, Float) -> Boolean)? = null) {
+    val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    var lastTouchX = 0f
+    var lastTouchY = 0f
+    var downFromFinger = false
+    var paging = false
+    setOnTouchListener { view, event ->
+        val handler = SiteTabSwipe.handler
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastTouchX = event.x
+                lastTouchY = event.y
+                downFromFinger = event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+                paging = false
+                if (downFromFinger) handler?.onDown(event)
+                if (event.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) view.requestFocus()
+                false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                lastTouchX = event.x
+                lastTouchY = event.y
+                if (handler == null || !downFromFinger) return@setOnTouchListener false
+                when (handler.onMove(event, touchSlop, view)) {
+                    TopTabMove.IGNORE -> return@setOnTouchListener false
+                    TopTabMove.CLAIM -> {
+                        paging = true
+                        view.cancelLongPress()
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                        val cancel = MotionEvent.obtain(event)
+                        cancel.action = MotionEvent.ACTION_CANCEL
+                        view.onTouchEvent(cancel)
+                        cancel.recycle()
+                    }
+                    TopTabMove.DRAG -> Unit
+                }
+                true
+            }
+            MotionEvent.ACTION_UP -> {
+                val consumed = downFromFinger && handler?.onUp(event) == true
+                if (onLongPress != null && !consumed) view.performClick()
+                downFromFinger = false
+                paging = false
+                consumed
+            }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (downFromFinger) handler?.onCancel()
+                downFromFinger = false
+                paging = false
+                false
+            }
+            else -> paging
+        }
+    }
+    if (onLongPress != null) {
+        setOnLongClickListener { downFromFinger && onLongPress(lastTouchX, lastTouchY) }
+    }
+}
 
 @Composable
 internal fun ShellBrowserAndroidView(
@@ -159,74 +219,11 @@ internal fun ShellBrowserAndroidView(
 
                     val wv = surface.webView
                     if (scene != null) sceneWebView = wv
-                    val touchSlop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
-                    var lastTouchX = 0f
-                    var lastTouchY = 0f
-                    var downFromFinger = false
-                    fun installTouch(target: android.view.View, clickOnUp: Boolean) {
-                        var paging = false
-                        target.setOnTouchListener { view, event ->
-                            val handler = SiteTabSwipe.handler
-                            when (event.actionMasked) {
-                                MotionEvent.ACTION_DOWN -> {
-                                    lastTouchX = event.x
-                                    lastTouchY = event.y
-                                    downFromFinger =
-                                        event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
-                                    paging = false
-                                    if (downFromFinger) handler?.onDown(event)
-                                    if (event.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) {
-                                        view.requestFocus()
-                                    }
-                                    false
-                                }
-                                MotionEvent.ACTION_MOVE -> {
-                                    lastTouchX = event.x
-                                    lastTouchY = event.y
-                                    if (handler == null || !downFromFinger) return@setOnTouchListener false
-                                    val move = handler.onMove(event, touchSlop)
-                                    if (move == TopTabMove.IGNORE) return@setOnTouchListener false
-                                    if (!paging) {
-                                        paging = true
-                                        view.cancelLongPress()
-                                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                                        val cancel = MotionEvent.obtain(event)
-                                        cancel.action = MotionEvent.ACTION_CANCEL
-                                        view.onTouchEvent(cancel)
-                                        cancel.recycle()
-                                    }
-                                    true
-                                }
-                                MotionEvent.ACTION_UP -> {
-                                    val consumed = downFromFinger && handler?.onUp(event) == true
-                                    if (clickOnUp && !consumed) view.performClick()
-                                    downFromFinger = false
-                                    paging = false
-                                    consumed
-                                }
-                                MotionEvent.ACTION_CANCEL -> {
-                                    if (downFromFinger) handler?.onCancel()
-                                    downFromFinger = false
-                                    paging = false
-                                    false
-                                }
-                                else -> paging
-                            }
-                        }
+                    if (wv != null && enableLongPress) {
+                        wv.installBrowserTouch { x, y -> webViewCallbacks.onLongPress(wv, x, y) }
+                    } else {
+                        surface.view.installBrowserTouch()
                     }
-                    if (wv != null) {
-                        installTouch(wv, clickOnUp = enableLongPress)
-                        if (enableLongPress) {
-                            wv.setOnLongClickListener {
-                                if (downFromFinger) {
-                                    webViewCallbacks.onLongPress(wv, lastTouchX, lastTouchY)
-                                } else {
-                                    false
-                                }
-                            }
-                        }
-                    }
-
                     if (wv != null) {
                         onWebViewCreated(wv)
                         onWebViewRefUpdated(wv)
@@ -261,9 +258,6 @@ internal fun ShellBrowserAndroidView(
                         deferredNavigation = { route -> navigateInitial(route) }
                     } else {
                         navigateInitial(initialUrl)
-                    }
-                    if (wv == null) {
-                        installTouch(surface.view, clickOnUp = false)
                     }
 
                     addView(

@@ -2,45 +2,29 @@ package com.webtoapp.ui.shell
 
 import android.view.MotionEvent
 import android.view.VelocityTracker
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import com.webtoapp.ui.shared.BrowserDrag
+import com.webtoapp.ui.shared.browserDrag
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 
 internal enum class TopTabMove { IGNORE, CLAIM, DRAG }
 
-/**
- * Bridge from the WebView / GeckoView touch listener to the top-tab pager.
- * The listener returns false until a horizontal gesture is claimed, so a
- * vertical read still scrolls the page. Null while bottom tabs, cards, or a
- * single site are showing.
- */
 internal object SiteTabSwipe {
     var handler: TopTabSwipeHandler? = null
 }
 
 internal interface TopTabSwipeHandler {
     fun onDown(event: MotionEvent)
-    fun onMove(event: MotionEvent, touchSlop: Int): TopTabMove
+    fun onMove(event: MotionEvent, touchSlop: Int, view: View): TopTabMove
     fun onUp(event: MotionEvent): Boolean
     fun onCancel()
 }
 
-/**
- * Finger position for [TabsMode] when the bar is on top.
- *
- * Not a [androidx.compose.foundation.pager.HorizontalPager]: paging items
- * would dispose the WebView once it left the viewport, and a GeckoView
- * SurfaceView only follows a real layout position (graphics-layer translation
- * leaves the surface behind). Visited sites stay composed; this object only
- * moves the ones currently on screen.
- *
- * Coordinates are raw screen pixels. The page is translating under the finger,
- * so the view-local x would change even when the finger is still and the page
- * would run away from the hand.
- */
 internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler {
     var position by mutableFloatStateOf(firstPosition)
     var pageCount: Int = 1
@@ -119,16 +103,18 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         track(event)
     }
 
-    override fun onMove(event: MotionEvent, touchSlop: Int): TopTabMove {
+    override fun onMove(event: MotionEvent, touchSlop: Int, view: View): TopTabMove {
         if (!tracking || tracker == null) return TopTabMove.IGNORE
         track(event)
         if (decidedScroll) return TopTabMove.IGNORE
         val totalDx = event.rawX - originRawX
         val totalDy = event.rawY - originRawY
         if (!claimed) {
-            if (abs(totalDx) < touchSlop && abs(totalDy) < touchSlop) return TopTabMove.IGNORE
+            val direction = browserDrag(totalDx, totalDy, touchSlop)
+            if (direction == BrowserDrag.PENDING) return TopTabMove.IGNORE
             if (!pagingEnabled || widthPx <= 0 || pageCount < 2 ||
-                abs(totalDx) <= abs(totalDy) * 1.2f
+                direction != BrowserDrag.HORIZONTAL ||
+                view.canScrollHorizontally(if (totalDx < 0f) 1 else -1)
             ) {
                 decidedScroll = true
                 return TopTabMove.IGNORE

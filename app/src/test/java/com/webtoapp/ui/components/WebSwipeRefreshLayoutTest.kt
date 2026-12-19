@@ -6,9 +6,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.webkit.ValueCallback
 import android.webkit.WebView
+import android.widget.FrameLayout
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.data.model.SwipeRefreshZone
+import com.webtoapp.ui.shell.SiteTabSwipe
+import com.webtoapp.ui.shell.TopTabPagerController
+import com.webtoapp.ui.shell.installBrowserTouch
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -24,6 +28,13 @@ class WebSwipeRefreshLayoutTest {
     private val replies = mutableListOf<ValueCallback<String>>()
     private val layout by lazy { WebSwipeRefreshLayout(context) }
     private var nativeScrolled = false
+    private var horizontalScrollDirection = 0
+    private val pager = TopTabPagerController(1f).apply {
+        widthPx = 800
+        pageCount = 3
+        pagingEnabled = true
+    }
+    private var time = 0L
     private val browser by lazy {
         object : WebView(context) {
             override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
@@ -31,11 +42,18 @@ class WebSwipeRefreshLayoutTest {
             }
 
             override fun canScrollVertically(direction: Int) = nativeScrolled && direction < 0
+
+            override fun canScrollHorizontally(direction: Int) = direction == horizontalScrollDirection
+
+            override fun onTouchEvent(event: MotionEvent) = true
         }
     }
 
     @Before
     fun attach() {
+        FrameLayout(context).addView(layout)
+        SiteTabSwipe.handler = pager
+        browser.installBrowserTouch()
         browser.settings.javaScriptEnabled = true
         layout.tag = BrowserSurface.fromWebView(browser)
         layout.addView(browser)
@@ -52,22 +70,133 @@ class WebSwipeRefreshLayoutTest {
 
     @After
     fun release() {
+        SiteTabSwipe.handler = null
+        pager.close()
         layout.removeAllViews()
         browser.destroy()
     }
 
-    private fun intercept(action: Int, y: Float, tool: Int = MotionEvent.TOOL_TYPE_FINGER): Boolean {
+    private fun touch(
+        action: Int,
+        x: Float,
+        y: Float,
+        tool: Int = MotionEvent.TOOL_TYPE_FINGER,
+        dispatch: (MotionEvent) -> Boolean = layout::dispatchTouchEvent
+    ): Boolean {
+        time += 16
         val event = MotionEvent.obtain(
-            1L, 2L, action, 1,
+            1L, time, action, 1,
             arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = tool }),
-            arrayOf(MotionEvent.PointerCoords().apply { x = 400f; this.y = y }),
+            arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y }),
             0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0
         )
         return try {
-            layout.onInterceptTouchEvent(event)
+            dispatch(event)
         } finally {
             event.recycle()
         }
+    }
+
+    private fun intercept(action: Int, y: Float, tool: Int = MotionEvent.TOOL_TYPE_FINGER) =
+        touch(action, 400f, y, tool, layout::onInterceptTouchEvent)
+
+    @Test
+    fun downwardDriftCannotCancelAnOngoingTabSwipeAfterRefresh() {
+        layout.bindRefresh(true, SwipeRefreshZone.ANYWHERE, true) {}
+        layout.bindRefresh(true, SwipeRefreshZone.ANYWHERE, false) {}
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        replies.single().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 540f, 303f)
+        assertThat(pager.position).isGreaterThan(1f)
+        touch(MotionEvent.ACTION_MOVE, 400f, 324f)
+        touch(MotionEvent.ACTION_MOVE, 120f, 344f)
+        touch(MotionEvent.ACTION_UP, 120f, 344f)
+        assertThat(pager.position).isEqualTo(2f)
+        assertThat(layout.isRefreshing).isFalse()
+    }
+
+    @Test
+    fun firstDiagonalMoveUsesDominantAxisEvenNearFortyFiveDegrees() {
+        touch(MotionEvent.ACTION_DOWN, 180f, 300f)
+        replies.single().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 182f, 305f)
+        touch(MotionEvent.ACTION_MOVE, 202f, 320f)
+        assertThat(pager.position).isLessThan(1f)
+        touch(MotionEvent.ACTION_MOVE, 700f, 368f)
+        touch(MotionEvent.ACTION_UP, 700f, 368f)
+        assertThat(pager.position).isEqualTo(0f)
+    }
+
+    @Test
+    fun delayedTopReplyCannotReclaimHorizontalDragEvenWhenItTurnsDownward() {
+        touch(MotionEvent.ACTION_DOWN, 600f, 200f)
+        touch(MotionEvent.ACTION_MOVE, 540f, 204f)
+        replies.single().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 530f, 410f)
+        assertThat(pager.position).isGreaterThan(1f)
+        touch(MotionEvent.ACTION_CANCEL, 530f, 410f)
+        assertThat(pager.position).isEqualTo(1f)
+        touch(MotionEvent.ACTION_DOWN, 400f, 250f)
+        replies.last().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 412f, 310f)
+        touch(MotionEvent.ACTION_MOVE, 430f, 650f)
+        touch(MotionEvent.ACTION_UP, 430f, 650f)
+        assertThat(layout.isRefreshing).isTrue()
+        assertThat(pager.position).isEqualTo(1f)
+    }
+
+    @Test
+    fun pageKeepsHorizontalDragUntilReleaseEvenIfItReachesTheEdge() {
+        horizontalScrollDirection = 1
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        replies.single().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 480f, 330f)
+        horizontalScrollDirection = 0
+        touch(MotionEvent.ACTION_MOVE, 80f, 570f)
+        touch(MotionEvent.ACTION_UP, 80f, 570f)
+        assertThat(pager.position).isEqualTo(1f)
+        assertThat(layout.isRefreshing).isFalse()
+    }
+
+    @Test
+    fun verticalScrollCannotBecomeATabSwipeWhenRefreshIsDisabled() {
+        layout.bindRefresh(false, SwipeRefreshZone.ANYWHERE, false) {}
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        touch(MotionEvent.ACTION_MOVE, 582f, 275f)
+        touch(MotionEvent.ACTION_MOVE, 80f, 200f)
+        touch(MotionEvent.ACTION_UP, 80f, 200f)
+        assertThat(pager.position).isEqualTo(1f)
+    }
+
+    @Test
+    fun secondFingerDisarmsBothGesturesUntilTheNextDown() {
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        val second = MotionEvent.obtain(
+            1L, time + 8, MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2,
+            Array(2) { index ->
+                MotionEvent.PointerProperties().apply { id = index; toolType = MotionEvent.TOOL_TYPE_FINGER }
+            },
+            Array(2) { index -> MotionEvent.PointerCoords().apply { x = 600f - index * 100f; y = 300f } },
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0
+        )
+        try {
+            layout.dispatchTouchEvent(second)
+            second.action = MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+            layout.dispatchTouchEvent(second)
+        } finally {
+            second.recycle()
+        }
+        replies.single().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 100f, 305f)
+        touch(MotionEvent.ACTION_MOVE, 80f, 580f)
+        touch(MotionEvent.ACTION_UP, 80f, 580f)
+        assertThat(pager.position).isEqualTo(1f)
+        assertThat(layout.isRefreshing).isFalse()
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        replies.last().onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 100f, 380f)
+        touch(MotionEvent.ACTION_UP, 100f, 380f)
+        assertThat(pager.position).isEqualTo(2f)
     }
 
     private fun down(y: Float = 300f, tool: Int = MotionEvent.TOOL_TYPE_FINGER) {

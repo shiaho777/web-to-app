@@ -3,12 +3,15 @@ package com.webtoapp.ui.components
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.webview.WebScrollTracker
 import com.webtoapp.data.model.SwipeRefreshZone
+import com.webtoapp.ui.shared.BrowserDrag
+import com.webtoapp.ui.shared.browserDrag
 import kotlin.math.roundToInt
 
 class WebSwipeRefreshLayout @JvmOverloads constructor(
@@ -23,8 +26,11 @@ class WebSwipeRefreshLayout @JvmOverloads constructor(
     var indicatorTravelDp: Float = 96f
     var triggerDistanceDp: Float = 64f
 
-    private class Pull(var ready: Boolean)
+    private class Pull(val x: Float, val y: Float, var ready: Boolean) {
+        var downward = false
+    }
 
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var pull: Pull? = null
     private var lastAppliedStart = Int.MIN_VALUE
     private var lastAppliedEnd = Int.MIN_VALUE
@@ -98,7 +104,7 @@ class WebSwipeRefreshLayout @JvmOverloads constructor(
         if (surface.view.canScrollVertically(-1)) return
         refreshIndicatorOffsetIfNeeded()
         val webView = surface.webView
-        val gesture = Pull(ready = webView == null || !webView.settings.javaScriptEnabled)
+        val gesture = Pull(ev.rawX, ev.rawY, ready = webView == null || !webView.settings.javaScriptEnabled)
         pull = gesture
         if (webView != null && !gesture.ready) {
             WebScrollTracker.checkTop(webView, ev.x, ev.y) { atTop ->
@@ -107,20 +113,39 @@ class WebSwipeRefreshLayout @JvmOverloads constructor(
         }
     }
 
+    private fun canPull(ev: MotionEvent): Boolean {
+        val gesture = pull ?: return false
+        if (!gesture.downward) {
+            when (browserDrag(ev.rawX - gesture.x, ev.rawY - gesture.y, touchSlop)) {
+                BrowserDrag.PENDING -> return false
+                BrowserDrag.DOWN -> gesture.downward = true
+                BrowserDrag.HORIZONTAL, BrowserDrag.UP -> {
+                    pull = null
+                    return false
+                }
+            }
+        }
+        if (canChildScrollUp()) {
+            pull = null
+            return false
+        }
+        return gesture.ready
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> beginPull(ev)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> pull = null
-            MotionEvent.ACTION_MOVE -> {
-                if (pull?.ready != true) return false
-                if (canChildScrollUp()) pull = null
-            }
+            MotionEvent.ACTION_MOVE -> if (!canPull(ev)) return false
         }
         return pull != null && super.onInterceptTouchEvent(ev)
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        return pull?.ready == true && super.onTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_MOVE && !canPull(ev)) return false
+        val handled = pull?.ready == true && super.onTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) pull = null
+        return handled
     }
 
     override fun onDetachedFromWindow() {
