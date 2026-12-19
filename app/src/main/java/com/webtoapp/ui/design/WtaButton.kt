@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -26,6 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+
+internal fun ColorScheme.primaryActionColors(keepVisibleWhenDisabled: Boolean = false) = ButtonColors(
+    containerColor = primaryContainer,
+    contentColor = onPrimaryContainer,
+    disabledContainerColor = if (keepVisibleWhenDisabled) primaryContainer else onSurface.copy(alpha = .12f),
+    disabledContentColor = if (keepVisibleWhenDisabled) onPrimaryContainer else onSurface.copy(alpha = .38f)
+)
 
 private fun buttonPadding(size: WtaButtonSize) = when (size) {
     WtaButtonSize.Small -> PaddingValues(horizontal = 16.dp, vertical = 6.dp)
@@ -104,9 +113,12 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
+            border = if (variant == WtaButtonVariant.Primary && enabled) {
+                BorderStroke(1.dp, palette.onPrimaryContainer.copy(alpha = .16f))
+            } else null,
             colors = colors ?: if (variant == WtaButtonVariant.Destructive) {
                 ButtonDefaults.buttonColors(containerColor = palette.error, contentColor = palette.onError)
-            } else ButtonDefaults.buttonColors(),
+            } else palette.primaryActionColors(),
             content = content
         )
         WtaButtonVariant.Tonal -> FilledTonalButton(
@@ -116,9 +128,7 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
-            colors = colors ?: ButtonDefaults.filledTonalButtonColors(
-                containerColor = palette.primaryContainer, contentColor = palette.onPrimaryContainer
-            ),
+            colors = colors ?: ButtonDefaults.filledTonalButtonColors(),
             content = content
         )
         WtaButtonVariant.Outlined -> OutlinedButton(

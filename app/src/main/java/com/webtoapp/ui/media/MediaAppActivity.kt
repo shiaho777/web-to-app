@@ -37,7 +37,7 @@ import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.shared.AspectRatioSurface
-import com.webtoapp.ui.theme.WebToAppTheme
+import com.webtoapp.ui.appearance.HostAppearanceTheme
 
 class MediaAppActivity : AppCompatActivity() {
 
@@ -106,7 +106,7 @@ class MediaAppActivity : AppCompatActivity() {
         }
 
         setContent {
-            WebToAppTheme { _ ->
+            HostAppearanceTheme { _ ->
                 MediaAppScreen(
                     config = config,
                     onExit = { finish() }

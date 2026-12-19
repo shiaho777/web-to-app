@@ -240,13 +240,13 @@ fun WtaChip(
     val chipModifier = modifier.wtaPressScale(source, .97f)
 
     val containerColor by animateColorAsState(
-        targetValue = if (selected) selectedContainerColor ?: colors.primary
-        else colors.surfaceContainerHigh,
+        targetValue = if (selected) selectedContainerColor ?: colors.primaryContainer
+        else colors.surfaceContainerLow,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "chipBg"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) selectedContentColor ?: colors.onPrimary
+        targetValue = if (selected) selectedContentColor ?: colors.onPrimaryContainer
         else colors.onSurfaceVariant,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "chipContent"

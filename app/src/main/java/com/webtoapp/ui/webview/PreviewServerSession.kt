@@ -9,6 +9,7 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.nodejs.NodeRuntime
 import com.webtoapp.core.php.PhpAppRuntime
 import com.webtoapp.core.python.PythonRuntime
+import com.webtoapp.core.sample.SampleColors
 import com.webtoapp.core.sample.SampleProjectExtractor
 import com.webtoapp.core.shell.findStaticDocumentRoot
 import com.webtoapp.core.shell.hasInstalledWordPressDatabase
@@ -137,6 +138,7 @@ internal class PreviewServerSession(
             return null
         }
         publish(WordPressPreviewState.StartingServer)
+        SampleColors.refresh(context, project)
         WordPressManager.ensureDbPhpExists(context, project)
         val runtime = WordPressPhpRuntime(context)
         stopBackend = runtime::stopServer
@@ -183,6 +185,7 @@ internal class PreviewServerSession(
         val phpAppRuntime = PhpAppRuntime(context)
         val projectDir = phpAppRuntime.getProjectDir(config.projectId)
         if (!projectDir.isDirectory) return fail(PhpAppPreviewState.Error(Strings.phpAppProjectNotFound))
+        SampleColors.refresh(context, projectDir)
         var actualDocRoot = config.documentRoot
         var actualEntryFile = config.entryFile
         var actualProjectDir = projectDir
@@ -235,6 +238,7 @@ internal class PreviewServerSession(
         }
         if (!projectDir.isDirectory) return fail(PythonAppPreviewState.Error(Strings.pyProjectNotFound))
         var actualProjectDir = projectDir
+        SampleColors.refresh(context, projectDir)
         var actualEntryFile = config.entryFile.ifBlank { "app.py" }
         var actualFramework = config.framework.ifBlank { "raw" }
         if (!File(actualProjectDir, actualEntryFile).exists()) {
@@ -293,6 +297,7 @@ internal class PreviewServerSession(
             runtime.syncProjectFromSource(config.projectId, it)
         }
         if (!project.isDirectory) return fail(NodeJsAppPreviewState.Error(Strings.nodeProjectNotFound))
+        SampleColors.refresh(context, project)
         val static = config.buildMode == NodeJsBuildMode.STATIC
         if (static) findStaticDocumentRoot(project)?.let { return serve(it) }
         val canRun = !static && runtime.isNodeAvailable()
@@ -322,6 +327,7 @@ internal class PreviewServerSession(
         val runtime = GoRuntime(context)
         val project = runtime.getProjectDir(config.projectId)
         if (!project.isDirectory) return fail(GoAppPreviewState.Error(Strings.goProjectNotFound))
+        SampleColors.refresh(context, project)
         val binary = resolveGoBinaryName(config.binaryName) { runtime.detectBinary(project) }
         val canBuild = binary.isEmpty() && File(project, "go.mod").isFile && GoDependencyManager.isGoToolchainReady(context)
         if (binary.isEmpty() && !canBuild) {

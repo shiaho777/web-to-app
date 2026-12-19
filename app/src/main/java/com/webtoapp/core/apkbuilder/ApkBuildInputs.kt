@@ -8,6 +8,7 @@ import com.webtoapp.core.nodejs.NodeRuntime
 import com.webtoapp.core.php.PhpAppRuntime
 import com.webtoapp.core.python.PythonDependencyManager
 import com.webtoapp.core.python.PythonRuntime
+import com.webtoapp.core.sample.SampleColors
 import com.webtoapp.core.scraper.StaticAssetScraper
 import com.webtoapp.core.wordpress.WordPressDependencyManager
 import com.webtoapp.core.wordpress.WordPressManager
@@ -66,7 +67,13 @@ internal class ApkBuildInputs(private val context: Context, private val app: Web
     fun cacheDirectories(staticPackDir: File?): List<File> =
         (listOfNotNull(projectDir, multiWebProjectDir, staticPackDir) + multiWebSiteSourceDirs.values).distinct()
 
-    suspend fun syncNodeSource() {
+    suspend fun prepareProjects() {
+        syncNodeSource()
+        projectDir?.let { SampleColors.refresh(context, it) }
+        multiWebSiteSourceDirs.values.distinct().forEach { SampleColors.refresh(context, it) }
+    }
+
+    private suspend fun syncNodeSource() {
         if (type != AppType.NODEJS_APP || projectDir == null) return
         val config = app.nodejsConfig ?: return
         val runtime = NodeRuntime(context)

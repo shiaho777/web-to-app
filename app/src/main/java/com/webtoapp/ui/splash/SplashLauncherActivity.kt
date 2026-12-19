@@ -36,7 +36,7 @@ import com.webtoapp.data.model.SplashType
 import com.webtoapp.ui.components.announcement.toUiTemplate
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.theme.WebToAppTheme
+import com.webtoapp.ui.appearance.HostAppearanceTheme
 import com.webtoapp.util.normalizeExternalIntentUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -79,7 +79,7 @@ class SplashLauncherActivity : AppCompatActivity() {
         }
 
         setContent {
-            WebToAppTheme { _ ->
+            HostAppearanceTheme { _ ->
                 SplashLauncherScreen(
                     payload = payload,
                     hasValidSplash = hasValidSplash,

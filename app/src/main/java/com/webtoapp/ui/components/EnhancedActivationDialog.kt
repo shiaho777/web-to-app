@@ -138,7 +138,7 @@ fun EnhancedActivationDialog(
                     if (isLoading) {
                         WtaLoadingIndicator(
                             size = 18.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = LocalContentColor.current
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }

@@ -44,7 +44,7 @@ import androidx.webkit.WebViewAssetLoader
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
-import com.webtoapp.ui.theme.WebToAppTheme
+import com.webtoapp.ui.appearance.HostAppearanceTheme
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -67,7 +67,7 @@ class HtmlPreviewActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE) ?: Strings.preview
 
         setContent {
-            WebToAppTheme { _ ->
+            HostAppearanceTheme { _ ->
                 HtmlPreviewScreen(
                     filePath = filePath,
                     htmlContent = htmlContent,

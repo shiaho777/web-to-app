@@ -31,9 +31,6 @@ import com.webtoapp.core.market.BrowserExtensionStore.Category
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.market.*
 import com.webtoapp.ui.design.*
-import com.webtoapp.ui.theme.AppAccent
-import com.webtoapp.ui.theme.AppAccentPalettes
-import com.webtoapp.ui.theme.LocalIsDarkTheme
 import com.webtoapp.ui.theme.LocalShowDescriptions
 
 private fun Category.symbol(): ImageVector = when (this) {
@@ -49,13 +46,12 @@ private fun Category.symbol(): ImageVector = when (this) {
 @Composable
 private fun Category.colors(): Pair<Color, Color> {
     val semantic = WtaColors.semantic
-    val accent = AppAccentPalettes.scheme(AppAccent.PERIWINKLE_MINT, LocalIsDarkTheme.current)
     val theme = MaterialTheme.colorScheme
     return when (this) {
         Category.AD_BLOCKING -> semantic.infoContainer to semantic.info
         Category.PRIVACY -> semantic.successContainer to semantic.success
         Category.PRODUCTIVITY -> semantic.warningContainer to semantic.warning
-        Category.DEVELOPER -> accent.primaryContainer to accent.onPrimaryContainer
+        Category.DEVELOPER -> theme.secondaryContainer to theme.onSecondaryContainer
         Category.STYLING -> theme.tertiaryContainer to theme.onTertiaryContainer
         Category.YOUTUBE -> semantic.errorContainer to semantic.error
         Category.FEATURED -> theme.primaryContainer to theme.onPrimaryContainer

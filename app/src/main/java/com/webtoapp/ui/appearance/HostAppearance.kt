@@ -33,7 +33,8 @@ internal data class Appearance(
     val custom: String,
     val font: UiFont,
     val file: String?,
-    val name: String?
+    val name: String?,
+    val darkMode: ThemeManager.DarkModeSettings
 )
 
 internal class AppearanceStore(private val context: Context) {
@@ -48,27 +49,28 @@ internal class AppearanceStore(private val context: Context) {
 
     val settings = storage.data.map { prefs ->
         val legacy = prefs[ThemeManager.KEY_ACCENT]?.takeIf { value -> AppAccent.entries.any { it.name == value } }
-        val key = prefs[palette] ?: legacy ?: Palette.IVORY.name
-        val strength = Tint.entries.find { it.name == prefs[tint] }
-            ?: if (legacy != null) Tint.STANDARD else Tint.RICH
+        val key = prefs[palette] ?: legacy ?: Palette.Default.name
+        val strength = Tint.entries.find { it.name == prefs[tint] } ?: Tint.STANDARD
         Appearance(
-            key, strength, prefs[custom] ?: Palette.entries.find { it.name == key }?.pale?.hex() ?: Palette.IVORY.pale.hex(),
+            key, strength, prefs[custom] ?: Palette.entries.find { it.name == key }?.pale?.hex() ?: Palette.Default.pale.hex(),
             UiFont.entries.find { it.name == prefs[font] } ?: UiFont.MISANS,
-            prefs[savedFile]?.takeIf { File(it).name == it && it.endsWith(".font") }, prefs[savedName]
+            prefs[savedFile]?.takeIf { File(it).name == it && it.endsWith(".font") }, prefs[savedName],
+            ThemeManager.darkMode(prefs)
         )
     }.distinctUntilChanged()
+
+    suspend fun restoreDefaultColor() = chooseColor(Palette.Default.name, reset = true)
 
     suspend fun chooseColor(key: String, reset: Boolean = false) {
         storage.edit { prefs ->
             if (AppAccent.entries.any { it.name == key }) {
                 prefs.remove(palette)
                 prefs[ThemeManager.KEY_ACCENT] = key
-                prefs[tint] = Tint.STANDARD.name
             } else {
                 prefs[palette] = key
                 if (key.parseSeed() != null) prefs[custom] = key
-                if (reset) prefs[tint] = Tint.RICH.name
             }
+            if (reset) prefs[tint] = Tint.STANDARD.name
         }
     }
 

@@ -102,7 +102,7 @@ function taskBoard(title, service) {
     } else {
       const dial = svg(
         '0 0 100 100',
-        `<g fill="none" stroke-width="9"><circle cx="50" cy="50" r="40" stroke="#c3d1bf"/><circle transform="rotate(-90 50 50)" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${percent} 100" stroke-linecap="${percent ? 'round' : 'butt'}" stroke="#3e6652"/></g><text x="50" y="56" fill="#344c3f" font-size="18" font-weight="600" text-anchor="middle">${percent}%</text>`
+        `<g fill="none" stroke-width="9"><circle cx="50" cy="50" r="40" stroke="var(--track)"/><circle transform="rotate(-90 50 50)" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${percent} 100" stroke-linecap="${percent ? 'round' : 'butt'}" stroke="var(--primary)"/></g><text x="50" y="56" fill="var(--ink)" font-size="18" font-weight="600" text-anchor="middle">${percent}%</text>`
       )
       dial.setAttribute('width', '104')
       summary.replaceChildren(

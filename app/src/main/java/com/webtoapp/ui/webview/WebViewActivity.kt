@@ -1,5 +1,7 @@
 package com.webtoapp.ui.webview
 import com.webtoapp.core.webview.PageEdgeColors
+import com.webtoapp.core.sample.SampleColors
+import com.webtoapp.core.apkbuilder.isWebProject
 import com.webtoapp.core.apkbuilder.buildMultiWebPreview
 import com.webtoapp.core.apkbuilder.withPreviewBrowserSettings
 import com.webtoapp.core.shell.forDevice
@@ -97,7 +99,7 @@ import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.theme.WebToAppTheme
+import com.webtoapp.ui.appearance.HostAppearanceTheme
 import com.webtoapp.util.DownloadHelper
 import com.webtoapp.util.sha256
 import com.webtoapp.core.host.fitInTransparentSquare
@@ -995,6 +997,23 @@ open class WebViewActivity : AppCompatActivity() {
                 startActivity(Intent(source).setClass(this@WebViewActivity, target))
                 finish()
             } else {
+                val app = preview ?: saved
+                val projects = when (app?.appType) {
+                    AppType.FRONTEND, AppType.HTML -> listOfNotNull(app.htmlConfig?.projectId)
+                    AppType.MULTI_WEB -> app.multiWebConfig?.sites.orEmpty()
+                        .filter { it.isWebProject() }.mapNotNull { it.sourceProjectId }.distinct()
+                    else -> emptyList()
+                }
+                try {
+                    for (project in projects) {
+                        if (project.isNotBlank()) SampleColors.refresh(this@WebViewActivity, File(filesDir, "html_projects/$project"))
+                    }
+                } catch (error: java.io.IOException) {
+                    AppLogger.e("WebViewActivity", "Unable to prepare project for preview", error)
+                    Toast.makeText(this@WebViewActivity, Strings.loadFailed, Toast.LENGTH_LONG).show()
+                    finish()
+                    return@launch
+                }
                 ready(preview, saved)
             }
         }
@@ -1069,7 +1088,7 @@ open class WebViewActivity : AppCompatActivity() {
         )
 
         setContent {
-            WebToAppTheme { isDarkTheme ->
+            HostAppearanceTheme { isDarkTheme ->
 
                 currentIsDarkTheme = isDarkTheme
 

@@ -464,7 +464,7 @@ private fun SendButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (working) colors.secondaryContainer else colors.primary,
+        targetValue = if (working) colors.secondaryContainer else colors.primaryContainer,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "send container"
     )
@@ -480,7 +480,7 @@ private fun SendButton(
         shape = RoundedCornerShape(WtaRadius.Control),
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = container,
-            contentColor = if (working) colors.onSecondaryContainer else colors.onPrimary
+            contentColor = if (working) colors.onSecondaryContainer else colors.onPrimaryContainer
         ),
         modifier = Modifier.size(WtaSize.TouchTarget).semantics { contentDescription = description }
     ) {

@@ -129,11 +129,7 @@ fun WebToAppTheme(
     val showDescriptions by themeManager.showDescriptionsFlow.collectAsStateWithLifecycle()
     val settingsLoaded by themeManager.settingsLoadedFlow.collectAsStateWithLifecycle()
 
-    val useDarkTheme = when (darkModeSetting) {
-        ThemeManager.DarkModeSettings.SYSTEM -> darkTheme
-        ThemeManager.DarkModeSettings.LIGHT -> false
-        ThemeManager.DarkModeSettings.DARK -> true
-    }
+    val useDarkTheme = darkModeSetting.isDark(darkTheme)
 
     val currentTheme = AppThemes.getTheme(themeType)
 

@@ -17,12 +17,7 @@ let city = load('city', 0),
   day = 0
 const degree = (n) => (fahrenheit ? Math.round(n * 1.8 + 32) : n) + '°'
 function sky(kind) {
-  const palette = [
-    ['#f6ce84', '#99b7a1', '#4c7965', '#345b4d'],
-    ['#f3ddae', '#acb8b4', '#748887', '#49605d'],
-    ['#c6d1cb', '#95aeb5', '#647f90', '#415764'],
-  ][kind]
-  const [sun, hills, pines, land] = palette
+  const sun = ['var(--mid)', 'var(--track)', 'var(--inset)'][kind]
   const trees = Array.from({ length: 36 }, (_, i) => {
     const x = 255 + i * 8,
       y = 145 - 43 * Math.sin(i / 23) - i * 0.64
@@ -40,15 +35,15 @@ function sky(kind) {
     '0 0 400 168',
     `
     <circle cx="308" cy="58" r="42" fill="${sun}"/>
-    <g fill="#fff" opacity=".8"><path d="M169 70h93q-8-13-25-9-16-32-36-3-24-4-32 12Z"/>
+    <g fill="var(--card)" opacity=".8"><path d="M169 70h93q-8-13-25-9-16-32-36-3-24-4-32 12Z"/>
     ${kind ? '<path d="M267 45h130q-9-17-32-13-19-37-47-8-29-11-51 21Z"/>' : ''}</g>
-    <path d="M0 116Q55 80 122 113T270 94T400 77V168H0Z" fill="${hills}"/>
-    <path d="M0 100Q75 118 158 128L294 146 0 168Z" fill="${pines}"/>
-    <path d="M0 132Q95 111 400 140V168H0Z" fill="#e2ece5"/>
-    <g stroke="#98b4ac" stroke-width="1.6"><path d="M70 132h63m-17 7h112m-176 9h107m41 8h55"/></g>
-    <g fill="${land}">${trees}<path d="M200 168Q250 116 400 95V168Z"/><path d="M0 134Q71 143 100 168H0Z"/></g>
-    <g transform="translate(225 121)"><path fill="#f9f2d7" d="M0 0 11 10h-22Z"/><path fill="#b75b38" d="M-15 12H13L8 16H-9Z"/></g>
-    ${kind === 2 ? '<path stroke="#7394a1" stroke-width="2" d="M263 60l-4 9m24-8-4 9m33-15-4 9m30-6-4 9m21-8-4 9"/>' : ''}
+    <path d="M0 116Q55 80 122 113T270 94T400 77V168H0Z" fill="var(--track)"/>
+    <path d="M0 100Q75 118 158 128L294 146 0 168Z" fill="var(--strong)"/>
+    <path d="M0 132Q95 111 400 140V168H0Z" fill="var(--container)"/>
+    <g stroke="var(--mid)" stroke-width="1.6"><path d="M70 132h63m-17 7h112m-176 9h107m41 8h55"/></g>
+    <g fill="var(--primary)">${trees}<path d="M200 168Q250 116 400 95V168Z"/><path d="M0 134Q71 143 100 168H0Z"/></g>
+    <g transform="translate(225 121)"><path fill="var(--card)" d="M0 0 11 10h-22Z"/><path fill="var(--ink)" d="M-15 12H13L8 16H-9Z"/></g>
+    ${kind === 2 ? '<path stroke="var(--strong)" stroke-width="2" d="M263 60l-4 9m24-8-4 9m33-15-4 9m30-6-4 9m21-8-4 9"/>' : ''}
   `
   )
 }
@@ -125,13 +120,13 @@ function paint() {
   ])
   const chart = svg(
     '0 0 320 87',
-    '<path d="M15 44H305" stroke="#dbded3" stroke-dasharray="3 3"/><polyline points="' +
+    '<path d="M15 44H305" stroke="var(--line)" stroke-dasharray="3 3"/><polyline points="' +
       hours.map(([hr, n], i) => [22 + i * 55, 25 + (d.hi - n) * 2.8].join(',')).join(' ') +
-      '" fill="none" stroke="#527861" stroke-width="2.3"/>' +
+      '" fill="none" stroke="var(--primary)" stroke-width="2.3"/>' +
       hours
         .map(
           ([hr, n], i) =>
-            `<g transform="translate(${22 + i * 55} 0)" text-anchor="middle" font-size="12" fill="#424438"><circle cy="${25 + (d.hi - n) * 2.8}" r="3.6" fill="#527861"/><text y="${15 + (d.hi - n) * 2.8}">${degree(n)}</text><text y="81">${String(hr).padStart(2, '0')}:00</text></g>`
+            `<g transform="translate(${22 + i * 55} 0)" text-anchor="middle" font-size="12" fill="var(--ink)"><circle cy="${25 + (d.hi - n) * 2.8}" r="3.6" fill="var(--primary)"/><text y="${15 + (d.hi - n) * 2.8}">${degree(n)}</text><text y="81">${String(hr).padStart(2, '0')}:00</text></g>`
         )
         .join('')
   )

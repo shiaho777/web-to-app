@@ -19,13 +19,13 @@ function show(point, benches) {
   center = point
   map.setView(center, 16)
   group.clearLayers()
-  L.circleMarker(center, { radius: 9, color: '#255691' }).addTo(group)
+  L.circleMarker(center, { radius: 9, color: 'var(--ink)' }).addTo(group)
   const sorted = benches
     .map((b) => ({ ...b, distance: Math.round(meters(center, [b.lat, b.lon])) }))
     .sort((a, b) => a.distance - b.distance)
   status.textContent = sorted.length + ' ' + heading + ' · © OpenStreetMap'
   const nodes = sorted.map((b, i) => {
-    const marker = L.circleMarker([b.lat, b.lon], { radius: 7, color: '#475738', fillOpacity: 0.85 }).addTo(
+    const marker = L.circleMarker([b.lat, b.lon], { radius: 7, color: 'var(--primary)', fillOpacity: 0.85 }).addTo(
       group
     )
     marker.bindTooltip(String(i + 1))

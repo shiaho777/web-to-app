@@ -71,5 +71,6 @@ private fun DrawScope.miniature(colors: ColorScheme) {
         block(.10f, y + .055f, .11f, .17f, colors.primary)
         block(.26f, y + .11f, .38f, .06f, colors.onSurfaceVariant)
     }
-    block(.72f, .73f, .21f, .19f, colors.primary)
+    block(.72f, .73f, .21f, .19f, colors.primaryContainer)
+    block(.77f, .805f, .11f, .04f, colors.onPrimaryContainer)
 }

@@ -24,7 +24,7 @@ function display() {
         '',
         el('i', {
           title: String(n),
-          style: 'height:' + (n / max) * 100 + '%;background:' + (n === max ? '#375f4d' : '#a2bcaa'),
+          style: 'height:' + (n / max) * 100 + '%;background:' + (n === max ? 'var(--primary)' : 'var(--mid)'),
         }),
         el('small', {}, range === 0 ? series[i].date.slice(-2) : '')
       )

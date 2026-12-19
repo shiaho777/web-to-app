@@ -40,9 +40,6 @@ import com.webtoapp.ui.design.*
 import com.webtoapp.ui.plugin.kindLabel
 import com.webtoapp.ui.plugin.pluginIcon
 import com.webtoapp.ui.shell.moveListItem
-import com.webtoapp.ui.theme.AppAccent
-import com.webtoapp.ui.theme.AppAccentPalettes
-import com.webtoapp.ui.theme.LocalIsDarkTheme
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import kotlinx.coroutines.launch
 import org.koin.compose.currentKoinScope
@@ -358,11 +355,10 @@ private fun PluginTypeFilter(type: PluginKind?, select: (PluginKind?) -> Unit) {
 
 @Composable
 internal fun PluginLibraryIcon(plugin: Plugin, modifier: Modifier = Modifier) {
-    val palette = AppAccentPalettes.scheme(AppAccent.PERIWINKLE_MINT, LocalIsDarkTheme.current)
     val semantic = WtaColors.semantic
     val colors = MaterialTheme.colorScheme
     val (background, foreground) = when (plugin.icon) {
-        "dark_mode", "dark-mode", "movie", "video" -> palette.primaryContainer to palette.onPrimaryContainer
+        "dark_mode", "dark-mode", "movie", "video" -> colors.tertiaryContainer to colors.onTertiaryContainer
         "shield", "block", "security", "download" -> semantic.successContainer to semantic.success
         "search", "language", "analytics" -> semantic.infoContainer to semantic.info
         "auto_awesome", "palette" -> semantic.warningContainer to semantic.warning
