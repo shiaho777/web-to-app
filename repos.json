@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 223,
+    "stargazers_count": 224,
     "forks_count": 51,
     "language": "Python",
     "pushed_at": "2026-12-15T07:19:41Z",
@@ -119,7 +119,7 @@
   {
     "name": "ailiaili",
     "description": "ailiaili · 哔哩哔哩第三方客户端 · Compose Multiplatform · Android / Windows / macOS / Linux",
-    "stargazers_count": 4,
+    "stargazers_count": 5,
     "forks_count": 0,
     "language": "Kotlin",
     "pushed_at": "2026-12-16T07:21:37Z",
