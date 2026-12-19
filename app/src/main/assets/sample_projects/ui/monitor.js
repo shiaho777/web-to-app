@@ -29,7 +29,7 @@ function monitor(title, engine, endpoint, metrics) {
             'aria-pressed': String(i === selected),
             style:
               'background:' +
-              (selected === i ? 'var(--sage)' : 'var(--card)') +
+              (selected === i ? 'var(--wash)' : 'var(--card)') +
               ';color:var(--ink);text-align:start',
           }
         )
@@ -48,7 +48,7 @@ function monitor(title, engine, endpoint, metrics) {
               'height:' +
               (x == null ? 0 : Math.max(3, (x / max) * 100)) +
               '%;background:' +
-              (x == null ? 'var(--line)' : '#4e705d'),
+              (x == null ? 'var(--line)' : 'var(--primary)'),
           }),
           el('small', {}, i === points.length - 1 ? '●' : '')
         )

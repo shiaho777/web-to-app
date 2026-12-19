@@ -1,6 +1,11 @@
 package com.webtoapp.core.sample
 
+import android.content.Context
+import com.webtoapp.util.sha256
 import java.io.File
+
+internal fun Context.readSampleUi(name: String): String =
+    assets.open("sample_projects/ui/$name").bufferedReader().use { it.readText() }
 
 internal class SamplePage(projectId: String) {
     val id = projectId.removeSuffix("-en").removeSuffix("-ar")
@@ -50,7 +55,9 @@ internal class SamplePage(projectId: String) {
         return (required + sources + page).all { File(directory, it).length() > 0 }
     }
 
-    fun write(directory: File, read: (String) -> String) {
+    private val usesRuntime = id == "vue-demo" || id == "react-demo"
+
+    private fun scripts(read: (String) -> String): String {
         val modules = when (id) {
             "nodejs-express", "php-slim" -> listOf("tasks", id)
             "nodejs-fastify", "go-fiber", "go-echo" -> listOf("monitor", id)
@@ -59,28 +66,18 @@ internal class SamplePage(projectId: String) {
             "docs-hexo", "docs-mkdocs", "docs-vitepress" -> listOf(id, "reader")
             else -> listOf(id)
         }
+        return (listOf("base") + modules).joinToString("\n") { read("$it.js") }
+    }
+
+    private fun html(colors: SampleColors, css: String, bootstrap: String): String {
         val direction = if (language == "ar") "rtl" else "ltr"
-        val target = File(directory, page)
-        if (id.startsWith("nodejs-")) File(directory, "http.js").writeText(read("http.js"))
-        val parent = checkNotNull(target.parentFile)
-        parent.mkdirs()
-        val vendor = when (id) {
-            "vue-demo", "react-demo" -> {
-                File(parent, "runtime.js").writeText(read("$id.runtime.js"))
-                File(parent, "NOTICE.txt").writeText(read("$id.notice.txt"))
-                "<script src=\"./runtime.js\"></script>"
-            }
-            else -> ""
-        }
-        val scripts = (listOf("base") + modules).joinToString("\n") { read("$it.js") }
-        val css = read("ivory.css")
-        fun html(bootstrap: String) = """
+        return """
             |<!doctype html>
             |<html lang="$language" dir="$direction">
             |<head>
             |<meta charset="utf-8">
             |<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-            |<meta name="theme-color" content="#ecede7">
+            |${colors.head}
             |<title>$id</title>
             |<style>$css</style>
             |</head>
@@ -91,18 +88,36 @@ internal class SamplePage(projectId: String) {
             |</body>
             |</html>
         """.trimMargin()
+    }
 
-        target.writeText(html("$vendor\n<script>\n(() => {\n\"use strict\";\n$scripts\n})()\n</script>"))
+    private fun render(colors: SampleColors, css: String, scripts: String): String {
+        val vendor = if (usesRuntime) """<script src="./runtime.js"></script>""" else ""
+        val bootstrap = "$vendor\n<script>\n(() => {\n\"use strict\";\n$scripts\n})()\n</script>"
+        return html(colors, css, bootstrap)
+    }
+
+    fun write(directory: File, colors: SampleColors, read: (String) -> String) {
+        val target = File(directory, page)
+        if (id.startsWith("nodejs-")) File(directory, "http.js").writeText(read("http.js"))
+        val parent = checkNotNull(target.parentFile)
+        parent.mkdirs()
+        if (usesRuntime) {
+            File(parent, "runtime.js").writeText(read("$id.runtime.js"))
+            File(parent, "NOTICE.txt").writeText(read("$id.notice.txt"))
+        }
+        val css = read("sample.css")
+        val scripts = scripts(read)
+        target.writeText(render(colors, css, scripts))
         if (frontend) {
             val imports = when (id) {
                 "vue-demo" -> "import * as Vue from 'vue'"
                 "react-demo" -> "import * as React from 'react'\nimport * as ReactDOM from 'react-dom/client'"
                 else -> ""
             }
-            File(directory, "index.html").writeText(html("""<script type="module" src="./main.js"></script>"""))
+            File(directory, "index.html").writeText(html(colors, css, """<script type="module" src="./main.js"></script>"""))
             File(directory, "main.js").writeText("$imports\n$scripts")
             File(directory, "vite.config.js").writeText("export default { base: './' }\n")
-            if (vendor.isNotEmpty()) {
+            if (usesRuntime) {
                 File(parent, "NOTICE.txt").copyTo(File(directory, "public/NOTICE.txt"), overwrite = true)
             }
         }
@@ -117,6 +132,25 @@ internal class SamplePage(projectId: String) {
                 checkNotNull(parentFile).mkdirs()
                 writeText(target.readText())
             }
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_LOCALE = """<html lang="zh" dir="ltr">"""
+        private val locales = mapOf(
+            DEFAULT_LOCALE to "",
+            """<html lang="en" dir="ltr">""" to "-en",
+            """<html lang="ar" dir="rtl">""" to "-ar"
+        )
+
+        fun upgradeV7(context: Context, html: String, colors: SampleColors): String? {
+            val locale = html.lineSequence().drop(1).firstOrNull() ?: return null
+            val suffix = locales[locale] ?: return null
+            val digest = html.replaceFirst(locale, DEFAULT_LOCALE).sha256()
+            val entry = context.readSampleUi("pages-v7.sha256").lineSequence()
+                .firstOrNull { it.startsWith("$digest  ") } ?: return null
+            val page = SamplePage(entry.substringAfter("  ") + suffix)
+            return page.render(colors, context.readSampleUi("sample.css"), page.scripts(context::readSampleUi))
         }
     }
 }

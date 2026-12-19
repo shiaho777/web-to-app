@@ -27,7 +27,7 @@ object SampleProjectExtractor {
     private const val TAG = "SampleProjectExtractor"
     private const val SAMPLES_DIR = "sample_projects"
 
-    private const val SAMPLE_CONTENT_VERSION = 7
+    private const val SAMPLE_CONTENT_VERSION = 8
 
     private val extractionLocks = ConcurrentHashMap<String, Mutex>()
     private val hiddenAssetsLock = Any()
@@ -72,6 +72,7 @@ object SampleProjectExtractor {
         val versionFile = File(outputDir, ".version")
         val cached = versionFile.isFile && versionFile.readText() == SAMPLE_CONTENT_VERSION.toString()
         if (!forceRefresh && cached && page.isComplete(outputDir)) {
+            SampleColors.refresh(context, outputDir)
             return outputDir
         }
         if (forceRefresh) check(outputDir.deleteRecursively())
@@ -80,9 +81,7 @@ object SampleProjectExtractor {
 
         val assetPath = "$SAMPLES_DIR/${page.id}"
         if (!page.pageOnly) copyAssetFolder(context, assetPath, outputDir)
-        page.write(outputDir) { path ->
-            context.assets.open("$SAMPLES_DIR/ui/$path").bufferedReader().use { it.readText() }
-        }
+        page.write(outputDir, SampleColors.current(context), context::readSampleUi)
         check(page.isComplete(outputDir)) { "Incomplete sample $projectId" }
         ensureSharedSampleAssets(context, projectId, outputDir)
 

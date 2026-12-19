@@ -1,15 +1,5 @@
 :root {
-  color-scheme: light;
-  --paper: #ecede7;
-  --card: #fafbf7;
-  --inset: #e5e6de;
-  --line: #dcddd4;
-  --ink: #20211c;
-  --muted: #62645c;
-  --primary: #484737;
-  --green: #366251;
-  --sage: #dce9df;
-  --sand: #f4e7cb;
+  accent-color: var(--primary);
   font:
     16px/1.5 system-ui,
     -apple-system,
@@ -61,7 +51,7 @@ header {
   flex-wrap: wrap;
 }
 header small {
-  color: var(--green);
+  color: var(--primary);
   font-weight: 600;
 }
 h1 {
@@ -97,7 +87,7 @@ b {
   font-weight: 580;
 }
 a {
-  color: var(--green);
+  color: var(--primary);
 }
 button,
 input,
@@ -115,7 +105,7 @@ select {
   width: 100%;
   padding: 11px 13px;
   background: var(--card);
-  border: 1px solid #a6a89d;
+  border: 1px solid var(--outline);
   border-radius: 13px;
   font-size: 1rem;
 }
@@ -128,10 +118,10 @@ textarea {
   min-height: 115px;
 }
 button {
-  background: var(--primary);
+  background: var(--container);
   border-radius: 25px;
   padding: 10px 18px;
-  color: white;
+  color: var(--on-container);
   font-weight: 570;
   font-size: 0.92rem;
   cursor: pointer;
@@ -139,6 +129,17 @@ button {
     background 0.15s,
     transform 0.15s;
   touch-action: manipulation;
+  box-shadow: inset 0 0 0 1px var(--action-edge);
+}
+.soft,
+.icon,
+.chip,
+.flat,
+.line,
+.panel,
+.danger,
+.segments button {
+  box-shadow: none;
 }
 .row > button.soft {
   flex: none;
@@ -146,8 +147,10 @@ button {
 .row > input:not([type='checkbox']) {
   flex: 1;
 }
-input[type='checkbox'] {
-  accent-color: var(--green);
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 button.line > svg {
   flex: none;
@@ -166,14 +169,14 @@ button:disabled {
   opacity: 0.48;
 }
 :focus-visible {
-  outline: 3px solid #789483;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 .soft,
 .icon,
 .chip {
-  color: var(--primary);
-  background: var(--inset);
+  color: var(--ink);
+  background: var(--secondary-container);
 }
 .icon {
   display: inline-grid;
@@ -188,8 +191,8 @@ button:disabled {
   padding-inline: 10px;
 }
 .danger {
-  background: #f8e3dc;
-  color: #873520;
+  background: var(--error);
+  color: var(--on-error);
 }
 .actions {
   justify-content: flex-end;
@@ -221,7 +224,7 @@ button:disabled {
 .hero {
   position: relative;
   overflow: hidden;
-  background: #dbe4d7;
+  background: var(--wash);
   padding: 22px;
   isolation: isolate;
 }
@@ -237,6 +240,7 @@ button:disabled {
   padding: 14px;
   border-radius: 16px;
   background: var(--card);
+  color: var(--ink);
 }
 .grid {
   display: grid;
@@ -254,13 +258,14 @@ button:disabled {
 }
 .chip[aria-pressed='true'],
 .on {
-  color: white;
-  background: var(--primary);
+  color: var(--on-container);
+  background: var(--container);
+  box-shadow: inset 0 0 0 1px var(--action-edge);
 }
 .segments {
   padding: 4px;
   border-radius: 17px;
-  background: #e0e1d9;
+  background: var(--inset);
   gap: 3px;
 }
 .segments button {
@@ -274,7 +279,7 @@ button:disabled {
 .segments button[aria-pressed='true'] {
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 1px 3px #282a1914;
+  box-shadow: 0 1px 3px var(--line);
 }
 .line {
   padding: 13px 0;
@@ -295,8 +300,8 @@ button:disabled {
 }
 .badge {
   display: inline-block;
-  color: var(--green);
-  background: var(--sage);
+  color: var(--on-container);
+  background: var(--container);
   font-size: 0.78rem;
   font-weight: 570;
   border-radius: 10px;
@@ -309,11 +314,11 @@ button:disabled {
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--sand);
-  color: var(--primary);
+  background: var(--container);
+  color: var(--on-container);
 }
 .track {
-  background: #40482c20;
+  background: var(--track);
   border-radius: 12px;
   overflow: hidden;
   height: 8px;
@@ -321,7 +326,7 @@ button:disabled {
 .track i {
   display: block;
   height: 100%;
-  background: var(--green);
+  background: var(--primary);
   border-radius: inherit;
 }
 .empty {
@@ -336,8 +341,8 @@ button:disabled {
   margin: auto;
   width: fit-content;
   max-width: 90%;
-  color: white;
-  background: #292b24;
+  color: var(--on-inverse);
+  background: var(--inverse);
   border-radius: 15px;
   padding: 13px 19px;
   z-index: 10;
@@ -356,7 +361,8 @@ dialog {
   max-height: 88vh;
 }
 dialog::backdrop {
-  background: #17181077;
+  background: var(--scrim);
+  opacity: 0.46;
 }
 svg {
   display: block;
@@ -371,7 +377,7 @@ code {
 pre,
 blockquote {
   margin: 0;
-  background: #edece5;
+  background: var(--inset);
   padding: 13px;
   border-radius: 13px;
 }
@@ -387,7 +393,7 @@ blockquote {
 .weather {
   padding: 0;
   overflow: hidden;
-  background: #e5ebdf;
+  background: var(--wash);
 }
 .weather .summary {
   padding: 20px 20px 0;
@@ -400,7 +406,7 @@ blockquote {
   margin-top: -32px;
 }
 .weather .details {
-  background: #f8f9f2;
+  background: var(--card);
   padding: 16px;
 }
 .bars {
@@ -420,7 +426,7 @@ blockquote {
 }
 .bars i {
   align-self: end;
-  background: #98b39e;
+  background: var(--mid);
   min-height: 2px;
   border-radius: 7px 7px 3px 3px;
 }
@@ -436,7 +442,7 @@ blockquote {
 .thumb {
   border-radius: 16px;
   width: 100%;
-  background: var(--sage);
+  background: var(--wash);
   overflow: hidden;
 }
 .thumb svg {

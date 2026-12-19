@@ -55,6 +55,7 @@ import com.webtoapp.core.agent.files.ProjectFileManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.agent.AgentUiState
 import com.webtoapp.ui.design.WtaAlpha
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaColors
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaInfoChip
@@ -465,7 +466,7 @@ private fun ApkInfoCard(
 
         Spacer(Modifier.height(WtaSpacing.ExtraLarge))
 
-        androidx.compose.material3.Button(
+        WtaButton(
             onClick = {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                     setDataAndType(

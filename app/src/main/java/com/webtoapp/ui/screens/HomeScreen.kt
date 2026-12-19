@@ -435,8 +435,8 @@ fun HomeScreen(
                     modifier = Modifier.semantics { contentDescription = createAppLabel },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(createAppLabel, style = MaterialTheme.typography.labelLargeEmphasized) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }

@@ -1,6 +1,12 @@
 package com.webtoapp.core.sample
 
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.ui.appearance.AppearanceStore
+import com.webtoapp.ui.appearance.Palette
+import com.webtoapp.ui.appearance.Tint
+import com.webtoapp.ui.appearance.appearanceColors
+import com.webtoapp.ui.appearance.hex
+import com.webtoapp.ui.theme.ThemeManager
 import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -70,6 +76,10 @@ class SampleProjectExtractorTest {
 
     @Test
     fun `all sample pages include their own assets and locale`() = runBlocking {
+        val settings = AppearanceStore(context)
+        settings.chooseColor(Palette.IVORY.name, reset = true)
+        settings.setTint(Tint.RICH)
+        ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.LIGHT)
         val samples = listOf(
             "vue-demo", "react-demo", "vite-vanilla",
             "nodejs-express", "nodejs-fastify", "nodejs-koa",
@@ -93,13 +103,86 @@ class SampleProjectExtractorTest {
                 val direction = if (language == "ar") "rtl" else "ltr"
                 assertThat(html).contains("""<html lang="$language" dir="$direction">""")
                 assertThat(html).contains("""data-project="$name"""")
-                assertThat(html).contains("#ecede7")
+                assertThat(html).contains("--paper:#ECEDE7;")
+                assertThat(html).contains("button {\n  background: var(--container);")
+                assertThat(html).contains("color: var(--on-container);")
+                assertThat(html).contains("--primary:#484639;")
+                assertThat(html).contains("color-scheme:light;")
+                assertThat(html.substringAfter("</style>")).doesNotContainMatch("#[0-9a-fA-F]{6}\\b")
                 assertThat(html).doesNotContain("<script src=\"http")
                 if (name.startsWith("nodejs-")) assertThat(File(directory, "http.js").length()).isGreaterThan(0L)
                 if (name == "react-demo" || name == "vue-demo") {
                     assertThat(File(directory, "dist/runtime.js").length()).isGreaterThan(1000L)
                 }
             }
+        }
+        settings.chooseColor(Palette.BLUE.name)
+        ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.DARK)
+        val expected = context.appearanceColors(Palette.BLUE.name, Tint.RICH).dark
+        for (id in samples) {
+            val dir = File(SampleProjectExtractor.extractSampleProject(context, id).getOrThrow())
+            val pages = dir.walkTopDown().filter { it.extension == "html" }.toList()
+            assertThat(pages).isNotEmpty()
+            pages.forEach { page ->
+                val html = page.readText()
+                assertThat(html).contains("""<meta name="theme-color" content="${expected.background.hex()}">""")
+                assertThat(html).contains("color-scheme:dark;")
+                assertThat(html).contains("--primary:${expected.primary.hex()};")
+                assertThat(html).contains("--on-primary:${expected.onPrimary.hex()};")
+                assertThat(html).contains("--card:${expected.surface.hex()};")
+            }
+        }
+    }
+
+    @Test
+    fun `changes in custom tint only refresh generated colors and preserve sample data`() = runBlocking {
+        val settings = AppearanceStore(context)
+        val seed = "#AC3388"
+        settings.chooseColor(seed, reset = true)
+        ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.LIGHT)
+        val dir = File(SampleProjectExtractor.extractSampleProject(context, "nodejs-express").getOrThrow())
+        val page = File(dir, "sample.html")
+        page.appendText("<footer>custom</footer>")
+        val original = page.readText()
+        val data = File(dir, "todos.json").apply { writeText("local") }
+        val other = File(dir, "index.html").apply { writeText("""<meta name="theme-color" content="#AABBCC"><style>body{}</style>""") }
+        val untouched = other.readText()
+        settings.setTint(Tint.SOFT)
+        val cached = SampleProjectExtractor.extractSampleProject(context, "nodejs-express").getOrThrow()
+        assertThat(cached).isEqualTo(dir.absolutePath)
+        val updated = page.readText()
+        assertThat(updated).isNotEqualTo(original)
+        assertThat(updated.substringAfter("</style>")).isEqualTo(original.substringAfter("</style>"))
+        val colors = context.appearanceColors(seed, Tint.SOFT).light
+        assertThat(updated).contains("--paper:${colors.background.hex()};")
+        assertThat(updated).contains("--primary:${colors.primary.hex()};")
+        assertThat(data.readText()).isEqualTo("local")
+        assertThat(other.readText()).isEqualTo(untouched)
+    }
+
+    @Test
+    fun `system appearance follows device night mode and leaves edited legacy pages alone`() = runBlocking {
+        val store = AppearanceStore(context)
+        store.chooseColor(Palette.LAVENDER.name, reset = true)
+        ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.SYSTEM)
+        val dir = File(SampleProjectExtractor.extractSampleProject(context, "docs-hexo-ar").getOrThrow())
+        val page = File(dir, "index.html")
+        val archive = File(dir, "archives/index.html")
+        val edited = page.readText().replace(
+            Regex("""<meta name="theme-color".*?</style>"""),
+            """<meta name="theme-color" content="#ecede7">"""
+        ) + "custom"
+        archive.writeText(edited)
+        try {
+            RuntimeEnvironment.setQualifiers("+night")
+            SampleColors.refresh(context, dir)
+            assertThat(page.readText()).contains("color-scheme:dark;")
+            RuntimeEnvironment.setQualifiers("+notnight")
+            SampleColors.refresh(context, dir)
+            assertThat(page.readText()).contains("color-scheme:light;")
+            assertThat(archive.readText()).isEqualTo(edited)
+        } finally {
+            RuntimeEnvironment.setQualifiers("+notnight")
         }
     }
 

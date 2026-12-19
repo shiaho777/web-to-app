@@ -958,7 +958,7 @@ private fun GoBuildInAppCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (building) {
-                        WtaLoadingIndicator(size = 16.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        WtaLoadingIndicator(size = 16.dp, color = LocalContentColor.current)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(Strings.goBuildInProgress)
                     } else {

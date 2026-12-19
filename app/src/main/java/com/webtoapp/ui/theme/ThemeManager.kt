@@ -38,12 +38,7 @@ class ThemeManager(private val context: Context) {
     private fun readDarkModeBlocking(): DarkModeSettings = try {
         kotlinx.coroutines.runBlocking {
             val prefs = context.themeDataStore.data.first()
-            val modeName = prefs[KEY_DARK_MODE] ?: DarkModeSettings.SYSTEM.name
-            try {
-                DarkModeSettings.valueOf(modeName)
-            } catch (e: Exception) {
-                DarkModeSettings.SYSTEM
-            }
+            darkMode(prefs)
         }
     } catch (e: Exception) {
         darkModeFlow.value
@@ -62,6 +57,9 @@ class ThemeManager(private val context: Context) {
         private val KEY_SHOW_DESCRIPTIONS = booleanPreferencesKey("show_descriptions")
         private val KEY_HOME_VIEW_MODE = stringPreferencesKey("home_view_mode")
 
+        internal fun darkMode(prefs: Preferences): DarkModeSettings =
+            DarkModeSettings.entries.find { it.name == prefs[KEY_DARK_MODE] } ?: DarkModeSettings.SYSTEM
+
         @Volatile
         private var instance: ThemeManager? = null
 
@@ -76,6 +74,12 @@ class ThemeManager(private val context: Context) {
         SYSTEM,
         LIGHT,
         DARK;
+
+        fun isDark(systemDark: Boolean): Boolean = when (this) {
+            SYSTEM -> systemDark
+            LIGHT -> false
+            DARK -> true
+        }
 
         fun getDisplayName(): String = when (this) {
             SYSTEM -> Strings.followSystem
@@ -132,12 +136,7 @@ class ThemeManager(private val context: Context) {
     val themeTypeFlow: StateFlow<AppThemeType> = kotlinx.coroutines.flow.MutableStateFlow(AppThemeType.KIMI_NO_NAWA)
 
     val darkModeFlow: StateFlow<DarkModeSettings> = context.themeDataStore.data.map { prefs ->
-        val modeName = prefs[KEY_DARK_MODE] ?: DarkModeSettings.SYSTEM.name
-        try {
-            DarkModeSettings.valueOf(modeName)
-        } catch (e: Exception) {
-            DarkModeSettings.SYSTEM
-        }
+        darkMode(prefs)
     }.stateIn(
         scope = scope,
         started = SharingStarted.Eagerly,

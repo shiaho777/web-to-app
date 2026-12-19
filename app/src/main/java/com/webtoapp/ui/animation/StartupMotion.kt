@@ -15,7 +15,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -28,6 +27,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.webtoapp.ui.design.LocalDialogBackdrop
+import com.webtoapp.ui.design.primaryActionColors
 import com.webtoapp.ui.design.progressMotionEnabled
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -35,10 +35,7 @@ import kotlin.math.roundToInt
 internal enum class StartupPage { Loading, Language, Onboarding, Home }
 
 @Composable
-internal fun startupActionColors() = ButtonDefaults.buttonColors(
-    disabledContainerColor = MaterialTheme.colorScheme.primary,
-    disabledContentColor = MaterialTheme.colorScheme.onPrimary
-)
+internal fun startupActionColors() = MaterialTheme.colorScheme.primaryActionColors(keepVisibleWhenDisabled = true)
 
 private val LocalBlurSteps = compositionLocalOf<List<RenderEffect>> { emptyList() }
 

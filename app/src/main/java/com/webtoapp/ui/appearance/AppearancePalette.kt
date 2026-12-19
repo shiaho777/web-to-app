@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -35,6 +36,7 @@ import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.rememberHapticClick
 import com.webtoapp.ui.theme.AppAccent
+import com.webtoapp.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -44,6 +46,7 @@ internal fun AppearancePalette() {
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val chosen = Palette.entries.find { it.name == prefs.key }
+    val dark = LocalIsDarkTheme.current
     val legacy = AppAccent.entries.find { it.name == prefs.key }
     var editing by rememberSaveable { mutableStateOf(false) }
     var showLegacy by rememberSaveable { mutableStateOf(false) }
@@ -59,7 +62,7 @@ internal fun AppearancePalette() {
             Text(Strings.settingsThemeColor, style = MaterialTheme.typography.titleSmallEmphasized, modifier = Modifier.widthIn(max = 110.dp))
             Text(title, Modifier.padding(start = 8.dp).weight(1f), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             TextButton(
-                onClick = { scope.launch { state.store.chooseColor(Palette.IVORY.name, reset = true) } },
+                onClick = { scope.launch { state.store.restoreDefaultColor() } },
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 modifier = Modifier.widthIn(max = 112.dp)
             ) { Text(Strings.restoreDefault, textAlign = TextAlign.Center) }
@@ -86,14 +89,20 @@ internal fun AppearancePalette() {
                                     ).padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
+                                val (fill, ink) = when {
+                                    item == null && !checked -> colors.surfaceContainerHigh to colors.onSurface
+                                    item == null -> colors.primaryContainer to colors.onPrimaryContainer
+                                    dark -> item.deep to item.pale
+                                    else -> item.pale to item.deep
+                                }
                                 val ring = if (checked) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.large) else Modifier
                                 Box(Modifier.size(48.dp).then(ring), contentAlignment = Alignment.Center) {
                                     Box(
-                                        Modifier.size(37.dp).background(item?.pale ?: colors.surfaceContainerHigh, MaterialTheme.shapes.medium),
+                                        Modifier.size(37.dp).background(fill, MaterialTheme.shapes.medium),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(if (item == null) Icons.Rounded.Edit else Icons.Outlined.Web,
-                                            null, Modifier.size(23.dp), tint = item?.deep ?: colors.onSurface)
+                                            null, Modifier.size(23.dp), tint = ink)
                                     }
                                     if (checked) Icon(
                                         Icons.Filled.Check, null, Modifier.align(Alignment.BottomEnd).size(16.dp)
@@ -132,13 +141,16 @@ internal fun AppearancePalette() {
             content = {
                 Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                     AppAccent.entries.filter { it != AppAccent.DYNAMIC || Build.VERSION.SDK_INT >= 31 }.forEach { accent ->
-                        val schemes = remember(accent, context) { context.appearanceColors(accent.name, Tint.STANDARD) }
+                        val schemes = remember(accent, context, prefs.tint, LocalConfiguration.current) {
+                            context.appearanceColors(accent.name, prefs.tint)
+                        }
+                        val scheme = if (dark) schemes.dark else schemes.light
                         WtaSelectableRow(accent.getDisplayName(), legacy == accent, {
                             scope.launch { state.store.chooseColor(accent.name) }
                             showLegacy = false
                         }, leading = {
-                            Box(Modifier.size(34.dp).background(schemes.light.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Web, null, Modifier.size(22.dp), tint = schemes.light.onPrimaryContainer)
+                            Box(Modifier.size(34.dp).background(scheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Web, null, Modifier.size(22.dp), tint = scheme.onPrimaryContainer)
                             }
                         })
                     }
@@ -154,7 +166,7 @@ private fun ColorEditor(initial: String, dismiss: () -> Unit, more: () -> Unit, 
     var draft by rememberSaveable { mutableStateOf(initial) }
     var hsv by rememberSaveable {
         mutableStateOf(FloatArray(3).apply {
-            android.graphics.Color.colorToHSV((initial.parseSeed() ?: Palette.IVORY.pale).toArgb(), this)
+            android.graphics.Color.colorToHSV((initial.parseSeed() ?: Palette.Default.pale).toArgb(), this)
         })
     }
     val parsed = draft.parseSeed()

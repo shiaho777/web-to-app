@@ -564,7 +564,7 @@ class ApkBuilder(private val context: Context) {
                 }
 
                 val staticPack = async { prepareStaticPack(context, webApp, config) }
-                inputs.syncNodeSource()
+                inputs.prepareProjects()
                 PreparedResources(templateDeferred.await(), encKeyDeferred.await(), staticPack.await())
             }
 

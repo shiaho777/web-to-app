@@ -50,7 +50,7 @@ function paint() {
         'thumb',
         svg(
           '0 0 150 105',
-          `<rect width="150" height="105" fill="${['#e3d9ca', '#d4e6d8', '#e6dfb9'][item.id % 3]}"/><g transform="translate(47 9) rotate(-8 28 43)"><rect x="3" y="4" width="60" height="85" fill="#21241525" rx="5"/><rect width="60" height="85" rx="4" fill="${['#823f2c', '#355848', '#43445a'][item.id % 3]}"/><path stroke="#ffffff70" d="M6 0v85M15 17h36m-36 6h19"/><circle cx="32" cy="55" r="15" fill="#f1ce89"/></g>`
+          `<rect width="150" height="105" fill="${['var(--wash)', 'var(--inset)', 'var(--container)'][item.id % 3]}"/><g transform="translate(47 9) rotate(-8 28 43)"><rect x="3" y="4" width="60" height="85" fill="var(--track)" rx="5"/><rect width="60" height="85" rx="4" fill="${['var(--primary)', 'var(--strong)', 'var(--ink)'][item.id % 3]}"/><path stroke="var(--mid)" d="M6 0v85M15 17h36m-36 6h19"/><circle cx="32" cy="55" r="15" fill="var(--card)"/></g>`
         )
       )
       return button(

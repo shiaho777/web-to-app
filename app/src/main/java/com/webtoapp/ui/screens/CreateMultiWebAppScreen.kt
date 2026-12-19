@@ -64,6 +64,7 @@ import com.webtoapp.data.model.HtmlFileType
 import com.webtoapp.ui.components.PluginPickerCard
 import com.webtoapp.ui.components.RuntimeIconPickerCard
 import com.webtoapp.ui.design.WtaAlertDialog
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
@@ -930,11 +931,10 @@ private fun ExistingAppPicker(
 
         if (selectedAppIds.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
+            WtaButton(
                 onClick = onAddSelected,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))

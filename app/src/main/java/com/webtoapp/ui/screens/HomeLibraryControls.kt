@@ -86,9 +86,7 @@ internal fun HomeLibraryBar(
                 WtaIconButton(onSelect, Icons.Outlined.Checklist, Strings.selectProjects, enabled = enabled)
                 Spacer(Modifier.weight(1f))
                 if (narrow) {
-                    FilledIconButton(onClick = rememberHapticClick(onCreate), enabled = enabled, modifier = Modifier.size(WtaSize.TouchTarget)) {
-                        Icon(Icons.Outlined.Add, Strings.createApp)
-                    }
+                    WtaIconButton(onCreate, Icons.Outlined.Add, Strings.createApp, enabled = enabled, tonal = true)
                 } else {
                     WtaButton(
                         onCreate, Strings.createApp,

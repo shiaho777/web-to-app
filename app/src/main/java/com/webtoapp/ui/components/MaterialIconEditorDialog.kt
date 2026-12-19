@@ -56,6 +56,7 @@ import com.webtoapp.core.iconeditor.MaterialIconArtwork
 import com.webtoapp.core.iconeditor.MaterialSymbol
 import com.webtoapp.core.iconeditor.MaterialSymbolCatalog
 import com.webtoapp.core.iconeditor.MaterialSymbolOutline
+import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -231,7 +232,7 @@ internal fun MaterialIconEditor(
                                 Spacer(Modifier.width(6.dp))
                                 Text(Strings.iconEditorRandom)
                             }
-                            Button(
+                            WtaButton(
                                 enabled = !saving,
                                 onClick = {
                                     focus.clearFocus()

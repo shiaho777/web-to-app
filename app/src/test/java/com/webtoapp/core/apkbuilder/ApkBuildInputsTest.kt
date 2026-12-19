@@ -2,7 +2,15 @@ package com.webtoapp.core.apkbuilder
 
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.host.HostRuntimePrefs
+import com.webtoapp.core.sample.SampleProjectExtractor
+import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.HtmlConfig
+import com.webtoapp.data.model.HtmlFile
+import com.webtoapp.data.model.HtmlFileType
+import com.webtoapp.ui.appearance.AppearanceStore
+import com.webtoapp.ui.appearance.Palette
+import com.webtoapp.ui.theme.ThemeManager
 import com.webtoapp.data.model.MediaConfig
 import com.webtoapp.data.model.MultiWebConfig
 import com.webtoapp.data.model.MultiWebSite
@@ -70,5 +78,36 @@ class ApkBuildInputsTest {
             val media = zip.getEntry("assets/media_content.png")
             assertThat(zip.getInputStream(media).use { it.readBytes() }).isEqualTo(selected.readBytes())
         }
+    }
+
+    @Test
+    fun `rebuilding a saved weather sample uses current colors before cache lookup`(): Unit = runBlocking {
+        assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
+        val appearance = AppearanceStore(context)
+        appearance.chooseColor(Palette.IVORY.name, reset = true)
+        ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.LIGHT)
+        val sample = SampleProjectExtractor.extractSampleProject(context, "vite-vanilla").getOrThrow()
+        val root = File(context.filesDir, "html_projects/weather")
+        val index = File(sample, "dist/index.html").copyTo(File(root, "index.html"), overwrite = true)
+        val app = WebApp(
+            name = "Weather", url = "", appType = AppType.FRONTEND,
+            htmlConfig = HtmlConfig(
+                projectId = root.name,
+                files = listOf(HtmlFile(index.name, index.absolutePath, HtmlFileType.HTML))
+            ),
+            apkExportConfig = ApkExportConfig(customPackageName = "com.example.sampleweather")
+        )
+        val builder = ApkBuilder(context)
+        suspend fun export(expected: String) {
+            val result = builder.buildApk(app)
+            check(result is BuildResult.Success) { result.toString() }
+            ZipFile(result.apkFile).use { zip ->
+                val page = zip.getInputStream(zip.getEntry("assets/frontend_app/index.html")).bufferedReader().use { it.readText() }
+                assertThat(page).contains("--primary:#$expected;")
+            }
+        }
+        export("484639")
+        appearance.chooseColor(Palette.BLUSH.name)
+        export("802F50")
     }
 }

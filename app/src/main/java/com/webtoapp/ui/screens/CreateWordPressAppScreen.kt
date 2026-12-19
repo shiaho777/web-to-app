@@ -403,8 +403,7 @@ fun CreateWordPressAppScreen(
                     WtaButton(
                         onClick = { createNewSite() },
                         enabled = !isCreating,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = accentColor)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Outlined.Add, null)
                         Spacer(modifier = Modifier.width(8.dp))
