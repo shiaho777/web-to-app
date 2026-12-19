@@ -26,6 +26,7 @@ import com.webtoapp.data.repository.WebAppRepository
 import com.webtoapp.data.repository.AppCategoryRepository
 import com.webtoapp.di.appModules
 import com.webtoapp.ui.webview.PreviewTrust
+import com.webtoapp.ui.webview.WebViewDocumentActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -132,6 +133,10 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             ),
             database = database,
         ).also { it.initialize(appScope) }
+
+        appScope.launch {
+            WebViewDocumentActivity.removeEmptyDocumentTasks(this@WebToAppApplication)
+        }
 
         appScope.launch {
             runCatching { HostMcpController.restore(this@WebToAppApplication) }

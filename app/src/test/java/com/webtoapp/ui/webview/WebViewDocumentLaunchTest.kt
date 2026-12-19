@@ -1,27 +1,28 @@
 package com.webtoapp.ui.webview
 
+import android.app.ActivityManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import com.webtoapp.ui.MainActivity
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAppTask
 
-/**
- * Separate WebApp tasks must reuse the recents card for the same document.
- * FLAG_ACTIVITY_MULTIPLE_TASK, and documentLaunchMode="always", create a new
- * card on every open (#1250).
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class WebViewDocumentLaunchTest {
 
     @Test
     fun `same document reuses its recents task`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val uri = Uri.parse("webtoapp://webapp/7")
         val intent = WebViewActivity.buildLaunchIntent(
             context,
@@ -35,16 +36,49 @@ class WebViewDocumentLaunchTest {
         assertThat(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
         assertThat(intent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK).isEqualTo(0)
 
-        val manifest = repoFile("app/src/main/AndroidManifest.xml").readText()
-        val document = manifest.substringAfter("WebViewDocumentActivity")
-            .substringBefore("</activity>")
-        assertThat(document).contains("android:documentLaunchMode=\"intoExisting\"")
-        assertThat(document).doesNotContain("android:documentLaunchMode=\"always\"")
+        for (policy in PreviewTrust.entries) {
+            val component = ComponentName(context, policy.activity(document = true))
+            val info = context.packageManager.getActivityInfo(component, 0)
+            assertThat(info.documentLaunchMode).isEqualTo(ActivityInfo.DOCUMENT_LAUNCH_INTO_EXISTING)
+            assertThat(info.flags and ActivityInfo.FLAG_AUTO_REMOVE_FROM_RECENTS).isNotEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `startup removes only empty preview documents across all trust policies`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = context.getSystemService(ActivityManager::class.java)!!
+        fun task(intent: Intent, count: Int): ActivityManager.AppTask =
+            ShadowAppTask.newInstance().also {
+                shadowOf(it).setTaskInfo(ActivityManager.RecentTaskInfo().apply {
+                    baseIntent = intent
+                    numActivities = count
+                })
+            }
+
+        val stale = PreviewTrust.entries.map { task(Intent(context, it.activity(document = true)), 0) }
+        val keep = PreviewTrust.entries.flatMap { policy ->
+            listOf(
+                task(Intent(context, policy.activity(document = true)), 1),
+                task(Intent(context, policy.activity(document = false)), 0)
+            )
+        } + listOf(
+            task(Intent(context, MainActivity::class.java), 0),
+            task(WebViewActivity.buildShortcutLaunchIntent(context, 42L), 1),
+            task(Intent().setClassName("other.package", WebViewDocumentActivity::class.java.name), 0),
+            task(Intent(), 0)
+        )
+        shadowOf(manager).setAppTasks(keep + stale)
+
+        WebViewDocumentActivity.removeEmptyDocumentTasks(context)
+
+        stale.forEach { assertThat(shadowOf(it).isFinishedAndRemoved).isTrue() }
+        keep.forEach { assertThat(shadowOf(it).isFinishedAndRemoved).isFalse() }
     }
 
     @Test
     fun `desktop shortcut always opens one document task for that app`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = WebViewActivity.buildShortcutLaunchIntent(context, 42L)
 
         assertThat(intent.component?.className).isEqualTo(WebViewDocumentActivity::class.java.name)
@@ -54,7 +88,6 @@ class WebViewDocumentLaunchTest {
         assertThat(intent.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT).isNotEqualTo(0)
         assertThat(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
         assertThat(intent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK).isEqualTo(0)
-        // The relaunch is already a document task, so the detach must not fire again.
         assertThat(
             WebViewActivity.shouldDetachExternalLaunch(
                 isDocumentActivity = true,
@@ -81,7 +114,7 @@ class WebViewDocumentLaunchTest {
 
     @Test
     fun `switch off launches the shared singleTask preview`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = WebViewActivity.buildLaunchIntent(
             context,
             separateTasks = false,
@@ -99,7 +132,7 @@ class WebViewDocumentLaunchTest {
 
     @Test
     fun `switch-off preview stacked on the builder never detaches`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = WebViewActivity.buildLaunchIntent(context, separateTasks = false) {
             putExtra("app_id", 7L)
         }
@@ -116,7 +149,7 @@ class WebViewDocumentLaunchTest {
 
     @Test
     fun `in-app preview and a task-root launch stay put`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val inApp = WebViewActivity.buildLaunchIntent(context, separateTasks = false) {
             putExtra("app_id", 7L)
         }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
@@ -161,13 +194,5 @@ class WebViewDocumentLaunchTest {
                 intent = noApp,
             )
         ).isFalse()
-    }
-
-    private fun repoFile(relativePath: String): File {
-        val roots = listOf(File("."), File(".."))
-        return roots.asSequence()
-            .map { File(it, relativePath) }
-            .firstOrNull { it.isFile }
-            ?: error("Cannot locate $relativePath")
     }
 }

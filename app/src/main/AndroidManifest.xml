@@ -248,6 +248,7 @@
             android:hardwareAccelerated="true"
             android:launchMode="standard"
             android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WebToApp.Shell" />
@@ -270,6 +271,7 @@
             android:hardwareAccelerated="true"
             android:launchMode="standard"
             android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WebToApp.Shell" />
@@ -292,6 +294,7 @@
             android:hardwareAccelerated="true"
             android:launchMode="standard"
             android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WebToApp.Shell" />
@@ -314,6 +317,7 @@
             android:hardwareAccelerated="true"
             android:launchMode="standard"
             android:documentLaunchMode="intoExisting"
+            android:autoRemoveFromRecents="true"
             android:maxRecents="15"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.WebToApp.Shell" />
