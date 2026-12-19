@@ -12,6 +12,7 @@ import com.webtoapp.core.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -55,6 +56,7 @@ class ThemeManager(private val context: Context) {
         private val KEY_FONT_SIZE = stringPreferencesKey("font_size")
         private val KEY_CORNER_STYLE = stringPreferencesKey("corner_style")
         private val KEY_SHOW_DESCRIPTIONS = booleanPreferencesKey("show_descriptions")
+        private val KEY_SHOW_LIST_THUMBNAILS = booleanPreferencesKey("show_list_thumbnails")
         private val KEY_HOME_VIEW_MODE = stringPreferencesKey("home_view_mode")
 
         internal fun darkMode(prefs: Preferences): DarkModeSettings =
@@ -180,6 +182,10 @@ class ThemeManager(private val context: Context) {
         initialValue = true
     )
 
+    val showListThumbnailsFlow: Flow<Boolean> = context.themeDataStore.data.map { prefs ->
+        prefs[KEY_SHOW_LIST_THUMBNAILS] ?: true
+    }
+
     val homeViewModeFlow: StateFlow<HomeViewMode> = context.themeDataStore.data.map { prefs ->
         val name = prefs[KEY_HOME_VIEW_MODE] ?: HomeViewMode.LIST.name
         try {
@@ -280,6 +286,12 @@ class ThemeManager(private val context: Context) {
     suspend fun setShowDescriptions(enabled: Boolean) {
         context.themeDataStore.edit { prefs ->
             prefs[KEY_SHOW_DESCRIPTIONS] = enabled
+        }
+    }
+
+    suspend fun setShowListThumbnails(enabled: Boolean) {
+        context.themeDataStore.edit { prefs ->
+            prefs[KEY_SHOW_LIST_THUMBNAILS] = enabled
         }
     }
 

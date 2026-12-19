@@ -11,6 +11,9 @@ import com.webtoapp.core.wordpress.WordPressManager
 import com.webtoapp.core.wordpress.WordPressPhpRuntime
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,10 +38,24 @@ object LivePreviewServerLauncher {
 
     fun supports(appType: AppType): Boolean = appType in LIVE_TYPES
 
-    private class ServerHandle(val url: String, private val onStop: () -> Unit) {
-        fun stop() {
-            runCatching { onStop() }
-                .onFailure { AppLogger.w(TAG, "stop server failed: ${it.message}") }
+    internal class ServerSession {
+        var onStop: (() -> Unit)? = null
+
+        suspend fun run(
+            timeout: Long,
+            start: suspend ServerSession.() -> String?,
+            capture: suspend (String) -> Unit
+        ): Boolean {
+            try {
+                val url = withTimeoutOrNull(timeout) { start() } ?: return false
+                currentCoroutineContext().ensureActive()
+                capture(url)
+                return true
+            } finally {
+                onStop?.let { stop ->
+                    runCatching(stop).onFailure { AppLogger.w(TAG, "stop server failed: ${it.message}") }
+                }
+            }
         }
     }
 
@@ -51,30 +68,20 @@ object LivePreviewServerLauncher {
 
         return launchMutex.withLock {
             val timeout = if (app.appType == AppType.WORDPRESS) START_TIMEOUT_WORDPRESS_MS else START_TIMEOUT_MS
-            val handle = try {
-                withTimeoutOrNull(timeout) { startServer(context, app) }
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "start server threw for appId=${app.id}, type=${app.appType}", e)
-                null
-            }
-
-            if (handle == null) {
-                AppLogger.i(TAG, "live server unavailable for appId=${app.id}, type=${app.appType}; falling back to static preview")
-                return@withLock false
-            }
-
-            try {
-                AppLogger.i(TAG, "live server up for appId=${app.id}: ${handle.url}")
-                block(handle.url)
-                true
-            } finally {
-                handle.stop()
-                AppLogger.i(TAG, "live server stopped for appId=${app.id}")
-            }
+            ServerSession().run(timeout, start = {
+                try {
+                    startServer(context, app)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "start server threw for appId=${app.id}, type=${app.appType}", e)
+                    null
+                }
+            }, capture = block)
         }
     }
 
-    private suspend fun startServer(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startServer(context: Context, app: WebApp): String? {
         return when (app.appType) {
             AppType.NODEJS_APP -> startNode(context, app)
             AppType.PYTHON_APP -> startPython(context, app)
@@ -85,7 +92,7 @@ object LivePreviewServerLauncher {
         }
     }
 
-    private suspend fun startNode(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startNode(context: Context, app: WebApp): String? {
         val config = app.nodejsConfig ?: return null
         val runtime = NodeRuntime(context)
         if (!runtime.isNodeAvailable()) return null
@@ -96,6 +103,7 @@ object LivePreviewServerLauncher {
             ?.takeIf { it.exists() }
         val projectDir = sourceDir ?: storedDir ?: return null
 
+        onStop = { if (runtime.getCurrentPort() > 0) runtime.stopServer() }
         val port = runtime.startServer(
             projectDir = projectDir.absolutePath,
             entryFile = config.entryFile.ifBlank { "index.js" },
@@ -104,10 +112,10 @@ object LivePreviewServerLauncher {
             customNodeExtensions = config.customNodeExtensions
         )
         if (port <= 0) return null
-        return ServerHandle("http://127.0.0.1:$port") { runtime.stopServer() }
+        return "http://127.0.0.1:$port"
     }
 
-    private suspend fun startPython(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startPython(context: Context, app: WebApp): String? {
         val config = app.pythonAppConfig ?: return null
         val runtime = PythonRuntime(context)
         if (!runtime.isPythonAvailable()) return null
@@ -119,6 +127,7 @@ object LivePreviewServerLauncher {
         val framework = config.framework.ifBlank { runtime.detectFramework(projectDir) }
         val entryFile = config.entryFile.ifBlank { runtime.detectEntryFile(projectDir, framework) }
 
+        onStop = runtime::stopServer
         val port = runtime.startServer(
             projectDir = projectDir.absolutePath,
             entryFile = entryFile,
@@ -129,10 +138,10 @@ object LivePreviewServerLauncher {
             customPythonExtensions = config.customPythonExtensions
         )
         if (port <= 0) return null
-        return ServerHandle("http://127.0.0.1:$port") { runtime.stopServer() }
+        return "http://127.0.0.1:$port"
     }
 
-    private suspend fun startGo(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startGo(context: Context, app: WebApp): String? {
         val config = app.goAppConfig ?: return null
         val runtime = GoRuntime(context)
 
@@ -145,6 +154,7 @@ object LivePreviewServerLauncher {
             return null
         }
 
+        onStop = runtime::stopServer
         val port = runtime.startServer(
             projectDir = projectDir.absolutePath,
             binaryName = config.binaryName,
@@ -152,10 +162,10 @@ object LivePreviewServerLauncher {
             envVars = config.envVars,
         )
         if (port <= 0) return null
-        return ServerHandle("http://127.0.0.1:$port") { runtime.stopServer() }
+        return "http://127.0.0.1:$port"
     }
 
-    private suspend fun startPhp(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startPhp(context: Context, app: WebApp): String? {
         val config = app.phpAppConfig ?: return null
         val runtime = PhpAppRuntime(context)
         if (!runtime.isPhpAvailable()) return null
@@ -168,6 +178,7 @@ object LivePreviewServerLauncher {
         val documentRoot = config.documentRoot.ifBlank { runtime.detectDocumentRoot(projectDir, framework) }
         val entryFile = config.entryFile.ifBlank { runtime.detectEntryFile(projectDir, documentRoot) }
 
+        onStop = runtime::stopServer
         val port = runtime.startServer(
             projectDir = projectDir.absolutePath,
             documentRoot = documentRoot,
@@ -178,10 +189,10 @@ object LivePreviewServerLauncher {
             customPhpExtensions = config.customPhpExtensions
         )
         if (port <= 0) return null
-        return ServerHandle("http://127.0.0.1:$port/") { runtime.stopServer() }
+        return "http://127.0.0.1:$port/"
     }
 
-    private suspend fun startWordPress(context: Context, app: WebApp): ServerHandle? {
+    private suspend fun ServerSession.startWordPress(context: Context, app: WebApp): String? {
         val config = app.wordpressConfig ?: return null
         if (!WordPressDependencyManager.isAllReady(context)) return null
 
@@ -191,6 +202,7 @@ object LivePreviewServerLauncher {
         WordPressManager.ensureDbPhpExists(context, projectDir)
 
         val runtime = WordPressPhpRuntime(context)
+        onStop = runtime::stopServer
         val port = runtime.startServer(
             documentRoot = projectDir.absolutePath,
             port = config.phpPort,
@@ -220,11 +232,12 @@ object LivePreviewServerLauncher {
                 themeName = config.themeName,
                 activePlugins = config.activePlugins,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-
             AppLogger.w(TAG, "WordPress auto-install/config failed for appId=${app.id}: ${e.message}")
         }
 
-        return ServerHandle("$base/") { runtime.stopServer() }
+        return "$base/"
     }
 }

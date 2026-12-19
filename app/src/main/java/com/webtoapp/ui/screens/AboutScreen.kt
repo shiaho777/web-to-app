@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Policy
@@ -260,6 +261,8 @@ private fun AboutPreferences() {
         WtaSettingCard {
             DescriptionsToggle()
             WtaSectionDivider()
+            ListThumbnailsToggle()
+            WtaSectionDivider()
             SeparateTasksToggle()
             WtaSectionDivider()
             AdvancedFeaturesToggle()
@@ -282,6 +285,22 @@ private fun DescriptionsToggle() {
         onCheckedChange = { scope.launch { themeManager.setShowDescriptions(it) } },
         subtitle = Strings.showDescriptionsHint.ifDescriptionsShown(),
         icon = Icons.Rounded.Subtitles
+    )
+}
+
+@Composable
+private fun ListThumbnailsToggle() {
+    val context = LocalContext.current
+    val themeManager = remember { ThemeManager.getInstance(context) }
+    val enabled by themeManager.showListThumbnailsFlow.collectAsStateWithLifecycle(initialValue = true)
+    val scope = rememberCoroutineScope()
+
+    WtaToggleRow(
+        title = Strings.showListThumbnails,
+        checked = enabled,
+        onCheckedChange = { scope.launch { themeManager.setShowListThumbnails(it) } },
+        subtitle = Strings.showListThumbnailsHint.ifDescriptionsShown(),
+        icon = Icons.Rounded.Image
     )
 }
 

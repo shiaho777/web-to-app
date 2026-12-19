@@ -2429,6 +2429,8 @@ object Strings {
     val createServerProjects: String get() = StringsE.createServerProjects
     val createFindType: String get() = StringsE.createFindType
     val homeScrollTop: String get() = StringsE.homeScrollTop
+    val showListThumbnails: String get() = StringsE.showListThumbnails
+    val showListThumbnailsHint: String get() = StringsE.showListThumbnailsHint
     val homeThumbnail: String get() = StringsE.homeThumbnail
     val homeThumbnailFailed: String get() = StringsE.homeThumbnailFailed
     val homeUpdated: String get() = StringsE.homeUpdated

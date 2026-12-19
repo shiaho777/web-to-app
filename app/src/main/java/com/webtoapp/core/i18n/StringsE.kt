@@ -20836,6 +20836,32 @@ object StringsE {
         AppLanguage.KOREAN -> "맨 위로"
     }
 
+    val showListThumbnails: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示列表缩略图"
+        AppLanguage.ENGLISH -> "Show list thumbnails"
+        AppLanguage.ARABIC -> "عرض الصور المصغّرة في القائمة"
+        AppLanguage.PORTUGUESE -> "Mostrar miniaturas na lista"
+        AppLanguage.SPANISH -> "Mostrar miniaturas en la lista"
+        AppLanguage.FRENCH -> "Afficher les miniatures dans la liste"
+        AppLanguage.GERMAN -> "Vorschaubilder in der Liste anzeigen"
+        AppLanguage.RUSSIAN -> "Показывать миниатюры в списке"
+        AppLanguage.JAPANESE -> "リストにサムネイルを表示"
+        AppLanguage.KOREAN -> "목록에 미리보기 이미지 표시"
+    }
+
+    val showListThumbnailsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在首页列表中显示项目缩略图。关闭后停止自动截图，节省流量。"
+        AppLanguage.ENGLISH -> "Show project thumbnails in the home list. Turn off to stop automatic screenshots and save data."
+        AppLanguage.ARABIC -> "اعرض صور المشاريع المصغّرة في قائمة الصفحة الرئيسية. أوقف هذا الخيار لإيقاف لقطات الشاشة التلقائية وتوفير البيانات."
+        AppLanguage.PORTUGUESE -> "Mostra miniaturas dos projetos na lista inicial. Desative para interromper as capturas automáticas e economizar dados."
+        AppLanguage.SPANISH -> "Muestra miniaturas de los proyectos en la lista de inicio. Desactiva esta opción para detener las capturas automáticas y ahorrar datos."
+        AppLanguage.FRENCH -> "Affiche les miniatures des projets dans la liste d’accueil. Désactivez cette option pour arrêter les captures automatiques et économiser des données."
+        AppLanguage.GERMAN -> "Zeigt Projektvorschauen in der Liste auf der Startseite. Ausschalten, um automatische Screenshots zu stoppen und Datenvolumen zu sparen."
+        AppLanguage.RUSSIAN -> "Показывает миниатюры проектов в списке на главной странице. Отключите, чтобы остановить автоматическое создание снимков и сэкономить трафик."
+        AppLanguage.JAPANESE -> "ホームのリストにプロジェクトのサムネイルを表示します。オフにすると自動撮影が停止し、通信量を節約できます。"
+        AppLanguage.KOREAN -> "홈 목록에 프로젝트 미리보기 이미지를 표시합니다. 끄면 자동 화면 캡처가 중지되어 데이터 사용량이 줄어듭니다."
+    }
+
     val homeThumbnail: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "查看缩略图"
         AppLanguage.ENGLISH -> "View thumbnail"

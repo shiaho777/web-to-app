@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.stats.HealthStatus
 import com.webtoapp.data.dao.WebAppSummary
@@ -197,12 +196,7 @@ internal fun AppCard(
     checked: Boolean?,
     category: String?,
     showFeatures: Boolean,
-    previewImageLoader: ImageLoader,
-    screenshotPath: String?,
-    screenshotVersion: Int,
-    isScreenshotLoading: Boolean,
-    screenshotFailed: Boolean,
-    onCaptureScreenshot: (() -> Unit)?,
+    thumbnail: HomeThumbnailState?,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -225,21 +219,20 @@ internal fun AppCard(
             ProjectIcon(app, healthStatus, Modifier.projectIconBounds(app.id, app.iconPath))
             Spacer(Modifier.width(WtaSpacing.IconTextGap))
             ProjectDetails(app, category, showFeatures, Modifier.weight(1f))
-            val hasThumbnail = screenshotPath != null || onCaptureScreenshot != null || isScreenshotLoading
-            if (checked == null && hasThumbnail) {
+            if (checked == null && thumbnail != null) {
                 Spacer(Modifier.width(WtaSpacing.Small))
                 HomeThumbnail(
                     app = app,
-                    imageLoader = previewImageLoader,
-                    path = screenshotPath,
-                    version = screenshotVersion,
-                    loading = isScreenshotLoading,
-                    failed = screenshotFailed,
-                    onRefresh = onCaptureScreenshot,
+                    imageLoader = coil.Coil.imageLoader(LocalContext.current),
+                    path = thumbnail.path,
+                    version = thumbnail.version,
+                    loading = thumbnail.loading,
+                    failed = thumbnail.failed,
+                    onRefresh = thumbnail.onRefresh,
                     onLaunch = onClick
                 )
             }
-            if (checked == null && (!hasThumbnail || LocalConfiguration.current.screenWidthDp >= 400)) {
+            if (checked == null && (thumbnail == null || LocalConfiguration.current.screenWidthDp >= 400)) {
                 WtaIconButton(
                     onClick = onEdit,
                     icon = Icons.Outlined.Edit,

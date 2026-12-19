@@ -18,6 +18,25 @@ import org.robolectric.annotation.LooperMode
 class ThemeManagerHomeViewModeTest {
 
     @Test
+    fun listThumbnailsDefaultOnAndPersistIndependentlyOfLayoutAndDescriptions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = ThemeManager(context)
+        assertThat(manager.showListThumbnailsFlow.first()).isTrue()
+
+        manager.setShowListThumbnails(false)
+        manager.setHomeViewMode(ThemeManager.HomeViewMode.GRID)
+        manager.setHomeViewMode(ThemeManager.HomeViewMode.LIST)
+        val restored = ThemeManager(context)
+        assertThat(restored.showListThumbnailsFlow.first()).isFalse()
+        assertThat(restored.showDescriptionsFlow.value).isTrue()
+
+        restored.setShowDescriptions(false)
+        restored.setShowListThumbnails(true)
+        assertThat(ThemeManager(context).showListThumbnailsFlow.first()).isTrue()
+        assertThat(withTimeout(5_000) { restored.showDescriptionsFlow.first { !it } }).isFalse()
+    }
+
+    @Test
     fun defaultsToListAndRestoresTheSavedGridSelection() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = ThemeManager(context)

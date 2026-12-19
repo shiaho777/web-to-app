@@ -99,7 +99,6 @@ import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.data.home.HomeDragSlot
 import com.webtoapp.data.home.stepCustomDrag
 import com.webtoapp.data.model.AppCategory
-import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.components.CategoryEditorDialog
 import com.webtoapp.ui.components.CategoryTabRow
@@ -245,6 +244,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val homeThemeManager = remember { ThemeManager.getInstance(context) }
+    val showListThumbnails by homeThemeManager.showListThumbnailsFlow.collectAsStateWithLifecycle(initialValue = false)
     val savedMode by homeThemeManager.homeViewModeFlow.collectAsStateWithLifecycle()
     var pendingMode by rememberSaveable { mutableStateOf<ThemeManager.HomeViewMode?>(null) }
     val homeViewMode = pendingMode ?: savedMode
@@ -561,56 +561,11 @@ fun HomeScreen(
                         }
                     }
 
-                    fun resolveScreenshotService(): com.webtoapp.core.stats.WebsiteScreenshotService? {
-                        return try {
-                            org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.WebsiteScreenshotService::class.java)
-                        } catch (e: Exception) {
-                            com.webtoapp.core.logging.AppLogger.w("ScreenshotFlow", "service resolve failed", e)
-                            null
-                        }
-                    }
-                    val screenshotService = remember { resolveScreenshotService() }
-
-                    val previewImageLoader = remember(listContext) {
-                        coil.Coil.imageLoader(listContext)
-                    }
-
-                    val screenshotVersions = remember { mutableStateMapOf<Pair<Long, Long>, Int>() }
-                    val screenshotLoadingStates = remember { mutableStateMapOf<Long, Boolean>() }
-                    val screenshotFailures = remember { mutableStateMapOf<Long, Boolean>() }
-                    val autoCaptureAttempted = remember { mutableMapOf<Long, String>() }
-
-                    fun runCapture(cardApp: WebAppSummary, spec: AppPreviewSpec) {
-                        val id = cardApp.id
-                        if (screenshotLoadingStates[id] == true) return
-                        val resolved = screenshotService ?: resolveScreenshotService()
-                        if (resolved == null) {
-                            screenshotFailures[id] = true
-                            return
-                        }
-                        screenshotLoadingStates[id] = true
-                        screenshotFailures.remove(id)
-                        sharedScope.launch {
-                            try {
-                                val project = viewModel.getWebApp(id)
-                                val path = project?.let {
-                                    captureAppThumbnail(listContext.applicationContext, resolved, it, spec)
-                                }
-                                if (path == null) screenshotFailures[id] = true
-                                else {
-                                    val key = id to cardApp.updatedAt
-                                    screenshotVersions[key] = (screenshotVersions[key] ?: 0) + 1
-                                }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                screenshotFailures[id] = true
-                                AppLogger.e("ScreenshotFlow", "Capture failed for $id", e)
-                            } finally {
-                                screenshotLoadingStates.remove(id)
-                            }
-                        }
-                    }
+                    val thumbnails = rememberHomeThumbnails(
+                        enabled = showListThumbnails && isList && !selecting,
+                        context = listContext.applicationContext,
+                        getApp = viewModel::getWebApp
+                    )
 
                     fun openOrSelect(app: WebAppSummary) {
                         if (selecting) {
@@ -862,43 +817,7 @@ fun HomeScreen(
                                     contentType = { _, _ -> "AppCard" }
                                 ) { index, app ->
                                     val scope = sharedScope
-                                    val previewSpec = if (selecting) {
-                                        AppPreviewSpec()
-                                    } else if (app.appType == AppType.WEB) {
-                                        AppPreviewSpec(captureUrl = app.url.takeIf { it.startsWith("http") })
-                                    } else key(app.id, app.updatedAt, app.appType, app.url) {
-                                        val spec by produceState(AppPreviewSpec()) {
-                                            value = withContext(Dispatchers.IO) {
-                                                val project = viewModel.getWebApp(app.id)
-                                                if (project == null) AppPreviewSpec()
-                                                else resolveAppPreviewSpec(listContext.applicationContext, project)
-                                            }
-                                        }
-                                        spec
-                                    }
-
-                                    val version = screenshotVersions[app.id to app.updatedAt] ?: 0
-                                    val captureKey = previewSpec.captureKey?.let { "${app.updatedAt}:$it" }
-                                    val previewPath = if (captureKey == null) {
-                                        previewSpec.previewFilePath
-                                    } else key(app.id, captureKey) {
-                                        val path by produceState<String?>(null, version, homeViewMode) {
-                                            if (layout != homeViewMode) return@produceState
-                                            val service = screenshotService ?: resolveScreenshotService() ?: return@produceState
-                                            value = withContext(Dispatchers.IO) {
-                                                val file = java.io.File(service.getScreenshotPath(app.id))
-                                                file.takeIf { it.isFile && (version > 0 || it.lastModified() >= app.updatedAt) }?.absolutePath
-                                            }
-                                            if (value == null && autoCaptureAttempted[app.id] != captureKey &&
-                                                screenshotLoadingStates[app.id] != true
-                                            ) {
-                                                autoCaptureAttempted[app.id] = captureKey
-                                                runCapture(app, previewSpec)
-                                            }
-                                        }
-                                        path ?: previewSpec.previewFilePath
-                                    }
-
+                                    val thumbnail = thumbnails?.thumbnail(app)
                                     val currentApp by rememberUpdatedState(app)
                                     val dismissState = rememberSwipeToDismissBoxState(
                                         confirmValueChange = { value ->
@@ -1012,14 +931,7 @@ fun HomeScreen(
                                             onMore = { actionAppId = app.id },
                                             onEdit = { openProject(app.id, onEditAppCore) },
                                             healthStatus = healthMap[app.id],
-                                            previewImageLoader = previewImageLoader,
-                                            screenshotPath = previewPath,
-                                            screenshotVersion = version,
-                                            isScreenshotLoading = screenshotLoadingStates[app.id] == true,
-                                            screenshotFailed = screenshotFailures[app.id] == true,
-                                            onCaptureScreenshot = if (captureKey != null) {
-                                                { runCapture(app, previewSpec) }
-                                            } else null
+                                            thumbnail = thumbnail
                                         )
                                     }
                                 }
