@@ -3,7 +3,8 @@ package com.webtoapp.core.stats
 internal class AutomaticHealthChecks(
     private val latest: suspend () -> List<AppHealthRecord>,
     private val check: suspend (Map<HealthKey, HealthTarget>) -> Unit,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    private val hostUpdatedAt: Long = 0L
 ) {
     private val active = mutableSetOf<Pair<HealthKey, HealthTarget>>()
 
@@ -18,8 +19,11 @@ internal class AutomaticHealthChecks(
             val started = now()
             var next = if (claimed.size == urls.size) Long.MAX_VALUE else started + RETRY_MS
             val pending = claimed.filter { (id, target) ->
-                val record = records[id]
-                if (record != null && record.url == target.url &&
+                val record = records[id] ?: return@filter true
+                if (hostUpdatedAt <= started && record.checkedAt < hostUpdatedAt &&
+                    record.status == HealthStatus.OFFLINE && record.httpStatusCode == 401
+                ) return@filter true
+                if (record.url == target.url &&
                     (target.updatedAt > started || record.checkedAt >= target.updatedAt) &&
                     started - record.checkedAt in 0 until INTERVAL_MS
                 ) {

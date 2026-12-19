@@ -15,6 +15,9 @@ import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
 import okhttp3.internal.platform.Platform
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.Extension
@@ -136,6 +139,68 @@ class AppHealthMonitorTest {
 
     private suspend fun check(app: WebApp) =
         requireNotNull(monitor.checkUrl(HealthKey(app.id), HealthTarget(app.url, app.updatedAt)))
+
+    private suspend fun checkLocal(response: (String) -> String): AppHealthRecord =
+        ServerSocket(0, 10, loopback).use { server ->
+            serve(server, response)
+            check(project(address = "http://127.0.0.1:${server.localPort}/"))
+        }
+
+    @Test
+    fun basicChallengeCountsAsReachableAndKeepsTheOriginalStatus() = runBlocking {
+        val record = checkLocal { "401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Private\"" }
+        assertThat(record.status).isEqualTo(HealthStatus.ONLINE)
+        assertThat(record.responseTimeMs).isAtLeast(0L)
+        assertThat(repository.getUptimePercent(record.appId)).isEqualTo(1f)
+        val saved = repository.getHealthHistory(record.key, 0).first().single()
+        assertThat(saved.httpStatusCode).isEqualTo(401)
+        assertThat(saved.status).isEqualTo(HealthStatus.ONLINE)
+    }
+
+    @Test
+    fun basicChallengeOnFinalResponseSurvivesRedirectsAndGetFallback() = runBlocking {
+        val challenges = "401 Unauthorized\r\nWWW-Authenticate: Bearer realm=\"API\"\r\nWWW-Authenticate: bAsIc realm=\"Private\""
+        val redirected = checkLocal {
+            if (it.startsWith("HEAD / ")) "302 Found\r\nLocation: /private" else challenges
+        }
+        assertThat(redirected.httpStatusCode).isEqualTo(401)
+        assertThat(redirected.status).isEqualTo(HealthStatus.ONLINE)
+        for (unsupported in listOf("405 Method Not Allowed", "501 Not Implemented")) {
+            val fallback = checkLocal { if (it.startsWith("GET ")) challenges else unsupported }
+            assertThat(fallback.httpStatusCode).isEqualTo(401)
+            assertThat(fallback.status).isEqualTo(HealthStatus.ONLINE)
+        }
+    }
+
+    @Test
+    fun unrelatedErrorsRemainOffline() = runBlocking {
+        for (response in listOf(
+            "401 Unauthorized",
+            "401 Unauthorized\r\nWWW-Authenticate: Bearer realm=\"Basic\"",
+            "401 Unauthorized\r\nWWW-Authenticate: BasicOther realm=\"Private\"",
+            "401 Unauthorized\r\nProxy-Authenticate: Basic realm=\"Proxy\"",
+            "403 Forbidden\r\nWWW-Authenticate: Basic realm=\"Private\"",
+            "503 Unavailable\r\nWWW-Authenticate: Basic realm=\"Private\""
+        )) {
+            val record = checkLocal { response }
+            assertThat(record.httpStatusCode).isEqualTo(response.take(3).toInt())
+            assertThat(record.status).isEqualTo(HealthStatus.OFFLINE)
+            assertThat(repository.getUptimePercent(record.appId)).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    fun combinedBasicChallengeUsesTheSameLatencyThresholdAsSuccess() {
+        val response = Response.Builder()
+            .request(Request.Builder().url(url).build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(401)
+            .message("Unauthorized")
+            .header("WWW-Authenticate", "Digest realm=\"a,b\", nonce=\"xyz\", Basic realm=\"private\"")
+            .build()
+        assertThat(AppHealthMonitor.healthStatus(response, 1999)).isEqualTo(HealthStatus.ONLINE)
+        assertThat(AppHealthMonitor.healthStatus(response, 2000)).isEqualTo(HealthStatus.SLOW)
+    }
 
     @Test
     fun sameAddressHonorsEachProjectAndStillVerifiesHostname() = runBlocking {

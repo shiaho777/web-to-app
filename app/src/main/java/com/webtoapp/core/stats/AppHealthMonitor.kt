@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.UnknownHostException
@@ -23,6 +24,7 @@ import javax.net.ssl.SSLPeerUnverifiedException
 class AppHealthMonitor(
     private val repository: AppStatsRepository,
     projects: Flow<List<WebAppStartupCandidate>>,
+    hostUpdatedAt: Long = 0L,
     private val loadDeviceStore: () -> KeyStore = ProjectCaTrust::openDeviceStore
 ) {
     companion object {
@@ -31,6 +33,17 @@ class AppHealthMonitor(
         private const val MAX_CONCURRENT_CHECKS = 5
         private const val SLOW_THRESHOLD_MS = 2000L
         private const val TIMEOUT_MS = 5000L
+
+        internal fun healthStatus(response: Response, responseTimeMs: Long): HealthStatus {
+            val basicAuth = response.code == 401 && response.challenges().any {
+                it.scheme.equals("Basic", ignoreCase = true)
+            }
+            return when {
+                response.code !in 200..399 && !basicAuth -> HealthStatus.OFFLINE
+                responseTimeMs >= SLOW_THRESHOLD_MS -> HealthStatus.SLOW
+                else -> HealthStatus.ONLINE
+            }
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -52,7 +65,8 @@ class AppHealthMonitor(
 
     private val automatic = AutomaticHealthChecks(
         latest = { allHealthRecords.first() },
-        check = { checkUrls(it) }
+        check = { checkUrls(it) },
+        hostUpdatedAt = hostUpdatedAt
     )
     private val slots = Semaphore(MAX_CONCURRENT_CHECKS)
 
@@ -96,28 +110,24 @@ class AppHealthMonitor(
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36")
                 .build()
 
-            val headStatus = client.newCall(request).execute().use { it.code }
-            val statusCode = if (headStatus == 405 || headStatus == 501) {
+            val head = client.newCall(request).execute()
+            val response = if (head.code == 405 || head.code == 501) {
+                head.close()
                 currentCoroutineContext().ensureActive()
-                client.newCall(request.newBuilder().get().build()).execute().use { it.code }
-            } else headStatus
-            currentCoroutineContext().ensureActive()
-            val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
-
-            val status = when {
-                statusCode in 200..399 && responseTime < SLOW_THRESHOLD_MS -> HealthStatus.ONLINE
-                statusCode in 200..399 -> HealthStatus.SLOW
-                else -> HealthStatus.OFFLINE
+                client.newCall(request.newBuilder().get().build()).execute()
+            } else head
+            response.use {
+                currentCoroutineContext().ensureActive()
+                val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+                AppHealthRecord(
+                    appId = key.appId,
+                    siteId = key.siteId,
+                    url = url,
+                    status = healthStatus(response, responseTime),
+                    responseTimeMs = responseTime,
+                    httpStatusCode = response.code
+                )
             }
-
-            AppHealthRecord(
-                appId = key.appId,
-                siteId = key.siteId,
-                url = url,
-                status = status,
-                responseTimeMs = responseTime,
-                httpStatusCode = statusCode
-            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -40,7 +40,11 @@ val managerModule = module {
     single { ShellModeManager(androidContext()) }
     single { KeyManager.getInstance(androidContext()) }
     single { AppUsageTracker(get()) }
-    single { AppHealthMonitor(get(), get<WebAppRepository>().httpWebApps) }
+    single {
+        val context = androidContext()
+        val updatedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        AppHealthMonitor(get(), get<WebAppRepository>().httpWebApps, hostUpdatedAt = updatedAt)
+    }
     single { WebsiteScreenshotService.getInstance(androidContext()) }
     single { BatchImportService(androidContext(), get()) }
 }

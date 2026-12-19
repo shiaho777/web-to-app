@@ -49,6 +49,7 @@ class CheckAppHealthTool : Tool {
     override val name = "CheckAppHealth"
     override val description = """
         Check HTTP or HTTPS health for web apps using each project's CA settings. Try HEAD and use GET if HEAD is unsupported.
+        A 401 with a Basic challenge counts as reachable. The check does not sign in or verify protected content.
         Include each enabled HTTP(S) website in multi-site apps. Pass appId for one project or omit it to check all projects.
         To recheck a single site, supply its appId and the siteId from a previous result.
     """.trimIndent()

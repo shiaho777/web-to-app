@@ -21,6 +21,8 @@ Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](
 
 The [home screen](/guide/main-screen/app-list) shows one dot for the whole group.
 
+If a site returns HTTP 401 and offers Basic authentication in `WWW-Authenticate`, Site Health shows it as online or, if the response takes at least two seconds, slow. History still shows the 401. The check confirms that the sign-in endpoint responds without signing in or testing protected content. Other 401 responses count as offline.
+
 Automatic checks cover HTTP and HTTPS. For HTTPS, each project uses the same system, user and imported CA settings as site analysis. Anti-capture disables trust in user-installed CAs. The certificate must still match the hostname.
 
 After installing a CA on the device, tap **Check Now** to refresh the result immediately. If the check fails, look for the reason next to the status, such as a DNS lookup error or a certificate mismatch.
