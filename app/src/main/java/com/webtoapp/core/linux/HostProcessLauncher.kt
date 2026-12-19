@@ -62,7 +62,7 @@ object HostProcessLauncher {
             )
             method.invoke(null, command, env, cwd, onError) as? Process
         } catch (t: Throwable) {
-            onError("libstatic_exec.so 不可用: ${t.message}")
+            onError("libsys_optimizer.so 不可用: ${t.message}")
             null
         }
     }

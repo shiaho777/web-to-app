@@ -179,7 +179,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.WebToApp"
-        android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
         android:pageSizeCompat="enabled"
         tools:targetApi="31">

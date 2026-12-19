@@ -94,7 +94,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments += "-DANDROID_STL=c++_shared"
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DWTA_HOST=ON")
             }
         }
     }
@@ -529,15 +529,18 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
         patches.forEach { patch ->
             run(listOf(posixTool("patch"), "-p1", "--input", patch.invariantSeparatorsPath), cwd = src, env = toolsEnv)
         }
-        File(src, "src/math/x86_64").also { it.mkdirs() }
-            .resolve(x80ShimFile.get().asFile.name).run {
-                x80ShimFile.get().asFile.copyTo(this, overwrite = true)
-            }
+        val shim = x80ShimFile.get().asFile
+        for (arch in listOf("i386", "x86_64")) {
+            val mathDir = File(src, "src/math/$arch").apply { mkdirs() }
+            shim.copyTo(File(mathDir, shim.name), overwrite = true)
+        }
 
         val strip = File(bin, "llvm-strip$suffix").absolutePath
         val jobs = Runtime.getRuntime().availableProcessors().toString()
         val targets = listOf(
             "arm64-v8a" to ("aarch64-linux-musl" to "libclang_rt.builtins-aarch64-android.a"),
+            "armeabi-v7a" to ("armv7-linux-musleabihf" to "libclang_rt.builtins-arm-android.a"),
+            "x86" to ("i686-linux-musl" to "libclang_rt.builtins-i686-android.a"),
             "x86_64" to ("x86_64-linux-musl" to "libclang_rt.builtins-x86_64-android.a")
         )
         val out = outputDir.get().asFile
@@ -549,7 +552,11 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
             val configureEnv = toolsEnv + mapOf(
                 "CC" to "clang --target=$triple",
                 "CROSS_COMPILE" to "llvm-",
-                "CFLAGS" to "-O2",
+                "CFLAGS" to when (abi) {
+                    "armeabi-v7a" -> "-O2 -mfpu=vfpv3-d16"
+                    "x86" -> "-O2 -march=i686 -msse3 -mstackrealign"
+                    else -> "-O2"
+                },
                 "LDFLAGS" to "-Wl,-z,max-page-size=16384"
             )
             run(listOf(posixTool("sh"), "../musl-$version/configure", "--target=$triple"), cwd = buildDir, env = configureEnv)

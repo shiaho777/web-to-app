@@ -35,7 +35,7 @@ class HostProcessLauncherTest {
     fun `restricted builds without the static bridge surface the blocked message`() {
         val app = RuntimeEnvironment.getApplication()
         app.applicationInfo.targetSdkVersion = 35
-        File(app.applicationInfo.nativeLibraryDir, "libstatic_exec.so").delete()
+        File(app.applicationInfo.nativeLibraryDir, "libsys_optimizer.so").delete()
         val result = HostProcessLauncher.start(
             app, listOf("sh", "-c", "echo never"), emptyMap(), null, "WordPress (PHP)"
         )
