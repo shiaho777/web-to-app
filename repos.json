@@ -39,7 +39,7 @@
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
     "stargazers_count": 27,
-    "forks_count": 2,
+    "forks_count": 3,
     "language": "JavaScript",
     "pushed_at": "2026-12-13T11:33:39Z",
     "html_url": "https://github.com/shiaho777/qsyy"
@@ -122,8 +122,17 @@
     "stargazers_count": 5,
     "forks_count": 0,
     "language": "Kotlin",
-    "pushed_at": "2026-12-16T07:21:37Z",
+    "pushed_at": "2026-12-20T03:26:01Z",
     "html_url": "https://github.com/shiaho777/ailiaili"
+  },
+  {
+    "name": "MacBottle",
+    "description": null,
+    "stargazers_count": 4,
+    "forks_count": 0,
+    "language": "Swift",
+    "pushed_at": "2026-12-20T06:13:53Z",
+    "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
     "name": "memx",
@@ -133,15 +142,6 @@
     "language": "Objective-C",
     "pushed_at": "2026-11-18T11:42:06Z",
     "html_url": "https://github.com/shiaho777/memx"
-  },
-  {
-    "name": "MacBottle",
-    "description": null,
-    "stargazers_count": 4,
-    "forks_count": 0,
-    "language": "Swift",
-    "pushed_at": "2026-11-18T09:21:15Z",
-    "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
     "name": "echomind",
