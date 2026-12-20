@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "Root-free Android logcat viewer & embeddable zero-permission logging SDK",
-    "stargazers_count": 49,
+    "stargazers_count": 50,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-15T04:16:39Z",
