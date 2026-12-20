@@ -485,6 +485,7 @@ data class WebViewBlock(
     val allowContentAccess: Boolean = true,
     val cacheEnabled: Boolean = true,
     val clearBrowsingDataOnLaunch: Boolean = false,
+    val browserLaunch: com.webtoapp.data.model.BrowserLaunchConfig = com.webtoapp.data.model.BrowserLaunchConfig(),
     val systemAutofillEnabled: Boolean = false,
     val webViewLoginsEnabled: Boolean = false,
     val geckoLoginsEnabled: Boolean = false,

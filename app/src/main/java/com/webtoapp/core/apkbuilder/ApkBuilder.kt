@@ -26,6 +26,7 @@ import com.webtoapp.core.bgm.toLrcText
 import com.webtoapp.data.model.PermissionFeatureDefaults
 import com.webtoapp.data.model.PublishedPerAppSigning
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.forBrowserLaunch
 import com.webtoapp.util.AppConstants
 import com.webtoapp.util.NetworkTrustStorage
 import com.webtoapp.util.TextFileClassifier
@@ -325,7 +326,10 @@ class ApkBuilder(private val context: Context) {
         forceFullRebuild: Boolean,
         onProgress: (Int, String) -> Unit
     ): BuildResult = lockFor(resolvePackageName(webApp)).withLock {
-        val versioned = withInstallAwareVersion(context, webApp)
+        if (webApp.appType == com.webtoapp.data.model.AppType.WEB && !webApp.webViewConfig.browserLaunch.valid(webApp.url)) {
+            return@withLock BuildResult.Error(Strings.webLaunchInvalid)
+        }
+        val versioned = withInstallAwareVersion(context, webApp.forBrowserLaunch())
         buildApkInternal(versioned, forceFullRebuild) { percent, text ->
             ApkBuildService.updateProgress(context, percent, text)
             onProgress(percent, text)

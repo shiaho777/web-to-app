@@ -5,6 +5,305 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val webLaunchMode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页运行模式"
+        AppLanguage.ENGLISH -> "Web launch mode"
+        AppLanguage.ARABIC -> "وضع فتح الويب"
+        AppLanguage.PORTUGUESE -> "Modo de abertura da Web"
+        AppLanguage.SPANISH -> "Modo de apertura web"
+        AppLanguage.FRENCH -> "Mode d’ouverture web"
+        AppLanguage.GERMAN -> "Web-Startmodus"
+        AppLanguage.RUSSIAN -> "Режим открытия сайта"
+        AppLanguage.JAPANESE -> "ウェブ起動モード"
+        AppLanguage.KOREAN -> "웹 실행 모드"
+    }
+
+    val webLaunchEmbedded: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "内嵌"
+        AppLanguage.ENGLISH -> "Embedded"
+        AppLanguage.ARABIC -> "مدمج"
+        AppLanguage.PORTUGUESE -> "Integrado"
+        AppLanguage.SPANISH -> "Integrado"
+        AppLanguage.FRENCH -> "Intégré"
+        AppLanguage.GERMAN -> "Intern"
+        AppLanguage.RUSSIAN -> "Встроенный"
+        AppLanguage.JAPANESE -> "埋め込み"
+        AppLanguage.KOREAN -> "내장"
+    }
+
+    val webLaunchTabs: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器自定义标签页"
+        AppLanguage.ENGLISH -> "Custom Tabs"
+        AppLanguage.ARABIC -> "علامات تبويب مخصصة"
+        AppLanguage.PORTUGUESE -> "Guias personalizadas"
+        AppLanguage.SPANISH -> "Pestañas personalizadas"
+        AppLanguage.FRENCH -> "Onglets personnalisés"
+        AppLanguage.GERMAN -> "Benutzerdefinierte Tabs"
+        AppLanguage.RUSSIAN -> "Вкладки браузера"
+        AppLanguage.JAPANESE -> "カスタムタブ"
+        AppLanguage.KOREAN -> "맞춤 탭"
+    }
+
+    val webLaunchTrusted: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "受信任的 Web Activity"
+        AppLanguage.ENGLISH -> "Trusted Web Activity"
+        AppLanguage.ARABIC -> "نشاط ويب موثوق"
+        AppLanguage.PORTUGUESE -> "Atividade web confiável"
+        AppLanguage.SPANISH -> "Actividad web de confianza"
+        AppLanguage.FRENCH -> "Activité web de confiance"
+        AppLanguage.GERMAN -> "Vertrauenswürdige Webaktivität"
+        AppLanguage.RUSSIAN -> "Доверенная веб-активность"
+        AppLanguage.JAPANESE -> "信頼できるウェブ アクティビティ"
+        AppLanguage.KOREAN -> "신뢰할 수 있는 웹 활동"
+    }
+
+    val webLaunchBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启动浏览器"
+        AppLanguage.ENGLISH -> "Browser to use"
+        AppLanguage.ARABIC -> "المتصفح المستخدم"
+        AppLanguage.PORTUGUESE -> "Navegador usado"
+        AppLanguage.SPANISH -> "Navegador que se usará"
+        AppLanguage.FRENCH -> "Navigateur à utiliser"
+        AppLanguage.GERMAN -> "Verwendeter Browser"
+        AppLanguage.RUSSIAN -> "Браузер для запуска"
+        AppLanguage.JAPANESE -> "使用するブラウザ"
+        AppLanguage.KOREAN -> "사용할 브라우저"
+    }
+
+    val webLaunchDefault: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统默认浏览器"
+        AppLanguage.ENGLISH -> "Default browser"
+        AppLanguage.ARABIC -> "المتصفح التلقائي"
+        AppLanguage.PORTUGUESE -> "Navegador padrão"
+        AppLanguage.SPANISH -> "Navegador predeterminado"
+        AppLanguage.FRENCH -> "Navigateur par défaut"
+        AppLanguage.GERMAN -> "Standardbrowser"
+        AppLanguage.RUSSIAN -> "Браузер по умолчанию"
+        AppLanguage.JAPANESE -> "既定のブラウザ"
+        AppLanguage.KOREAN -> "기본 브라우저"
+    }
+
+    val webLaunchHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复用所选浏览器的登录状态。预览使用 Custom Tabs。网页脚本、插件、拦截规则和独立会话仅适用于内嵌模式。"
+        AppLanguage.ENGLISH -> "Uses the selected browser’s sign-in state. Preview uses Custom Tabs. Scripts, plugins, filters and isolated sessions require embedded mode."
+        AppLanguage.ARABIC -> "يستخدم جلسة المتصفح المحدد. تستخدم المعاينة Custom Tabs. تتطلب البرامج النصية والإضافات والفلاتر والجلسات المعزولة الوضع المدمج."
+        AppLanguage.PORTUGUESE -> "Usa a sessão do navegador escolhido. A prévia usa Custom Tabs. Scripts, plugins, filtros e sessões isoladas exigem o modo integrado."
+        AppLanguage.SPANISH -> "Usa la sesión del navegador elegido. La vista previa usa Custom Tabs. Los scripts, complementos, filtros y sesiones aisladas requieren el modo integrado."
+        AppLanguage.FRENCH -> "Utilise la session du navigateur choisi. Aperçu via Custom Tabs. Scripts, extensions, filtres et sessions isolées nécessitent le mode intégré."
+        AppLanguage.GERMAN -> "Nutzt die Anmeldung des Browsers. Vorschau in Custom Tabs. Skripte, Plugins, Filter und getrennte Sitzungen erfordern den internen Modus."
+        AppLanguage.RUSSIAN -> "Используется сеанс браузера. Предпросмотр через Custom Tabs. Скрипты, плагины, фильтры и изоляция сеансов требуют встроенного режима."
+        AppLanguage.JAPANESE -> "選択したブラウザのログイン状態を使います。プレビューは Custom Tabs です。スクリプト、プラグイン、フィルタ、セッション分離は埋め込み専用です。"
+        AppLanguage.KOREAN -> "선택한 브라우저의 로그인 상태를 사용합니다. 미리보기는 Custom Tabs를 사용합니다. 스크립트, 플러그인, 필터 및 세션 분리는 내장 모드 전용입니다."
+    }
+
+    val webLaunchColor: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器主题颜色"
+        AppLanguage.ENGLISH -> "Browser theme color"
+        AppLanguage.ARABIC -> "لون مظهر المتصفح"
+        AppLanguage.PORTUGUESE -> "Cor do navegador"
+        AppLanguage.SPANISH -> "Color del navegador"
+        AppLanguage.FRENCH -> "Couleur du navigateur"
+        AppLanguage.GERMAN -> "Browserfarbe"
+        AppLanguage.RUSSIAN -> "Цвет браузера"
+        AppLanguage.JAPANESE -> "ブラウザのテーマ色"
+        AppLanguage.KOREAN -> "브라우저 테마 색상"
+    }
+
+    val twaOrigins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "附加 HTTPS 来源（每行一个）"
+        AppLanguage.ENGLISH -> "Additional HTTPS origins (one per line)"
+        AppLanguage.ARABIC -> "مصادر HTTPS إضافية (واحد في كل سطر)"
+        AppLanguage.PORTUGUESE -> "Origens HTTPS adicionais (uma por linha)"
+        AppLanguage.SPANISH -> "Orígenes HTTPS adicionales (uno por línea)"
+        AppLanguage.FRENCH -> "Origines HTTPS supplémentaires (une par ligne)"
+        AppLanguage.GERMAN -> "Weitere HTTPS-Ursprünge (einer pro Zeile)"
+        AppLanguage.RUSSIAN -> "Дополнительные источники HTTPS (по одному в строке)"
+        AppLanguage.JAPANESE -> "追加の HTTPS オリジン（1 行に 1 件）"
+        AppLanguage.KOREAN -> "추가 HTTPS 출처(줄당 하나)"
+    }
+
+    val twaImmersive: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "沉浸式全屏"
+        AppLanguage.ENGLISH -> "Immersive fullscreen"
+        AppLanguage.ARABIC -> "ملء الشاشة الغامر"
+        AppLanguage.PORTUGUESE -> "Tela cheia imersiva"
+        AppLanguage.SPANISH -> "Pantalla completa inmersiva"
+        AppLanguage.FRENCH -> "Plein écran immersif"
+        AppLanguage.GERMAN -> "Immersiver Vollbildmodus"
+        AppLanguage.RUSSIAN -> "Полноэкранный режим"
+        AppLanguage.JAPANESE -> "没入型全画面"
+        AppLanguage.KOREAN -> "몰입형 전체 화면"
+    }
+
+    val twaFallback: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法验证主站或不支持 TWA 时"
+        AppLanguage.ENGLISH -> "If the main site cannot be verified or TWA is unavailable"
+        AppLanguage.ARABIC -> "عند تعذر إثبات الموقع أو عدم توفر TWA"
+        AppLanguage.PORTUGUESE -> "Se o site não for verificado ou a TWA não estiver disponível"
+        AppLanguage.SPANISH -> "Si falla la verificación o TWA no está disponible"
+        AppLanguage.FRENCH -> "Si le site ne peut être vérifié ou si TWA est indisponible"
+        AppLanguage.GERMAN -> "Bei fehlender Bestätigung oder ohne TWA"
+        AppLanguage.RUSSIAN -> "Если сайт не подтверждён или TWA недоступна"
+        AppLanguage.JAPANESE -> "メインサイトの確認失敗時または TWA 非対応時"
+        AppLanguage.KOREAN -> "기본 사이트 확인 실패 또는 TWA 미지원 시"
+    }
+
+    val twaExternal: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "外部浏览器"
+        AppLanguage.ENGLISH -> "External browser"
+        AppLanguage.ARABIC -> "متصفح خارجي"
+        AppLanguage.PORTUGUESE -> "Navegador externo"
+        AppLanguage.SPANISH -> "Navegador externo"
+        AppLanguage.FRENCH -> "Navigateur externe"
+        AppLanguage.GERMAN -> "Externer Browser"
+        AppLanguage.RUSSIAN -> "Внешний браузер"
+        AppLanguage.JAPANESE -> "外部ブラウザ"
+        AppLanguage.KOREAN -> "외부 브라우저"
+    }
+
+    val twaStop: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "提示错误"
+        AppLanguage.ENGLISH -> "Show error"
+        AppLanguage.ARABIC -> "إظهار خطأ"
+        AppLanguage.PORTUGUESE -> "Mostrar erro"
+        AppLanguage.SPANISH -> "Mostrar error"
+        AppLanguage.FRENCH -> "Afficher une erreur"
+        AppLanguage.GERMAN -> "Fehler anzeigen"
+        AppLanguage.RUSSIAN -> "Показать ошибку"
+        AppLanguage.JAPANESE -> "エラーを表示"
+        AppLanguage.KOREAN -> "오류 표시"
+    }
+
+    val twaFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器不支持 TWA 或未能验证此网站。"
+        AppLanguage.ENGLISH -> "This browser does not support TWA or could not verify this site."
+        AppLanguage.ARABIC -> "المتصفح لا يدعم TWA أو تعذر التحقق من الموقع."
+        AppLanguage.PORTUGUESE -> "O navegador não suporta TWA ou não verificou o site."
+        AppLanguage.SPANISH -> "El navegador no admite TWA o no pudo verificar el sitio."
+        AppLanguage.FRENCH -> "Ce navigateur ne prend pas en charge TWA ou n’a pas pu vérifier le site."
+        AppLanguage.GERMAN -> "Dieser Browser unterstützt TWA nicht oder konnte die Website nicht bestätigen."
+        AppLanguage.RUSSIAN -> "Браузер не поддерживает TWA или не смог проверить сайт."
+        AppLanguage.JAPANESE -> "ブラウザが TWA 非対応か、サイトを確認できませんでした。"
+        AppLanguage.KOREAN -> "브라우저가 TWA를 지원하지 않거나 사이트를 확인하지 못했습니다."
+    }
+
+    val webLaunchInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请检查网址和颜色（#RRGGBB）。TWA 需要 HTTPS，附加来源只能包含域名和端口。"
+        AppLanguage.ENGLISH -> "Check the URL and color (#RRGGBB). TWA requires HTTPS. Extra origins must omit paths."
+        AppLanguage.ARABIC -> "تحقق من الرابط واللون (#RRGGBB). تتطلب TWA اتصال HTTPS ومصادر بلا مسارات."
+        AppLanguage.PORTUGUESE -> "Confira o URL e a cor (#RRGGBB). TWA exige HTTPS e origens sem caminhos."
+        AppLanguage.SPANISH -> "Comprueba la URL y el color (#RRGGBB). TWA requiere HTTPS y orígenes sin rutas."
+        AppLanguage.FRENCH -> "Vérifiez l’URL et la couleur (#RRGGBB). TWA exige HTTPS et des origines sans chemin."
+        AppLanguage.GERMAN -> "URL und Farbe (#RRGGBB) prüfen. TWA benötigt HTTPS und Ursprünge ohne Pfad."
+        AppLanguage.RUSSIAN -> "Проверьте URL и цвет (#RRGGBB). Для TWA нужны HTTPS и источники без путей."
+        AppLanguage.JAPANESE -> "URL と色（#RRGGBB）を確認してください。TWA は HTTPS 必須で、追加オリジンにパスは指定できません。"
+        AppLanguage.KOREAN -> "URL과 색상(#RRGGBB)을 확인하세요. TWA에는 HTTPS가 필요하며 추가 출처에 경로를 포함할 수 없습니다."
+    }
+
+    val twaVerify: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查网站关联"
+        AppLanguage.ENGLISH -> "Check site association"
+        AppLanguage.ARABIC -> "فحص ارتباط الموقع"
+        AppLanguage.PORTUGUESE -> "Verificar associação do site"
+        AppLanguage.SPANISH -> "Comprobar asociación del sitio"
+        AppLanguage.FRENCH -> "Vérifier l’association du site"
+        AppLanguage.GERMAN -> "Website-Verknüpfung prüfen"
+        AppLanguage.RUSSIAN -> "Проверить связь с сайтом"
+        AppLanguage.JAPANESE -> "サイトの関連付けを確認"
+        AppLanguage.KOREAN -> "사이트 연결 확인"
+    }
+
+    val twaDeploy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将文件部署到每个网站的 /.well-known/assetlinks.json。已有文件请合并条目。浏览器会在启动后独立验证。"
+        AppLanguage.ENGLISH -> "Publish at /.well-known/assetlinks.json on each site. Merge existing entries. The browser verifies independently at launch."
+        AppLanguage.ARABIC -> "انشر الملف في /.well-known/assetlinks.json على كل موقع وادمج الإدخالات الموجودة. يتحقق المتصفح عند التشغيل."
+        AppLanguage.PORTUGUESE -> "Publique em /.well-known/assetlinks.json de cada site. Mescle as entradas existentes. O navegador verifica ao iniciar."
+        AppLanguage.SPANISH -> "Publica en /.well-known/assetlinks.json de cada sitio. Combina las entradas existentes. El navegador verifica al iniciar."
+        AppLanguage.FRENCH -> "Publiez dans /.well-known/assetlinks.json sur chaque site. Fusionnez les entrées existantes. Le navigateur vérifie au lancement."
+        AppLanguage.GERMAN -> "Auf jeder Website unter /.well-known/assetlinks.json veröffentlichen. Vorhandene Einträge zusammenführen. Der Browser prüft beim Start."
+        AppLanguage.RUSSIAN -> "Разместите файл по пути /.well-known/assetlinks.json на каждом сайте. Сохраните прежние записи. Браузер проверит при запуске."
+        AppLanguage.JAPANESE -> "各サイトの /.well-known/assetlinks.json に配置し、既存の項目と統合してください。起動時にブラウザが検証します。"
+        AppLanguage.KOREAN -> "각 사이트의 /.well-known/assetlinks.json 에 게시하고 기존 항목과 병합하세요. 브라우저가 실행 시 검증합니다."
+    }
+
+    val twaPlayKey: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Play 应用签名 SHA-256（可选）"
+        AppLanguage.ENGLISH -> "Play app signing SHA-256 (optional)"
+        AppLanguage.ARABIC -> "بصمة توقيع Play SHA-256 (اختيارية)"
+        AppLanguage.PORTUGUESE -> "SHA-256 da assinatura do Play (opcional)"
+        AppLanguage.SPANISH -> "SHA-256 de firma de Play (opcional)"
+        AppLanguage.FRENCH -> "SHA-256 de signature Play (facultatif)"
+        AppLanguage.GERMAN -> "Play-App-Signatur SHA-256 (optional)"
+        AppLanguage.RUSSIAN -> "SHA-256 подписи Play (необязательно)"
+        AppLanguage.JAPANESE -> "Play アプリ署名 SHA-256（任意）"
+        AppLanguage.KOREAN -> "Play 앱 서명 SHA-256(선택)"
+    }
+
+    val twaBuildFirst: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请先构建 APK 以确定签名证书。"
+        AppLanguage.ENGLISH -> "Build the APK first to determine its signing certificate."
+        AppLanguage.ARABIC -> "أنشئ APK أولاً لتحديد شهادة التوقيع."
+        AppLanguage.PORTUGUESE -> "Compile o APK para determinar o certificado."
+        AppLanguage.SPANISH -> "Compila el APK para determinar el certificado."
+        AppLanguage.FRENCH -> "Générez l’APK pour identifier le certificat."
+        AppLanguage.GERMAN -> "Zuerst APK erstellen, um das Signaturzertifikat zu ermitteln."
+        AppLanguage.RUSSIAN -> "Сначала соберите APK для определения сертификата."
+        AppLanguage.JAPANESE -> "先に APK をビルドして署名証明書を確定してください。"
+        AppLanguage.KOREAN -> "먼저 APK를 빌드하여 서명 인증서를 확인하세요."
+    }
+
+    val twaMismatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "包名、签名或关联声明不匹配"
+        AppLanguage.ENGLISH -> "Package, certificate or relation mismatch"
+        AppLanguage.ARABIC -> "الحزمة أو الشهادة أو العلاقة غير مطابقة"
+        AppLanguage.PORTUGUESE -> "Pacote, certificado ou relação incompatível"
+        AppLanguage.SPANISH -> "Paquete, certificado o relación incorrectos"
+        AppLanguage.FRENCH -> "Paquet, certificat ou relation incorrects"
+        AppLanguage.GERMAN -> "Paket, Zertifikat oder Beziehung stimmt nicht"
+        AppLanguage.RUSSIAN -> "Пакет, сертификат или связь не совпадают"
+        AppLanguage.JAPANESE -> "パッケージ、証明書または関連付けが一致しません"
+        AppLanguage.KOREAN -> "패키지, 인증서 또는 관계 불일치"
+    }
+
+    val twaMatches: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "关联声明匹配"
+        AppLanguage.ENGLISH -> "Association matches"
+        AppLanguage.ARABIC -> "الارتباط مطابق"
+        AppLanguage.PORTUGUESE -> "Associação válida"
+        AppLanguage.SPANISH -> "Asociación válida"
+        AppLanguage.FRENCH -> "Association conforme"
+        AppLanguage.GERMAN -> "Verknüpfung stimmt überein"
+        AppLanguage.RUSSIAN -> "Связь подтверждена"
+        AppLanguage.JAPANESE -> "関連付けが一致しました"
+        AppLanguage.KOREAN -> "연결 일치"
+    }
+
+    val twaBadFile: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "关联文件格式无效"
+        AppLanguage.ENGLISH -> "Invalid association file"
+        AppLanguage.ARABIC -> "ملف ارتباط غير صالح"
+        AppLanguage.PORTUGUESE -> "Arquivo de associação inválido"
+        AppLanguage.SPANISH -> "Archivo de asociación no válido"
+        AppLanguage.FRENCH -> "Fichier d’association invalide"
+        AppLanguage.GERMAN -> "Ungültige Verknüpfungsdatei"
+        AppLanguage.RUSSIAN -> "Неверный файл связи"
+        AppLanguage.JAPANESE -> "関連付けファイルが無効です"
+        AppLanguage.KOREAN -> "잘못된 연결 파일"
+    }
+
+    val twaKeyInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "签名指纹须为 32 字节 SHA-256"
+        AppLanguage.ENGLISH -> "Expected a 32-byte SHA-256 fingerprint"
+        AppLanguage.ARABIC -> "بصمة SHA-256 بطول 32 بايت مطلوبة"
+        AppLanguage.PORTUGUESE -> "Use uma impressão SHA-256 de 32 bytes"
+        AppLanguage.SPANISH -> "Se requiere una huella SHA-256 de 32 bytes"
+        AppLanguage.FRENCH -> "Une empreinte SHA-256 de 32 octets est requise"
+        AppLanguage.GERMAN -> "SHA-256-Fingerabdruck mit 32 Byte erforderlich"
+        AppLanguage.RUSSIAN -> "Нужен отпечаток SHA-256 длиной 32 байта"
+        AppLanguage.JAPANESE -> "32 バイトの SHA-256 指紋が必要です"
+        AppLanguage.KOREAN -> "32바이트 SHA-256 지문이 필요합니다"
+    }
+
     val languagePickerTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "选择语言"
         AppLanguage.ENGLISH -> "Choose your language"

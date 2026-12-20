@@ -17,6 +17,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         allowContentAccess = config.webViewConfig.allowContentAccess || isLocalFileApp || config.htmlUsesFileScheme,
         cacheEnabled = config.webViewConfig.cacheEnabled && !config.webViewConfig.clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch,
+        browserLaunch = config.webViewConfig.browserLaunch,
         systemAutofillEnabled = config.webViewConfig.systemAutofillEnabled,
         webViewLoginsEnabled = config.webViewConfig.webViewLoginsEnabled,
         geckoLoginsEnabled = config.webViewConfig.geckoLoginsEnabled,

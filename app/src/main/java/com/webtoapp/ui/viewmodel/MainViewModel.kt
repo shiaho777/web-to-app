@@ -574,6 +574,11 @@ class MainViewModel(
                 false
             }
 
+            state.appType == AppType.WEB && !state.webViewConfig.browserLaunch.valid(url) -> {
+                _uiState.value = UiState.Error(Strings.webLaunchInvalid)
+                false
+            }
+
             state.activationEnabled &&
                 state.activationRemoteConfig?.encryptUrl == true &&
                 state.activationRemoteConfig?.aesKeyBase64.isNullOrBlank() -> {

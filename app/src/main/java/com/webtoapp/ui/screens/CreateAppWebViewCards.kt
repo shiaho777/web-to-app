@@ -1883,6 +1883,7 @@ fun ApkExportSettingsCard(
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     onOpenPermissionConfig: (() -> Unit)? = null,
     canOverrideTargetSdk: Boolean = false,
+    externalBrowser: Boolean = false,
     supportsNativeLaunchScene: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
@@ -1894,6 +1895,7 @@ fun ApkExportSettingsCard(
             onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
             onOpenPermissionConfig = onOpenPermissionConfig,
             canOverrideTargetSdk = canOverrideTargetSdk,
+            externalBrowser = externalBrowser,
             supportsNativeLaunchScene = supportsNativeLaunchScene
         )
     }

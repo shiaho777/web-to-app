@@ -96,7 +96,7 @@ class EditorSettingsSearchTest {
         assertThat(image.map { it.title }).containsNoneOf(Strings.labelUrl, Strings.resumeLastPageOnLaunchTitle, Strings.audioMixingTitle)
         assertThat(web.map { it.title }).containsAtLeast(Strings.webTextSize, Strings.autoRefreshIntervalLabel, Strings.fwLockPosition)
         assertThat(EditorConfigCard.PWA.listIndex(AppType.WEB, hasError = false)).isEqualTo(2)
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(25)
+        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(26)
         assertThat(EditorConfigCard.EXPORT.listIndex(AppType.IMAGE, hasError = true)).isEqualTo(25)
     }
 
@@ -132,6 +132,24 @@ class EditorSettingsSearchTest {
             val url = search.find(Strings.labelUrl).any { it.card == EditorConfigCard.BASIC_INFO && it.title == Strings.labelUrl }
             assertThat(url).isEqualTo(type == AppType.WEB || type == AppType.MULTI_WEB)
         }
+    }
+
+    @Test
+    fun browserLaunchUsesWebOnlyControlsAndKeepsVisibleIndices() {
+        Strings.setLanguage(AppLanguage.ENGLISH)
+        val twa = editorSettingsCatalog(AppType.WEB, true, "TWA")
+        val cards = twa.map { it.card }.distinct()
+        assertThat(cards).containsExactly(
+            EditorConfigCard.BASIC_INFO, EditorConfigCard.WEB_LAUNCH, EditorConfigCard.ORIENTATION,
+            EditorConfigCard.SPLASH, EditorConfigCard.ANNOUNCEMENT, EditorConfigCard.ACTIVATION, EditorConfigCard.EXPORT
+        ).inOrder()
+        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, false, true)).isEqualTo(11)
+        assertThat(EditorSettingsSearch(twa).find("assetlinks.json").first().title).isEqualTo(Strings.twaVerify)
+        assertThat(EditorSettingsSearch(twa).find("SHA-256").map { it.title }).contains(Strings.twaPlayKey)
+        assertThat(twa.map { it.title }).doesNotContain(Strings.networkTrustTitle)
+        assertThat(editorSettingsCatalog(AppType.WEB, true, "CUSTOM_TABS").map { it.title }).doesNotContain(Strings.twaOrigins)
+        assertThat(editorSettingsCatalog(AppType.HTML, true).map { it.title }).doesNotContain(Strings.webLaunchMode)
+        assertThat(search().find("TWA").map { it.title }).contains(Strings.webLaunchMode)
     }
 
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))

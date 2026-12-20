@@ -49,6 +49,30 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val webLaunchMode: String get() = StringsE.webLaunchMode
+    val webLaunchEmbedded: String get() = StringsE.webLaunchEmbedded
+    val webLaunchTabs: String get() = StringsE.webLaunchTabs
+    val webLaunchTrusted: String get() = StringsE.webLaunchTrusted
+    val webLaunchBrowser: String get() = StringsE.webLaunchBrowser
+    val webLaunchDefault: String get() = StringsE.webLaunchDefault
+    val webLaunchHint: String get() = StringsE.webLaunchHint
+    val webLaunchColor: String get() = StringsE.webLaunchColor
+    val twaOrigins: String get() = StringsE.twaOrigins
+    val twaImmersive: String get() = StringsE.twaImmersive
+    val twaFallback: String get() = StringsE.twaFallback
+    val twaExternal: String get() = StringsE.twaExternal
+    val twaStop: String get() = StringsE.twaStop
+    val twaFailed: String get() = StringsE.twaFailed
+    val webLaunchInvalid: String get() = StringsE.webLaunchInvalid
+    val twaVerify: String get() = StringsE.twaVerify
+    val twaDeploy: String get() = StringsE.twaDeploy
+    val twaPlayKey: String get() = StringsE.twaPlayKey
+    val twaBuildFirst: String get() = StringsE.twaBuildFirst
+    val twaMismatch: String get() = StringsE.twaMismatch
+    val twaMatches: String get() = StringsE.twaMatches
+    val twaBadFile: String get() = StringsE.twaBadFile
+    val twaKeyInvalid: String get() = StringsE.twaKeyInvalid
+
     val languagePickerTitle: String get() = StringsE.languagePickerTitle
     val languagePickerHint: String get() = StringsE.languagePickerHint
     val deviceLanguage: String get() = StringsE.deviceLanguage
