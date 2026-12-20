@@ -3313,6 +3313,7 @@ fun ErrorPageConfigCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpecialSettingsCard(
+    project: com.webtoapp.data.model.WebApp?,
     supportsReadingResume: Boolean,
     config: com.webtoapp.data.model.WebViewConfig,
     onConfigChange: (com.webtoapp.data.model.WebViewConfig) -> Unit,
@@ -3416,6 +3417,9 @@ fun SpecialSettingsCard(
                             WtaSectionDivider()
                             SystemAutofillRow(config.systemAutofillEnabled) {
                                 onConfigChange(config.copy(systemAutofillEnabled = it))
+                            }
+                            GeckoLoginRows(project, config.geckoLoginsEnabled) {
+                                onConfigChange(config.copy(geckoLoginsEnabled = it))
                             }
                             WtaSectionDivider()
                             WtaToggleRow(
@@ -4726,6 +4730,32 @@ internal fun displayDownloadDir(raw: String): String {
     } catch (_: Exception) {
         raw
     }
+}
+
+@Composable
+internal fun GeckoLoginRows(
+    project: com.webtoapp.data.model.WebApp?,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    if (!com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) return
+    WtaSectionDivider()
+    WtaToggleRow(
+        title = Strings.geckoLogins,
+        subtitle = Strings.geckoLoginsHint.ifDescriptionsShown(),
+        icon = Icons.Outlined.Key,
+        checked = enabled,
+        onCheckedChange = onChange
+    )
+    val owner = project?.let { com.webtoapp.core.engine.LoginOwner.project(it.id, it.createdAt) }
+    val context = LocalContext.current
+    WtaSectionDivider()
+    WtaSettingRow(
+        title = Strings.manageGeckoLogins,
+        icon = Icons.Outlined.ManageAccounts,
+        enabled = owner != null,
+        onClick = { owner?.let { com.webtoapp.core.engine.GeckoLoginDialogs.manage(context, it) } }
+    )
 }
 
 @Composable

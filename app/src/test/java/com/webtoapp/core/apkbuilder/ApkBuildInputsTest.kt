@@ -58,21 +58,27 @@ class ApkBuildInputsTest {
     }
 
     @Test
-    fun rebuildingAfterDisablingAutofillUpdatesThePackagedFlag(): Unit = runBlocking {
+    fun rebuildingUpdatesBothLoginFlagsWithoutIncludingTheHostVault(): Unit = runBlocking {
         assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
         val app = WebApp(
             name = "Autofill", url = "https://example.com",
             apkExportConfig = ApkExportConfig(customPackageName = "com.example.autofill")
         )
         val builder = ApkBuilder(context)
+        File(context.noBackupFilesDir, "gecko-logins/project-1-1.bin").apply {
+            parentFile!!.mkdirs()
+            writeText("vault-fixture")
+        }
         for (enabled in listOf(true, false)) {
-            val result = builder.buildApk(app.copy(webViewConfig = WebViewConfig(systemAutofillEnabled = enabled)))
+            val result = builder.buildApk(app.copy(webViewConfig = WebViewConfig(systemAutofillEnabled = enabled, geckoLoginsEnabled = enabled)))
             check(result is BuildResult.Success) { result.toString() }
             ZipFile(result.apkFile).use { zip ->
                 val config = zip.getInputStream(zip.getEntry("assets/app_config.json")).bufferedReader().use {
                     GsonProvider.gson.fromJson(it, ShellConfig::class.java)
                 }
                 assertThat(config.webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(config.webViewConfig.geckoLoginsEnabled).isEqualTo(enabled)
+                assertThat(zip.entries().asSequence().any { it.name.contains("gecko-logins") }).isFalse()
             }
         }
     }

@@ -42,24 +42,30 @@ class WebViewRuntimeParityTest {
     }
 
     @Test
-    fun systemAutofillDefaultsOffAndFollowsTheContainingAppEvenForIndependentSites() {
+    fun loginSettingsDefaultOffAndFollowTheContainingAppEvenForIndependentSites() {
         assertThat(WebViewConfig().systemAutofillEnabled).isFalse()
+        assertThat(WebViewConfig().geckoLoginsEnabled).isFalse()
         val legacy = GsonProvider.gson.fromJson("""{"webViewConfig":{}}""", ShellConfig::class.java)
         assertThat(buildWebViewConfig(legacy).systemAutofillEnabled).isFalse()
+        assertThat(buildWebViewConfig(legacy).geckoLoginsEnabled).isFalse()
         for (enabled in listOf(true, false)) {
-            val settings = WebViewConfig(systemAutofillEnabled = enabled)
+            val settings = WebViewConfig(systemAutofillEnabled = enabled, geckoLoginsEnabled = !enabled)
             val multi = project.copy(
                 webViewConfig = settings,
                 multiWebConfig = project.multiWebConfig!!.copy(sitesUseOwnConfig = true, independentSessions = true)
             )
             val single = multi.copy(appType = AppType.WEB, multiWebConfig = null)
             assertThat(single.withPreviewBrowserSettings().webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
-            val child = WebViewShellConfig(systemAutofillEnabled = !enabled, pageZoomPercent = 125)
+            assertThat(single.withPreviewBrowserSettings().webViewConfig.geckoLoginsEnabled).isEqualTo(!enabled)
+            val child = WebViewShellConfig(systemAutofillEnabled = !enabled, geckoLoginsEnabled = enabled, pageZoomPercent = 125)
             for (shell in listOf(exported(single), exported(multi), multi.buildMultiWebPreview(null))) {
                 assertThat(buildWebViewConfig(shell).systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(buildWebViewConfig(shell).geckoLoginsEnabled).isEqualTo(!enabled)
                 assertThat(shell.toRestoredWebApp().webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(shell.toRestoredWebApp().webViewConfig.geckoLoginsEnabled).isEqualTo(!enabled)
                 val resolved = resolveSiteWebViewConfig(shell.webViewConfig, child, true, false)
                 assertThat(resolved.systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(resolved.geckoLoginsEnabled).isEqualTo(!enabled)
                 assertThat(resolved.pageZoomPercent).isEqualTo(125)
             }
         }

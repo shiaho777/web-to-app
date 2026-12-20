@@ -47,7 +47,7 @@ object EngineViewFactory {
         }
     }
 
-    fun create(
+    internal fun create(
         context: Context,
         engineTypeName: String?,
         config: WebViewConfig,
@@ -64,7 +64,8 @@ object EngineViewFactory {
         browserDisguiseConfig: com.webtoapp.core.appearance.BrowserDisguiseConfig? = null,
         deviceDisguiseConfig: com.webtoapp.core.appearance.DeviceDisguiseConfig? = null,
         appOriginUrl: String = "",
-        webProfileName: String? = null
+        webProfileName: String? = null,
+        loginScope: LoginScope? = null
     ): BrowserSurface {
         val engineType = resolveEngineType(engineTypeName, config, context)
         AppLogger.i(
@@ -80,6 +81,7 @@ object EngineViewFactory {
             val engine = EngineManager.getInstance(context).createEngine(EngineType.GECKOVIEW, adBlocker())
             val geckoEngine = engine as GeckoViewEngine
             geckoEngine.appOriginUrl = appOriginUrl
+            geckoEngine.loginScope = loginScope.takeIf { config.geckoLoginsEnabled }
             geckoEngine.setPluginPayloads(
                 payloads = pluginPayloads,
                 enabled = pluginsEnabled,

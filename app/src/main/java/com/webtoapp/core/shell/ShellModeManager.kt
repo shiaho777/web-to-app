@@ -1128,6 +1128,8 @@ data class WebViewShellConfig(
     @SerializedName("clearBrowsingDataOnLaunch")
     val clearBrowsingDataOnLaunch: Boolean = false,
 
+    @SerializedName("geckoLoginsEnabled")
+    val geckoLoginsEnabled: Boolean = false,
     @SerializedName("systemAutofillEnabled")
     val systemAutofillEnabled: Boolean = false,
     @SerializedName("clientCertificateAuthEnabled")

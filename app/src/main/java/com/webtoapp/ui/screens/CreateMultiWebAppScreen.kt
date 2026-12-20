@@ -90,6 +90,7 @@ fun CreateMultiWebAppScreen(
         preserveIconShape: Boolean,
         nativeLaunchSceneJson: String?,
         systemAutofillEnabled: Boolean,
+        geckoLoginsEnabled: Boolean,
     ) -> Unit
 ) {
     val isEdit = existingApp != null
@@ -129,6 +130,7 @@ fun CreateMultiWebAppScreen(
     var startTab by remember { mutableStateOf(MULTI_WEB_START_LAST) }
     var startSiteId by remember { mutableStateOf("") }
     var systemAutofillEnabled by remember { mutableStateOf(false) }
+    var geckoLoginsEnabled by remember { mutableStateOf(false) }
     var independentSessions by remember { mutableStateOf(false) }
 
     var selectedAppIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -182,6 +184,7 @@ fun CreateMultiWebAppScreen(
                 independentSessions = config.independentSessions
             }
             systemAutofillEnabled = app.webViewConfig.systemAutofillEnabled
+            geckoLoginsEnabled = app.webViewConfig.geckoLoginsEnabled
             injectScripts = app.webViewConfig.injectScripts
             pluginsEnabled = app.pluginsEnabled
             pluginIds = app.pluginIds.toSet()
@@ -230,6 +233,7 @@ fun CreateMultiWebAppScreen(
                             preserveIconShape,
                             nativeLaunchSceneJson,
                             systemAutofillEnabled,
+                            geckoLoginsEnabled,
                         )
                     },
                     enabled = canCreate
@@ -530,6 +534,7 @@ fun CreateMultiWebAppScreen(
                             WtaToggleRow(Strings.multiWebIndependentSessions, independentSessions, { independentSessions = it },
                                 subtitle = Strings.multiWebIndependentSessionsHint.takeIf { LocalShowDescriptions.current })
                             SystemAutofillRow(systemAutofillEnabled) { systemAutofillEnabled = it }
+                            GeckoLoginRows(existingApp, geckoLoginsEnabled) { geckoLoginsEnabled = it }
                         }
                         PluginPickerCard(
                             enabled = pluginsEnabled,

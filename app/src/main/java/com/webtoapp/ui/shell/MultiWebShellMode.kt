@@ -118,6 +118,7 @@ fun MultiWebShellMode(
     onRefresh: () -> Unit = {},
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     previewAppId: Long? = null,
+    previewCreatedAt: Long = 0,
     onTopTabColor: (String?) -> Unit = {}
 ) {
     val multiWebConfig = config.multiWebConfig
@@ -150,6 +151,8 @@ fun MultiWebShellMode(
     CompositionLocalProvider(
         LocalMultiWebStyle provides multiWebConfig,
         LocalMultiWebProject provides root,
+        LocalLoginOwner provides if (previewAppId == null) com.webtoapp.core.engine.LoginOwner.shell
+            else com.webtoapp.core.engine.LoginOwner.project(previewAppId, previewCreatedAt),
         LocalMultiWebPreview provides (previewAppId != null)
     ) {
         when (multiWebConfig.displayMode.uppercase()) {
@@ -199,7 +202,10 @@ internal fun resolveSiteWebViewConfig(
     androidTvMode: Boolean
 ): com.webtoapp.core.shell.WebViewShellConfig {
     val base = if (sitesUseOwnConfig && site != null) {
-        site.copy(systemAutofillEnabled = parent.systemAutofillEnabled)
+        site.copy(
+            systemAutofillEnabled = parent.systemAutofillEnabled,
+            geckoLoginsEnabled = parent.geckoLoginsEnabled
+        )
     } else parent
     val scripts = site?.injectScripts.orEmpty()
     val merged = if (scripts.isEmpty()) base else base.copy(

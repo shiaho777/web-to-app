@@ -618,6 +618,7 @@ class GeckoViewEngine(
             ensureGeckoHandlerSeeded()
             val settingsBuilder = GeckoRuntimeSettings.Builder()
                 .javaScriptEnabled(true)
+                .loginAutofillEnabled(false)
                 .consoleOutput(true)
                 .contentBlocking(
 
@@ -650,7 +651,7 @@ class GeckoViewEngine(
             return GeckoRuntime.create(
                 GeckoRuntimeProvisioner.prepareRuntime(context),
                 settingsBuilder.build()
-            )
+            ).apply { autocompleteStorageDelegate = GeckoLoginStorage }
         }
 
         private fun clearGeckoProfileDir(context: Context) {
@@ -669,6 +670,8 @@ class GeckoViewEngine(
     override val engineType = EngineType.GECKOVIEW
 
     var appOriginUrl: String = ""
+    internal var loginScope: LoginScope? = null
+    private var logins: GeckoLogins? = null
 
     private var geckoView: GeckoView? = null
     private var session: GeckoSession? = null
@@ -715,6 +718,7 @@ class GeckoViewEngine(
         callback: BrowserEngineCallback
     ): View {
         session?.let { old ->
+            logins?.close()
             unbindNativeBridge(old)
             GeckoShareExtension.detach(old)
             try { old.close() } catch (_: Exception) {}
@@ -836,6 +840,13 @@ class GeckoViewEngine(
         viewContext: Context,
         config: WebViewConfig
     ) {
+        val activity = viewContext.findActivity() as? androidx.activity.ComponentActivity
+        val scope = loginScope
+        logins = if (config.geckoLoginsEnabled && scope != null && activity != null) {
+            GeckoLogins(activity, scope, session) {
+                this.session === session && !displayDetached && geckoView?.isShown == true
+            }
+        } else null
         setupContentDelegate(session, callback)
         setupNavigationDelegate(session, callback)
         setupProgressDelegate(session, callback)
@@ -907,7 +918,18 @@ class GeckoViewEngine(
         viewContext: Context,
         config: WebViewConfig
     ) {
+        val loginPrompts = logins
         session.promptDelegate = object : GeckoSession.PromptDelegate {
+            override fun onLoginSave(
+                session: GeckoSession,
+                request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSaveOption>
+            ) = loginPrompts?.save(request)
+
+            override fun onLoginSelect(
+                session: GeckoSession,
+                request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSelectOption>
+            ) = loginPrompts?.select(request)
+
             override fun onSharePrompt(
                 session: GeckoSession,
                 prompt: GeckoSession.PromptDelegate.SharePrompt
@@ -1732,6 +1754,7 @@ class GeckoViewEngine(
                 hasUserGesture: Boolean
             ) {
                 currentUrl = url
+                if (this@GeckoViewEngine.session === session) logins?.navigate(url)
                 if (com.webtoapp.core.webview.TlsMitmBridge.isRunning()) {
                     com.webtoapp.core.webview.TlsMitmBridge.allowHost(
                         runCatching { android.net.Uri.parse(url ?: "").host }.getOrNull()
@@ -2024,6 +2047,7 @@ class GeckoViewEngine(
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 if (!url.startsWith("javascript:")) {
+                    if (this@GeckoViewEngine.session === session) logins?.loading(url)
                     pageZoomInjectedUrl = null
                     backgroundMediaInjectedUrl = null
                     pluginInjectedUrl = null
@@ -2048,7 +2072,7 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 securityInfo: GeckoSession.ProgressDelegate.SecurityInformation
             ) {
-
+                if (this@GeckoViewEngine.session === session) logins?.security(securityInfo)
             }
         }
     }
@@ -2149,6 +2173,7 @@ class GeckoViewEngine(
         try {
 
             session?.let { old ->
+                logins?.close()
                 unbindNativeBridge(old)
                 try { old.close() } catch (_: Exception) { }
                 liveSessions.remove(old)
@@ -2354,6 +2379,7 @@ class GeckoViewEngine(
                 }
             }
         } else {
+            logins?.cancelPrompt()
             try {
                 view.releaseSession()
                 session?.setActive(false)
@@ -2420,6 +2446,8 @@ class GeckoViewEngine(
     }
 
     override fun destroy() {
+        logins?.close()
+        logins = null
         pluginSession?.destroy()
         pluginSession = null
         pluginPayloads = emptyList()

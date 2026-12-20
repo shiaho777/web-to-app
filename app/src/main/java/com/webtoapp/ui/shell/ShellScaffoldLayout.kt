@@ -145,6 +145,11 @@ fun BoxScope.ShellScaffoldLayout(
                     showFindBar = showFindBar,
                     onToggleFindBar = onToggleFindBar,
                     showPluginButton = showPluginEntry,
+                    onManageLogins = if (toolbarCfg.geckoLoginsEnabled && isActivationChecked &&
+                        (isActivated || !config.activationEnabled) && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported
+                    ) {
+                        { com.webtoapp.core.engine.GeckoLoginDialogs.manage(context, com.webtoapp.core.engine.LoginOwner.shell) }
+                    } else null,
                     leadingAction = chromeHost.leadingAction
                 )
             }
@@ -369,6 +374,7 @@ private fun ShellTopAppBar(
     showFindBar: Boolean = false,
     onToggleFindBar: () -> Unit = {},
     showPluginButton: Boolean = false,
+    onManageLogins: (() -> Unit)? = null,
     leadingAction: BrowserChromeAction? = null
 ) {
     val context = LocalContext.current
@@ -401,6 +407,7 @@ private fun ShellTopAppBar(
         findExpanded = showFindBar,
         onToggleFind = onToggleFindBar,
         showPluginButton = showPluginButton,
+        onManageLogins = onManageLogins,
         leadingAction = leadingAction,
         containerColor = androidx.compose.ui.graphics.Color.Transparent
     )

@@ -1027,6 +1027,8 @@ open class WebViewActivity : AppCompatActivity() {
                 WebToAppApplication.repository.getWebAppById(savedApp.id).collect { current ->
                     if (current != null) refreshConfig = current.webViewConfig
                     if (!isFinishing && (current == null ||
+                            current.createdAt != savedApp.createdAt ||
+                            current.webViewConfig.geckoLoginsEnabled != savedApp.webViewConfig.geckoLoginsEnabled ||
                             PreviewTrust.forApp(this@WebViewActivity, current).activity(this@WebViewActivity is WebViewDocumentActivity) != this@WebViewActivity.javaClass)) {
                         finish()
                     }
@@ -3027,6 +3029,7 @@ fun WebViewScreen(
                             com.webtoapp.ui.shell.MultiWebShellMode(
                                 config = shellConfig,
                                 previewAppId = mwApp.id,
+                                previewCreatedAt = mwApp.createdAt,
                                 webViewConfig = parentWebViewConfig,
                                 webViewCallbacks = webViewCallbacks,
                                 webViewManager = webViewManager,
@@ -3158,7 +3161,11 @@ fun WebViewScreen(
                                     expectLatePluginPayloads = pluginsEnabled,
                                     browserDisguiseConfig = webApp?.browserDisguiseConfig,
                                     deviceDisguiseConfig = webApp?.deviceDisguiseConfig,
-                                    appOriginUrl = webApp?.url.orEmpty()
+                                    appOriginUrl = webApp?.url.orEmpty(),
+                                    loginScope = webApp?.let { app ->
+                                        com.webtoapp.core.engine.LoginOwner.project(app.id, app.createdAt)
+                                            ?.let { com.webtoapp.core.engine.LoginScope(it) }
+                                    }
                                 )
                                 val previewWebView = surface.webView
                                 val previewGecko = surface.engine as? com.webtoapp.core.engine.GeckoViewEngine

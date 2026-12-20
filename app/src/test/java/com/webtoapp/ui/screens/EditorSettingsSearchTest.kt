@@ -18,6 +18,18 @@ class EditorSettingsSearchTest {
     }
 
     @Test
+    fun geckoLoginSettingsAreSearchableOnlyOnSupportedBuilds() {
+        Strings.setLanguage(AppLanguage.ENGLISH)
+        for (title in listOf(Strings.geckoLogins, Strings.manageGeckoLogins)) {
+            val entries = search().find(title).filter { it.title == title }
+            if (com.webtoapp.BuildConfig.FDROID) assertThat(entries).isEmpty()
+            else assertThat(entries.single().path).containsExactly(
+                Strings.specialSettingsTitle, Strings.specialBrowsingSectionTitle, title
+            ).inOrder()
+        }
+    }
+
+    @Test
     fun systemAutofillIsDiscoverableByNameAndPasswordInBrowsingSettings() {
         Strings.setLanguage(AppLanguage.CHINESE)
         for (query in listOf("系统自动填充", "Autofill", "密码管理器")) {

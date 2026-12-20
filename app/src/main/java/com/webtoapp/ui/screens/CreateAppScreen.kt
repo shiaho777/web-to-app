@@ -739,6 +739,7 @@ fun CreateAppScreen(
 
             editorCard(EditorConfigCard.SPECIAL, selection) {
                 SpecialSettingsCard(
+                    project = current,
                     supportsReadingResume = editState.appType == AppType.WEB,
                     config = editState.webViewConfig,
                     onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } },

@@ -102,6 +102,16 @@ class HomeDeletionTest {
         val first = seed()
         val other = dao.insert(WebApp(name = "Other", url = ""))
         val keep = dao.insert(WebApp(name = "Keep", url = ""))
+        suspend fun vaultFile(id: Long): File {
+            val app = checkNotNull(repository.getWebApp(id))
+            val owner = checkNotNull(com.webtoapp.core.engine.LoginOwner.project(id, app.createdAt))
+            return File(context.noBackupFilesDir, "gecko-logins/${owner.name}.bin").apply {
+                parentFile!!.mkdirs()
+                writeText("fixture")
+            }
+        }
+        val removedVault = vaultFile(first)
+        val retainedVault = vaultFile(keep)
         val script = File(context.filesDir, "user_scripts/script_${first}_delete.js")
         script.parentFile!!.mkdirs()
         script.writeText("test")
@@ -109,6 +119,8 @@ class HomeDeletionTest {
         val review = model.openReview(setOf(first, other, keep))
         checkNotNull(model.confirm(review, setOf(first, other))).join()
         assertThat(dao.getAllWebApps().first().map { it.id }).containsExactly(keep)
+        assertThat(removedVault.exists()).isFalse()
+        assertThat(retainedVault.exists()).isTrue()
         assertThat(stats.getStatsByAppId(first)).isNull()
         assertThat(project.exists()).isFalse()
         assertThat(script.exists()).isFalse()

@@ -270,6 +270,7 @@ data class WebViewConfig(
     val cacheEnabled: Boolean = true,
     val clearBrowsingDataOnLaunch: Boolean = false,
     val systemAutofillEnabled: Boolean = false,
+    val geckoLoginsEnabled: Boolean = false,
     val clientCertificateAuthEnabled: Boolean = false,
     val userAgent: String? = null,
     val userAgentMode: UserAgentMode = UserAgentMode.DEFAULT,

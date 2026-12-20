@@ -19,7 +19,7 @@ class WebViewConfigBooleanCoverageTest {
 
         val listedFields = setOf(
             "javaScriptEnabled", "domStorageEnabled", "allowFileAccess", "allowContentAccess",
-            "cacheEnabled", "clearBrowsingDataOnLaunch", "systemAutofillEnabled", "clientCertificateAuthEnabled",
+            "cacheEnabled", "clearBrowsingDataOnLaunch", "systemAutofillEnabled", "geckoLoginsEnabled", "clientCertificateAuthEnabled",
             "zoomEnabled", "desktopMode",
             "browserToolbarEnabled", "hideToolbar", "toolbarShowTitle", "toolbarShowUrl",
             "toolbarShowBack", "toolbarShowForward", "toolbarShowRefresh",
@@ -300,6 +300,7 @@ class WebViewConfigBooleanCoverageTest {
             cacheEnabled = bool("cacheEnabled"),
             clearBrowsingDataOnLaunch = bool("clearBrowsingDataOnLaunch"),
             systemAutofillEnabled = bool("systemAutofillEnabled"),
+            geckoLoginsEnabled = bool("geckoLoginsEnabled"),
             clientCertificateAuthEnabled = bool("clientCertificateAuthEnabled"),
             zoomEnabled = bool("zoomEnabled"),
             desktopMode = bool("desktopMode"),

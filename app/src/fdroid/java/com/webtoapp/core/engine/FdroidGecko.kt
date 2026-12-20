@@ -15,6 +15,7 @@ data class ProxyConfig(
 )
 
 abstract class GeckoViewEngine : BrowserEngine {
+    internal var loginScope: LoginScope? = null
     abstract var appOriginUrl: String
 
     abstract fun setDisplayVisible(visible: Boolean, collapseSurface: Boolean = false)

@@ -10720,6 +10720,162 @@ object StringsE {
         AppLanguage.KOREAN -> "페이지가 IndexedDB / Web SQL을 계정 상태, 초안, 캐시, 로컬 데이터에 사용하도록 허용합니다. 대부분의 최신 웹 앱에서는 켜두세요."
     }
 
+    val geckoLogins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "GeckoView 登录凭据"
+        AppLanguage.ENGLISH -> "GeckoView logins"
+        AppLanguage.ARABIC -> "تسجيلات دخول GeckoView"
+        AppLanguage.PORTUGUESE -> "Logins do GeckoView"
+        AppLanguage.SPANISH -> "Accesos de GeckoView"
+        AppLanguage.FRENCH -> "Identifiants GeckoView"
+        AppLanguage.GERMAN -> "GeckoView-Zugangsdaten"
+        AppLanguage.RUSSIAN -> "Пароли GeckoView"
+        AppLanguage.JAPANESE -> "GeckoView ログイン"
+        AppLanguage.KOREAN -> "GeckoView 로그인"
+    }
+
+    val geckoLoginsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅在 GeckoView 中询问是否加密保存 HTTPS 网站的账号和密码。点选账号后填充，凭据仅保存在本机。"
+        AppLanguage.ENGLISH -> "In GeckoView, ask to save HTTPS logins encrypted on this device. Choose an account to fill it."
+        AppLanguage.ARABIC -> "في GeckoView، اسأل قبل حفظ بيانات دخول HTTPS مشفرة على هذا الجهاز. اختر حسابًا لتعبئته."
+        AppLanguage.PORTUGUESE -> "No GeckoView, pedir para salvar acessos HTTPS criptografados neste dispositivo. Escolha uma conta para preencher."
+        AppLanguage.SPANISH -> "En GeckoView, preguntar antes de guardar accesos HTTPS cifrados en este dispositivo. Elige una cuenta para rellenar."
+        AppLanguage.FRENCH -> "Dans GeckoView, demander à enregistrer les identifiants HTTPS chiffrés sur cet appareil. Choisissez un compte pour le remplir."
+        AppLanguage.GERMAN -> "In GeckoView fragen, ob HTTPS-Zugangsdaten verschlüsselt auf diesem Gerät gespeichert werden sollen. Zum Ausfüllen Konto wählen."
+        AppLanguage.RUSSIAN -> "В GeckoView предлагать сохранять пароли HTTPS в зашифрованном виде на этом устройстве. Выберите аккаунт для заполнения."
+        AppLanguage.JAPANESE -> "GeckoView で HTTPS のログイン情報をこの端末に暗号化して保存するか確認します。アカウントを選ぶと入力されます。"
+        AppLanguage.KOREAN -> "GeckoView에서 HTTPS 로그인 정보를 이 기기에 암호화해 저장할지 묻습니다. 계정을 선택하면 입력됩니다."
+    }
+
+    val manageGeckoLogins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "管理本机登录凭据"
+        AppLanguage.ENGLISH -> "Manage saved logins"
+        AppLanguage.ARABIC -> "إدارة بيانات الدخول المحفوظة"
+        AppLanguage.PORTUGUESE -> "Gerenciar logins salvos"
+        AppLanguage.SPANISH -> "Gestionar accesos guardados"
+        AppLanguage.FRENCH -> "Gérer les identifiants enregistrés"
+        AppLanguage.GERMAN -> "Gespeicherte Zugangsdaten verwalten"
+        AppLanguage.RUSSIAN -> "Управление сохранёнными паролями"
+        AppLanguage.JAPANESE -> "保存済みログインを管理"
+        AppLanguage.KOREAN -> "저장된 로그인 관리"
+    }
+
+    val saveGeckoLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存此账号和密码？"
+        AppLanguage.ENGLISH -> "Save this login?"
+        AppLanguage.ARABIC -> "هل تريد حفظ بيانات الدخول؟"
+        AppLanguage.PORTUGUESE -> "Salvar este login?"
+        AppLanguage.SPANISH -> "¿Guardar este acceso?"
+        AppLanguage.FRENCH -> "Enregistrer ces identifiants ?"
+        AppLanguage.GERMAN -> "Zugangsdaten speichern?"
+        AppLanguage.RUSSIAN -> "Сохранить пароль?"
+        AppLanguage.JAPANESE -> "ログイン情報を保存しますか？"
+        AppLanguage.KOREAN -> "로그인 정보를 저장할까요?"
+    }
+
+    val updateGeckoLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新已保存的密码？"
+        AppLanguage.ENGLISH -> "Update the saved password?"
+        AppLanguage.ARABIC -> "هل تريد تحديث كلمة المرور المحفوظة؟"
+        AppLanguage.PORTUGUESE -> "Atualizar a senha salva?"
+        AppLanguage.SPANISH -> "¿Actualizar la contraseña guardada?"
+        AppLanguage.FRENCH -> "Mettre à jour le mot de passe enregistré ?"
+        AppLanguage.GERMAN -> "Gespeichertes Passwort aktualisieren?"
+        AppLanguage.RUSSIAN -> "Обновить сохранённый пароль?"
+        AppLanguage.JAPANESE -> "保存済みのパスワードを更新しますか？"
+        AppLanguage.KOREAN -> "저장된 비밀번호를 업데이트할까요?"
+    }
+
+    val neverSaveLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此站点不再询问"
+        AppLanguage.ENGLISH -> "Never for this site"
+        AppLanguage.ARABIC -> "عدم السؤال لهذا الموقع"
+        AppLanguage.PORTUGUESE -> "Nunca neste site"
+        AppLanguage.SPANISH -> "Nunca en este sitio"
+        AppLanguage.FRENCH -> "Jamais pour ce site"
+        AppLanguage.GERMAN -> "Nie für diese Website"
+        AppLanguage.RUSSIAN -> "Никогда для этого сайта"
+        AppLanguage.JAPANESE -> "このサイトでは保存しない"
+        AppLanguage.KOREAN -> "이 사이트에서 묻지 않기"
+    }
+
+    val chooseGeckoLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择账号填充"
+        AppLanguage.ENGLISH -> "Choose a login"
+        AppLanguage.ARABIC -> "اختر حسابًا"
+        AppLanguage.PORTUGUESE -> "Escolha um login"
+        AppLanguage.SPANISH -> "Elige una cuenta"
+        AppLanguage.FRENCH -> "Choisir un compte"
+        AppLanguage.GERMAN -> "Konto auswählen"
+        AppLanguage.RUSSIAN -> "Выберите аккаунт"
+        AppLanguage.JAPANESE -> "アカウントを選択"
+        AppLanguage.KOREAN -> "계정 선택"
+    }
+
+    val clearGeckoLogins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "清除此应用的所有本机登录凭据和不再询问的站点？"
+        AppLanguage.ENGLISH -> "Clear all saved logins and exceptions for this app on this device?"
+        AppLanguage.ARABIC -> "هل تريد محو كل بيانات الدخول والاستثناءات لهذا التطبيق على هذا الجهاز؟"
+        AppLanguage.PORTUGUESE -> "Limpar todos os logins e exceções deste aplicativo neste dispositivo?"
+        AppLanguage.SPANISH -> "¿Borrar los accesos y excepciones de esta aplicación en este dispositivo?"
+        AppLanguage.FRENCH -> "Effacer les identifiants et exceptions de cette application sur cet appareil ?"
+        AppLanguage.GERMAN -> "Alle Zugangsdaten und Ausnahmen dieser App auf diesem Gerät löschen?"
+        AppLanguage.RUSSIAN -> "Удалить все пароли и исключения этого приложения на устройстве?"
+        AppLanguage.JAPANESE -> "この端末のこのアプリのログイン情報と例外をすべて削除しますか？"
+        AppLanguage.KOREAN -> "이 기기에서 이 앱의 로그인 정보와 예외를 모두 삭제할까요?"
+    }
+
+    val deleteGeckoLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "删除这条登录凭据？"
+        AppLanguage.ENGLISH -> "Delete this login?"
+        AppLanguage.ARABIC -> "هل تريد حذف بيانات الدخول هذه؟"
+        AppLanguage.PORTUGUESE -> "Excluir este login?"
+        AppLanguage.SPANISH -> "¿Eliminar este acceso?"
+        AppLanguage.FRENCH -> "Supprimer ces identifiants ?"
+        AppLanguage.GERMAN -> "Diese Zugangsdaten löschen?"
+        AppLanguage.RUSSIAN -> "Удалить этот пароль?"
+        AppLanguage.JAPANESE -> "このログイン情報を削除しますか？"
+        AppLanguage.KOREAN -> "이 로그인 정보를 삭제할까요?"
+    }
+
+    val loginVaultError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法访问或更新本机登录凭据"
+        AppLanguage.ENGLISH -> "Could not access or update saved logins"
+        AppLanguage.ARABIC -> "تعذر الوصول إلى بيانات الدخول أو تحديثها"
+        AppLanguage.PORTUGUESE -> "Não foi possível acessar ou atualizar os logins"
+        AppLanguage.SPANISH -> "No se pudo acceder a los datos guardados o actualizarlos"
+        AppLanguage.FRENCH -> "Impossible d’accéder aux identifiants ou de les modifier"
+        AppLanguage.GERMAN -> "Zugriff auf Zugangsdaten oder Änderung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Не удалось получить или обновить пароли"
+        AppLanguage.JAPANESE -> "ログイン情報の読み込みまたは更新に失敗しました"
+        AppLanguage.KOREAN -> "로그인 정보에 접근하거나 업데이트할 수 없습니다"
+    }
+
+    val noGeckoLogins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此应用尚未保存登录凭据"
+        AppLanguage.ENGLISH -> "No saved logins for this app"
+        AppLanguage.ARABIC -> "لا توجد بيانات دخول محفوظة لهذا التطبيق"
+        AppLanguage.PORTUGUESE -> "Nenhum login salvo para este aplicativo"
+        AppLanguage.SPANISH -> "Esta aplicación no tiene accesos guardados"
+        AppLanguage.FRENCH -> "Aucun identifiant enregistré pour cette application"
+        AppLanguage.GERMAN -> "Keine Zugangsdaten für diese App"
+        AppLanguage.RUSSIAN -> "У приложения нет сохранённых паролей"
+        AppLanguage.JAPANESE -> "このアプリに保存されたログイン情報はありません"
+        AppLanguage.KOREAN -> "이 앱에 저장된 로그인 정보가 없습니다"
+    }
+
+    val askToSaveAgain: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "恢复保存提示"
+        AppLanguage.ENGLISH -> "Ask to save again"
+        AppLanguage.ARABIC -> "السؤال عن الحفظ مجددًا"
+        AppLanguage.PORTUGUESE -> "Voltar a perguntar ao salvar"
+        AppLanguage.SPANISH -> "Volver a preguntar al guardar"
+        AppLanguage.FRENCH -> "Proposer à nouveau d’enregistrer"
+        AppLanguage.GERMAN -> "Speichern wieder anbieten"
+        AppLanguage.RUSSIAN -> "Снова предлагать сохранение"
+        AppLanguage.JAPANESE -> "保存の確認を再開"
+        AppLanguage.KOREAN -> "저장 여부 다시 묻기"
+    }
+
     val systemAutofillTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "系统自动填充"
         AppLanguage.ENGLISH -> "System autofill"

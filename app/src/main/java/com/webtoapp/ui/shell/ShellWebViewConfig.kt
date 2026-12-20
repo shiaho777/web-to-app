@@ -18,6 +18,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         cacheEnabled = config.webViewConfig.cacheEnabled && !config.webViewConfig.clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch,
         systemAutofillEnabled = config.webViewConfig.systemAutofillEnabled,
+        geckoLoginsEnabled = config.webViewConfig.geckoLoginsEnabled,
         clientCertificateAuthEnabled = config.webViewConfig.clientCertificateAuthEnabled,
         zoomEnabled = config.webViewConfig.zoomEnabled,
         desktopMode = config.webViewConfig.desktopMode,

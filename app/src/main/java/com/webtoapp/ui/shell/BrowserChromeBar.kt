@@ -71,6 +71,7 @@ fun BrowserChromeBar(
     findExpanded: Boolean = false,
     onToggleFind: () -> Unit = {},
     showPluginButton: Boolean = false,
+    onManageLogins: (() -> Unit)? = null,
     leadingAction: BrowserChromeAction? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface
 ) {
@@ -83,6 +84,13 @@ fun BrowserChromeBar(
                 .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (onManageLogins != null) {
+                WtaIconButton(
+                    onClick = onManageLogins,
+                    icon = Icons.Filled.Lock,
+                    contentDescription = Strings.manageGeckoLogins
+                )
+            }
             if (leadingAction != null) {
                 WtaIconButton(
                     onClick = leadingAction.onClick,

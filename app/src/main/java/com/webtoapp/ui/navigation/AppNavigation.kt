@@ -705,12 +705,13 @@ fun AppNavigation(
                 val save = editorSave(navController, backStackEntry)
                 CreateMultiWebAppScreen(
                     onBack = { if (!save.isSaving) navController.popBackStackSafely() },
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, geckoLoginsEnabled ->
                         save.submit {
                             viewModel.saveMultiWebApp(
                                 name, multiWebConfig, iconUri, injectScripts, themeType,
                                 pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson,
-                                systemAutofillEnabled = systemAutofillEnabled
+                                systemAutofillEnabled = systemAutofillEnabled,
+                                geckoLoginsEnabled = geckoLoginsEnabled
                             )
                         }
                     }
@@ -721,12 +722,13 @@ fun AppNavigation(
                 CreateMultiWebAppScreen(
                     existingApp = app,
                     onBack = back,
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, geckoLoginsEnabled ->
                         save.submit {
                             viewModel.updateMultiWebApp(
                                 app.id, name, multiWebConfig, iconUri, injectScripts, themeType,
                                 pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson,
-                                systemAutofillEnabled = systemAutofillEnabled
+                                systemAutofillEnabled = systemAutofillEnabled,
+                                geckoLoginsEnabled = geckoLoginsEnabled
                             )
                         }
                     }
