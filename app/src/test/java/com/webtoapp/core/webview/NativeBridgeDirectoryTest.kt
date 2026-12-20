@@ -22,6 +22,8 @@ class NativeBridgeDirectoryTest {
         val bridge = bridge(directory = false, pageUrl = "file:///android_asset/index.html")
         assertThat(JSONObject(bridge.directoryInfo()).getString("error")).isEqualTo("DISABLED")
         assertThat(JSONObject(bridge.listDirectory("")).getString("error")).isEqualTo("DISABLED")
+        assertThat(JSONObject(bridge.directoryHandleEntry("id", "file", false, true)).getString("error")).isEqualTo("DISABLED")
+        assertThat(JSONObject(bridge.writeDirectoryHandleChunk("id", "file", "", false)).getString("error")).isEqualTo("DISABLED")
         assertThat(JSONObject(bridge.pickDirectory("req")).getString("error")).isEqualTo("DISABLED")
     }
 
@@ -31,6 +33,8 @@ class NativeBridgeDirectoryTest {
         assertThat(JSONObject(bridge.listDirectory("")).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
         assertThat(JSONObject(bridge.readDirectoryFile("a.txt", 0, 16)).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
         assertThat(JSONObject(bridge.openDirectoryFileUrl("a.txt")).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
+        assertThat(JSONObject(bridge.directoryHandleEntry("id", "file", false, true)).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
+        assertThat(JSONObject(bridge.writeDirectoryHandleChunk("id", "file", "", false)).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
         assertThat(JSONObject(bridge.writeDirectoryFile("a.txt", "", false)).getString("error")).isEqualTo("CALLER_NOT_ALLOWED")
     }
 

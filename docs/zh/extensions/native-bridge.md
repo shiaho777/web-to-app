@@ -136,6 +136,26 @@ await WtaDirectory.write('exports/image.png', pngBytes);
 
 可以把 `WtaDirectory.openUrl(path)` 返回的 URL 传给 `<audio src>` 或 `<video src>`，边读边播。文件提供方能返回文件大小时，URL 支持单段字节范围，可用于跳播。URL 在当前页面内有效，同一文件路径会复用地址。用完可调用 `WtaDirectory.closeUrl(url)` 释放。需要完整的 `Uint8Array` 时使用 `WtaDirectory.read(path)`。
 
+### 在 HTML 中选择备份文件夹
+
+导出前，在项目里开启 **NativeBridge** 和**文件夹**。使用系统 WebView 时，如果浏览器缺少 `showDirectoryPicker()` 且支持可写流，WebToApp 会在安全上下文的顶层页面提供这个接口的常用功能。浏览器已有的选择器会保留。
+
+在按钮的点击事件中直接调用下面的函数。Android 会让用户选择文件夹。用户取消时会抛出 `AbortError`，只有读取权限的文件夹无法写入备份。
+
+```javascript
+async function saveBackup(records) {
+  const folder = await window.showDirectoryPicker({ mode: 'readwrite' });
+  const file = await folder.getFileHandle('backup.json', { create: true });
+  const writer = await file.createWritable();
+  await writer.write(JSON.stringify(records));
+  await writer.close();
+}
+```
+
+用 `getDirectoryHandle(name, { create: true })` 创建子目录，用 `entries()` 列出目录内容，用 `getFile()` 读取文件。写入的数据会先缓存在内存中，等到 `close()` 成功后再提示备份完成。保存过程中文件提供方出错可能留下不完整的文件。
+
+兼容接口返回的句柄无法存入 IndexedDB。页面重新加载后，如果存在 `WtaDirectory.restoreHandle`，可以调用 `await WtaDirectory.restoreHandle({ mode: 'readwrite' })` 恢复当前授权。如果授权失效，请让用户再次点击按钮选择文件夹。更换文件夹或解除授权后，旧句柄会失效。
+
 ## 设备和网络
 
 ```javascript

@@ -24,7 +24,8 @@ class LocalDirectoryStore internal constructor(
 ) {
     constructor(context: Context, grantKey: String) : this(context, grantKey, null, null)
 
-    private val lock = Any()
+    private val lock = directoryLocks[prefsKey().hashCode().ushr(27)]
+    private val grantIdKey get() = "id_" + prefsKey()
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private var generation = 0L
     private var reading: ReadCursor? = null
@@ -76,7 +77,9 @@ class LocalDirectoryStore internal constructor(
         if (previous != null && previous != uri) {
             runCatching { context.contentResolver.releasePersistableUriPermission(previous, readWrite) }
         }
-        prefs.edit().putString(prefsKey(), uri.toString()).apply()
+        val id = if (previous == uri) prefs.getString(grantIdKey, null) else null
+        prefs.edit().putString(prefsKey(), uri.toString())
+            .putString(grantIdKey, id ?: java.util.UUID.randomUUID().toString()).apply()
         invalidateReads()
         infoLocked()
     }
@@ -87,7 +90,7 @@ class LocalDirectoryStore internal constructor(
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
-            prefs.edit().remove(prefsKey()).apply()
+            prefs.edit().remove(prefsKey()).remove(grantIdKey).apply()
         }
         infoLocked()
     }
@@ -247,13 +250,52 @@ class LocalDirectoryStore internal constructor(
         }
     }
 
+    internal fun entry(id: String, relativePath: String, directory: Boolean, create: Boolean): String = synchronized(lock) {
+        val parts = parseDirectoryPath(relativePath) ?: return error("BAD_PATH", "Invalid entry path")
+        if (parts.isEmpty() || parts.joinToString("/") != relativePath) return error("BAD_PATH", "Invalid entry path")
+        val root = root() ?: return error("NO_GRANT", "No folder has been chosen")
+        if (id != grantId()) return error("NO_GRANT", "The folder has changed")
+        val parent = walk(root, parts.dropLast(1)) ?: return error("NOT_FOUND", "Missing parent folder")
+        if (!parent.isDirectory) return error("NOT_A_DIRECTORY", "The parent is a file")
+        val name = parts.last()
+        if (create && !writable()) return error("READ_ONLY", "This folder was granted for reading only")
+        val node = parent.findFile(name) ?: run {
+            if (!create) return error("NOT_FOUND", "No such entry")
+            val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeFor(name), name)
+            if (created == null) return error("IO", "Could not create the entry")
+            if (created.name != name) {
+                created.delete()
+                return error("IO", "The provider changed the entry name")
+            }
+            created
+        }
+        if (node.isDirectory != directory) return error("TYPE_MISMATCH", "Entry type mismatch")
+        JSONObject().apply {
+            put("ok", true)
+            put("type", node.type.orEmpty())
+            put("lastModified", node.lastModified())
+        }.toString()
+    }
+
+    internal fun writeHandleChunk(id: String, path: String, data: String, append: Boolean): String = synchronized(lock) {
+        val parts = parseDirectoryPath(path) ?: return error("BAD_PATH", "Invalid entry path")
+        if (parts.isEmpty() || parts.joinToString("/") != path) return error("BAD_PATH", "Invalid entry path")
+        val root = root() ?: return error("NO_GRANT", "No folder has been chosen")
+        if (id != grantId()) return error("NO_GRANT", "The folder has changed")
+        if (!writable()) return error("READ_ONLY", "This folder was granted for reading only")
+        val target = walk(root, parts) ?: return error("NOT_FOUND", "No such file")
+        if (!target.isFile) return error("TYPE_MISMATCH", "Expected a file")
+        val bytes = decodeChunk(data) ?: return error("BAD_DATA", "Invalid file data")
+        if (bytes.size > MAX_CHUNK) return error("TOO_LARGE", "Chunk is too large")
+        writeResult(target, bytes, append)
+    }
+
     fun write(relativePath: String, base64: String, append: Boolean): String = synchronized(lock) {
         val parts = parseDirectoryPath(relativePath) ?: return error("BAD_PATH", "That path is not inside the folder")
         if (parts.isEmpty()) return error("BAD_PATH", "Name the file to write")
         if (!writable()) return error("READ_ONLY", "This folder was granted for reading only")
         val bytes = decodeChunk(base64) ?: return error("BAD_DATA", "The file data is not valid base64")
         if (bytes.size > MAX_CHUNK) return error("TOO_LARGE", "Write at most $MAX_CHUNK bytes per call")
-        invalidateReads()
         val root = root() ?: return error("NO_GRANT", "No folder has been chosen")
         val parent = ensureDirectory(root, parts.dropLast(1)) ?: return error("IO", "Could not create the parent folder")
         val name = parts.last()
@@ -265,13 +307,18 @@ class LocalDirectoryStore internal constructor(
             existing = null
         }
         val target = existing ?: parent.createFile(mimeFor(name), name) ?: return error("IO", "Could not create that file")
+        writeResult(target, bytes, append && !created)
+    }
+
+    private fun writeResult(target: DocumentFile, bytes: ByteArray, append: Boolean): String {
+        invalidateReads()
         try {
-            writeBytes(target, bytes, append = append && !created)
+            writeBytes(target, bytes, append)
         } catch (e: IOException) {
             AppLogger.w(TAG, "Directory write failed", e)
             return error("IO", "Could not write that file")
         }
-        JSONObject().apply {
+        return JSONObject().apply {
             put("ok", true)
             put("size", target.length().coerceAtLeast(0L))
         }.toString()
@@ -301,6 +348,7 @@ class LocalDirectoryStore internal constructor(
         return JSONObject().apply {
             put("ok", true)
             put("granted", true)
+            put("grantId", grantId())
             put("name", root.name ?: "")
             put("writable", writable())
         }.toString()
@@ -313,7 +361,7 @@ class LocalDirectoryStore internal constructor(
             permission.uri == uri && permission.isReadPermission
         }
         if (!stillGranted) {
-            prefs.edit().remove(prefsKey()).apply()
+            prefs.edit().remove(prefsKey()).remove(grantIdKey).apply()
             return null
         }
         return DocumentFile.fromTreeUri(context, uri)?.takeIf { !verifyReadable || it.canRead() }
@@ -326,6 +374,9 @@ class LocalDirectoryStore internal constructor(
             permission.uri == uri && permission.isWritePermission
         }
     }
+
+    private fun grantId(): String = prefs.getString(grantIdKey, null)
+        ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString(grantIdKey, it).apply() }
 
     private fun storedUri(): Uri? {
         val raw = prefs.getString(prefsKey(), null) ?: return null
@@ -437,6 +488,7 @@ class LocalDirectoryStore internal constructor(
     }
 
     companion object {
+        private val directoryLocks = Array(32) { Any() }
         private val readerHandler by lazy { Handler(Looper.getMainLooper()) }
         private const val TAG = "LocalDirectory"
         private const val PREFS_NAME = "wta_local_directory"

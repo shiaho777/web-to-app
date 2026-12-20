@@ -134,6 +134,52 @@ class LocalDirectoryStoreTest {
         assertThat(opened.open(offset)).isNull()
     }
 
+    @Test
+    fun handlesCreateAndReplaceFilesOnlyInTheirOriginalTree() {
+        val root = folder.newFolder("handles")
+        val store = storeFor(root)
+        val id = JSONObject(store.info()).getString("grantId")
+        assertThat(JSONObject(storeFor(root).info()).getString("grantId")).isEqualTo(id)
+        fun entry(path: String, directory: Boolean = false, create: Boolean = true) =
+            JSONObject(store.entry(id, path, directory, create))
+        assertThat(entry("missing", create = false).getString("error")).isEqualTo("NOT_FOUND")
+        assertThat(entry("../escape").getString("error")).isEqualTo("BAD_PATH")
+        assertThat(entry("/absolute").getString("error")).isEqualTo("BAD_PATH")
+        assertThat(entry("backup", true).getBoolean("ok")).isTrue()
+        assertThat(entry("backup").getString("error")).isEqualTo("TYPE_MISMATCH")
+        val path = "backup/data.json"
+        assertThat(entry(path).getBoolean("ok")).isTrue()
+        val file = File(root, path)
+        assertThat(file.isFile).isTrue()
+        fun write(text: String, append: Boolean = false) =
+            JSONObject(store.writeHandleChunk(id, path, base64(text), append))
+        assertThat(write("existing").getBoolean("ok")).isTrue()
+        assertThat(entry(path).getBoolean("ok")).isTrue()
+        assertThat(file.readText()).isEqualTo("existing")
+        assertThat(write("a").getBoolean("ok")).isTrue()
+        assertThat(write("b", true).getBoolean("ok")).isTrue()
+        assertThat(file.readText()).isEqualTo("ab")
+        assertThat(write("").getBoolean("ok")).isTrue()
+        assertThat(file.length()).isEqualTo(0L)
+        assertThat(JSONObject(store.writeHandleChunk("other", path, base64("x"), false)).getString("error"))
+            .isEqualTo("NO_GRANT")
+        assertThat(file.length()).isEqualTo(0L)
+        assertThat(JSONObject(store.entry("other", "unexpected", false, true)).getString("error")).isEqualTo("NO_GRANT")
+        assertThat(File(root, "unexpected").exists()).isFalse()
+    }
+
+    @Test
+    fun readOnlyHandlesCannotCreateOrTruncate() {
+        val root = folder.newFolder("readonly-handles")
+        val file = File(root, "backup.json").apply { writeText("original") }
+        val store = LocalDirectoryStore(context, "ro", { DocumentFile.fromFile(root) }, false)
+        val id = JSONObject(store.info()).getString("grantId")
+        assertThat(JSONObject(store.entry(id, file.name, false, false)).getBoolean("ok")).isTrue()
+        assertThat(JSONObject(store.entry(id, "under", true, true)).getString("error")).isEqualTo("READ_ONLY")
+        assertThat(JSONObject(store.writeHandleChunk(id, file.name, "", false)).getString("error")).isEqualTo("READ_ONLY")
+        assertThat(file.readText()).isEqualTo("original")
+    }
+
     private fun storeFor(root: File): LocalDirectoryStore {
         return LocalDirectoryStore(
             context = context,

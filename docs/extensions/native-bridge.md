@@ -136,6 +136,26 @@ await WtaDirectory.write('exports/image.png', pngBytes);
 
 `WtaDirectory.openUrl(path)` returns a URL you can assign to `<audio src>` or `<video src>` to play a granted file while it is being read. The URL supports single byte ranges when the document provider reports the file's size. It is valid for the current page, and subsequent calls for the same path reuse it. When finished, call `WtaDirectory.closeUrl(url)` to release it. Call `WtaDirectory.read(path)` when you need the complete file as a `Uint8Array`.
 
+### Selecting a backup folder from HTML
+
+Enable **NativeBridge** and **Folder** in the project before exporting. On a secure top-level page in System WebView, WebToApp supplies a subset of `showDirectoryPicker()` when the browser lacks it and supports writable streams. The browser's own picker takes precedence.
+
+Call this function directly from a button click. Android asks the user to choose a folder. Cancelling rejects with `AbortError`. A read-only grant cannot be used for a backup.
+
+```javascript
+async function saveBackup(records) {
+  const folder = await window.showDirectoryPicker({ mode: 'readwrite' });
+  const file = await folder.getFileHandle('backup.json', { create: true });
+  const writer = await file.createWritable();
+  await writer.write(JSON.stringify(records));
+  await writer.close();
+}
+```
+
+Use `getDirectoryHandle(name, { create: true })` for subfolders, `entries()` to list files, and `getFile()` to read a file. Writes are buffered until `close()`. Check that it succeeds before reporting success. A provider error during the save can leave a partial file.
+
+The compatibility handles cannot be saved in IndexedDB. After a reload, if `WtaDirectory.restoreHandle` is available, call `await WtaDirectory.restoreHandle({ mode: 'readwrite' })` to reuse the current grant. If permission is missing, offer the picker again on a tap. Changing or releasing the folder invalidates old handles.
+
 ## Device and network
 
 ```javascript
