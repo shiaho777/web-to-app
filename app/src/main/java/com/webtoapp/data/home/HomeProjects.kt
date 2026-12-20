@@ -46,7 +46,8 @@ internal class HomeProjectIndex(
     private val apps: List<WebAppSummary>,
     private val categories: Map<Long?, String> = emptyMap(),
     private val types: Map<AppType, String> = emptyMap(),
-    private val features: Map<ProjectFeature, String> = emptyMap()
+    private val features: Map<ProjectFeature, String> = emptyMap(),
+    private val phonetics: ((String) -> String)? = null
 ) {
     private fun normalize(value: String) = Normalizer.normalize(value, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
 
@@ -54,6 +55,10 @@ internal class HomeProjectIndex(
         apps.map { app ->
             normalize(buildString {
                 appendLine(app.name)
+                phonetics?.let {
+                    appendLine(it(app.name))
+                    appendLine(it(categories[app.categoryId].orEmpty()))
+                }
                 appendLine(app.url)
                 appendLine(categories[app.categoryId].orEmpty())
                 appendLine(types[app.appType].orEmpty())

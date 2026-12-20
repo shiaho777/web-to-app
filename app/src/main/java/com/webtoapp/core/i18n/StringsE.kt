@@ -5,6 +5,149 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val globalSearchHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "搜索应用、设置和工具"
+        AppLanguage.ENGLISH -> "Search apps, settings and tools"
+        AppLanguage.ARABIC -> "البحث في التطبيقات والإعدادات والأدوات"
+        AppLanguage.PORTUGUESE -> "Buscar apps, configurações e ferramentas"
+        AppLanguage.SPANISH -> "Buscar apps, ajustes y herramientas"
+        AppLanguage.FRENCH -> "Rechercher des applis, réglages et outils"
+        AppLanguage.GERMAN -> "Apps, Einstellungen und Tools suchen"
+        AppLanguage.RUSSIAN -> "Поиск приложений, настроек и инструментов"
+        AppLanguage.JAPANESE -> "アプリ、設定、ツールを検索"
+        AppLanguage.KOREAN -> "앱, 설정, 도구 검색"
+    }
+
+    val searchScopeApps: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用"
+        AppLanguage.ENGLISH -> "Apps"
+        AppLanguage.ARABIC -> "التطبيقات"
+        AppLanguage.PORTUGUESE -> "Apps"
+        AppLanguage.SPANISH -> "Apps"
+        AppLanguage.FRENCH -> "Applis"
+        AppLanguage.GERMAN -> "Apps"
+        AppLanguage.RUSSIAN -> "Приложения"
+        AppLanguage.JAPANESE -> "アプリ"
+        AppLanguage.KOREAN -> "앱"
+    }
+
+    val searchScopeEditor: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用设置"
+        AppLanguage.ENGLISH -> "App settings"
+        AppLanguage.ARABIC -> "إعدادات التطبيقات"
+        AppLanguage.PORTUGUESE -> "Configurações do app"
+        AppLanguage.SPANISH -> "Ajustes de la app"
+        AppLanguage.FRENCH -> "Réglages des applis"
+        AppLanguage.GERMAN -> "App-Einstellungen"
+        AppLanguage.RUSSIAN -> "Настройки приложений"
+        AppLanguage.JAPANESE -> "アプリ設定"
+        AppLanguage.KOREAN -> "앱 설정"
+    }
+
+    val searchScopeHost: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全局设置"
+        AppLanguage.ENGLISH -> "WebToApp settings"
+        AppLanguage.ARABIC -> "إعدادات WebToApp"
+        AppLanguage.PORTUGUESE -> "Ajustes do WebToApp"
+        AppLanguage.SPANISH -> "Ajustes de WebToApp"
+        AppLanguage.FRENCH -> "Réglages de WebToApp"
+        AppLanguage.GERMAN -> "WebToApp-Einstellungen"
+        AppLanguage.RUSSIAN -> "Настройки WebToApp"
+        AppLanguage.JAPANESE -> "WebToApp の設定"
+        AppLanguage.KOREAN -> "WebToApp 설정"
+    }
+
+    val searchScopeTools: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "工具"
+        AppLanguage.ENGLISH -> "Tools"
+        AppLanguage.ARABIC -> "الأدوات"
+        AppLanguage.PORTUGUESE -> "Ferramentas"
+        AppLanguage.SPANISH -> "Herramientas"
+        AppLanguage.FRENCH -> "Outils"
+        AppLanguage.GERMAN -> "Tools"
+        AppLanguage.RUSSIAN -> "Инструменты"
+        AppLanguage.JAPANESE -> "ツール"
+        AppLanguage.KOREAN -> "도구"
+    }
+
+    val searchScopeCreate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "创建"
+        AppLanguage.ENGLISH -> "Create"
+        AppLanguage.ARABIC -> "إنشاء"
+        AppLanguage.PORTUGUESE -> "Criar"
+        AppLanguage.SPANISH -> "Crear"
+        AppLanguage.FRENCH -> "Créer"
+        AppLanguage.GERMAN -> "Erstellen"
+        AppLanguage.RUSSIAN -> "Создать"
+        AppLanguage.JAPANESE -> "作成"
+        AppLanguage.KOREAN -> "만들기"
+    }
+
+    val searchScopePlugins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "插件"
+        AppLanguage.ENGLISH -> "Plugins"
+        AppLanguage.ARABIC -> "الإضافات"
+        AppLanguage.PORTUGUESE -> "Plugins"
+        AppLanguage.SPANISH -> "Complementos"
+        AppLanguage.FRENCH -> "Extensions"
+        AppLanguage.GERMAN -> "Plugins"
+        AppLanguage.RUSSIAN -> "Плагины"
+        AppLanguage.JAPANESE -> "プラグイン"
+        AppLanguage.KOREAN -> "플러그인"
+    }
+
+    val globalSearchRecent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "最近搜索"
+        AppLanguage.ENGLISH -> "Recent searches"
+        AppLanguage.ARABIC -> "عمليات البحث الأخيرة"
+        AppLanguage.PORTUGUESE -> "Buscas recentes"
+        AppLanguage.SPANISH -> "Búsquedas recientes"
+        AppLanguage.FRENCH -> "Recherches récentes"
+        AppLanguage.GERMAN -> "Letzte Suchen"
+        AppLanguage.RUSSIAN -> "Недавние запросы"
+        AppLanguage.JAPANESE -> "最近の検索"
+        AppLanguage.KOREAN -> "최근 검색"
+    }
+
+    val globalSearchCommon: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "常用功能"
+        AppLanguage.ENGLISH -> "Quick access"
+        AppLanguage.ARABIC -> "وصول سريع"
+        AppLanguage.PORTUGUESE -> "Acesso rápido"
+        AppLanguage.SPANISH -> "Acceso rápido"
+        AppLanguage.FRENCH -> "Accès rapide"
+        AppLanguage.GERMAN -> "Schnellzugriff"
+        AppLanguage.RUSSIAN -> "Быстрый доступ"
+        AppLanguage.JAPANESE -> "クイックアクセス"
+        AppLanguage.KOREAN -> "빠른 실행"
+    }
+
+    val globalSearchChoose: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择要配置的应用"
+        AppLanguage.ENGLISH -> "Choose an app to configure"
+        AppLanguage.ARABIC -> "اختر تطبيقًا لضبطه"
+        AppLanguage.PORTUGUESE -> "Escolha um app para configurar"
+        AppLanguage.SPANISH -> "Elige una app para configurar"
+        AppLanguage.FRENCH -> "Choisir une appli à configurer"
+        AppLanguage.GERMAN -> "App zum Konfigurieren auswählen"
+        AppLanguage.RUSSIAN -> "Выберите приложение для настройки"
+        AppLanguage.JAPANESE -> "設定するアプリを選択"
+        AppLanguage.KOREAN -> "설정할 앱 선택"
+    }
+
+    val globalSearchNoApps: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "没有适用的应用"
+        AppLanguage.ENGLISH -> "No compatible apps"
+        AppLanguage.ARABIC -> "لا توجد تطبيقات متوافقة"
+        AppLanguage.PORTUGUESE -> "Nenhum app compatível"
+        AppLanguage.SPANISH -> "No hay apps compatibles"
+        AppLanguage.FRENCH -> "Aucune appli compatible"
+        AppLanguage.GERMAN -> "Keine kompatiblen Apps"
+        AppLanguage.RUSSIAN -> "Нет подходящих приложений"
+        AppLanguage.JAPANESE -> "対応するアプリがありません"
+        AppLanguage.KOREAN -> "호환되는 앱이 없습니다"
+    }
+
     val webLaunchMode: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "网页运行模式"
         AppLanguage.ENGLISH -> "Web launch mode"

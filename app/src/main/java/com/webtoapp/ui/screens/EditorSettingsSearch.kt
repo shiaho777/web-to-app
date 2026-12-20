@@ -64,51 +64,53 @@ internal data class EditorSetting(
 internal class EditorSettingsSearch(settings: List<EditorSetting>) {
     val directory = settings.filter { it.path.size == 1 }.distinctBy { it.card }
     private val index = settings.distinctBy { it.key }.map { setting ->
-        IndexedSetting(
-            setting = setting,
-            title = normalize(setting.title),
-            ancestors = (listOf(setting.card.section.title) + setting.path.dropLast(1))
-                .joinToString(" ", transform = ::normalize),
-            aliases = setting.aliases.map(::normalize)
+        setting to SearchDocument(
+            setting.title,
+            (listOf(setting.card.section.title) + setting.path.dropLast(1)).joinToString(" "),
+            setting.aliases
         )
     }
 
     fun find(query: String): List<EditorSetting> {
-        val normalized = normalize(query)
-        if (normalized.isEmpty()) return emptyList()
-        val terms = normalized.split(' ')
-        return index.mapNotNull { entry ->
-            val score = entry.rank(normalized, terms) ?: return@mapNotNull null
-            entry.setting to score
+        val terms = SearchTerms(query)
+        return index.mapNotNull { (setting, document) ->
+            document.rank(terms)?.let { setting to it }
         }.sortedBy { it.second }.map { it.first }
     }
+}
 
-    private data class IndexedSetting(
-        val setting: EditorSetting,
-        val title: String,
-        val ancestors: String,
-        val aliases: List<String>
-    ) {
-        fun rank(query: String, terms: List<String>): Int? = when {
-            title == query -> 0
-            title.startsWith(query) -> 1
-            query in title -> 2
-            terms.all { it in title } -> 3
-            aliases.any { query == it } -> 4
-            terms.all { term -> term in title || aliases.any { term in it } } -> 5
-            terms.all { term -> term in title || term in ancestors || aliases.any { term in it } } -> 6
-            else -> null
-        }
-    }
+internal class SearchTerms(value: String) {
+    val query = normalize(value)
+    val words = query.split(' ')
 
-    private companion object {
-        val combiningMarks = Regex("\\p{M}+")
-        val separators = Regex("[^\\p{L}\\p{N}]+")
+    companion object {
+        private val combiningMarks = Regex("\\p{M}+")
+        private val separators = Regex("[^\\p{L}\\p{N}]+")
 
         fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKD)
             .lowercase(Locale.ROOT)
             .replace(combiningMarks, "")
             .replace(separators, " ")
             .trim()
+    }
+}
+
+internal class SearchDocument(name: String, path: String, keywords: List<String>) {
+    private val title = SearchTerms.normalize(name)
+    private val ancestors = SearchTerms.normalize(path)
+    private val aliases = keywords.map(SearchTerms::normalize)
+
+    fun rank(input: SearchTerms): Int? = with(input) {
+        when {
+            query.isEmpty() -> null
+            title == query -> 0
+            title.startsWith(query) -> 1
+            query in title -> 2
+            words.all { it in title } -> 3
+            aliases.any { query == it } -> 4
+            words.all { term -> term in title || aliases.any { term in it } } -> 5
+            words.all { term -> term in title || term in ancestors || aliases.any { term in it } } -> 6
+            else -> null
+        }
     }
 }

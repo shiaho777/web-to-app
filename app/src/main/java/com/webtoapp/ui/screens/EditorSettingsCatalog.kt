@@ -213,14 +213,14 @@ internal fun editorSettingsCatalog(
         }
         group(s.sectionDeveloper) {
             row(s.keyboardAdjustModeLabel, s.keyboardAdjustResize, s.keyboardAdjustNothing)
-            group(s.userScripts, "userscript") { row(s.addScript, s.scriptName, s.scriptRunAt, s.scriptEnabled, s.scriptCode) }
+            group(s.userScripts, "userscript", "JS", "JavaScript", "脚本注入") { row(s.addScript, s.scriptName, s.scriptRunAt, s.scriptEnabled, s.scriptCode) }
         }
     }
     card(EditorConfigCard.SPECIAL, s.specialSettingsTitle, "special") {
         group(s.specialBrowsingSectionTitle) {
             rows(s.imageRepairTitle, s.scrollMemoryTitle, s.backStatePreservationTitle)
             if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
-            row(s.followSystemDarkModeTitle)
+            row(s.followSystemDarkModeTitle, "dark", "night mode", "深色模式", "夜间模式", "暗黑模式")
             row(s.systemAutofillTitle, "Autofill", s.systemAutofillHint)
             row(s.webViewLogins, "WebView", s.webViewLoginsHint)
             if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) {

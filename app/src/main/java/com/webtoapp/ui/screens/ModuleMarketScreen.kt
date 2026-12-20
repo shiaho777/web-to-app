@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 fun ModuleMarketScreen(
     onNavigateBack: () -> Unit,
     initialTab: Int = 0,
+    initialItemKey: String? = null,
     onOpenHostsAdBlock: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -95,6 +96,12 @@ fun ModuleMarketScreen(
     }
     val latest = remember(bundled, community, chrome.items, scripts.items) {
         (bundled.values + community + chrome.items + scripts.items).associateBy { it.key }
+    }
+    var requestedItem by rememberSaveable { mutableStateOf(initialItemKey) }
+    LaunchedEffect(requestedItem, latest) {
+        val item = requestedItem?.let(latest::get) ?: return@LaunchedEffect
+        requestedItem = null
+        detail = item
     }
     val bookmarks = remember(saved, latest, favoritesQuery) {
         saved.map { latest[it.key] ?: it }.filter { it.matches(favoritesQuery) }

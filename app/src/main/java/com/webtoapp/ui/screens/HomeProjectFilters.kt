@@ -36,8 +36,12 @@ internal fun ProjectFeature.presentation() = when (this) {
 }
 
 @Composable
-internal fun rememberProjectIndex(apps: List<WebAppSummary>, categories: List<AppCategory>): HomeProjectIndex =
-    remember(apps, categories, Strings.lang) {
+internal fun rememberProjectIndex(
+    apps: List<WebAppSummary>,
+    categories: List<AppCategory>,
+    pinyin: SearchPinyin? = null
+): HomeProjectIndex =
+    remember(apps, categories, Strings.lang, pinyin) {
         HomeProjectIndex(
             apps,
             buildMap {
@@ -45,7 +49,8 @@ internal fun rememberProjectIndex(apps: List<WebAppSummary>, categories: List<Ap
                 for (category in categories) put(category.id, category.name)
             },
             AppType.entries.associateWith { it.homeTypePresentation().second },
-            ProjectFeature.entries.associateWith { it.presentation().second }
+            ProjectFeature.entries.associateWith { it.presentation().second },
+            pinyin?.let { it::spell }
         )
     }
 
