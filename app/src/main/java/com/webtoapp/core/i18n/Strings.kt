@@ -2431,6 +2431,8 @@ object Strings {
     val homeScrollTop: String get() = StringsE.homeScrollTop
     val showListThumbnails: String get() = StringsE.showListThumbnails
     val showListThumbnailsHint: String get() = StringsE.showListThumbnailsHint
+    val autoHealthChecks: String get() = StringsE.autoHealthChecks
+    val autoHealthChecksHint: String get() = StringsE.autoHealthChecksHint
     val homeThumbnail: String get() = StringsE.homeThumbnail
     val homeThumbnailFailed: String get() = StringsE.homeThumbnailFailed
     val homeUpdated: String get() = StringsE.homeUpdated

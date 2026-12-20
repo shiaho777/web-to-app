@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Image
@@ -263,6 +264,8 @@ private fun AboutPreferences() {
             WtaSectionDivider()
             ListThumbnailsToggle()
             WtaSectionDivider()
+            AutoHealthChecksToggle()
+            WtaSectionDivider()
             SeparateTasksToggle()
             WtaSectionDivider()
             AdvancedFeaturesToggle()
@@ -301,6 +304,22 @@ private fun ListThumbnailsToggle() {
         onCheckedChange = { scope.launch { themeManager.setShowListThumbnails(it) } },
         subtitle = Strings.showListThumbnailsHint.ifDescriptionsShown(),
         icon = Icons.Rounded.Image
+    )
+}
+
+@Composable
+private fun AutoHealthChecksToggle() {
+    val context = LocalContext.current
+    val themeManager = remember { ThemeManager.getInstance(context) }
+    val enabled by themeManager.autoHealthChecksFlow.collectAsStateWithLifecycle(initialValue = true)
+    val scope = rememberCoroutineScope()
+
+    WtaToggleRow(
+        title = Strings.autoHealthChecks,
+        checked = enabled,
+        onCheckedChange = { scope.launch { themeManager.setAutoHealthChecks(it) } },
+        subtitle = Strings.autoHealthChecksHint.ifDescriptionsShown(),
+        icon = Icons.Rounded.HealthAndSafety
     )
 }
 

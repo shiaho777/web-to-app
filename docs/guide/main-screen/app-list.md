@@ -9,6 +9,8 @@ Use the view button in the [My Apps](/guide/main-screen/my-apps) top bar to swit
 
 To hide thumbnails while keeping list controls, turn off **Show list thumbnails** in [About](/guide/more-features/about) → **App settings**.
 
+To stop automatic checks and hide health indicators in both layouts and the project menu, turn off **Automatic site health checks** in [About](/guide/more-features/about) → **App settings**.
+
 A green dot means all checked sites are online. Yellow means a slow response or a mix of reachable and offline sites. Red means every site is offline. The dot stays hidden until all eligible sites have a result. Expand the app in [Site Health](/guide/more-features/usage-stats) to see which site needs attention.
 
 Web and Multi-Site projects with an HTTP or HTTPS address also offer **Open in browser**.

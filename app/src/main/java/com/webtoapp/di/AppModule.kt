@@ -14,6 +14,7 @@ import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.repository.AppCategoryRepository
 import com.webtoapp.data.repository.WebAppRepository
 import com.webtoapp.core.usecase.SaveAppUseCase
+import com.webtoapp.ui.theme.ThemeManager
 import com.webtoapp.ui.viewmodel.MainViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -43,7 +44,11 @@ val managerModule = module {
     single {
         val context = androidContext()
         val updatedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        AppHealthMonitor(get(), get<WebAppRepository>().httpWebApps, hostUpdatedAt = updatedAt)
+        AppHealthMonitor(
+            get(), get<WebAppRepository>().httpWebApps,
+            hostUpdatedAt = updatedAt,
+            autoHealthChecks = ThemeManager.getInstance(context).autoHealthChecksFlow
+        )
     }
     single { WebsiteScreenshotService.getInstance(androidContext()) }
     single { BatchImportService(androidContext(), get()) }

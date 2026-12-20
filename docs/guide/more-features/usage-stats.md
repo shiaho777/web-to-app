@@ -19,7 +19,7 @@ Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](
 - Use the refresh button on an app to check its whole group, the one on a website to check just that site, or **Check all** to refresh every site.
 - Tap a website for response times, the success rate over 24 hours and seven days of history. Sites keep separate results even when they share a URL. Changing a URL hides samples from the previous address.
 
-The [home screen](/guide/main-screen/app-list) shows one dot for the whole group.
+By default, the [home screen](/guide/main-screen/app-list) shows one dot for the whole group. Turning off **Automatic site health checks** in [About](/guide/more-features/about) hides the dot. Manual checks and history remain available here.
 
 If a site returns HTTP 401 and offers Basic authentication in `WWW-Authenticate`, Site Health shows it as online or, if the response takes at least two seconds, slow. History still shows the 401. The check confirms that the sign-in endpoint responds without signing in or testing protected content. Other 401 responses count as offline.
 

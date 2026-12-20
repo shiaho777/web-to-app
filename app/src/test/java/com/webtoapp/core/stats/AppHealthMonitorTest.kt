@@ -13,8 +13,13 @@ import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -27,6 +32,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,10 +45,13 @@ import java.io.IOException
 import java.math.BigInteger
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.util.Date
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -63,7 +72,8 @@ class AppHealthMonitorTest {
     ).allowMainThreadQueries().build()
     private val device = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
     private val repository = AppStatsRepository(db.appUsageStatsDao())
-    private val monitor = AppHealthMonitor(repository, db.webAppDao().getHttpWebApps()) { device }
+    private val automatic = MutableStateFlow<Boolean?>(true)
+    private val monitor = AppHealthMonitor(repository, db.webAppDao().getHttpWebApps(), automatic.filterNotNull()) { device }
     private val loopback = InetAddress.getByName("127.0.0.1")
     private lateinit var site: ServerSocket
     private val url get() = "https://127.0.0.1:${site.localPort}/"
@@ -145,6 +155,114 @@ class AppHealthMonitorTest {
             serve(server, response)
             check(project(address = "http://127.0.0.1:${server.localPort}/"))
         }
+
+    @Test
+    fun disabledColdStartAndHomeWaitForPreferencesAndPreserveManualMultiSiteHistory(): Unit = runBlocking {
+        automatic.value = null
+        ServerSocket(0, 10, loopback).use { server ->
+            val requests = AtomicInteger()
+            serve(server) {
+                requests.incrementAndGet()
+                "200 OK"
+            }
+            val address = "http://127.0.0.1:${server.localPort}"
+            val sites = listOf("a", "b").map { MultiWebSite(id = it, name = it, url = "$address/$it") }
+            val id = db.webAppDao().insert(
+                WebApp(name = "Multi", url = "", appType = AppType.MULTI_WEB, multiWebConfig = MultiWebConfig(sites = sites))
+            )
+            val targets = monitor.targets.first()
+            assertThat(targets).hasSize(2)
+            monitor.startMonitoring()
+            val home = async { monitor.checkHomeUrls(targets) }
+            val visible = async { monitor.homeSites.first() }
+            withTimeout(5_000) { automatic.subscriptionCount.first { it == 3 } }
+            assertThat(home.isCompleted).isFalse()
+            assertThat(visible.isCompleted).isFalse()
+            automatic.value = false
+            home.await()
+            assertThat(visible.await()).isEmpty()
+            monitor.checkHomeUrls(targets)
+            assertThat(requests.get()).isEqualTo(0)
+            monitor.checkUrls(targets)
+            assertThat(monitor.sites.first().projectHealth()).isEqualTo(HealthStatus.ONLINE)
+            assertThat(monitor.homeSites.first()).isEmpty()
+            automatic.value = true
+            assertThat(monitor.homeSites.first().projectHealth()).isEqualTo(HealthStatus.ONLINE)
+            monitor.checkHomeUrls(targets)
+            automatic.value = false
+            assertThat(monitor.homeSites.first()).isEmpty()
+            assertThat(requests.get()).isEqualTo(2)
+            for (site in sites) {
+                assertThat(repository.getHealthHistory(HealthKey(id, site.id), 0).first()).hasSize(1)
+            }
+        }
+    }
+
+    private fun Socket.readRequest(): String {
+        soTimeout = 3000
+        val input = getInputStream().bufferedReader()
+        val line = checkNotNull(input.readLine())
+        while (!input.readLine().isNullOrEmpty()) Unit
+        return line
+    }
+
+    private fun Socket.assertDisconnected() {
+        val end = try {
+            getInputStream().read()
+        } catch (_: SocketException) {
+            -1
+        }
+        assertThat(end).isEqualTo(-1)
+    }
+
+    @Test
+    fun disablingStopsActiveAndQueuedHomeChecksWithoutSavingOfflineResults(): Unit = runBlocking {
+        ServerSocket(0, 10, loopback).use { server ->
+            server.soTimeout = 5000
+            repeat(6) { project(address = "http://127.0.0.1:${server.localPort}/$it") }
+            val targets = monitor.targets.first()
+            val home = async(Dispatchers.IO) { monitor.checkHomeUrls(targets) }
+            val sockets = List(5) { server.accept() }
+            try {
+                sockets.forEach { assertThat(it.readRequest()).startsWith("HEAD ") }
+                automatic.value = false
+                sockets.forEach { it.assertDisconnected() }
+                withTimeout(3000) { home.await() }
+                assertThat(monitor.sites.first().mapNotNull { it.record }).isEmpty()
+                server.soTimeout = 250
+                assertThrows(SocketTimeoutException::class.java) {
+                    server.accept().close()
+                }
+            } finally {
+                sockets.forEach { it.close() }
+            }
+        }
+    }
+
+    @Test
+    fun monitoringCancelsFallbackGetAndResumesAfterReenabling(): Unit = runBlocking {
+        ServerSocket(0, 10, loopback).use { server ->
+            server.soTimeout = 5000
+            val app = project(address = "http://127.0.0.1:${server.localPort}/")
+            monitor.startMonitoring()
+            server.accept().use { socket ->
+                assertThat(socket.readRequest()).startsWith("HEAD ")
+                socket.getOutputStream().write("HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\nContent-Length: 0\r\n\r\n".toByteArray())
+            }
+            server.accept().use { socket ->
+                assertThat(socket.readRequest()).startsWith("GET ")
+                automatic.value = false
+                socket.assertDisconnected()
+            }
+            assertThat(repository.getRecentHealthRecords(app.id)).isEmpty()
+            server.soTimeout = 0
+            serve(server) { "200 OK" }
+            automatic.value = true
+            val result = withTimeout(5000) { repository.getLatestHealthRecord(app.id).filterNotNull().first() }
+            assertThat(result.status).isEqualTo(HealthStatus.ONLINE)
+            assertThat(repository.getRecentHealthRecords(app.id)).hasSize(1)
+        }
+    }
 
     @Test
     fun basicChallengeCountsAsReachableAndKeepsTheOriginalStatus() = runBlocking {

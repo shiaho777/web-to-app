@@ -549,7 +549,7 @@ fun HomeScreen(
                         try { org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.AppHealthMonitor::class.java) }
                         catch (e: Exception) { null }
                     }
-                    val sites = healthMonitor?.sites?.collectAsState(initial = emptyList())?.value.orEmpty()
+                    val sites = healthMonitor?.homeSites?.collectAsState(initial = emptyList())?.value.orEmpty()
                     val healthMap = remember(sites) {
                         sites.groupBy { it.key.appId }.mapValues { it.value.projectHealth() }
                     }

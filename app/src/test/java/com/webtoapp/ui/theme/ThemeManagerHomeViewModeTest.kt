@@ -1,11 +1,13 @@
 package com.webtoapp.ui.theme
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,6 +18,27 @@ import org.robolectric.annotation.LooperMode
 @Config(sdk = [28], application = android.app.Application::class)
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 class ThemeManagerHomeViewModeTest {
+
+    @After
+    fun resetPreferences() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        runBlocking { context.themeDataStore.edit { it.clear() } }
+    }
+
+    @Test
+    fun automaticChecksDefaultOnAndPersistIndependentlyOfThumbnails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = ThemeManager(context)
+        assertThat(manager.autoHealthChecksFlow.first()).isTrue()
+        manager.setAutoHealthChecks(false)
+        val restored = ThemeManager(context)
+        assertThat(restored.autoHealthChecksFlow.first()).isFalse()
+        assertThat(restored.showListThumbnailsFlow.first()).isTrue()
+        restored.setShowListThumbnails(false)
+        restored.setAutoHealthChecks(true)
+        assertThat(manager.autoHealthChecksFlow.first()).isTrue()
+        assertThat(manager.showListThumbnailsFlow.first()).isFalse()
+    }
 
     @Test
     fun listThumbnailsDefaultOnAndPersistIndependentlyOfLayoutAndDescriptions() = runBlocking {

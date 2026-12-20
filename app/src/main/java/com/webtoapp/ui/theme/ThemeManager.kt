@@ -57,6 +57,7 @@ class ThemeManager(private val context: Context) {
         private val KEY_CORNER_STYLE = stringPreferencesKey("corner_style")
         private val KEY_SHOW_DESCRIPTIONS = booleanPreferencesKey("show_descriptions")
         private val KEY_SHOW_LIST_THUMBNAILS = booleanPreferencesKey("show_list_thumbnails")
+        private val KEY_AUTO_HEALTH_CHECKS = booleanPreferencesKey("auto_health_checks")
         private val KEY_HOME_VIEW_MODE = stringPreferencesKey("home_view_mode")
 
         internal fun darkMode(prefs: Preferences): DarkModeSettings =
@@ -186,6 +187,10 @@ class ThemeManager(private val context: Context) {
         prefs[KEY_SHOW_LIST_THUMBNAILS] ?: true
     }
 
+    val autoHealthChecksFlow: Flow<Boolean> = context.themeDataStore.data.map { prefs ->
+        prefs[KEY_AUTO_HEALTH_CHECKS] ?: true
+    }
+
     val homeViewModeFlow: StateFlow<HomeViewMode> = context.themeDataStore.data.map { prefs ->
         val name = prefs[KEY_HOME_VIEW_MODE] ?: HomeViewMode.LIST.name
         try {
@@ -292,6 +297,12 @@ class ThemeManager(private val context: Context) {
     suspend fun setShowListThumbnails(enabled: Boolean) {
         context.themeDataStore.edit { prefs ->
             prefs[KEY_SHOW_LIST_THUMBNAILS] = enabled
+        }
+    }
+
+    suspend fun setAutoHealthChecks(enabled: Boolean) {
+        context.themeDataStore.edit { prefs ->
+            prefs[KEY_AUTO_HEALTH_CHECKS] = enabled
         }
     }
 

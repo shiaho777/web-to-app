@@ -20862,6 +20862,32 @@ object StringsE {
         AppLanguage.KOREAN -> "홈 목록에 프로젝트 미리보기 이미지를 표시합니다. 끄면 자동 화면 캡처가 중지되어 데이터 사용량이 줄어듭니다."
     }
 
+    val autoHealthChecks: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动检测网站健康"
+        AppLanguage.ENGLISH -> "Automatic site health checks"
+        AppLanguage.ARABIC -> "فحص حالة المواقع تلقائيًا"
+        AppLanguage.PORTUGUESE -> "Verificação automática dos sites"
+        AppLanguage.SPANISH -> "Comprobación automática de sitios"
+        AppLanguage.FRENCH -> "Vérification automatique des sites"
+        AppLanguage.GERMAN -> "Websites automatisch prüfen"
+        AppLanguage.RUSSIAN -> "Автопроверка доступности сайтов"
+        AppLanguage.JAPANESE -> "サイトの状態を自動チェック"
+        AppLanguage.KOREAN -> "사이트 상태 자동 확인"
+    }
+
+    val autoHealthChecksHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "定期检测网站可用性，并在首页显示健康状态。关闭后仍可在使用统计中手动检测。"
+        AppLanguage.ENGLISH -> "Check site availability regularly and show the status on the home screen. When off, you can still run checks in Usage Stats."
+        AppLanguage.ARABIC -> "تحقّق دوريًا من توفر المواقع واعرض حالتها على الشاشة الرئيسية. عند إيقاف الخيار، يمكنك إجراء فحص يدوي من إحصاءات الاستخدام."
+        AppLanguage.PORTUGUESE -> "Verifica regularmente a disponibilidade dos sites e mostra o estado na tela inicial. Mesmo com a opção desativada, você pode verificar os sites manualmente nas estatísticas de uso."
+        AppLanguage.SPANISH -> "Comprueba periódicamente la disponibilidad de los sitios y muestra su estado en la pantalla de inicio. Si desactivas esta opción, puedes comprobarlos manualmente en Estadísticas de uso."
+        AppLanguage.FRENCH -> "Vérifie régulièrement la disponibilité des sites et affiche leur état sur l’écran d’accueil. Même si cette option est désactivée, vous pouvez lancer une vérification dans les statistiques d’utilisation."
+        AppLanguage.GERMAN -> "Prüft regelmäßig die Erreichbarkeit der Websites und zeigt den Status auf der Startseite an. Manuelle Prüfungen sind in der Nutzungsstatistik auch bei deaktivierter Option möglich."
+        AppLanguage.RUSSIAN -> "Периодически проверяет доступность сайтов и показывает их статус на главном экране. Даже если отключить эту опцию, проверку можно запустить вручную в статистике использования."
+        AppLanguage.JAPANESE -> "サイトへの接続を定期的に確認し、ホーム画面に状態を表示します。オフにしても使用統計から手動で確認できます。"
+        AppLanguage.KOREAN -> "주기적으로 사이트 접속 가능 여부를 확인하고 홈 화면에 상태를 표시합니다. 꺼도 사용 통계에서 직접 확인할 수 있습니다."
+    }
+
     val homeThumbnail: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "查看缩略图"
         AppLanguage.ENGLISH -> "View thumbnail"

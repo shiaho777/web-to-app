@@ -8,9 +8,12 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.UnknownHostException
@@ -20,10 +23,14 @@ import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppHealthMonitor(
     private val repository: AppStatsRepository,
     projects: Flow<List<WebAppStartupCandidate>>,
+    autoHealthChecks: Flow<Boolean>,
     hostUpdatedAt: Long = 0L,
     private val loadDeviceStore: () -> KeyStore = ProjectCaTrust::openDeviceStore
 ) {
@@ -63,6 +70,11 @@ class AppHealthMonitor(
     private val allHealthRecords = repository.getAllLatestHealthRecords()
     internal val sites = combine(targets, allHealthRecords, ::healthSites).flowOn(Dispatchers.Default)
 
+    private val automaticEnabled = autoHealthChecks.distinctUntilChanged()
+    internal val homeSites = automaticEnabled.flatMapLatest { enabled ->
+        if (enabled) sites else flowOf(emptyList())
+    }
+
     private val automatic = AutomaticHealthChecks(
         latest = { allHealthRecords.first() },
         check = { checkUrls(it) },
@@ -79,6 +91,20 @@ class AppHealthMonitor(
                 if (repository.saveHealthRecord(record, target)) record else null
             }
         }
+
+    private suspend fun Call.awaitHeaders(): Response = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                continuation.resumeWithException(e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val headers = response.use { it.newBuilder().body(null).build() }
+                continuation.resume(headers)
+            }
+        })
+    }
 
     private suspend fun probe(key: HealthKey, target: HealthTarget, settings: HealthSettings): AppHealthRecord {
         val url = target.url
@@ -110,24 +136,21 @@ class AppHealthMonitor(
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36")
                 .build()
 
-            val head = client.newCall(request).execute()
+            currentCoroutineContext().ensureActive()
+            val head = client.newCall(request).awaitHeaders()
             val response = if (head.code == 405 || head.code == 501) {
-                head.close()
                 currentCoroutineContext().ensureActive()
-                client.newCall(request.newBuilder().get().build()).execute()
+                client.newCall(request.newBuilder().get().build()).awaitHeaders()
             } else head
-            response.use {
-                currentCoroutineContext().ensureActive()
-                val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
-                AppHealthRecord(
-                    appId = key.appId,
-                    siteId = key.siteId,
-                    url = url,
-                    status = healthStatus(response, responseTime),
-                    responseTimeMs = responseTime,
-                    httpStatusCode = response.code
-                )
-            }
+            val responseTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+            AppHealthRecord(
+                appId = key.appId,
+                siteId = key.siteId,
+                url = url,
+                status = healthStatus(response, responseTime),
+                responseTimeMs = responseTime,
+                httpStatusCode = response.code
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -160,7 +183,9 @@ class AppHealthMonitor(
     }
 
     internal suspend fun checkHomeUrls(urls: Map<HealthKey, HealthTarget>) {
-        automaticCheck { automatic.run(urls) }
+        automaticEnabled.mapLatest { enabled ->
+            if (enabled) automaticCheck { automatic.run(urls) } else null
+        }.first()
     }
 
     internal suspend fun checkUrls(
@@ -192,11 +217,14 @@ class AppHealthMonitor(
     fun startMonitoring() {
         stopMonitoring()
         monitorJob = scope.launch {
-            while (isActive) {
-                val wait = automaticCheck {
-                    automatic.run(targets.first())
+            automaticEnabled.collectLatest { enabled ->
+                if (!enabled) return@collectLatest
+                while (currentCoroutineContext().isActive) {
+                    val wait = automaticCheck {
+                        automatic.run(targets.first())
+                    }
+                    delay(wait)
                 }
-                delay(wait)
             }
         }
         AppLogger.i(TAG, "健康监控已启动")
