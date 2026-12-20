@@ -60,7 +60,11 @@ internal class GeckoLoginDialogs private constructor(
         fun manage(context: Context, owner: LoginOwner) {
             val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
                 .filterIsInstance<ComponentActivity>().firstOrNull() ?: return
-            GeckoLoginDialogs(activity, GeckoLoginVault(activity, owner)).refresh()
+            activity.lifecycleScope.launch {
+                if (activity.verifyLogin(Strings.manageGeckoLogins)) {
+                    GeckoLoginDialogs(activity, GeckoLoginVault(activity, owner)).refresh()
+                }
+            }
         }
     }
 
@@ -140,6 +144,15 @@ internal class GeckoLoginDialogs private constructor(
             setPadding(inset, 0, inset, 0)
             addView(username)
             addView(password)
+            addView(android.widget.CheckBox(activity).apply {
+                text = Strings.httpAuthShowPassword
+                isSaveEnabled = false
+                setOnCheckedChangeListener { _, checked ->
+                    password.transformationMethod = if (checked) null
+                    else android.text.method.PasswordTransformationMethod.getInstance()
+                    password.setSelection(password.length())
+                }
+            })
         }
         val dialog = AlertDialog.Builder(activity)
             .setTitle(address(login.siteId, login.origin))

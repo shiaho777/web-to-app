@@ -17,8 +17,10 @@ Some Android versions may still start an autofill session when the setting is of
 Save the project, select the GeckoView engine and enable **GeckoView logins** under **Special settings → Browsing**. This option defaults to off and is independent of system autofill. Unsaved projects have no persistent login store. The option has no effect on the system WebView, including fallback to that engine, or on builds without GeckoView.
 
 1. Submit a username and password on a supported HTTPS page. When GeckoView recognizes the login, choose whether to save it. Cancel to skip once, or choose **Never for this site**. A password change requires confirmation.
-2. On the next visit, tap the empty username field and choose an account. Tapping the password field may fill only the password. You can save multiple accounts and choose one each time.
-3. Use **Manage saved logins** in the editor to edit or delete entries, restore save prompts or clear all logins and exceptions for this app. In an exported APK, use the lock in the browser toolbar or long-press the app icon on a launcher supporting app shortcuts on Android 7.1 or later. The account picker also offers a management action.
+2. On the next visit, tap the empty username field, choose an account and verify your identity on the device. Tapping the password field may fill only the password. You can save multiple accounts and choose one each time.
+3. Use **Manage saved logins** in the editor to edit or delete entries, restore save prompts or clear all logins and exceptions for this app. In preview or an exported APK, use the lock in the browser toolbar. In an exported APK, you can also long-press the app icon on a launcher supporting app shortcuts on Android 7.1 or later. The account picker also offers a management action.
+
+Set up a device PIN, pattern or password before filling or managing logins. On Android 11 and later, you can also use a supported strong biometric when the app has the biometric permission. Cancelling verification leaves the form unchanged. Opening the manager requires verification, then you can reveal an individual password in the editor. Filling a form does not submit it.
 
 Logins are encrypted with a key held in Android Keystore and stay in the current installation. Preview and shortcuts share the saved project's logins. Only the switch is exported. Save logins separately in each installed APK. Turning the switch off stops prompts and filling while keeping existing entries. Clear them first if you want them removed. Rebuild the APK after changing the switch.
 

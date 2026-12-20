@@ -784,7 +784,8 @@ fun CreateAppScreen(
                         notificationEnabled = editState.apkExportConfig?.notificationEnabled == true,
                         floatingWindowEnabled = editState.webViewConfig.floatingWindowConfig.enabled,
                         scheduledStartEnabled = editState.autoStartConfig?.scheduledStartEnabled == true,
-                        activationEnabled = editState.activationEnabled
+                        activationEnabled = editState.activationEnabled,
+                        geckoLoginsEnabled = editState.webViewConfig.geckoLoginsEnabled
                     )
                 )
             }

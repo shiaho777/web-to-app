@@ -2847,6 +2847,13 @@ fun WebViewScreen(
                     findExpanded = showFindBar,
                     onToggleFind = { showFindBar = !showFindBar },
                     showPluginButton = previewPluginsEnabled,
+                    onManageLogins = webApp?.takeIf {
+                        isActivationChecked && isActivated && it.webViewConfig.geckoLoginsEnabled
+                    }?.let { app ->
+                        com.webtoapp.core.engine.LoginOwner.project(app.id, app.createdAt)
+                    }?.let { owner ->
+                        { com.webtoapp.core.engine.GeckoLoginDialogs.manage(context, owner) }
+                    },
                     leadingAction = chromeHost.leadingAction
                 )
             }

@@ -26,7 +26,16 @@ internal class LoginOwner private constructor(val name: String) {
     }
 }
 
-internal class LoginScope(val owner: LoginOwner, val siteId: String = "")
+internal class LoginScope(
+    val owner: LoginOwner,
+    val siteId: String = "",
+    val selected: () -> Boolean = { true }
+)
+
+internal fun LoginOwner.siteScope(siteId: String, siteIds: List<String>, selected: () -> Boolean): LoginScope? {
+    if (siteId.isBlank() || siteIds.count { it == siteId } != 1) return null
+    return LoginScope(this, siteId, selected)
+}
 
 internal fun loginOrigin(url: String?): String? {
     if (url.isNullOrBlank()) return null

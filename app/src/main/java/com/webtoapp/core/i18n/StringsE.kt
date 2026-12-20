@@ -10837,6 +10837,19 @@ object StringsE {
         AppLanguage.KOREAN -> "이 로그인 정보를 삭제할까요?"
     }
 
+    val loginScreenLockRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请先设置设备锁屏密码，再填充或管理登录凭据"
+        AppLanguage.ENGLISH -> "Set up a screen lock to fill or manage saved logins"
+        AppLanguage.ARABIC -> "أعدّ قفل الشاشة لتعبئة بيانات الدخول المحفوظة أو إدارتها"
+        AppLanguage.PORTUGUESE -> "Configure o bloqueio de tela para preencher ou gerenciar logins salvos"
+        AppLanguage.SPANISH -> "Configura el bloqueo de pantalla para rellenar o gestionar los datos de acceso guardados"
+        AppLanguage.FRENCH -> "Configurez le verrouillage de l’écran pour saisir ou gérer les identifiants enregistrés"
+        AppLanguage.GERMAN -> "Richte eine Displaysperre ein, um Zugangsdaten einzutragen oder zu verwalten"
+        AppLanguage.RUSSIAN -> "Настройте блокировку экрана для подстановки сохранённых паролей и управления ими"
+        AppLanguage.JAPANESE -> "保存したログイン情報を入力または管理するには、画面ロックを設定してください"
+        AppLanguage.KOREAN -> "저장된 로그인 정보를 입력하거나 관리하려면 화면 잠금을 설정하세요"
+    }
+
     val loginVaultError: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "无法访问或更新本机登录凭据"
         AppLanguage.ENGLISH -> "Could not access or update saved logins"

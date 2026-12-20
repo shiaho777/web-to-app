@@ -20,21 +20,53 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptInstanceDelegate
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 
 internal object GeckoLoginStorage : Autocomplete.StorageDelegate {
-    private val origins = WeakHashMap<GeckoSession, String>()
-    private val pickerId = UUID.randomUUID().toString()
+    private val pickers = WeakHashMap<GeckoSession, Autocomplete.LoginEntry>()
 
     fun navigate(session: GeckoSession, origin: String?) {
-        if (origin == null) origins.remove(session) else origins[session] = origin
+        if (origin == null || origin != loginOrigin(origin)) {
+            pickers.remove(session)
+        } else if (pickers[session]?.origin != origin) {
+            pickers[session] = Autocomplete.LoginEntry.Builder().origin(origin).formActionOrigin(origin)
+                .username(UUID.randomUUID().toString()).password("").build()
+        }
+    }
+
+    fun owns(session: GeckoSession, entry: Autocomplete.LoginEntry): Boolean {
+        val picker = pickers[session] ?: return false
+        return entry.username == picker.username && entry.password.isEmpty() &&
+            acceptsLogin(picker.origin, entry.origin, entry.formActionOrigin, entry.httpRealm)
     }
 
     override fun onLoginFetch() = GeckoResult.fromValue(emptyArray<Autocomplete.LoginEntry>())
 
     override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> {
-        val entries = origins.values.distinct().filter { loginMatchesDomain(it, domain) }.map { origin ->
-            Autocomplete.LoginEntry.Builder().origin(origin).formActionOrigin(origin)
-                .username(pickerId).password("").build()
-        }
+        val entries = pickers.values.filter { loginMatchesDomain(it.origin, domain) }
         return GeckoResult.fromValue(entries.toTypedArray())
+    }
+}
+
+internal class GeckoLoginPage {
+    private var location: String? = null
+    private var verified: String? = null
+    private var submitting: String? = null
+
+    val fillOrigin: String? get() = location?.takeIf { it == verified }
+    val saveOrigin: String? get() = fillOrigin ?: submitting
+
+    fun loading(url: String) {
+        submitting = fillOrigin?.takeIf { it == loginOrigin(url) }
+        verified = null
+    }
+
+    fun navigate(url: String?) {
+        location = loginOrigin(url)
+        if (verified != location) verified = null
+        if (submitting != location) submitting = null
+    }
+
+    fun security(origin: String?) {
+        submitting = null
+        verified = origin
     }
 }
 
@@ -45,32 +77,35 @@ internal class GeckoLogins(
     private val visible: () -> Boolean
 ) {
     private val vault = GeckoLoginVault(activity, scope.owner)
-    private var location: String? = null
-    private var secureOrigin: String? = null
+    private val page = GeckoLoginPage()
     private var active: Request? = null
+    private var pageUrl: String? = null
+
+    val verifying: Boolean get() = active?.selecting == true && activity.verifyingLogin()
+
+    private fun updatePicker() {
+        GeckoLoginStorage.navigate(session, page.fillOrigin)
+        active?.let { if (!it.matchesPage()) it.cancel() }
+    }
 
     fun navigate(url: String?) {
-        val next = loginOrigin(url)
-        if (location != next) {
-            active?.cancel()
-            if (secureOrigin != next) secureOrigin = null
-        }
-        location = next
-        GeckoLoginStorage.navigate(session, next)
+        if (pageUrl != url && active?.selecting == true) cancelPrompt()
+        pageUrl = url
+        page.navigate(url)
+        updatePicker()
     }
 
     fun security(info: GeckoSession.ProgressDelegate.SecurityInformation) {
-        secureOrigin = loginOrigin(info.origin)?.takeIf {
+        page.security(loginOrigin(info.origin)?.takeIf {
             info.isSecure && !info.isException &&
                 info.mixedModeActive != GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED
-        }
-        if (secureOrigin != location) active?.cancel()
+        })
+        updatePicker()
     }
 
     fun loading(url: String) {
-        val changed = loginOrigin(url) != location
-        if (active?.selecting == true || changed) cancelPrompt()
-        if (changed) secureOrigin = null
+        page.loading(url)
+        updatePicker()
     }
 
     fun cancelPrompt() {
@@ -80,20 +115,17 @@ internal class GeckoLogins(
     fun close() {
         cancelPrompt()
         GeckoLoginStorage.navigate(session, null)
-        location = null
-        secureOrigin = null
-    }
-
-    private fun accepts(entry: Autocomplete.LoginEntry): Boolean {
-        val origin = location ?: return false
-        return origin == secureOrigin && acceptsLogin(origin, entry.origin, entry.formActionOrigin, entry.httpRealm)
+        pageUrl = null
+        page.navigate(null)
     }
 
     fun save(prompt: AutocompleteRequest<Autocomplete.LoginSaveOption>): GeckoResult<PromptResponse>? {
         val option = prompt.options.singleOrNull() ?: return null
         val entry = option.value
-        if (!accepts(entry) || entry.username.isBlank() || entry.password.isEmpty()) return null
-        val site = LoginSite(scope.siteId, location ?: return null)
+        val site = LoginSite(scope.siteId, page.saveOrigin ?: return null)
+        if (!acceptsLogin(site.origin, entry.origin, entry.formActionOrigin, entry.httpRealm) ||
+            entry.username.isBlank() || entry.password.isEmpty()
+        ) return null
         return ask(prompt, site, false) { request, book ->
             val old = book.matching(site).firstOrNull { it.username == entry.username }
             if (site in book.excluded || old?.password == entry.password) {
@@ -117,10 +149,10 @@ internal class GeckoLogins(
     fun select(prompt: AutocompleteRequest<Autocomplete.LoginSelectOption>): GeckoResult<PromptResponse>? {
         val hints = Autocomplete.SelectOption.Hint.INSECURE_FORM or Autocomplete.SelectOption.Hint.GENERATED
         val option = prompt.options.firstOrNull {
-            it.hint and hints == 0 &&
-                it.hint and Autocomplete.SelectOption.Hint.MATCHING_ORIGIN != 0 && accepts(it.value)
+            it.hint and hints == 0 && GeckoLoginStorage.owns(session, it.value) &&
+                it.hint and Autocomplete.SelectOption.Hint.MATCHING_ORIGIN != 0
         } ?: return null
-        val site = LoginSite(scope.siteId, location ?: return null)
+        val site = LoginSite(scope.siteId, page.fillOrigin ?: return null)
         return ask(prompt, site, true) { request, book ->
             val rows = book.matching(site)
             if (rows.isEmpty()) {
@@ -132,10 +164,13 @@ internal class GeckoLogins(
                 .setItems(rows.map { it.username }.toTypedArray()) { _, index ->
                     val id = rows[index].id
                     request.access {
-                        val current = withContext(Dispatchers.IO) {
-                            vault.read().matching(site).firstOrNull { it.id == id }
-                        }
-                        if (current == null || !request.valid()) request.cancel()
+                        val current = verifiedGeckoLogin(
+                            site, id,
+                            valid = { request.valid() && GeckoLoginStorage.owns(session, option.value) },
+                            verify = { activity.verifyLogin(site.origin) },
+                            read = { withContext(Dispatchers.IO) { vault.read() } }
+                        )
+                        if (current == null) request.cancel()
                         else {
                             val entry = Autocomplete.LoginEntry.Builder()
                                 .guid(current.id).origin(site.origin).formActionOrigin(site.origin)
@@ -158,13 +193,17 @@ internal class GeckoLogins(
         selecting: Boolean,
         present: (Request, LoginBook) -> Unit
     ): GeckoResult<PromptResponse>? {
-        if (active != null || activity.hasLoginDialog() || !activity.canShowLogins() || !visible()) return null
+        if (active != null || activity.hasLoginDialog() || activity.verifyingLogin() ||
+            !activity.canShowLogins() || !visible() || !scope.selected()
+        ) return null
         val request = Request(prompt, site, selecting)
         active = request
         prompt.delegate = request
         request.access {
             val book = withContext(Dispatchers.IO) { vault.read() }
-            if (request.valid() && !activity.hasLoginDialog()) present(request, book) else request.cancel()
+            if (request.valid() && !activity.hasLoginDialog() && !activity.verifyingLogin()) {
+                present(request, book)
+            } else request.cancel()
         }
         return request.result
     }
@@ -177,8 +216,10 @@ internal class GeckoLogins(
         val result = GeckoResult<PromptResponse>()
         var dialog: AlertDialog? = null
 
+        fun matchesPage() = site.origin == (if (selecting) page.fillOrigin else page.saveOrigin)
+
         fun valid() = active === this && !prompt.isComplete && activity.canShowLogins() &&
-            visible() && location == site.origin && secureOrigin == site.origin
+            scope.selected() && visible() && matchesPage()
 
         fun show(builder: AlertDialog.Builder) {
             dialog = builder.setNegativeButton(Strings.cancel) { _, _ -> cancel() }

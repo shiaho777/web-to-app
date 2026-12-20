@@ -88,8 +88,8 @@ internal fun View.installBrowserTouch(onLongPress: ((Float, Float) -> Boolean)? 
     }
 }
 
-internal val LocalLoginOwner = androidx.compose.runtime.staticCompositionLocalOf<com.webtoapp.core.engine.LoginOwner?> {
-    com.webtoapp.core.engine.LoginOwner.shell
+internal val LocalLoginScope = androidx.compose.runtime.staticCompositionLocalOf<com.webtoapp.core.engine.LoginScope?> {
+    com.webtoapp.core.engine.LoginScope(com.webtoapp.core.engine.LoginOwner.shell)
 }
 
 @Composable
@@ -112,7 +112,7 @@ internal fun ShellBrowserAndroidView(
     takeSuspendedPage: (() -> SuspendedTabPage?)? = null,
     deferInitialNavigation: Boolean = false
 ) {
-    val loginOwner = LocalLoginOwner.current
+    val currentLoginScope = LocalLoginScope.current
     key(webViewRecreationKey) {
         val context = LocalContext.current
         val scene = remember(context, config.nativeLaunchScenesEnabled, config.siteId, initialUrl) {
@@ -218,7 +218,7 @@ internal fun ShellBrowserAndroidView(
                         deviceDisguiseConfig = config.deviceDisguiseConfig,
                         appOriginUrl = config.targetUrl,
                         webProfileName = webProfileName,
-                        loginScope = loginOwner?.let { com.webtoapp.core.engine.LoginScope(it, config.siteId) }
+                        loginScope = currentLoginScope
                     )
                     tag = surface
                     onSurfaceCreated?.invoke(surface)

@@ -3,6 +3,7 @@ package com.webtoapp.core.apkbuilder
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.data.model.withExportGrant
 import com.webtoapp.data.model.Announcement
 import com.webtoapp.data.model.ApkEncryptionConfig
 import com.webtoapp.data.model.ApkExportConfig
@@ -574,6 +575,25 @@ class ExportSecurityRegressionTest {
         assertThat(config.htmlUsesFileScheme).isFalse()
         assertThat(permissions).contains("android.permission.INTERNET")
         assertThat(permissions).contains("android.permission.ACCESS_NETWORK_STATE")
+    }
+
+    @Test
+    fun geckoLoginsOnlyAddModernBiometricPermissionWhenEnabled() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val builder = ApkBuilder(context)
+        val base = WebApp(name = "Logins", url = "https://example.org")
+            .toApkConfig("com.example.logins", context)
+        val config = base.copy(meta = base.meta.copy(engineType = "GECKOVIEW"))
+        val defaults = builder.permissionsForExport(config)
+        assertThat(defaults).doesNotContain("android.permission.USE_BIOMETRIC")
+        val enabled = config.copy(webView = config.webView.copy(geckoLoginsEnabled = true))
+        assertThat(builder.permissionsForExport(enabled))
+            .containsExactlyElementsIn(defaults + "android.permission.USE_BIOMETRIC")
+        val denied = enabled.runtimePermissions.withExportGrant(
+            "USE_BIOMETRIC", false, com.webtoapp.data.model.PermissionFeatureDefaults(geckoLogins = true)
+        )
+        assertThat(builder.permissionsForExport(enabled.copy(meta = enabled.meta.copy(runtimePermissions = denied))))
+            .containsExactlyElementsIn(defaults)
     }
 
     @Test

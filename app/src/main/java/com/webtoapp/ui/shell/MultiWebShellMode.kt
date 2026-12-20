@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import android.webkit.WebView
 import android.os.Bundle
+import com.webtoapp.core.engine.LoginOwner
+import com.webtoapp.core.engine.siteScope
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.drawerSiteBarVisible
 import com.webtoapp.core.logging.AppLogger
@@ -151,8 +153,9 @@ fun MultiWebShellMode(
     CompositionLocalProvider(
         LocalMultiWebStyle provides multiWebConfig,
         LocalMultiWebProject provides root,
-        LocalLoginOwner provides if (previewAppId == null) com.webtoapp.core.engine.LoginOwner.shell
-            else com.webtoapp.core.engine.LoginOwner.project(previewAppId, previewCreatedAt),
+        LocalLoginScope provides null,
+        LocalLoginOwner provides if (previewAppId == null) LoginOwner.shell
+            else LoginOwner.project(previewAppId, previewCreatedAt),
         LocalMultiWebPreview provides (previewAppId != null)
     ) {
         when (multiWebConfig.displayMode.uppercase()) {
@@ -295,6 +298,19 @@ private fun rememberSiteBlocker(
     return blocker
 }
 
+private val LocalLoginOwner = staticCompositionLocalOf<LoginOwner?> { null }
+
+@Composable
+private fun WithSiteLogins(siteId: String, selected: Boolean, content: @Composable () -> Unit) {
+    val owner = LocalLoginOwner.current
+    val sites = LocalMultiWebStyle.current.sites
+    val currentSelection = rememberUpdatedState(selected)
+    val scope = remember(owner, sites, siteId) {
+        owner?.siteScope(siteId, sites.map { it.id }) { currentSelection.value }
+    }
+    CompositionLocalProvider(LocalLoginScope provides scope, content = content)
+}
+
 @Composable
 private fun SiteContent(
     site: MultiWebSiteShellConfig,
@@ -318,6 +334,7 @@ private fun SiteContent(
         resolveSiteWebViewConfig(config.webViewConfig, siteCfg?.webViewConfig, sitesUseOwn, config.androidTvMode)
     }
     val effectiveConfig = siteCfg?.copy(
+        siteId = site.id,
         nativeLaunchScenesEnabled = config.nativeLaunchScenesEnabled,
         androidTvMode = config.androidTvMode,
         engineType = siteCfg.engineType.takeIf { !config.androidTvMode && it.isNotBlank() && it != "SYSTEM_WEBVIEW" }
@@ -396,41 +413,43 @@ private fun SiteContent(
         }
     }
 
-    ShellContentRouter(
-        appType = site.appType,
-        config = effectiveConfig,
-        webViewRecreationKey = site.id.hashCode() + recreationTick,
-        webViewConfig = siteWvCfg,
-        webViewCallbacks = siteCallbacks,
-        webViewManager = lazyOf(siteManager),
-        deepLinkUrl = site.url.takeIf { site.appType == "WEB" && it.isNotBlank() },
-        swipeRefreshEnabled = if (sitesUseOwn) siteWvCfg.swipeRefreshEnabled else swipeRefreshEnabled,
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        onWebViewCreated = { wv ->
-            (wv as? WtaWebView)?.siteId = site.id
-            liveWebView = wv
-            registry.webViews[site.id] = wv
-            registry.setEvictionAllowed(
-                site.id,
-                site.appType == "WEB" && !siteWvCfg.backgroundMediaPlayback &&
-                    !siteWvCfg.enableNotificationPolyfill
-            )
-            onWebViewCreated(wv)
-        },
-        onWebViewRefUpdated = { },
-        onActivityFinish = { },
-        onBrowserSurfaceCreated = { surface ->
-            registry.surfaces[site.id] = surface
-            onBrowserSurfaceCreated(surface)
-        },
-        takeSuspendedPage = { registry.takeSuspendedPage(site.id) },
-        webProfileName = if (config.multiWebConfig?.independentSessions == true) {
-            com.webtoapp.core.webview.SiteWebProfiles.profileNameFor(site.id)
-        } else {
-            null
-        }
-    )
+    WithSiteLogins(site.id, selected) {
+        ShellContentRouter(
+            appType = site.appType,
+            config = effectiveConfig,
+            webViewRecreationKey = site.id.hashCode() + recreationTick,
+            webViewConfig = siteWvCfg,
+            webViewCallbacks = siteCallbacks,
+            webViewManager = lazyOf(siteManager),
+            deepLinkUrl = site.url.takeIf { site.appType == "WEB" && it.isNotBlank() },
+            swipeRefreshEnabled = if (sitesUseOwn) siteWvCfg.swipeRefreshEnabled else swipeRefreshEnabled,
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            onWebViewCreated = { wv ->
+                (wv as? WtaWebView)?.siteId = site.id
+                liveWebView = wv
+                registry.webViews[site.id] = wv
+                registry.setEvictionAllowed(
+                    site.id,
+                    site.appType == "WEB" && !siteWvCfg.backgroundMediaPlayback &&
+                        !siteWvCfg.enableNotificationPolyfill
+                )
+                onWebViewCreated(wv)
+            },
+            onWebViewRefUpdated = { },
+            onActivityFinish = { },
+            onBrowserSurfaceCreated = { surface ->
+                registry.surfaces[site.id] = surface
+                onBrowserSurfaceCreated(surface)
+            },
+            takeSuspendedPage = { registry.takeSuspendedPage(site.id) },
+            webProfileName = if (config.multiWebConfig?.independentSessions == true) {
+                com.webtoapp.core.webview.SiteWebProfiles.profileNameFor(site.id)
+            } else {
+                null
+            }
+        )
+    }
 }
 
 internal data class SuspendedTabPage(val url: String, val history: Bundle?)
@@ -1400,9 +1419,10 @@ private fun FeedMode(
     if (openUrl != null) {
         val site = sitesById[openSiteId]
         val plugins = config.pluginsForSite(site)
-        val urlCfg = remember(openUrl, openTitle, config, plugins) {
+        val urlCfg = remember(openSiteId, openUrl, openTitle, config, plugins) {
             (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
                 appName = openTitle,
+                siteId = site?.id.orEmpty(),
                 appType = "WEB",
                 targetUrl = openUrl ?: "",
                 pluginsEnabled = plugins.pluginsEnabled,
@@ -1417,28 +1437,30 @@ private fun FeedMode(
         }
         key(openSiteId, openUrl) {
             MultiWebDetail(onClose = ::closeArticle) {
-                ShellContentRouter(
-                    appType = "WEB",
-                    config = urlCfg,
-                    webViewRecreationKey = (openUrl ?: "").hashCode(),
-                    webViewConfig = webViewConfig,
-                    webViewCallbacks = webViewCallbacks,
-                    webViewManager = lazyOf(rememberSiteManager(webViewManager, config, site, plugins, selected = true)),
-                    deepLinkUrl = openUrl,
-                    swipeRefreshEnabled = swipeRefreshEnabled,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onWebViewCreated = { wv ->
-                        articleWebView = wv
-                        onWebViewCreated(wv)
-                    },
-                    onWebViewRefUpdated = { },
-                    onActivityFinish = { },
-                    onBrowserSurfaceCreated = { surface ->
-                        articleSurface = surface
-                        onBrowserSurfaceCreated(surface)
-                    }
-                )
+                WithSiteLogins(site?.id.orEmpty(), true) {
+                    ShellContentRouter(
+                        appType = "WEB",
+                        config = urlCfg,
+                        webViewRecreationKey = (openUrl ?: "").hashCode(),
+                        webViewConfig = webViewConfig,
+                        webViewCallbacks = webViewCallbacks,
+                        webViewManager = lazyOf(rememberSiteManager(webViewManager, config, site, plugins, selected = true)),
+                        deepLinkUrl = openUrl,
+                        swipeRefreshEnabled = swipeRefreshEnabled,
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        onWebViewCreated = { wv ->
+                            articleWebView = wv
+                            onWebViewCreated(wv)
+                        },
+                        onWebViewRefUpdated = { },
+                        onActivityFinish = { },
+                        onBrowserSurfaceCreated = { surface ->
+                            articleSurface = surface
+                            onBrowserSurfaceCreated(surface)
+                        }
+                    )
+                }
             }
         }
     } else {

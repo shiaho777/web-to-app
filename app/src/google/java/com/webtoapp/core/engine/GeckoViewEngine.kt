@@ -2056,6 +2056,7 @@ class GeckoViewEngine(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
+                if (!success && this@GeckoViewEngine.session === session) logins?.close()
                 callback.onPageFinished(currentUrl)
                 if (success) {
                     injectBackgroundMediaScript(currentUrl)
@@ -2379,6 +2380,7 @@ class GeckoViewEngine(
                 }
             }
         } else {
+            if (!collapseSurface && logins?.verifying == true) return
             logins?.cancelPrompt()
             try {
                 view.releaseSession()

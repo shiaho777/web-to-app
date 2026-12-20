@@ -3830,6 +3830,7 @@ object Strings {
     val chooseGeckoLogin: String get() = StringsE.chooseGeckoLogin
     val clearGeckoLogins: String get() = StringsE.clearGeckoLogins
     val deleteGeckoLogin: String get() = StringsE.deleteGeckoLogin
+    val loginScreenLockRequired: String get() = StringsE.loginScreenLockRequired
     val loginVaultError: String get() = StringsE.loginVaultError
     val noGeckoLogins: String get() = StringsE.noGeckoLogins
     val askToSaveAgain: String get() = StringsE.askToSaveAgain
