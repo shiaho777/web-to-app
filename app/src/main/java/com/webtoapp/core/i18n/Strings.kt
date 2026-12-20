@@ -3821,6 +3821,10 @@ object Strings {
     val jsCanOpenWindowsDesc: String get() = StringsE.jsCanOpenWindowsDesc
     val databaseStorageTitle: String get() = StringsE.databaseStorageTitle
     val databaseStorageDesc: String get() = StringsE.databaseStorageDesc
+    val savedLoginsTitle: String get() = StringsE.savedLoginsTitle
+    val webViewLogins: String get() = StringsE.webViewLogins
+    val webViewLoginsHint: String get() = StringsE.webViewLoginsHint
+    val saveAndFillLogin: String get() = StringsE.saveAndFillLogin
     val geckoLogins: String get() = StringsE.geckoLogins
     val geckoLoginsHint: String get() = StringsE.geckoLoginsHint
     val manageGeckoLogins: String get() = StringsE.manageGeckoLogins

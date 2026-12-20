@@ -31,6 +31,7 @@ open class AutofillWebView internal constructor(context: Context) : WebView(cont
 
 class WtaWebView(context: Context) : AutofillWebView(context) {
     internal var owner: WebViewManager? = null
+    internal var logins: com.webtoapp.core.engine.WebViewLogins? = null
     internal var pageColors: PageColorObservation? = null
     internal var pageZoomCorrection: PageZoomCorrection? = null
     private var destroyed = false
@@ -59,6 +60,7 @@ class WtaWebView(context: Context) : AutofillWebView(context) {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            logins?.touch(!dispatchingActivationPrimer)
             lastInputWasPrimed = dispatchingActivationPrimer
             if (!dispatchingActivationPrimer) pageZoomCorrection = null
         }

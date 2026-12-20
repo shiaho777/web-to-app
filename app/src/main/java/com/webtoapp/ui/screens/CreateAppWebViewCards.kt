@@ -3418,9 +3418,11 @@ fun SpecialSettingsCard(
                             SystemAutofillRow(config.systemAutofillEnabled) {
                                 onConfigChange(config.copy(systemAutofillEnabled = it))
                             }
-                            GeckoLoginRows(project, config.geckoLoginsEnabled) {
-                                onConfigChange(config.copy(geckoLoginsEnabled = it))
-                            }
+                            LoginRows(
+                                project, config.webViewLoginsEnabled, config.geckoLoginsEnabled,
+                                onWebViewChange = { onConfigChange(config.copy(webViewLoginsEnabled = it)) },
+                                onGeckoChange = { onConfigChange(config.copy(geckoLoginsEnabled = it)) }
+                            )
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.cookiePersistenceTitle,
@@ -4733,20 +4735,31 @@ internal fun displayDownloadDir(raw: String): String {
 }
 
 @Composable
-internal fun GeckoLoginRows(
+internal fun LoginRows(
     project: com.webtoapp.data.model.WebApp?,
-    enabled: Boolean,
-    onChange: (Boolean) -> Unit
+    webViewEnabled: Boolean,
+    geckoEnabled: Boolean,
+    onWebViewChange: (Boolean) -> Unit,
+    onGeckoChange: (Boolean) -> Unit
 ) {
-    if (!com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) return
     WtaSectionDivider()
     WtaToggleRow(
-        title = Strings.geckoLogins,
-        subtitle = Strings.geckoLoginsHint.ifDescriptionsShown(),
+        title = Strings.webViewLogins,
+        subtitle = Strings.webViewLoginsHint.ifDescriptionsShown(),
         icon = Icons.Outlined.Key,
-        checked = enabled,
-        onCheckedChange = onChange
+        checked = webViewEnabled,
+        onCheckedChange = onWebViewChange
     )
+    if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) {
+        WtaSectionDivider()
+        WtaToggleRow(
+            title = Strings.geckoLogins,
+            subtitle = Strings.geckoLoginsHint.ifDescriptionsShown(),
+            icon = Icons.Outlined.Key,
+            checked = geckoEnabled,
+            onCheckedChange = onGeckoChange
+        )
+    }
     val owner = project?.let { com.webtoapp.core.engine.LoginOwner.project(it.id, it.createdAt) }
     val context = LocalContext.current
     WtaSectionDivider()

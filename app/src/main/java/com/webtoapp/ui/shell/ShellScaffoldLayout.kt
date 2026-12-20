@@ -145,8 +145,8 @@ fun BoxScope.ShellScaffoldLayout(
                     showFindBar = showFindBar,
                     onToggleFindBar = onToggleFindBar,
                     showPluginButton = showPluginEntry,
-                    onManageLogins = if (toolbarCfg.geckoLoginsEnabled && isActivationChecked &&
-                        (isActivated || !config.activationEnabled) && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported
+                    onManageLogins = if ((toolbarCfg.webViewLoginsEnabled || toolbarCfg.geckoLoginsEnabled) && isActivationChecked &&
+                        (isActivated || !config.activationEnabled)
                     ) {
                         { com.webtoapp.core.engine.GeckoLoginDialogs.manage(context, com.webtoapp.core.engine.LoginOwner.shell) }
                     } else null,

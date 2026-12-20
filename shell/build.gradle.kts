@@ -398,6 +398,7 @@ val syncShellRuntimeAssets by tasks.registering(Copy::class) {
     from("../app/src/main/assets") {
 
         include("php_router_server.php")
+        include("webview_login.js")
 
         include("web_extensions/**")
     }

@@ -70,7 +70,9 @@ class ApkBuildInputsTest {
             writeText("vault-fixture")
         }
         for (enabled in listOf(true, false)) {
-            val result = builder.buildApk(app.copy(webViewConfig = WebViewConfig(systemAutofillEnabled = enabled, geckoLoginsEnabled = enabled)))
+            val result = builder.buildApk(app.copy(webViewConfig = WebViewConfig(
+                systemAutofillEnabled = enabled, geckoLoginsEnabled = enabled, webViewLoginsEnabled = !enabled
+            )))
             check(result is BuildResult.Success) { result.toString() }
             ZipFile(result.apkFile).use { zip ->
                 val config = zip.getInputStream(zip.getEntry("assets/app_config.json")).bufferedReader().use {
@@ -78,6 +80,8 @@ class ApkBuildInputsTest {
                 }
                 assertThat(config.webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
                 assertThat(config.webViewConfig.geckoLoginsEnabled).isEqualTo(enabled)
+                assertThat(config.webViewConfig.webViewLoginsEnabled).isEqualTo(!enabled)
+                assertThat(zip.getEntry("assets/webview_login.js")).isNotNull()
                 assertThat(zip.entries().asSequence().any { it.name.contains("gecko-logins") }).isFalse()
             }
         }

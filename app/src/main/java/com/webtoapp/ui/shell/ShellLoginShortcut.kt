@@ -59,9 +59,9 @@ private fun updateLoginShortcut(activity: ComponentActivity, enabled: Boolean) {
             if (previous != null) manager.removeDynamicShortcuts(listOf(LOGIN_SHORTCUT))
             return
         }
-        if (previous?.longLabel == Strings.manageGeckoLogins) return
+        if (previous?.longLabel == Strings.manageGeckoLogins && previous.shortLabel == Strings.savedLoginsTitle) return
         val shortcut = ShortcutInfo.Builder(activity, LOGIN_SHORTCUT)
-            .setShortLabel(Strings.geckoLogins)
+            .setShortLabel(Strings.savedLoginsTitle)
             .setLongLabel(Strings.manageGeckoLogins)
             .setIcon(Icon.createWithResource(activity, android.R.drawable.ic_lock_lock))
             .setIntent(Intent(activity, activity.javaClass).setAction(LOGIN_ACTION))

@@ -12,6 +12,18 @@ Choose a password manager in Android settings, then tap a username or password f
 
 Some Android versions may still start an autofill session when the setting is off. In that case, the system WebView withholds form fields from the autofill service and ignores fill requests.
 
+## In-app logins for System WebView
+
+Save the project and enable **In-app logins for System WebView** under **Special settings → Browsing**. This switch defaults to off. You can enable Android system autofill independently. If both are enabled, either manager may offer a suggestion.
+
+1. Tap the empty username or password field on a supported HTTPS page. Check the site address in the app dialog before entering anything.
+2. For a new account, enter the credentials in the dialog, select **Save and fill**, then verify your identity on the device. You can cancel or suppress the first-use prompt for that site. Credentials typed directly into the webpage stay out of the app’s vault.
+3. For a saved account, select it and verify your identity. Use **Add** to save another account. Reusing an existing username prompts for confirmation before replacing it. Submit the form yourself.
+
+The page must have a visible, empty username and password pair in one same-origin POST form in the main document. The app checks the fields again after verification. Frames, password changes, multi-step sign-in, extra code fields and some custom forms require manual entry. The feature requires JavaScript, WebView document-start scripts and web messaging, blocked mixed content and normal certificate checks.
+
+The two in-app login switches use the same encrypted store for the same app, site instance and HTTPS origin. Use **Manage saved logins** to edit or clear accounts and reset exceptions. The exported APK has its own store. Rebuild it to apply changes to the switches.
+
 ## GeckoView logins
 
 Save the project, select the GeckoView engine and enable **GeckoView logins** under **Special settings → Browsing**. This option defaults to off and is independent of system autofill. Unsaved projects have no persistent login store. The option has no effect on the system WebView, including fallback to that engine, or on builds without GeckoView.

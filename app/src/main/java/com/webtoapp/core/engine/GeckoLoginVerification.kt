@@ -54,7 +54,7 @@ internal suspend fun ComponentActivity.verifyLogin(detail: String): Boolean {
 @RequiresApi(30)
 private suspend fun ComponentActivity.confirmBiometric(detail: String): Boolean {
     val prompt = BiometricPrompt.Builder(this)
-        .setTitle(Strings.geckoLogins)
+        .setTitle(Strings.savedLoginsTitle)
         .setSubtitle(detail)
         .setAllowedAuthenticators(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -77,7 +77,7 @@ private suspend fun ComponentActivity.confirmBiometric(detail: String): Boolean 
 
 @Suppress("DEPRECATION")
 private suspend fun ComponentActivity.confirmScreenLock(manager: KeyguardManager, detail: String): Boolean {
-    val intent = manager.createConfirmDeviceCredentialIntent(Strings.geckoLogins, detail) ?: return false
+    val intent = manager.createConfirmDeviceCredentialIntent(Strings.savedLoginsTitle, detail) ?: return false
     var launcher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>? = null
     return try {
         suspendCancellableCoroutine { continuation ->

@@ -92,8 +92,12 @@ fun ShellScreen(
 
     var isActivationChecked by remember { mutableStateOf(!config.activationEnabled) }
 
-    if (activity is ShellActivity && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) {
-        ShellLoginShortcut(activity, config.webViewConfig.geckoLoginsEnabled, isActivationChecked && isActivated)
+    if (activity is ShellActivity) {
+        ShellLoginShortcut(
+            activity,
+            config.webViewConfig.webViewLoginsEnabled || config.webViewConfig.geckoLoginsEnabled,
+            isActivationChecked && isActivated
+        )
     }
 
     var dynamicUrl by remember { mutableStateOf<String?>(null) }

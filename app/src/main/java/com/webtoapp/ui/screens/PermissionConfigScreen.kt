@@ -109,7 +109,7 @@ fun permissionFeatureDefaults(
     floatingWindowEnabled: Boolean,
     scheduledStartEnabled: Boolean,
     activationEnabled: Boolean,
-    geckoLoginsEnabled: Boolean = false
+    savedLogins: Boolean = false
 ): PermissionFeatureDefaults {
     val fileOnly = (appType == AppType.HTML || appType == AppType.FRONTEND) &&
         htmlLoadMode == HtmlLoadMode.FILE
@@ -119,7 +119,7 @@ fun permissionFeatureDefaults(
         specialUse = backgroundRunEnabled || notificationEnabled || floatingWindowEnabled,
         scheduledExactAlarm = scheduledStartEnabled,
         activationBiometric = activationEnabled,
-        geckoLogins = geckoLoginsEnabled
+        savedLogins = savedLogins
     )
 }
 

@@ -308,6 +308,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             cacheEnabled = wv.cacheEnabled,
             clearBrowsingDataOnLaunch = wv.clearBrowsingDataOnLaunch,
             systemAutofillEnabled = wv.systemAutofillEnabled,
+            webViewLoginsEnabled = wv.webViewLoginsEnabled,
             geckoLoginsEnabled = wv.geckoLoginsEnabled,
             clientCertificateAuthEnabled = wv.clientCertificateAuthEnabled,
             userAgent = wv.userAgent,

@@ -785,7 +785,7 @@ fun CreateAppScreen(
                         floatingWindowEnabled = editState.webViewConfig.floatingWindowConfig.enabled,
                         scheduledStartEnabled = editState.autoStartConfig?.scheduledStartEnabled == true,
                         activationEnabled = editState.activationEnabled,
-                        geckoLoginsEnabled = editState.webViewConfig.geckoLoginsEnabled
+                        savedLogins = editState.webViewConfig.webViewLoginsEnabled || editState.webViewConfig.geckoLoginsEnabled
                     )
                 )
             }

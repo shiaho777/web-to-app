@@ -210,10 +210,11 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
             if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
             row(s.followSystemDarkModeTitle)
             row(s.systemAutofillTitle, "Autofill", s.systemAutofillHint)
+            row(s.webViewLogins, "WebView", s.webViewLoginsHint)
             if (com.webtoapp.core.engine.EngineType.GECKOVIEW.supported) {
                 row(s.geckoLogins, "GeckoView", s.geckoLoginsHint)
-                row(s.manageGeckoLogins, s.geckoLogins)
             }
+            row(s.manageGeckoLogins, s.savedLoginsTitle)
             rows(s.cookiePersistenceTitle, s.databaseStorageTitle, s.antiCaptureTitle)
             group(s.thirdPartyCookiesTitle) {
                 row(s.thirdPartyCookieModeLabel, s.thirdPartyCookieModeNone, s.thirdPartyCookieModeSameSite, s.thirdPartyCookieModeAll)

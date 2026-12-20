@@ -126,37 +126,10 @@ internal class GeckoLoginDialogs private constructor(
     }
 
     private fun edit(login: SavedLogin) {
-        fun field(title: String, value: String, variation: Int) = EditText(activity).apply {
-            isSaveEnabled = false
-            hint = title
-            inputType = InputType.TYPE_CLASS_TEXT or variation or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            if (Build.VERSION.SDK_INT >= 26) {
-                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-                imeOptions = imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            }
-            setText(value)
-        }
-        val username = field(Strings.httpAuthUsername, login.username, InputType.TYPE_TEXT_VARIATION_NORMAL)
-        val password = field(Strings.httpAuthPassword, login.password, InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        val fields = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            val inset = (24 * resources.displayMetrics.density).toInt()
-            setPadding(inset, 0, inset, 0)
-            addView(username)
-            addView(password)
-            addView(android.widget.CheckBox(activity).apply {
-                text = Strings.httpAuthShowPassword
-                isSaveEnabled = false
-                setOnCheckedChangeListener { _, checked ->
-                    password.transformationMethod = if (checked) null
-                    else android.text.method.PasswordTransformationMethod.getInstance()
-                    password.setSelection(password.length())
-                }
-            })
-        }
+        val inputs = LoginFields(activity, login)
         val dialog = AlertDialog.Builder(activity)
             .setTitle(address(login.siteId, login.origin))
-            .setView(fields)
+            .setView(inputs.fields)
             .setNegativeButton(Strings.cancel) { _, _ -> refresh() }
             .setNeutralButton(Strings.delete) { _, _ ->
                 confirm(Strings.deleteGeckoLogin, label(login)) { vault.delete(login.id) }
@@ -165,8 +138,8 @@ internal class GeckoLoginDialogs private constructor(
             .create()
         dialog.showPrivate(activity)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val name = username.text.toString()
-            val secret = password.text.toString()
+            val name = inputs.username.text.toString()
+            val secret = inputs.password.text.toString()
             if (name.isBlank() || secret.isEmpty()) {
                 Toast.makeText(activity, Strings.loginVaultError, Toast.LENGTH_SHORT).show()
             } else {
@@ -174,5 +147,36 @@ internal class GeckoLoginDialogs private constructor(
                 refresh { vault.save(SavedLogin(login.siteId, login.origin, name, secret), login) }
             }
         }
+    }
+}
+
+internal class LoginFields(private val activity: ComponentActivity, login: SavedLogin? = null) {
+    private fun field(title: String, value: String, variation: Int) = EditText(activity).apply {
+        isSaveEnabled = false
+        hint = title
+        inputType = InputType.TYPE_CLASS_TEXT or variation or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        if (Build.VERSION.SDK_INT >= 26) {
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            imeOptions = imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        }
+        setText(value)
+    }
+    val username = field(Strings.httpAuthUsername, login?.username.orEmpty(), InputType.TYPE_TEXT_VARIATION_NORMAL)
+    val password = field(Strings.httpAuthPassword, login?.password.orEmpty(), InputType.TYPE_TEXT_VARIATION_PASSWORD)
+    val fields = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        val inset = (24 * resources.displayMetrics.density).toInt()
+        setPadding(inset, 0, inset, 0)
+        addView(username)
+        addView(password)
+        addView(android.widget.CheckBox(activity).apply {
+            text = Strings.httpAuthShowPassword
+            isSaveEnabled = false
+            setOnCheckedChangeListener { _, checked ->
+                password.transformationMethod = if (checked) null
+                else android.text.method.PasswordTransformationMethod.getInstance()
+                password.setSelection(password.length())
+            }
+        })
     }
 }

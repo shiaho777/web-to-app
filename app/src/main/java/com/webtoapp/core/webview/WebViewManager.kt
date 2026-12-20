@@ -1721,6 +1721,7 @@ class WebViewManager(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                (view as? WtaWebView)?.logins?.started(url)
                 if (view is WtaWebView) view.pageZoomCorrection = zoomPlan.preciseZoom?.let(::PageZoomCorrection)
                 if (!url.isNullOrBlank() && url != "about:blank" && url != currentMainFrameUrl) {
                     rememberMainFrameReferer(currentMainFrameUrl)
@@ -1886,6 +1887,7 @@ class WebViewManager(
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 super.onPageCommitVisible(view, url)
+                (view as? WtaWebView)?.logins?.committed(url)
                 if (view is WtaWebView && view.url == url) view.pageZoomCorrection?.onVisible(view)
                 currentMainFrameUrl = url ?: currentMainFrameUrl
 
@@ -1909,6 +1911,7 @@ class WebViewManager(
 
             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
+                (view as? WtaWebView)?.logins?.history(url)
 
                 callbacks.onUrlChanged(view, url)
             }
@@ -2056,6 +2059,7 @@ class WebViewManager(
                 request: WebResourceRequest?,
                 error: WebResourceError?
             ) {
+                if (request?.isForMainFrame == true) (view as? WtaWebView)?.logins?.failed()
                 val errUrl = request?.url?.toString() ?: "unknown"
                 val errCode = error?.errorCode ?: -1
                 val errDesc = error?.description?.toString() ?: "unknown"
@@ -2253,6 +2257,7 @@ class WebViewManager(
                 errorResponse: WebResourceResponse?
             ) {
                 super.onReceivedHttpError(view, request, errorResponse)
+                if (request?.isForMainFrame == true) (view as? WtaWebView)?.logins?.failed()
                 if (request?.isForMainFrame == true) {
                     val statusCode = errorResponse?.statusCode ?: -1
                     val reasonPhrase = errorResponse?.reasonPhrase
@@ -2355,6 +2360,7 @@ class WebViewManager(
                 handler: SslErrorHandler?,
                 error: android.net.http.SslError?
             ) {
+                (view as? WtaWebView)?.logins?.failed()
                 val errorUrl = error?.url
 
                 val isMainFrameSslError = if (errorUrl != null && currentMainFrameUrl != null) {
@@ -2637,6 +2643,8 @@ class WebViewManager(
 
     fun discardWebView(webView: WebView) {
         if (webView is WtaWebView && webView.owner === this) {
+            webView.logins?.close()
+            webView.logins = null
             webView.pageColors?.dispose()
             webView.pageColors = null
             webView.owner = null

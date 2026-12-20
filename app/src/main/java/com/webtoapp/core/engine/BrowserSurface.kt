@@ -101,6 +101,7 @@ class BrowserSurface private constructor(
     }
 
     fun onCovered() {
+        (webView as? com.webtoapp.core.webview.WtaWebView)?.logins?.cancel()
         webView?.onPause()
         if ((webView as? com.webtoapp.core.webview.WtaWebView)?.keepPlayingInBackground != true) {
             webView?.visibility = View.INVISIBLE

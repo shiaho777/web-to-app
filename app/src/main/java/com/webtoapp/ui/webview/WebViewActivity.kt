@@ -1028,6 +1028,7 @@ open class WebViewActivity : AppCompatActivity() {
                     if (current != null) refreshConfig = current.webViewConfig
                     if (!isFinishing && (current == null ||
                             current.createdAt != savedApp.createdAt ||
+                            current.webViewConfig.webViewLoginsEnabled != savedApp.webViewConfig.webViewLoginsEnabled ||
                             current.webViewConfig.geckoLoginsEnabled != savedApp.webViewConfig.geckoLoginsEnabled ||
                             PreviewTrust.forApp(this@WebViewActivity, current).activity(this@WebViewActivity is WebViewDocumentActivity) != this@WebViewActivity.javaClass)) {
                         finish()
@@ -2848,7 +2849,8 @@ fun WebViewScreen(
                     onToggleFind = { showFindBar = !showFindBar },
                     showPluginButton = previewPluginsEnabled,
                     onManageLogins = webApp?.takeIf {
-                        isActivationChecked && isActivated && it.webViewConfig.geckoLoginsEnabled
+                        isActivationChecked && isActivated &&
+                            (it.webViewConfig.webViewLoginsEnabled || it.webViewConfig.geckoLoginsEnabled)
                     }?.let { app ->
                         com.webtoapp.core.engine.LoginOwner.project(app.id, app.createdAt)
                     }?.let { owner ->

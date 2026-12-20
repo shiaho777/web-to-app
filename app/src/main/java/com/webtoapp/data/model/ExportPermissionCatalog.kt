@@ -47,7 +47,7 @@ data class PermissionFeatureDefaults(
     val specialUse: Boolean = false,
     val scheduledExactAlarm: Boolean = false,
     val activationBiometric: Boolean = false,
-    val geckoLogins: Boolean = false
+    val savedLogins: Boolean = false
 )
 
 object ExportPermissionCatalog {
@@ -262,7 +262,7 @@ object ExportPermissionCatalog {
         normal("VIBRATE", ExportPermGroup.SYSTEM, 1, legacy = { it.vibration }),
         normal("REQUEST_DELETE_PACKAGES", ExportPermGroup.SYSTEM, 26, legacy = { it.requestDeletePackages }),
         normal("USE_BIOMETRIC", ExportPermGroup.SYSTEM, 28,
-            feature = { _, defaults -> defaults.activationBiometric || defaults.geckoLogins }),
+            feature = { _, defaults -> defaults.activationBiometric || defaults.savedLogins }),
         normal("USE_FINGERPRINT", ExportPermGroup.SYSTEM, 23, deprecatedApi = 28,
             feature = { _, defaults -> defaults.activationBiometric }),
         normal("DETECT_SCREEN_CAPTURE", ExportPermGroup.SYSTEM, 34),

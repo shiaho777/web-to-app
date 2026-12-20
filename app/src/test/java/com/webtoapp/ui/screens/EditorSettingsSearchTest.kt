@@ -18,11 +18,11 @@ class EditorSettingsSearchTest {
     }
 
     @Test
-    fun geckoLoginSettingsAreSearchableOnlyOnSupportedBuilds() {
+    fun loginSettingsAreSearchableForEachSupportedEngine() {
         Strings.setLanguage(AppLanguage.ENGLISH)
-        for (title in listOf(Strings.geckoLogins, Strings.manageGeckoLogins)) {
+        for (title in listOf(Strings.webViewLogins, Strings.geckoLogins, Strings.manageGeckoLogins)) {
             val entries = search().find(title).filter { it.title == title }
-            if (com.webtoapp.BuildConfig.FDROID) assertThat(entries).isEmpty()
+            if (title == Strings.geckoLogins && com.webtoapp.BuildConfig.FDROID) assertThat(entries).isEmpty()
             else assertThat(entries.single().path).containsExactly(
                 Strings.specialSettingsTitle, Strings.specialBrowsingSectionTitle, title
             ).inOrder()

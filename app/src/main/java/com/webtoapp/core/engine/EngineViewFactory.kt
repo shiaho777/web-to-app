@@ -118,6 +118,9 @@ object EngineViewFactory {
                 deviceDisguiseConfig = deviceDisguiseConfig
             )
         }
+        if (loginScope != null && config.webViewLoginsEnabled && !config.errorPageConfig.ignoreSslErrors) {
+            webView.logins = WebViewLogins.install(webView, loginScope)
+        }
         return BrowserSurface.fromWebView(webView)
     }
 

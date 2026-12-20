@@ -705,12 +705,13 @@ fun AppNavigation(
                 val save = editorSave(navController, backStackEntry)
                 CreateMultiWebAppScreen(
                     onBack = { if (!save.isSaving) navController.popBackStackSafely() },
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, geckoLoginsEnabled ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, webViewLoginsEnabled, geckoLoginsEnabled ->
                         save.submit {
                             viewModel.saveMultiWebApp(
                                 name, multiWebConfig, iconUri, injectScripts, themeType,
                                 pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson,
                                 systemAutofillEnabled = systemAutofillEnabled,
+                                webViewLoginsEnabled = webViewLoginsEnabled,
                                 geckoLoginsEnabled = geckoLoginsEnabled
                             )
                         }
@@ -722,12 +723,13 @@ fun AppNavigation(
                 CreateMultiWebAppScreen(
                     existingApp = app,
                     onBack = back,
-                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, geckoLoginsEnabled ->
+                    onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, webViewLoginsEnabled, geckoLoginsEnabled ->
                         save.submit {
                             viewModel.updateMultiWebApp(
                                 app.id, name, multiWebConfig, iconUri, injectScripts, themeType,
                                 pluginsEnabled, pluginIds.toList(), preserveIconShape, nativeLaunchSceneJson,
                                 systemAutofillEnabled = systemAutofillEnabled,
+                                webViewLoginsEnabled = webViewLoginsEnabled,
                                 geckoLoginsEnabled = geckoLoginsEnabled
                             )
                         }

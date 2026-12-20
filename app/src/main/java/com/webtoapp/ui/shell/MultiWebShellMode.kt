@@ -207,6 +207,7 @@ internal fun resolveSiteWebViewConfig(
     val base = if (sitesUseOwnConfig && site != null) {
         site.copy(
             systemAutofillEnabled = parent.systemAutofillEnabled,
+            webViewLoginsEnabled = parent.webViewLoginsEnabled,
             geckoLoginsEnabled = parent.geckoLoginsEnabled
         )
     } else parent

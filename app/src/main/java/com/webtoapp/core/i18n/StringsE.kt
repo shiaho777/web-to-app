@@ -10720,6 +10720,58 @@ object StringsE {
         AppLanguage.KOREAN -> "페이지가 IndexedDB / Web SQL을 계정 상태, 초안, 캐시, 로컬 데이터에 사용하도록 허용합니다. 대부분의 최신 웹 앱에서는 켜두세요."
     }
 
+    val savedLoginsTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "登录凭据"
+        AppLanguage.ENGLISH -> "Saved logins"
+        AppLanguage.ARABIC -> "بيانات الدخول المحفوظة"
+        AppLanguage.PORTUGUESE -> "Logins salvos"
+        AppLanguage.SPANISH -> "Accesos guardados"
+        AppLanguage.FRENCH -> "Identifiants enregistrés"
+        AppLanguage.GERMAN -> "Gespeicherte Logins"
+        AppLanguage.RUSSIAN -> "Сохранённые пароли"
+        AppLanguage.JAPANESE -> "保存したログイン情報"
+        AppLanguage.KOREAN -> "저장된 로그인 정보"
+    }
+
+    val webViewLogins: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统 WebView 应用内登录"
+        AppLanguage.ENGLISH -> "In-app logins for System WebView"
+        AppLanguage.ARABIC -> "تسجيل الدخول داخل التطبيق في WebView النظام"
+        AppLanguage.PORTUGUESE -> "Logins no app para o WebView do sistema"
+        AppLanguage.SPANISH -> "Accesos en la app para WebView del sistema"
+        AppLanguage.FRENCH -> "Identifiants intégrés pour WebView système"
+        AppLanguage.GERMAN -> "App-interne Logins für System WebView"
+        AppLanguage.RUSSIAN -> "Пароли приложения для системного WebView"
+        AppLanguage.JAPANESE -> "システム WebView のアプリ内ログイン"
+        AppLanguage.KOREAN -> "시스템 WebView 앱 내 로그인"
+    }
+
+    val webViewLoginsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在受支持的 HTTPS 登录页点空白账号或密码框，在应用内保存或选择账号，验证身份后填充。"
+        AppLanguage.ENGLISH -> "Tap an empty login field on a supported HTTPS page. Add or choose an account in the app, then verify your identity to fill."
+        AppLanguage.ARABIC -> "اضغط على حقل دخول فارغ في صفحة HTTPS مدعومة. أضف حسابًا أو اختره ثم تحقّق من هويتك للملء."
+        AppLanguage.PORTUGUESE -> "Toque num campo de login vazio em uma página HTTPS compatível. Adicione ou escolha uma conta e confirme sua identidade para preencher."
+        AppLanguage.SPANISH -> "Toca un campo de acceso vacío en una página HTTPS compatible. Añade o elige una cuenta y verifica tu identidad para rellenarlo."
+        AppLanguage.FRENCH -> "Touchez un champ de connexion vide sur une page HTTPS compatible. Ajoutez ou choisissez un compte et confirmez votre identité pour le remplir."
+        AppLanguage.GERMAN -> "Tippe auf ein leeres Anmeldefeld einer unterstützten HTTPS-Seite. Füge ein Konto hinzu oder wähle eines aus und bestätige deine Identität zum Ausfüllen."
+        AppLanguage.RUSSIAN -> "Нажмите пустое поле входа на поддерживаемой странице HTTPS. Добавьте или выберите аккаунт и подтвердите личность для заполнения."
+        AppLanguage.JAPANESE -> "対応する HTTPS ページの空のログイン欄をタップし、アカウントを追加または選択して本人確認すると入力されます。"
+        AppLanguage.KOREAN -> "지원되는 HTTPS 페이지에서 빈 로그인 입력란을 탭하세요. 계정을 추가하거나 선택하고 본인 인증을 거치면 입력됩니다."
+    }
+
+    val saveAndFillLogin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存并填充"
+        AppLanguage.ENGLISH -> "Save and fill"
+        AppLanguage.ARABIC -> "حفظ وملء"
+        AppLanguage.PORTUGUESE -> "Salvar e preencher"
+        AppLanguage.SPANISH -> "Guardar y rellenar"
+        AppLanguage.FRENCH -> "Enregistrer et remplir"
+        AppLanguage.GERMAN -> "Speichern und ausfüllen"
+        AppLanguage.RUSSIAN -> "Сохранить и заполнить"
+        AppLanguage.JAPANESE -> "保存して入力"
+        AppLanguage.KOREAN -> "저장 및 입력"
+    }
+
     val geckoLogins: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "GeckoView 登录凭据"
         AppLanguage.ENGLISH -> "GeckoView logins"

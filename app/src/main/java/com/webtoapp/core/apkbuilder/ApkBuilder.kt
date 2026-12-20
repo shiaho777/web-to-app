@@ -3303,7 +3303,7 @@ builtins.__import__ = _w2a_import
                     config.floatingWindowEnabled,
                 scheduledExactAlarm = config.scheduledStartEnabled,
                 activationBiometric = config.activationEnabled,
-                geckoLogins = config.geckoLoginsEnabled
+                savedLogins = config.webViewLoginsEnabled || config.geckoLoginsEnabled
             ),
             downloadWithoutNotification = config.downloadEnabled
         )

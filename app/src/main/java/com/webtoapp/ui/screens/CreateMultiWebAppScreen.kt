@@ -90,6 +90,7 @@ fun CreateMultiWebAppScreen(
         preserveIconShape: Boolean,
         nativeLaunchSceneJson: String?,
         systemAutofillEnabled: Boolean,
+        webViewLoginsEnabled: Boolean,
         geckoLoginsEnabled: Boolean,
     ) -> Unit
 ) {
@@ -130,6 +131,7 @@ fun CreateMultiWebAppScreen(
     var startTab by remember { mutableStateOf(MULTI_WEB_START_LAST) }
     var startSiteId by remember { mutableStateOf("") }
     var systemAutofillEnabled by remember { mutableStateOf(false) }
+    var webViewLoginsEnabled by remember { mutableStateOf(false) }
     var geckoLoginsEnabled by remember { mutableStateOf(false) }
     var independentSessions by remember { mutableStateOf(false) }
 
@@ -184,6 +186,7 @@ fun CreateMultiWebAppScreen(
                 independentSessions = config.independentSessions
             }
             systemAutofillEnabled = app.webViewConfig.systemAutofillEnabled
+            webViewLoginsEnabled = app.webViewConfig.webViewLoginsEnabled
             geckoLoginsEnabled = app.webViewConfig.geckoLoginsEnabled
             injectScripts = app.webViewConfig.injectScripts
             pluginsEnabled = app.pluginsEnabled
@@ -233,6 +236,7 @@ fun CreateMultiWebAppScreen(
                             preserveIconShape,
                             nativeLaunchSceneJson,
                             systemAutofillEnabled,
+                            webViewLoginsEnabled,
                             geckoLoginsEnabled,
                         )
                     },
@@ -534,7 +538,11 @@ fun CreateMultiWebAppScreen(
                             WtaToggleRow(Strings.multiWebIndependentSessions, independentSessions, { independentSessions = it },
                                 subtitle = Strings.multiWebIndependentSessionsHint.takeIf { LocalShowDescriptions.current })
                             SystemAutofillRow(systemAutofillEnabled) { systemAutofillEnabled = it }
-                            GeckoLoginRows(existingApp, geckoLoginsEnabled) { geckoLoginsEnabled = it }
+                            LoginRows(
+                                existingApp, webViewLoginsEnabled, geckoLoginsEnabled,
+                                onWebViewChange = { webViewLoginsEnabled = it },
+                                onGeckoChange = { geckoLoginsEnabled = it }
+                            )
                         }
                         PluginPickerCard(
                             enabled = pluginsEnabled,

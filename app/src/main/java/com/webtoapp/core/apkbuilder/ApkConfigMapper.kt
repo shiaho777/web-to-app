@@ -261,6 +261,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         cacheEnabled = cacheEnabled && !clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = clearBrowsingDataOnLaunch,
         systemAutofillEnabled = systemAutofillEnabled,
+        webViewLoginsEnabled = webViewLoginsEnabled,
         geckoLoginsEnabled = geckoLoginsEnabled,
         clientCertificateAuthEnabled = clientCertificateAuthEnabled,
         zoomEnabled = zoomEnabled,
