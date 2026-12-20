@@ -2,6 +2,7 @@ package com.webtoapp.core.apkbuilder
 
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.host.HostRuntimePrefs
+import com.webtoapp.core.sample.SamplePages311
 import com.webtoapp.core.sample.SampleProjectExtractor
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
@@ -83,12 +84,22 @@ class ApkBuildInputsTest {
     @Test
     fun `rebuilding a saved weather sample uses current colors before cache lookup`(): Unit = runBlocking {
         assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
+        val sample = SampleProjectExtractor.extractSampleProject(context, "vite-vanilla").getOrThrow()
+        checkWeatherExports(File(sample, "dist/index.html").readText(), "webtoapp-sample-colors")
+    }
+
+    @Test
+    fun `rebuilding a 3 1 1 weather sample updates colors without replacing its script`(): Unit = runBlocking {
+        assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
+        checkWeatherExports(SamplePages311.files.getValue("vite-vanilla/dist/index.html"), "function searchCity()")
+    }
+
+    private suspend fun checkWeatherExports(source: String, marker: String) {
         val appearance = AppearanceStore(context)
         appearance.chooseColor(Palette.IVORY.name, reset = true)
         ThemeManager.getInstance(context).setDarkMode(ThemeManager.DarkModeSettings.LIGHT)
-        val sample = SampleProjectExtractor.extractSampleProject(context, "vite-vanilla").getOrThrow()
-        val root = File(context.filesDir, "html_projects/weather")
-        val index = File(sample, "dist/index.html").copyTo(File(root, "index.html"), overwrite = true)
+        val root = File(context.filesDir, "html_projects/weather").apply { mkdirs() }
+        val index = File(root, "index.html").apply { writeText(source) }
         val app = WebApp(
             name = "Weather", url = "", appType = AppType.FRONTEND,
             htmlConfig = HtmlConfig(
@@ -104,6 +115,7 @@ class ApkBuildInputsTest {
             ZipFile(result.apkFile).use { zip ->
                 val page = zip.getInputStream(zip.getEntry("assets/frontend_app/index.html")).bufferedReader().use { it.readText() }
                 assertThat(page).contains("--primary:#$expected;")
+                assertThat(page).contains(marker)
             }
         }
         export("484639")

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 internal class SampleColors(scheme: ColorScheme, dark: Boolean) {
-    val head = with(scheme) {
+    val variables = with(scheme) {
         fun tone(weight: Float): Color = lerp(surface, primary, weight)
         val properties = mapOf(
             "paper" to background,
@@ -42,13 +42,13 @@ internal class SampleColors(scheme: ColorScheme, dark: Boolean) {
             "strong" to tone(.76f)
         )
         buildString {
-            append("""<meta name="theme-color" content="${background.hex()}">""")
-            append("""<style id="webtoapp-sample-colors">:root{color-scheme:""")
+            append(":root{color-scheme:")
             append(if (dark) "dark;" else "light;")
             properties.forEach { (name, color) -> append("--$name:${color.hex()};") }
-            append("--action-edge:${onPrimaryContainer.hex()}29;}</style>")
+            append("--action-edge:${onPrimaryContainer.hex()}29;}")
         }
     }
+    val head = """<meta name="theme-color" content="${scheme.background.hex()}"><style id="webtoapp-sample-colors">$variables</style>"""
 
     private fun update(context: Context, file: File) {
         val html = file.readText()
@@ -60,10 +60,15 @@ internal class SampleColors(scheme: ColorScheme, dark: Boolean) {
                 if (block.value.contains("--action-edge:")) refreshed else upgradeButtonStyles(context, refreshed)
             }
         }
+        replace(file, html, updated)
+    }
+
+    private fun replace(file: File, html: String, updated: String) {
         if (updated == html) return
         val temp = File.createTempFile("sample-colors", ".tmp", file.parentFile)
         try {
             temp.writeText(updated)
+            if (file.readText() != html) return
             if (!temp.renameTo(file)) throw IOException("Cannot update sample colors in $file")
         } finally {
             temp.delete()
@@ -112,10 +117,16 @@ internal class SampleColors(scheme: ColorScheme, dark: Boolean) {
 
         suspend fun refresh(context: Context, directory: File) = withContext(Dispatchers.IO) {
             if (!directory.isDirectory || !directory.canonicalFile.startsWith(context.filesDir.canonicalFile)) return@withContext
-            val files = pages(directory).toList()
-            if (files.isNotEmpty()) {
+            val root = directory.canonicalFile
+            val files = pages(root).toList()
+            val legacy = LegacySamplePage.find(context, root, files)
+            if (files.isNotEmpty() || legacy.isNotEmpty()) {
                 val colors = current(context)
                 files.forEach { colors.update(context, it) }
+                if (legacy.isNotEmpty()) {
+                    val css = context.readSampleUi("sample-v6.css")
+                    legacy.forEach { colors.replace(it.file, it.source, it.render(colors, css)) }
+                }
             }
         }
     }

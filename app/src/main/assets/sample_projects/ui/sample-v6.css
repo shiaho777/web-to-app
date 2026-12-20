@@ -1,0 +1,61 @@
+:root {
+    --bg:var(--paper);
+    --bg-primary:var(--paper);
+    --bg-secondary:var(--inset);
+    --bg-card:var(--card);
+    --bg-card-hover:var(--wash);
+    --border:var(--line);
+    --border-card:var(--line);
+    --card-border:var(--line);
+    --text:var(--ink);
+    --text2:var(--muted);
+    --text3:var(--muted);
+    --text-primary:var(--ink);
+    --text-secondary:var(--muted);
+    --text-tertiary:var(--muted);
+    --blue:var(--primary);
+    --blue2:var(--primary);
+    --cyan:var(--primary);
+    --green:var(--primary);
+    --teal:var(--primary);
+    --purple:var(--primary);
+    --amber:var(--primary);
+    --django:var(--primary);
+    --django2:var(--primary);
+    --react:var(--primary);
+    --vue:var(--primary);
+    --primary-dark:var(--primary);
+    --primary-light:var(--primary);
+    --accent-purple:var(--primary);
+    --accent-blue:var(--primary);
+    --gradient-purple:linear-gradient(var(--primary),var(--strong));
+    --gradient-blue:linear-gradient(var(--primary),var(--strong));
+    --shadow-glow:none;
+}
+body, #root { background:var(--paper); color:var(--ink); }
+body::before { background:none; }
+.site-header, .shop-header, .hero, .top-bar, .product-image, .portfolio-tag {
+    background:var(--wash);
+    color:var(--ink);
+}
+.post-card, .portfolio-item, .about-section, .product-card, .weather-card, .info-card {
+    background:var(--card);
+    color:var(--ink);
+}
+.post-meta, .portfolio-info p { color:var(--muted); }
+.hero h1, .hdr h1, .header-left h1, .temp, .app-title, .post-card h2, .product-price {
+    background:none;
+    color:var(--primary);
+    -webkit-text-fill-color:currentColor;
+}
+[style*="color:rgba(240,240,255"] { color:var(--muted) !important; }
+.leaflet-control-attribution { background:var(--card) !important; }
+.leaflet-control-zoom a:hover { color:var(--on-primary) !important; }
+.add-btn, .add-to-cart, .btn, .new-btn, .save-btn, .nav-btn, .search button, .search-box button,
+.counter button, .todo-item button, .todo.done .check, .try-btn, .try, .filter.active, .tab.active {
+    background:var(--container);
+    color:var(--on-container);
+    border-color:var(--action-edge);
+    box-shadow:none;
+}
+.btn-danger, .del-btn, .note-del { background:var(--error); color:var(--on-error); }
