@@ -53,6 +53,7 @@ fun ApkExportSection(
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     onOpenPermissionConfig: (() -> Unit)? = null,
     canOverrideTargetSdk: Boolean = false,
+    externalBrowser: Boolean = false,
     supportsNativeLaunchScene: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -231,58 +232,60 @@ fun ApkExportSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.deepLinkSetting,
-                    subtitle = Strings.deepLinkSettingHint.ifDescriptionsShown(),
-                    icon = Icons.Outlined.Link,
-                    checked = config.deepLinkEnabled,
-                    onCheckedChange = { onConfigChange(config.copy(deepLinkEnabled = it)) }
-                )
-                AnimatedVisibility(
-                    visible = config.deepLinkEnabled,
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
-                    var customHostsText by remember(config.customDeepLinkHosts) {
-                        mutableStateOf(config.customDeepLinkHosts.joinToString("\n"))
-                    }
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        )
+                if (!externalBrowser) {
+                    WtaSectionDivider()
+                    WtaToggleRow(
+                        title = Strings.deepLinkSetting,
+                        subtitle = Strings.deepLinkSettingHint.ifDescriptionsShown(),
+                        icon = Icons.Outlined.Link,
+                        checked = config.deepLinkEnabled,
+                        onCheckedChange = { onConfigChange(config.copy(deepLinkEnabled = it)) }
+                    )
+                    AnimatedVisibility(
+                        visible = config.deepLinkEnabled,
+                        enter = CardExpandTransition,
+                        exit = CardCollapseTransition
                     ) {
-                        Text(
-                            text = Strings.deepLinkCustomHostsLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.deepLinkCustomHostsLabel)
-                        )
-                        if (LocalShowDescriptions.current) {
+                        var customHostsText by remember(config.customDeepLinkHosts) {
+                            mutableStateOf(config.customDeepLinkHosts.joinToString("\n"))
+                        }
+                        Column(
+                            modifier = Modifier.padding(
+                                horizontal = WtaSpacing.RowHorizontal,
+                                vertical = WtaSpacing.ContentGap
+                            )
+                        ) {
                             Text(
-                                text = Strings.deepLinkCustomHostsHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 4.dp)
+                                text = Strings.deepLinkCustomHostsLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.deepLinkCustomHostsLabel)
+                            )
+                            if (LocalShowDescriptions.current) {
+                                Text(
+                                    text = Strings.deepLinkCustomHostsHint,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 4.dp)
+                                )
+                            }
+                            WtaTextField(
+                                label = null,
+                                value = customHostsText,
+                                onValueChange = { newText ->
+                                    customHostsText = newText
+                                    val hosts = newText.split("\n", ",", " ")
+                                        .map { it.trim() }
+                                        .filter { it.isNotBlank() }
+                                    onConfigChange(config.copy(customDeepLinkHosts = hosts))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("api.example.com\ncdn.example.com") },
+                                minLines = 2,
+                                maxLines = 4,
+                                textStyle = MaterialTheme.typography.bodySmall
                             )
                         }
-                        WtaTextField(
-                            label = null,
-                            value = customHostsText,
-                            onValueChange = { newText ->
-                                customHostsText = newText
-                                val hosts = newText.split("\n", ",", " ")
-                                    .map { it.trim() }
-                                    .filter { it.isNotBlank() }
-                                onConfigChange(config.copy(customDeepLinkHosts = hosts))
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("api.example.com\ncdn.example.com") },
-                            minLines = 2,
-                            maxLines = 4,
-                            textStyle = MaterialTheme.typography.bodySmall
-                        )
                     }
                 }
                 WtaSectionDivider()
@@ -333,7 +336,7 @@ fun ApkExportSection(
                     onConfigChange(config.copy(nativeLaunchSceneJson = it))
                 }
             }
-            PerformanceOptimizationSection(
+            if (!externalBrowser) PerformanceOptimizationSection(
                 config = config,
                 onConfigChange = onConfigChange
             )
@@ -346,7 +349,7 @@ fun ApkExportSection(
             )
         }
 
-        NetworkTrustConfigPanel(
+        if (!externalBrowser) NetworkTrustConfigPanel(
             config = config.networkTrustConfig,
             clientCertificateAuthEnabled = clientCertificateAuthEnabled,
             importError = caImportError,

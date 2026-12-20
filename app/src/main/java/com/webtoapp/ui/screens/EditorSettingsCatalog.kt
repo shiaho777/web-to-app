@@ -4,10 +4,15 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ExportPermissionCatalog
 
-internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): List<EditorSetting> = buildList {
+internal fun editorSettingsCatalog(
+    appType: AppType,
+    hasAudioMixing: Boolean,
+    launchMode: String = com.webtoapp.data.model.BrowserLaunchConfig.EMBEDDED
+): List<EditorSetting> = buildList {
+    val external = appType == AppType.WEB && launchMode != com.webtoapp.data.model.BrowserLaunchConfig.EMBEDDED
     val s = Strings
     fun card(id: EditorConfigCard, title: String, vararg aliases: String, content: SettingGroup.() -> Unit = {}) {
-        if (!id.isVisible(appType)) return
+        if (!id.isVisible(appType, external)) return
         add(EditorSetting(id, listOf(title), aliases.toList()))
         SettingGroup(id, listOf(title), this).content()
     }
@@ -22,6 +27,13 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
     }
     card(EditorConfigCard.PWA, s.pwaAnalyzeButton, "PWA") {
         rows(s.pwaName, s.pwaIcon, s.pwaDisplayMode, s.pwaOrientation, s.pwaStartUrl, s.pwaApplyAll)
+    }
+    card(EditorConfigCard.WEB_LAUNCH, s.webLaunchMode, "TWA", "Custom Tabs", s.webLaunchEmbedded, s.webLaunchTrusted, s.webLaunchTabs) {
+        if (external) rows(s.webLaunchBrowser, s.webLaunchColor)
+        if (launchMode == com.webtoapp.data.model.BrowserLaunchConfig.TWA) {
+            rows(s.twaOrigins, s.twaImmersive, s.twaFallback)
+            group(s.twaVerify, "assetlinks.json", "Digital Asset Links") { row(s.twaPlayKey, "SHA-256") }
+        }
     }
     card(EditorConfigCard.BROWSER_TOOLBAR, s.browserToolbarLabel, "toolbar") {
         rows(
@@ -283,16 +295,16 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
         group(s.apkIdentityBuildSection) {
             rows(s.customPackageName, s.versionName, s.versionCode, s.autoVersionBump, s.apkArchitecture, s.minSdkOverrideTitle)
             if (!appType.requiresProcessExec) row(s.targetSdkOverrideTitle, "target SDK")
-            group(s.deepLinkSetting, "deep link") { row(s.deepLinkCustomHostsLabel) }
+            if (!external) group(s.deepLinkSetting, "deep link") { row(s.deepLinkCustomHostsLabel) }
         }
         group(s.apkBuildOptionsSection) {
             rows(s.apkLoggingTitle, s.saepPolicyTitle)
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(nativeLaunchSceneTitle())
-            group(s.performanceOptimization) {
+            if (!external) group(s.performanceOptimization) {
                 rows(s.perfCompressImages, s.perfConvertWebP, s.perfMinifyCode, s.perfRemoveUnused)
             }
         }
-        group(s.networkTrustTitle, "CA", "certificate") {
+        if (!external) group(s.networkTrustTitle, "CA", "certificate") {
             rows(s.trustSystemCa, s.trustUserCa, s.clientCertificateAuthTitle, s.cleartextTrafficAllowed, s.importCustomCa, s.saveNetworkPreset)
         }
         group(s.signingSectionTitle) {
@@ -302,7 +314,7 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
             row(s.signingSchemeV3Title, "V3")
             row(s.signingSchemeAutoFallbackTitle)
         }
-        group(s.capabilityPermissions, "permission") {
+        if (!external) group(s.capabilityPermissions, "permission") {
             permissionPresetTitles().forEach { row(it) }
             group(s.saveAsSchemeTitle) { row(s.schemeName) }
             ExportPermissionCatalog.entries.groupBy { it.group }.forEach { (permissionGroup, permissions) ->

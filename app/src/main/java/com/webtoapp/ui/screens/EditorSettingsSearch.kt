@@ -20,6 +20,7 @@ internal enum class EditorConfigSection {
 internal enum class EditorConfigCard(val section: EditorConfigSection) {
     BASIC_INFO(EditorConfigSection.BASIC),
     PWA(EditorConfigSection.BASIC),
+    WEB_LAUNCH(EditorConfigSection.BASIC),
     BROWSER_TOOLBAR(EditorConfigSection.BROWSING),
     FULLSCREEN(EditorConfigSection.BROWSING),
     ORIENTATION(EditorConfigSection.BROWSING),
@@ -40,10 +41,15 @@ internal enum class EditorConfigCard(val section: EditorConfigSection) {
     SPECIAL(EditorConfigSection.EXTENSIONS),
     EXPORT(EditorConfigSection.EXPORT);
 
-    fun isVisible(appType: AppType): Boolean = this != PWA || appType == AppType.WEB
+    fun isVisible(appType: AppType, external: Boolean = false): Boolean = when {
+        appType != AppType.WEB -> this != PWA && this != WEB_LAUNCH
+        external -> this == BASIC_INFO || this == WEB_LAUNCH || this == ORIENTATION || this == SPLASH ||
+            this == ANNOUNCEMENT || this == ACTIVATION || this == EXPORT
+        else -> true
+    }
 
-    fun listIndex(appType: AppType, hasError: Boolean): Int =
-        entries.take(ordinal).count { it.isVisible(appType) } + section.ordinal + 1 + if (hasError) 1 else 0
+    fun listIndex(appType: AppType, hasError: Boolean, external: Boolean = false): Int =
+        entries.take(ordinal).count { it.isVisible(appType, external) } + section.ordinal + 1 + if (hasError) 1 else 0
 }
 
 internal data class EditorSetting(

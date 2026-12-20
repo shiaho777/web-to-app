@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.apkbuilder.BuildResult
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.BrowserLaunchConfig
 import com.webtoapp.data.model.NotificationExportConfig
 import com.webtoapp.data.model.NotificationType
 import com.webtoapp.data.model.PublishedPerAppSigning
@@ -31,6 +32,18 @@ class BuildOutputTest {
     private val input = app.buildInput(options)
 
     private fun output(file: File) = BuildOutput(input, app, BuildResult.Success(file), input.packageName, "1.0 (1)")
+
+    @Test
+    fun retainedEngineSettingsDoNotTriggerDownloadsForBrowserProjects() {
+        val embedded = app.copy(webViewConfig = app.webViewConfig.copy(forceHttp3 = true))
+        assertThat(embedded.needsCronet).isTrue()
+        for (mode in listOf(BrowserLaunchConfig.TWA, BrowserLaunchConfig.CUSTOM_TABS)) {
+            val browser = embedded.copy(webViewConfig = embedded.webViewConfig.copy(browserLaunch = BrowserLaunchConfig(mode)))
+            assertThat(browser.usesExternalBrowser).isTrue()
+            assertThat(browser.needsCronet).isFalse()
+            assertThat(browser.buildInput(options)).isNotEqualTo(embedded.buildInput(options))
+        }
+    }
 
     @Before
     fun setUp() {

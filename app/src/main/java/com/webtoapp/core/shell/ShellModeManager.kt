@@ -1132,6 +1132,8 @@ data class WebViewShellConfig(
     val webViewLoginsEnabled: Boolean = false,
     @SerializedName("geckoLoginsEnabled")
     val geckoLoginsEnabled: Boolean = false,
+    @SerializedName("browserLaunch")
+    val browserLaunch: com.webtoapp.data.model.BrowserLaunchConfig = com.webtoapp.data.model.BrowserLaunchConfig(),
     @SerializedName("systemAutofillEnabled")
     val systemAutofillEnabled: Boolean = false,
     @SerializedName("clientCertificateAuthEnabled")

@@ -1,14 +1,30 @@
 # 网页
 
-把远程 URL 套进 WebView。这是最常见、也是配置最丰富的应用类型。
+用内嵌 WebView 或设备上已安装的浏览器打开网站。
 
 ## 适用场景
 
 已经有一个 URL 的落地页、工具、仪表盘、文档和内部系统。
 
-## 核心配置
+## 网页运行模式
 
-网页类型的核心配置是 WebView 行为(由 `WebViewConfig` 支撑)。
+新建或编辑「网页」应用，搜索「TWA」。已有项目默认使用「内嵌」。选择 **Custom Tabs** 可复用浏览器登录状态并显示工具栏。自己管理的网站还可以选择 **TWA**（受信任的 Web Activity），验证通过后可隐藏浏览器工具栏。
+
+要在多个应用中复用登录，请选择同一浏览器和同一用户配置。网站仍需接入同一登录服务或使用有效的共享 Cookie 作用域，各域名的 Cookie 权限不变。脚本注入、广告拦截、插件和会话隔离等内嵌设置会保存在项目中，切回「内嵌」后重新生效。
+
+### 配置 TWA
+
+1. 填写完整的 HTTPS 起始网址，在「APK 导出配置」中确定包名和签名方式。若尚未生成证书，先构建一次 APK，再打开编辑页。
+2. 选择 **TWA**。可以指定浏览器、填写 `#RRGGBB` 主题色、设置启动画面和方向，或开启沉浸式全屏。需要验证其他自有站点时，每行填写一个 HTTPS 来源，例如 `https://login.example.com`，不带路径。显示效果取决于浏览器支持。
+3. 展开「检查网站关联」。通过 Google Play 分发时，填入 Play Console 中的**应用签名证书** SHA-256 指纹。只填写上传证书无法识别由 Play 签名的安装包。
+4. 复制或导出 `assetlinks.json`，核对包名和每个要授权的证书。将声明部署到**每个来源**的 `/.well-known/assetlinks.json`。已有文件请合并到原有 JSON 数组。使用 HTTPS 直接返回状态码 200 和 `Content-Type: application/json`，避免重定向。
+5. 点击「检查网站关联」逐站核对。更换包名或签名后请更新网站文件。预览使用 Custom Tabs。要验证实际效果，请安装导出的 APK 或通过 AAB 分发的应用。
+
+浏览器会独立验证各个来源。默认策略下，未通过验证的页面会显示浏览器工具栏。也可以选择「外部浏览器」或「提示错误」，此时应用会在启动前检查 TWA 支持情况和主站关联。打开后跳转到未验证的来源，浏览器仍可能显示工具栏。设备不支持 Custom Tabs 时，应用会尝试使用普通浏览器。
+
+参考 [Chrome TWA 指南](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start)和[多来源验证](https://developer.chrome.com/docs/android/trusted-web-activity/multi-origin)。
+
+## 内嵌模式设置
 
 ### 目标与引擎
 

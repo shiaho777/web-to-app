@@ -208,8 +208,10 @@ fun CreateAppScreen(
     val language = Strings.lang
     val appType = editState.appType
     val hasAudioMixing = appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
-    val search = remember(language, appType, hasAudioMixing) {
-        lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, hasAudioMixing)) }
+    val launch = editState.webViewConfig.browserLaunch
+    val external = appType == AppType.WEB && launch.external
+    val search = remember(language, appType, hasAudioMixing, launch.mode) {
+        lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, hasAudioMixing, launch.mode)) }
     }
     var selection by remember { mutableStateOf<EditorSearchSelection?>(null) }
     val hasError = uiState is UiState.Error
@@ -225,8 +227,8 @@ fun CreateAppScreen(
     }
 
     fun selectSetting(setting: EditorSetting) {
-        if (!searching || !setting.card.isVisible(appType)) return
-        listState.requestScrollToItem(setting.card.listIndex(appType, hasError))
+        if (!searching || !setting.card.isVisible(appType, external)) return
+        listState.requestScrollToItem(setting.card.listIndex(appType, hasError, external))
         selection = EditorSearchSelection(setting)
         closeSearch()
     }
@@ -413,7 +415,7 @@ fun CreateAppScreen(
                 else EditorSectionHeader(Strings.editorSectionBasic)
             }
 
-            editorCard(EditorConfigCard.BASIC_INFO, selection) {
+            editorCard(EditorConfigCard.BASIC_INFO, selection, external) {
                 BasicInfoCard(
                     editState = editState,
                     projectId = current?.id,
@@ -436,7 +438,7 @@ fun CreateAppScreen(
             }
 
             if (EditorConfigCard.PWA.isVisible(appType)) {
-                editorCard(EditorConfigCard.PWA, selection) {
+                editorCard(EditorConfigCard.PWA, selection, external) {
                     PwaAnalysisSection(
                         viewModel = viewModel,
                         editState = editState
@@ -444,9 +446,17 @@ fun CreateAppScreen(
                 }
             }
 
+            if (appType == AppType.WEB) {
+                editorCard(EditorConfigCard.WEB_LAUNCH, selection, external) {
+                    BrowserLaunchCard(editState, current) { next ->
+                        viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(browserLaunch = next)) }
+                    }
+                }
+            }
+
             item(key = EditorConfigSection.BROWSING) { EditorSectionHeader(Strings.editorSectionBrowsing) }
 
-            editorCard(EditorConfigCard.BROWSER_TOOLBAR, selection) {
+            editorCard(EditorConfigCard.BROWSER_TOOLBAR, selection, external) {
                 BrowserToolbarCard(
                     enabled = editState.webViewConfig.browserToolbarEnabled,
                     webViewConfig = editState.webViewConfig,
@@ -463,7 +473,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.FULLSCREEN, selection) {
+            editorCard(EditorConfigCard.FULLSCREEN, selection, external) {
                 FullscreenModeCard(
                     enabled = editState.webViewConfig.hideToolbar,
                     showStatusBar = editState.webViewConfig.showStatusBarInFullscreen,
@@ -496,7 +506,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ORIENTATION, selection) {
+            editorCard(EditorConfigCard.ORIENTATION, selection, external) {
                 LandscapeModeCard(
                     enabled = editState.webViewConfig.landscapeMode,
                     onEnabledChange = { enabled ->
@@ -524,7 +534,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.KEEP_SCREEN_ON, selection) {
+            editorCard(EditorConfigCard.KEEP_SCREEN_ON, selection, external) {
                 KeepScreenOnCard(
                     screenAwakeMode = editState.webViewConfig.screenAwakeMode,
                     onScreenAwakeModeChange = { mode ->
@@ -550,7 +560,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.FLOATING_WINDOW, selection) {
+            editorCard(EditorConfigCard.FLOATING_WINDOW, selection, external) {
                 FloatingWindowConfigCard(
                     config = editState.webViewConfig.floatingWindowConfig,
                     onConfigChange = { newConfig ->
@@ -561,7 +571,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.LONG_PRESS_MENU, selection) {
+            editorCard(EditorConfigCard.LONG_PRESS_MENU, selection, external) {
                 LongPressMenuCard(
                     style = editState.webViewConfig.longPressMenuStyle,
                     hapticOnActionOnly = editState.webViewConfig.longPressHapticOnActionOnly,
@@ -585,7 +595,7 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.CONTENT) { EditorSectionHeader(Strings.editorSectionContent) }
 
-            editorCard(EditorConfigCard.SPLASH, selection) {
+            editorCard(EditorConfigCard.SPLASH, selection, external) {
                 SplashScreenCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(splashEnabled = it) } },
@@ -634,7 +644,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.MUSIC, selection) {
+            editorCard(EditorConfigCard.MUSIC, selection, external) {
                 BgmCard(
                     enabled = editState.bgmEnabled,
                     config = editState.bgmConfig,
@@ -643,7 +653,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ANNOUNCEMENT, selection) {
+            editorCard(EditorConfigCard.ANNOUNCEMENT, selection, external) {
                 AnnouncementCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(announcementEnabled = it) } },
@@ -651,7 +661,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.TRANSLATION, selection) {
+            editorCard(EditorConfigCard.TRANSLATION, selection, external) {
                 TranslateCard(
                     enabled = editState.translateEnabled,
                     config = editState.translateConfig,
@@ -662,7 +672,7 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.EXTENSIONS) { EditorSectionHeader(Strings.editorSectionExtensions) }
 
-            editorCard(EditorConfigCard.PLUGINS, selection) {
+            editorCard(EditorConfigCard.PLUGINS, selection, external) {
                 com.webtoapp.ui.components.PluginPickerCard(
                     enabled = editState.pluginsEnabled,
                     selectedPluginIds = editState.pluginIds,
@@ -671,7 +681,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.AD_BLOCK, selection) {
+            editorCard(EditorConfigCard.AD_BLOCK, selection, external) {
                 AdBlockCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(adBlockEnabled = it) } },
@@ -680,7 +690,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ACTIVATION, selection) {
+            editorCard(EditorConfigCard.ACTIVATION, selection, external) {
                 ActivationCodeCard(
                     enabled = editState.activationEnabled,
                     activationCodes = editState.activationCodeList,
@@ -695,7 +705,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.DNS, selection) {
+            editorCard(EditorConfigCard.DNS, selection, external) {
                 com.webtoapp.ui.components.DnsConfigCard(
                     dnsMode = editState.webViewConfig.dnsMode,
                     dnsConfig = editState.webViewConfig.dnsConfig,
@@ -712,7 +722,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.DEVICE_DISGUISE, selection) {
+            editorCard(EditorConfigCard.DEVICE_DISGUISE, selection, external) {
                 DeviceDisguiseCard(
                     config = editState.deviceDisguiseConfig,
                     onConfigChange = { newConfig ->
@@ -723,21 +733,21 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.AUTO_START, selection) {
+            editorCard(EditorConfigCard.AUTO_START, selection, external) {
                 AutoStartCard(
                     config = editState.autoStartConfig,
                     onConfigChange = { viewModel.updateEditState { copy(autoStartConfig = it) } }
                 )
             }
 
-            editorCard(EditorConfigCard.BROWSER_ADVANCED, selection) {
+            editorCard(EditorConfigCard.BROWSER_ADVANCED, selection, external) {
                 BrowserAdvancedConfigCard(
                     config = editState.webViewConfig,
                     onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } }
                 )
             }
 
-            editorCard(EditorConfigCard.SPECIAL, selection) {
+            editorCard(EditorConfigCard.SPECIAL, selection, external) {
                 SpecialSettingsCard(
                     project = current,
                     supportsReadingResume = editState.appType == AppType.WEB,
@@ -761,7 +771,7 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.EXPORT) { EditorSectionHeader(Strings.editorSectionExport) }
 
-            editorCard(EditorConfigCard.EXPORT, selection) {
+            editorCard(EditorConfigCard.EXPORT, selection, external) {
                 ExportAndPermissionDrawer(
                     listState = listState,
                     exportConfig = editState.apkExportConfig,
@@ -856,8 +866,10 @@ private class EditorSearchSelection(val setting: EditorSetting) {
 private fun LazyListScope.editorCard(
     card: EditorConfigCard,
     selection: EditorSearchSelection?,
+    external: Boolean,
     content: @Composable () -> Unit
 ) {
+    if (external && !card.isVisible(AppType.WEB, external = true)) return
     item(key = card) {
         val reveal = selection?.takeIf { it.setting.card == card }?.reveal
         CompositionLocalProvider(LocalWtaSettingReveal provides reveal, content = content)
@@ -981,6 +993,7 @@ private fun ExportAndPermissionDrawer(
     appType: AppType,
     featureDefaults: PermissionFeatureDefaults
 ) {
+    val externalBrowser = appType == AppType.WEB && webViewConfig.browserLaunch.external
     var expanded by rememberWtaSettingExpansion(Strings.apkExportConfig)
     var bodyHeight by remember { mutableIntStateOf(0) }
     var openingHeight by remember { mutableIntStateOf(0) }
@@ -1046,10 +1059,11 @@ private fun ExportAndPermissionDrawer(
                         onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
                         onOpenPermissionConfig = null,
                         canOverrideTargetSdk = !appType.requiresProcessExec,
+                        externalBrowser = externalBrowser,
                         supportsNativeLaunchScene = appType == AppType.WEB || appType == AppType.MULTI_WEB
                     )
 
-                    WtaSection(
+                    if (!externalBrowser) WtaSection(
                         title = Strings.capabilityPermissions,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,

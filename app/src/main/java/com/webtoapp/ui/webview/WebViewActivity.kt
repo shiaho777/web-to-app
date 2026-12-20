@@ -88,6 +88,7 @@ import com.webtoapp.data.model.SplashOrientation
 import com.webtoapp.data.model.SplashType
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.forBrowserLaunch
 import com.webtoapp.data.model.SwipeRefreshZone
 import com.webtoapp.data.model.withNotificationPolyfill
 import com.webtoapp.data.model.hasAnyToolbarItem
@@ -1039,7 +1040,9 @@ open class WebViewActivity : AppCompatActivity() {
         com.webtoapp.core.webview.DirectoryPickerRegistry.install(directoryPickerHost)
         HostPreviewMotion.install(this)
 
-        requestNotificationPermissionIfNeeded()
+        if ((previewApp ?: savedApp)?.webViewConfig?.browserLaunch?.external != true) {
+            requestNotificationPermissionIfNeeded()
+        }
 
         immersiveFullscreenEnabled = false
         applyImmersiveFullscreen(immersiveFullscreenEnabled)
@@ -1098,8 +1101,8 @@ open class WebViewActivity : AppCompatActivity() {
                 WebViewScreen(
                 appId = appId,
                 directUrl = directUrl,
-                previewApp = previewApp,
-                savedApp = savedApp,
+                previewApp = previewApp?.forBrowserLaunch(),
+                savedApp = savedApp?.forBrowserLaunch(),
                 swipeRefreshEnabled = refreshConfig?.swipeRefreshEnabled != false,
                 swipeRefreshZone = refreshConfig?.swipeRefreshZone ?: SwipeRefreshZone.TOP_EDGE,
                 testUrl = testUrl,
@@ -1786,11 +1789,14 @@ fun WebViewScreen(
     val scope = rememberCoroutineScope()
     val longPressHandler = remember { LongPressHandler(context, scope) }
 
+    var browserReady by remember(appId, previewApp) { mutableStateOf(false) }
+
     suspend fun openPreviewAnnouncement() {
-        val notice = webApp?.enabledAnnouncement ?: return
-        if (isActivated && announcement.shouldShowAnnouncement(appId, notice)) {
+        val notice = webApp?.enabledAnnouncement
+        if (isActivated && notice != null && announcement.shouldShowAnnouncement(appId, notice)) {
             showAnnouncementDialog.value = true
         }
+        browserReady = isActivated
     }
 
     fun openPreviewSplash() {
@@ -3097,6 +3103,13 @@ fun WebViewScreen(
                             )
                         }
                     }
+                }
+            } else if (webApp?.appType == com.webtoapp.data.model.AppType.WEB &&
+                webApp?.webViewConfig?.browserLaunch?.external == true
+            ) {
+                if (browserReady && isActivationChecked && isActivated && !showSplash && !showAnnouncementDialog.value) {
+                    val config = requireNotNull(webApp).webViewConfig
+                    com.webtoapp.ui.shell.BrowserLaunchScreen(activity, config.browserLaunch, targetUrl, config.orientationMode.name, true)
                 }
             } else if (targetUrl.isNotEmpty() && isActivationChecked) {
 

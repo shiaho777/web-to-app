@@ -163,10 +163,13 @@ fun ShellScreen(
                 ?: com.webtoapp.core.activation.ActivationCode.fromLegacyString(raw)
         }
 
+    var browserReady by remember(config) { mutableStateOf(false) }
+
     suspend fun openShellAnnouncement() {
         if (isActivated && activeAnnouncement != null && announcement.shouldShowAnnouncement(-1L, activeAnnouncement)) {
             showAnnouncementDialog.value = true
         }
+        browserReady = isActivated
     }
 
     fun openShellSplash() {
@@ -501,7 +504,7 @@ fun ShellScreen(
     }
 
     val prerender = remember(config.appType, config.targetUrl, config.engineType, webViewConfig.openTappedLinksInBrowser) {
-        if (config.appType == "WEB" && config.engineType == "SYSTEM_WEBVIEW" && !webViewConfig.openTappedLinksInBrowser) {
+        if (config.appType == "WEB" && config.engineType == "SYSTEM_WEBVIEW" && !webViewConfig.openTappedLinksInBrowser && !webViewConfig.browserLaunch.external) {
             prerenderHttpsOrigin(config.targetUrl)?.let(::ShellPrerenderHost)
         } else null
     }
@@ -560,7 +563,14 @@ fun ShellScreen(
         LocalPageScrollTracker provides statusBarColorTracker
     ) {
 
-    ShellScaffoldLayout(
+    if (appType == "WEB" && webViewConfig.browserLaunch.external && isActivated && isActivationChecked) {
+        if (browserReady && !showSplash && !showAnnouncementDialog.value) {
+            BrowserLaunchScreen(
+                activity, webViewConfig.browserLaunch, dynamicUrl ?: config.targetUrl,
+                config.webViewConfig.orientationMode, false
+            )
+        }
+    } else ShellScaffoldLayout(
         config = config,
         appType = appType,
         hideToolbar = hideToolbar,

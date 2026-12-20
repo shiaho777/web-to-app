@@ -72,6 +72,7 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.dao.withBuildOptions
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.BrowserLaunchConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.data.repository.WebAppRepository
@@ -388,6 +389,7 @@ private fun BuildApkContent(
     }
     val request = remember(webApp, options) { webApp.copy(apkExportConfig = options, updatedAt = 0L) }
     val engineError = when {
+        webApp.usesExternalBrowser -> null
         options.engineType == com.webtoapp.core.shell.GodotAndroidRuntime.engineType && hasGodotPack == false ->
             Strings.godotNativeProjectRequired
         options.engineType == "GECKOVIEW" && isGeckoDownloaded == false -> Strings.engineGeckoNotDownloaded
@@ -617,6 +619,7 @@ private fun BuildApkContent(
                         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                             if (page == 0) {
                                 BuildFeatureSettings(
+                                    webApp = webApp,
                                     options = options,
                                     edit = ::edit,
                                     advancedNotifications = advancedNotifications,
@@ -784,8 +787,15 @@ internal suspend fun persistBuildScreenExportConfig(
     repository.updateBuildOptions(appId, exportConfig)
 }
 
+private fun WebApp.browserLaunchTitle(): String = when (webViewConfig.browserLaunch.mode) {
+    BrowserLaunchConfig.TWA -> Strings.webLaunchTrusted
+    BrowserLaunchConfig.CUSTOM_TABS -> Strings.webLaunchTabs
+    else -> Strings.webLaunchEmbedded
+}
+
 @Composable
 private fun BuildFeatureSettings(
+    webApp: WebApp,
     options: ApkExportConfig,
     edit: (ApkExportConfig.() -> ApkExportConfig) -> Unit,
     advancedNotifications: Boolean,
@@ -795,6 +805,11 @@ private fun BuildFeatureSettings(
         config = options.encryptionConfig,
         onConfigChange = { value -> edit { copy(encryptionConfig = value) } }
     )
+
+    if (webApp.usesExternalBrowser) {
+        WtaSettingCard { WtaSettingRow(title = Strings.webLaunchMode, subtitle = webApp.browserLaunchTitle()) }
+        return
+    }
 
     IsolationConfigCard(
         config = options.isolationConfig,
@@ -830,7 +845,7 @@ private fun BuildPackageSettings(
     canClearCache: Boolean,
     onClearCache: () -> Unit
 ) {
-    if (webApp.appType == AppType.FRONTEND || com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
+    if (webApp.appType == AppType.FRONTEND || !webApp.usesExternalBrowser && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
         (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB ||
             webApp.appType == AppType.HTML)
     ) {
@@ -937,7 +952,9 @@ private fun BuildSummaryCard(
 
         output.packageName?.let { BuildSummaryRow(Strings.agentApkPackage, it) }
         output.version?.let { BuildSummaryRow(Strings.buildSummaryVersion, it) }
-        if (webApp.appType.usesWebView) {
+        if (webApp.usesExternalBrowser) {
+            BuildSummaryRow(Strings.apkRuntimeTitle, webApp.browserLaunchTitle())
+        } else if (webApp.appType.usesWebView) {
             val engine = when (webApp.apkExportConfig?.engineType) {
                 "SYSTEM_WEBVIEW" -> Strings.engineSystemWebView
                 "GECKOVIEW" -> Strings.engineGeckoView

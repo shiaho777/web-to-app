@@ -167,6 +167,7 @@ class WebViewConfigBooleanCoverageTest {
             url = "https://t.example.com",
             webViewConfig = WebViewConfig(
                 userAgentMode = com.webtoapp.data.model.UserAgentMode.CHROME_DESKTOP,
+                browserLaunch = com.webtoapp.data.model.BrowserLaunchConfig(mode = "TWA", immersive = true),
                 customUserAgent = "CustomUA/2.0",
                 downloadLocationMode = com.webtoapp.data.model.DownloadLocationMode.CUSTOM,
                 newWindowBehavior = com.webtoapp.data.model.NewWindowBehavior.POPUP_WINDOW,
@@ -205,6 +206,7 @@ class WebViewConfigBooleanCoverageTest {
             assertThat(actual).isEqualTo(expected.toString())
         }
 
+        assertThat(shell.webViewConfig.browserLaunch).isEqualTo(app.webViewConfig.browserLaunch)
         readShell("userAgentMode", "CHROME_DESKTOP")
         readShell("customUserAgent", "CustomUA/2.0")
         readShell("downloadLocationMode", "CUSTOM")

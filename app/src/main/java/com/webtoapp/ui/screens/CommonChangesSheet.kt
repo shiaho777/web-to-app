@@ -22,7 +22,7 @@ import com.webtoapp.ui.viewmodel.EditState
 
 internal fun EditorConfigCard.commonIcon(): ImageVector = when (this) {
     EditorConfigCard.BASIC_INFO -> Icons.Outlined.Badge
-    EditorConfigCard.PWA -> Icons.Outlined.Language
+    EditorConfigCard.PWA, EditorConfigCard.WEB_LAUNCH -> Icons.Outlined.Language
     EditorConfigCard.BROWSER_TOOLBAR -> Icons.Outlined.Web
     EditorConfigCard.FULLSCREEN -> Icons.Outlined.Fullscreen
     EditorConfigCard.ORIENTATION -> Icons.Outlined.ScreenRotation

@@ -1,14 +1,30 @@
 # Web
 
-Wraps a remote URL in a WebView. This is the most common — and most configurable — app type.
+Open a website in an embedded WebView or through an installed browser.
 
 ## When to use
 
 Landing pages, tools, dashboards, documentation, and internal systems that already live at a URL.
 
-## Core config
+## Web launch mode
 
-The Web type's core config is the WebView behavior (backed by `WebViewConfig`).
+Create or edit a **Web** app and search for **TWA**. Existing projects default to **Embedded**. Choose **Custom Tabs** to use the browser's sign-in session with a visible toolbar. Choose **TWA** (Trusted Web Activity) to request a toolbar-free window on sites you control.
+
+For single sign-on, use the same browser and profile for each app. The sites still need to share a sign-in provider or a valid cookie scope. Each site keeps its own cookie permissions. Embedded settings such as script injection, ad blocking, plugins and session isolation stay in the project and apply again when you switch back to Embedded.
+
+### Set up a Trusted Web Activity
+
+1. Enter the full HTTPS start URL. Set the package name and signing options under **APK Export Config**. If the certificate is unavailable, build an APK once and reopen the editor.
+2. Choose **TWA**. Optionally select a browser, enter a `#RRGGBB` theme color, set the splash screen and orientation, or request immersive fullscreen. Add extra origins you control, one per line, such as `https://login.example.com`. Omit paths. The browser decides which display options it supports.
+3. Expand **Check site association**. For Play distribution, add the SHA-256 fingerprint of the **app signing certificate** from Play Console. The upload certificate alone cannot identify Play-installed copies.
+4. Copy or export `assetlinks.json`. Review the package name and every certificate you authorize. Publish the statement at `/.well-known/assetlinks.json` on **each** origin. Merge it into the existing JSON array if present. Serve it over HTTPS with status 200, `Content-Type: application/json` and no redirects.
+5. Run **Check site association** to compare the published files with the project. After changing a package name or signing key, update the files. Preview uses Custom Tabs. Install the exported APK or a build distributed from the AAB to test browser verification.
+
+The browser verifies each origin independently. With the default fallback it shows browser controls for unverified pages. You can also choose **External browser** or **Show error** when TWA is unavailable or the browser cannot verify the start origin. These options add a check before launch. Navigating to an unverified origin can still show the toolbar. If Custom Tabs are unavailable, the app tries a regular browser.
+
+See the [Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start) and [multi-origin verification](https://developer.chrome.com/docs/android/trusted-web-activity/multi-origin).
+
+## Embedded settings
 
 ### Target & engine
 

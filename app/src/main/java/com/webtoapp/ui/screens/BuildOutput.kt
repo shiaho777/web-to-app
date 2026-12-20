@@ -18,6 +18,7 @@ import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.NotificationType
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.forBrowserLaunch
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -162,14 +163,17 @@ internal fun WebApp.runtimeFailure(): String = when (appType) {
     else -> Strings.downloadFailed
 }
 
+internal val WebApp.usesExternalBrowser: Boolean
+    get() = appType == AppType.WEB && webViewConfig.browserLaunch.external
+
 internal val WebApp.needsCronet: Boolean
-    get() = webViewConfig.forceHttp3 || webViewConfig.dnsConfig.echEffective
+    get() = !usesExternalBrowser && (webViewConfig.forceHttp3 || webViewConfig.dnsConfig.echEffective)
 
 internal suspend fun WebApp.ensureBuildRuntime(context: Context): Boolean =
     ExportRuntimeEnsure.ensure(context, appType, needsCronet, apkExportConfig?.architecture?.abiFilters)
 
 internal fun WebApp.prepareBuild(context: Context): WebApp =
-    ApkBuilder.withInstallAwareVersion(context, withRuntimePermissionsSyncedFromFeatures())
+    ApkBuilder.withInstallAwareVersion(context, forBrowserLaunch().withRuntimePermissionsSyncedFromFeatures())
 
 internal suspend fun buildOutput(
     context: Context,
