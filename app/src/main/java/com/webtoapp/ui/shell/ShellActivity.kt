@@ -516,6 +516,7 @@ class ShellActivity : AppCompatActivity() {
 
         com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "配置加载成功: ${config.appName}")
         shellConfig = config
+        com.webtoapp.core.webview.SystemAutofill.configureWindow(window, config.webViewConfig.systemAutofillEnabled)
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch
         if (clearBrowsingDataOnLaunch) {
             resetFreshBrowsingSession()

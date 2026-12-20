@@ -18,6 +18,18 @@ class EditorSettingsSearchTest {
     }
 
     @Test
+    fun systemAutofillIsDiscoverableByNameAndPasswordInBrowsingSettings() {
+        Strings.setLanguage(AppLanguage.CHINESE)
+        for (query in listOf("系统自动填充", "Autofill", "密码管理器")) {
+            val entry = search().find(query).single { it.title == Strings.systemAutofillTitle }
+            assertThat(entry.card).isEqualTo(EditorConfigCard.SPECIAL)
+            assertThat(entry.path).containsExactly(
+                Strings.specialSettingsTitle, Strings.specialBrowsingSectionTitle, Strings.systemAutofillTitle
+            ).inOrder()
+        }
+    }
+
+    @Test
     fun `nested field retains its actual destination`() {
         Strings.setLanguage(AppLanguage.CHINESE)
         val entry = search().find(Strings.proxyPasswordLabel).first()

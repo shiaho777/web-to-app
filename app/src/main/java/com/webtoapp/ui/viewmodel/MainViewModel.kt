@@ -1050,6 +1050,7 @@ class MainViewModel(
         pluginIds: List<String> = emptyList(),
         preserveIconShape: Boolean = false,
         nativeLaunchSceneJson: String? = null,
+        systemAutofillEnabled: Boolean,
     ) = createApp("Multi-Site", iconUri) { savedIconPath, currentThemeType, categoryId ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig)
         WebApp(
@@ -1058,7 +1059,10 @@ class MainViewModel(
             iconPath = savedIconPath,
             appType = AppType.MULTI_WEB,
             multiWebConfig = storedConfig,
-            webViewConfig = com.webtoapp.data.model.WebViewConfig(injectScripts = injectScripts),
+            webViewConfig = com.webtoapp.data.model.WebViewConfig(
+                injectScripts = injectScripts,
+                systemAutofillEnabled = systemAutofillEnabled
+            ),
             apkExportConfig = if (preserveIconShape || nativeLaunchSceneJson != null) {
                 com.webtoapp.data.model.ApkExportConfig(
                     preserveIconShape = preserveIconShape,
@@ -1083,6 +1087,7 @@ class MainViewModel(
         pluginIds: List<String> = emptyList(),
         preserveIconShape: Boolean = false,
         nativeLaunchSceneJson: String? = null,
+        systemAutofillEnabled: Boolean,
     ) = updateApp(appId, "Multi-Site", iconUri) { existingApp, savedIconPath ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig, existingApp.multiWebConfig?.projectId)
         existingApp.copy(
@@ -1090,7 +1095,10 @@ class MainViewModel(
             url = storedConfig.sites.firstOrNull()?.getEffectiveUrl() ?: existingApp.url,
             iconPath = savedIconPath,
             multiWebConfig = storedConfig,
-            webViewConfig = existingApp.webViewConfig.copy(injectScripts = injectScripts),
+            webViewConfig = existingApp.webViewConfig.copy(
+                injectScripts = injectScripts,
+                systemAutofillEnabled = systemAutofillEnabled
+            ),
             apkExportConfig = existingApp.apkExportConfig?.copy(
                 preserveIconShape = preserveIconShape,
                 nativeLaunchSceneJson = nativeLaunchSceneJson

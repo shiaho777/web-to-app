@@ -1,11 +1,5 @@
 package com.webtoapp.core.webview
 
-import android.graphics.Bitmap
-import android.net.Uri
-import android.webkit.GeolocationPermissions
-import android.webkit.PermissionRequest
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -20,40 +14,12 @@ class WebViewOverscrollModeTest {
 
     private val context: android.content.Context = ApplicationProvider.getApplicationContext()
 
-    private val noopCallbacks = object : WebViewCallbacks {
-        override fun onPageStarted(url: String?) {}
-        override fun onPageFinished(url: String?) {}
-        override fun onProgressChanged(progress: Int) {}
-        override fun onTitleChanged(title: String?) {}
-        override fun onIconReceived(icon: Bitmap?) {}
-        override fun onError(errorCode: Int, description: String) {}
-        override fun onSslError(error: String) {}
-        override fun onExternalLink(url: String) {}
-        override fun onShowCustomView(view: android.view.View?, callback: WebChromeClient.CustomViewCallback?) {}
-        override fun onHideCustomView() {}
-        override fun onGeolocationPermission(origin: String?, callback: GeolocationPermissions.Callback?) {}
-        override fun onPermissionRequest(request: PermissionRequest?) {}
-        override fun onShowFileChooser(
-            filePathCallback: ValueCallback<Array<Uri>>?,
-            fileChooserParams: WebChromeClient.FileChooserParams?
-        ): Boolean = false
-
-        override fun onDownloadStart(
-            url: String,
-            userAgent: String,
-            contentDisposition: String,
-            mimeType: String,
-            contentLength: Long,
-            referrer: String?
-        ) {}
-    }
-
     private fun modeFor(config: WebViewConfig): Int {
         val webView = WebView(context)
         WebViewManager(context, AdBlocker()).configureWebView(
             webView,
             config,
-            noopCallbacks,
+            NoopWebViewCallbacks,
             pluginsEnabled = false
         )
         return webView.overScrollMode
@@ -78,13 +44,13 @@ class WebViewOverscrollModeTest {
         manager.configureWebView(
             webView,
             WebViewConfig(overscrollEffectEnabled = false),
-            noopCallbacks,
+            NoopWebViewCallbacks,
             pluginsEnabled = false
         )
         manager.configureWebView(
             webView,
             WebViewConfig(overscrollEffectEnabled = true),
-            noopCallbacks,
+            NoopWebViewCallbacks,
             pluginsEnabled = false
         )
         assertThat(webView.overScrollMode).isEqualTo(WebView.OVER_SCROLL_IF_CONTENT_SCROLLS)

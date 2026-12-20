@@ -2,14 +2,34 @@ package com.webtoapp.core.webview
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
+import android.util.SparseArray
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewStructure
+import android.view.autofill.AutofillValue
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.webkit.WebView
 
-class WtaWebView(context: Context) : WebView(context) {
+open class AutofillWebView internal constructor(context: Context) : WebView(context) {
+    private val allowsSystemAutofill: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            importantForAutofill == View.IMPORTANT_FOR_AUTOFILL_YES
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+    override fun onProvideAutofillVirtualStructure(structure: ViewStructure, flags: Int) {
+        if (allowsSystemAutofill) super.onProvideAutofillVirtualStructure(structure, flags)
+    }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+    override fun autofill(values: SparseArray<AutofillValue>) {
+        if (allowsSystemAutofill) super.autofill(values)
+    }
+}
+
+class WtaWebView(context: Context) : AutofillWebView(context) {
     internal var owner: WebViewManager? = null
     internal var pageColors: PageColorObservation? = null
     internal var pageZoomCorrection: PageZoomCorrection? = null

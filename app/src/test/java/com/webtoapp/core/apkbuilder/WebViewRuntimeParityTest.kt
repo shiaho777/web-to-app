@@ -3,6 +3,7 @@ package com.webtoapp.core.apkbuilder
 import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.webtoapp.core.backup.toRestoredWebApp
 import com.webtoapp.core.errorpage.ErrorPageConfig
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.shell.ShellUserScript
@@ -38,6 +39,30 @@ class WebViewRuntimeParityTest {
     private fun exported(app: WebApp): ShellConfig {
         val json = ApkConfigJsonFactory.toShellConfigJson(app.toApkConfig("org.example.dashboard"))
         return GsonProvider.gson.fromJson(json, ShellConfig::class.java)
+    }
+
+    @Test
+    fun systemAutofillDefaultsOffAndFollowsTheContainingAppEvenForIndependentSites() {
+        assertThat(WebViewConfig().systemAutofillEnabled).isFalse()
+        val legacy = GsonProvider.gson.fromJson("""{"webViewConfig":{}}""", ShellConfig::class.java)
+        assertThat(buildWebViewConfig(legacy).systemAutofillEnabled).isFalse()
+        for (enabled in listOf(true, false)) {
+            val settings = WebViewConfig(systemAutofillEnabled = enabled)
+            val multi = project.copy(
+                webViewConfig = settings,
+                multiWebConfig = project.multiWebConfig!!.copy(sitesUseOwnConfig = true, independentSessions = true)
+            )
+            val single = multi.copy(appType = AppType.WEB, multiWebConfig = null)
+            assertThat(single.withPreviewBrowserSettings().webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
+            val child = WebViewShellConfig(systemAutofillEnabled = !enabled, pageZoomPercent = 125)
+            for (shell in listOf(exported(single), exported(multi), multi.buildMultiWebPreview(null))) {
+                assertThat(buildWebViewConfig(shell).systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(shell.toRestoredWebApp().webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
+                val resolved = resolveSiteWebViewConfig(shell.webViewConfig, child, true, false)
+                assertThat(resolved.systemAutofillEnabled).isEqualTo(enabled)
+                assertThat(resolved.pageZoomPercent).isEqualTo(125)
+            }
+        }
     }
 
     @Test

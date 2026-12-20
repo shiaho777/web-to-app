@@ -97,6 +97,7 @@ data class ApkConfig(
     val allowFileAccess: Boolean get() = webView.allowFileAccess
     val allowContentAccess: Boolean get() = webView.allowContentAccess
     val cacheEnabled: Boolean get() = webView.cacheEnabled
+    val systemAutofillEnabled: Boolean get() = webView.systemAutofillEnabled
     val clearBrowsingDataOnLaunch: Boolean get() = webView.clearBrowsingDataOnLaunch
     val zoomEnabled: Boolean get() = webView.zoomEnabled
     val desktopMode: Boolean get() = webView.desktopMode
@@ -482,6 +483,7 @@ data class WebViewBlock(
     val allowContentAccess: Boolean = true,
     val cacheEnabled: Boolean = true,
     val clearBrowsingDataOnLaunch: Boolean = false,
+    val systemAutofillEnabled: Boolean = false,
     val clientCertificateAuthEnabled: Boolean = false,
     val zoomEnabled: Boolean = true,
     val desktopMode: Boolean = false,

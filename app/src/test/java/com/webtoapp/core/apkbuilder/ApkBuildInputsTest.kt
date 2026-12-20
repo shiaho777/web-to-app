@@ -2,6 +2,7 @@ package com.webtoapp.core.apkbuilder
 
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.host.HostRuntimePrefs
+import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.sample.SamplePages311
 import com.webtoapp.core.sample.SampleProjectExtractor
 import com.webtoapp.data.model.ApkExportConfig
@@ -16,6 +17,8 @@ import com.webtoapp.data.model.MediaConfig
 import com.webtoapp.data.model.MultiWebConfig
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.util.GsonProvider
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
@@ -52,6 +55,26 @@ class ApkBuildInputsTest {
         assertThat(inputs.preflight().multiWebSiteSourceDirs).isEqualTo(inputs.multiWebSiteSourceDirs)
         val request = inputs.verification(File(context.cacheDir, "unsigned.apk"), app.toApkConfig("org.example.collection"), false)
         assertThat(request.multiWebSiteSourceDirs).isEqualTo(inputs.multiWebSiteSourceDirs)
+    }
+
+    @Test
+    fun rebuildingAfterDisablingAutofillUpdatesThePackagedFlag(): Unit = runBlocking {
+        assumeTrue("webview_shell.apk" in context.assets.list("template").orEmpty())
+        val app = WebApp(
+            name = "Autofill", url = "https://example.com",
+            apkExportConfig = ApkExportConfig(customPackageName = "com.example.autofill")
+        )
+        val builder = ApkBuilder(context)
+        for (enabled in listOf(true, false)) {
+            val result = builder.buildApk(app.copy(webViewConfig = WebViewConfig(systemAutofillEnabled = enabled)))
+            check(result is BuildResult.Success) { result.toString() }
+            ZipFile(result.apkFile).use { zip ->
+                val config = zip.getInputStream(zip.getEntry("assets/app_config.json")).bufferedReader().use {
+                    GsonProvider.gson.fromJson(it, ShellConfig::class.java)
+                }
+                assertThat(config.webViewConfig.systemAutofillEnabled).isEqualTo(enabled)
+            }
+        }
     }
 
     @Test

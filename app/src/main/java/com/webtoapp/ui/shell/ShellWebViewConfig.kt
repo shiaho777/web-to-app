@@ -17,6 +17,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         allowContentAccess = config.webViewConfig.allowContentAccess || isLocalFileApp || config.htmlUsesFileScheme,
         cacheEnabled = config.webViewConfig.cacheEnabled && !config.webViewConfig.clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch,
+        systemAutofillEnabled = config.webViewConfig.systemAutofillEnabled,
         clientCertificateAuthEnabled = config.webViewConfig.clientCertificateAuthEnabled,
         zoomEnabled = config.webViewConfig.zoomEnabled,
         desktopMode = config.webViewConfig.desktopMode,

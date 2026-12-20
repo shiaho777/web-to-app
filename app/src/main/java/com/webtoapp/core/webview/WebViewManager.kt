@@ -748,6 +748,7 @@ class WebViewManager(
         }
 
         this.currentConfig = config
+        SystemAutofill.configure(webView, config.systemAutofillEnabled)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
@@ -3354,7 +3355,8 @@ class WebViewManager(
         tappedPopup: TappedPopupHandoff? = null
     ): Boolean {
         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-        val popup = WebView(context)
+        val popup = AutofillWebView(context)
+        SystemAutofill.inherit(popup, parent)
         popup.applyConfiguredTextZoom(textZoomPercent)
         popup.settings.javaScriptEnabled = parent.settings.javaScriptEnabled
         popup.settings.javaScriptCanOpenWindowsAutomatically = true

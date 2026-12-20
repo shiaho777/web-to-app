@@ -3414,6 +3414,10 @@ fun SpecialSettingsCard(
                                 onCheckedChange = { onConfigChange(config.copy(followSystemDarkMode = it)) }
                             )
                             WtaSectionDivider()
+                            SystemAutofillRow(config.systemAutofillEnabled) {
+                                onConfigChange(config.copy(systemAutofillEnabled = it))
+                            }
+                            WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.cookiePersistenceTitle,
                                 subtitle = Strings.cookiePersistenceDesc.ifDescriptionsShown(),
@@ -4722,4 +4726,15 @@ internal fun displayDownloadDir(raw: String): String {
     } catch (_: Exception) {
         raw
     }
+}
+
+@Composable
+internal fun SystemAutofillRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    WtaToggleRow(
+        title = Strings.systemAutofillTitle,
+        subtitle = Strings.systemAutofillHint.ifDescriptionsShown(),
+        icon = Icons.Outlined.Lock,
+        checked = enabled,
+        onCheckedChange = onChange
+    )
 }

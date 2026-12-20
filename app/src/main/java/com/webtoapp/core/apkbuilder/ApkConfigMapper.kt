@@ -260,6 +260,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         allowContentAccess = allowContentAccess,
         cacheEnabled = cacheEnabled && !clearBrowsingDataOnLaunch,
         clearBrowsingDataOnLaunch = clearBrowsingDataOnLaunch,
+        systemAutofillEnabled = systemAutofillEnabled,
         clientCertificateAuthEnabled = clientCertificateAuthEnabled,
         zoomEnabled = zoomEnabled,
         desktopMode = desktopMode,

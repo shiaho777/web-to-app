@@ -208,7 +208,9 @@ internal fun editorSettingsCatalog(appType: AppType, hasAudioMixing: Boolean): L
         group(s.specialBrowsingSectionTitle) {
             rows(s.imageRepairTitle, s.scrollMemoryTitle, s.backStatePreservationTitle)
             if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
-            rows(s.followSystemDarkModeTitle, s.cookiePersistenceTitle, s.databaseStorageTitle, s.antiCaptureTitle)
+            row(s.followSystemDarkModeTitle)
+            row(s.systemAutofillTitle, "Autofill", s.systemAutofillHint)
+            rows(s.cookiePersistenceTitle, s.databaseStorageTitle, s.antiCaptureTitle)
             group(s.thirdPartyCookiesTitle) {
                 row(s.thirdPartyCookieModeLabel, s.thirdPartyCookieModeNone, s.thirdPartyCookieModeSameSite, s.thirdPartyCookieModeAll)
             }

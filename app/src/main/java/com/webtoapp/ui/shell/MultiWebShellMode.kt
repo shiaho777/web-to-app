@@ -198,7 +198,9 @@ internal fun resolveSiteWebViewConfig(
     sitesUseOwnConfig: Boolean,
     androidTvMode: Boolean
 ): com.webtoapp.core.shell.WebViewShellConfig {
-    val base = if (sitesUseOwnConfig && site != null) site else parent
+    val base = if (sitesUseOwnConfig && site != null) {
+        site.copy(systemAutofillEnabled = parent.systemAutofillEnabled)
+    } else parent
     val scripts = site?.injectScripts.orEmpty()
     val merged = if (scripts.isEmpty()) base else base.copy(
         injectScripts = scripts + parent.injectScripts.filter { candidate -> scripts.none { it.name == candidate.name } }

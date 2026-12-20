@@ -3821,6 +3821,8 @@ object Strings {
     val jsCanOpenWindowsDesc: String get() = StringsE.jsCanOpenWindowsDesc
     val databaseStorageTitle: String get() = StringsE.databaseStorageTitle
     val databaseStorageDesc: String get() = StringsE.databaseStorageDesc
+    val systemAutofillTitle: String get() = StringsE.systemAutofillTitle
+    val systemAutofillHint: String get() = StringsE.systemAutofillHint
     val cookiePersistenceTitle: String get() = StringsE.cookiePersistenceTitle
     val cookiePersistenceDesc: String get() = StringsE.cookiePersistenceDesc
     val privateNetworkBridgeTitle: String get() = StringsE.privateNetworkBridgeTitle

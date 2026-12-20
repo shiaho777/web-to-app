@@ -10720,6 +10720,32 @@ object StringsE {
         AppLanguage.KOREAN -> "페이지가 IndexedDB / Web SQL을 계정 상태, 초안, 캐시, 로컬 데이터에 사용하도록 허용합니다. 대부분의 최신 웹 앱에서는 켜두세요."
     }
 
+    val systemAutofillTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统自动填充"
+        AppLanguage.ENGLISH -> "System autofill"
+        AppLanguage.ARABIC -> "الملء التلقائي للنظام"
+        AppLanguage.PORTUGUESE -> "Preenchimento automático do sistema"
+        AppLanguage.SPANISH -> "Autocompletar del sistema"
+        AppLanguage.FRENCH -> "Saisie automatique du système"
+        AppLanguage.GERMAN -> "Automatisches Ausfüllen durch das System"
+        AppLanguage.RUSSIAN -> "Системное автозаполнение"
+        AppLanguage.JAPANESE -> "システムの自動入力"
+        AppLanguage.KOREAN -> "시스템 자동 완성"
+    }
+
+    val systemAutofillHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许系统密码管理器在支持的网页上填充账号和密码。仅适用于 Android 8 及以上的系统 WebView。"
+        AppLanguage.ENGLISH -> "Allow your password manager to fill logins on supported pages in the system WebView. Requires Android 8 or later."
+        AppLanguage.ARABIC -> "اسمح لمدير كلمات المرور بملء بيانات الدخول في الصفحات المتوافقة ضمن WebView للنظام. يتطلب Android 8 أو أحدث."
+        AppLanguage.PORTUGUESE -> "Permite que o gerenciador de senhas preencha os dados de acesso em páginas compatíveis no WebView do sistema. Requer Android 8 ou superior."
+        AppLanguage.SPANISH -> "Permite que el gestor de contraseñas rellene los datos de acceso en páginas compatibles con el WebView del sistema. Requiere Android 8 o posterior."
+        AppLanguage.FRENCH -> "Permet au gestionnaire de mots de passe de remplir les identifiants sur les pages compatibles dans la WebView du système. Nécessite Android 8 ou version ultérieure."
+        AppLanguage.GERMAN -> "Der Passwortmanager kann Anmeldedaten auf unterstützten Seiten in der System-WebView ausfüllen. Erfordert Android 8 oder höher."
+        AppLanguage.RUSSIAN -> "Менеджер паролей сможет заполнять данные для входа на поддерживаемых страницах в системном WebView. Требуется Android 8 или новее."
+        AppLanguage.JAPANESE -> "システム WebView の対応ページでパスワード マネージャーによるログイン情報の自動入力を許可します。Android 8 以降が必要です。"
+        AppLanguage.KOREAN -> "시스템 WebView에서 지원되는 페이지에 비밀번호 관리자가 로그인 정보를 입력하도록 허용합니다. Android 8 이상이 필요합니다."
+    }
+
     val cookiePersistenceTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "Cookie 持久化"
         AppLanguage.ENGLISH -> "Cookie Persistence"

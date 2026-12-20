@@ -29,11 +29,6 @@ object ShellActivityInit {
                 fileLoggingEnabled = tempConfig?.loggingEnabled ?: false
             )
             com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "onCreate 开始")
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                activity.window.decorView.importantForAutofill =
-                    android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-            }
         } catch (e: Exception) {
             AppLogger.e("ShellActivity", "日志系统初始化失败", e)
         }

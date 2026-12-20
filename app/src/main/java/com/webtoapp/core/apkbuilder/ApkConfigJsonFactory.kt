@@ -190,6 +190,7 @@ internal object ApkConfigJsonFactory {
         "allowContentAccess" to webView.allowContentAccess,
         "cacheEnabled" to webView.cacheEnabled,
         "clearBrowsingDataOnLaunch" to webView.clearBrowsingDataOnLaunch,
+        "systemAutofillEnabled" to webView.systemAutofillEnabled,
         "clientCertificateAuthEnabled" to webView.clientCertificateAuthEnabled,
         "zoomEnabled" to webView.zoomEnabled,
         "desktopMode" to webView.desktopMode,

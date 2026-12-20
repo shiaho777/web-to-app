@@ -4,6 +4,14 @@ Compatibility polyfills, bridges, and other specialized toggles. This card colle
 
 **Where:** the **Special settings** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+## System autofill
+
+Turn on **System autofill** under **Browsing** to let the Android autofill service offer sign-in suggestions in the system WebView on Android 8 and later. The setting defaults to off for each app. Previews and home screen shortcuts use the saved setting. Rebuild an exported APK to apply a change.
+
+Choose a password manager in Android settings, then tap a username or password field. Suggestions and save prompts depend on the form, WebView and password manager. This switch does not manage GeckoView or HTTP authentication. WebToApp exports the setting without copying passwords into the APK. Turning it off leaves saved credentials in your password manager.
+
+Some Android versions may still start an autofill session when the setting is off. In that case, the system WebView withholds form fields from the autofill service and ignores fill requests.
+
 ## Polyfills & bridges
 
 - **Clipboard polyfill** — `enableClipboardPolyfill`.
