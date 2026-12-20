@@ -181,8 +181,15 @@ fun AboutScreen(onBack: () -> Unit) {
     val updates = rememberAboutUpdates(version.name)
     var showProjects by rememberSaveable { mutableStateOf(false) }
 
+    val reveal = com.webtoapp.ui.design.LocalWtaSettingReveal.current
+    val first = when {
+        reveal == null -> 0
+        reveal.contains(Strings.hostPermissionsTitle) -> 3
+        else -> 2
+    }
     WtaScreen(title = Strings.about, onBack = onBack) {
         LazyColumn(
+            state = androidx.compose.foundation.lazy.rememberLazyListState(first),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 horizontal = WtaSpacing.ScreenHorizontal,

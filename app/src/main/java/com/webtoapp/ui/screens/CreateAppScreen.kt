@@ -182,7 +182,8 @@ fun CreateAppScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onPreview: (Context, Long) -> Unit,
-    onOpenBrowserKernel: () -> Unit
+    onOpenBrowserKernel: () -> Unit,
+    initialSettingKey: String? = null
 ) {
     val context = LocalContext.current
     val editState by viewModel.editState.collectAsStateWithLifecycle()
@@ -226,11 +227,22 @@ fun CreateAppScreen(
         keyboard?.hide()
     }
 
-    fun selectSetting(setting: EditorSetting) {
-        if (!searching || !setting.card.isVisible(appType, external)) return
+    fun revealSetting(setting: EditorSetting) {
+        if (!setting.card.isVisible(appType, external)) return
         listState.requestScrollToItem(setting.card.listIndex(appType, hasError, external))
         selection = EditorSearchSelection(setting)
         closeSearch()
+    }
+
+    fun selectSetting(setting: EditorSetting) {
+        if (searching) revealSetting(setting)
+    }
+
+    var pendingSetting by rememberSaveable { mutableStateOf(initialSettingKey) }
+    LaunchedEffect(pendingSetting) {
+        val target = pendingSetting ?: return@LaunchedEffect
+        pendingSetting = null
+        editorSettingsCatalog(appType, hasAudioMixing, launch.mode).firstOrNull { it.key == target }?.let(::revealSetting)
     }
 
     fun submitSearch() {

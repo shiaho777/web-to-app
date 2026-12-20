@@ -40,8 +40,10 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ThemeChoices(darkMode) { scope.launch { manager.setDarkMode(it) } }
-            AppearancePalette()
+            Box(Modifier.wtaSettingAnchor(Strings.settingsDarkMode)) {
+                ThemeChoices(darkMode) { scope.launch { manager.setDarkMode(it) } }
+            }
+            Box(Modifier.wtaSettingAnchor(Strings.settingsThemeColor)) { AppearancePalette() }
             FontCard(fontSize) { scope.launch { manager.setFontSize(it) } }
             WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                 WtaLabeledChoices(Strings.cornerStyleTitle, ThemeManager.CornerStyle.entries.map { it.getDisplayName() }, corners.ordinal) {
@@ -107,7 +109,7 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.TextFields, null, Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
-            Text(Strings.appearanceFont, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
+            Text(Strings.appearanceFont, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.appearanceFont))
             TextButton(
                 onClick = { picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream")) },
                 enabled = !importing, modifier = Modifier.widthIn(max = 145.dp)

@@ -171,7 +171,7 @@ fun LanguageSettingsCard(onLanguageChanged: () -> Unit = {}) {
 }
 
 @Composable
-private fun LanguageSelectionDialog(onLanguageChanged: () -> Unit, onDismiss: () -> Unit) {
+internal fun LanguageSelectionDialog(onLanguageChanged: () -> Unit, onDismiss: () -> Unit) {
     val state = rememberLanguageSaveState()
     val current = Strings.lang
     val device = deviceLanguage()

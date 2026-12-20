@@ -49,6 +49,17 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val globalSearchHint: String get() = StringsE.globalSearchHint
+    val searchScopeApps: String get() = StringsE.searchScopeApps
+    val searchScopeEditor: String get() = StringsE.searchScopeEditor
+    val searchScopeHost: String get() = StringsE.searchScopeHost
+    val searchScopeTools: String get() = StringsE.searchScopeTools
+    val searchScopeCreate: String get() = StringsE.searchScopeCreate
+    val searchScopePlugins: String get() = StringsE.searchScopePlugins
+    val globalSearchRecent: String get() = StringsE.globalSearchRecent
+    val globalSearchCommon: String get() = StringsE.globalSearchCommon
+    val globalSearchChoose: String get() = StringsE.globalSearchChoose
+    val globalSearchNoApps: String get() = StringsE.globalSearchNoApps
     val webLaunchMode: String get() = StringsE.webLaunchMode
     val webLaunchEmbedded: String get() = StringsE.webLaunchEmbedded
     val webLaunchTabs: String get() = StringsE.webLaunchTabs

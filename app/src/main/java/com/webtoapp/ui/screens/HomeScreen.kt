@@ -162,6 +162,7 @@ fun HomeScreen(
     onOpenPlayStore: () -> Unit = {},
     onOpenFileManager: () -> Unit = {},
     onBuildApk: (WebApp) -> Unit = {},
+    onSearchNavigate: (String, String) -> Unit = { _, _ -> },
 ) {
     val library by viewModel.webAppSummaries.collectAsStateWithLifecycle()
     val summaries = library.orEmpty()
@@ -177,7 +178,10 @@ fun HomeScreen(
     var filter by rememberSaveable { mutableStateOf(ProjectFilter()) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var reviewSelection by rememberSaveable { mutableStateOf(false) }
-    val index = rememberProjectIndex(sorted, categories)
+    var isSearchActive by rememberSaveable { mutableStateOf(searchQuery.isNotEmpty()) }
+    var searchScope by rememberSaveable { mutableStateOf(SearchScope.ALL) }
+    val pinyin = if (isSearchActive) rememberSearchPinyin() else null
+    val index = rememberProjectIndex(sorted, categories, pinyin)
     val matches = remember(index, searchQuery) { index.search(searchQuery) }
     val projects = remember(matches, filter) { HomeProjects(matches, filter) }
     val hasCriteria = searchQuery.isNotBlank() || filter.active
@@ -215,7 +219,6 @@ fun HomeScreen(
     var movingSelection by rememberSaveable { mutableStateOf(false) }
     var appToClearCache by remember { mutableStateOf<WebAppSummary?>(null) }
 
-    var isSearchActive by rememberSaveable { mutableStateOf(searchQuery.isNotEmpty()) }
     val resetSearch = {
         searchQuery = ""
         filter = ProjectFilter()
@@ -226,6 +229,7 @@ fun HomeScreen(
         focusManager.clearFocus()
         keyboard?.hide()
         isSearchActive = false
+        searchScope = SearchScope.ALL
         searchQuery = ""
     }
     BackHandler(enabled = isSearchActive, onBack = closeSearch)
@@ -308,6 +312,51 @@ fun HomeScreen(
         .advancedFeaturesFlow
         .collectAsStateWithLifecycle()
 
+    val toolGroups = if (showToolbox || isSearchActive) listOf(
+        null to listOf(
+            HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
+            HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
+        ),
+        Strings.homeAppsPublishing to listOf(
+            HomeTool(Strings.pluginsManageTitle, Icons.Rounded.Extension, onOpenPlugins),
+            HomeTool(Strings.menuAppModifier, Icons.Rounded.AppShortcut, onOpenAppModifier),
+            HomeTool(Strings.menuStats, Icons.Rounded.Analytics, onOpenStats),
+            HomeTool(Strings.menuGooglePlay, Icons.Rounded.Shop, onOpenPlayStore)
+        ),
+        Strings.homeBrowserRuntime to buildList {
+            add(HomeTool(Strings.menuBrowserKernel, Icons.Rounded.Public, onOpenBrowserKernel))
+            add(HomeTool(Strings.menuHostsAdBlock, Icons.Rounded.Shield, onOpenHostsAdBlock))
+            if (advancedFeatures) {
+                add(HomeTool(Strings.menuRuntimeDeps, Icons.Rounded.Memory, onOpenRuntimeDeps))
+                add(HomeTool(Strings.menuPortManager, Icons.Rounded.Router, onOpenPortManager))
+                add(HomeTool(Strings.menuLinuxEnvironment, Icons.Rounded.Terminal, onOpenLinuxEnvironment))
+            }
+        },
+        Strings.homeDataSettings to listOf(
+            HomeTool(Strings.menuFileManager, Icons.Rounded.Folder, onOpenFileManager),
+            HomeTool(Strings.dataBackupTitle, Icons.Rounded.Backup, onOpenBackup),
+            HomeTool(Strings.multiWebAppearance, Icons.Rounded.Palette, onOpenSettings),
+            HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
+        )
+    ) else emptyList()
+
+    fun create(route: CreateRoute) {
+        when (route) {
+            CreateRoute.Web -> onCreateApp()
+            CreateRoute.MultiWeb -> onCreateMultiWebApp()
+            CreateRoute.Offline -> onCreateOfflinePack()
+            CreateRoute.Html -> onCreateHtmlApp()
+            CreateRoute.Frontend -> onCreateFrontendApp()
+            CreateRoute.Gallery -> onCreateGalleryApp()
+            CreateRoute.Media -> onCreateMediaApp()
+            CreateRoute.Php -> onCreatePhpApp()
+            CreateRoute.WordPress -> onCreateWordPressApp()
+            CreateRoute.Node -> onCreateNodeJsApp()
+            CreateRoute.Python -> onCreatePythonApp()
+            CreateRoute.Go -> onCreateGoApp()
+        }
+    }
+
     WtaScreen(
         title = Strings.myApps,
         titleContent = {
@@ -320,7 +369,12 @@ fun HomeScreen(
                         onQueryChange = { if (isSearchActive) searchQuery = it },
                         onClose = closeSearch,
                         filtered = filter.active,
-                        onFilter = { showFilters = true }
+                        appsOnly = selecting || searchScope == SearchScope.APPS,
+                        onSubmit = { saveSearchQuery(context, searchQuery) },
+                        onFilter = {
+                            searchScope = SearchScope.APPS
+                            showFilters = true
+                        }
                     )
                 }
             ) {
@@ -445,6 +499,25 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+
+            if (isSearchActive && !selecting) {
+                GlobalSearchContent(
+                    query = searchQuery,
+                    scope = searchScope,
+                    onQuery = { searchQuery = it },
+                    onScope = { searchScope = it },
+                    appMatches = matches,
+                    advanced = advancedFeatures,
+                    tools = toolGroups.flatMap { it.second },
+                    pinyin = pinyin,
+                    viewModel = viewModel,
+                    onPreview = onPreviewApp,
+                    onNavigate = onSearchNavigate,
+                    onCreate = ::create,
+                    onCreateMenu = { showFabMenu = true }
+                )
+                if (searchScope != SearchScope.APPS) return@Column
+            }
 
             CategoryTabRow(
                 categories = categories,
@@ -571,6 +644,7 @@ fun HomeScreen(
                         if (selecting) {
                             selection = selectedIds.toggleVisible(listOf(app)).toLongArray()
                         } else {
+                            if (isSearchActive) saveSearchQuery(context, searchQuery)
                             onPreviewApp(app)
                         }
                     }
@@ -947,52 +1021,10 @@ fun HomeScreen(
     }
 
     if (showToolbox) {
-        val dismiss = { showToolbox = false }
-        HomeActionSheet(Strings.homeToolbox, onDismiss = dismiss) { columns, runAction ->
-            HomeToolGroup(
-                columns = columns,
-                runAction = runAction,
-                tools = listOf(
-                    HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
-                    HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
-                )
-            )
-            HomeToolGroup(
-                title = Strings.homeAppsPublishing,
-                columns = columns,
-                runAction = runAction,
-                tools = listOf(
-                    HomeTool(Strings.pluginsManageTitle, Icons.Rounded.Extension, onOpenPlugins),
-                    HomeTool(Strings.menuAppModifier, Icons.Rounded.AppShortcut, onOpenAppModifier),
-                    HomeTool(Strings.menuStats, Icons.Rounded.Analytics, onOpenStats),
-                    HomeTool(Strings.menuGooglePlay, Icons.Rounded.Shop, onOpenPlayStore)
-                )
-            )
-            HomeToolGroup(
-                title = Strings.homeBrowserRuntime,
-                columns = columns,
-                runAction = runAction,
-                tools = buildList {
-                    add(HomeTool(Strings.menuBrowserKernel, Icons.Rounded.Public, onOpenBrowserKernel))
-                    add(HomeTool(Strings.menuHostsAdBlock, Icons.Rounded.Shield, onOpenHostsAdBlock))
-                    if (advancedFeatures) {
-                        add(HomeTool(Strings.menuRuntimeDeps, Icons.Rounded.Memory, onOpenRuntimeDeps))
-                        add(HomeTool(Strings.menuPortManager, Icons.Rounded.Router, onOpenPortManager))
-                        add(HomeTool(Strings.menuLinuxEnvironment, Icons.Rounded.Terminal, onOpenLinuxEnvironment))
-                    }
-                }
-            )
-            HomeToolGroup(
-                title = Strings.homeDataSettings,
-                columns = columns,
-                runAction = runAction,
-                tools = listOf(
-                    HomeTool(Strings.menuFileManager, Icons.Rounded.Folder, onOpenFileManager),
-                    HomeTool(Strings.dataBackupTitle, Icons.Rounded.Backup, onOpenBackup),
-                    HomeTool(Strings.multiWebAppearance, Icons.Rounded.Palette, onOpenSettings),
-                    HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
-                )
-            )
+        HomeActionSheet(Strings.homeToolbox, onDismiss = { showToolbox = false }) { columns, runAction ->
+            toolGroups.forEach { (title, tools) ->
+                HomeToolGroup(tools, columns, runAction, title)
+            }
         }
     }
 
@@ -1000,23 +1032,9 @@ fun HomeScreen(
         CreateAppSheet(
             advanced = advancedFeatures,
             onDismiss = { showFabMenu = false },
-            onOpenRuntimeDeps = onOpenRuntimeDeps
-        ) { route ->
-            when (route) {
-                CreateRoute.Web -> onCreateApp()
-                CreateRoute.MultiWeb -> onCreateMultiWebApp()
-                CreateRoute.Offline -> onCreateOfflinePack()
-                CreateRoute.Html -> onCreateHtmlApp()
-                CreateRoute.Frontend -> onCreateFrontendApp()
-                CreateRoute.Gallery -> onCreateGalleryApp()
-                CreateRoute.Media -> onCreateMediaApp()
-                CreateRoute.Php -> onCreatePhpApp()
-                CreateRoute.WordPress -> onCreateWordPressApp()
-                CreateRoute.Node -> onCreateNodeJsApp()
-                CreateRoute.Python -> onCreatePythonApp()
-                CreateRoute.Go -> onCreateGoApp()
-            }
-        }
+            onOpenRuntimeDeps = onOpenRuntimeDeps,
+            onSelect = ::create
+        )
     }
 
     HomeProjectNameDialog(viewModel.projectNames, summaries, snackbarHostState) { id ->
@@ -1361,6 +1379,8 @@ private fun HomeSearchField(
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     filtered: Boolean,
+    appsOnly: Boolean,
+    onSubmit: () -> Unit,
     onFilter: () -> Unit
 ) {
     val focus = remember { FocusRequester() }
@@ -1370,8 +1390,9 @@ private fun HomeSearchField(
     val style = MaterialTheme.typography.bodyLarge
     val padding = with(LocalDensity.current) { 32.dp.roundToPx() }
     var width by remember { mutableIntStateOf(0) }
-    val hint = remember(width, padding, style, measure, Strings.lang) {
-        listOf(Strings.projectSearchHint, Strings.searchApps).firstOrNull {
+    val hint = remember(width, padding, style, measure, Strings.lang, appsOnly) {
+        val hints = if (appsOnly) listOf(Strings.projectSearchHint, Strings.searchApps) else listOf(Strings.globalSearchHint)
+        hints.firstOrNull {
             measure.measure(it, style, maxLines = 1).size.width + padding <= width
         } ?: Strings.search
     }
@@ -1389,7 +1410,10 @@ private fun HomeSearchField(
             singleLine = true,
             textStyle = style,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            keyboardActions = KeyboardActions(onSearch = {
+                keyboard?.hide()
+                onSubmit()
+            }),
             trailingIcon = if (query.isEmpty()) null else {
                 {
                     WtaIconButton(

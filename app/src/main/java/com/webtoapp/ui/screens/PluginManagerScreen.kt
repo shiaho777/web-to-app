@@ -49,6 +49,7 @@ private enum class PluginSource { ALL, INSTALLED, BUILT_IN, HIDDEN }
 
 @Composable
 fun PluginManagerScreen(
+    initialPluginId: String? = null,
     onNavigateBack: () -> Unit,
     onNavigateToEditor: (String?) -> Unit,
     onNavigateToMarket: () -> Unit = {}
@@ -71,7 +72,7 @@ fun PluginManagerScreen(
     var type by rememberSaveable { mutableStateOf<PluginKind?>(null) }
     var sorting by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
-    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var detail by rememberSaveable { mutableStateOf(initialPluginId) }
     var style by rememberSaveable { mutableStateOf<String?>(null) }
     var remove by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->

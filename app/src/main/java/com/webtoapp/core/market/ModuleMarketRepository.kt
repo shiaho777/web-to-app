@@ -274,6 +274,15 @@ class ModuleMarketRepository private constructor(
         }
     }
 
+    internal suspend fun localListings(): List<MarketModuleView> = withContext(Dispatchers.IO) {
+        val local = state.value as? MarketState.Loaded ?: MarketState.Loaded(
+            filterEntries(readCachedRegistry()?.modules.orEmpty()),
+            readCachedSubmissions()?.submissions.orEmpty(),
+            fromCache = true
+        )
+        local.communityListings()
+    }
+
     private fun readCachedRegistry(): ModuleMarketRegistry? {
         val file = File(cacheDir, REGISTRY_CACHE_FILE)
         if (!file.exists()) return null

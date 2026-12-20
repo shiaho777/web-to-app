@@ -298,6 +298,7 @@ private fun AppEditorDestination(
         return
     }
     CreateAppScreen(
+        initialSettingKey = entry.savedStateHandle["searchTarget"],
         viewModel = editor,
         isEdit = id != null,
         onBack = back,
@@ -404,6 +405,14 @@ fun AppNavigation(
                     HomeScreen(
                         viewModel = viewModel,
                         snackbarHostState = homeMessages,
+                        onSearchNavigate = { route, target ->
+                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
+                                navController.currentDestination?.route == Routes.HOME
+                            ) {
+                                navController.navigate(route)
+                                navController.currentBackStackEntry?.savedStateHandle?.set("searchTarget", target)
+                            }
+                        },
                         onCreateApp = {
                             navController.navigate(Routes.CREATE_APP)
                         },
@@ -975,16 +984,21 @@ fun AppNavigation(
                 DataBackupScreen(viewModel, onBack = { navController.popBackStackSafely(entry) })
             }
 
-            composable(Routes.ABOUT) {
-                AboutScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.ABOUT) { entry ->
+                com.webtoapp.ui.screens.SearchDestination(entry.savedStateHandle["searchTarget"]) {
+                    AboutScreen(onBack = { navController.popBackStackSafely() })
+                }
             }
 
-            composable(Routes.SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.SETTINGS) { entry ->
+                com.webtoapp.ui.screens.SearchDestination(entry.savedStateHandle["searchTarget"]) {
+                    SettingsScreen(onBack = { navController.popBackStackSafely() })
+                }
             }
 
-            composable(Routes.PLUGINS) {
+            composable(Routes.PLUGINS) { entry ->
                 PluginManagerScreen(
+                    initialPluginId = entry.savedStateHandle["searchTarget"],
                     onNavigateBack = { navController.popBackStackSafely() },
                     onNavigateToEditor = { pluginId ->
                         if (pluginId == null) {
@@ -1010,6 +1024,7 @@ fun AppNavigation(
                 val rawTab = backStackEntry.arguments?.getString("initialTab") ?: "0"
                 val initialTab = rawTab.toIntOrNull() ?: 0
                 ModuleMarketScreen(
+                    initialItemKey = backStackEntry.savedStateHandle["searchTarget"],
                     onNavigateBack = { navController.popBackStackSafely() },
                     initialTab = initialTab,
                     onOpenHostsAdBlock = { navController.navigate(Routes.HOSTS_ADBLOCK) }

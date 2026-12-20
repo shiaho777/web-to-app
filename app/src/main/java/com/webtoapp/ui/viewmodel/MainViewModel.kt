@@ -138,6 +138,8 @@ class MainViewModel(
         editState.value.iconBitmap?.recycle()
     }
 
+    internal suspend fun searchProjects() = repository.allWebApps.first()
+
     suspend fun getWebApp(id: Long): WebApp? = repository.getWebApp(id)
 
     internal val homeDeletion by lazy {
