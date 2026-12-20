@@ -326,9 +326,7 @@ console.log(security.developerOptionsEnabled, security.adbEnabled, security.isDe
 检查网络是否可用
 - 返回: boolean
 ```javascript
-if (NativeBridge.isNetworkAvailable()) {
-    // 有网络
-}
+console.log(NativeBridge.isNetworkAvailable());
 ```
 
 #### getNetworkType()
@@ -448,9 +446,7 @@ NativeBridge.exitFullscreen();
 检查是否处于全屏模式
 - 返回: boolean
 ```javascript
-if (NativeBridge.isFullscreen()) {
-    // 当前是全屏模式
-}
+console.log(NativeBridge.isFullscreen());
 ```
 
 #### googleSignIn(requestId)
@@ -463,10 +459,7 @@ if (NativeBridge.isFullscreen()) {
 ```javascript
 window.NativeBridgeGoogleSignInResult = function(requestId, payload) {
     if (payload.ok) {
-        // 把 payload.idToken 发给自己的后端验证后建立会话
         fetch('/auth/google', { method: 'POST', body: JSON.stringify({ idToken: payload.idToken }) });
-    } else {
-        // 回退到网页版 Google 登录
     }
 };
 NativeBridge.googleSignIn('sign-in-' + Date.now());
@@ -476,8 +469,18 @@ NativeBridge.googleSignIn('sign-in-' + Date.now());
 
 能力默认关闭。在编辑器的原生桥里打开「文件夹」后，系统 WebView 会注入 `window.WtaDirectory`。页面在用户点击里调用 `pick()`，系统弹出目录选择器；授权保存在本应用里，下次打开不用再选。导出的应用是另一个包名，需要再选一次。GeckoView 没有这组方法。
 
+#### showDirectoryPicker({ mode: 'readwrite' })
+
+```javascript
+const folder = await window.showDirectoryPicker({ mode: 'readwrite' });
+const file = await folder.getFileHandle('backup.json', { create: true });
+const writer = await file.createWritable();
+await writer.write(JSON.stringify(records));
+await writer.close();
+```
+
 #### directoryInfo()
-返回 `{ ok, granted, name?, writable? }`。未授权时 `granted` 为 false。
+返回 `{ ok, granted, grantId?, name?, writable? }`。未授权时 `granted` 为 false。
 
 #### pickDirectory(requestId)
 打开系统目录选择器。立即返回 `{ ok: true, pending: true }`，结果经 `window.NativeBridgeDirectoryResult(requestId, payload)` 送回。payload 与 `directoryInfo()` 相同，用户取消时为 `{ ok: false, error: "CANCELLED" }`。
@@ -2289,6 +2292,26 @@ await WtaDirectory.write('exports/image.png', pngBytes);
             put("ok", true)
             put("pending", true)
         }.toString()
+    }
+
+    @JavascriptInterface
+    fun directoryHandleEntry(id: String, path: String, directory: Boolean, create: Boolean): String =
+        withDirectoryHandle { directoryStore.entry(id, path, directory, create) }
+
+    @JavascriptInterface
+    fun writeDirectoryHandleChunk(id: String, path: String, data: String, append: Boolean): String =
+        withDirectoryHandle { directoryStore.writeHandleChunk(id, path, data, append) }
+
+    private inline fun withDirectoryHandle(operation: () -> String): String {
+        if (!capabilities.directory) return directoryError("DISABLED", "The folder capability is off")
+        if (!directoryCallerAllowed()) return directoryError("CALLER_NOT_ALLOWED", "Only the app's own pages can use the folder")
+        return try {
+            operation()
+        } catch (e: SecurityException) {
+            directoryError("NO_GRANT", "The folder is no longer available")
+        } catch (e: java.io.IOException) {
+            directoryError("IO", "The provider could not access the entry")
+        }
     }
 
     @JavascriptInterface
