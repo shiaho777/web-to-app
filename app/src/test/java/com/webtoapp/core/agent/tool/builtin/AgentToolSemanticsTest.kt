@@ -6,7 +6,7 @@ import com.webtoapp.core.agent.files.ProjectFileManager
 import com.webtoapp.core.agent.permission.PermissionPrompter
 import com.webtoapp.core.agent.todo.TodoManager
 import com.webtoapp.core.agent.tool.ToolContext
-import com.webtoapp.data.dao.WebAppDao
+import com.webtoapp.core.agent.AgentTestWebAppDao
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AiModel
@@ -145,7 +145,7 @@ class AgentToolSemanticsTest {
         assertTrue("ClearRuntimeCache must disclose the bundled-node exception", clear.contains("bundled"))
     }
 
-    private class FakeRepo(seed: WebApp? = null) : WebAppDao {
+    private class FakeRepo(seed: WebApp? = null) : AgentTestWebAppDao {
         private val nextId = MutableStateFlow(seed?.id?.plus(1) ?: 1L)
         private val apps = MutableStateFlow(seed?.let { listOf(it) } ?: emptyList<WebApp>())
         var updatedApp: WebApp? = null

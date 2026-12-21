@@ -286,6 +286,73 @@ tasks.matching { it.name == "preBuild" }.configureEach {
     }
 }
 
+abstract class CompileEntryAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val icon: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val platform: RegularFileProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val tools: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun compile() {
+        val src = sources.get().asFile
+        val dest = output.dir("light_entry").get().asFile.apply { mkdirs() }
+        val work = temporaryDir
+        val sdk = platform.get().asFile
+        val bin = tools.get().asFile
+        val windows = System.getProperty("os.name").startsWith("Windows")
+        fun execute(tool: File, vararg args: Any) {
+            val command = listOf(tool.absolutePath) + args.map { it.toString() }
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            val message = process.inputStream.bufferedReader().use { it.readText() }
+            if (process.waitFor() != 0) throw GradleException(message)
+        }
+        val classes = work.resolve("classes").apply { mkdirs() }
+        val javac = File(System.getProperty("java.home"), if (windows) "bin/javac.exe" else "bin/javac")
+        execute(javac, "--release", "8", "-classpath", sdk, "-d", classes, src.resolve("Launcher.java"))
+        execute(bin.resolve(if (windows) "d8.bat" else "d8"), "--release", "--lib", sdk, "--min-api", "24",
+            "--output", dest, classes.resolve("dev/webtoapp/entry/Launcher.class"))
+        val aapt = bin.resolve(if (windows) "aapt2.exe" else "aapt2")
+        val compiled = work.resolve("res.zip")
+        val linked = work.resolve("entry.ap_")
+        val resources = work.resolve("res")
+        src.resolve("res").copyRecursively(resources, overwrite = true)
+        icon.get().asFile.copyTo(resources.resolve("mipmap-mdpi/ic_launcher.png"), overwrite = true)
+        execute(aapt, "compile", "--dir", resources, "-o", compiled)
+        execute(aapt, "link", "-I", sdk, "--manifest", src.resolve("AndroidManifest.xml"), "-o", linked, compiled)
+        ZipFile(linked).use { zip ->
+            for (name in listOf("AndroidManifest.xml", "resources.arsc")) {
+                zip.getInputStream(zip.getEntry(name)).use { input ->
+                    dest.resolve("$name.bin").outputStream().use { input.copyTo(it) }
+                }
+            }
+            checkNotNull(zip.getEntry("res/mipmap-mdpi-v4/ic_launcher.png"))
+        }
+    }
+}
+
+val entrySdk = android.sdkDirectory
+val entryAssets = tasks.register<CompileEntryAssets>("compileEntryAssets") {
+    sources.set(layout.projectDirectory.dir("light-entry"))
+    icon.set(layout.projectDirectory.file("src/main/res/mipmap-mdpi/ic_launcher.png"))
+    platform.set(entrySdk.resolve("platforms/android-36/android.jar"))
+    tools.set(entrySdk.resolve("build-tools/36.0.0"))
+    output.set(layout.buildDirectory.dir("generated/entryAssets"))
+}
+
 val cloneHostAar = project(":clone-host").layout.buildDirectory.file("outputs/aar/clone-host-release.aar")
 val androidSdkDir = android.sdkDirectory
 
@@ -602,6 +669,7 @@ androidComponents {
         tasks.matching { it.name == "merge${capName}NativeLibs" }.configureEach {
             dependsOn(muslBridgeTask)
         }
+        variant.sources.assets?.addGeneratedSourceDirectory(entryAssets, CompileEntryAssets::output)
         variant.sources.jniLibs?.addGeneratedSourceDirectory(
             muslBridgeTask,
             BuildMuslBridgeTask::outputDir

@@ -210,6 +210,8 @@ class DataBackupManager(private val context: Context) {
         val relativeApp = updateAppPathsToRelative(app, resources)
         val shareableApp = relativeApp.copy(
             categoryId = null,
+            entryId = "",
+            entrySigner = null,
             apkExportConfig = relativeApp.apkExportConfig?.copy(publishedPerAppSigning = null)
         )
         val backupData = BackupData(
@@ -507,9 +509,7 @@ class DataBackupManager(private val context: Context) {
                 resourceCount = resourceFiles.size + localFiles.size,
                 signingKeyCount = signingKeys?.size ?: 0,
                 missingSigningKeys = if (signingKeys != null) {
-                    appsWithRelativePaths.count { app ->
-                        val reference = app.apkExportConfig?.publishedPerAppSigning
-                        if (reference == null) return@count false
+                    appsWithRelativePaths.flatMap { it.signingReferences() }.count { reference ->
                         val archived = signingKeys[reference.packageName] ?: return@count true
                         reference.certificateSha256 != PerAppSigningIdentity.fingerprint(archived.certificate)
                     }
@@ -524,10 +524,27 @@ class DataBackupManager(private val context: Context) {
         }
     }
 
+    private fun WebApp.entryReference(): PublishedPerAppSigning? {
+        val id = com.webtoapp.core.lightentry.EntryIdentity.validId(entryId) ?: return null
+        return entrySigner?.let {
+            PublishedPerAppSigning(com.webtoapp.core.lightentry.EntryIdentity.packageFor(id), it)
+        }
+    }
+
+    private fun WebApp.signingReferences() = listOfNotNull(apkExportConfig?.publishedPerAppSigning, entryReference())
+
     private fun appWithSigningReference(
         app: WebApp,
         signingKeys: MutableMap<String, JarSigner.SigningIdentity>?
     ): WebApp {
+        if (signingKeys != null) {
+            app.entryReference()?.let { ref ->
+                val identity = PerAppSigningIdentity.readExisting(context, ref.packageName)
+                if (identity != null && identity.certSha256Hex() == ref.certificateSha256) {
+                    signingKeys[ref.packageName] = identity.toSigningIdentity()
+                }
+            }
+        }
         val legacyPackageName = BuildMetadataWriter.findLegacyAutomaticPackageName(context, app)
         val project = if (legacyPackageName != null) app.copy(packageName = legacyPackageName) else app
         val config = project.apkExportConfig ?: return project
@@ -572,7 +589,8 @@ class DataBackupManager(private val context: Context) {
         signingKeys: Map<String, JarSigner.SigningIdentity>
     ): List<WebApp> {
         check(!sourceBundle || signingKeys.isEmpty()) { Strings.signingBackupInvalid }
-        val apps = data.apps.map { app ->
+        val apps = data.apps.map { source ->
+            val app = if (sourceBundle) source.copy(entryId = "", entrySigner = null) else source
             val config = app.apkExportConfig
             if (sourceBundle || data.version >= 6 || config?.perAppSigningEnabled != true ||
                 config.publishedPerAppSigning != null) {
@@ -585,7 +603,7 @@ class DataBackupManager(private val context: Context) {
                 )
             }
         }
-        val references = apps.mapNotNull { it.apkExportConfig?.publishedPerAppSigning }.groupBy { it.packageName }
+        val references = apps.flatMap { it.signingReferences() }.groupBy { it.packageName }
         signingKeys.forEach { (packageName, identity) ->
             val fingerprint = PerAppSigningIdentity.fingerprint(identity.certificate)
             check(references[packageName]?.any { it.certificateSha256 == fingerprint } == true) {
@@ -596,6 +614,10 @@ class DataBackupManager(private val context: Context) {
     }
 
     private fun needsSigningKey(app: WebApp): Boolean {
+        app.entryReference()?.let { reference ->
+            val key = PerAppSigningIdentity.readExisting(context, reference.packageName)
+            if (key?.certSha256Hex() != reference.certificateSha256) return true
+        }
         val config = app.apkExportConfig ?: return false
         val published = config.publishedPerAppSigning ?: return false
         if (!config.perAppSigningEnabled || published.packageName != ApkBuilder.resolvePackageName(app)) return false
@@ -715,7 +737,7 @@ class DataBackupManager(private val context: Context) {
                             check(!looksLikeSourceBundle) { Strings.signingBackupInvalid }
                             val chosen = selection
                             signingKeys = if (chosen != null && manifest.apps.none {
-                                it.id in chosen.ids && it.apkExportConfig?.publishedPerAppSigning?.certificateSha256 != null
+                                it.id in chosen.ids && it.signingReferences().any { ref -> ref.certificateSha256 != null }
                             }) emptyMap() else unlockSigningKeys(payload, signingPassword, prompt)
                         }
                         while (true) {
@@ -929,8 +951,8 @@ class DataBackupManager(private val context: Context) {
             saved
         }
         val database = AppDatabase.getInstance(context)
-        val references = incoming.mapNotNull { it.apkExportConfig?.publishedPerAppSigning }.toSet()
-        val includedKeys = if (!scoped) signingKeys else signingKeys.filter { (name, key) ->
+        val references = incoming.flatMap { it.signingReferences() }.toSet()
+        val includedKeys = if (!scoped && selection == null) signingKeys else signingKeys.filter { (name, key) ->
             PublishedPerAppSigning(name, PerAppSigningIdentity.fingerprint(key.certificate)) in references
         }
         val localsRestored = database.withTransaction {

@@ -101,6 +101,12 @@ interface WebAppDao {
     @Query("SELECT * FROM web_apps WHERE id = :id")
     fun getWebAppByIdFlow(id: Long): Flow<WebApp?>
 
+    @Query("SELECT * FROM web_apps WHERE entryId = :entryId LIMIT 2")
+    suspend fun entryMatches(entryId: String): List<WebApp>
+
+    @Query("UPDATE web_apps SET entrySigner = :signer WHERE id = :id AND entryId = :entryId AND (entrySigner IS NULL OR entrySigner = :signer)")
+    suspend fun pinEntrySigner(id: Long, entryId: String, signer: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(webApp: WebApp): Long
 
@@ -146,6 +152,8 @@ interface WebAppDao {
             (webApp.apkExportConfig ?: ApkExportConfig()).copy(publishedPerAppSigning = published)
         } else webApp.apkExportConfig
         update(webApp.copy(
+            entryId = current.entryId,
+            entrySigner = current.entrySigner,
             packageName = current.packageName ?: webApp.packageName ?: formerAutoPackageName,
             apkExportConfig = exportConfig
         ))

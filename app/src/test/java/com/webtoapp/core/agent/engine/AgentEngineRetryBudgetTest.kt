@@ -14,7 +14,7 @@ import com.webtoapp.core.agent.tool.ToolContext
 import com.webtoapp.core.agent.tool.ToolRegistry
 import com.webtoapp.core.agent.tool.ToolResult
 import com.webtoapp.core.ai.ApiKeyRotation
-import com.webtoapp.data.dao.WebAppDao
+import com.webtoapp.core.agent.AgentTestWebAppDao
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AiModel
@@ -118,7 +118,7 @@ class AgentEngineRetryBudgetTest {
         )
     }
 
-    private class FakeWebAppDao : WebAppDao {
+    private class FakeWebAppDao : AgentTestWebAppDao {
         override fun getAllWebApps(): Flow<List<WebApp>> = flowOf(emptyList())
         override fun getAllWebAppSummaries(): Flow<List<WebAppSummary>> = flowOf(emptyList())
         override fun getHttpWebApps(appType: AppType): Flow<List<WebAppStartupCandidate>> = flowOf(emptyList())

@@ -143,7 +143,13 @@ fun BuildApkScreen(
         return
     }
 
+    var launcher by rememberSaveable(appId) { mutableStateOf(false) }
+    if (launcher) {
+        EntryBuildScreen(repository, app, onBack) { launcher = false }
+        return
+    }
     BuildApkContent(
+        onLauncher = { launcher = true },
         repository = repository,
         session = session,
         webApp = app,
@@ -155,6 +161,7 @@ fun BuildApkScreen(
 
 @Composable
 private fun BuildApkContent(
+    onLauncher: () -> Unit,
     repository: WebAppRepository,
     session: BuildSession,
     webApp: WebApp,
@@ -511,6 +518,9 @@ private fun BuildApkContent(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (!isBuilding && output == null) {
+                item(key = "mode") { BuildModeRow(false, onLauncher) }
+            }
             item(key = "project") {
                 Box(
                     Modifier
@@ -1092,13 +1102,13 @@ private fun BuildSummaryRow(label: String, value: String) {
     }
 }
 
-private fun openApkWithChooser(context: android.content.Context, apkFile: java.io.File) {
+internal fun openApkWithChooser(context: android.content.Context, apkFile: java.io.File) {
     try {
         val uri = androidx.core.content.FileProvider.getUriForFile(
             context, "${context.packageName}.fileprovider", apkFile
         )
         val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "application/vnd.android.package-archive"
+            type = if (apkFile.extension == "zip") "application/zip" else "application/vnd.android.package-archive"
             putExtra(android.content.Intent.EXTRA_STREAM, uri)
             clipData = android.content.ClipData.newRawUri(apkFile.name, uri)
             addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
