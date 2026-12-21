@@ -24,4 +24,4 @@ Tap [Create App](/guide/main-screen/create-app) and choose the type that matches
 
 ## Customize the builder
 
-Use the [language button](/guide/main-screen/language) in the top bar to switch languages. Open [⋮ → UI Config](/guide/main-screen/dark-light) for dark mode, colors and font size.
+Use the [language button](/guide/main-screen/language) in the top bar to switch languages. Open [⋮ → Appearance](/guide/main-screen/dark-light) for dark mode, colors and font size.

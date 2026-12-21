@@ -3,6 +3,7 @@ package com.webtoapp.ui.appearance
 import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -30,8 +31,18 @@ internal enum class Palette(val pale: Color, val deep: Color) {
     }
 
     companion object {
-        val Default = BLUE
+        val Fallback = BLUE
     }
+}
+
+internal val supportsSystemColors: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+internal fun resolvePaletteKey(saved: String?): String = when {
+    saved == null || saved == AppAccent.DYNAMIC.name ->
+        if (supportsSystemColors) AppAccent.DYNAMIC.name else Palette.Fallback.name
+    Palette.entries.any { it.name == saved } || AppAccent.entries.any { it.name == saved } || saved.parseSeed() != null -> saved
+    else -> Palette.Fallback.name
 }
 
 internal fun Color.hex() = "#" + (toArgb() and 0xffffff).toString(16).padStart(6, '0').uppercase()
@@ -50,19 +61,34 @@ internal data class AppearanceColors(
 )
 
 internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors {
-    val preset = Palette.entries.find { it.name == key }
-    val accent = AppAccent.entries.find { it.name == key }
-    val wallpaper = if (accent == AppAccent.DYNAMIC && Build.VERSION.SDK_INT >= 31) {
-        dynamicLightColorScheme(this)
-    } else null
+    val resolved = resolvePaletteKey(key)
+    val preset = Palette.entries.find { it.name == resolved }
+    val accent = AppAccent.entries.find { it.name == resolved }
+    if (accent == AppAccent.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return systemAppearanceColors(dynamicLightColorScheme(this), dynamicDarkColorScheme(this), tint)
+    }
     val tones = when {
         preset != null -> Tones(preset.pale, preset.deep)
-        wallpaper != null -> wallpaper.primary.tones()
         accent != null -> accent.swatchPrimary.tones()
-        else -> key.parseSeed()?.tones() ?: Tones(Palette.Default.pale, Palette.Default.deep)
+        else -> requireNotNull(resolved.parseSeed()).tones()
     }
-    val supporting = (wallpaper?.tertiary ?: accent?.swatchSecondary)?.tones() ?: tones
-    val blue = tones.pale == Palette.BLUE.pale
+    return balancedColors(tones, accent?.swatchSecondary?.tones() ?: tones, tint)
+}
+
+internal fun systemAppearanceColors(light: ColorScheme, dark: ColorScheme, tint: Tint): AppearanceColors =
+    balancedColors(
+        systemTones(light.primaryContainer, dark.primaryContainer),
+        systemTones(light.tertiaryContainer, dark.tertiaryContainer),
+        tint
+    )
+
+private fun systemTones(light: Color, dark: Color) = Tones(
+    if (light.luminance() in paleRange) light else light.tones().pale,
+    if (dark.luminance() in deepRange) dark else dark.tones().deep
+)
+
+private fun balancedColors(tones: Tones, supporting: Tones, tint: Tint): AppearanceColors {
+    val blue = tones == Tones(Palette.BLUE.pale, Palette.BLUE.deep)
     val lightSelection = if (blue) Color(0xFFD3E3FF) else tones.deep.over(tones.pale, .045f)
     val darkSelection = if (blue) Color(0xFF21447F) else tones.pale.over(tones.deep, .06f)
     val lightAction = if (blue) Color(0xFFC4DAFF) else tones.deep.over(tones.pale, .11f)
@@ -123,6 +149,8 @@ private fun ColorScheme.withSurfaces(dark: Boolean, tint: Tint, card: Color, ton
     )
 }
 
+private val paleRange = 0.73f..0.86f
+private val deepRange = 0.035f..0.075f
 private const val MAX_PALE_SATURATION = .14f
 
 private data class Tones(val pale: Color, val deep: Color)
@@ -143,8 +171,8 @@ private fun Color.tones(): Tones {
         return sample(high)
     }
     val light = luminance()
-    val pale = if (light in 0.73f..0.86f && hsv[1] <= MAX_PALE_SATURATION) this
+    val pale = if (light in paleRange && hsv[1] <= MAX_PALE_SATURATION) this
         else tone(.74f + hsv[2] * .1f, hsv[1].coerceAtMost(MAX_PALE_SATURATION))
-    val deep = if (light in 0.035f..0.075f) this else tone(.036f + hsv[2] * .032f, (hsv[1] * 3.6f).coerceAtMost(.9f))
+    val deep = if (light in deepRange) this else tone(.036f + hsv[2] * .032f, (hsv[1] * 3.6f).coerceAtMost(.9f))
     return Tones(pale, deep)
 }

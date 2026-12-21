@@ -24,4 +24,4 @@
 
 ## 调整界面
 
-点顶栏的[语言按钮](/zh/guide/main-screen/language)切换语言。深色模式、主题色和字号在 [⋮ → UI 配置](/zh/guide/main-screen/dark-light)中调整。
+点顶栏的[语言按钮](/zh/guide/main-screen/language)切换语言。深色模式、主题色和字号在 [⋮ → 外观](/zh/guide/main-screen/dark-light)中调整。

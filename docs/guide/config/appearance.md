@@ -1,6 +1,6 @@
 # Appearance
 
-Change these settings for each project in [Edit Common Config](/guide/app-actions/edit-common-config/). For the builder’s own theme and font size, open [UI Config](/guide/main-screen/dark-light).
+Change these settings for each project in [Edit Common Config](/guide/app-actions/edit-common-config/). For the builder’s own theme and font size, open [Appearance](/guide/main-screen/dark-light).
 
 ## Layout & chrome
 
