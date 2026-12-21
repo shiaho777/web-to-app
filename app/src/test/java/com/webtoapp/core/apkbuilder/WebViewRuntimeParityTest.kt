@@ -14,6 +14,7 @@ import com.webtoapp.data.model.MultiWebConfig
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.SwipeRefreshZone
 import com.webtoapp.data.model.UserScript
+import com.webtoapp.data.model.VirtualControllerConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.shell.buildWebViewConfig
@@ -127,6 +128,8 @@ class WebViewRuntimeParityTest {
                     field.name == "customMediaPath" -> "https://example.test/error.png"
                     type == String::class.java -> "custom-${field.name}"
                     type.isEnum -> requireNotNull(type.enumConstants).first { it != original }
+                    type == VirtualControllerConfig::class.java ->
+                        VirtualControllerConfig(enabled = true, selected = 5, opacity = 67, haptics = false).duplicate("Dashboard")
                     type == List::class.java -> when (field.name) {
                         "injectScripts" -> listOf(UserScript("probe", "void 0"))
                         "hostsMappings" -> listOf(HostMappingEntry("example.test", "127.0.0.1"))

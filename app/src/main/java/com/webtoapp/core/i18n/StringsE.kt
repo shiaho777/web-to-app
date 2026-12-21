@@ -7892,9 +7892,9 @@ object StringsE {
         AppLanguage.KOREAN -> "언어 설정"
     }
     val size: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "size"
+        AppLanguage.CHINESE -> "尺寸"
         AppLanguage.ENGLISH -> "Size"
-        AppLanguage.ARABIC -> "size"
+        AppLanguage.ARABIC -> "الحجم"
         AppLanguage.PORTUGUESE -> "Tamanho"
         AppLanguage.SPANISH -> "Tamaño"
         AppLanguage.FRENCH -> "Taille"
