@@ -739,7 +739,9 @@ fun AdBlockSubscriptionSelectorDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(
+                        WtaButton(
+                            text = if (allFilteredSelected) Strings.clearAll else Strings.selectAll,
+                            variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
                             onClick = {
                                 if (allFilteredSelected) {
                                     onSelectionChange(selectedUrls - filteredSources.map { it.url }.toSet())
@@ -747,11 +749,7 @@ fun AdBlockSubscriptionSelectorDialog(
                                     onSelectionChange(selectedUrls + filteredSources.map { it.url })
                                 }
                             }
-                        ) {
-                            Text(
-                                if (allFilteredSelected) Strings.clearAll else Strings.selectAll
-                            )
-                        }
+                        )
                     }
 
                     LazyColumn(
@@ -2005,6 +2003,7 @@ private fun ViewportModeSelector(
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                     ) {
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = if (displayWidth == 0) "" else displayWidth.toString(),
                         onValueChange = { input ->
                             val width = input.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0
@@ -2026,10 +2025,6 @@ private fun ViewportModeSelector(
                             )
                         },
                         isError = displayWidth > 0 && (displayWidth < 320 || displayWidth > 3840),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                        )
                     )
                 }
             }
@@ -4329,6 +4324,7 @@ private fun IntegerField(
 ) {
     var raw by remember(value) { mutableStateOf(value.toString()) }
     OutlinedTextField(
+        colors = WtaDefaults.outlinedTextFieldColors(),
         value = raw,
         onValueChange = { input ->
             raw = input.filter { it.isDigit() }.take(6)

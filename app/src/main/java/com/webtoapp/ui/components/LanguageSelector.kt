@@ -1,6 +1,5 @@
 package com.webtoapp.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -12,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -42,8 +39,7 @@ import com.webtoapp.ui.animation.startupActionColors
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaPopIn
-import com.webtoapp.ui.design.WtaPopOut
+import com.webtoapp.ui.design.WtaChoiceMark
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
@@ -352,7 +348,7 @@ private fun LanguageOption(
 ) {
     val colors = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        if (selected) lerp(colors.primaryContainer, colors.onPrimaryContainer, .09f)
+        if (selected) colors.primaryContainer
         else colors.surface.copy(alpha = 0f),
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "languageSelection"
@@ -400,8 +396,6 @@ private fun LanguageOption(
             Box(Modifier.weight(1f)) { name() }
             Box(Modifier.weight(1.25f), contentAlignment = Alignment.CenterEnd) { detail() }
         }
-        AnimatedVisibility(visible = selected, enter = WtaPopIn, exit = WtaPopOut) {
-            Icon(Icons.Rounded.CheckCircle, null, Modifier.size(WtaSize.Icon), tint = colors.onPrimaryContainer)
-        }
+        WtaChoiceMark(selected, enabled, colors.onPrimaryContainer)
     }
 }

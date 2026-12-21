@@ -42,7 +42,12 @@ internal fun String.parseSeed(): Color? {
     return Color(0xFF000000L or (raw.toLongOrNull(16) ?: return null))
 }
 
-internal data class AppearanceColors(val light: ColorScheme, val dark: ColorScheme)
+internal data class AppearanceColors(
+    val light: ColorScheme,
+    val dark: ColorScheme,
+    val lightAction: Color,
+    val darkAction: Color
+)
 
 internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors {
     val preset = Palette.entries.find { it.name == key }
@@ -57,54 +62,64 @@ internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors
         else -> key.parseSeed()?.tones() ?: Tones(Palette.Default.pale, Palette.Default.deep)
     }
     val supporting = (wallpaper?.tertiary ?: accent?.swatchSecondary)?.tones() ?: tones
+    val blue = tones.pale == Palette.BLUE.pale
+    val lightSelection = if (blue) Color(0xFFD3E3FF) else tones.deep.over(tones.pale, .045f)
+    val darkSelection = if (blue) Color(0xFF21447F) else tones.pale.over(tones.deep, .06f)
+    val lightAction = if (blue) Color(0xFFC4DAFF) else tones.deep.over(tones.pale, .11f)
+    val darkAction = if (blue) Color(0xFF245197) else tones.pale.over(tones.deep, .12f)
 
     fun scheme(dark: Boolean): ColorScheme {
         val base = if (dark) AppThemes.Default.darkColors else AppThemes.Default.lightColors
         val primary = if (dark) tones.pale else tones.deep
-        val container = if (dark) tones.deep else tones.pale
+        val container = if (dark) darkSelection else lightSelection
         val tertiary = if (dark) supporting.pale else supporting.deep
         val tertiaryContainer = if (dark) supporting.deep else supporting.pale
-        return base.withSurfaces(dark, tint, container).copy(
-            primary = primary, onPrimary = container,
+        val card = when {
+            dark -> Color(0xFF292B2F)
+            blue -> Color(0xFFF0F4FA)
+            else -> tones.pale.over(Color(0xFFF8F8F8), .36f)
+        }
+        return base.withSurfaces(dark, tint, card, container).copy(
+            primary = primary, onPrimary = if (dark) tones.deep else tones.pale,
             primaryContainer = container, onPrimaryContainer = primary,
-            inversePrimary = container,
+            inversePrimary = if (dark) tones.deep else tones.pale,
             tertiary = tertiary, onTertiary = tertiaryContainer,
             tertiaryContainer = tertiaryContainer, onTertiaryContainer = tertiary
         )
     }
-    return AppearanceColors(scheme(false), scheme(true))
+    return AppearanceColors(scheme(false), scheme(true), lightAction, darkAction)
 }
 
-private fun ColorScheme.withSurfaces(dark: Boolean, tint: Tint, tone: Color): ColorScheme {
-    val strength = when (tint) {
-        Tint.SOFT -> if (dark) .14f else .38f
-        Tint.STANDARD -> if (dark) .32f else .76f
-        Tint.RICH -> if (dark) .52f else 1f
-    }
-    fun layer(gray: Int, weight: Float = 1f) =
-        tone.copy(alpha = strength * weight).compositeOver(Color(gray, gray, gray))
+private fun Color.over(base: Color, opacity: Float) = copy(alpha = opacity).compositeOver(base)
 
-    val bg = if (dark) layer(9) else layer(255)
+private fun ColorScheme.withSurfaces(dark: Boolean, tint: Tint, card: Color, tone: Color): ColorScheme {
+    val bg = if (dark) Color(0xFF191919) else Color.White
     val ink = if (dark) Color(0xFFF2F2F4) else Color(0xFF15161A)
-    val muted = if (dark) Color(0xFFBDC0C7) else Color(0xFF51535C)
+    val muted = if (dark) Color(0xFFCCD0D9) else Color(0xFF444955)
+    fun layer(color: Color) = when (tint) {
+        Tint.SOFT -> bg.over(color, .30f)
+        Tint.STANDARD -> color
+        Tint.RICH -> tone.over(color, .18f)
+    }
+    val panel = layer(card)
+    val inset = layer(if (dark) Color(0xFF25272A) else Color(0xFFF6F8FC))
+    val high = layer(if (dark) Color(0xFF32353B) else Color(0xFFE8EDF4))
+    val highest = layer(if (dark) Color(0xFF3C4047) else Color(0xFFDDE4EE))
     return copy(
         background = bg, onBackground = ink,
-        surface = if (dark) layer(24) else layer(255, .4f),
-        onSurface = ink, onSurfaceVariant = muted,
-        surfaceVariant = if (dark) layer(39) else layer(234, .44f),
-        surfaceTint = Color.Transparent,
-        surfaceDim = if (dark) bg else layer(222, .5f),
-        surfaceBright = if (dark) layer(52) else layer(255, .24f),
-        surfaceContainerLowest = if (dark) layer(13) else layer(255, .16f),
-        surfaceContainerLow = if (dark) layer(18) else layer(241, .26f),
-        surfaceContainer = if (dark) layer(32) else layer(230, .36f),
-        surfaceContainerHigh = if (dark) layer(39) else layer(224, .36f),
-        surfaceContainerHighest = if (dark) layer(49) else layer(217, .36f),
+        surface = panel, onSurface = ink, onSurfaceVariant = muted,
+        surfaceVariant = high, surfaceTint = Color.Transparent,
+        surfaceDim = if (dark) bg else highest,
+        surfaceBright = if (dark) highest else bg,
+        surfaceContainerLowest = bg,
+        surfaceContainerLow = inset,
+        surfaceContainer = panel,
+        surfaceContainerHigh = high,
+        surfaceContainerHighest = highest,
         secondary = muted, onSecondary = if (dark) Color(0xFF15161A) else Color.White,
-        secondaryContainer = if (dark) layer(36) else layer(233, .44f),
-        onSecondaryContainer = ink,
-        outlineVariant = if (dark) layer(66) else layer(205, .36f),
-        outline = if (dark) Color(0xFF85858C) else Color(0xFF767880)
+        secondaryContainer = high, onSecondaryContainer = ink,
+        outlineVariant = if (dark) Color(0xFF66738B) else Color(0xFF97A5BA),
+        outline = if (dark) Color(0xFF929BAA) else Color(0xFF727D90)
     )
 }
 

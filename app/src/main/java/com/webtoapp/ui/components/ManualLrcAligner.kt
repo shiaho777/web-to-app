@@ -1,6 +1,7 @@
 package com.webtoapp.ui.components
 
 import android.media.MediaPlayer
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.logging.AppLogger
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -482,6 +483,7 @@ private fun LyricsInputStep(
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
+            colors = WtaDefaults.outlinedTextFieldColors(),
             value = lyricsText,
             onValueChange = onTextChange,
             modifier = Modifier

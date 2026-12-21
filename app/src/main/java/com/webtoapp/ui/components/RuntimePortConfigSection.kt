@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.PortConflictMode
 import com.webtoapp.ui.design.WtaSegmentedRow
@@ -100,6 +101,7 @@ fun RuntimePortConfigSection(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = portInput,
                         onValueChange = { raw ->
                             val digits = raw.filter { it.isDigit() }.take(5)

@@ -147,9 +147,13 @@ internal fun EntryBuildScreen(
                     WtaSettingCard {
                         WtaSettingRow(title = Strings.buildSummaryTitle,
                             subtitle = "${output.name} · ${android.text.format.Formatter.formatFileSize(context, output.length())}")
-                        WtaSectionDivider()
-                        WtaSettingRow(title = Strings.buildAgain, onClick = session::reset)
                     }
+                }
+                item {
+                    WtaButton(
+                        onClick = session::reset, text = Strings.buildAgain,
+                        variant = WtaButtonVariant.Outlined, modifier = Modifier.fillMaxWidth()
+                    )
                 }
                 return@LazyColumn
             }
@@ -169,13 +173,17 @@ internal fun EntryBuildScreen(
             }
             if (batch) {
                 item {
-                    val all = ids.size == available.size
-                    WtaSettingRow(title = if (all) Strings.deselectAll else Strings.selectAll, enabled = !running,
-                        onClick = { selected = if (all) emptyList() else available.map { it.id } })
+                    val all = available.isNotEmpty() && ids.size == available.size
+                    WtaButton(
+                        text = if (all) Strings.deselectAll else Strings.selectAll,
+                        variant = WtaButtonVariant.Outlined,
+                        enabled = !running && available.isNotEmpty(),
+                        onClick = { selected = if (all) emptyList() else available.map { it.id } }
+                    )
                 }
                 items(available, key = { it.id }) { project ->
                     val included = project.id in selected
-                    WtaSelectableRow(title = project.name, selected = included, enabled = !running,
+                    WtaSelectableRow(title = project.name, selected = included, enabled = !running, multiple = true,
                         onClick = { selected = if (included) selected - project.id else selected + project.id })
                 }
             } else {

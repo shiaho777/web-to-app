@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSettingCard
@@ -100,19 +100,19 @@ internal fun GalleryFolderStrip(
     ) {
         LazyRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                FilterChip(
+                WtaChip(
                     selected = selectedId == null,
                     enabled = enabled,
                     onClick = { onSelect(null) },
-                    label = { Text(Strings.all) }
+                    label = Strings.all
                 )
             }
             items(folders, key = { it.id }) { folder ->
-                FilterChip(
+                WtaChip(
                     selected = selectedId == folder.id,
                     enabled = enabled,
                     onClick = { onSelect(folder.id) },
-                    label = { Text(folder.name) }
+                    label = folder.name
                 )
             }
         }

@@ -18,9 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,7 @@ import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.components.RuntimeSectionHeader
 import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaTextField
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -138,16 +136,12 @@ fun PhpExtensionsCard(
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1.5f)) {
-                    CustomPhpExtension.Kind.entries.forEachIndexed { index, kind ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = CustomPhpExtension.Kind.entries.size),
-                            onClick = { newExtKind = kind },
-                            selected = newExtKind == kind,
-                            label = { Text(if (kind == CustomPhpExtension.Kind.EXTENSION) "EXT" else "ZEND") }
-                        )
-                    }
-                }
+                WtaSegmentedRow(
+                    options = CustomPhpExtension.Kind.entries.map { if (it == CustomPhpExtension.Kind.EXTENSION) "EXT" else "ZEND" },
+                    selectedIndex = newExtKind.ordinal,
+                    onSelect = { newExtKind = CustomPhpExtension.Kind.entries[it] },
+                    modifier = Modifier.weight(1.5f)
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             WtaButton(

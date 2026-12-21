@@ -3,12 +3,14 @@ package com.webtoapp.ui.design
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +38,12 @@ internal fun stripPosition(x: Float, width: Int, count: Int, rtl: Boolean): Floa
     return (start / width * count - .5f).coerceIn(0f, count - 1f)
 }
 
+internal fun stripOffset(position: Float, count: Int, rtl: Boolean): Float {
+    if (count <= 1) return 0f
+    val slot = position.coerceIn(0f, count - 1f)
+    return if (rtl) count - 1 - slot else slot
+}
+
 @Composable
 internal fun WtaSelectionStrip(
     count: Int,
@@ -45,6 +53,7 @@ internal fun WtaSelectionStrip(
     enabled: Boolean = true,
     role: Role = Role.RadioButton,
     pagerPosition: (() -> Float)? = null,
+    showMark: Boolean = true,
     content: @Composable ColumnScope.(Int, Boolean) -> Unit
 ) {
     if (count == 0) return
@@ -87,15 +96,31 @@ internal fun WtaSelectionStrip(
             drag = null
         }
     }
+    val trackShape = MaterialTheme.shapes.extraLarge
+    val slotShape = MaterialTheme.shapes.large
     Row(
-        modifier.fillMaxWidth().selectableGroup().then(gesture)
+        modifier.fillMaxWidth()
+            .clip(trackShape)
+            .background(colors.surfaceContainerLow)
+            .border(colors.choiceBorder(enabled = enabled), trackShape)
+            .padding(WtaSpacing.Tiny)
+            .selectableGroup()
+            .then(gesture)
             .drawBehind {
                 if (active !in 0 until count) return@drawBehind
                 val slot = size.width / count
-                val offset = (drag ?: pagerPosition?.invoke() ?: position).coerceIn(0f, count - 1f)
-                val start = if (rtl) count - 1 - offset else offset
-                val radius = minOf(size.height / 2, 18.dp.toPx())
-                drawRoundRect(indicator, Offset(slot * start, 0f), Size(slot, size.height), CornerRadius(radius))
+                val start = stripOffset(drag ?: pagerPosition?.invoke() ?: position, count, rtl)
+                val bounds = Size(slot, size.height)
+                val radius = minOf(bounds.minDimension / 2, slotShape.topStart.toPx(bounds, this))
+                drawRoundRect(indicator, Offset(slot * start, 0f), bounds, CornerRadius(radius))
+                if (showMark) {
+                    val width = minOf(slot * .4f, 24.dp.toPx())
+                    drawRoundRect(
+                        colors.onPrimaryContainer.copy(alpha = if (enabled) 1f else WtaAlpha.Disabled),
+                        Offset(slot * (start + .5f) - width / 2, size.height - 5.dp.toPx()),
+                        Size(width, 2.dp.toPx()), CornerRadius(1.dp.toPx())
+                    )
+                }
             }.height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -110,7 +135,7 @@ internal fun WtaSelectionStrip(
             )
             Column(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = WtaSize.TouchTarget)
-                    .clip(MaterialTheme.shapes.extraLarge)
+                    .clip(slotShape)
                     .selectable(
                         selected = index == selectedIndex,
                         enabled = enabled,
@@ -148,11 +173,12 @@ fun WtaSegmentedRow(
     enabled: Boolean = true,
     preview: (@Composable ColumnScope.(Int, Boolean) -> Unit)? = null
 ) {
-    WtaSelectionStrip(options.size, selectedIndex, onSelect, modifier, enabled) { index, active ->
+    val check = options.size <= 3 && LocalDensity.current.fontScale <= 1.15f
+    WtaSelectionStrip(options.size, selectedIndex, onSelect, modifier, enabled, showMark = !check) { index, active ->
         preview?.invoke(this, index, active)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (active && preview != null) {
-                Icon(Icons.Filled.CheckCircle, null, Modifier.size(14.dp))
+            if (active && check) {
+                Icon(Icons.Filled.Check, null, Modifier.size(WtaSize.IconSmall))
                 Spacer(Modifier.width(4.dp))
             }
             Text(options[index], textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)

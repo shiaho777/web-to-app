@@ -496,7 +496,7 @@ private fun RuntimeConfirm(
                     WtaButton(
                         { selection = if (all) arrayListOf() else ArrayList(available) },
                         if (all) Strings.deselectAll else Strings.selectAll,
-                        modifier = Modifier.align(Alignment.End), variant = WtaButtonVariant.Text, size = WtaButtonSize.Small
+                        modifier = Modifier.align(Alignment.End), variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
                     )
                 }
                 options.forEach { item ->

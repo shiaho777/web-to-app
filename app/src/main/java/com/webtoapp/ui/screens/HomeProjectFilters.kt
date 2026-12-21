@@ -283,7 +283,7 @@ internal fun HomeSelectionSheet(
                                     excluded = (if (all) removed + ids else removed - ids).toLongArray()
                                 },
                                 text = if (all) Strings.projectDeselectGroup else Strings.projectSelectGroup,
-                                variant = WtaButtonVariant.Text,
+                                variant = WtaButtonVariant.Outlined,
                                 size = WtaButtonSize.Small
                             )
                         }
@@ -298,7 +298,7 @@ internal fun HomeSelectionSheet(
                         accent = if (deleting) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         subtitle = "$category · ${app.appType.homeTypePresentation().second}" +
                             if (app.url.isBlank()) "" else " · ${app.url}",
-                        modifier = Modifier.semantics { selected = checked },
+                        multiple = true,
                         leading = { ProjectIcon(app, null) },
                         onClick = { excluded = removed.toggleVisible(listOf(app)).toLongArray() }
                     )

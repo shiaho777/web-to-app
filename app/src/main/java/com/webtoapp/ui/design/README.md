@@ -21,7 +21,7 @@ Start with the screen closest to the change. The links below open the implementa
 | Pick a value or expand a panel | `WtaChoiceRow` shows the current `value`. Pass `isExpanded` for a disclosure. |
 | Pick one of 2–4 short, fixed options | [`WtaSegmentedRow`](WtaSelectionStrip.kt) supports tapping and dragging. Use the optional preview slot for an illustration above the label, as in [Appearance](../appearance/AppearanceChoices.kt). |
 | Set a value beside its label | [`WtaLabeledChoices`](WtaSelectionStrip.kt) puts longer labels above the options and keeps the title searchable. |
-| Pick from long labels or a changing list | [`WtaSelectableRow`](WtaControls.kt) with a check on the selected item |
+| Pick from long labels or a changing list | [`WtaSelectableRow`](WtaControls.kt) shows a single choice by default. Pass `multiple = true` for independent checkboxes. The entire row is one target. |
 | Enter text | [`WtaTextField`](WtaControls.kt) delegates to Material `OutlinedTextField`. Use strings for simple fields and the slot overload for formatted labels, prefixes and suffixes. |
 | Act on an item | [`WtaButton` or `WtaIconButton`](WtaButton.kt), [menu items](WtaMenu.kt) for secondary actions. Give icon-only actions a localized description. |
 | Filter items | [`WtaChip`](WtaControls.kt) uses Material `FilterChip`. Reserve the combined click and long-press path for the category menu. |
@@ -31,11 +31,11 @@ Start with the screen closest to the change. The links below open the implementa
 
 ## Interaction and surfaces
 
-[`WtaSegmentedRow`](WtaSelectionStrip.kt) and [`WtaTabRow`](WtaTabRow.kt) share a selection indicator. Keep the selected index in the caller. A drag previews each option and commits the final value on release. Canceling the gesture leaves the saved value untouched. Use the pager overload for swipeable content so the indicator follows the page position.
+[`WtaSegmentedRow`](WtaSelectionStrip.kt) and [`WtaTabRow`](WtaTabRow.kt) share a framed track and a moving indicator. Short groups show a check. Tabs, dense groups and enlarged text use an underline to preserve label space. Keep the selected index in the caller. A drag previews each option and commits the final value on release. Canceling the gesture leaves the saved value untouched. Use the pager overload for swipeable content so the indicator follows the page position.
 
 Use [`wtaControlIndication()`](WtaFeedback.kt) on custom clickable, toggleable and selectable rows. The same interaction source drives the press, mouse hover and keyboard focus feedback. Use `leadingMark = false` for a narrow horizontal choice. Material buttons and chips keep their own indications. Each action should have one click target and one source of haptic feedback.
 
-Keep the background, ordinary cards, inset controls and floating overlays visually distinct. Use `WtaCard` for panels, `WtaDefaults.switchColors()` for switches embedded in rows, and `WtaDefaults.floatingContainer` for overlays. Use the matching foreground color for each container. Let the user’s theme supply the palette and rounded corners.
+Use `background` for the page, `surface` for ordinary cards and `surfaceContainerLow` for inset controls. The host keeps pages white or charcoal as users change the accent or card tint. Use `primaryContainer` for selection and `WtaButton` for primary actions. Standalone actions such as Select all should have a visible boundary. Use `WtaDefaults.outlinedTextFieldColors()` for fields that need the full Material API. Use `WtaCard` for panels, `WtaDefaults.switchColors()` for switches embedded in rows, and `WtaDefaults.floatingContainer` for overlays. Use the matching foreground color for each container. Let the user’s theme supply the palette and rounded corners.
 
 ## Keep the screen consistent
 

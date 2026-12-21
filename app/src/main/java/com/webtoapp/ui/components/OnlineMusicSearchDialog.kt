@@ -41,6 +41,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.bgm.ChannelStatus
 import com.webtoapp.core.bgm.MusicChannel
 import com.webtoapp.ui.design.WtaChip
@@ -500,6 +501,7 @@ fun OnlineMusicSearchDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
+                            colors = WtaDefaults.outlinedTextFieldColors(),
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             placeholder = { Text(Strings.searchSongName) },

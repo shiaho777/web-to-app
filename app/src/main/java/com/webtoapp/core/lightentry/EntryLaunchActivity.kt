@@ -104,7 +104,12 @@ class EntryLaunchActivity : ComponentActivity() {
                             }
                             item { Text(Strings.entryRebind) }
                             items(apps, key = { it.id }) { app ->
-                                WtaSettingRow(title = app.name, subtitle = app.url, onClick = { selected = app })
+                                WtaSettingCard {
+                                    WtaSelectableRow(
+                                        title = app.name, subtitle = app.url, selected = selected?.id == app.id,
+                                        onClick = { selected = app }
+                                    )
+                                }
                             }
                         }
                     }

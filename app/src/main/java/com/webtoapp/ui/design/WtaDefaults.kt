@@ -1,5 +1,7 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SwitchDefaults
@@ -7,8 +9,22 @@ import androidx.compose.material3.TextFieldColors
 import com.webtoapp.ui.theme.LocalIsDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.unit.dp
+
+internal fun ColorScheme.choiceBorder(selected: Boolean = false, enabled: Boolean = true) = BorderStroke(
+    if (selected) 1.5.dp else 1.dp,
+    when {
+        !enabled -> onSurface.copy(alpha = .12f)
+        selected -> onPrimaryContainer.copy(alpha = .60f)
+        else -> outlineVariant.copy(alpha = .55f)
+    }
+)
 
 object WtaDefaults {
+
+    val primaryActionContainer: Color
+        @Composable get() = LocalActionContainer.current.takeOrElse { MaterialTheme.colorScheme.primaryContainer }
 
     val floatingContainer: Color
         @Composable get() = with(MaterialTheme.colorScheme) {
