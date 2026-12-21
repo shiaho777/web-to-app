@@ -1151,6 +1151,7 @@ class WebViewManager(
             staticPackHandlers.remove(this)?.invoke()
             releaseSafeArea(this)
             if (config.javaScriptEnabled) {
+                installSelectionColor(this, config)
                 if (config.virtualController.enabled) {
                     documentScripts.install(this, DocumentScript.CONTROLLER) { ControllerScript.start(config.virtualController) }
                 }
@@ -1966,6 +1967,7 @@ class WebViewManager(
                 ) {
                     view.evaluateJavascript(IMAGE_REPAIR_JS, null)
                 }
+                if (view != null) finishSelectionColor(view, config)
                 callbacks.onPageFinished(url)
 
                 if (config.primeUserActivation &&
@@ -3293,7 +3295,7 @@ class WebViewManager(
                     com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
                 ) {
                     return openRealScriptPopup(
-                        view, resultMsg, config.textZoomPercent, callbacks,
+                        view, resultMsg, config, callbacks,
                         tappedPopup = tappedPopupHandoffs[view]?.takeIf { isUserGesture && !isDialog }
                     )
                 }
@@ -3359,19 +3361,32 @@ class WebViewManager(
         }
     }
 
+    private fun installSelectionColor(view: WebView, config: WebViewConfig) {
+        if (!config.javaScriptEnabled) return
+        config.controlAccent.selectionScript()?.let { script ->
+            documentScripts.install(view, DocumentScript.SELECTION_COLOR) { script }
+        }
+    }
+
+    private fun finishSelectionColor(view: WebView, config: WebViewConfig) {
+        if (!config.javaScriptEnabled || documentScripts.contains(view, DocumentScript.SELECTION_COLOR)) return
+        config.controlAccent.selectionScript()?.let { view.evaluateJavascript(it, null) }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun openRealScriptPopup(
         parent: WebView,
         resultMsg: android.os.Message?,
-        textZoomPercent: Int?,
+        config: WebViewConfig,
         callbacks: WebViewCallbacks,
         opener: WebView = parent,
         tappedPopup: TappedPopupHandoff? = null
     ): Boolean {
         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-        val popup = AutofillWebView(context)
+        val popup = AutofillWebView(parent.context)
         SystemAutofill.inherit(popup, parent)
-        popup.applyConfiguredTextZoom(textZoomPercent)
+        popup.applyConfiguredTextZoom(config.textZoomPercent)
+        installSelectionColor(popup, config)
         popup.settings.javaScriptEnabled = parent.settings.javaScriptEnabled
         popup.settings.javaScriptCanOpenWindowsAutomatically = true
         popup.settings.setSupportMultipleWindows(true)
@@ -3386,6 +3401,10 @@ class WebViewManager(
         var pageCommitted = false
         var initialNavigation = true
         popup.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                finishSelectionColor(view, config)
+            }
+
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 initialNavigation = false
                 if (!url.isNullOrBlank() && url != "about:blank") pageCommitted = true
@@ -3421,13 +3440,14 @@ class WebViewManager(
                 nested: android.os.Message?
             ): Boolean {
                 val childParent = view ?: return false
-                return openRealScriptPopup(childParent, nested, textZoomPercent, callbacks, opener)
+                return openRealScriptPopup(childParent, nested, config, callbacks, opener)
             }
         }
         var destroyed = false
         fun destroyPopup() {
             if (destroyed) return
             destroyed = true
+            documentScripts.remove(popup)
             runCatching { popup.stopLoading() }
             runCatching { popup.destroy() }
         }

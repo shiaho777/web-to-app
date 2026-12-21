@@ -70,6 +70,10 @@ internal fun editorSettingsCatalog(
         }
         row(s.screenBrightnessLabel, s.screenBrightnessAuto, s.screenBrightnessManual)
     }
+    card(EditorConfigCard.CONTROL_ACCENT, s.controlAccent, "WebView", "accent color", "选字手柄", "选择手柄", "selection handles", "date picker") {
+        rows(s.statusBarLightModeLabel, s.accentFollowLight, s.statusBarDarkModeLabel)
+        group(s.pageSelectionColor, "::selection", "高亮", "highlight") { row(s.selectionBackground) }
+    }
     card(EditorConfigCard.CONTROLLER, s.virtualController, "gamepad", "joystick", "keyboard", "WASD", "mouse", "游戏手柄", "虚拟键盘", "摇杆", "按键映射") {
         row(s.controllerLayout, s.controllerPad, s.controllerStick, s.controllerMouse, s.controllerKeyboard)
     }

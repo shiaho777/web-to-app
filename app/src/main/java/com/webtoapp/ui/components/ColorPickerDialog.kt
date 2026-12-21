@@ -77,13 +77,16 @@ private fun presetColors() = listOf(
 fun ColorPickerDialog(
     currentColor: String?,
     onColorSelected: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    opaqueOnly: Boolean = false
 ) {
-    val colors = remember(Strings.currentLanguage.value) { presetColors() }
+    val colors = remember(Strings.currentLanguage.value, opaqueOnly) {
+        presetColors().filter { !opaqueOnly || it.hex.length == 7 }
+    }
     var customColorInput by rememberSaveable(currentColor) {
         mutableStateOf(currentColor?.removePrefix("#")?.takeIf { it.isNotBlank() } ?: "2196F3")
     }
-    val valid = (customColorInput.length == 6 || customColorInput.length == 8) && customColorInput.all { it in "0123456789ABCDEFabcdef" }
+    val valid = (customColorInput.length == 6 || (!opaqueOnly && customColorInput.length == 8)) && customColorInput.all { it in "0123456789ABCDEFabcdef" }
     val selectedColor = "#" + customColorInput
     val preview by animateColorAsState(
         if (valid) parseColor(selectedColor) else MaterialTheme.colorScheme.surfaceContainer,
@@ -125,7 +128,7 @@ fun ColorPickerDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = selectedColor.uppercase(),
+                            text = "\u200E${selectedColor.uppercase()}",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -171,8 +174,11 @@ fun ColorPickerDialog(
                     },
                     isError = !valid,
                     label = { Text(Strings.hexColor) },
-                    placeholder = { Text(Strings.hexColorHint) },
+                    placeholder = { Text(if (opaqueOnly) "RRGGBB" else Strings.hexColorHint) },
                     prefix = { Text("#") },
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+                    ),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(
@@ -181,7 +187,7 @@ fun ColorPickerDialog(
                     ),
                     keyboardActions = KeyboardActions(onDone = { confirm() }),
                     supportingText = {
-                        if (!valid || LocalShowDescriptions.current) Text(Strings.hexColorFormat)
+                        if (!valid || LocalShowDescriptions.current) Text(if (opaqueOnly) "#RRGGBB" else Strings.hexColorFormat)
                     }
                 )
             }

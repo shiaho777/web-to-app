@@ -1577,6 +1577,8 @@ data class WebViewShellConfig(
     @SerializedName("backButtonBehavior")
     val backButtonBehavior: String = "GO_BACK",
 
+    @SerializedName("controlAccent")
+    val controlAccent: com.webtoapp.data.model.ControlAccentConfig = com.webtoapp.data.model.ControlAccentConfig(),
     @SerializedName("virtualController")
     val virtualController: com.webtoapp.data.model.VirtualControllerConfig = com.webtoapp.data.model.VirtualControllerConfig(),
     @SerializedName("forwardVolumeKeys")

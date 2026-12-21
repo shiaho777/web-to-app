@@ -202,6 +202,7 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         Strings.twaImmersive -> config.browserLaunch.immersive
         "JavaScript" -> config.javaScriptEnabled
         else -> if (setting.path.size != 1) null else when (setting.card) {
+            EditorConfigCard.CONTROL_ACCENT -> config.controlAccent.enabled || config.controlAccent.selectionEnabled
             EditorConfigCard.CONTROLLER -> config.virtualController.enabled
             EditorConfigCard.FULLSCREEN -> config.fullscreenEnabled
             EditorConfigCard.BROWSER_TOOLBAR -> config.browserToolbarEnabled

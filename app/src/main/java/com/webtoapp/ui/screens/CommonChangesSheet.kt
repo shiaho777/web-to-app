@@ -27,6 +27,7 @@ internal fun EditorConfigCard.commonIcon(): ImageVector = when (this) {
     EditorConfigCard.FULLSCREEN -> Icons.Outlined.Fullscreen
     EditorConfigCard.ORIENTATION -> Icons.Outlined.ScreenRotation
     EditorConfigCard.KEEP_SCREEN_ON -> Icons.Outlined.BrightnessMedium
+    EditorConfigCard.CONTROL_ACCENT -> Icons.Outlined.Palette
     EditorConfigCard.CONTROLLER -> Icons.Outlined.SportsEsports
     EditorConfigCard.FLOATING_WINDOW -> Icons.Outlined.PictureInPicture
     EditorConfigCard.LONG_PRESS_MENU -> Icons.Outlined.TouchApp

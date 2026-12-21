@@ -96,7 +96,7 @@ class EditorSettingsSearchTest {
         assertThat(image.map { it.title }).containsNoneOf(Strings.labelUrl, Strings.resumeLastPageOnLaunchTitle, Strings.audioMixingTitle)
         assertThat(web.map { it.title }).containsAtLeast(Strings.webTextSize, Strings.autoRefreshIntervalLabel, Strings.fwLockPosition)
         assertThat(EditorConfigCard.PWA.listIndex(AppType.WEB, hasError = false)).isEqualTo(2)
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(27)
+        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(28)
         assertThat(EditorConfigCard.EXPORT.listIndex(AppType.IMAGE, hasError = true)).isEqualTo(25)
     }
 
@@ -162,6 +162,20 @@ class EditorSettingsSearchTest {
             assertThat(editorSettingsCatalog(AppType.WEB, true, mode).map { it.card }).doesNotContain(EditorConfigCard.CONTROLLER)
         }
         assertThat(editorSettingsCatalog(AppType.HTML, true).map { it.card }).contains(EditorConfigCard.CONTROLLER)
+    }
+
+    @Test
+    fun selectionAndAccentSearchTargetEmbeddedPagesWithoutChangingDefaults() {
+        Strings.setLanguage(AppLanguage.ENGLISH)
+        val results = search()
+        assertThat(results.find("selection handles").map { it.title }).contains(Strings.controlAccent)
+        val target = results.find(Strings.selectionBackground).first { it.card == EditorConfigCard.CONTROL_ACCENT && it.title == Strings.selectionBackground }
+        assertThat(target.path).containsExactly(Strings.controlAccent, Strings.pageSelectionColor, Strings.selectionBackground).inOrder()
+        for (mode in listOf("CUSTOM_TABS", "TWA")) {
+            assertThat(editorSettingsCatalog(AppType.WEB, true, mode).map { it.card }).doesNotContain(EditorConfigCard.CONTROL_ACCENT)
+        }
+        assertThat(editorSettingsCatalog(AppType.HTML, true).map { it.card }).contains(EditorConfigCard.CONTROL_ACCENT)
+        assertThat(EditorConfigCard.CONTROL_ACCENT.isVisible(AppType.GALLERY)).isFalse()
     }
 
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))

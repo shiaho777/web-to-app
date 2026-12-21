@@ -449,6 +449,7 @@ data class WebViewConfig(
 
     val showFloatingBackButton: Boolean = false,
     val backButtonBehavior: String = BACK_GO_BACK,
+    val controlAccent: com.webtoapp.data.model.ControlAccentConfig = com.webtoapp.data.model.ControlAccentConfig(),
     val virtualController: com.webtoapp.data.model.VirtualControllerConfig = com.webtoapp.data.model.VirtualControllerConfig(),
     val forwardVolumeKeys: Boolean = false,
     val consumeVolumeKeys: Boolean = false,

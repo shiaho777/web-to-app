@@ -572,6 +572,11 @@ fun CreateAppScreen(
                 )
             }
 
+            editorCard(EditorConfigCard.CONTROL_ACCENT, selection, external) {
+                ControlAccentCard(editState.webViewConfig.controlAccent) { accent ->
+                    viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(controlAccent = accent)) }
+                }
+            }
             editorCard(EditorConfigCard.CONTROLLER, selection, external) {
                 VirtualControllerCard(editState.webViewConfig.virtualController) { controller ->
                     viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(virtualController = controller)) }

@@ -526,6 +526,7 @@ data class WebViewBlock(
     val openTappedLinksInBrowser: Boolean = false,
     val showFloatingBackButton: Boolean = false,
     val backButtonBehavior: String = "GO_BACK",
+    val controlAccent: com.webtoapp.data.model.ControlAccentConfig = com.webtoapp.data.model.ControlAccentConfig(),
     val virtualController: com.webtoapp.data.model.VirtualControllerConfig = com.webtoapp.data.model.VirtualControllerConfig(),
     val forwardVolumeKeys: Boolean = false,
     val consumeVolumeKeys: Boolean = false,

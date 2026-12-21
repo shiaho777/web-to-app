@@ -167,6 +167,7 @@ class WebViewConfigBooleanCoverageTest {
             url = "https://t.example.com",
             webViewConfig = WebViewConfig(
                 userAgentMode = com.webtoapp.data.model.UserAgentMode.CHROME_DESKTOP,
+                controlAccent = com.webtoapp.data.model.ControlAccentConfig(true, "#AF0873", false, "#18D5B0", true, "#6044EE88"),
                 virtualController = com.webtoapp.data.model.VirtualControllerConfig(true, 5).duplicate("Desk"),
                 browserLaunch = com.webtoapp.data.model.BrowserLaunchConfig(mode = "TWA", immersive = true),
                 customUserAgent = "CustomUA/2.0",
@@ -207,7 +208,9 @@ class WebViewConfigBooleanCoverageTest {
             assertThat(actual).isEqualTo(expected.toString())
         }
 
+        assertThat(com.webtoapp.ui.shell.buildWebViewConfig(shell).controlAccent).isEqualTo(app.webViewConfig.controlAccent)
         assertThat(com.webtoapp.ui.shell.buildWebViewConfig(shell).virtualController).isEqualTo(app.webViewConfig.virtualController)
+        assertThat(shell.webViewConfig.controlAccent).isEqualTo(app.webViewConfig.controlAccent)
         assertThat(shell.webViewConfig.virtualController).isEqualTo(app.webViewConfig.virtualController)
         assertThat(shell.webViewConfig.browserLaunch).isEqualTo(app.webViewConfig.browserLaunch)
         readShell("userAgentMode", "CHROME_DESKTOP")

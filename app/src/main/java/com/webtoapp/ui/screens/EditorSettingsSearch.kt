@@ -25,6 +25,7 @@ internal enum class EditorConfigCard(val section: EditorConfigSection) {
     FULLSCREEN(EditorConfigSection.BROWSING),
     ORIENTATION(EditorConfigSection.BROWSING),
     KEEP_SCREEN_ON(EditorConfigSection.BROWSING),
+    CONTROL_ACCENT(EditorConfigSection.BROWSING),
     CONTROLLER(EditorConfigSection.BROWSING),
     FLOATING_WINDOW(EditorConfigSection.BROWSING),
     LONG_PRESS_MENU(EditorConfigSection.BROWSING),
@@ -43,7 +44,7 @@ internal enum class EditorConfigCard(val section: EditorConfigSection) {
     EXPORT(EditorConfigSection.EXPORT);
 
     fun isVisible(appType: AppType, external: Boolean = false): Boolean = when {
-        this == CONTROLLER -> !external && appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
+        this == CONTROL_ACCENT || this == CONTROLLER -> !external && appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
         appType != AppType.WEB -> this != PWA && this != WEB_LAUNCH
         external -> this == BASIC_INFO || this == WEB_LAUNCH || this == ORIENTATION || this == SPLASH ||
             this == ANNOUNCEMENT || this == ACTIVATION || this == EXPORT
