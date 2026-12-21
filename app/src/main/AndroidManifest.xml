@@ -399,6 +399,12 @@
         </provider>
 
         <provider
+            android:name=".ui.appearance.SystemPaletteProvider"
+            android:authorities="${applicationId}.systempalette"
+            android:exported="false"
+            android:process=":systempalette" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"

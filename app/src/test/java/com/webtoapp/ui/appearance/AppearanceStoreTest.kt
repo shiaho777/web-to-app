@@ -1,8 +1,6 @@
 package com.webtoapp.ui.appearance
 
 import android.app.Application
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.datastore.preferences.core.emptyPreferences
@@ -50,12 +48,30 @@ class AppearanceStoreTest {
     }
 
     @Test
+    fun `resource changes refresh a pinned WebView palette without querying when local colors update`() = runBlocking {
+        val purple = SystemPalette(Color(0xFFF0DBFF), Color(0xFF563B71), Color.White, Color.Black)
+        val green = purple.copy(lightPrimary = Color(0xFFAFF2C4), darkPrimary = Color(0xFF005231))
+        val tracker = SystemPaletteTracker(purple)
+        tracker.refresh(green) { error("Local palette already changed") }
+        assertThat(tracker.current).isEqualTo(green)
+        tracker.refresh(green) { purple }
+        assertThat(tracker.current).isEqualTo(purple)
+        tracker.refresh(green) { null }
+        assertThat(tracker.current).isEqualTo(purple)
+        tracker.refresh(green) { green }
+        assertThat(tracker.current).isEqualTo(green)
+        tracker.refresh(purple) { error("Local palette is current again") }
+        assertThat(tracker.current).isEqualTo(purple)
+    }
+
+    @Test
     fun `system container colors retain their hue and contrast on neutral pages`() {
-        val light = lightColorScheme(primaryContainer = Color(0xFFF0DBFF))
-        val dark = darkColorScheme(primaryContainer = Color(0xFF563B71))
-        val colors = systemAppearanceColors(light, dark, Tint.STANDARD)
-        assertThat(colors.light.primary).isEqualTo(dark.primaryContainer)
-        assertThat(colors.dark.primary).isEqualTo(light.primaryContainer)
+        val system = SystemPalette(Color(0xFFF0DBFF), Color(0xFF563B71), Color(0xFFAFF2C4), Color(0xFF005231))
+        val refreshed = requireNotNull(SystemPalette.fromBundle(system.toBundle()))
+        assertThat(refreshed).isEqualTo(system)
+        val colors = refreshed.balanced(Tint.STANDARD)
+        assertThat(colors.light.primary).isEqualTo(system.darkPrimary)
+        assertThat(colors.dark.primary).isEqualTo(system.lightPrimary)
         assertThat(colors.light.background).isEqualTo(Color.White)
         assertThat(colors.dark.background.hex()).isEqualTo("#191919")
         assertThat(contrast(colors.lightAction, colors.light.onPrimaryContainer)).isAtLeast(4.5f)

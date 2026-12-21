@@ -3,8 +3,6 @@ package com.webtoapp.ui.appearance
 import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -65,7 +63,7 @@ internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors
     val preset = Palette.entries.find { it.name == resolved }
     val accent = AppAccent.entries.find { it.name == resolved }
     if (accent == AppAccent.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        return systemAppearanceColors(dynamicLightColorScheme(this), dynamicDarkColorScheme(this), tint)
+        return (SystemPaletteUpdates.current ?: SystemPalette.read(this)).balanced(tint)
     }
     val tones = when {
         preset != null -> Tones(preset.pale, preset.deep)
@@ -75,10 +73,10 @@ internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors
     return balancedColors(tones, accent?.swatchSecondary?.tones() ?: tones, tint)
 }
 
-internal fun systemAppearanceColors(light: ColorScheme, dark: ColorScheme, tint: Tint): AppearanceColors =
+internal fun SystemPalette.balanced(tint: Tint): AppearanceColors =
     balancedColors(
-        systemTones(light.primaryContainer, dark.primaryContainer),
-        systemTones(light.tertiaryContainer, dark.tertiaryContainer),
+        systemTones(lightPrimary, darkPrimary),
+        systemTones(lightTertiary, darkTertiary),
         tint
     )
 

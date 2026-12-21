@@ -174,7 +174,7 @@ internal fun HostAppearanceTheme(content: @Composable (Boolean) -> Unit) {
     }
     val font = family ?: return
     val key = state.preview?.hex() ?: appearance.key
-    val colors = remember(key, appearance.tint, LocalConfiguration.current) { context.appearanceColors(key, appearance.tint) }
+    val colors = remember(key, appearance.tint, LocalConfiguration.current, SystemPaletteUpdates.current) { context.appearanceColors(key, appearance.tint) }
     CompositionLocalProvider(
         LocalAppearance provides state,
         LocalPreferences provides appearance,

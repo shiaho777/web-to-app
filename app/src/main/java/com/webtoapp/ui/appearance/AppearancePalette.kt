@@ -74,7 +74,7 @@ internal fun AppearancePalette() {
         }
         val context = LocalContext.current
         val system = if (supportsSystemColors) {
-            val preview = remember(context, prefs.tint, LocalConfiguration.current) {
+            val preview = remember(context, prefs.tint, LocalConfiguration.current, SystemPaletteUpdates.current) {
                 context.appearanceColors(AppAccent.DYNAMIC.name, prefs.tint)
             }
             if (dark) preview.dark else preview.light

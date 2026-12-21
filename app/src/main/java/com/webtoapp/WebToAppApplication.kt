@@ -25,6 +25,7 @@ import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.repository.WebAppRepository
 import com.webtoapp.data.repository.AppCategoryRepository
 import com.webtoapp.di.appModules
+import com.webtoapp.ui.appearance.SystemPaletteUpdates
 import com.webtoapp.ui.webview.PreviewTrust
 import com.webtoapp.ui.webview.WebViewDocumentActivity
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        if (isPaletteProcess()) return
         previewTrust = PreviewTrust.inProcess(base)
         if (previewTrust != PreviewTrust.HOST && PreviewTrust.supportsSeparateData(base)) {
             previewTrust.initialize(base)
@@ -76,6 +78,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        if (isPaletteProcess()) return
         Strings.initialize(this)
 
         if (isNodeJsProcess()) {
@@ -111,6 +114,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             return
         }
 
+        SystemPaletteUpdates.observe(this, appScope)
         appStartupManager = AppStartupManager(
             loggingStartup = LoggingStartup(this),
             shellRuntimeStartup = ShellRuntimeStartup(
@@ -223,6 +227,9 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             AppLogger.e("WebToAppApplication", "Shell runtime initialization failed", e)
         }
     }
+
+    private fun isPaletteProcess(): Boolean =
+        android.os.Build.VERSION.SDK_INT >= 35 && Application.getProcessName() == "$packageName:systempalette"
 
     private fun isNodeJsProcess(): Boolean {
         return try {
