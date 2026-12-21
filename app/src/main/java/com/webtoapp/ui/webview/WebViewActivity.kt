@@ -285,7 +285,7 @@ open class WebViewActivity : AppCompatActivity() {
     private var webView: WebView? = null
     internal var nativeBridge: com.webtoapp.core.webview.NativeBridge? = null
     internal var browserSurface: BrowserSurface? = null
-    private var customView: View? = null
+    internal var customView by mutableStateOf<View?>(null)
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     internal var mediaSessionBridge: com.webtoapp.core.webview.MediaSessionBridge? = null
@@ -3466,6 +3466,12 @@ fun WebViewScreen(
                 }
             }
 
+            webApp?.let { app ->
+                com.webtoapp.ui.shared.VirtualControllerLayer(
+                    app.webViewConfig.virtualController, browserSurfaceRef, currentUrl, isLoading,
+                    (context as? WebViewActivity)?.customView, "preview-${app.id}"
+                )
+            }
             BgmOverlays(bgmState)
 
             ServerPreviewOverlay(previewState) { previewRetry++ }

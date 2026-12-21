@@ -5,6 +5,305 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val virtualController: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "虚拟控制器"
+        AppLanguage.ENGLISH -> "Virtual controller"
+        AppLanguage.ARABIC -> "وحدة تحكم افتراضية"
+        AppLanguage.PORTUGUESE -> "Controle virtual"
+        AppLanguage.SPANISH -> "Mando virtual"
+        AppLanguage.FRENCH -> "Manette virtuelle"
+        AppLanguage.GERMAN -> "Virtueller Controller"
+        AppLanguage.RUSSIAN -> "Виртуальный контроллер"
+        AppLanguage.JAPANESE -> "仮想コントローラー"
+        AppLanguage.KOREAN -> "가상 컨트롤러"
+    }
+
+    val controllerLayout: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "控制器布局"
+        AppLanguage.ENGLISH -> "Controller layout"
+        AppLanguage.ARABIC -> "تخطيط وحدة التحكم"
+        AppLanguage.PORTUGUESE -> "Layout do controle"
+        AppLanguage.SPANISH -> "Diseño del mando"
+        AppLanguage.FRENCH -> "Disposition des commandes"
+        AppLanguage.GERMAN -> "Controller-Layout"
+        AppLanguage.RUSSIAN -> "Раскладка контроллера"
+        AppLanguage.JAPANESE -> "ボタン配置"
+        AppLanguage.KOREAN -> "컨트롤러 배치"
+    }
+
+    val controllerHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在网页上叠加按键、摇杆和触控板。拖动调整位置，点按编辑映射。"
+        AppLanguage.ENGLISH -> "Overlay keys, sticks and a touchpad on the page. Drag to move, tap to edit bindings."
+        AppLanguage.ARABIC -> "أضف أزرارًا وعصي تحكم ولوحة لمس فوق الصفحة. اسحب للنقل واضغط لتعديل التعيين."
+        AppLanguage.PORTUGUESE -> "Adicione teclas, joysticks e touchpad à página. Arraste para mover e toque para editar."
+        AppLanguage.SPANISH -> "Superpón teclas, palancas y un panel táctil. Arrastra para mover y toca para editar."
+        AppLanguage.FRENCH -> "Superposez des touches, des sticks et un pavé tactile. Faites glisser pour déplacer, touchez pour modifier."
+        AppLanguage.GERMAN -> "Tasten, Sticks und Touchpad einblenden. Zum Verschieben ziehen, zum Bearbeiten tippen."
+        AppLanguage.RUSSIAN -> "Кнопки, стики и тачпад поверх страницы. Перетащите для перемещения, нажмите для настройки."
+        AppLanguage.JAPANESE -> "ページ上にキー、スティック、タッチパッドを表示。ドラッグで移動、タップで割り当てを編集します。"
+        AppLanguage.KOREAN -> "페이지 위에 키, 스틱, 터치패드를 표시합니다. 드래그하여 이동하고 탭하여 편집하세요."
+    }
+
+    val controllerPad: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "十字键"
+        AppLanguage.ENGLISH -> "D-pad"
+        AppLanguage.ARABIC -> "أزرار الاتجاهات"
+        AppLanguage.PORTUGUESE -> "Direcional"
+        AppLanguage.SPANISH -> "Cruceta"
+        AppLanguage.FRENCH -> "Croix directionnelle"
+        AppLanguage.GERMAN -> "Steuerkreuz"
+        AppLanguage.RUSSIAN -> "Крестовина"
+        AppLanguage.JAPANESE -> "十字キー"
+        AppLanguage.KOREAN -> "방향 패드"
+    }
+
+    val controllerStick: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "摇杆"
+        AppLanguage.ENGLISH -> "Joystick"
+        AppLanguage.ARABIC -> "عصا التحكم"
+        AppLanguage.PORTUGUESE -> "Joystick"
+        AppLanguage.SPANISH -> "Palanca"
+        AppLanguage.FRENCH -> "Joystick"
+        AppLanguage.GERMAN -> "Joystick"
+        AppLanguage.RUSSIAN -> "Джойстик"
+        AppLanguage.JAPANESE -> "スティック"
+        AppLanguage.KOREAN -> "조이스틱"
+    }
+
+    val controllerMouse: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "触控板"
+        AppLanguage.ENGLISH -> "Touchpad"
+        AppLanguage.ARABIC -> "لوحة اللمس"
+        AppLanguage.PORTUGUESE -> "Touchpad"
+        AppLanguage.SPANISH -> "Panel táctil"
+        AppLanguage.FRENCH -> "Pavé tactile"
+        AppLanguage.GERMAN -> "Touchpad"
+        AppLanguage.RUSSIAN -> "Тачпад"
+        AppLanguage.JAPANESE -> "タッチパッド"
+        AppLanguage.KOREAN -> "터치패드"
+    }
+
+    val controllerKeyboard: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "虚拟键盘"
+        AppLanguage.ENGLISH -> "Virtual keyboard"
+        AppLanguage.ARABIC -> "لوحة مفاتيح افتراضية"
+        AppLanguage.PORTUGUESE -> "Teclado virtual"
+        AppLanguage.SPANISH -> "Teclado virtual"
+        AppLanguage.FRENCH -> "Clavier virtuel"
+        AppLanguage.GERMAN -> "Virtuelle Tastatur"
+        AppLanguage.RUSSIAN -> "Виртуальная клавиатура"
+        AppLanguage.JAPANESE -> "仮想キーボード"
+        AppLanguage.KOREAN -> "가상 키보드"
+    }
+
+    val controllerKey: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按键"
+        AppLanguage.ENGLISH -> "Key"
+        AppLanguage.ARABIC -> "مفتاح"
+        AppLanguage.PORTUGUESE -> "Tecla"
+        AppLanguage.SPANISH -> "Tecla"
+        AppLanguage.FRENCH -> "Touche"
+        AppLanguage.GERMAN -> "Taste"
+        AppLanguage.RUSSIAN -> "Клавиша"
+        AppLanguage.JAPANESE -> "キー"
+        AppLanguage.KOREAN -> "키"
+    }
+
+    val controllerClassic: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "经典手柄"
+        AppLanguage.ENGLISH -> "Classic gamepad"
+        AppLanguage.ARABIC -> "وحدة تحكم كلاسيكية"
+        AppLanguage.PORTUGUESE -> "Controle clássico"
+        AppLanguage.SPANISH -> "Mando clásico"
+        AppLanguage.FRENCH -> "Manette classique"
+        AppLanguage.GERMAN -> "Klassisches Gamepad"
+        AppLanguage.RUSSIAN -> "Классический геймпад"
+        AppLanguage.JAPANESE -> "標準ゲームパッド"
+        AppLanguage.KOREAN -> "클래식 게임패드"
+    }
+
+    val controllerPlatform: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "平台跳跃"
+        AppLanguage.ENGLISH -> "Platformer"
+        AppLanguage.ARABIC -> "ألعاب المنصات"
+        AppLanguage.PORTUGUESE -> "Plataforma"
+        AppLanguage.SPANISH -> "Plataformas"
+        AppLanguage.FRENCH -> "Plateforme"
+        AppLanguage.GERMAN -> "Jump & Run"
+        AppLanguage.RUSSIAN -> "Платформер"
+        AppLanguage.JAPANESE -> "アクション"
+        AppLanguage.KOREAN -> "플랫포머"
+    }
+
+    val controllerRace: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "赛车"
+        AppLanguage.ENGLISH -> "Racing"
+        AppLanguage.ARABIC -> "سباق"
+        AppLanguage.PORTUGUESE -> "Corrida"
+        AppLanguage.SPANISH -> "Carreras"
+        AppLanguage.FRENCH -> "Course"
+        AppLanguage.GERMAN -> "Rennen"
+        AppLanguage.RUSSIAN -> "Гонки"
+        AppLanguage.JAPANESE -> "レース"
+        AppLanguage.KOREAN -> "레이싱"
+    }
+
+    val controllerDual: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "双摇杆"
+        AppLanguage.ENGLISH -> "Twin sticks"
+        AppLanguage.ARABIC -> "عصا تحكم مزدوجة"
+        AppLanguage.PORTUGUESE -> "Dois analógicos"
+        AppLanguage.SPANISH -> "Dos palancas"
+        AppLanguage.FRENCH -> "Double stick"
+        AppLanguage.GERMAN -> "Zwei Sticks"
+        AppLanguage.RUSSIAN -> "Два стика"
+        AppLanguage.JAPANESE -> "デュアルスティック"
+        AppLanguage.KOREAN -> "듀얼 스틱"
+    }
+
+    val controllerEmpty: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自定义"
+        AppLanguage.ENGLISH -> "Custom"
+        AppLanguage.ARABIC -> "مخصص"
+        AppLanguage.PORTUGUESE -> "Personalizado"
+        AppLanguage.SPANISH -> "Personalizado"
+        AppLanguage.FRENCH -> "Personnalisé"
+        AppLanguage.GERMAN -> "Benutzerdefiniert"
+        AppLanguage.RUSSIAN -> "Своя"
+        AppLanguage.JAPANESE -> "カスタム"
+        AppLanguage.KOREAN -> "사용자 지정"
+    }
+
+    val controllerHold: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按住"
+        AppLanguage.ENGLISH -> "Hold"
+        AppLanguage.ARABIC -> "ضغط مستمر"
+        AppLanguage.PORTUGUESE -> "Segurar"
+        AppLanguage.SPANISH -> "Mantener"
+        AppLanguage.FRENCH -> "Maintien"
+        AppLanguage.GERMAN -> "Halten"
+        AppLanguage.RUSSIAN -> "Удержание"
+        AppLanguage.JAPANESE -> "長押し"
+        AppLanguage.KOREAN -> "누르기"
+    }
+
+    val controllerTurbo: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "连发"
+        AppLanguage.ENGLISH -> "Rapid fire"
+        AppLanguage.ARABIC -> "تكرار سريع"
+        AppLanguage.PORTUGUESE -> "Repetir"
+        AppLanguage.SPANISH -> "Repetir"
+        AppLanguage.FRENCH -> "Répétition"
+        AppLanguage.GERMAN -> "Schnellfeuer"
+        AppLanguage.RUSSIAN -> "Автоповтор"
+        AppLanguage.JAPANESE -> "連射"
+        AppLanguage.KOREAN -> "연사"
+    }
+
+    val controllerLatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换保持"
+        AppLanguage.ENGLISH -> "Toggle hold"
+        AppLanguage.ARABIC -> "تثبيت الضغط"
+        AppLanguage.PORTUGUESE -> "Travar"
+        AppLanguage.SPANISH -> "Alternar pulsación"
+        AppLanguage.FRENCH -> "Verrouiller"
+        AppLanguage.GERMAN -> "Einrasten"
+        AppLanguage.RUSSIAN -> "Фиксация"
+        AppLanguage.JAPANESE -> "押下を切替"
+        AppLanguage.KOREAN -> "누름 고정"
+    }
+
+    val controllerHide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隐藏控件"
+        AppLanguage.ENGLISH -> "Hide controls"
+        AppLanguage.ARABIC -> "إخفاء الأزرار"
+        AppLanguage.PORTUGUESE -> "Ocultar controles"
+        AppLanguage.SPANISH -> "Ocultar controles"
+        AppLanguage.FRENCH -> "Masquer les commandes"
+        AppLanguage.GERMAN -> "Tasten ausblenden"
+        AppLanguage.RUSSIAN -> "Скрыть кнопки"
+        AppLanguage.JAPANESE -> "操作を隠す"
+        AppLanguage.KOREAN -> "컨트롤 숨기기"
+    }
+
+    val controllerShow: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示控件"
+        AppLanguage.ENGLISH -> "Show controls"
+        AppLanguage.ARABIC -> "إظهار الأزرار"
+        AppLanguage.PORTUGUESE -> "Mostrar controles"
+        AppLanguage.SPANISH -> "Mostrar controles"
+        AppLanguage.FRENCH -> "Afficher les commandes"
+        AppLanguage.GERMAN -> "Tasten anzeigen"
+        AppLanguage.RUSSIAN -> "Показать кнопки"
+        AppLanguage.JAPANESE -> "操作を表示"
+        AppLanguage.KOREAN -> "컨트롤 표시"
+    }
+
+    val controllerCopy: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "复制布局"
+        AppLanguage.ENGLISH -> "Copy layout"
+        AppLanguage.ARABIC -> "نسخ التخطيط"
+        AppLanguage.PORTUGUESE -> "Copiar layout"
+        AppLanguage.SPANISH -> "Copiar diseño"
+        AppLanguage.FRENCH -> "Copier la disposition"
+        AppLanguage.GERMAN -> "Layout kopieren"
+        AppLanguage.RUSSIAN -> "Копировать раскладку"
+        AppLanguage.JAPANESE -> "配置を複製"
+        AppLanguage.KOREAN -> "배치 복사"
+    }
+
+    val controllerImport: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从剪贴板导入"
+        AppLanguage.ENGLISH -> "Import from clipboard"
+        AppLanguage.ARABIC -> "استيراد من الحافظة"
+        AppLanguage.PORTUGUESE -> "Importar da área de transferência"
+        AppLanguage.SPANISH -> "Importar del portapapeles"
+        AppLanguage.FRENCH -> "Importer du presse-papiers"
+        AppLanguage.GERMAN -> "Aus Zwischenablage importieren"
+        AppLanguage.RUSSIAN -> "Импорт из буфера обмена"
+        AppLanguage.JAPANESE -> "クリップボードから読み込む"
+        AppLanguage.KOREAN -> "클립보드에서 가져오기"
+    }
+
+    val controllerExport: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导出到剪贴板"
+        AppLanguage.ENGLISH -> "Export to clipboard"
+        AppLanguage.ARABIC -> "تصدير إلى الحافظة"
+        AppLanguage.PORTUGUESE -> "Exportar para a área de transferência"
+        AppLanguage.SPANISH -> "Exportar al portapapeles"
+        AppLanguage.FRENCH -> "Exporter vers le presse-papiers"
+        AppLanguage.GERMAN -> "In Zwischenablage exportieren"
+        AppLanguage.RUSSIAN -> "Экспорт в буфер обмена"
+        AppLanguage.JAPANESE -> "クリップボードに書き出す"
+        AppLanguage.KOREAN -> "클립보드로 내보내기"
+    }
+
+    val controllerMapping: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按键映射"
+        AppLanguage.ENGLISH -> "Key bindings"
+        AppLanguage.ARABIC -> "تعيين المفاتيح"
+        AppLanguage.PORTUGUESE -> "Mapeamento de teclas"
+        AppLanguage.SPANISH -> "Asignación de teclas"
+        AppLanguage.FRENCH -> "Affectation des touches"
+        AppLanguage.GERMAN -> "Tastenbelegung"
+        AppLanguage.RUSSIAN -> "Назначение клавиш"
+        AppLanguage.JAPANESE -> "キー割り当て"
+        AppLanguage.KOREAN -> "키 매핑"
+    }
+
+    val controllerEdit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拖动移动，点按编辑"
+        AppLanguage.ENGLISH -> "Drag to move, tap to edit"
+        AppLanguage.ARABIC -> "اسحب للنقل واضغط للتعديل"
+        AppLanguage.PORTUGUESE -> "Arraste para mover, toque para editar"
+        AppLanguage.SPANISH -> "Arrastra para mover, toca para editar"
+        AppLanguage.FRENCH -> "Glissez pour déplacer, touchez pour modifier"
+        AppLanguage.GERMAN -> "Ziehen zum Verschieben, Tippen zum Bearbeiten"
+        AppLanguage.RUSSIAN -> "Перетащите или нажмите для настройки"
+        AppLanguage.JAPANESE -> "ドラッグで移動、タップで編集"
+        AppLanguage.KOREAN -> "드래그하여 이동, 탭하여 편집"
+    }
+
     val globalSearchHint: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "搜索应用、设置和工具"
         AppLanguage.ENGLISH -> "Search apps, settings and tools"

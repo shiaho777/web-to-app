@@ -114,6 +114,7 @@ class ShellConfigRestoreTest {
                 keepScreenOn = true,
                 screenBrightness = 70,
                 backButtonBehavior = WebViewConfig.BACK_EXIT,
+                virtualController = com.webtoapp.data.model.VirtualControllerConfig(true, 1).duplicate("Writer"),
                 forwardVolumeKeys = true,
                 consumeVolumeKeys = true,
                 mediaAlbumName = "LegacyAlbum",
@@ -177,6 +178,7 @@ class ShellConfigRestoreTest {
         assertThat(restored.keepScreenOn).isTrue()
         assertThat(restored.screenBrightness).isEqualTo(70)
         assertThat(restored.backButtonBehavior).isEqualTo(WebViewConfig.BACK_EXIT)
+        assertThat(restored.virtualController).isEqualTo(app.webViewConfig.virtualController)
         assertThat(restored.forwardVolumeKeys).isTrue()
         assertThat(restored.consumeVolumeKeys).isTrue()
         assertThat(restored.mediaAlbumName).isEqualTo("LegacyAlbum")

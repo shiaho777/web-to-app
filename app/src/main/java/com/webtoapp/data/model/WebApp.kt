@@ -449,6 +449,7 @@ data class WebViewConfig(
 
     val showFloatingBackButton: Boolean = false,
     val backButtonBehavior: String = BACK_GO_BACK,
+    val virtualController: com.webtoapp.data.model.VirtualControllerConfig = com.webtoapp.data.model.VirtualControllerConfig(),
     val forwardVolumeKeys: Boolean = false,
     val consumeVolumeKeys: Boolean = false,
     val mediaAlbumName: String = "",

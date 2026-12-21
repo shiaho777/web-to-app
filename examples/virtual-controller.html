@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller input monitor</title>
+<style>
+body {background:#101929;color:#edf4ff;font:16px system-ui;margin:0;padding:6vh 6vw}
+h1 {font-size:20px}
+output {color:#63ebce;display:block;min-height:1.6em;overflow-wrap:anywhere}
+section {border:1px solid #435467;border-radius:16px;padding:14px;background:#182439}
+button,input {max-width:90%;padding:10px;border:none;border-radius:8px;margin:4px}
+</style>
+<h1>Controller input monitor</h1>
+<section>
+Held keys<output id="held">—</output>
+Last event<output id="event">—</output>
+Gamepad<output id="pad">—</output>
+Mouse<output id="mouse">—</output>
+<button id="full">Fullscreen</button><input placeholder="Test text focus">
+</section>
+<script>
+const show=(id,text)=>{const el=document.getElementById(id);if(el.textContent!==text)el.textContent=text}
+const keys=new Set()
+for(const type of ['keydown','keyup']){
+    window.addEventListener(type,e=>{
+        if(e.target.tagName==='INPUT')return
+        e.preventDefault()
+        if(type==='keydown')keys.add(e.code)
+        else keys.delete(e.code)
+        show('held',[...keys].join(' + ')||'—')
+        show('event',type+' '+e.code)
+    })
+}
+window.addEventListener('blur',()=>{keys.clear();show('held','—')})
+for(const type of ['mousemove','mousedown','mouseup','click','contextmenu','wheel']){
+    window.addEventListener(type,e=>show('mouse',[type,e.clientX,e.clientY,e.button,e.deltaY].join(' ')))
+}
+let last=''
+function poll(){
+    const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
+    const pressed=pad?.buttons.flatMap((b,i)=>b.pressed?[i]:[]).join(', ')
+    if(pressed)last=pressed
+    show('pad',pad?'['+(pressed||'—')+']  '+pad.axes.map(n=>n.toFixed(2)).join(' ')+'  Last ['+last+']':'—')
+    requestAnimationFrame(poll)
+}
+document.getElementById('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+poll()
+</script>
+</html>

@@ -1151,6 +1151,9 @@ class WebViewManager(
             staticPackHandlers.remove(this)?.invoke()
             releaseSafeArea(this)
             if (config.javaScriptEnabled) {
+                if (config.virtualController.enabled) {
+                    documentScripts.install(this, DocumentScript.CONTROLLER) { ControllerScript.start(config.virtualController) }
+                }
                 documentScripts.install(this, DocumentScript.VIDEO_FIT) { VideoElementFit.SCRIPT }
                 documentScripts.install(this, DocumentScript.WASM_STREAM) { WasmStreamCompat.SCRIPT }
                 cachedKernelFlavorJs?.takeIf { it.isNotEmpty() }?.let { script ->

@@ -572,6 +572,12 @@ fun CreateAppScreen(
                 )
             }
 
+            editorCard(EditorConfigCard.CONTROLLER, selection, external) {
+                VirtualControllerCard(editState.webViewConfig.virtualController) { controller ->
+                    viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(virtualController = controller)) }
+                }
+            }
+
             editorCard(EditorConfigCard.FLOATING_WINDOW, selection, external) {
                 FloatingWindowConfigCard(
                     config = editState.webViewConfig.floatingWindowConfig,

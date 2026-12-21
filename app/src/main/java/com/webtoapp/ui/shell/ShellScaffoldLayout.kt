@@ -245,6 +245,10 @@ fun BoxScope.ShellScaffoldLayout(
                 onTopTabColor = onTopTabColor
             )
 
+            if (isActivationChecked && (isActivated || !config.activationEnabled)) com.webtoapp.ui.shared.VirtualControllerLayer(
+                webViewConfig.virtualController, browserSurface, currentUrl, isLoading,
+                (androidx.compose.ui.platform.LocalContext.current as? ShellActivity)?.customView, "shell"
+            )
             BgmOverlays(bgmState)
 
             if (webViewConfig.showFloatingBackButton && !showToolbar && canGoBack) {

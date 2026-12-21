@@ -49,6 +49,29 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val virtualController: String get() = StringsE.virtualController
+    val controllerLayout: String get() = StringsE.controllerLayout
+    val controllerHint: String get() = StringsE.controllerHint
+    val controllerPad: String get() = StringsE.controllerPad
+    val controllerStick: String get() = StringsE.controllerStick
+    val controllerMouse: String get() = StringsE.controllerMouse
+    val controllerKeyboard: String get() = StringsE.controllerKeyboard
+    val controllerKey: String get() = StringsE.controllerKey
+    val controllerClassic: String get() = StringsE.controllerClassic
+    val controllerPlatform: String get() = StringsE.controllerPlatform
+    val controllerRace: String get() = StringsE.controllerRace
+    val controllerDual: String get() = StringsE.controllerDual
+    val controllerEmpty: String get() = StringsE.controllerEmpty
+    val controllerHold: String get() = StringsE.controllerHold
+    val controllerTurbo: String get() = StringsE.controllerTurbo
+    val controllerLatch: String get() = StringsE.controllerLatch
+    val controllerHide: String get() = StringsE.controllerHide
+    val controllerShow: String get() = StringsE.controllerShow
+    val controllerCopy: String get() = StringsE.controllerCopy
+    val controllerImport: String get() = StringsE.controllerImport
+    val controllerExport: String get() = StringsE.controllerExport
+    val controllerMapping: String get() = StringsE.controllerMapping
+    val controllerEdit: String get() = StringsE.controllerEdit
     val globalSearchHint: String get() = StringsE.globalSearchHint
     val searchScopeApps: String get() = StringsE.searchScopeApps
     val searchScopeEditor: String get() = StringsE.searchScopeEditor

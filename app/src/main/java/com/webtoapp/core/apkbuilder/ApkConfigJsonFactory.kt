@@ -385,6 +385,7 @@ internal object ApkConfigJsonFactory {
         "antiCapture" to webView.antiCapture,
         "showFloatingBackButton" to webView.showFloatingBackButton,
         "backButtonBehavior" to webView.backButtonBehavior,
+        "virtualController" to webView.virtualController,
         "forwardVolumeKeys" to webView.forwardVolumeKeys,
         "consumeVolumeKeys" to webView.consumeVolumeKeys,
         "mediaAlbumName" to webView.mediaAlbumName,
