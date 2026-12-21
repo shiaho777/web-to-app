@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 224,
+    "stargazers_count": 230,
     "forks_count": 51,
     "language": "Python",
     "pushed_at": "2026-12-15T07:19:41Z",
@@ -135,6 +135,15 @@
     "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
+    "name": "android-linux-runtime",
+    "description": "A rootless ARM64 Alpine VM and SDK for Android",
+    "stargazers_count": 4,
+    "forks_count": 0,
+    "language": "Java",
+    "pushed_at": "2026-11-26T17:38:32Z",
+    "html_url": "https://github.com/shiaho777/android-linux-runtime"
+  },
+  {
     "name": "memx",
     "description": "MemX — ~100× lower LLM memory on Apple, original precision. Stable planes: ~9× phys · ~100× engine · ~300× vessel capability (bitexact).",
     "stargazers_count": 4,
@@ -214,15 +223,6 @@
     "language": null,
     "pushed_at": "2026-08-19T02:15:54Z",
     "html_url": "https://github.com/shiaho777/zcode-exports"
-  },
-  {
-    "name": "android-linux-runtime",
-    "description": "A rootless ARM64 Alpine VM and SDK for Android",
-    "stargazers_count": 1,
-    "forks_count": 0,
-    "language": "Java",
-    "pushed_at": "2026-11-26T17:38:32Z",
-    "html_url": "https://github.com/shiaho777/android-linux-runtime"
   },
   {
     "name": "float-web",
