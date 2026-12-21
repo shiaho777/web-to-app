@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.wtaPressScale
 import com.webtoapp.ui.theme.LocalShowDescriptions
@@ -168,6 +169,7 @@ fun ColorPickerDialog(
                 )
 
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = customColorInput,
                     onValueChange = { input ->
                         customColorInput = input.trim().removePrefix("#")

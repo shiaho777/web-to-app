@@ -41,7 +41,9 @@ import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
+import com.webtoapp.data.model.CustomPhpExtension
 import com.webtoapp.ui.design.WtaSettingCard
+import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
@@ -107,7 +109,7 @@ fun CreatePhpAppScreen(
         "xml" to false
     )) }
 
-    var customPhpExtensions by remember { mutableStateOf<List<com.webtoapp.data.model.CustomPhpExtension>>(emptyList()) }
+    var customPhpExtensions by remember { mutableStateOf<List<CustomPhpExtension>>(emptyList()) }
 
     var detectedDbFiles by remember { mutableStateOf<List<String>>(emptyList()) }
     var sqlitePath by remember { mutableStateOf("") }
@@ -868,12 +870,12 @@ private fun PhpDocRootCard(
 private fun PhpExtensionsCard(
     extensions: Map<String, Boolean>,
     onToggle: (String, Boolean) -> Unit,
-    customExtensions: List<com.webtoapp.data.model.CustomPhpExtension> = emptyList(),
-    onCustomExtensionsChange: (List<com.webtoapp.data.model.CustomPhpExtension>) -> Unit = {}
+    customExtensions: List<CustomPhpExtension> = emptyList(),
+    onCustomExtensionsChange: (List<CustomPhpExtension>) -> Unit = {}
 ) {
     var newExtName by remember { mutableStateOf("") }
     var newExtSoName by remember { mutableStateOf("") }
-    var newExtKind by remember { mutableStateOf(com.webtoapp.data.model.CustomPhpExtension.Kind.EXTENSION) }
+    var newExtKind by remember { mutableStateOf(CustomPhpExtension.Kind.EXTENSION) }
     var newExtOrder by remember { mutableStateOf("0") }
 
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
@@ -963,16 +965,12 @@ private fun PhpExtensionsCard(
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1.5f)) {
-                    com.webtoapp.data.model.CustomPhpExtension.Kind.entries.forEachIndexed { index, kind ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = com.webtoapp.data.model.CustomPhpExtension.Kind.entries.size),
-                            onClick = { newExtKind = kind },
-                            selected = newExtKind == kind,
-                            label = { Text(if (kind == com.webtoapp.data.model.CustomPhpExtension.Kind.EXTENSION) "EXT" else "ZEND") }
-                        )
-                    }
-                }
+                WtaSegmentedRow(
+                    options = CustomPhpExtension.Kind.entries.map { if (it == CustomPhpExtension.Kind.EXTENSION) "EXT" else "ZEND" },
+                    selectedIndex = newExtKind.ordinal,
+                    onSelect = { newExtKind = CustomPhpExtension.Kind.entries[it] },
+                    modifier = Modifier.weight(1.5f)
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             WtaButton(
@@ -980,7 +978,7 @@ private fun PhpExtensionsCard(
                     val name = newExtName.trim()
                     if (name.isNotBlank() && customExtensions.none { it.name == name }) {
                         onCustomExtensionsChange(
-                            customExtensions + com.webtoapp.data.model.CustomPhpExtension(
+                            customExtensions + CustomPhpExtension(
                                 name = name,
                                 soFileName = newExtSoName.trim(),
                                 kind = newExtKind,
@@ -989,7 +987,7 @@ private fun PhpExtensionsCard(
                         )
                         newExtName = ""
                         newExtSoName = ""
-                        newExtKind = com.webtoapp.data.model.CustomPhpExtension.Kind.EXTENSION
+                        newExtKind = CustomPhpExtension.Kind.EXTENSION
                         newExtOrder = "0"
                     }
                 },
@@ -1006,7 +1004,7 @@ private fun PhpExtensionsCard(
 
 @Composable
 private fun CustomPhpExtensionRow(
-    extension: com.webtoapp.data.model.CustomPhpExtension,
+    extension: CustomPhpExtension,
     onEnabledChange: (Boolean) -> Unit,
     onRemove: () -> Unit
 ) {

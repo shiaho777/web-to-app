@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.webtoapp.ui.design.LocalDialogBackdrop
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.ui.design.primaryActionColors
 import com.webtoapp.ui.design.progressMotionEnabled
 import kotlin.math.abs
@@ -35,7 +36,7 @@ import kotlin.math.roundToInt
 internal enum class StartupPage { Loading, Language, Onboarding, Home }
 
 @Composable
-internal fun startupActionColors() = MaterialTheme.colorScheme.primaryActionColors(keepVisibleWhenDisabled = true)
+internal fun startupActionColors() = MaterialTheme.colorScheme.primaryActionColors(WtaDefaults.primaryActionContainer, keepVisibleWhenDisabled = true)
 
 private val LocalBlurSteps = compositionLocalOf<List<RenderEffect>> { emptyList() }
 

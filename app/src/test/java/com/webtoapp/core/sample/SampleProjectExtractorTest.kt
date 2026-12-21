@@ -103,7 +103,7 @@ class SampleProjectExtractorTest {
                 val direction = if (language == "ar") "rtl" else "ltr"
                 assertThat(html).contains("""<html lang="$language" dir="$direction">""")
                 assertThat(html).contains("""data-project="$name"""")
-                assertThat(html).contains("--paper:#ECEDE7;")
+                assertThat(html).contains("--paper:#FFFFFF;")
                 assertThat(html).contains("button {\n  background: var(--container);")
                 assertThat(html).contains("color: var(--on-container);")
                 assertThat(html).contains("--primary:#484639;")

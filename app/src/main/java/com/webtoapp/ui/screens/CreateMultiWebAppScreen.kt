@@ -65,6 +65,8 @@ import com.webtoapp.ui.components.PluginPickerCard
 import com.webtoapp.ui.components.RuntimeIconPickerCard
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaButtonSize
+import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
@@ -357,9 +359,7 @@ fun CreateMultiWebAppScreen(
                                     onToggleApp = { appId ->
                                         selectedAppIds = if (appId in selectedAppIds) selectedAppIds - appId else selectedAppIds + appId
                                     },
-                                    onSelectAll = { allSelected ->
-                                        selectedAppIds = if (allSelected) emptySet() else getFilteredAppIds(existingApps, filterType, filterCategoryId)
-                                    },
+                                    onSelectionChange = { selectedAppIds = it },
                                     onAddSelected = {
                                         val alreadyAppIds = sites.map { it.sourceAppId }.toSet()
                                         val newSites = existingApps
@@ -691,7 +691,7 @@ private fun ExistingAppPicker(
     onFilterTypeChange: (String?) -> Unit,
     onFilterCategoryChange: (Long?) -> Unit,
     onToggleApp: (Long) -> Unit,
-    onSelectAll: (Boolean) -> Unit,
+    onSelectionChange: (Set<Long>) -> Unit,
     onAddSelected: () -> Unit
 ) {
     val accentColor = MaterialTheme.colorScheme.onSurface
@@ -712,7 +712,7 @@ private fun ExistingAppPicker(
             typeMatch && categoryMatch
         }
     }
-    val alreadyAddedIds = addedAppIds
+    val selection = MultiWebSelection(filteredApps.map { it.id }, addedAppIds, selectedAppIds)
 
     Column {
         Text(
@@ -850,17 +850,12 @@ private fun ExistingAppPicker(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            TextButton(
-                onClick = {
-                    onSelectAll(selectedAppIds.size == filteredApps.size)
-                }
-            ) {
-                Text(
-                    if (selectedAppIds.size == filteredApps.size) Strings.deselectAll else Strings.selectAll,
-                    fontSize = 12.sp,
-                    color = accentColor
-                )
-            }
+            WtaButton(
+                text = if (selection.allSelected) Strings.deselectAll else Strings.selectAll,
+                enabled = selection.hasChoices,
+                variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
+                onClick = { onSelectionChange(selection.toggleAll()) }
+            )
         }
 
         if (filteredApps.isEmpty()) {
@@ -879,7 +874,7 @@ private fun ExistingAppPicker(
         } else {
             filteredApps.forEach { app ->
                 val isSelected = app.id in selectedAppIds
-                val isAdded = app.id in alreadyAddedIds
+                val isAdded = app.id in addedAppIds
                 Card(
                     onClick = { if (!isAdded) onToggleApp(app.id) },
                     modifier = Modifier.fillMaxWidth(),
@@ -887,7 +882,7 @@ private fun ExistingAppPicker(
                     colors = CardDefaults.cardColors(
                         containerColor = when {
                             isAdded -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                            isSelected -> MaterialTheme.colorScheme.primaryContainer
                             else -> MaterialTheme.colorScheme.surface
                         }
                     ),
@@ -962,24 +957,12 @@ private fun ExistingAppPicker(
     }
 }
 
-private fun getFilteredAppIds(
-    existingApps: List<com.webtoapp.data.model.WebApp>,
-    filterType: String?,
-    filterCategoryId: Long?
-): Set<Long> {
-    return existingApps
-        .filter { it.appType != com.webtoapp.data.model.AppType.MULTI_WEB && !it.appType.requiresProcessExec }
-        .filter { app ->
-            val typeMatch = filterType == null || app.appType.name == filterType
-            val categoryMatch = when {
-                filterCategoryId == null -> true
-                filterCategoryId == -1L -> app.categoryId == null
-                else -> app.categoryId == filterCategoryId
-            }
-            typeMatch && categoryMatch
-        }
-        .map { it.id }
-        .toSet()
+internal class MultiWebSelection(visible: List<Long>, added: Set<Long>, private val selected: Set<Long>) {
+    private val choices = visible.toSet() - added
+    val hasChoices = choices.isNotEmpty()
+    val allSelected = hasChoices && selected.containsAll(choices)
+
+    fun toggleAll(): Set<Long> = if (allSelected) selected - choices else selected + choices
 }
 
 @Composable

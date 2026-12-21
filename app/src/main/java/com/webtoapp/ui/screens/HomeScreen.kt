@@ -90,6 +90,7 @@ import com.webtoapp.data.home.sortedForHome
 import com.webtoapp.data.home.toggleVisible
 import com.webtoapp.ui.animation.ProjectLayoutTransition
 import com.webtoapp.ui.animation.reorderLift
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.theme.LocalAnimationSettings
@@ -489,7 +490,7 @@ fun HomeScreen(
                     modifier = Modifier.semantics { contentDescription = createAppLabel },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(createAppLabel, style = MaterialTheme.typography.labelLargeEmphasized) },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    containerColor = WtaDefaults.primaryActionContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
@@ -1249,7 +1250,7 @@ private fun HomeSelectionBar(
             enabled = visible > 0 && !moving,
             contentPadding = PaddingValues(horizontal = WtaSpacing.Small),
             size = WtaButtonSize.Small,
-            variant = WtaButtonVariant.Text
+            variant = WtaButtonVariant.Outlined
         )
         WtaButton(
             text = Strings.selectedBackupAction,

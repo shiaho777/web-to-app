@@ -112,6 +112,7 @@ fun ApkExportSection(
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = packageName,
                         onValueChange = {
                             onConfigChange(config.copy(customPackageName = it.ifBlank { null }))
@@ -147,6 +148,7 @@ fun ApkExportSection(
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                     ) {
                         OutlinedTextField(
+                            colors = WtaDefaults.outlinedTextFieldColors(),
                             value = config.customVersionName ?: "",
                             onValueChange = {
                                 onConfigChange(config.copy(customVersionName = it.ifBlank { null }))
@@ -167,6 +169,7 @@ fun ApkExportSection(
                         )
 
                         OutlinedTextField(
+                            colors = WtaDefaults.outlinedTextFieldColors(),
                             value = config.customVersionCode?.toString() ?: "",
                             onValueChange = { input ->
                                 val code = input.filter { it.isDigit() }.toIntOrNull()
@@ -604,6 +607,7 @@ private fun NetworkTrustConfigPanel(
             title = Strings.saveNetworkPresetTitle,
             content = {
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = presetName,
                     onValueChange = { presetName = it },
                     label = { Text(Strings.presetName) },
@@ -794,6 +798,7 @@ fun CustomSigningSection() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = passwordInput,
                         onValueChange = {
                             passwordInput = it
@@ -821,6 +826,7 @@ fun CustomSigningSection() {
                     )
 
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = keyPasswordInput,
                         onValueChange = {
                             keyPasswordInput = it
@@ -929,6 +935,7 @@ fun CustomSigningSection() {
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
                         label = { Text(Strings.exportPassword) },
@@ -1130,6 +1137,7 @@ fun SigningSchemeSection() {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = v1NameInput,
                         onValueChange = { input ->
 
@@ -1216,6 +1224,7 @@ private fun CreateKeystoreDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = alias,
                     onValueChange = { alias = it; error = null },
                     label = { Text(Strings.certAlias) },
@@ -1224,6 +1233,7 @@ private fun CreateKeystoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = password,
                     onValueChange = { password = it; error = null },
                     label = { Text(Strings.keystorePassword) },
@@ -1244,6 +1254,7 @@ private fun CreateKeystoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = commonName,
                     onValueChange = { commonName = it },
                     label = { Text(Strings.certCommonName) },
@@ -1251,6 +1262,7 @@ private fun CreateKeystoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = organization,
                     onValueChange = { organization = it },
                     label = { Text(Strings.certOrganization) },
@@ -1258,6 +1270,7 @@ private fun CreateKeystoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = WtaDefaults.outlinedTextFieldColors(),
                     value = organizationUnit,
                     onValueChange = { organizationUnit = it },
                     label = { Text(Strings.certOrganizationUnit) },
@@ -1266,6 +1279,7 @@ private fun CreateKeystoreDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = locality,
                         onValueChange = { locality = it },
                         label = { Text(Strings.certLocality) },
@@ -1273,6 +1287,7 @@ private fun CreateKeystoreDialog(
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = state,
                         onValueChange = { state = it },
                         label = { Text(Strings.certState) },
@@ -1282,6 +1297,7 @@ private fun CreateKeystoreDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = country,
                         onValueChange = { country = it.take(2).uppercase() },
                         label = { Text(Strings.certCountry) },
@@ -1289,6 +1305,7 @@ private fun CreateKeystoreDialog(
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = validityYears,
                         onValueChange = { input -> validityYears = input.filter { it.isDigit() }.take(3) },
                         label = { Text(Strings.certValidityYears) },

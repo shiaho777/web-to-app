@@ -1,6 +1,7 @@
 package com.webtoapp.ui.components
 
 import android.media.MediaPlayer
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import androidx.compose.animation.animateColorAsState
@@ -477,6 +478,7 @@ private fun LrcLineEditor(
 
                 if (isSelected) {
                     OutlinedTextField(
+                        colors = WtaDefaults.outlinedTextFieldColors(),
                         value = line.text,
                         onValueChange = onUpdateText,
                         modifier = Modifier.weight(weight = 1f, fill = true),

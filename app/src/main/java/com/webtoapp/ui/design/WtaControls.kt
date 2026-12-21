@@ -1,8 +1,10 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -255,6 +258,7 @@ fun WtaChip(
     val leading: (@Composable () -> Unit)? = leadingContent ?: icon?.let { image ->
         { Icon(image, contentDescription = null, modifier = Modifier.size(14.dp)) }
     }
+    val border = colors.choiceBorder(selected, enabled)
     if (onLongClick != null) {
         Surface(
             modifier = chipModifier
@@ -268,6 +272,7 @@ fun WtaChip(
                     onLongClick = onLongClick
                 ),
             shape = CircleShape,
+            border = border,
             color = containerColor,
             contentColor = contentColor
         ) {
@@ -299,7 +304,7 @@ fun WtaChip(
             trailingIcon = trailingContent?.let { content ->
                 { Box(Modifier.padding(start = 4.dp)) { content() } }
             },
-            border = null,
+            border = border,
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             colors = FilterChipDefaults.filterChipColors(
@@ -339,7 +344,8 @@ fun WtaSelectableRow(
     subtitle: String? = null,
     accent: Color = MaterialTheme.colorScheme.primary,
     leading: (@Composable () -> Unit)? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    multiple: Boolean = false
 ) {
     val hapticClick = rememberHapticClick(onClick)
     val palette = MaterialTheme.colorScheme
@@ -361,16 +367,25 @@ fun WtaSelectableRow(
             else -> accent
         }, motion.fastEffectsSpec(), label = "optionInk"
     )
+    val indication = wtaControlIndication()
+    val interaction = if (multiple) {
+        Modifier.toggleable(
+            value = selected, enabled = enabled, role = Role.Checkbox,
+            interactionSource = null, indication = indication, onValueChange = { hapticClick() }
+        )
+    } else {
+        Modifier.selectable(
+            selected = selected, enabled = enabled, role = Role.RadioButton,
+            interactionSource = null, indication = indication, onClick = hapticClick
+        )
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .wtaSettingAnchor(title)
             .clip(MaterialTheme.shapes.medium)
             .background(fill)
-            .selectable(
-                selected = selected, enabled = enabled, role = Role.RadioButton,
-                interactionSource = null, indication = wtaControlIndication(), onClick = hapticClick
-            )
+            .then(interaction)
             .heightIn(min = WtaSize.TouchTarget)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -397,14 +412,24 @@ fun WtaSelectableRow(
                 )
             }
         }
-        if (selected) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                Icons.Default.Check,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(WtaSize.Icon)
-            )
+        Spacer(Modifier.width(8.dp))
+        if (multiple) {
+            Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
+        } else {
+            WtaChoiceMark(selected, enabled, ink)
+        }
+    }
+}
+
+@Composable
+internal fun WtaChoiceMark(selected: Boolean, enabled: Boolean, ink: Color) {
+    val outline = MaterialTheme.colorScheme.outline
+    Box(Modifier.size(WtaSize.Icon), contentAlignment = Alignment.Center) {
+        if (!selected) {
+            Spacer(Modifier.size(WtaSize.IconSmall).border(1.5.dp, if (enabled) outline else ink, CircleShape))
+        }
+        AnimatedVisibility(visible = selected, enter = WtaPopIn, exit = WtaPopOut) {
+            Icon(Icons.Default.Check, contentDescription = null, tint = ink, modifier = Modifier.size(WtaSize.Icon))
         }
     }
 }

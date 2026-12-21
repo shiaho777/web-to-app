@@ -24,15 +24,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-internal fun ColorScheme.primaryActionColors(keepVisibleWhenDisabled: Boolean = false) = ButtonColors(
-    containerColor = primaryContainer,
+internal val LocalActionContainer = compositionLocalOf { Color.Unspecified }
+
+internal fun ColorScheme.primaryActionColors(container: Color, keepVisibleWhenDisabled: Boolean = false) = ButtonColors(
+    containerColor = container,
     contentColor = onPrimaryContainer,
-    disabledContainerColor = if (keepVisibleWhenDisabled) primaryContainer else onSurface.copy(alpha = .12f),
+    disabledContainerColor = if (keepVisibleWhenDisabled) container else onSurface.copy(alpha = .12f),
     disabledContentColor = if (keepVisibleWhenDisabled) onPrimaryContainer else onSurface.copy(alpha = .38f)
 )
 
@@ -118,7 +122,7 @@ fun WtaButton(
             } else null,
             colors = colors ?: if (variant == WtaButtonVariant.Destructive) {
                 ButtonDefaults.buttonColors(containerColor = palette.error, contentColor = palette.onError)
-            } else palette.primaryActionColors(),
+            } else palette.primaryActionColors(WtaDefaults.primaryActionContainer),
             content = content
         )
         WtaButtonVariant.Tonal -> FilledTonalButton(
@@ -128,6 +132,7 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
+            border = palette.choiceBorder(enabled = enabled),
             colors = colors ?: ButtonDefaults.filledTonalButtonColors(),
             content = content
         )

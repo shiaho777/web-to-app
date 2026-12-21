@@ -57,6 +57,7 @@ import com.webtoapp.core.iconeditor.MaterialSymbol
 import com.webtoapp.core.iconeditor.MaterialSymbolCatalog
 import com.webtoapp.core.iconeditor.MaterialSymbolOutline
 import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.choiceBorder
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -421,7 +422,7 @@ private fun MaterialSymbolGrid(
                             .wtaPressScale(interaction, 0.92f)
                             .clip(shape)
                             .background(container)
-                            .then(if (active) Modifier.border(1.dp, colors.primary, shape) else Modifier)
+                            .border(colors.choiceBorder(active, enabled && !searching), shape)
                             .selectable(
                                 selected = active,
                                 enabled = enabled && !searching,

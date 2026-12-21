@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaSettingCard
@@ -284,9 +285,9 @@ fun RuntimeEnvVarsCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = newEnvKey, onValueChange = onNewKeyChange, label = { Text("Key") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
+                OutlinedTextField(colors = WtaDefaults.outlinedTextFieldColors(), value = newEnvKey, onValueChange = onNewKeyChange, label = { Text("Key") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
                 Spacer(modifier = Modifier.width(8.dp))
-                OutlinedTextField(value = newEnvValue, onValueChange = onNewValueChange, label = { Text("Value") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
+                OutlinedTextField(colors = WtaDefaults.outlinedTextFieldColors(), value = newEnvValue, onValueChange = onNewValueChange, label = { Text("Value") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(onClick = onAdd) { Icon(Icons.Default.Add, Strings.njsAddEnvVar) }
             }

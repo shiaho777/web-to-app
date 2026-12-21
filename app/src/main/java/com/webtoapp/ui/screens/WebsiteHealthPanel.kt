@@ -91,6 +91,7 @@ internal fun WebsiteHealthPanel(
                         val count = sites.count { it.status == status }
                         Surface(selected = active, onClick = { filter = if (active) null else status },
                             modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                            border = MaterialTheme.colorScheme.choiceBorder(active),
                             color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(Modifier.padding(vertical = WtaSpacing.Medium), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(count.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,

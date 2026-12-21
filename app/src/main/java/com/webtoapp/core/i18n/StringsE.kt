@@ -22618,16 +22618,16 @@ object StringsE {
     }
 
     val appearanceTint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "底色浓度"
-        AppLanguage.ENGLISH -> "Background tint"
-        AppLanguage.ARABIC -> "كثافة لون الخلفية"
-        AppLanguage.PORTUGUESE -> "Tom do fundo"
-        AppLanguage.SPANISH -> "Tinte del fondo"
-        AppLanguage.FRENCH -> "Teinte du fond"
-        AppLanguage.GERMAN -> "Hintergrundtönung"
-        AppLanguage.RUSSIAN -> "Оттенок фона"
-        AppLanguage.JAPANESE -> "背景の濃さ"
-        AppLanguage.KOREAN -> "배경 농도"
+        AppLanguage.CHINESE -> "卡片色调"
+        AppLanguage.ENGLISH -> "Card tint"
+        AppLanguage.ARABIC -> "درجة لون البطاقات"
+        AppLanguage.PORTUGUESE -> "Tom dos cartões"
+        AppLanguage.SPANISH -> "Tinte de las tarjetas"
+        AppLanguage.FRENCH -> "Teinte des cartes"
+        AppLanguage.GERMAN -> "Kartentönung"
+        AppLanguage.RUSSIAN -> "Оттенок карточек"
+        AppLanguage.JAPANESE -> "カードの色合い"
+        AppLanguage.KOREAN -> "카드 색조"
     }
 
     val tintSoft: String get() = when (Strings.lang) {

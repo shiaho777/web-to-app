@@ -112,9 +112,11 @@ internal fun BackupProjectList(
                 )
             }
             if (hidden > 0) item(key = "hidden") {
-                TextButton(onClick = { onSelection(selected.intersect(choices)) }) {
-                    Text(Strings.backupDeselectHidden.format(hidden))
-                }
+                WtaButton(
+                    onClick = { onSelection(selected.intersect(choices)) },
+                    text = Strings.backupDeselectHidden.format(hidden),
+                    variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
+                )
             }
             if (selective && !allExist && choices.isNotEmpty()) item(key = "select") {
                 val allSelected = selected.containsAll(choices)
@@ -125,13 +127,15 @@ internal fun BackupProjectList(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    TextButton(onClick = { onSelection(if (allSelected) selected - choices else selected + choices) }) {
-                        Text(when {
+                    WtaButton(
+                        onClick = { onSelection(if (allSelected) selected - choices else selected + choices) },
+                        text = when {
                             !allSelected -> Strings.selectAll
                             query.isNotBlank() -> Strings.deselectVisible.format(choices.size)
                             else -> Strings.deselectAll
-                        })
-                    }
+                        },
+                        variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
+                    )
                 }
             }
             if (visible.isEmpty() && (query.isNotEmpty() || preview == null)) item {

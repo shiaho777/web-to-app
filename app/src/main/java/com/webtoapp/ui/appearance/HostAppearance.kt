@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.webtoapp.ui.design.LocalActionContainer
 import com.webtoapp.ui.design.LocalTonalCards
 import com.webtoapp.ui.theme.AppAccent
 import com.webtoapp.ui.theme.ThemeManager
@@ -174,6 +175,10 @@ internal fun HostAppearanceTheme(content: @Composable (Boolean) -> Unit) {
         LocalSchemes provides colors,
         LocalTonalCards provides true
     ) {
-        WebToAppTheme(lightOverride = colors.light, darkOverride = colors.dark, family = font, content = content)
+        WebToAppTheme(lightOverride = colors.light, darkOverride = colors.dark, family = font) { dark ->
+            CompositionLocalProvider(LocalActionContainer provides if (dark) colors.darkAction else colors.lightAction) {
+                content(dark)
+            }
+        }
     }
 }
