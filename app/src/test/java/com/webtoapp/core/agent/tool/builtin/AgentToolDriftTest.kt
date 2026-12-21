@@ -10,7 +10,7 @@ import com.webtoapp.core.agent.permission.PermissionPrompter
 import com.webtoapp.core.agent.todo.TodoManager
 import com.webtoapp.core.agent.tool.ToolContext
 import com.webtoapp.core.engine.EngineType
-import com.webtoapp.data.dao.WebAppDao
+import com.webtoapp.core.agent.AgentTestWebAppDao
 import com.webtoapp.data.dao.WebAppStartupCandidate
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AiModel
@@ -210,7 +210,7 @@ class AgentToolDriftTest {
         )
     }
 
-    private class FakeRepo(seed: WebApp? = null) : WebAppDao {
+    private class FakeRepo(seed: WebApp? = null) : AgentTestWebAppDao {
         val apps = kotlinx.coroutines.flow.MutableStateFlow(seed?.let { listOf(it) } ?: emptyList<WebApp>())
         private val nextId = kotlinx.coroutines.flow.MutableStateFlow(seed?.id?.plus(1) ?: 1L)
 

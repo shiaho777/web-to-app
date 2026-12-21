@@ -236,6 +236,12 @@
         
         
         <activity
+            android:name=".core.lightentry.EntryLaunchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.WebToApp.Transparent" />
+
+        <activity
             android:name=".ui.webview.WebViewActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:exported="false"

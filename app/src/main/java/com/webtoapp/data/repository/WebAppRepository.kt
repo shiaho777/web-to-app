@@ -47,16 +47,27 @@ class WebAppRepository(
     private fun newPackageName() = "com.w2a.p" + UUID.randomUUID().toString().replace("-", "")
 
     private fun WebApp.withProjectIdentity(): WebApp {
-        if (packageName != null) return this
+        val identity = com.webtoapp.core.lightentry.EntryIdentity.validId(entryId)
         val published = apkExportConfig?.publishedPerAppSigning?.packageName
             ?.takeIf { apkExportConfig.customPackageName.isNullOrBlank() }
-        return copy(packageName = published ?: newPackageName())
+        return copy(
+            packageName = packageName ?: published ?: newPackageName(),
+            entryId = identity ?: com.webtoapp.core.lightentry.EntryIdentity.newId(),
+            entrySigner = entrySigner.takeIf { identity != null }
+        )
     }
 
     internal suspend fun insertProject(webApp: WebApp): WebApp {
-        val project = webApp.withProjectIdentity()
+        val candidate = webApp.withProjectIdentity()
+        val project = if (webAppDao.entryMatches(candidate.entryId).isEmpty()) candidate
+            else candidate.copy(entryId = com.webtoapp.core.lightentry.EntryIdentity.newId(), entrySigner = null)
         return project.copy(id = webAppDao.insert(project))
     }
+
+    suspend fun entryMatches(entryId: String) = webAppDao.entryMatches(entryId)
+
+    suspend fun pinEntrySigner(app: WebApp, signer: String) =
+        webAppDao.pinEntrySigner(app.id, app.entryId, signer) == 1
 
     suspend fun createWebApp(webApp: WebApp): Long = insertProject(webApp).id
 
@@ -131,7 +142,7 @@ class WebAppRepository(
 
     suspend fun createWebApps(webApps: List<WebApp>): List<Long> {
         if (webApps.isEmpty()) return emptyList()
-        return webAppDao.insertAll(webApps.map { it.withProjectIdentity() })
+        return webAppDao.insertAll(webApps.map { it.copy(entryId = "", entrySigner = null).withProjectIdentity() })
     }
 
     suspend fun updateWebApps(webApps: List<WebApp>) {
@@ -214,6 +225,8 @@ class WebAppRepository(
                     createdAt = now,
                     updatedAt = now,
                     isActivated = false,
+                    entryId = com.webtoapp.core.lightentry.EntryIdentity.newId(),
+                    entrySigner = null,
                     packageName = newPackageName(),
                     apkExportConfig = original.apkExportConfig?.copy(
                         customPackageName = null,

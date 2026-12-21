@@ -118,7 +118,10 @@ data class WebApp(
     val updatedAt: Long = System.currentTimeMillis(),
 
     @ColumnInfo(defaultValue = "0")
-    val homeSortIndex: Int = 0
+    val homeSortIndex: Int = 0,
+    @ColumnInfo(defaultValue = "''")
+    val entryId: String = "",
+    val entrySigner: String? = null
 )
 
 enum class AnnouncementTemplateType {

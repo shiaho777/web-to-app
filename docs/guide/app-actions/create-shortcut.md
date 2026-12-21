@@ -18,4 +18,4 @@ Adds a launcher shortcut to the generated app on your home screen. Tap ⋮ on an
 
 ## Notes
 
-The shortcut launches the generated app directly, independent of the builder.
+A shortcut opens the saved project in WebToApp. Keep WebToApp installed. For a separate, installable icon, see [Launcher APK](./build-apk#launcher-apk).

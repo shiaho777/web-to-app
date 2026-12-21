@@ -49,6 +49,16 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val entryMode: String get() = StringsE.entryMode
+    val entryStandalone: String get() = StringsE.entryStandalone
+    val entryHint: String get() = StringsE.entryHint
+    val entryBatch: String get() = StringsE.entryBatch
+    val entryBatchHint: String get() = StringsE.entryBatchHint
+    val entryMissingHost: String get() = StringsE.entryMissingHost
+    val entryMissingProject: String get() = StringsE.entryMissingProject
+    val entryRebind: String get() = StringsE.entryRebind
+    val entryTrust: String get() = StringsE.entryTrust
+    val entryConflict: String get() = StringsE.entryConflict
     val controlAccent: String get() = StringsE.controlAccent
     val controlAccentHint: String get() = StringsE.controlAccentHint
     val accentFollowLight: String get() = StringsE.accentFollowLight

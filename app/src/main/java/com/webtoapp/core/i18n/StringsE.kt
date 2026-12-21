@@ -5,6 +5,136 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val entryMode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "轻入口 APK"
+        AppLanguage.ENGLISH -> "Launcher APK"
+        AppLanguage.ARABIC -> "حزمة تشغيل APK"
+        AppLanguage.PORTUGUESE -> "APK de atalho"
+        AppLanguage.SPANISH -> "APK de acceso"
+        AppLanguage.FRENCH -> "APK lanceur"
+        AppLanguage.GERMAN -> "Starter-APK"
+        AppLanguage.RUSSIAN -> "APK запуска"
+        AppLanguage.JAPANESE -> "起動用 APK"
+        AppLanguage.KOREAN -> "실행용 APK"
+    }
+
+    val entryStandalone: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "独立 APK"
+        AppLanguage.ENGLISH -> "Standalone APK"
+        AppLanguage.ARABIC -> "حزمة APK مستقلة"
+        AppLanguage.PORTUGUESE -> "APK independente"
+        AppLanguage.SPANISH -> "APK independiente"
+        AppLanguage.FRENCH -> "APK autonome"
+        AppLanguage.GERMAN -> "Eigenständige APK"
+        AppLanguage.RUSSIAN -> "Автономный APK"
+        AppLanguage.JAPANESE -> "単体 APK"
+        AppLanguage.KOREAN -> "독립형 APK"
+    }
+
+    val entryHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可单独安装，打开时由 WebToApp 运行已保存的项目。更新宿主或修改网页配置后无需重新打包。"
+        AppLanguage.ENGLISH -> "Installs its own icon and opens the saved project in WebToApp. Host updates and project changes apply without rebuilding."
+        AppLanguage.ARABIC -> "يثبّت أيقونة مستقلة ويفتح المشروع المحفوظ في WebToApp. لا يلزم إعادة البناء عند تحديث التطبيق أو تعديل المشروع."
+        AppLanguage.PORTUGUESE -> "Instala um ícone próprio e abre o projeto salvo no WebToApp. Atualizações e alterações dispensam uma nova compilação."
+        AppLanguage.SPANISH -> "Instala un icono propio y abre el proyecto guardado en WebToApp. Las actualizaciones y los cambios no requieren volver a compilar."
+        AppLanguage.FRENCH -> "Installe sa propre icône et ouvre le projet dans WebToApp. Les mises à jour et les modifications du projet ne nécessitent aucune recompilation."
+        AppLanguage.GERMAN -> "Installiert ein eigenes Symbol und öffnet das gespeicherte Projekt in WebToApp. Änderungen und Updates erfordern keinen neuen Build."
+        AppLanguage.RUSSIAN -> "Устанавливает отдельный значок и открывает проект в WebToApp. После обновлений и правок пересборка не нужна."
+        AppLanguage.JAPANESE -> "専用アイコンから WebToApp の保存済みプロジェクトを開きます。アプリ更新や設定変更のたびに再ビルドする必要はありません。"
+        AppLanguage.KOREAN -> "별도 아이콘으로 WebToApp에 저장한 프로젝트를 엽니다. 앱 업데이트나 설정 변경 시 다시 빌드할 필요가 없습니다."
+    }
+
+    val entryBatch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "批量导出入口"
+        AppLanguage.ENGLISH -> "Export multiple launchers"
+        AppLanguage.ARABIC -> "تصدير عدة مشغلات"
+        AppLanguage.PORTUGUESE -> "Exportar vários atalhos"
+        AppLanguage.SPANISH -> "Exportar varios accesos"
+        AppLanguage.FRENCH -> "Exporter plusieurs lanceurs"
+        AppLanguage.GERMAN -> "Mehrere Starter exportieren"
+        AppLanguage.RUSSIAN -> "Экспорт нескольких ярлыков"
+        AppLanguage.JAPANESE -> "起動用 APK を一括出力"
+        AppLanguage.KOREAN -> "여러 실행용 APK 내보내기"
+    }
+
+    val entryBatchHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "ZIP 仅含所选项目的入口 APK。换机时请另行备份并恢复项目和签名密钥。"
+        AppLanguage.ENGLISH -> "The ZIP contains launcher APKs only. Back up and restore projects and signing keys separately when changing devices."
+        AppLanguage.ARABIC -> "يحتوي ZIP على حزم التشغيل فقط. انسخ المشاريع ومفاتيح التوقيع احتياطيًا واستعدها بشكل منفصل عند تغيير الجهاز."
+        AppLanguage.PORTUGUESE -> "O ZIP contém apenas os APKs de atalho. Ao mudar de dispositivo, faça backup e restaure os projetos e as chaves de assinatura à parte."
+        AppLanguage.SPANISH -> "El ZIP solo contiene los APK de acceso. Al cambiar de dispositivo, guarda y restaura los proyectos y las claves de firma por separado."
+        AppLanguage.FRENCH -> "Le ZIP contient seulement les APK de lancement. Sauvegardez et restaurez séparément les projets et les clés de signature en changeant d’appareil."
+        AppLanguage.GERMAN -> "Die ZIP enthält nur Starter-APKs. Projekte und Signaturschlüssel beim Gerätewechsel getrennt sichern und wiederherstellen."
+        AppLanguage.RUSSIAN -> "ZIP содержит только APK запуска. При смене устройства отдельно сохраните и восстановите проекты и ключи подписи."
+        AppLanguage.JAPANESE -> "ZIP には起動用 APK のみが含まれます。機種変更時はプロジェクトと署名鍵を別途バックアップして復元してください。"
+        AppLanguage.KOREAN -> "ZIP에는 실행용 APK만 포함됩니다. 기기 변경 시 프로젝트와 서명 키를 따로 백업하고 복원하세요."
+    }
+
+    val entryMissingHost: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请安装或更新 WebToApp，再从备份恢复对应的项目。"
+        AppLanguage.ENGLISH -> "Install or update WebToApp, then restore the project from your backup if needed."
+        AppLanguage.ARABIC -> "ثبّت WebToApp أو حدّثه ثم استعد المشروع من النسخة الاحتياطية عند الحاجة."
+        AppLanguage.PORTUGUESE -> "Instale ou atualize o WebToApp e restaure o projeto do backup se necessário."
+        AppLanguage.SPANISH -> "Instala o actualiza WebToApp y restaura el proyecto desde tu copia de seguridad si es necesario."
+        AppLanguage.FRENCH -> "Installez ou mettez à jour WebToApp et restaurez le projet si nécessaire."
+        AppLanguage.GERMAN -> "WebToApp installieren oder aktualisieren und bei Bedarf das Projekt wiederherstellen."
+        AppLanguage.RUSSIAN -> "Установите или обновите WebToApp и при необходимости восстановите проект из резервной копии."
+        AppLanguage.JAPANESE -> "WebToApp をインストールまたは更新し、必要ならバックアップからプロジェクトを復元してください。"
+        AppLanguage.KOREAN -> "WebToApp을 설치하거나 업데이트하고 필요한 경우 백업에서 프로젝트를 복원하세요."
+    }
+
+    val entryMissingProject: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未找到原项目。请先恢复备份，或选择要重新绑定的项目。"
+        AppLanguage.ENGLISH -> "Project not found. Restore a backup or choose a project to link to this launcher."
+        AppLanguage.ARABIC -> "لم يتم العثور على المشروع. استعد نسخة احتياطية أو اختر مشروعًا لربطه بالمشغّل."
+        AppLanguage.PORTUGUESE -> "Projeto não encontrado. Restaure um backup ou escolha um projeto para vincular ao atalho."
+        AppLanguage.SPANISH -> "Proyecto no encontrado. Restaura una copia o elige un proyecto para vincularlo a este acceso."
+        AppLanguage.FRENCH -> "Projet introuvable. Restaurez une sauvegarde ou choisissez un projet à associer à ce lanceur."
+        AppLanguage.GERMAN -> "Projekt nicht gefunden. Sicherung wiederherstellen oder ein Projekt mit diesem Starter verknüpfen."
+        AppLanguage.RUSSIAN -> "Проект не найден. Восстановите резервную копию или выберите проект для привязки."
+        AppLanguage.JAPANESE -> "プロジェクトが見つかりません。バックアップを復元するか、起動先を選んでください。"
+        AppLanguage.KOREAN -> "프로젝트를 찾을 수 없습니다. 백업을 복원하거나 연결할 프로젝트를 선택하세요."
+    }
+
+    val entryRebind: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重新绑定项目"
+        AppLanguage.ENGLISH -> "Link a project"
+        AppLanguage.ARABIC -> "ربط مشروع"
+        AppLanguage.PORTUGUESE -> "Vincular projeto"
+        AppLanguage.SPANISH -> "Vincular proyecto"
+        AppLanguage.FRENCH -> "Associer un projet"
+        AppLanguage.GERMAN -> "Projekt verknüpfen"
+        AppLanguage.RUSSIAN -> "Привязать проект"
+        AppLanguage.JAPANESE -> "プロジェクトを関連付ける"
+        AppLanguage.KOREAN -> "프로젝트 연결"
+    }
+
+    val entryTrust: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅当你信任以下应用时才确认。此后它可以直接打开所选项目。"
+        AppLanguage.ENGLISH -> "Confirm only if you trust this app. It will be able to open the selected project directly."
+        AppLanguage.ARABIC -> "أكّد فقط إذا كنت تثق بهذا التطبيق. سيتمكن من فتح المشروع المحدد مباشرة."
+        AppLanguage.PORTUGUESE -> "Confirme apenas se confiar neste app. Ele poderá abrir o projeto selecionado diretamente."
+        AppLanguage.SPANISH -> "Confirma solo si confías en esta aplicación. Podrá abrir el proyecto seleccionado directamente."
+        AppLanguage.FRENCH -> "Confirmez seulement si vous faites confiance à cette application. Elle pourra ouvrir directement le projet choisi."
+        AppLanguage.GERMAN -> "Nur bestätigen, wenn du dieser App vertraust. Sie kann das gewählte Projekt direkt öffnen."
+        AppLanguage.RUSSIAN -> "Подтверждайте только для доверенного приложения. Оно сможет открывать выбранный проект напрямую."
+        AppLanguage.JAPANESE -> "信頼できるアプリの場合のみ承認してください。選択したプロジェクトを直接開けるようになります。"
+        AppLanguage.KOREAN -> "신뢰하는 앱인 경우에만 확인하세요. 선택한 프로젝트를 직접 열 수 있게 됩니다."
+    }
+
+    val entryConflict: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "入口标识或签名不匹配。请检查项目和签名备份。"
+        AppLanguage.ENGLISH -> "The launcher ID or signature does not match. Check the project and signing key backup."
+        AppLanguage.ARABIC -> "معرّف المشغّل أو التوقيع غير مطابق. تحقّق من المشروع ونسخة مفتاح التوقيع."
+        AppLanguage.PORTUGUESE -> "O ID ou a assinatura do atalho não corresponde. Verifique o projeto e o backup da chave."
+        AppLanguage.SPANISH -> "El identificador o la firma no coincide. Revisa el proyecto y la copia de la clave de firma."
+        AppLanguage.FRENCH -> "Identifiant ou signature du lanceur incorrects. Vérifiez le projet et la sauvegarde de la clé."
+        AppLanguage.GERMAN -> "Starter-ID oder Signatur stimmt nicht überein. Projekt und Schlüsselsicherung prüfen."
+        AppLanguage.RUSSIAN -> "Идентификатор или подпись не совпадают. Проверьте проект и резервную копию ключа."
+        AppLanguage.JAPANESE -> "起動 ID または署名が一致しません。プロジェクトと署名鍵のバックアップを確認してください。"
+        AppLanguage.KOREAN -> "실행 ID 또는 서명이 일치하지 않습니다. 프로젝트와 서명 키 백업을 확인하세요."
+    }
+
     val controlAccent: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "系统控件强调色"
         AppLanguage.ENGLISH -> "System control accent"

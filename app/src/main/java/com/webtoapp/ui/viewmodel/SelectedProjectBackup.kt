@@ -32,7 +32,7 @@ internal class SelectedProjectBackup(
 
     suspend fun hasSigningProjects(ids: Set<Long>): Boolean = ids.chunked(500).any { group ->
         repository.getWebApps(group).any { app ->
-            app.apkExportConfig?.let { it.perAppSigningEnabled || it.publishedPerAppSigning != null } == true
+            app.entrySigner != null || app.apkExportConfig?.let { it.perAppSigningEnabled || it.publishedPerAppSigning != null } == true
         }
     }
 

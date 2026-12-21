@@ -65,7 +65,7 @@ internal class BackupImport(
     val signingIds = repository.allWebApps.map { apps ->
         apps.mapNotNullTo(hashSetOf()) { app ->
             app.id.takeIf {
-                app.apkExportConfig?.let { config ->
+                app.entrySigner != null || app.apkExportConfig?.let { config ->
                     config.perAppSigningEnabled || config.publishedPerAppSigning != null
                 } == true
             }

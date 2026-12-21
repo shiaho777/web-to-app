@@ -2,6 +2,18 @@
 
 Builds and signs an installable APK from the app. Tap ⋮ on an app card, then **Build APK**.
 
+## Launcher APK
+
+Choose **Launcher APK** for a project you use on a device with WebToApp installed. Keep **Standalone APK** for an app that must run without WebToApp.
+
+1. Choose the version name and code, tap **Build**, then install the APK. It has its own icon, package and signing key and can coexist with a standalone build.
+2. Tap the icon to open the saved project in WebToApp. It uses the same runtime, permissions and storage as the project’s home screen shortcut. Reopen the project after editing its settings. Rebuild the launcher to update its installed name, icon or version.
+3. To save several launchers, turn on **Export multiple launchers**, select at least two projects and export the ZIP. Each APK uses its project’s version settings. Extract the ZIP before installing the individual APKs.
+
+For a new device, save the APKs and separately back up your WebToApp projects with their signing keys. Install the same WebToApp edition and restore the backup. The launcher looks up the saved project even if its database ID changes. If the original project is missing, restore a backup or explicitly link a trusted launcher to another project. A copy has its own identity. Keep the signing key to install future updates over the existing APK.
+
+## Standalone APK
+
 Each new project gets its own package name. Renaming a project keeps that name. A valid custom package name takes precedence. If the build checks flag a shared package name, keep the original package name and signing key for updates. Choose a different package name for a separate app.
 
 Each successful build has its own APK and metadata file in build history. Rebuilding the same version or cancelling a build leaves previous APKs available.
