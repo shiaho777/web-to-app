@@ -9,6 +9,7 @@ import java.util.EnumMap
 import java.util.WeakHashMap
 
 internal enum class DocumentScript(val excludeChallengeFrames: Boolean = true) {
+    CONTROLLER,
     VIDEO_FIT,
     WASM_STREAM,
     KERNEL_FLAVOR(false),

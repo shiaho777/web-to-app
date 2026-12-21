@@ -14,7 +14,7 @@ Undo or redo edits, or restore just one group of settings in the change list. **
 
 ## Browsing
 
-[Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Keep Screen On](./keep-screen-on) · [Floating Window](./floating-window) · [Long-press Menu](./long-press-menu)
+[Browser Toolbar](./browser-toolbar) · [Fullscreen Mode](./fullscreen) · [Screen Orientation](./orientation) · [Keep Screen On](./keep-screen-on) · [Virtual controller](./virtual-controller) · [Floating Window](./floating-window) · [Long-press Menu](./long-press-menu)
 
 ## Startup & Content
 

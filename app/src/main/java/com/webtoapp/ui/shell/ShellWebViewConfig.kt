@@ -229,6 +229,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         screenBrightness = config.webViewConfig.screenBrightness,
         showFloatingBackButton = config.webViewConfig.showFloatingBackButton,
         backButtonBehavior = config.webViewConfig.backButtonBehavior,
+        virtualController = config.webViewConfig.virtualController,
         forwardVolumeKeys = config.webViewConfig.forwardVolumeKeys,
         consumeVolumeKeys = config.webViewConfig.consumeVolumeKeys,
         mediaAlbumName = config.webViewConfig.mediaAlbumName,

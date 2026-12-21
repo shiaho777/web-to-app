@@ -502,6 +502,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             staticAssetPackMaxAgeDays = wv.staticAssetPackMaxAgeDays,
             showFloatingBackButton = wv.showFloatingBackButton,
             backButtonBehavior = wv.backButtonBehavior,
+            virtualController = wv.virtualController,
             forwardVolumeKeys = wv.forwardVolumeKeys,
             consumeVolumeKeys = wv.consumeVolumeKeys,
             mediaAlbumName = wv.mediaAlbumName,

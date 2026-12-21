@@ -54,7 +54,7 @@ class ShellActivity : AppCompatActivity() {
         surface = { browserSurface },
         dispatchHidden = { dispatchVisibilityEvent(visible = false) }
     )
-    private var customView: View? = null
+    internal var customView by mutableStateOf<View?>(null)
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     private var deepLinkUrl = mutableStateOf<String?>(null)

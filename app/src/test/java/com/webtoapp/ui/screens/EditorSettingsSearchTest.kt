@@ -96,7 +96,7 @@ class EditorSettingsSearchTest {
         assertThat(image.map { it.title }).containsNoneOf(Strings.labelUrl, Strings.resumeLastPageOnLaunchTitle, Strings.audioMixingTitle)
         assertThat(web.map { it.title }).containsAtLeast(Strings.webTextSize, Strings.autoRefreshIntervalLabel, Strings.fwLockPosition)
         assertThat(EditorConfigCard.PWA.listIndex(AppType.WEB, hasError = false)).isEqualTo(2)
-        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(26)
+        assertThat(EditorConfigCard.EXPORT.listIndex(AppType.WEB, hasError = false)).isEqualTo(27)
         assertThat(EditorConfigCard.EXPORT.listIndex(AppType.IMAGE, hasError = true)).isEqualTo(25)
     }
 
@@ -150,6 +150,18 @@ class EditorSettingsSearchTest {
         assertThat(editorSettingsCatalog(AppType.WEB, true, "CUSTOM_TABS").map { it.title }).doesNotContain(Strings.twaOrigins)
         assertThat(editorSettingsCatalog(AppType.HTML, true).map { it.title }).doesNotContain(Strings.webLaunchMode)
         assertThat(search().find("TWA").map { it.title }).contains(Strings.webLaunchMode)
+    }
+
+    @Test
+    fun virtualControllerIsSearchableOnlyForEmbeddedPages() {
+        Strings.setLanguage(AppLanguage.ENGLISH)
+        assertThat(search().find("gamepad").map { it.title }).contains(Strings.virtualController)
+        val entry = search().find(Strings.controllerLayout).first { it.title == Strings.controllerLayout }
+        assertThat(entry.path).containsExactly(Strings.virtualController, Strings.controllerLayout).inOrder()
+        for (mode in listOf("CUSTOM_TABS", "TWA")) {
+            assertThat(editorSettingsCatalog(AppType.WEB, true, mode).map { it.card }).doesNotContain(EditorConfigCard.CONTROLLER)
+        }
+        assertThat(editorSettingsCatalog(AppType.HTML, true).map { it.card }).contains(EditorConfigCard.CONTROLLER)
     }
 
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))

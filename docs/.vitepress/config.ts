@@ -36,6 +36,7 @@ const t = {
       fullscreen: 'Fullscreen Mode',
       orientation: 'Screen Orientation',
       keepScreenOn: 'Keep Screen On',
+      virtualController: 'Virtual controller',
       floatingWindow: 'Floating Window',
       longPressMenu: 'Long-press Menu',
       splash: 'Splash Animation',
@@ -157,6 +158,7 @@ const t = {
       fullscreen: '全屏模式',
       orientation: '屏幕方向',
       keepScreenOn: '保持屏幕常亮',
+      virtualController: '虚拟控制器',
       floatingWindow: '悬浮小窗',
       longPressMenu: '长按菜单',
       splash: '启动动画',
@@ -352,6 +354,7 @@ function sidebar(lang: Lang, prefix: string) {
               { text: s.cc.fullscreen, link: `${prefix}/guide/app-actions/edit-common-config/fullscreen` },
               { text: s.cc.orientation, link: `${prefix}/guide/app-actions/edit-common-config/orientation` },
               { text: s.cc.keepScreenOn, link: `${prefix}/guide/app-actions/edit-common-config/keep-screen-on` },
+              { text: s.cc.virtualController, link: `${prefix}/guide/app-actions/edit-common-config/virtual-controller` },
               { text: s.cc.floatingWindow, link: `${prefix}/guide/app-actions/edit-common-config/floating-window` },
               { text: s.cc.longPressMenu, link: `${prefix}/guide/app-actions/edit-common-config/long-press-menu` }
             ]

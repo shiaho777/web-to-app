@@ -70,6 +70,9 @@ internal fun editorSettingsCatalog(
         }
         row(s.screenBrightnessLabel, s.screenBrightnessAuto, s.screenBrightnessManual)
     }
+    card(EditorConfigCard.CONTROLLER, s.virtualController, "gamepad", "joystick", "keyboard", "WASD", "mouse", "游戏手柄", "虚拟键盘", "摇杆", "按键映射") {
+        row(s.controllerLayout, s.controllerPad, s.controllerStick, s.controllerMouse, s.controllerKeyboard)
+    }
     card(EditorConfigCard.FLOATING_WINDOW, s.floatingWindowTitle, "floating") {
         group(s.fwSectionSize) {
             rows(s.fwWidthLabel, s.fwHeightLabel)

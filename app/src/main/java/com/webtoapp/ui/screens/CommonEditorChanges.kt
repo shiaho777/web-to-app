@@ -102,6 +102,10 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
         copy(keepScreenOn = it.keepScreenOn, screenBrightness = it.screenBrightness,
             screenAwakeMode = it.screenAwakeMode, screenAwakeTimeoutMinutes = it.screenAwakeTimeoutMinutes)
     }
+    browser(EditorConfigCard.CONTROLLER, Strings.virtualController,
+        toggle(before.virtualController.enabled, after.virtualController.enabled)) {
+        copy(virtualController = it.virtualController)
+    }
     browser(EditorConfigCard.FLOATING_WINDOW, Strings.floatingWindowTitle,
         toggle(before.floatingWindowConfig.enabled, after.floatingWindowConfig.enabled)) {
         copy(floatingWindowConfig = it.floatingWindowConfig)
