@@ -3010,16 +3010,16 @@ object StringsB {
     }
 
     val accentDynamic: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "跟随壁纸"
-        AppLanguage.ENGLISH -> "Wallpaper"
-        AppLanguage.ARABIC -> "من الخلفية"
-        AppLanguage.PORTUGUESE -> "Do papel de parede"
-        AppLanguage.SPANISH -> "Del fondo"
-        AppLanguage.FRENCH -> "Du fond d'écran"
-        AppLanguage.GERMAN -> "Vom Hintergrund"
-        AppLanguage.RUSSIAN -> "Из обоев"
-        AppLanguage.JAPANESE -> "壁紙から"
-        AppLanguage.KOREAN -> "배경 화면"
+        AppLanguage.CHINESE -> "系统取色"
+        AppLanguage.ENGLISH -> "System colors"
+        AppLanguage.ARABIC -> "ألوان النظام"
+        AppLanguage.PORTUGUESE -> "Cores do sistema"
+        AppLanguage.SPANISH -> "Colores del sistema"
+        AppLanguage.FRENCH -> "Couleurs système"
+        AppLanguage.GERMAN -> "Systemfarben"
+        AppLanguage.RUSSIAN -> "Системные цвета"
+        AppLanguage.JAPANESE -> "システムカラー"
+        AppLanguage.KOREAN -> "시스템 색상"
     }
 
     val accentCharcoalPink: String get() = when (Strings.lang) {

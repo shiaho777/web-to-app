@@ -9,6 +9,6 @@
 | 切换浏览器内核、管理过滤规则 | [浏览器内核](/zh/guide/more-features/browser-kernel) · [Hosts 拦截](/zh/guide/more-features/hosts-adblock) |
 | 查看使用情况、准备发布 | [使用统计](/zh/guide/more-features/usage-stats) · [Google Play](/zh/guide/more-features/google-play) |
 | 查找已构建的 APK、迁移项目 | [文件管理](/zh/guide/more-features/file-manager) · [数据备份](/zh/guide/more-features/data-backup) |
-| 调整界面、检查更新 | [UI 配置](/zh/guide/main-screen/dark-light) · [关于](/zh/guide/more-features/about) |
+| 调整界面、检查更新 | [外观](/zh/guide/main-screen/dark-light) · [关于](/zh/guide/more-features/about) |
 
 打开「关于 → 高级功能」后，菜单还会显示[本地构建环境](/zh/guide/more-features/linux-environment)、[运行时管理](/zh/guide/more-features/runtime-management)和[端口管理](/zh/guide/more-features/port-manager)。

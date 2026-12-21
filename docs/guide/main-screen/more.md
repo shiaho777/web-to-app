@@ -9,6 +9,6 @@ Open **⋮** in the top bar of [My Apps](/guide/main-screen/my-apps). For a sing
 | Choose a browser engine or manage filters | [Browser Kernel](/guide/more-features/browser-kernel) · [Hosts Blocking](/guide/more-features/hosts-adblock) |
 | Review usage or prepare a release | [Usage Stats](/guide/more-features/usage-stats) · [Google Play](/guide/more-features/google-play) |
 | Find a built APK or migrate projects | [File Manager](/guide/more-features/file-manager) · [Data Backup](/guide/more-features/data-backup) |
-| Change the interface or check for updates | [UI Config](/guide/main-screen/dark-light) · [About](/guide/more-features/about) |
+| Change the interface or check for updates | [Appearance](/guide/main-screen/dark-light) · [About](/guide/more-features/about) |
 
 Enable **About → Advanced features** to show [Local Build Environment](/guide/more-features/linux-environment), [Runtime Manager](/guide/more-features/runtime-management) and [Port Manager](/guide/more-features/port-manager).

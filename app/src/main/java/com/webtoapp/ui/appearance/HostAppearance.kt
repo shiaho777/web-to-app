@@ -50,17 +50,23 @@ internal class AppearanceStore(private val context: Context) {
 
     val settings = storage.data.map { prefs ->
         val legacy = prefs[ThemeManager.KEY_ACCENT]?.takeIf { value -> AppAccent.entries.any { it.name == value } }
-        val key = prefs[palette] ?: legacy ?: Palette.Default.name
+        val key = resolvePaletteKey(prefs[palette] ?: legacy)
         val strength = Tint.entries.find { it.name == prefs[tint] } ?: Tint.STANDARD
         Appearance(
-            key, strength, prefs[custom] ?: Palette.entries.find { it.name == key }?.pale?.hex() ?: Palette.Default.pale.hex(),
+            key, strength, prefs[custom] ?: Palette.entries.find { it.name == key }?.pale?.hex() ?: Palette.Fallback.pale.hex(),
             UiFont.entries.find { it.name == prefs[font] } ?: UiFont.MISANS,
             prefs[savedFile]?.takeIf { File(it).name == it && it.endsWith(".font") }, prefs[savedName],
             ThemeManager.darkMode(prefs)
         )
     }.distinctUntilChanged()
 
-    suspend fun restoreDefaultColor() = chooseColor(Palette.Default.name, reset = true)
+    suspend fun restoreDefaultColor() {
+        storage.edit { prefs ->
+            prefs.remove(palette)
+            prefs.remove(ThemeManager.KEY_ACCENT)
+            prefs.remove(tint)
+        }
+    }
 
     suspend fun chooseColor(key: String, reset: Boolean = false) {
         storage.edit { prefs ->
@@ -168,7 +174,7 @@ internal fun HostAppearanceTheme(content: @Composable (Boolean) -> Unit) {
     }
     val font = family ?: return
     val key = state.preview?.hex() ?: appearance.key
-    val colors = remember(key, appearance.tint, LocalConfiguration.current) { context.appearanceColors(key, appearance.tint) }
+    val colors = remember(key, appearance.tint, LocalConfiguration.current, SystemPaletteUpdates.current) { context.appearanceColors(key, appearance.tint) }
     CompositionLocalProvider(
         LocalAppearance provides state,
         LocalPreferences provides appearance,

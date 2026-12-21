@@ -1,6 +1,6 @@
 # 外观
 
-在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中调整单个项目的外观。要修改构建器本身的主题和字号，请打开 [UI 配置](/zh/guide/main-screen/dark-light)。
+在[编辑通用配置](/zh/guide/app-actions/edit-common-config/)中调整单个项目的外观。要修改构建器本身的主题和字号，请打开 [外观](/zh/guide/main-screen/dark-light)。
 
 ## 布局与边框
 

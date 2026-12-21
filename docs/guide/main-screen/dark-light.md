@@ -1,13 +1,15 @@
-# UI Config
+# Appearance
 
-Open **My Apps → ⋮ → UI Config**. These preferences apply to the WebToApp builder.
+Open **My Apps → ⋮ → Appearance**. These preferences apply to the WebToApp builder.
 
 | Section | What you can change |
 | --- | --- |
-| Theme color | Choose a palette. Android 12 and later also offer dynamic colors based on your system palette. |
-| Dark mode | **Follow System** is the default. Select **Always Light** or **Always Dark** to keep a fixed appearance. |
+| Theme color | On Android 12 and later, **System colors** follows the device palette by default. Earlier versions use **Light Blue**. Choose a preset, **Custom** or **More** to keep a fixed color. |
+| App theme | **Follow System** is the default. Choose **Light** or **Dark** independently of the theme color. |
 | Interface | Adjust font size and corner style. |
 | Animations | Enable animations, choose the speed and control haptic feedback. |
+
+Changing the system palette updates accents and controls while pages stay white or dark gray. Your saved color choice survives upgrades. **Restore Default** resets the theme color and card tint while keeping your light or dark preference.
 
 To hide helper text, go to [About → Show descriptions](/guide/more-features/about).
 

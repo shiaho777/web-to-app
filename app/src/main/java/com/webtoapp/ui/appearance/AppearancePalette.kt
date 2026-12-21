@@ -1,8 +1,8 @@
 package com.webtoapp.ui.appearance
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -12,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,10 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
@@ -47,14 +52,14 @@ internal fun AppearancePalette() {
     val colors = MaterialTheme.colorScheme
     val chosen = Palette.entries.find { it.name == prefs.key }
     val dark = LocalIsDarkTheme.current
-    val legacy = AppAccent.entries.find { it.name == prefs.key }
+    val accentChoice = AppAccent.entries.find { it.name == prefs.key }
     var editing by rememberSaveable { mutableStateOf(false) }
-    var showLegacy by rememberSaveable { mutableStateOf(false) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
     val sample = state.preview
     val title = when {
         sample != null -> sample.hex()
         chosen != null -> chosen.title + " · " + chosen.pale.hex()
-        legacy != null -> legacy.getDisplayName()
+        accentChoice != null -> accentChoice.getDisplayName()
         else -> prefs.key
     }
     WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
@@ -67,53 +72,46 @@ internal fun AppearancePalette() {
                 modifier = Modifier.widthIn(max = 112.dp)
             ) { Text(Strings.restoreDefault, textAlign = TextAlign.Center) }
         }
-        val largeText = LocalDensity.current.fontScale > 1.15f
+        val context = LocalContext.current
+        val system = if (supportsSystemColors) {
+            val preview = remember(context, prefs.tint, LocalConfiguration.current, SystemPaletteUpdates.current) {
+                context.appearanceColors(AppAccent.DYNAMIC.name, prefs.tint)
+            }
+            if (dark) preview.dark else preview.light
+        } else null
+        val custom = chosen == null && accentChoice == null
+        val extended = accentChoice != null && accentChoice != AppAccent.DYNAMIC
+        val options = buildList {
+            if (system != null) {
+                add(PaletteOption(Strings.accentDynamic, Icons.Outlined.Palette, system.primaryContainer,
+                    system.onPrimaryContainer, accentChoice == AppAccent.DYNAMIC) {
+                    scope.launch { state.store.chooseColor(AppAccent.DYNAMIC.name) }
+                })
+            }
+            Palette.entries.forEach { item ->
+                add(PaletteOption(item.title, Icons.Outlined.Web, if (dark) item.deep else item.pale,
+                    if (dark) item.pale else item.deep, item == chosen) {
+                    scope.launch { state.store.chooseColor(item.name) }
+                })
+            }
+            add(PaletteOption(Strings.customOption, Icons.Rounded.Edit,
+                if (custom) colors.primaryContainer else colors.surfaceContainerHigh,
+                if (custom) colors.onPrimaryContainer else colors.onSurface, custom, opensDialog = true) {
+                editing = true
+            })
+            add(PaletteOption(Strings.more, Icons.Outlined.MoreHoriz,
+                if (extended) colors.primaryContainer else colors.surfaceContainerHigh,
+                if (extended) colors.onPrimaryContainer else colors.onSurface, extended, opensDialog = true) {
+                showMore = true
+            })
+        }
         BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-            val columns = if (maxWidth < 288.dp || largeText || Palette.entries.any { it.title.length > 5 }) 3 else 6
+            val columns = if (maxWidth < 272.dp || LocalDensity.current.fontScale > 1.15f) 2 else 4
             Column {
-                (Palette.entries.toList() + listOf(null)).chunked(columns).forEach { row ->
+                options.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
-                        row.forEach { item ->
-                            val checked = if (item == null) chosen == null && legacy == null else item == chosen
-                            Column(
-                                Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
-                                    .selectable(
-                                        selected = checked,
-                                        role = Role.RadioButton,
-                                        interactionSource = null,
-                                        indication = wtaControlIndication(leadingMark = false),
-                                        onClick = rememberHapticClick {
-                                            if (item == null) editing = true
-                                            else if (!checked) scope.launch { state.store.chooseColor(item.name) }
-                                        }
-                                    ).padding(vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                val (fill, ink) = when {
-                                    item == null && !checked -> colors.surfaceContainerHigh to colors.onSurface
-                                    item == null -> colors.primaryContainer to colors.onPrimaryContainer
-                                    dark -> item.deep to item.pale
-                                    else -> item.pale to item.deep
-                                }
-                                val ring = if (checked) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.large) else Modifier
-                                Box(Modifier.size(48.dp).then(ring), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        Modifier.size(37.dp).background(fill, MaterialTheme.shapes.medium),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(if (item == null) Icons.Rounded.Edit else Icons.Outlined.Web,
-                                            null, Modifier.size(23.dp), tint = ink)
-                                    }
-                                    if (checked) Icon(
-                                        Icons.Filled.Check, null, Modifier.align(Alignment.BottomEnd).size(16.dp)
-                                            .background(colors.primary, CircleShape).padding(2.dp), tint = colors.onPrimary
-                                    )
-                                }
-                                Text(item?.title ?: Strings.customOption, style = MaterialTheme.typography.labelMedium,
-                                    color = if (checked) colors.primary else colors.onSurfaceVariant,
-                                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 5.dp))
-                            }
-                        }
+                        row.forEach { option -> PaletteSwatch(option, Modifier.weight(1f)) }
+                        if (row.size < columns) Spacer(Modifier.weight((columns - row.size).toFloat()))
                     }
                 }
             }
@@ -123,31 +121,28 @@ internal fun AppearancePalette() {
             scope.launch { state.store.setTint(Tint.entries[it]) }
         }
     }
-    if (editing) ColorEditor(prefs.custom, { editing = false }, {
-        editing = false
-        showLegacy = true
-    }) { hex ->
+    if (editing) ColorEditor(prefs.custom, { editing = false }) { hex ->
         scope.launch {
             state.store.chooseColor(hex)
             editing = false
         }
     }
-    if (showLegacy) {
+    if (showMore) {
         val context = LocalContext.current
         WtaAlertDialog(
-            onDismissRequest = { showLegacy = false },
+            onDismissRequest = { showMore = false },
             title = Strings.appearanceMore,
-            confirmButton = { TextButton(onClick = { showLegacy = false }) { Text(Strings.btnCancel) } },
+            confirmButton = { TextButton(onClick = { showMore = false }) { Text(Strings.btnCancel) } },
             content = {
                 Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                    AppAccent.entries.filter { it != AppAccent.DYNAMIC || Build.VERSION.SDK_INT >= 31 }.forEach { accent ->
+                    AppAccent.entries.filterNot { it == AppAccent.DYNAMIC }.forEach { accent ->
                         val schemes = remember(accent, context, prefs.tint, LocalConfiguration.current) {
                             context.appearanceColors(accent.name, prefs.tint)
                         }
                         val scheme = if (dark) schemes.dark else schemes.light
-                        WtaSelectableRow(accent.getDisplayName(), legacy == accent, {
+                        WtaSelectableRow(accent.getDisplayName(), accentChoice == accent, {
                             scope.launch { state.store.chooseColor(accent.name) }
-                            showLegacy = false
+                            showMore = false
                         }, leading = {
                             Box(Modifier.size(34.dp).background(scheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Outlined.Web, null, Modifier.size(22.dp), tint = scheme.onPrimaryContainer)
@@ -160,13 +155,58 @@ internal fun AppearancePalette() {
     }
 }
 
+private data class PaletteOption(
+    val title: String,
+    val icon: ImageVector,
+    val fill: Color,
+    val ink: Color,
+    val selected: Boolean,
+    val opensDialog: Boolean = false,
+    val onClick: () -> Unit
+)
+
 @Composable
-private fun ColorEditor(initial: String, dismiss: () -> Unit, more: () -> Unit, apply: (String) -> Unit) {
+private fun PaletteSwatch(option: PaletteOption, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val click = rememberHapticClick(option.onClick)
+    val indication = wtaControlIndication(leadingMark = false)
+    val action = if (option.opensDialog) {
+        Modifier.clickable(interactionSource = null, indication = indication, role = Role.Button, onClick = click)
+            .semantics { selected = option.selected }
+    } else {
+        Modifier.selectable(selected = option.selected, role = Role.RadioButton,
+            interactionSource = null, indication = indication, onClick = { if (!option.selected) click() })
+    }
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).then(action).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        val ring = if (option.selected) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.large) else Modifier
+        Box(Modifier.size(48.dp).then(ring), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(37.dp).background(option.fill, MaterialTheme.shapes.medium),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(option.icon, null, Modifier.size(23.dp), tint = option.ink)
+            }
+            if (option.selected) Icon(
+                Icons.Filled.Check, null, Modifier.align(Alignment.BottomEnd).size(16.dp)
+                    .background(colors.primary, CircleShape).padding(2.dp), tint = colors.onPrimary
+            )
+        }
+        Text(option.title, style = MaterialTheme.typography.labelMedium,
+            color = if (option.selected) colors.primary else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 5.dp))
+    }
+}
+
+@Composable
+private fun ColorEditor(initial: String, dismiss: () -> Unit, apply: (String) -> Unit) {
     val state = LocalAppearance.current
     var draft by rememberSaveable { mutableStateOf(initial) }
     var hsv by rememberSaveable {
         mutableStateOf(FloatArray(3).apply {
-            android.graphics.Color.colorToHSV((initial.parseSeed() ?: Palette.Default.pale).toArgb(), this)
+            android.graphics.Color.colorToHSV((initial.parseSeed() ?: Palette.Fallback.pale).toArgb(), this)
         })
     }
     val parsed = draft.parseSeed()
@@ -196,7 +236,6 @@ private fun ColorEditor(initial: String, dismiss: () -> Unit, more: () -> Unit, 
                         label = Strings.hexColor, isError = parsed == null, singleLine = true
                     )
                 }
-                TextButton(onClick = more) { Text(Strings.appearanceMore) }
                 listOf(Strings.appearanceHue, Strings.mediaSaturation, Strings.mediaBrightness).forEachIndexed { index, label ->
                     Text(label, style = MaterialTheme.typography.labelLarge)
                     Slider(
