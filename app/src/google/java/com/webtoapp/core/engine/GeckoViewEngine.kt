@@ -1711,6 +1711,7 @@ class GeckoViewEngine(
 
     private fun applyMainFrameHttpErrorPage(session: GeckoSession, report: GeckoHttpStatusReport) {
         if (this.session !== session) return
+        if (HttpErrorPolicy.shouldPreserveDocument(report.statusCode, report.method, report.url, report.headers)) return
         val reason = HttpErrorPolicy.reasonPhrase(report.statusLine)
         AppLogger.w(
             TAG,
@@ -1730,7 +1731,7 @@ class GeckoViewEngine(
         val errorHtml = errorPageConfig?.let { config ->
             ErrorPageManager(
                 config.copy(language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name)
-            ).generateErrorPage(report.statusCode, description, report.url)
+            ).generateHttpErrorPage(report.statusCode, description, report.url, report.method)
         }
         val errorPageUri = errorHtml
             ?.takeIf { it.isNotBlank() }

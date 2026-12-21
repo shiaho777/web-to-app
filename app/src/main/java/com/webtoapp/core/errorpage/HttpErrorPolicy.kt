@@ -20,9 +20,34 @@ object HttpErrorPolicy {
         mimeType: String?
     ): Boolean {
         if (statusCode != 404 || method != "GET") return false
+        return isHtml(mimeType) && isAuthorizationCallback(url)
+    }
+
+    private fun isHtml(mimeType: String?): Boolean {
         val type = mimeType?.substringBefore(';')?.trim()
-        return (type.equals("text/html", true) || type.equals("application/xhtml+xml", true)) &&
-            isAuthorizationCallback(url)
+        return type.equals("text/html", true) || type.equals("application/xhtml+xml", true)
+    }
+
+    fun shouldPreserveDocument(
+        statusCode: Int,
+        method: String?,
+        url: String?,
+        responseHeaders: Map<String, String>?,
+        mimeType: String? = null
+    ): Boolean {
+        fun header(name: String) = responseHeaders?.entries
+            ?.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.trim()
+        val type = header("Content-Type")?.takeIf { it.isNotEmpty() } ?: mimeType
+        if (statusCode == 404) return shouldPreserveCallback(statusCode, method, url, type)
+        if (statusCode != 401 && statusCode != 403) return false
+        if (!type.isNullOrBlank() && !isHtml(type)) return false
+        val loginRequired = header("X-LuCI-Login-Required")
+        if (loginRequired != null) return loginRequired.equals("yes", ignoreCase = true)
+        if (!isHtml(type)) return false
+        if (!header("WWW-Authenticate").isNullOrBlank()) return true
+        val path = url?.toHttpUrlOrNull()?.encodedPath ?: return false
+        return path == "/cgi-bin/luci" || path == "/cgi-bin/luci/" ||
+            path == "/cgi-bin/luci/admin" || path.startsWith("/cgi-bin/luci/admin/")
     }
 
     fun errorUiEnabled(config: ErrorPageConfig, statusCode: Int): Boolean = when {

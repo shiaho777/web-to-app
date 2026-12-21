@@ -6,6 +6,20 @@ import org.junit.Test
 class ErrorPageManagerTest {
 
     @Test
+    fun `HTTP error countdown never reloads a form submission or an unknown method`() {
+        val url = "https://example.test/form"
+        for (style in ErrorPageStyle.entries) {
+            val manager = ErrorPageManager(ErrorPageConfig(builtInStyle = style, autoRetrySeconds = 5))
+            for (method in listOf("POST", "PUT", "", null)) {
+                val page = requireNotNull(manager.generateHttpErrorPage(403, "Forbidden", url, method))
+                assertThat(page).doesNotContain("setInterval(")
+                assertThat(page).contains("retryLoad()")
+            }
+            assertThat(manager.generateHttpErrorPage(403, "Forbidden", url, "GET")).contains("setInterval(")
+        }
+    }
+
+    @Test
     fun `default mode does not intercept unrecognized errors`() {
         val manager = ErrorPageManager(
             ErrorPageConfig(mode = ErrorPageMode.DEFAULT)

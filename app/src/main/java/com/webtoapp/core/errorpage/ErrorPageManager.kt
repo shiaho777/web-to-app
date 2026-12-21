@@ -21,7 +21,9 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         }
     }
 
-    @Suppress("UNUSED_PARAMETER")
+    fun generateHttpErrorPage(statusCode: Int, description: String, url: String?, method: String?): String? =
+        generateErrorPage(statusCode, description, description, url, allowAutoRetry = method == "GET")
+
     fun generateErrorPage(errorCode: Int, description: String, failedUrl: String?): String? =
         generateErrorPage(errorCode, description, description, failedUrl)
 
@@ -31,6 +33,7 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         description: String,
         rawDescription: String,
         failedUrl: String?,
+        allowAutoRetry: Boolean = true
     ): String? {
         val diagnostic = NetworkErrorDiagnostics.diagnose(
             rawDescription = rawDescription,
@@ -41,7 +44,7 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         val report = buildErrorPageReport(errorCode, description, rawDescription, failedUrl, diagnostic)
         return when (config.mode) {
             ErrorPageMode.DEFAULT -> diagnostic?.let { generateDiagnosticFallbackPage(it, failedUrl, report) }
-            ErrorPageMode.BUILTIN_STYLE -> generateBuiltInPage(errorCode, description, failedUrl, diagnostic, report)
+            ErrorPageMode.BUILTIN_STYLE -> generateBuiltInPage(errorCode, description, failedUrl, diagnostic, report, allowAutoRetry)
             ErrorPageMode.CUSTOM_HTML -> config.customHtml
             ErrorPageMode.CUSTOM_MEDIA -> generateMediaPage(failedUrl)
             ErrorPageMode.SUPPRESSED -> null
@@ -125,13 +128,14 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         failedUrl: String?,
         diagnostic: NetworkErrorDiagnostics.Diagnostic?,
         report: String,
+        allowAutoRetry: Boolean
     ): String {
         val style = config.builtInStyle
         val strings = getStrings()
         val retryBtnText = config.retryButtonText.ifBlank { strings.retryButton }
         val showGame = config.showMiniGame
         val gameType = config.miniGameType
-        val autoRetry = if (HttpErrorPolicy.isAuthorizationCallback(failedUrl)) 0 else config.autoRetrySeconds
+        val autoRetry = if (!allowAutoRetry || HttpErrorPolicy.isAuthorizationCallback(failedUrl)) 0 else config.autoRetrySeconds
 
         if (style != ErrorPageStyle.MATERIAL) {
             return generateLegacyPage(style, strings, retryBtnText, showGame, gameType, autoRetry, failedUrl, diagnostic, report)

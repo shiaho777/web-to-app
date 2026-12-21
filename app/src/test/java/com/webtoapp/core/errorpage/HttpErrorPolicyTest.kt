@@ -33,6 +33,54 @@ class HttpErrorPolicyTest {
     }
 
     @Test
+    fun `LuCI login headers preserve initial and rejected sign ins behind a proxy`() {
+        val url = "https://gateway.test:11111/router/"
+        val headers = mapOf("x-LuCI-login-REQUIRED" to " Yes ")
+        for (method in listOf("GET", "POST")) {
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(403, method, url, headers)).isTrue()
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(403, method, url, headers, "text/html")).isTrue()
+        }
+        for (status in listOf(200, 404, 429, 500, 503)) {
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(status, "GET", url, headers, "text/html")).isFalse()
+        }
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", url, headers, "application/json")).isFalse()
+    }
+
+    @Test
+    fun `LuCI entry points preserve HTML with either engine's content type`() {
+        val base = "http://192.168.1.1/cgi-bin/luci"
+        val headers = mapOf("content-type" to "Text/HTML; charset=UTF-8")
+        for (path in listOf("", "/", "/admin", "/admin/quickstart/?tab=1#network")) {
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", base + path, headers)).isTrue()
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "POST", base + path, null, "application/xhtml+xml")).isTrue()
+        }
+        val url = "$base/admin/"
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", url, null)).isFalse()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", url, mapOf("Content-Type" to "application/json"), "text/html")).isFalse()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", url, headers + ("X-LuCI-Login-Required" to "no"))).isFalse()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(500, "GET", url, headers)).isFalse()
+    }
+
+    @Test
+    fun `unrelated denials and misleading paths still use normal error handling`() {
+        for (path in listOf("/private", "/login", "/cgi-bin/luci/rpc", "/cgi-bin/luci/administer", "/?next=/cgi-bin/luci/admin/")) {
+            assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "GET", "https://example.org$path", null, "text/html")).isFalse()
+        }
+    }
+
+    @Test
+    fun `explicit HTTP challenges preserve HTML and OAuth still requires GET`() {
+        val headers = mapOf("WWW-Authenticate" to "Basic realm=router", "Content-Type" to "text/html")
+        val url = "https://example.org/login"
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(401, "GET", url, headers)).isTrue()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(403, "POST", url, headers)).isTrue()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(401, "GET", url, headers + ("Content-Type" to "application/json"))).isFalse()
+        val callback = "$url?code=abc&state=xyz"
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(404, "GET", callback, headers)).isTrue()
+        assertThat(HttpErrorPolicy.shouldPreserveDocument(404, "POST", callback, headers)).isFalse()
+    }
+
+    @Test
     fun `cloudflare challenge responses keep the server body`() {
         assertThat(
             HttpErrorPolicy.keepsServerResponse(

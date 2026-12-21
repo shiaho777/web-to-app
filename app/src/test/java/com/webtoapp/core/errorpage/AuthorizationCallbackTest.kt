@@ -40,8 +40,8 @@ class AuthorizationCallbackTest {
     @Test
     fun `a failed callback is not silently replayed or sent as a retry referer`() {
         val retry = MainFrameHttpRetry()
-        assertThat(retry.shouldSilentRetry(callback, 403)).isFalse()
-        assertThat(retry.shouldSilentRetry("$host/article", 403)).isTrue()
+        assertThat(retry.shouldSilentRetry(callback, 403, "GET")).isFalse()
+        assertThat(retry.shouldSilentRetry("$host/article", 403, "GET")).isTrue()
         assertThat(mainFrameHttpRetryHeaders("https://cdn.example.test", callback)).isEmpty()
         for (style in ErrorPageStyle.entries) {
             val page = ErrorPageManager(ErrorPageConfig(builtInStyle = style))
