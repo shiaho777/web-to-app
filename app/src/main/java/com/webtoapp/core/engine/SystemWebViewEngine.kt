@@ -25,7 +25,9 @@ class SystemWebViewEngine(
         config: WebViewConfig,
         callback: BrowserEngineCallback
     ): View {
-        val wv = com.webtoapp.core.webview.WtaWebView(context)
+        val wv = com.webtoapp.core.webview.WtaWebView(
+            com.webtoapp.core.webview.ControlAccentTheme.wrap(context, config.controlAccent)
+        )
 
         val bridgeCallbacks = object : WebViewCallbacks {
             override fun onPageStarted(url: String?) = callback.onPageStarted(url)

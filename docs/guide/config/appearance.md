@@ -12,6 +12,16 @@ Change these settings for each project in [Edit Common Config](/guide/app-action
 - [Long-press Menu](/guide/app-actions/edit-common-config/long-press-menu) — context menu style.
 - [Webpage Text Size and page zoom](/guide/app-actions/edit-common-config/advanced-settings) adjust the text or the whole page.
 
+## System control accent {#control-accent}
+
+In **Edit Common Config → Browsing**, turn on **System control accent**. Tap **Light Mode** to choose a preset or enter a color such as `#DC195D`. To choose another color for dark mode, turn off **Use the light color in dark mode**. Long-press text in the preview to check the handles.
+
+Android WebView uses this accent for themed controls such as selection handles and date pickers. Android 10 and earlier use the nearest preset. The accent does not change the keyboard, GeckoView controls, Custom Tabs or Trusted Web Activities.
+
+For the highlight behind selected text, enable **Custom text selection on web pages** separately. This requires JavaScript. Use `#RRGGBB` for a solid color or `#AARRGGBB` for transparency. For example, `#40FFC107` gives a translucent amber highlight. Site styling or content restrictions can affect the result.
+
+Both switches start off. **Restore Default** resets both. Rebuild previously exported apps to apply changes.
+
 ## Media & content
 
 - [Splash Animation](/guide/app-actions/edit-common-config/splash) — image/video splash, skip, trim.

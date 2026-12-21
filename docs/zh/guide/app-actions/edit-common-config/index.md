@@ -14,7 +14,7 @@
 
 ## 浏览显示
 
-[浏览器工具栏](./browser-toolbar) · [全屏模式](./fullscreen) · [屏幕方向](./orientation) · [保持屏幕常亮](./keep-screen-on) · [虚拟控制器](./virtual-controller) · [悬浮小窗](./floating-window) · [长按菜单](./long-press-menu)
+[浏览器工具栏](./browser-toolbar) · [全屏模式](./fullscreen) · [屏幕方向](./orientation) · [保持屏幕常亮](./keep-screen-on) · [系统控件强调色](/zh/guide/config/appearance#control-accent) · [虚拟控制器](./virtual-controller) · [悬浮小窗](./floating-window) · [长按菜单](./long-press-menu)
 
 ## 启动内容
 

@@ -1,0 +1,93 @@
+<resources>
+    <color name="wta_control_day">#6750A4</color>
+    <color name="wta_control_night">#D0BCFF</color>
+    <attr name="wtaControlAccent" format="color" />
+    <style name="WtaControlAccent" parent="">
+        <item name="android:colorAccent">?attr/wtaControlAccent</item>
+        <item name="android:colorControlActivated">?attr/wtaControlAccent</item>
+        <item name="colorAccent">?attr/wtaControlAccent</item>
+        <item name="colorControlActivated">?attr/wtaControlAccent</item>
+        <item name="colorPrimary">?attr/wtaControlAccent</item>
+    </style>
+    <style name="WtaControlAccent.Day">
+        <item name="wtaControlAccent">@color/wta_control_day</item>
+    </style>
+    <style name="WtaControlAccent.Night">
+        <item name="wtaControlAccent">@color/wta_control_night</item>
+    </style>
+    <style name="WtaControlAccent.Rgb6750A4">
+        <item name="wtaControlAccent">#6750A4</item>
+    </style>
+    <style name="WtaControlAccent.RgbD0BCFF">
+        <item name="wtaControlAccent">#D0BCFF</item>
+    </style>
+    <style name="WtaControlAccent.RgbF44336">
+        <item name="wtaControlAccent">#F44336</item>
+    </style>
+    <style name="WtaControlAccent.RgbE91E63">
+        <item name="wtaControlAccent">#E91E63</item>
+    </style>
+    <style name="WtaControlAccent.Rgb9C27B0">
+        <item name="wtaControlAccent">#9C27B0</item>
+    </style>
+    <style name="WtaControlAccent.Rgb673AB7">
+        <item name="wtaControlAccent">#673AB7</item>
+    </style>
+    <style name="WtaControlAccent.Rgb3F51B5">
+        <item name="wtaControlAccent">#3F51B5</item>
+    </style>
+    <style name="WtaControlAccent.Rgb2196F3">
+        <item name="wtaControlAccent">#2196F3</item>
+    </style>
+    <style name="WtaControlAccent.Rgb03A9F4">
+        <item name="wtaControlAccent">#03A9F4</item>
+    </style>
+    <style name="WtaControlAccent.Rgb00BCD4">
+        <item name="wtaControlAccent">#00BCD4</item>
+    </style>
+    <style name="WtaControlAccent.Rgb009688">
+        <item name="wtaControlAccent">#009688</item>
+    </style>
+    <style name="WtaControlAccent.Rgb4CAF50">
+        <item name="wtaControlAccent">#4CAF50</item>
+    </style>
+    <style name="WtaControlAccent.Rgb8BC34A">
+        <item name="wtaControlAccent">#8BC34A</item>
+    </style>
+    <style name="WtaControlAccent.RgbCDDC39">
+        <item name="wtaControlAccent">#CDDC39</item>
+    </style>
+    <style name="WtaControlAccent.RgbFFEB3B">
+        <item name="wtaControlAccent">#FFEB3B</item>
+    </style>
+    <style name="WtaControlAccent.RgbFFC107">
+        <item name="wtaControlAccent">#FFC107</item>
+    </style>
+    <style name="WtaControlAccent.RgbFF9800">
+        <item name="wtaControlAccent">#FF9800</item>
+    </style>
+    <style name="WtaControlAccent.RgbFF5722">
+        <item name="wtaControlAccent">#FF5722</item>
+    </style>
+    <style name="WtaControlAccent.Rgb795548">
+        <item name="wtaControlAccent">#795548</item>
+    </style>
+    <style name="WtaControlAccent.Rgb9E9E9E">
+        <item name="wtaControlAccent">#9E9E9E</item>
+    </style>
+    <style name="WtaControlAccent.Rgb607D8B">
+        <item name="wtaControlAccent">#607D8B</item>
+    </style>
+    <style name="WtaControlAccent.Rgb000000">
+        <item name="wtaControlAccent">#000000</item>
+    </style>
+    <style name="WtaControlAccent.RgbFFFFFF">
+        <item name="wtaControlAccent">#FFFFFF</item>
+    </style>
+    <style name="WtaControlAccent.Rgb1C1B1F">
+        <item name="wtaControlAccent">#1C1B1F</item>
+    </style>
+    <style name="WtaControlAccent.RgbFFFBFE">
+        <item name="wtaControlAccent">#FFFBFE</item>
+    </style>
+</resources>

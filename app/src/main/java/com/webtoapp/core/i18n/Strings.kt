@@ -49,6 +49,12 @@ object Strings {
 
     val translationInProgressBadge: String get() = StringsA.translationInProgressBadge
 
+    val controlAccent: String get() = StringsE.controlAccent
+    val controlAccentHint: String get() = StringsE.controlAccentHint
+    val accentFollowLight: String get() = StringsE.accentFollowLight
+    val pageSelectionColor: String get() = StringsE.pageSelectionColor
+    val selectionBackground: String get() = StringsE.selectionBackground
+    val selectionBackgroundHint: String get() = StringsE.selectionBackgroundHint
     val virtualController: String get() = StringsE.virtualController
     val controllerLayout: String get() = StringsE.controllerLayout
     val controllerHint: String get() = StringsE.controllerHint

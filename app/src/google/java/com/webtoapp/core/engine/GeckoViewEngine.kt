@@ -2060,6 +2060,9 @@ class GeckoViewEngine(
                 if (!success && this@GeckoViewEngine.session === session) logins?.close()
                 callback.onPageFinished(currentUrl)
                 if (success) {
+                    lastConfig?.takeIf { it.javaScriptEnabled }?.controlAccent?.selectionScript()?.let {
+                        evaluateJavascript(it, null)
+                    }
                     injectBackgroundMediaScript(currentUrl)
                     injectPageZoomIfNeeded(currentUrl)
                     injectPagePluginsIfNeeded(currentUrl)

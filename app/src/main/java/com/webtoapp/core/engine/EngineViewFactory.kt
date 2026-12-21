@@ -99,7 +99,9 @@ object EngineViewFactory {
             return BrowserSurface.fromEngine(geckoEngine, view)
         }
 
-        val webView = com.webtoapp.core.webview.WtaWebView(context).apply {
+        val webView = com.webtoapp.core.webview.WtaWebView(
+            com.webtoapp.core.webview.ControlAccentTheme.wrap(context, config.controlAccent)
+        ).apply {
             com.webtoapp.core.webview.SiteWebProfiles.applyTo(this, webProfileName)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

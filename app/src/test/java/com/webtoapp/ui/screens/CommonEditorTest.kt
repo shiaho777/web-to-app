@@ -12,6 +12,19 @@ import org.junit.Test
 
 class CommonEditorTest {
     @Test
+    fun undoSelectionOnlyDoesNotResetZoomOrEnableTheAccent() {
+        val original = EditState(appType = AppType.WEB)
+        val browser = original.webViewConfig
+        val draft = original.copy(webViewConfig = browser.copy(
+            controlAccent = browser.controlAccent.copy(selectionEnabled = true), textZoomPercent = 125
+        ))
+        val change = commonChanges(original, draft).single { it.card == EditorConfigCard.CONTROL_ACCENT }
+        val restored = change.restore(draft, original).webViewConfig
+        assertThat(restored.controlAccent).isEqualTo(browser.controlAccent)
+        assertThat(restored.textZoomPercent).isEqualTo(125)
+    }
+
+    @Test
     fun frontendPreviewUsesTheActualEntryWhenTheFileListIsEmpty() {
         val filesDir = Files.createTempDirectory("common-preview").toFile()
         try {

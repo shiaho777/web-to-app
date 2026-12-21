@@ -301,6 +301,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         openTappedLinksInBrowser = openTappedLinksInBrowser,
         showFloatingBackButton = showFloatingBackButton,
         backButtonBehavior = backButtonBehavior,
+        controlAccent = controlAccent,
         virtualController = virtualController,
         forwardVolumeKeys = forwardVolumeKeys,
         consumeVolumeKeys = consumeVolumeKeys,

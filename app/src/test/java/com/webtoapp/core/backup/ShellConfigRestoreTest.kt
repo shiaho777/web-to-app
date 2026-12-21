@@ -114,6 +114,7 @@ class ShellConfigRestoreTest {
                 keepScreenOn = true,
                 screenBrightness = 70,
                 backButtonBehavior = WebViewConfig.BACK_EXIT,
+                controlAccent = com.webtoapp.data.model.ControlAccentConfig(true, "#AF0873", false, "#18D5B0", true, "#6044EE88"),
                 virtualController = com.webtoapp.data.model.VirtualControllerConfig(true, 1).duplicate("Writer"),
                 forwardVolumeKeys = true,
                 consumeVolumeKeys = true,
@@ -178,6 +179,7 @@ class ShellConfigRestoreTest {
         assertThat(restored.keepScreenOn).isTrue()
         assertThat(restored.screenBrightness).isEqualTo(70)
         assertThat(restored.backButtonBehavior).isEqualTo(WebViewConfig.BACK_EXIT)
+        assertThat(restored.controlAccent).isEqualTo(app.webViewConfig.controlAccent)
         assertThat(restored.virtualController).isEqualTo(app.webViewConfig.virtualController)
         assertThat(restored.forwardVolumeKeys).isTrue()
         assertThat(restored.consumeVolumeKeys).isTrue()

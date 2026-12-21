@@ -5,6 +5,84 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val controlAccent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统控件强调色"
+        AppLanguage.ENGLISH -> "System control accent"
+        AppLanguage.ARABIC -> "لون تمييز عناصر التحكم"
+        AppLanguage.PORTUGUESE -> "Cor de destaque dos controles"
+        AppLanguage.SPANISH -> "Color de acento de los controles"
+        AppLanguage.FRENCH -> "Couleur d’accentuation des contrôles"
+        AppLanguage.GERMAN -> "Akzentfarbe der Systemelemente"
+        AppLanguage.RUSSIAN -> "Цвет системных элементов"
+        AppLanguage.JAPANESE -> "システム操作部のアクセント色"
+        AppLanguage.KOREAN -> "시스템 컨트롤 강조색"
+    }
+
+    val controlAccentHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "用于系统 WebView 的选字手柄、日期选择器等。Android 10 及以下使用最近的预设色。"
+        AppLanguage.ENGLISH -> "Colors selection handles and date pickers in Android WebView. Android 10 and earlier use the nearest preset."
+        AppLanguage.ARABIC -> "يغيّر لون مقابض التحديد ومنتقي التاريخ في WebView. يستخدم Android 10 والإصدارات الأقدم أقرب لون جاهز."
+        AppLanguage.PORTUGUESE -> "Colore as alças de seleção e o seletor de data do WebView. Até o Android 10, usa a cor predefinida mais próxima."
+        AppLanguage.SPANISH -> "Colorea los tiradores de selección y el selector de fecha de WebView. Hasta Android 10 se usa el tono predefinido más próximo."
+        AppLanguage.FRENCH -> "Colore les poignées de sélection et le calendrier de WebView. Jusqu’à Android 10, la teinte prédéfinie la plus proche est utilisée."
+        AppLanguage.GERMAN -> "Färbt Auswahlgriffe und Datumsauswahl in WebView. Bis Android 10 wird die ähnlichste Vorgabe verwendet."
+        AppLanguage.RUSSIAN -> "Цвет маркеров выделения и календаря в WebView. До Android 10 включительно используется ближайший цвет из набора."
+        AppLanguage.JAPANESE -> "WebView の選択ハンドルや日付選択に適用します。Android 10 以下では最も近いプリセット色を使います。"
+        AppLanguage.KOREAN -> "WebView의 선택 핸들과 날짜 선택기에 적용합니다. Android 10 이하에서는 가장 가까운 기본 색상을 사용합니다."
+    }
+
+    val accentFollowLight: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "深色模式沿用浅色模式的颜色"
+        AppLanguage.ENGLISH -> "Use the light color in dark mode"
+        AppLanguage.ARABIC -> "استخدام اللون الفاتح في الوضع الداكن"
+        AppLanguage.PORTUGUESE -> "Usar a cor do modo claro no modo escuro"
+        AppLanguage.SPANISH -> "Usar el color del modo claro en modo oscuro"
+        AppLanguage.FRENCH -> "Garder la couleur du mode clair en mode sombre"
+        AppLanguage.GERMAN -> "Farbe des hellen Modus auch im dunklen Modus verwenden"
+        AppLanguage.RUSSIAN -> "Использовать цвет светлой темы в тёмной"
+        AppLanguage.JAPANESE -> "ダークモードでもライトモードの色を使う"
+        AppLanguage.KOREAN -> "다크 모드에서도 라이트 모드 색상 사용"
+    }
+
+    val pageSelectionColor: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自定义网页选区背景色"
+        AppLanguage.ENGLISH -> "Custom text selection on web pages"
+        AppLanguage.ARABIC -> "تخصيص لون تحديد النص على الويب"
+        AppLanguage.PORTUGUESE -> "Personalizar a seleção de texto nas páginas"
+        AppLanguage.SPANISH -> "Personalizar la selección de texto en páginas web"
+        AppLanguage.FRENCH -> "Personnaliser la sélection de texte des pages web"
+        AppLanguage.GERMAN -> "Textauswahl auf Webseiten anpassen"
+        AppLanguage.RUSSIAN -> "Свой цвет выделения текста на сайтах"
+        AppLanguage.JAPANESE -> "ウェブページの選択色を変更"
+        AppLanguage.KOREAN -> "웹페이지 텍스트 선택 색상 변경"
+    }
+
+    val selectionBackground: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选区背景色"
+        AppLanguage.ENGLISH -> "Selection background"
+        AppLanguage.ARABIC -> "خلفية التحديد"
+        AppLanguage.PORTUGUESE -> "Fundo da seleção"
+        AppLanguage.SPANISH -> "Fondo de selección"
+        AppLanguage.FRENCH -> "Fond de sélection"
+        AppLanguage.GERMAN -> "Auswahlhintergrund"
+        AppLanguage.RUSSIAN -> "Фон выделения"
+        AppLanguage.JAPANESE -> "選択範囲の背景色"
+        AppLanguage.KOREAN -> "선택 영역 배경색"
+    }
+
+    val selectionBackgroundHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅更改网页内选中文字的背景，需要启用 JavaScript。"
+        AppLanguage.ENGLISH -> "Changes only the background of selected text. Requires JavaScript."
+        AppLanguage.ARABIC -> "يغيّر خلفية النص المحدد فقط. يتطلب JavaScript."
+        AppLanguage.PORTUGUESE -> "Altera apenas o fundo do texto selecionado. Requer JavaScript."
+        AppLanguage.SPANISH -> "Solo cambia el fondo del texto seleccionado. Requiere JavaScript."
+        AppLanguage.FRENCH -> "Modifie uniquement le fond du texte sélectionné. Nécessite JavaScript."
+        AppLanguage.GERMAN -> "Ändert nur den Hintergrund des ausgewählten Textes. Erfordert JavaScript."
+        AppLanguage.RUSSIAN -> "Меняет только фон выделенного текста. Требуется JavaScript."
+        AppLanguage.JAPANESE -> "選択した文字の背景だけを変更します。JavaScript が必要です。"
+        AppLanguage.KOREAN -> "선택한 텍스트의 배경만 변경합니다. JavaScript가 필요합니다."
+    }
+
     val virtualController: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "虚拟控制器"
         AppLanguage.ENGLISH -> "Virtual controller"
