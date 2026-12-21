@@ -7,8 +7,8 @@ internal class MainFrameHttpRetry(
 ) {
     private val retried = LinkedHashSet<String>()
 
-    fun shouldSilentRetry(url: String?, statusCode: Int): Boolean {
-        if (statusCode != 403) return false
+    fun shouldSilentRetry(url: String?, statusCode: Int, method: String?): Boolean {
+        if (method != "GET" || statusCode != 403) return false
         if (url.isNullOrBlank() || url == "about:blank") return false
         if (url.startsWith("data:") || url.startsWith("file:")) return false
         if (HttpErrorPolicy.isAuthorizationCallback(url)) return false

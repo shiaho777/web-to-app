@@ -9,6 +9,7 @@ import org.mozilla.geckoview.WebExtension
 
 internal data class GeckoHttpStatusReport(
     val url: String,
+    val method: String,
     val statusCode: Int,
     val statusLine: String,
     val headers: Map<String, String>
@@ -73,6 +74,7 @@ internal object GeckoHttpStatusExtension {
         }
         return GeckoHttpStatusReport(
             url = url,
+            method = json.optString("method"),
             statusCode = statusCode,
             statusLine = json.optString("statusLine"),
             headers = headers

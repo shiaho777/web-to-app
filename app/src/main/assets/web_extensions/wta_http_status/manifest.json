@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "WTA HTTP Status",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Reports main-frame HTTP error responses to the WebToApp host.",
   "browser_specific_settings": {
     "gecko": {

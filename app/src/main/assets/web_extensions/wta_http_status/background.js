@@ -18,6 +18,7 @@ function remember(details) {
   dropExpired(now);
   reports.set(details.tabId, {
     url: details.url,
+    method: details.method,
     statusCode: details.statusCode,
     statusLine: details.statusLine || "",
     responseHeaders: details.responseHeaders || [],
@@ -34,6 +35,7 @@ function take(tabId, url) {
   } else {
     const wanted = stripFragment(url);
     for (const [id, report] of reports) {
+      if (tabId != null && tabId >= 0 && id != null && id >= 0) continue;
       if (stripFragment(report.url) === wanted) {
         key = id;
         break;

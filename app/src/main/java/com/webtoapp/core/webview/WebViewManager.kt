@@ -2260,7 +2260,6 @@ class WebViewManager(
                 errorResponse: WebResourceResponse?
             ) {
                 super.onReceivedHttpError(view, request, errorResponse)
-                if (request?.isForMainFrame == true) (view as? WtaWebView)?.logins?.failed()
                 if (request?.isForMainFrame == true) {
                     val statusCode = errorResponse?.statusCode ?: -1
                     val reasonPhrase = errorResponse?.reasonPhrase
@@ -2268,10 +2267,14 @@ class WebViewManager(
                     val failedUrl = request.url?.toString()
                     val description = HttpErrorPolicy.describe(statusCode, reasonPhrase)
                     AppLogger.w("WebViewManager", "Main-frame HTTP error: url=$failedUrl code=$statusCode reason=$reason")
-                    if (HttpErrorPolicy.shouldPreserveCallback(statusCode, request.method, failedUrl, errorResponse?.mimeType)) {
-                        AppLogger.d("WebViewManager", "Preserving the authorization callback document")
+                    if (HttpErrorPolicy.shouldPreserveDocument(
+                            statusCode, request.method, failedUrl, errorResponse?.responseHeaders, errorResponse?.mimeType
+                        )
+                    ) {
+                        if (view != null) cancelFailoverTimeout(view)
                         return
                     }
+                    (view as? WtaWebView)?.logins?.failed()
                     val isCloudflareResponse = HttpErrorPolicy.keepsServerResponse(
                         statusCode = statusCode,
                         url = failedUrl,
@@ -2292,10 +2295,15 @@ class WebViewManager(
                         }
                     }
 
+                    if (!HttpErrorPolicy.errorUiEnabled(config.errorPageConfig, statusCode)) {
+                        AppLogger.d("WebViewManager", "HTTP error UI suppressed by config: code=$statusCode")
+                        return
+                    }
+
                     if (!isCloudflareResponse &&
                         view != null &&
                         failedUrl != null &&
-                        mainFrameHttpRetry.shouldSilentRetry(failedUrl, statusCode)
+                        mainFrameHttpRetry.shouldSilentRetry(failedUrl, statusCode, request.method)
                     ) {
                         val headers = mainFrameHttpRetryHeaders(failedUrl, mainFrameRefererUrl)
                         AppLogger.w(
@@ -2313,11 +2321,6 @@ class WebViewManager(
                         return
                     }
 
-                    if (!HttpErrorPolicy.errorUiEnabled(config.errorPageConfig, statusCode)) {
-                        AppLogger.d("WebViewManager", "HTTP error UI suppressed by config: code=$statusCode")
-                        return
-                    }
-
                     val manager = errorPageManager
                     val routerErrorBody = if (statusCode in 500..599) {
                         extractRouterErrorBody(errorResponse)
@@ -2330,7 +2333,7 @@ class WebViewManager(
                         return
                     }
                     if (!isCloudflareResponse && manager != null && view != null && failedUrl != null && failedUrl != "about:blank") {
-                        val errorHtml = manager.generateErrorPage(statusCode, description, failedUrl)
+                        val errorHtml = manager.generateHttpErrorPage(statusCode, description, failedUrl, request.method)
                         if (errorHtml != null) {
                             lastFailedUrl = failedUrl
                             val settings = view.settings
