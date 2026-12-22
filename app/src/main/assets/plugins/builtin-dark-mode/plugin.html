@@ -3,127 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../plugin-ui/panel.css">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; padding: 8px 16px 16px; color: var(--wta-on-surface, #1f2937); }
-  .row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; }
-  .row-text { flex: 1; min-width: 0; }
-  .status { font-size: 15px; font-weight: 500; }
-  .desc { font-size: 12px; color: var(--wta-on-surface-variant, #9ca3af); margin-top: 2px; }
-  .switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; border: none; background: none; cursor: pointer; padding: 0; }
-  .switch .track { position: absolute; inset: 0; border-radius: 14px; background: var(--wta-outline, #d1d5db); transition: background .2s; }
-  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
-  .switch[data-state="on"] .track { background: var(--wta-accent, #6366f1); }
-  .switch[data-state="on"] .thumb { left: 21px; }
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+  background: #f6f9ff;
+  color: #1b1c23;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  font: 42px Georgia, serif;
+}
+.sample {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+}
+.sample i {
+  height: 5px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.sample i:first-child {
+  width: 62%;
+  background: var(--accent);
+  opacity: 1;
+}
+.sample i:last-child {
+  width: 82%;
+}
 </style>
 <script type="hcj/page">
-(function () {
-  'use strict';
+;(function () {
+  'use strict'
 
-  var rawLang = (hcj.lang || 'zh').toLowerCase();
-  var LANG = rawLang.indexOf('ar') === 0 ? 'ar' : (rawLang.indexOf('zh') === 0 ? 'zh' : 'en');
-  var T = ({
-    zh: { on: '深色模式已开启', off: '深色模式已关闭', desc: '智能反色，保护眼睛' },
-    en: { on: 'Dark Mode On', off: 'Dark Mode Off', desc: 'Smart inversion, protect your eyes' },
-    ar: { on: 'الوضع الداكن مفعل', off: 'الوضع الداكن موقف', desc: 'عكس ذكي، حماية العين' }
-  })[LANG] || {};
-
-  var enabled = hcj.config.get('enabled', false);
-  var styleEl = null;
-
-  // Single inversion on <html> only — the old `html, html body` selector
-  // double-inverted body content back to light while the unfiltered canvas
-  // background stayed #111, which is the "pure black page" bug.
-  // The canvas background IS inside the root filter, so the base color must
-  // be specified PRE-inversion: #eee inverts to ~#111 (dark, not pure black).
-  // Do NOT set color-scheme:dark here — it pre-lightens the UA default text
-  // color, which then inverts back to dark text (and UA controls would end
-  // up light). Media and inline background images are re-inverted back to
-  // natural colors. svg ELEMENTS are deliberately NOT re-inverted (icons
-  // follow text color); only raster <image> inside svg is.
-  var darkCSS =
-    'html{background:#eee!important;' +
-    'filter:invert(1) hue-rotate(180deg) contrast(.92)!important;' +
-    '-webkit-filter:invert(1) hue-rotate(180deg) contrast(.92)!important}' +
-    'img,video,picture,canvas,svg image,embed,object,[style*="url("]{' +
-    'filter:invert(1) hue-rotate(180deg)!important;' +
-    '-webkit-filter:invert(1) hue-rotate(180deg)!important}';
-
+  let enabled = !!hcj.config.get('enabled', false)
+  let brightness = Number(hcj.config.get('brightness', 100))
+  let contrast = Number(hcj.config.get('contrast', 92))
+  const style = document.getElementById('wta-dark-mode') || document.createElement('style')
+  style.id = 'wta-dark-mode'
   function apply() {
-    if (enabled) {
-      if (!styleEl) {
-        styleEl = document.createElement('style');
-        styleEl.id = 'wta-dark-mode';
-        styleEl.textContent = darkCSS;
-      }
-      if (!styleEl.parentNode) {
-        (document.head || document.documentElement).appendChild(styleEl);
-      }
-      hcj.badge('ON', '#6366f1');
-    } else {
-      if (styleEl) { styleEl.remove(); styleEl = null; }
-      // WebView quirk: dropping a root filter does not always invalidate the
-      // composited layer — force a full reflow so the page repaints light.
-      var de = document.documentElement;
-      de.style.display = 'none';
-      void de.offsetHeight;
-      de.style.display = '';
-      hcj.badge('', '#6366f1');
+    if (!enabled) {
+      style.remove()
+      hcj.badge('')
+      return
     }
+    if (!document.documentElement) {
+      requestAnimationFrame(apply)
+      return
+    }
+    const filter = 'invert(1) hue-rotate(180deg)'
+    style.textContent =
+      'html{background:#eee!important;filter:' +
+      filter +
+      ' brightness(' +
+      brightness +
+      '%) contrast(' +
+      contrast +
+      '%)!important}' +
+      'img,video,canvas,svg image,embed,object,[style*="background-image: url("]{filter:' +
+      filter +
+      '!important}'
+    if (!style.isConnected) (document.head || document.documentElement).append(style)
+    hcj.badge('●', '#4355b9')
   }
-
-  function pushState() {
-    hcj.panel.send({ type: 'state', enabled: enabled, t: T });
+  function publish() {
+    hcj.panel.send({ lang: hcj.lang, enabled, brightness, contrast })
   }
-
   function toggle() {
-    enabled = !enabled;
-    hcj.config.set('enabled', enabled);
-    apply();
-    pushState();
+    enabled = !enabled
+    hcj.config.set('enabled', enabled)
+    apply()
+    publish()
   }
-
-  hcj.on('action', function () { toggle(); });
-  hcj.panel.onMessage(function (m) {
-    if (!m) return;
-    if (m.cmd === 'toggle') toggle();
-    if (m.cmd === 'getState') pushState();
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', apply);
-  } else {
-    apply();
-  }
-})();
+  hcj.on('action', toggle)
+  hcj.panel.onMessage(({ cmd, arg }) => {
+    if (cmd === 'toggle') return toggle()
+    if (cmd === 'brightness' || cmd === 'contrast' || cmd === 'reset') {
+      if (cmd === 'reset') {
+        brightness = 100
+        contrast = 92
+      } else if (Number.isFinite(arg)) {
+        if (cmd === 'brightness') brightness = Math.max(50, Math.min(110, arg))
+        else contrast = Math.max(60, Math.min(130, arg))
+      }
+      hcj.config.set('brightness', brightness)
+      hcj.config.set('contrast', contrast)
+      apply()
+    }
+    publish()
+  })
+  if (enabled || style.isConnected) apply()
+})()
 </script>
 </head>
 <body>
-  <div class="row">
-    <div class="row-text">
-      <div class="status" id="status"></div>
-      <div class="desc" id="desc"></div>
-    </div>
-    <button class="switch" id="btn" data-state="off" aria-label="toggle">
-      <span class="track"></span><span class="thumb"></span>
-    </button>
-  </div>
+<main></main>
+<div id="notice" role="status"></div>
+<script src="../../plugin-ui/panel.js"></script>
 <script>
-  var statusEl = document.getElementById('status');
-  var descEl = document.getElementById('desc');
-  var btn = document.getElementById('btn');
-
-  function render(s) {
-    statusEl.textContent = s.enabled ? s.t.on : s.t.off;
-    descEl.textContent = s.t.desc;
-    btn.setAttribute('data-state', s.enabled ? 'on' : 'off');
+connect(
+  {
+    mode: '深色模式|Dark mode|الوضع الداكن|Modo escuro|Modo oscuro|Mode sombre|Dunkelmodus|Тёмная тема|ダークモード|다크 모드',
+    brightness: '亮度|Brightness|السطوع|Brilho|Brillo|Luminosité|Helligkeit|Яркость|明るさ|밝기',
+    contrast:
+      '对比度|Contrast|التباين|Contraste|Contraste|Contraste|Kontrast|Контраст|コントラスト|대비'
+  },
+  (m) => {
+    const preview = box('preview', el('b', '', 'Aa'), box('sample', el('i'), el('i'), el('i')))
+    if (m.enabled)
+      preview.style.filter =
+        'invert(1) hue-rotate(180deg) brightness(' + m.brightness + '%) contrast(' + m.contrast + '%)'
+    root.replaceChildren(
+      preview,
+      box(
+        'group',
+        toggle(t('mode'), m.enabled, () => send('toggle'))
+      )
+    )
+    for (const [key, min, max] of [
+      ['brightness', 50, 110],
+      ['contrast', 60, 130]
+    ]) {
+      const input = field(t(key), 'range')
+      Object.assign(input, { min, max, value: m[key], disabled: !m.enabled })
+      const value = el('b', '', input.value + '%')
+      input.oninput = () => {
+        value.textContent = input.value + '%'
+        preview.style.filter =
+          'invert(1) hue-rotate(180deg) brightness(' +
+          (key === 'brightness' ? input.value : m.brightness) +
+          '%) contrast(' +
+          (key === 'contrast' ? input.value : m.contrast) +
+          '%)'
+      }
+      input.onchange = () => send(key, Number(input.value))
+      root.append(box('row', el('span', 'grow', t(key)), value), input)
+    }
+    root.append(btn(t('reset'), () => send('reset'), 'flat', 'refresh'))
   }
-
-  hcjPanel.onMessage(function (m) {
-    if (m && m.type === 'state') render(m);
-  });
-  btn.addEventListener('click', function () { hcjPanel.send({ cmd: 'toggle' }); });
-  hcjPanel.send({ cmd: 'getState' });
+)
 </script>
 </body>
 </html>

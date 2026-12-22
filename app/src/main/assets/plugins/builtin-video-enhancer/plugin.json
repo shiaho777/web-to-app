@@ -1,7 +1,7 @@
 {
   "id": "builtin-video-enhancer",
   "name": "Video Enhancer",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Playback speed, PiP, loop, seek — plus YouTube cleanup.",
   "author": "WebToApp",
   "icon": "movie",

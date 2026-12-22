@@ -1,7 +1,7 @@
 {
   "id": "builtin-page-menu",
   "name": "Page Menu",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Floating page tools: refresh, back/forward, jump to URL, share link, open externally, clear data, hide menu, exit.",
   "author": "WebToApp",
   "icon": "page_menu",

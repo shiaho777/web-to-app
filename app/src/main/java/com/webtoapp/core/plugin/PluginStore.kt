@@ -291,7 +291,7 @@ class PluginStore private constructor(private val context: Context) {
             ?: false) || File(dir, PANEL_FILE).exists()
 
     private fun assetDirHasPanel(dir: String): Boolean =
-        (assetText("$dir/$PLUGIN_FILE")?.let(::hasPanelMarkup) ?: false) ||
+        (assetText("$dir/$PLUGIN_FILE", expandPanel = false)?.let(::hasPanelMarkup) ?: false) ||
             assetExists("$dir/$PANEL_FILE")
 
     private fun loadBuiltIns() {
@@ -301,7 +301,7 @@ class PluginStore private constructor(private val context: Context) {
         _hiddenBuiltIns.value = overlay.hidden.toSet()
         val loaded = mutableListOf<Plugin>()
         try {
-            val dirs = context.assets.list(BUILTIN_ASSET_DIR) ?: emptyArray()
+            val dirs = context.assets.pluginChildren(BUILTIN_ASSET_DIR)
             for (dirName in dirs) {
                 val manifestPath = "$BUILTIN_ASSET_DIR/$dirName/$MANIFEST_FILE"
                 val manifest = try {
@@ -411,11 +411,7 @@ class PluginStore private constructor(private val context: Context) {
     }
 
     private fun loadAssetPackageCode(plugin: Plugin): PackageCode {
-        fun read(name: String) = try {
-            context.assets.open("${plugin.packageDir}/$name").bufferedReader().use { it.readText() }
-        } catch (e: Exception) {
-            ""
-        }
+        fun read(name: String) = assetText("${plugin.packageDir}/$name").orEmpty()
         return combine(read(PLUGIN_FILE), read(MAIN_FILE), read(CSS_FILE), read(PANEL_FILE))
     }
 
@@ -454,23 +450,26 @@ class PluginStore private constructor(private val context: Context) {
     fun panelHtmlFor(plugin: Plugin): String? =
         loadPackageCode(plugin).panelHtml.takeIf { it.isNotBlank() }
 
-    private fun assetText(path: String): String? = try {
-        context.assets.open(path).bufferedReader().use { it.readText() }
-    } catch (e: Exception) {
-        null
+    private fun assetText(path: String, expandPanel: Boolean = true): String? {
+        val source = try {
+            context.assets.open(path).bufferedReader().use { it.readText() }
+        } catch (e: java.io.FileNotFoundException) {
+            return null
+        }
+        return if (expandPanel && path.endsWith("/$PLUGIN_FILE")) context.assets.expandBuiltinPanel(source) else source
     }
 
     private fun assetFiles(dir: String): Map<String, String> {
         val out = mutableMapOf<String, String>()
         fun walk(path: String, rel: String) {
-            val kids = context.assets.list(path).orEmpty()
+            val kids = context.assets.pluginChildren(path)
             if (kids.isEmpty()) {
                 assetText(path)?.let { out[rel] = it }
                 return
             }
             kids.forEach { walk("$path/$it", "$rel/$it") }
         }
-        context.assets.list(dir).orEmpty().forEach { walk("$dir/$it", it) }
+        context.assets.pluginChildren(dir).forEach { walk("$dir/$it", it) }
         return out
     }
 
@@ -881,11 +880,11 @@ internal fun readPluginSource(assets: AssetManager, directory: File, plugin: Plu
     if (plugin.builtIn) {
         fun visit(path: String) {
             val asset = "${plugin.packageDir}/$path"
-            val children = assets.list(asset).orEmpty()
-            if (children.isEmpty()) all[path] = assets.open(asset).use { it.readBytes() }
+            val children = assets.pluginChildren(asset)
+            if (children.isEmpty()) all[path] = assets.readPluginAsset(asset)
             else children.forEach { visit("$path/$it") }
         }
-        requireNotNull(assets.list(plugin.packageDir)).forEach(::visit)
+        assets.pluginChildren(plugin.packageDir).forEach(::visit)
     } else {
         directory.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach {
             all[it.relativeTo(directory).path] = it.readBytes()
@@ -895,4 +894,27 @@ internal fun readPluginSource(assets: AssetManager, directory: File, plugin: Plu
     val raw = text(PluginStore.MANIFEST_FILE)
     val files = pluginSourceFiles.filter { it in all }.associateWith(::text)
     return PluginEditSource(plugin, raw, files, all)
+}
+
+internal fun AssetManager.pluginChildren(path: String): List<String> =
+    list(path).orEmpty().map { it.substringBefore('/') }.distinct()
+
+internal fun AssetManager.readPluginAsset(path: String): ByteArray {
+    val bytes = open(path).use { it.readBytes() }
+    if (!path.endsWith("/${PluginStore.PLUGIN_FILE}")) return bytes
+    return expandBuiltinPanel(bytes.decodeToString()).encodeToByteArray()
+}
+
+private fun AssetManager.expandBuiltinPanel(source: String): String =
+    inlineBuiltinPanel(source) { name ->
+        open("plugin-ui/$name").bufferedReader().use { it.readText() }
+    }
+
+internal fun inlineBuiltinPanel(html: String, read: (String) -> String): String {
+    val css = """<link rel="stylesheet" href="../../plugin-ui/panel.css">"""
+    val js = """<script src="../../plugin-ui/panel.js"></script>"""
+    if (css !in html && js !in html) return html
+    require(css in html && js in html)
+    return html.replace(css, "<style>${read("panel.css")}</style>")
+        .replace(js, "<script>${read("panel.js")}</script>")
 }

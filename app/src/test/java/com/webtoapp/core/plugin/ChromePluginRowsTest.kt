@@ -111,7 +111,10 @@ class ChromePluginRowsTest {
         assertThat(chrome.single().backgroundScript).isEqualTo("bg.js")
         assertThat(chrome.single().optionsPagePath).isEqualTo("options.html")
         assertThat(chrome.single().manifestJson).contains("default_popup")
-        assertThat(store.effectiveIds(true, emptyList())).containsExactly("ext_cs_0")
+        val builtIns = store.builtInPlugins.value.map { it.id }
+        assertThat(builtIns).contains("builtin-dark-mode")
+        assertThat(store.effectiveIds(true, emptyList()))
+            .containsExactlyElementsIn(builtIns + "ext_cs_0").inOrder()
         assertThat(store.getPlugin("ext_cs_2")?.id).isEqualTo("ext_cs_0")
         assertThat(store.getPluginsByIds(listOf("ext_cs_1", "ext_cs_0")).map { it.id })
             .containsExactly("ext_cs_0")

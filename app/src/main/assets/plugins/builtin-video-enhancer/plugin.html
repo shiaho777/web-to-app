@@ -3,328 +3,339 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../plugin-ui/panel.css">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; padding: 16px; color: var(--wta-on-surface, #1f2937); }
-.wta-video-panel{padding:4px}
-.wta-video-empty{text-align:center;padding:40px;color:var(--wta-on-surface-variant,#9ca3af)}
-.wta-video-empty-icon{font-size:28px;margin-bottom:10px}
-.wta-video-section{margin-bottom:16px}
-.wta-video-section-title{font-size:14px;color:var(--wta-on-surface-variant,#6b7280);margin-bottom:12px;display:flex;align-items:center;gap:6px}
-.wta-video-speed-grid{display:flex;flex-wrap:wrap;gap:8px}
-.wta-video-speed-btn{padding:10px 16px;border-radius:10px;border:1px solid var(--wta-outline,#e5e7eb);background:var(--wta-surface-dim,#f9fafb);font-size:14px;cursor:pointer;color:var(--wta-on-surface,#374151);transition:all .2s}
-.wta-video-speed-btn:active{background:var(--wta-accent-soft,rgba(99,102,241,.1))}
-.wta-video-speed-btn.wta-video-speed-active{background:var(--wta-accent,#6366f1);color:#fff;border-color:transparent}
-.wta-video-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.wta-video-feature-btn{padding:14px;border-radius:12px;border:none;background:var(--wta-surface-dim,#f3f4f6);font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--wta-on-surface,#374151);transition:all .2s}
-.wta-video-feature-btn:active{background:var(--wta-accent-soft,rgba(99,102,241,.1))}
-.wta-video-feature-icon{font-size:20px}
-.wta-video-yt-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--wta-surface-dim,#f9fafb);margin-bottom:8px}
-.wta-video-yt-toggle-info{display:flex;flex-direction:column;gap:2px;min-width:0}
-.wta-video-yt-toggle-title{font-size:14px;color:var(--wta-on-surface,#374151);display:flex;align-items:center;gap:6px}
-.wta-video-yt-toggle-desc{font-size:11px;color:var(--wta-on-surface-variant,#9ca3af);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wta-video-yt-chip{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
-.wta-video-yt-chip-on{background:var(--wta-accent-soft,rgba(99,102,241,.12));color:var(--wta-accent,#6366f1)}
-.wta-video-yt-chip-off{background:var(--wta-outline,#e5e7eb);color:var(--wta-on-surface-variant,#9ca3af)}
-  #wta-toast { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
-    background: #111827; color: #fff; font-size: 13px; padding: 8px 16px; border-radius: 20px;
-    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; }
-  #wta-toast.show { opacity: .95; }
+.time {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+.hero input {
+  direction: ltr;
+  min-height: 30px;
+}
+.transport,
+.rates {
+  display: grid;
+  gap: 6px;
+  direction: ltr;
+  grid-template-columns: 1fr 54px 1fr;
+}
+.transport button {
+  border-radius: 28px;
+  min-height: 54px;
+  width: 100%;
+}
+.rates {
+  grid-template-columns: repeat(4, 1fr);
+}
+.rates button {
+  padding: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
 </style>
 <script type="hcj/page">
+;(function () {
+  'use strict'
 
-(function() {
-    'use strict';
-
-    var ACT = {};
-    // Feedback goes to the page toast AND the panel toast — whichever is visible.
-    function toast(m) { hcj.toast(m); hcj.panel.send({ type: 'toast', msg: String(m) }); }
-    function pushPanel() { hcj.panel.send({ type: 'panel', html: getPanelHtml() }); }
-
-
-    const LANG = (hcj.lang || 'zh').toLowerCase().startsWith('ar') ? 'ar' :
-                 (hcj.lang || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-    const I18N = {
-        zh: { name: '视频增强', noVideo: '未检测到视频', speed: '播放速度', speedSet: '播放速度: ', features: '功能', pip: '画中画', loop: '循环播放', back10: '后退10秒', fwd10: '前进10秒', pipOn: '已开启画中画', pipOff: '退出画中画', pipUnavail: '画中画不可用', loopOn: '已开启循环', loopOff: '已关闭循环', fwd: '前进', back: '后退', sec: '秒', ytSection: 'YouTube 净化', ytAdSkip: '自动跳过广告', ytAdSkipDesc: '监视并点击跳过按钮', ytAutoQuality: '最高画质', ytAutoQualityDesc: '自动切换到最高清晰度', ytBgPlay: '后台播放', ytBgPlayDesc: '切到后台不暂停', ytSponsor: '跳过赞助段', ytSponsorDesc: 'SponsorBlock 赞助/片头', ytAdSkipped: '已跳过广告', ytQualitySet: '画质已设为最高', ytSponsorSkipped: '已跳过赞助段', ytSponsorFail: 'SponsorBlock 暂不可用', on: '已开启', off: '已关闭' },
-        en: { name: 'Video Enhance', noVideo: 'No video detected', speed: 'Playback Speed', speedSet: 'Speed: ', features: 'Features', pip: 'PiP', loop: 'Loop', back10: 'Back 10s', fwd10: 'Forward 10s', pipOn: 'PiP enabled', pipOff: 'PiP disabled', pipUnavail: 'PiP unavailable', loopOn: 'Loop enabled', loopOff: 'Loop disabled', fwd: 'Forward ', back: 'Back ', sec: 's', ytSection: 'YouTube Cleanup', ytAdSkip: 'Auto-skip ads', ytAdSkipDesc: 'Watch and click skip buttons', ytAutoQuality: 'Max quality', ytAutoQualityDesc: 'Auto-select top resolution', ytBgPlay: 'Background play', ytBgPlayDesc: 'Keep audio when backgrounded', ytSponsor: 'Skip sponsors', ytSponsorDesc: 'SponsorBlock intro/sponsor', ytAdSkipped: 'Ad skipped', ytQualitySet: 'Quality set to max', ytSponsorSkipped: 'Sponsor segment skipped', ytSponsorFail: 'SponsorBlock unavailable', on: 'On', off: 'Off' },
-        ar: { name: 'تحسين الفيديو', noVideo: 'لم يتم الكشف عن فيديو', speed: 'سرعة التشغيل', speedSet: 'السرعة: ', features: 'الميزات', pip: 'صورة داخل صورة', loop: 'تكرار', back10: 'رجوع 10ث', fwd10: 'تقديم 10ث', pipOn: 'تم تفعيل PiP', pipOff: 'تم إيقاف PiP', pipUnavail: 'PiP غير متاح', loopOn: 'تم تفعيل التكرار', loopOff: 'تم إيقاف التكرار', fwd: 'تقديم ', back: 'رجوع ', sec: 'ث', ytSection: 'تنظيف يوتيوب', ytAdSkip: 'تخطي الإعلانات تلقائياً', ytAdSkipDesc: 'مراقبة والنقر على تخطي', ytAutoQuality: 'أعلى جودة', ytAutoQualityDesc: 'اختيار أعلى دقة تلقائياً', ytBgPlay: 'التشغيل في الخلفية', ytBgPlayDesc: 'إبقاء الصوت في الخلفية', ytSponsor: 'تخطي الرعاة', ytSponsorDesc: 'SponsorBlock مقدمة/رعاية', ytAdSkipped: 'تم تخطي الإعلان', ytQualitySet: 'تم ضبط الجودة على الأعلى', ytSponsorSkipped: 'تم تخطي مقطع الراعي', ytSponsorFail: 'SponsorBlock غير متاح', on: 'مفعل', off: 'متوقف' }
-    };
-    const T = I18N[LANG] || I18N.en;
-    let currentSpeed = 1.0;
-    const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
-
-    const host = location.hostname;
-    const isYouTube = host.includes('youtube.com') || host.includes('youtu.be');
-    const YT_KEY = 'wta_venh_yt';
-    let ytCfg = { adSkip: true, autoQuality: true, bgPlay: true, sponsor: false };
-    try { const saved = localStorage.getItem(YT_KEY); if (saved) ytCfg = Object.assign(ytCfg, JSON.parse(saved)); } catch(e) {}
-
-    // Pick the meaningful video: prefer playing, else largest visible, else first.
-    function getVideo() {
-        var vs = Array.prototype.slice.call(document.querySelectorAll('video'));
-        if (!vs.length) return null;
-        var playing = vs.filter(function(v) { return !v.paused && !v.ended && v.readyState >= 2; });
-        if (playing.length) return playing[0];
-        var visible = vs.filter(function(v) { return v.clientWidth > 0 && v.clientHeight > 0; });
-        if (visible.length) {
-            visible.sort(function(a, b) { return b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight; });
-            return visible[0];
+  if (window.__wtaVideoEvents) window.__wtaVideoEvents.abort()
+  const events = new AbortController()
+  window.__wtaVideoEvents = events
+  let selected = null
+  const isYouTube = /(^|\.)(youtube\.com|youtu\.be)$/.test(location.hostname)
+  const YT_KEY = 'wta_venh_yt'
+  const yt = { adSkip: true, autoQuality: true, bgPlay: true, sponsor: false }
+  if (isYouTube) {
+    try {
+      Object.assign(yt, JSON.parse(localStorage.getItem(YT_KEY)))
+    } catch (e) {
+      console.warn(e)
+    }
+  }
+  function videos() {
+    return Array.from(document.querySelectorAll('video'))
+  }
+  function current(list) {
+    if (list.includes(selected)) return selected
+    return (
+      list.find((v) => !v.paused && !v.ended) ||
+      list.reduce(
+        (a, b) => (!a || a.clientWidth * a.clientHeight < b.clientWidth * b.clientHeight ? b : a),
+        null
+      )
+    )
+  }
+  function publish() {
+    const list = videos(),
+      v = current(list)
+    hcj.panel.send({
+      lang: hcj.lang,
+      yt: isYouTube ? yt : null,
+      choices: list.map(
+        (item) =>
+          item.title ||
+          item.getAttribute('aria-label') ||
+          (item.videoWidth ? item.videoWidth + ' × ' + item.videoHeight : '')
+      ),
+      index: list.indexOf(v),
+      video: v
+        ? {
+            rate: v.playbackRate,
+            paused: v.paused,
+            time: v.currentTime,
+            duration: v.duration,
+            muted: v.muted,
+            loop: v.loop,
+            pip: document.pictureInPictureElement === v,
+            canPip: !!(
+              document.pictureInPictureEnabled &&
+              v.requestPictureInPicture &&
+              !v.disablePictureInPicture
+            )
+          }
+        : null
+    })
+  }
+  let segments = [],
+    videoId = '',
+    qualityAttempts = 0
+  function sponsor() {
+    segments = []
+    const id =
+      new URL(location.href).searchParams.get('v') ||
+      location.pathname.match(/^\/(?:shorts\/)?([\w-]{11})/)?.[1]
+    videoId = id
+    if (!yt.sponsor || !id) return
+    const url =
+      'https://sponsor.ajay.app/api/skipSegments?videoID=' +
+      encodeURIComponent(id) +
+      '&categories=["sponsor","intro","outro","selfpromo"]'
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((items) => {
+        if (id === videoId && yt.sponsor)
+          segments = items
+            .map((item) => item.segment)
+            .filter((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))
+      })
+      .catch((e) => console.warn(e))
+  }
+  function useHighestQuality() {
+    const player = document.getElementById('movie_player')
+    if (!player) return
+    const levels = player.getAvailableQualityLevels?.()
+    if (levels?.length && player.setPlaybackQualityRange) {
+      player.setPlaybackQualityRange(levels[0], levels[0])
+      qualityAttempts = 3
+      return
+    }
+    const button = player.querySelector('.ytp-settings-button')
+    if (!button || button.getAttribute('aria-expanded') === 'true') return
+    button.click()
+    const item = Array.from(player.querySelectorAll('.ytp-menuitem')).find((node) =>
+      /quality|画质|畫質|品質|qualit|calidad|qualidade|качество|جودة|품질/i.test(node.textContent)
+    )
+    if (item) item.click()
+    const best = item && player.querySelector('.ytp-quality-menu .ytp-menuitem')
+    if (best) {
+      best.click()
+      qualityAttempts = 3
+    } else if (button.getAttribute('aria-expanded') === 'true') button.click()
+  }
+  if (isYouTube) {
+    let lastCheck = 0
+    document.addEventListener(
+      'timeupdate',
+      (e) => {
+        const v = e.target
+        if (v.tagName !== 'VIDEO' || v.paused || performance.now() - lastCheck < 600) return
+        lastCheck = performance.now()
+        if (yt.adSkip)
+          document
+            .querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, [id^="skip-button"]')
+            ?.click()
+        if (yt.autoQuality && qualityAttempts < 3) {
+          qualityAttempts++
+          useHighestQuality()
         }
-        return vs[0];
-    }
-
-    function setSpeed(speed) {
-        const v = getVideo();
-        if (v) { v.playbackRate = speed; currentSpeed = speed; toast(T.speedSet + speed + 'x'); }
-    }
-
-    function togglePiP() {
-        const v = getVideo();
-        if (!v) return;
-        if (document.pictureInPictureElement) { document.exitPictureInPicture(); toast(T.pipOff); }
-        else { v.requestPictureInPicture().then(() => toast(T.pipOn)).catch(() => toast(T.pipUnavail)); }
-    }
-
-    function saveYt() { try { localStorage.setItem(YT_KEY, JSON.stringify(ytCfg)); } catch(e) {} }
-
-    let ytAdObserver = null;
-    let ytBgArmObserver = null;
-    let ytQualityDone = false;
-    let ytSponsorTimer = null;
-    let ytSponsorSegments = [];
-    let ytSponsorVideoId = null;
-
-    function clickAdSkip() {
-        const btn = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, [id^="skip-button"]');
-        if (btn) { btn.click(); toast(T.ytAdSkipped); return true; }
-        return false;
-    }
-
-    // YouTube menu labels are locale-dependent — match the word "quality"
-    // across common UI languages instead of English only.
-    const QUALITY_RE = /quality|画质|畫質|品質|qualit|calidad|qualidade|качество|جودة|품질|qualiteit|kalite/i;
-
-    function selectMaxQuality() {
-        try {
-            const settingsBtn = document.querySelector('.ytp-settings-button');
-            if (!settingsBtn) return false;
-            settingsBtn.click();
-            const menuItems = document.querySelectorAll('.ytp-menuitem');
-            let qualityItem = null;
-            menuItems.forEach(function(m) {
-                var label = (m.textContent || '') + ' ' + (m.getAttribute('aria-label') || '');
-                if (QUALITY_RE.test(label)) qualityItem = m;
-            });
-            if (!qualityItem) { document.body.click(); return false; }
-            qualityItem.click();
-            const options = document.querySelectorAll('.ytp-quality-menu .ytp-menuitem, .ytp-panel-menu .ytp-menuitem');
-            let picked = false;
-            options.forEach(function(o, i) { if (!picked && i === 0) { o.click(); picked = true; } });
-            if (!picked) document.body.click();
-            return picked;
-        } catch(e) { return false; }
-    }
-
-    function fetchSponsorSegments(videoId) {
-        if (!ytCfg.sponsor) return;
-        if (ytSponsorVideoId === videoId && ytSponsorSegments.length) return;
-        ytSponsorVideoId = videoId;
-        ytSponsorSegments = [];
-        const url = 'https://sponsor.ajay.app/api/skipSegments?videoID=' + encodeURIComponent(videoId) + '&categories=["sponsor","intro","outro","selfpromo"]';
-        fetch(url).then(function(r) { return r.status === 200 ? r.json() : []; }).then(function(segs) {
-            ytSponsorSegments = (segs || []).map(function(s) { return { start: s.segment[0], end: s.segment[1] }; });
-        }).catch(function() { ytSponsorSegments = []; });
-    }
-
-    function getYouTubeVideoId() {
-        const url = location.href;
-        const m = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
-        return m ? m[1] : null;
-    }
-
-    function checkSponsor() {
-        if (!ytCfg.sponsor || !ytSponsorSegments.length) return;
-        const v = getVideo();
-        if (!v) return;
-        const t = v.currentTime;
-        for (var i = 0; i < ytSponsorSegments.length; i++) {
-            var s = ytSponsorSegments[i];
-            if (t >= s.start && t < s.end - 0.3) { v.currentTime = s.end; toast(T.ytSponsorSkipped); break; }
+        if (yt.sponsor) {
+          const match = segments.find(
+            ([start, end]) => v.currentTime >= start && v.currentTime < end - 0.3
+          )
+          if (match) v.currentTime = match[1]
         }
-    }
-
-    function armBgPlay(v) {
-        if (!v || v.__wtaBgPlay) return;
-        v.__wtaBgPlay = true;
-        v.addEventListener('pause', function() {
-            if (ytCfg.bgPlay && document.hidden) v.play().catch(function(){});
-        });
-    }
-
-    function startYouTubeWatchers() {
-        if (!isYouTube || ytAdObserver) return;
-
-        ytAdObserver = new MutationObserver(function() {
-            if (ytCfg.adSkip) clickAdSkip();
-            if (ytCfg.autoQuality && !ytQualityDone) {
-                const v = getVideo();
-                if (v && v.readyState >= 2) { if (selectMaxQuality()) { ytQualityDone = true; toast(T.ytQualitySet); } }
-            }
-        });
-        ytAdObserver.observe(document.body, { childList: true, subtree: true });
-
-        if (ytCfg.sponsor) {
-            const vid = getYouTubeVideoId();
-            if (vid) fetchSponsorSegments(vid);
-            ytSponsorTimer = setInterval(checkSponsor, 1000);
+      },
+      { capture: true, signal: events.signal }
+    )
+    document.addEventListener(
+      'pause',
+      (e) => {
+        if (yt.bgPlay && document.hidden && e.target.tagName === 'VIDEO' && !e.target.ended)
+          e.target.play().catch((e) => console.warn(e))
+      },
+      { capture: true, signal: events.signal }
+    )
+    hcj.on('navigate', () => {
+      qualityAttempts = 0
+      selected = null
+      sponsor()
+    })
+    sponsor()
+  }
+  hcj.panel.onMessage(async ({ cmd, arg }) => {
+    try {
+      const list = videos(),
+        v = current(list)
+      if (cmd === 'choose') selected = list[arg]
+      else if (
+        cmd === 'youtube' &&
+        isYouTube &&
+        ['adSkip', 'autoQuality', 'bgPlay', 'sponsor'].includes(arg)
+      ) {
+        yt[arg] = !yt[arg]
+        if (arg === 'sponsor') sponsor()
+        if (arg === 'autoQuality') qualityAttempts = 0
+        localStorage.setItem(YT_KEY, JSON.stringify(yt))
+      } else if (v) {
+        if (cmd === 'play') {
+          if (v.paused) await v.play()
+          else v.pause()
         }
-
-        // YouTube pauses the video AFTER the tab hides — arm the pause hook
-        // on any video that appears, not just on visibilitychange.
-        if (!ytBgArmObserver) {
-            ytBgArmObserver = new MutationObserver(function() { var v = getVideo(); if (v) armBgPlay(v); });
-            ytBgArmObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
+        if (cmd === 'rate' && Number.isFinite(arg)) v.playbackRate = Math.max(0.25, Math.min(3, arg))
+        if (cmd === 'loop') v.loop = !v.loop
+        if (cmd === 'mute') v.muted = !v.muted
+        if (cmd === 'position' && Number.isFinite(v.duration) && Number.isFinite(arg))
+          v.currentTime = Math.max(0, Math.min(arg, v.duration))
+        if (cmd === 'seek' && Number.isFinite(arg))
+          v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + arg))
+        if (cmd === 'pip') {
+          if (document.pictureInPictureElement === v) await document.exitPictureInPicture()
+          else await v.requestPictureInPicture()
         }
-        armBgPlay(getVideo());
+      }
+    } catch (e) {
+      hcj.panel.send({ notice: 'failed' })
     }
-
-    function stopYouTubeWatchers() {
-        if (ytAdObserver) { ytAdObserver.disconnect(); ytAdObserver = null; }
-        if (ytBgArmObserver) { ytBgArmObserver.disconnect(); ytBgArmObserver = null; }
-        if (ytSponsorTimer) { clearInterval(ytSponsorTimer); ytSponsorTimer = null; }
-        ytQualityDone = false;
-    }
-
-    function restartYtWatchers() {
-        stopYouTubeWatchers();
-        if (ytCfg.adSkip || ytCfg.autoQuality || ytCfg.bgPlay || ytCfg.sponsor) startYouTubeWatchers();
-    }
-
-    function ytToggleRow(action, label, desc, enabled) {
-        return '<div class="wta-video-yt-toggle">' +
-            '<div class="wta-video-yt-toggle-info">' +
-            '<div class="wta-video-yt-toggle-title">' + label +
-            '<span class="wta-video-yt-chip ' + (enabled ? 'wta-video-yt-chip-on' : 'wta-video-yt-chip-off') + '">' + (enabled ? T.on : T.off) + '</span></div>' +
-            '<div class="wta-video-yt-toggle-desc">' + desc + '</div></div>' +
-            '<button class="wta-video-feature-btn" style="padding:8px 16px;flex-direction:row" data-wta-action="' + action + '">' +
-            '<span style="font-size:16px">' + (enabled ? '<svg style="display:block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>' : '<svg style="display:block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg>') + '</span></button></div>';
-    }
-
-    function getPanelHtml() {
-        const v = getVideo();
-        const html = '<div class="wta-video-panel">' +
-            '<div class="wta-video-section"><div class="wta-video-section-title">' + T.speed + '</div>' +
-            '<div class="wta-video-speed-grid">' +
-            speeds.map(function(s) { return '<button class="wta-video-speed-btn' + (currentSpeed === s ? ' wta-video-speed-active' : '') + '" data-wta-action="setSpeed" data-wta-arg="' + s + '">' + s + 'x</button>'; }).join('') +
-            '</div></div>';
-
-        const featuresHtml = '<div class="wta-video-section"><div class="wta-video-section-title">' + T.features + '</div>' +
-            '<div class="wta-video-feature-grid">' +
-            '<button class="wta-video-feature-btn" data-wta-action="togglePiP"><span class="wta-video-feature-icon"><svg style="display:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="13" y="8" width="7" height="6" rx="1"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span>' + T.pip + '</button>' +
-            '<button class="wta-video-feature-btn" data-wta-action="toggleLoop"><span class="wta-video-feature-icon"><svg style="display:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg></span>' + T.loop + '</button>' +
-            '<button class="wta-video-feature-btn" data-wta-action="skipBack"><span class="wta-video-feature-icon"><svg style="display:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></span>' + T.back10 + '</button>' +
-            '<button class="wta-video-feature-btn" data-wta-action="skipFwd"><span class="wta-video-feature-icon"><svg style="display:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></span>' + T.fwd10 + '</button>' +
-            '</div></div>';
-
-        if (!v && !isYouTube) return '<div class="wta-video-empty"><div class="wta-video-empty-icon"><svg style="display:block;margin:0 auto" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="16" rx="2"/><path d="M15 9l7-4v14l-7-4z"/></svg></div><div>' + T.noVideo + '</div></div>';
-        if (!isYouTube) return html + featuresHtml + '</div>';
-
-        return html + featuresHtml +
-            '<div class="wta-video-section"><div class="wta-video-section-title"><svg style="display:inline-block;vertical-align:-3px;margin-right:4px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg>' + T.ytSection + '</div>' +
-            ytToggleRow('ytAdSkip', T.ytAdSkip, T.ytAdSkipDesc, ytCfg.adSkip) +
-            ytToggleRow('ytAutoQuality', T.ytAutoQuality, T.ytAutoQualityDesc, ytCfg.autoQuality) +
-            ytToggleRow('ytBgPlay', T.ytBgPlay, T.ytBgPlayDesc, ytCfg.bgPlay) +
-            ytToggleRow('ytSponsor', T.ytSponsor, T.ytSponsorDesc, ytCfg.sponsor) +
-            '</div></div>';
-    }
-
-    ACT.setSpeed = function(s) { setSpeed(parseFloat(s)); };
-    ACT.togglePiP = togglePiP;
-    ACT.toggleLoop = function() { var v = getVideo(); if (v) { v.loop = !v.loop; toast(v.loop ? T.loopOn : T.loopOff); } };
-    ACT.skipBack = function() { var v = getVideo(); if (v) { v.currentTime -= 10; toast(T.back + '10' + T.sec); } };
-    ACT.skipFwd = function() { var v = getVideo(); if (v) { v.currentTime += 10; toast(T.fwd + '10' + T.sec); } };
-    ACT.ytAdSkip = function() { ytCfg.adSkip = !ytCfg.adSkip; saveYt(); restartYtWatchers(); };
-    ACT.ytAutoQuality = function() { ytCfg.autoQuality = !ytCfg.autoQuality; saveYt(); restartYtWatchers(); };
-    ACT.ytBgPlay = function() { ytCfg.bgPlay = !ytCfg.bgPlay; saveYt(); restartYtWatchers(); };
-    ACT.ytSponsor = function() {
-        ytCfg.sponsor = !ytCfg.sponsor; saveYt();
-        if (ytCfg.sponsor) {
-            const vid = getYouTubeVideoId();
-            if (vid) fetchSponsorSegments(vid);
-            if (!ytSponsorTimer) ytSponsorTimer = setInterval(checkSponsor, 1000);
-        }
-    };
-
-        hcj.panel.onMessage(function (m) {
-        if (!m) return;
-        if (m.cmd === 'refresh') { pushPanel(); return; }
-        if (m.cmd === 'act' && ACT[m.action]) { ACT[m.action](m.arg || ''); pushPanel(); }
-    });
-    hcj.on('action', function () { hcj.panel.open(); });
-    function register() {
-        if (isYouTube) {
-            // visibilitychange is registered once here — putting it inside
-            // startYouTubeWatchers would stack a listener per toggle.
-            document.addEventListener('visibilitychange', function() {
-                if (ytCfg.bgPlay && document.hidden) {
-                    const v = getVideo();
-                    if (v) { armBgPlay(v); if (v.paused) v.play().catch(function(){}); }
-                }
-            });
-            if (ytCfg.adSkip || ytCfg.autoQuality || ytCfg.bgPlay || ytCfg.sponsor) {
-                setTimeout(startYouTubeWatchers, 800);
-            }
-            // SPA navigation: the host emits `navigate` from
-            // doUpdateVisitedHistory — no need to poll location.href.
-            // Re-arm bgPlay on the new <video> and reset quality/sponsor
-            // state for the new watch page.
-            hcj.on('navigate', function() {
-                ytQualityDone = false;
-                if (ytCfg.sponsor) {
-                    var vid = getYouTubeVideoId();
-                    if (vid) fetchSponsorSegments(vid);
-                }
-                armBgPlay(getVideo());
-            });
-        }
-    }
-    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', register) : register();
-})();
+    publish()
+  })
+})()
 </script>
 </head>
 <body>
-<div id="root"><div class="wta-video-empty"><div class="wta-video-empty-icon"><svg style="display:block;margin:0 auto" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="16" rx="2"/><path d="M15 9l7-4v14l-7-4z"/></svg></div><div id="wta-video-status">Looking for video...</div></div></div>
-<div id="wta-toast"></div>
+<main></main>
+<div id="notice" role="status"></div>
+<script src="../../plugin-ui/panel.js"></script>
 <script>
-  var root = document.getElementById('root');
-  var toastEl = document.getElementById('wta-toast');
-  var toastTimer = null;
-
-  function wire() {
-    root.querySelectorAll('[data-wta-action]').forEach(function (el) {
-      if (el.__wired) return;
-      el.__wired = true;
-      el.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        hcjPanel.send({ cmd: 'act', action: el.getAttribute('data-wta-action'), arg: el.getAttribute('data-wta-arg') || '' });
-      });
-    });
+let tick, lastState
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) send('refresh')
+})
+function clock(s) {
+  return Number.isFinite(s)
+    ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+    : '—'
+}
+connect(
+  {
+    none: '未检测到视频|No video detected|لم يتم العثور على فيديو|Nenhum vídeo|Sin vídeo|Aucune vidéo|Kein Video|Видео не найдено|動画がありません|동영상 없음',
+    play: '播放|Play|تشغيل|Reproduzir|Reproducir|Lire|Abspielen|Воспроизвести|再生|재생',
+    pause: '暂停|Pause|إيقاف مؤقت|Pausar|Pausar|Pause|Pause|Пауза|一時停止|일시 정지',
+    speed:
+      '播放速度|Playback speed|السرعة|Velocidade|Velocidad|Vitesse|Tempo|Скорость|再生速度|재생 속도',
+    loop: '循环播放|Loop|تكرار|Repetir|Repetir|Boucle|Wiederholen|Повтор|ループ|반복',
+    mute: '静音|Mute|كتم|Silenciar|Silenciar|Couper le son|Stumm|Без звука|ミュート|음소거',
+    pip: '画中画|Picture in picture|صورة داخل صورة|Imagem em imagem|Imagen en imagen|Image dans l’image|Bild im Bild|Картинка в картинке|ピクチャーインピクチャー|화면 속 화면',
+    adSkip:
+      '自动跳过可跳过的广告|Skip available ads|تخطي الإعلانات المتاحة|Pular anúncios disponíveis|Saltar anuncios omitibles|Ignorer les annonces désactivables|Überspringbare Werbung überspringen|Пропускать доступную рекламу|スキップ可能な広告をスキップ|건너뛸 수 있는 광고 건너뛰기',
+    autoQuality:
+      '优先最高画质|Prefer highest quality|أعلى جودة|Qualidade máxima|Calidad máxima|Qualité maximale|Beste Qualität|Высокое качество|最高画質を優先|최고 화질 우선',
+    bgPlay:
+      '后台播放|Background playback|تشغيل في الخلفية|Segundo plano|Segundo plano|Lecture en arrière-plan|Hintergrundwiedergabe|Фоновое воспроизведение|バックグラウンド再生|백그라운드 재생',
+    sponsor:
+      '跳过赞助片段|Skip sponsor segments|تخطي الرعاية|Pular patrocínios|Saltar patrocinios|Ignorer les sponsors|Sponsoren überspringen|Пропускать спонсоров|提供部分をスキップ|스폰서 구간 건너뛰기'
+  },
+  (m) => {
+    const refresh = btn(t('refresh'), () => send('refresh'), 'icon', 'refresh')
+    const v = m.video
+    clearTimeout(tick)
+    tick = setTimeout(
+      () => {
+        if (!document.hidden) send('refresh')
+      },
+      v && !v.paused ? 1000 : 3000
+    )
+    const signature = JSON.stringify(m, (k, val) => (k === 'time' ? null : val))
+    const position = () => clock(v.time) + ' / ' + clock(v.duration)
+    if (signature === lastState) {
+      if (v) {
+        root.querySelector('.time').textContent = position()
+        const slider = root.querySelector('input[type=range]')
+        if (slider && !slider.matches(':active,:focus')) slider.value = v.time
+      }
+      return
+    }
+    lastState = signature
+    root.replaceChildren()
+    if (!v) root.append(box('empty', icon('video'), el('b', '', t('none')), refresh))
+    else {
+      const source = el('select')
+      source.setAttribute('aria-label', t('video'))
+      m.choices.forEach((name, i) =>
+        source.add(new Option(t('video') + ' ' + (i + 1) + (name ? ' · ' + name : ''), i))
+      )
+      source.selectedIndex = m.index
+      source.onchange = () => send('choose', source.selectedIndex)
+      const info = box('row', el('b', 'grow time', position()), refresh)
+      const action = v.paused ? 'play' : 'pause'
+      const controls = box(
+        'transport',
+        btn('−10 s', () => send('seek', -10)),
+        btn(t(action), () => send('play'), 'primary icon', action),
+        btn('+10 s', () => send('seek', 10))
+      )
+      const hero = box('hero', info, controls)
+      if (Number.isFinite(v.duration) && v.duration > 0) {
+        const slider = field(t('video'), 'range')
+        Object.assign(slider, { min: 0, max: v.duration, step: 0.1, value: v.time })
+        slider.oninput = () => {
+          info.firstChild.textContent = clock(Number(slider.value)) + ' / ' + clock(v.duration)
+        }
+        slider.onchange = () => {
+          send('position', Number(slider.value))
+          slider.blur()
+        }
+        hero.insertBefore(slider, controls)
+      }
+      if (m.choices.length > 1) hero.prepend(source)
+      const rates = box('rates')
+      for (const rate of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3]) {
+        const button = btn(rate + '×', () => send('rate', rate))
+        button.setAttribute('aria-pressed', rate === v.rate)
+        rates.append(button)
+      }
+      const pip = toggle(t('pip'), v.pip, () => send('pip'))
+      pip.disabled = !v.canPip && !v.pip
+      root.append(
+        hero,
+        heading(t('speed') + ' · ' + v.rate + '×'),
+        rates,
+        box(
+          'group',
+          toggle(t('loop'), v.loop, () => send('loop')),
+          toggle(t('mute'), v.muted, () => send('mute')),
+          pip
+        )
+      )
+    }
+    if (m.yt) {
+      const rows = box('group')
+      for (const key of ['adSkip', 'autoQuality', 'bgPlay', 'sponsor'])
+        rows.append(
+          toggle(t(key), m.yt[key], () => send('youtube', key), key === 'sponsor' ? 'SponsorBlock' : '')
+        )
+      root.append(heading('YouTube'), rows)
+    }
   }
-
-  function showToast(m) {
-    toastEl.textContent = m;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
-  }
-
-  hcjPanel.onMessage(function (m) {
-    if (!m) return;
-    if (m.type === 'panel' && typeof m.html === 'string') { root.innerHTML = m.html; wire();  }
-    else if (m.type === 'toast') showToast(m.msg || '');
-  });
-
-  hcjPanel.send({ cmd: 'refresh' });
+)
 </script>
 </body>
 </html>

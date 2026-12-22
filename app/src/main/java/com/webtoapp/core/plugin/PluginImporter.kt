@@ -270,14 +270,14 @@ class PluginImporter(private val context: Context) {
     }
 
     private fun writeAssetDir(zos: java.util.zip.ZipOutputStream, path: String, prefix: String) {
-        val children = context.assets.list(path).orEmpty()
+        val children = context.assets.pluginChildren(path)
         if (children.isEmpty()) {
             zos.putNextEntry(ZipEntry(prefix))
-            context.assets.open(path).use { it.copyTo(zos) }
+            zos.write(context.assets.readPluginAsset(path))
             zos.closeEntry()
             return
         }
-        children.forEach { writeAssetDir(zos, "$path/$it", "$prefix$it") }
+        children.forEach { writeAssetDir(zos, "$path/$it", if (prefix.isEmpty()) it else "$prefix/$it") }
     }
 
     internal fun fileNameFor(uri: Uri): String? {

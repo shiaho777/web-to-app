@@ -1,7 +1,7 @@
 {
   "id": "builtin-element-blocker",
   "name": "Element Blocker",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Pick page elements to hide — rules persist per site.",
   "author": "WebToApp",
   "icon": "block",
