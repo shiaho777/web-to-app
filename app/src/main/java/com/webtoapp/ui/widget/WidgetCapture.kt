@@ -13,7 +13,7 @@ import android.webkit.WebViewClient
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import androidx.core.graphics.drawable.toBitmap
+import com.webtoapp.util.BoundedBitmaps.toBoundedBitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -50,7 +50,7 @@ internal suspend fun readWidgetHtml(context: Context, uri: Uri): String = withCo
 internal suspend fun readWidgetPhoto(context: Context, uri: Uri): Bitmap {
     val request = ImageRequest.Builder(context).data(uri).allowHardware(false).size(1600, 1600).build()
     val result = context.imageLoader.execute(request) as? SuccessResult ?: throw IOException()
-    return result.drawable.toBitmap()
+    return result.drawable.toBoundedBitmap(1600) ?: throw IOException()
 }
 
 private fun localUrl(layer: WidgetLayer) = "https://${layer.id}.invalid/index.html"

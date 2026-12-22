@@ -4,8 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.util.AtomicFile
+import com.webtoapp.util.BoundedBitmaps
 import com.webtoapp.util.GsonProvider
 import java.io.File
 import java.io.IOException
@@ -85,13 +85,7 @@ internal class WidgetStore(private val context: Context) {
 
     fun read(key: String, layer: String, limit: Int): Bitmap = synchronized(files) {
         val file = AtomicFile(asset(key, layer, "png"))
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
-        file.openRead().use { BitmapFactory.decodeStream(it, null, options) }
-        options.inJustDecodeBounds = false
-        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > limit) {
-            options.inSampleSize = options.inSampleSize * 2
-        }
-        file.openRead().use { BitmapFactory.decodeStream(it, null, options) } ?: throw IOException()
+        BoundedBitmaps.decodeReopenableBitmap(limit) { file.openRead() } ?: throw IOException()
     }
 
     fun html(key: String, layer: String) = asset(key, layer, "html").readText()
