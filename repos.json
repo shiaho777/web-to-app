@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 231,
+    "stargazers_count": 232,
     "forks_count": 51,
     "language": "Python",
     "pushed_at": "2026-12-15T07:19:41Z",
@@ -11,7 +11,7 @@
   {
     "name": "LogSleuth",
     "description": "A modern, powerful and intuitive Android log viewer",
-    "stargazers_count": 50,
+    "stargazers_count": 52,
     "forks_count": 5,
     "language": "Kotlin",
     "pushed_at": "2026-12-15T04:16:39Z",
@@ -38,7 +38,7 @@
   {
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 27,
+    "stargazers_count": 28,
     "forks_count": 3,
     "language": "JavaScript",
     "pushed_at": "2026-12-13T11:33:39Z",
@@ -54,6 +54,15 @@
     "html_url": "https://github.com/shiaho777/andmx"
   },
   {
+    "name": "WebViewIDE",
+    "description": "On-device IDE for HTML, CSS, and JavaScript. Preview in the system WebView and package a signed APK. No root.",
+    "stargazers_count": 17,
+    "forks_count": 4,
+    "language": "Kotlin",
+    "pushed_at": "2026-12-11T01:23:22Z",
+    "html_url": "https://github.com/shiaho777/WebViewIDE"
+  },
+  {
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
     "stargazers_count": 17,
@@ -61,15 +70,6 @@
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
     "html_url": "https://github.com/shiaho777/pneuma-android"
-  },
-  {
-    "name": "WebViewIDE",
-    "description": "On-device IDE for HTML, CSS, and JavaScript. Preview in the system WebView and package a signed APK. No root.",
-    "stargazers_count": 16,
-    "forks_count": 4,
-    "language": "Kotlin",
-    "pushed_at": "2026-12-11T01:23:22Z",
-    "html_url": "https://github.com/shiaho777/WebViewIDE"
   },
   {
     "name": "revx",
