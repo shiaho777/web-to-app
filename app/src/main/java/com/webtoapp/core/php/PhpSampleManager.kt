@@ -15,27 +15,24 @@ object PhpSampleManager {
                 name = Strings.samplePhpLaravelName,
                 description = Strings.samplePhpLaravelDesc,
                 frameworkName = "PHP",
-                icon = "edit",
-                tags = listOf("PHP 8", "Markdown", Strings.sampleTagSqlite),
-                brandColor = 0xFF925A43
+                icon = "book",
+                tags = listOf("PHP 8", "Markdown", Strings.sampleTagSqlite)
             ),
             TypedSampleProject(
                 id = "php-slim$suffix",
                 name = Strings.samplePhpSlimName,
                 description = Strings.samplePhpSlimDesc,
                 frameworkName = "PHP",
-                icon = "check",
-                tags = listOf("PHP 8", Strings.sampleTagRest, Strings.sampleTagSqlite),
-                brandColor = 0xFF496451
+                icon = "warning",
+                tags = listOf("PHP 8", Strings.sampleTagRest, Strings.sampleTagSqlite)
             ),
             TypedSampleProject(
                 id = "php-vanilla$suffix",
                 name = Strings.samplePhpVanillaName,
                 description = Strings.samplePhpVanillaDesc,
                 frameworkName = "PHP",
-                icon = "php",
-                tags = listOf("PHP 8", Strings.sampleTagNoFramework),
-                brandColor = 0xFF777BB4
+                icon = "key",
+                tags = listOf("PHP 8", Strings.sampleTagNoFramework)
             )
         )
     }

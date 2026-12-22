@@ -213,6 +213,53 @@ class SampleProjectExtractorTest {
         assertThat(File(directory, "server.js").readText()).contains("require('./http')")
     }
 
+    @Test
+    fun `new tools do not replace users existing v8 projects or databases`() = runBlocking {
+        val saved = File(context.filesDir, "sample_projects/v8/python-fastapi").apply { mkdirs() }
+        val old = File(saved, "sample.html").apply { writeText("custom catalog") }
+        val database = File(saved, "books.sqlite").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val current = File(SampleProjectExtractor.extractSampleProject(context, "python-fastapi").getOrThrow())
+        assertThat(current).isNotEqualTo(saved)
+        assertThat(File(current, "main.py").readText()).contains("/api/sites")
+        assertThat(File(current, "sample.html").readText()).contains("/api/sites")
+        assertThat(old.readText()).isEqualTo("custom catalog")
+        assertThat(database.readBytes()).isEqualTo(byteArrayOf(1, 2, 3))
+    }
+
+    @Test
+    fun `creator catalogs point at working sample directories and Material icons`() = runBlocking {
+        val catalogs = listOf(
+            com.webtoapp.core.frontend.SampleProjectManager.getSampleProjects(),
+            com.webtoapp.core.nodejs.NodeSampleManager.getSampleProjects(),
+            com.webtoapp.core.python.PythonSampleManager.getSampleProjects(),
+            com.webtoapp.core.php.PhpSampleManager.getSampleProjects(),
+            com.webtoapp.core.golang.GoSampleManager.getSampleProjects(),
+            com.webtoapp.core.wordpress.WordPressSampleManager.getSampleProjects()
+        )
+        val samples = catalogs.flatten()
+        assertThat(samples.map { it.id }.toSet()).hasSize(18)
+        for (sample in samples) {
+            assertThat(sample.name).isNotEmpty()
+            assertThat(sample.description).isNotEmpty()
+            assertThat(sample.icon).matches("[a-z_]+")
+            assertThat(com.webtoapp.util.SvgIconMapper.getIcon(sample.icon))
+                .isNotEqualTo(com.webtoapp.util.SvgIconMapper.getIcon("unknown-icon"))
+            val directory = File(SampleProjectExtractor.extractSampleProject(context, sample.id).getOrThrow())
+            assertThat(SamplePage(sample.id).isComplete(directory)).isTrue()
+        }
+    }
+
+    @Test
+    fun `offline frontend sources and shipped pages share the same tools`() = runBlocking {
+        for ((id, marker) in mapOf("vue-demo" to "sandbox: ''", "react-demo" to "icon.png", "vite-vanilla" to "JSON.parse(draft.value)")) {
+            val directory = File(SampleProjectExtractor.extractSampleProject(context, id).getOrThrow())
+            val source = File(directory, "main.js").readText().substringAfter("const root =")
+            val dist = File(directory, "dist/index.html").readText()
+            assertThat(source).contains(marker)
+            assertThat(dist).contains(source)
+        }
+    }
+
     private fun seedSharedPack(packName: String, vararg files: String) {
         val payloadDir =
             File(context.filesDir, "sample_shared_packs/$packName/$packName")

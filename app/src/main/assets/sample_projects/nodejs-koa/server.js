@@ -2,14 +2,13 @@ const { local, storage, serve } = require('./http')
 const notes = storage('notes', [
   {
     id: 1,
-    title: local('周末散步', 'Weekend walk', 'جولة نهاية الأسبوع'),
+    title: local('项目交接', 'Project handover', 'تسليم المشروع'),
     content: local(
-      '## 河边小径\n- 早起拍日出\n- 带一本书\n\n**记得** 带水',
-      '## Riverside trail\n- Photograph sunrise\n- Pack a book\n\n**Remember** water',
-      '## مسار النهر\n- تصوير الشروق\n- أحضر كتابًا\n\n**تذكر** الماء'
+      '## 入口\n- dist/index.html\n- **资源** 使用相对路径\n## 验证\n- 断网启动\n- 测试返回键',
+      '## Entry\n- dist/index.html\n- **Assets** use relative paths\n## Tests\n- Start offline\n- Check the back button',
+      '## نقطة الدخول\n- dist/index.html\n- **الموارد** بمسارات نسبية\n## الاختبارات\n- التشغيل دون اتصال\n- تحقق من زر الرجوع'
     ),
   },
-  { id: 2, title: 'Markdown', content: '## WebToApp\n**Node.js** · `localhost`' },
 ])
 serve((method, path, body, params) => {
   const match = path.match(/^\/api\/notes(?:\/(\d+))?$/)

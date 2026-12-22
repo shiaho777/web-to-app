@@ -15,27 +15,24 @@ object WordPressSampleManager {
                 name = Strings.sampleWpBlogName,
                 description = Strings.sampleWpBlogDesc,
                 frameworkName = "WordPress",
-                icon = "📝",
-                tags = listOf("WordPress", Strings.sampleTagBlog, Strings.sampleTagSqlite),
-                brandColor = 0xFF21759B
+                icon = "book",
+                tags = listOf("WordPress", Strings.sampleTagBlog, Strings.sampleTagSqlite)
             ),
             TypedSampleProject(
                 id = "wp-woocommerce$suffix",
                 name = Strings.sampleWpWooName,
                 description = Strings.sampleWpWooDesc,
                 frameworkName = "WordPress",
-                icon = "🛒",
-                tags = listOf("WordPress", Strings.sampleTagEcommerce, "JS"),
-                brandColor = 0xFF96588A
+                icon = "list",
+                tags = listOf("WordPress", "CSV", "JS")
             ),
             TypedSampleProject(
                 id = "wp-portfolio$suffix",
                 name = Strings.sampleWpPortfolioName,
                 description = Strings.sampleWpPortfolioDesc,
                 frameworkName = "WordPress",
-                icon = "🎨",
-                tags = listOf(Strings.sampleTagPortfolio, Strings.sampleTagResponsive, Strings.sampleTagSqlite),
-                brandColor = 0xFF0073AA
+                icon = "link",
+                tags = listOf("WordPress", "JSON")
             )
         )
     }

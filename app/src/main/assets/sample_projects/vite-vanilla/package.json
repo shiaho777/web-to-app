@@ -1,7 +1,7 @@
 {
   "name": "vite-vanilla",
   "version": "1.0.0",
-  "description": "Vite + Vanilla JS 天气应用示例",
+  "description": "JSON formatter and validator",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

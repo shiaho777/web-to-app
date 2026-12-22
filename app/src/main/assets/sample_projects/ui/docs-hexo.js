@@ -28,3 +28,6 @@ const chapters = [
     'npx hexo generate',
   ],
 ]
+
+const configName = '_config.yml'
+const configure = (title, url) => 'title: ' + JSON.stringify(title) + '\nurl: ' + JSON.stringify(url) + '\nroot: ' + JSON.stringify(new URL(url).pathname) + '\npublic_dir: public\nrelative_link: true\n'

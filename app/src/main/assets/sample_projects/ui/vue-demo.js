@@ -1,94 +1,68 @@
-const { createApp, h: node, ref, computed } = Vue
-const heading = t('每日计数', 'Daily counter', 'العدّاد اليومي')
+const { createApp, h: node, ref, computed, watch } = Vue
+const heading = t('HTML 渲染器', 'HTML renderer', 'عارض HTML')
+const preview = t('实时预览', 'Live preview', 'معاينة مباشرة')
+const starter = `<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { font: 16px/1.6 system-ui; margin: 1rem }
+  label { display: block }
+  input:checked + span { text-decoration: line-through }
+</style>
+<h2>WebToApp</h2>
+<label><input type="checkbox"> <span>${t('检查离线资源', 'Check offline assets', 'تحقق من الموارد المحلية')}</span></label>
+<label><input type="checkbox"> <span>${t('测试返回键', 'Test Back', 'اختبر الرجوع')}</span></label>
+<label><input type="checkbox"> <span>${t('导出 APK', 'Export APK', 'تصدير APK')}</span></label>`
 document.title = heading
 root.className = 'stack'
 createApp({
   setup() {
-    const history = ref(load('history', {}))
-    const goal = ref(load('goal', 8))
-    const key = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-')
-    const today = ref(key(new Date()))
-    const record = computed(() => history.value[today.value] || { count: 0, note: '' })
-    const count = computed(() => record.value.count)
-    const percent = computed(() => Math.round((count.value / goal.value) * 100))
-    function write(fields) {
-      const next = { ...history.value, [today.value]: { ...record.value, ...fields } }
-      save('history', next)
-      history.value = next
+    const code = ref(load('html', starter))
+    const compact = ref(false)
+    const file = ref(null)
+    const source = computed(() => `<!doctype html><html dir="${document.dir}"><head>
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+      <meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${code.value}</body></html>`)
+    watch(code, value => run(() => save('html', value)))
+    const replace = value => {
+      if (code.value === starter || !code.value) code.value = value
+      else modal(t('替换当前代码？', 'Replace current code?', 'استبدال الكود الحالي؟'), sub(heading),
+        () => { code.value = value }, t('替换', 'Replace', 'استبدال'))
     }
-    function configure() {
-      const label = t('每日目标', 'Daily target', 'الهدف اليومي')
-      const field = input(label, goal.value, { type: 'number', min: 1, max: 9999, required: true })
-      modal(label, field, () => {
-        save('goal', Number(field.value))
-        goal.value = Number(field.value)
-      })
-    }
-    function note() {
-      const field = el('textarea', { 'aria-label': text.body, maxlength: 500 }, record.value.note)
-      modal(t('今日笔记', 'Daily note', 'ملاحظة اليوم'), field, () => write({ note: field.value.trim() }))
-    }
-    const days = computed(() => {
-      const now = new Date()
-      return Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i)
-        const entry = history.value[key(d)] || { count: 0 }
-        return { ...entry, day: d.toLocaleDateString(locale, { weekday: 'short' }) }
-      })
-    })
-    setInterval(() => (today.value = key(new Date())), 30000)
-    const btn = (label, fn, cls = 'soft', disabled = false) =>
-      node('button', { class: cls, disabled, onClick: () => run(fn) }, label)
     return () => [
       node('header', [
-        node('div', [node('small', 'Vue 3'), node('h1', heading)]),
-        btn(t('目标', 'Target', 'الهدف'), configure),
+        node('div', [node('small', 'Vue 3 · WebToApp'), node('h1', heading)]),
+        node('input', { type: 'file', hidden: true, ref: file, accept: '.html,.htm,.txt', onChange(e) {
+          readTextFile(e.target.files[0], replace)
+          e.target.value = ''
+        } }),
+        node('button', { onClick: () => file.value.click() }, fileLabel),
       ]),
-      node('section', { class: 'hero stack' }, [
-        node('div', { class: 'row' }, [
-          node('span', new Date().toLocaleDateString(locale, { day: 'numeric', month: 'long' })),
-          node('strong', percent.value + '%'),
+      node('div', { class: 'split' }, [
+        node('section', { class: 'stack' }, [
+          node('div', { class: 'row' }, [
+            node('h2', 'HTML + CSS'),
+            node('button', { class: 'soft', onClick: () => replace(starter) }, text.reset),
+          ]),
+          node('textarea', {
+            class: 'code', 'aria-label': 'HTML', spellcheck: false, rows: 11,
+            value: code.value, onInput: e => { code.value = e.target.value },
+          }),
+          node('div', { class: 'tools' }, [
+            node('button', { class: 'soft', onClick: () => copyText(code.value) }, copyLabel),
+            node('button', { onClick: () => exportText('index.html', code.value) }, exportLabel + ' HTML'),
+          ]),
         ]),
-        node('div', { class: 'value', dir: 'ltr' }, count.value + ' / ' + goal.value),
-        node(
-          'div',
-          { class: 'track' },
-          node('i', { style: { width: Math.min(100, percent.value) + '%' } })
-        ),
-        node('div', { class: 'row' }, [
-          btn('−1', () => write({ count: count.value - 1 }), 'soft', !count.value),
-          btn('+1', () => write({ count: count.value + 1 }), 'grow'),
-          btn(
-            text.reset,
-            () => confirmRemove(String(count.value), () => write({ count: 0 }), text.reset),
-            'flat',
-            !count.value
-          ),
+        node('section', { class: 'stack' }, [
+          node('div', { class: 'row' }, [
+            node('h2', preview),
+            node('button', { class: 'soft', onClick: () => { compact.value = !compact.value } },
+              compact.value ? t('全宽', 'Full width', 'العرض الكامل') : '240 px'),
+          ]),
+          node('iframe', { class: 'preview', sandbox: '', title: preview, srcdoc: source.value,
+            style: { maxWidth: compact.value ? '240px' : '100%' } }),
+          node('div', { class: 'sub' }, t('预览已禁用脚本，代码自动保存到本机。', 'Scripts are disabled in preview. Code is saved locally.', 'المعاينة بلا سكربتات. يُحفظ الكود محليًا.')),
         ]),
-      ]),
-      node('section', { class: 'card stack' }, [
-        node('h2', t('过去七天', 'Last seven days', 'آخر سبعة أيام')),
-        node(
-          'div',
-          { class: 'bars' },
-          days.value.map((d) =>
-            node('div', { title: String(d.count) }, [
-              node('i', { style: { height: Math.min(100, (d.count / goal.value) * 100) + '%' } }),
-              node('small', d.day),
-            ])
-          )
-        ),
-      ]),
-      node('section', { class: 'card stack' }, [
-        node('div', { class: 'row' }, [
-          node('h2', t('每日笔记', 'Daily notes', 'ملاحظات يومية')),
-          btn(text.edit, note),
-        ]),
-        ...days.value
-          .filter((d) => d.note)
-          .reverse()
-          .map((d) => node('div', [node('small', d.day + ' · ' + d.count), node('p', d.note)])),
-        !days.value.some((d) => d.note) && node('small', text.empty),
       ]),
     ]
   },

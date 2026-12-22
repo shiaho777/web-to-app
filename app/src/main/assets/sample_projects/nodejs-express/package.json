@@ -1,7 +1,7 @@
 {
   "name": "todo-app",
   "version": "1.0.0",
-  "description": "待办事项应用 - 零依赖 Todo App，使用 Node.js 内置 http 模块",
+  "description": "APK release checklist",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

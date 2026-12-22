@@ -1,4 +1,4 @@
-const title = t('编辑台', 'Editorial desk', 'مكتب التحرير')
+const title = t('版本更新日志', 'Release notes', 'ملاحظات الإصدار')
 const draft = t('草稿', 'Draft', 'مسودة'),
   published = t('已发布', 'Published', 'منشور')
 let tab = 0,
@@ -19,11 +19,11 @@ async function change(method, data) {
   paint()
 }
 function edit(post = {}) {
-  const name = input(text.title, post.title || '', { required: true })
+  const name = input(t('版本号', 'Version', 'الإصدار'), post.title || '', { required: true })
   const body = el(
     'textarea',
     { placeholder: text.body, maxlength: 8000, 'aria-label': text.body },
-    post.body || ''
+    post.body ?? t('## 新功能\n- \n\n## 问题修复\n- ', '## Added\n- \n\n## Fixed\n- ', '## الإضافات\n- \n\n## الإصلاحات\n- ')
   )
   const toggle = el('input', { type: 'checkbox', checked: post.published, style: 'width:25px' })
   const box = modal(
@@ -67,6 +67,8 @@ function paint() {
       tab = i
       paint()
     }),
+    articles.some(a => a.published) && outputTools('CHANGELOG.md', () =>
+      articles.filter(a => a.published).map(a => '# ' + a.title + '\n\n' + a.body).join('\n\n')),
     shown.length
       ? card(
           list(
@@ -85,7 +87,7 @@ function paint() {
         )
       : div(
           'hero stack',
-          h(t('写一篇新文章', 'Start a story', 'ابدأ مقالة')),
+          h(t('记录新版本', 'Start a release', 'إصدار جديد')),
           sub(
             t(
               '先保存草稿，准备好再发布。',

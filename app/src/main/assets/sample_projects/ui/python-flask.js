@@ -1,69 +1,34 @@
-const heading = t('访问分析', 'Site analytics', 'تحليلات الزيارات')
-const labels = [t('访问量', 'Visits', 'الزيارات'), t('订单', 'Orders', 'الطلبات')]
-const ranges = [7, 14, 30]
-let range = 0,
-  metric = 0,
-  series = [],
-  version = 0
-async function fetchRange(i) {
-  const id = ++version
-  const result = await api('/api/stats?days=' + ranges[i])
-  if (id !== version) return
-  series = result.series
-  range = i
-  display()
-}
-function display() {
-  const points = series.map((day) => (metric ? day.orders : day.visits))
-  const sum = points.reduce((a, b) => a + b, 0)
-  const max = Math.max(...points)
-  const bars = div(
-    range === 2 ? 'bars dense' : 'bars',
-    ...points.map((n, i) =>
-      div(
-        '',
-        el('i', {
-          title: String(n),
-          style: 'height:' + (n / max) * 100 + '%;background:' + (n === max ? 'var(--primary)' : 'var(--mid)'),
-        }),
-        el('small', {}, range === 0 ? series[i].date.slice(-2) : '')
-      )
-    )
+const title = t('应用日志分析', 'App log analyzer', 'محلل سجلات التطبيق')
+const analyze = t('分析', 'Analyze', 'تحليل')
+const logs = el('textarea', { class: 'code', placeholder: 'Logcat · WebView · WebToApp', 'aria-label': 'Logcat', maxlength: 1048576 })
+const keyword = input(text.search, '', { type: 'search' })
+const report = stack()
+let selected = 0, lines = [], version = 0
+const filters = [text.all, 'E / F', 'W', 'I', 'D / V']
+function paint() {
+  const hits = lines.filter(line => (!selected || filters[selected].includes(line.level)) && find(line.value, keyword.value))
+  const count = h(hits.length + ' / ' + lines.length)
+  const result = el('pre', { dir: 'ltr' }, hits.slice(0, 200).map(line => line.value).join('\n'))
+  report.replaceChildren(
+    choose(filters, selected, i => { selected = i; paint() }, 'tools'),
+    row(count, button(exportLabel + ' TXT', () => exportText('filtered.log', hits.map(line => line.value).join('\n')), '', { disabled: !hits.length })),
+    hits.length ? result : empty(text.noMatch)
   )
-  render(
-    heading,
-    'Flask',
-    badge(text.sample),
-    choose(
-      ranges.map((n) => n + t(' 天', ' days', ' أيام')),
-      range,
-      fetchRange
-    ),
-    div(
-      'hero stack',
-      sub(labels[metric]),
-      big(sum.toLocaleString(locale)),
-      row(sub(series[0].date), sub(series[series.length - 1].date))
-    ),
-    card(
-      choose(labels, metric, (i) => {
-        metric = i
-        display()
-      }),
-      bars,
-      row(
-        sub(t('日均', 'Daily average', 'المعدل اليومي') + ' ' + Math.round(sum / points.length)),
-        sub(t('峰值', 'Peak', 'الذروة') + ' ' + max)
-      )
-    ),
-    card(
-      list(
-        ...series
-          .slice()
-          .reverse()
-          .map((day) => div('line', div('grow', day.date), h(metric ? day.orders : day.visits)))
-      )
-    )
-  )
+  if (hits.length > 200) report.append(sub(t('预览前 200 行，导出全部匹配行。', 'Previewing 200 lines. Export includes all matches.', 'تظهر أول 200 سطر ويشمل التصدير كل النتائج.')))
 }
-start(() => fetchRange(0))
+logs.oninput = () => { version++; report.replaceChildren(); lines = [] }
+keyword.oninput = () => { if (lines.length) paint() }
+async function inspect() {
+  const token = ++version
+  const source = logs.value.replace(/\r\n?/g, '\n')
+  if (!source.trim()) return logs.focus()
+  if (source.split('\n').length > 20000) return notify(t('最多 20000 行', 'Limit: 20,000 lines', 'الحد 20000 سطر'))
+  const data = await api('/api/logs', 'POST', { log: source })
+  if (token !== version) return
+  lines = source.split('\n').slice(0, data.levels.length).map((value, i) => ({ value, level: data.levels[i] }))
+  selected = 0
+  paint()
+}
+render(title, 'Flask · Logcat', openFile('.log,.txt,text/plain', value => { logs.value = value; logs.oninput() }),
+  logs, row(sub(t('仅在本机处理，不保存日志', 'Local processing, no log storage', 'معالجة محلية دون حفظ السجل')), button(analyze, inspect)),
+  keyword, report)

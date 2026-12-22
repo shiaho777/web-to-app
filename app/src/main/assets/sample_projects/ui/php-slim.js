@@ -1,1 +1,1 @@
-taskBoard(t('任务接口', 'Task API', 'واجهة المهام'), '/api/tasks')
+taskBoard(t('问题跟踪器', 'Issue tracker', 'متتبع المشكلات'), '/api/tasks')

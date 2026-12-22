@@ -1,1 +1,1 @@
-journal(t('写作空间', 'Writing studio', 'مساحة الكتابة'), 'PHP · SQLite', '/api/posts')
+journal(t('离线帮助中心', 'Offline help center', 'مركز المساعدة دون اتصال'), 'PHP · SQLite', '/api/posts')

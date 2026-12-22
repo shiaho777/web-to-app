@@ -1,7 +1,7 @@
 {
   "name": "react-demo",
   "version": "1.0.0",
-  "description": "React 18 示例应用",
+  "description": "PNG app icon maker",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

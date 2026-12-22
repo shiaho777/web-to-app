@@ -77,6 +77,37 @@ private fun getFileType(fileName: String): HtmlFileType {
 
 private const val EDITOR_BYTE_LIMIT = 256 * 1024
 
+private fun newHtmlPage(): String = """
+    <!doctype html>
+    <html lang="${Strings.lang.code}" dir="${if (Strings.lang.isRtl) "rtl" else "ltr"}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>WebToApp · WebView</title>
+        <style>
+            :root { color-scheme: light dark }
+            body { font: 1rem/1.6 system-ui; margin: 1.5rem; overflow-wrap: anywhere }
+            output { font-size: 1.5rem; font-weight: bold }
+        </style>
+    </head>
+    <body>
+        <h1>WebToApp · WebView</h1>
+        <output id="size"></output>
+        <p id="agent"></p>
+        <noscript>${Strings.enableJavaScript}</noscript>
+        <script>
+            function measure() {
+                document.querySelector('#size').textContent =
+                    innerWidth + ' × ' + innerHeight + ' CSS px · ' + devicePixelRatio + ' DPR'
+            }
+            addEventListener('resize', measure)
+            measure()
+            document.querySelector('#agent').textContent = navigator.language + ' · ' + navigator.userAgent
+        </script>
+    </body>
+    </html>
+""".trimIndent()
+
 internal class HtmlDocument(
     val source: HtmlFile?,
     val type: HtmlFileType,
@@ -303,7 +334,7 @@ internal class HtmlEditorDraft(
         if (document != null || !initialized || action != null || pendingReplacement != null) return
         if (source == null) {
             val template = when (type) {
-                HtmlFileType.HTML -> "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>My App</title>\n</head>\n<body>\n    <h1>Hello World</h1>\n</body>\n</html>"
+                HtmlFileType.HTML -> newHtmlPage()
                 HtmlFileType.CSS -> "body {\n    margin: 0;\n    padding: 0;\n    font-family: sans-serif;\n}\n"
                 HtmlFileType.JS -> "document.addEventListener('DOMContentLoaded', () => {\n    console.log('App loaded');\n});\n"
                 else -> return

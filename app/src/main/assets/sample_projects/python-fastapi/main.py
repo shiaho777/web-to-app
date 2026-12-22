@@ -1,4 +1,5 @@
 import sqlite3
+from urllib.parse import urlsplit
 from pathlib import Path
 from contextlib import contextmanager
 import sys
@@ -33,21 +34,21 @@ def eager_model_annotations():
 with eager_model_annotations():
     from fastapi import FastAPI, HTTPException
     from fastapi.responses import FileResponse
-    from pydantic import BaseModel, constr, confloat
+    from pydantic import BaseModel, constr
 
-    class BookInput(BaseModel):
-        title: constr(strip_whitespace=True, min_length=1, max_length=120)
-        author: constr(strip_whitespace=True, min_length=1, max_length=120)
-        price: confloat(ge=0, le=99999)
+    class SiteInput(BaseModel):
+        name: constr(strip_whitespace=True, min_length=1, max_length=120)
+        url: constr(strip_whitespace=True, min_length=1, max_length=2048)
+        category: constr(strip_whitespace=True, max_length=120) = ''
 
 
 root = Path(__file__).parent
-app = FastAPI(title='Books', version='1.0')
+app = FastAPI(title='WebToApp Sites', version='1.0')
 
 
 @contextmanager
 def database():
-    db = sqlite3.connect(root / 'books.sqlite')
+    db = sqlite3.connect(root / 'sites.sqlite')
     db.row_factory = sqlite3.Row
     try:
         with db:
@@ -57,14 +58,7 @@ def database():
 
 
 with database() as db:
-    db.execute('BEGIN IMMEDIATE')
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():
-        db.execute('CREATE TABLE books(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,author TEXT,price REAL)')
-        db.executemany('INSERT INTO books(title,author,price) VALUES (?,?,?)', [
-            ('The Secret Garden', 'Frances Hodgson Burnett', 12),
-            ('The Time Machine', 'H. G. Wells', 9),
-            ('Little Women', 'Louisa May Alcott', 15)
-        ])
+    db.execute('CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, category TEXT)')
 
 
 @app.get('/')
@@ -72,37 +66,42 @@ def home():
     return FileResponse(root / 'sample.html')
 
 
-@app.get('/api/books')
-def books():
+@app.get('/api/sites')
+def sites():
     with database() as db:
-        return [dict(row) for row in db.execute('SELECT * FROM books ORDER BY id DESC')]
+        return [dict(row) for row in db.execute('SELECT * FROM sites ORDER BY id DESC')]
 
 
-@app.get('/api/books/{book_id}')
-def book(book_id: int):
+def fields(site):
+    try:
+        parsed = urlsplit(site.url)
+        if parsed.scheme not in ('https', 'http') or not parsed.hostname or parsed.username is not None:
+            raise ValueError()
+        if any(c.isspace() or c == '\\' for c in site.url) or parsed.port == 0:
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(422, 'url')
+    return site.name, site.url, site.category
+
+
+@app.post('/api/sites', status_code=201)
+def create(site: SiteInput):
     with database() as db:
-        row = db.execute('SELECT * FROM books WHERE id=?', (book_id,)).fetchone()
-        if not row:
+        row = db.execute('INSERT INTO sites(name,url,category) VALUES (?,?,?)', fields(site))
+        return dict(id=row.lastrowid)
+
+
+@app.put('/api/sites/{site_id}')
+def update(site_id: int, site: SiteInput):
+    with database() as db:
+        if not db.execute('UPDATE sites SET name=?, url=?, category=? WHERE id=?', (*fields(site), site_id)).rowcount:
             raise HTTPException(404)
-        return dict(row)
+        return dict(id=site_id)
 
 
-@app.post('/api/books', status_code=201)
-def add_book(data: BookInput):
+@app.delete('/api/sites/{site_id}')
+def remove(site_id: int):
     with database() as db:
-        result = db.execute('INSERT INTO books(title,author,price) VALUES (?,?,?)', (data.title, data.author, data.price))
-        return dict(id=result.lastrowid, **data.dict())
-
-
-@app.delete('/api/books/{book_id}')
-def remove_book(book_id: int):
-    with database() as db:
-        if not db.execute('DELETE FROM books WHERE id=?', (book_id,)).rowcount:
+        if not db.execute('DELETE FROM sites WHERE id=?', (site_id,)).rowcount:
             raise HTTPException(404)
-        return dict(id=book_id)
-
-
-@app.get('/api/health')
-def health():
-    with database() as db:
-        return dict(status='healthy', books_count=db.execute('SELECT count(*) FROM books').fetchone()[0])
+        return dict(id=site_id)

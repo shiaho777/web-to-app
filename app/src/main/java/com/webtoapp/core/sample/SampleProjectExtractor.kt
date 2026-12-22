@@ -18,8 +18,7 @@ data class TypedSampleProject(
     val description: String,
     val frameworkName: String,
     val icon: String,
-    val tags: List<String>,
-    val brandColor: Long
+    val tags: List<String>
 )
 
 object SampleProjectExtractor {
@@ -27,7 +26,7 @@ object SampleProjectExtractor {
     private const val TAG = "SampleProjectExtractor"
     private const val SAMPLES_DIR = "sample_projects"
 
-    private const val SAMPLE_CONTENT_VERSION = 8
+    private const val SAMPLE_CONTENT_VERSION = 9
 
     private val extractionLocks = ConcurrentHashMap<String, Mutex>()
     private val hiddenAssetsLock = Any()

@@ -1,20 +1,17 @@
-gallery(t('散步日记', 'Walking journal', 'يوميات المشي'), 'blog', [
+directory(t('WebToApp 知识库', 'WebToApp knowledge base', 'قاعدة معرفة WebToApp'), [
   {
-    tag: t('城市', 'City', 'المدينة'),
-    title: t('沿河的清晨', 'Morning by the river', 'صباح على النهر'),
-    content: t(
-      '六点沿着堤岸出发。面包店刚开门，桥下的倒影还没有被第一班渡船打碎。',
-      'At six the bakery opens. The river still holds a perfect reflection of the bridge until the first ferry passes.',
-      'يفتح المخبز عند السادسة. تبقى صورة الجسر في الماء حتى تمر أول عبّارة.'
-    ),
+    id: 'assets', tag: 'HTML',
+    title: t('离线加载样式和图片', 'Loading assets offline', 'تحميل الموارد دون اتصال'),
+    content: t('将 index.html 与资源目录一起导入。使用 ./assets/app.css 这样的相对路径，断网后重新打开应用验证。', 'Import index.html and its assets together. Use relative paths like ./assets/app.css. Reopen the app offline to check the result.', 'استورد index.html مع موارده واستخدم مسارات نسبية مثل ./assets/app.css. اختبر التطبيق دون اتصال.'),
   },
   {
-    tag: t('自然', 'Nature', 'الطبيعة'),
-    title: t('听见风的形状', 'A trail of sound', 'درب الأصوات'),
-    content: t(
-      '在树林里停五分钟，记下三种声音。松针、落叶和溪水，给同一条小路画出不同的地图。',
-      'Stop for five minutes. Listen for pine needles, fallen leaves and a stream. Each sound maps the same path differently.',
-      'توقف لخمس دقائق واستمع إلى أوراق الصنوبر والماء. لكل صوت خريطة مختلفة للدرب نفسه.'
-    ),
+    id: 'build', tag: 'Vite',
+    title: t('从源码生成网页', 'Build the web app', 'بناء تطبيق الويب'),
+    content: t('在项目目录运行 npm ci 和 npm run build，检查 dist/index.html。把打包后的 dist 目录导入 WebToApp。', 'Run npm ci and npm run build in the project folder. Check dist/index.html, then import dist into WebToApp.', 'شغّل npm ci ثم npm run build وتحقق من dist/index.html واستورد مجلد dist في WebToApp.'),
   },
-])
+  {
+    id: 'update', tag: 'APK',
+    title: t('验证应用更新', 'Test an update', 'اختبار التحديث'),
+    content: t('保留包名和签名密钥，提高版本号。先安装旧版并保存一条记录，再覆盖安装新版检查记录。', 'Keep the package name and signing key. Increase the version code. Save a record in the previous version and verify it after installing the update.', 'احتفظ باسم الحزمة ومفتاح التوقيع وارفع رقم الإصدار. احفظ سجلًا في الإصدار السابق وتحقق منه بعد التحديث.'),
+  },
+], false)

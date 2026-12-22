@@ -16,9 +16,6 @@ func main() {
 	}
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Get("/", func(c *fiber.Ctx) error { return c.SendFile("sample.html") })
-	app.Get("/api/users", func(c *fiber.Ctx) error {
-		return c.JSON([]fiber.Map{{"id": 1, "name": "Aya", "role": "Admin"}, {"id": 2, "name": "Lin", "role": "Editor"}})
-	})
 	app.Get("/api/health", func(c *fiber.Ctx) error {
 		var mem runtime.MemStats
 		runtime.ReadMemStats(&mem)

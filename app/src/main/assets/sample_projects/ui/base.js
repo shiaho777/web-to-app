@@ -180,3 +180,57 @@ function start(fn) {
   }
   show()
 }
+
+const copyLabel = t('复制', 'Copy', 'نسخ')
+const fileLabel = t('打开文件', 'Open file', 'فتح ملف')
+const exportLabel = t('导出', 'Export', 'تصدير')
+const field = (name, control) => el('label', { class: 'field' }, name, control)
+function downloadFile(name, blob) {
+  const link = el('a', { download: name, href: URL.createObjectURL(blob) })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+function exportText(name, value) {
+  downloadFile(name, new Blob([value], { type: 'text/plain;charset=utf-8' }))
+}
+async function copyText(value) {
+  try {
+    await navigator.clipboard.writeText(value)
+  } catch {
+    const area = el('textarea', { readonly: true, class: 'clipboard' }, value)
+    const parent = document.querySelector('dialog[open]') || document.body
+    parent.append(area)
+    area.select()
+    const copied = document.execCommand('copy')
+    area.remove()
+    if (!copied) return modal(copyLabel, el('textarea', { readonly: true, rows: 6 }, value))
+  }
+  notify(t('已复制', 'Copied', 'تم النسخ'))
+}
+function outputTools(name, read) {
+  return div('tools', action(copyLabel, () => copyText(read())), button(exportLabel + ' · ' + name.split('.').pop(), () => exportText(name, read())))
+}
+function readTextFile(file, use, limit = 1048576) {
+  if (!file) return
+  if (file.size > limit) return notify(t('文件过大', 'File too large', 'الملف كبير جدًا'))
+  const reader = new FileReader()
+  reader.onerror = () => notify(text.error)
+  reader.onload = () => run(() => use(reader.result))
+  reader.readAsText(file)
+}
+function openFile(accept, use) {
+  const picker = el('input', { type: 'file', accept })
+  picker.onchange = () => readTextFile(picker.files[0], use)
+  return action(fileLabel, () => picker.click())
+}
+function webLink(value) {
+  try {
+    const url = new URL(value)
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href
+  } catch {
+    return null
+  }
+  return null
+}

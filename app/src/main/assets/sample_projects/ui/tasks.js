@@ -5,11 +5,12 @@ function taskBoard(title, service) {
     pending = false
   const completed = t('已完成', 'Done', 'مكتملة'),
     active = t('待办', 'Active', 'نشطة')
-  const placeholder = t('添加新任务', 'Add a task', 'أضف مهمة')
+  const inspector = project === 'php-slim'
+  const placeholder = inspector ? t('记录复现步骤或问题', 'Log a bug or steps to reproduce', 'سجّل مشكلة أو خطوات تكرارها')
+    : t('添加检查项', 'Add a check', 'أضف فحصًا')
   const draft = input(placeholder, '', { required: true, maxlength: 160 })
   const search = input(text.search, '', { type: 'search' })
   const items = list()
-  const inspector = project === 'php-slim'
   const summary = div(inspector ? 'grid' : 'hero')
   const controls = div('')
   const details = el(
@@ -156,6 +157,8 @@ function taskBoard(title, service) {
       iconBtn('refresh', text.refresh, update),
       summary,
       form,
+      outputTools(inspector ? 'issues.md' : 'release.md', () =>
+        ['# ' + title, '', ...tasks.map(item => '- [' + (item.done ? 'x' : ' ') + '] ' + item.text)].join('\n')),
       controls,
       card(search, items, clear),
       inspector ? card(h(t('最近请求', 'Recent requests', 'أحدث الطلبات')), history) : card(details)

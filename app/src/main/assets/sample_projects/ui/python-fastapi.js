@@ -1,81 +1,48 @@
-const search = input(text.search, '', { type: 'search' })
-const shelf = div('grid')
-const author = t('作者', 'Author', 'المؤلف')
-const heading = t('小书店', 'Bookshop', 'متجر الكتب')
-const total = sub('')
-let books = []
-function compose() {
-  const fields = [
-    input(text.title),
-    input(author),
-    input('USD', '', { type: 'number', step: '.01', min: 0, max: 99999 }),
-  ]
-  fields.forEach((f) => (f.required = true))
-  modal(text.add, stack(...fields), async () => {
-    await api('/api/books', 'POST', {
-      title: fields[0].value,
-      author: fields[1].value,
-      price: +fields[2].value,
-    })
-    search.value = ''
+const title = t('站点管理器', 'Site manager', 'مدير المواقع')
+const category = t('分类', 'Category', 'الفئة')
+const query = input(text.search, '', { type: 'search' })
+const results = stack()
+let sites = []
+function edit(site = {}) {
+  const name = input(text.title, site.name || '', { required: true })
+  const url = input('https://', site.url || '', { required: true, type: 'url', maxlength: 2048, dir: 'ltr' })
+  const tag = input(category, site.category || '')
+  const warning = el('div', { role: 'alert' })
+  modal(site.id ? text.edit : text.add, stack(field(text.title, name), field('URL', url), field(category, tag), warning), async () => {
+    const address = webLink(url.value)
+    if (!name.value.trim() || !address || address.length > 2048) {
+      warning.textContent = t('请填写标题和有效的 HTTP 或 HTTPS 网址', 'Enter a title and a valid HTTP or HTTPS URL', 'أدخل عنوانًا ورابط HTTP أو HTTPS صالحًا')
+      return false
+    }
+    await api(site.id ? '/api/sites/' + site.id : '/api/sites', site.id ? 'PUT' : 'POST',
+      { name: name.value, url: address, category: tag.value })
+    query.value = ''
     await refresh()
   })
 }
-async function inspect(id) {
-  const item = await api('/api/books/' + id)
-  const box = modal(
-    item.title,
-    stack(
-      h(item.author),
-      sub('US$ ' + item.price.toFixed(2)),
-      button(
-        text.remove,
-        () =>
-          confirmRemove(item.title, async () => {
-            await api('/api/books/' + id, 'DELETE')
-            box.close()
-            await refresh()
-          }),
-        'danger'
-      )
-    )
-  )
-}
 function paint() {
-  const shown = books.filter((b) => find(b.title + ' ' + b.author, search.value))
-  total.textContent = shown.length + ' / ' + books.length
-  shelf.replaceChildren(
-    ...shown.map((item) => {
-      const art = div(
-        'thumb',
-        svg(
-          '0 0 150 105',
-          `<rect width="150" height="105" fill="${['var(--wash)', 'var(--inset)', 'var(--container)'][item.id % 3]}"/><g transform="translate(47 9) rotate(-8 28 43)"><rect x="3" y="4" width="60" height="85" fill="var(--track)" rx="5"/><rect width="60" height="85" rx="4" fill="${['var(--primary)', 'var(--strong)', 'var(--ink)'][item.id % 3]}"/><path stroke="var(--mid)" d="M6 0v85M15 17h36m-36 6h19"/><circle cx="32" cy="55" r="15" fill="var(--card)"/></g>`
-        )
-      )
-      return button(
-        [art, h(item.title), sub(item.author), badge('US$ ' + item.price.toFixed(2))],
-        () => inspect(item.id),
-        'panel',
-        { style: 'color:inherit;text-align:start;align-content:start' }
-      )
-    })
-  )
-  if (!shown.length) shelf.append(empty(books.length ? text.noMatch : text.empty))
+  const shown = sites.filter(site => find([site.name, site.url, site.category].join(' '), query.value))
+  results.replaceChildren(...shown.map(site => card(
+    row(webLink(site.url) ? el('a', { href: webLink(site.url) }, site.name) : h(site.name), site.category && badge(site.category)),
+    sub(site.url),
+    row(action(copyLabel, () => copyText(site.url)), iconBtn('edit', text.edit, () => edit(site)),
+      iconBtn('trash', text.remove, () => confirmRemove(site.name, async () => {
+        await api('/api/sites/' + site.id, 'DELETE')
+        await refresh()
+      })))
+  )))
+  if (shown.length) results.prepend(outputTools('sites.json', () => JSON.stringify(shown, null, 2)))
+  else if (sites.length) results.append(empty(text.noMatch))
+  else results.append(card(h('WebToApp'), sub('https://shiaho777.github.io/web-to-app/'),
+    button(t('添加文档站', 'Add documentation site', 'إضافة موقع التوثيق'), () =>
+      edit({ name: 'WebToApp', url: 'https://shiaho777.github.io/web-to-app/', category: 'Docs' }))))
 }
 async function refresh() {
-  books = await api('/api/books')
+  sites = await api('/api/sites')
   paint()
 }
-search.oninput = paint
+query.oninput = paint
 start(async () => {
   await refresh()
-  render(
-    heading,
-    'FastAPI',
-    button(text.add, compose),
-    search,
-    row(total, el('a', { href: '/openapi.json' }, 'OpenAPI')),
-    shelf
-  )
+  render(title, 'FastAPI · SQLite', button(text.add, () => edit()), query, results)
 })

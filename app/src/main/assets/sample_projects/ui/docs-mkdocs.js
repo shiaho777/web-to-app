@@ -28,3 +28,6 @@ const chapters = [
     'mkdocs build --no-directory-urls',
   ],
 ]
+
+const configName = 'mkdocs.yml'
+const configure = (title, url) => 'site_name: ' + JSON.stringify(title) + '\nsite_url: ' + JSON.stringify(url) + '\nuse_directory_urls: false\nsite_dir: site\n'

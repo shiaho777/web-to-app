@@ -15,27 +15,24 @@ object GoSampleManager {
                 name = Strings.sampleGoGinName,
                 description = Strings.sampleGoGinDesc,
                 frameworkName = "Gin",
-                icon = "cocktail",
-                tags = listOf("Gin 1.9", Strings.sampleTagRest, Strings.sampleTagMiddleware),
-                brandColor = 0xFF0090FF
+                icon = "folder",
+                tags = listOf("Gin", "ZIP", "APK")
             ),
             TypedSampleProject(
                 id = "go-fiber$suffix",
                 name = Strings.sampleGoFiberName,
                 description = Strings.sampleGoFiberDesc,
                 frameworkName = "Fiber",
-                icon = "rocket",
-                tags = listOf("Fiber 2", Strings.sampleTagHighPerf),
-                brandColor = 0xFF7B2FBF
+                icon = "analytics",
+                tags = listOf("Fiber 2", Strings.sampleTagHighPerf)
             ),
             TypedSampleProject(
                 id = "go-echo$suffix",
                 name = Strings.sampleGoEchoName,
                 description = Strings.sampleGoEchoDesc,
                 frameworkName = "Echo",
-                icon = "volume",
-                tags = listOf("Echo 4", Strings.sampleTagMinimalApi),
-                brandColor = 0xFF00BCD4
+                icon = "antenna",
+                tags = listOf("Echo 4", Strings.sampleTagMinimalApi)
             )
         )
     }

@@ -137,20 +137,21 @@ internal class SamplePage(projectId: String) {
 
     companion object {
         private const val DEFAULT_LOCALE = """<html lang="zh" dir="ltr">"""
-        private val locales = mapOf(
-            DEFAULT_LOCALE to "",
-            """<html lang="en" dir="ltr">""" to "-en",
-            """<html lang="ar" dir="rtl">""" to "-ar"
+        private val locales = setOf(
+            DEFAULT_LOCALE,
+            """<html lang="en" dir="ltr">""",
+            """<html lang="ar" dir="rtl">"""
         )
 
         fun upgradeV7(context: Context, html: String, colors: SampleColors): String? {
             val locale = html.lineSequence().drop(1).firstOrNull() ?: return null
-            val suffix = locales[locale] ?: return null
+            if (locale !in locales) return null
             val digest = html.replaceFirst(locale, DEFAULT_LOCALE).sha256()
-            val entry = context.readSampleUi("pages-v7.sha256").lineSequence()
+            context.readSampleUi("pages-v7.sha256").lineSequence()
                 .firstOrNull { it.startsWith("$digest  ") } ?: return null
-            val page = SamplePage(entry.substringAfter("  ") + suffix)
-            return page.render(colors, context.readSampleUi("sample.css"), page.scripts(context::readSampleUi))
+            val css = html.substringAfter("<style>").substringBefore("</style>")
+            return html.replaceFirst(css, context.readSampleUi("sample.css"))
+                .replaceFirst("""<meta name="theme-color" content="#ecede7">""", colors.head)
         }
     }
 }

@@ -1,4 +1,4 @@
-monitor(t('运行概况', 'Runtime', 'وقت التشغيل'), 'Go · Fiber', '/api/health', (d) => [
+monitor(t('Go 内存监控', 'Go memory monitor', 'مراقب ذاكرة Go'), 'Go · Fiber', '/api/health', (d) => [
   [t('堆内存', 'Heap', 'ذاكرة الكومة'), Number(d.memory_mb.toFixed(2)), 'MB'],
   ['Goroutines', d.goroutines, ''],
   ['GC', d.gc, ''],

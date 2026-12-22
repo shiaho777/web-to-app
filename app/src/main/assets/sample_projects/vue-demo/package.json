@@ -1,7 +1,7 @@
 {
   "name": "vue-demo",
   "version": "1.0.0",
-  "description": "Vue 3 示例应用",
+  "description": "HTML and CSS preview",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

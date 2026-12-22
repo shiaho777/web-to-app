@@ -1,4 +1,24 @@
 function journal(title, engine, route) {
+  const faq = project === 'php-laravel'
+  const question = faq ? t('问题', 'Question', 'السؤال') : text.title
+  const answer = faq ? t('解答', 'Answer', 'الإجابة') : text.body
+  const template = faq ? {
+    title: t('离线打开后页面空白怎么办？', 'Why is the page blank offline?', 'لماذا تظهر صفحة فارغة دون اتصال؟'),
+    content: t('检查入口是否为 index.html，并将 CSS、图片和脚本改为本地相对路径。', 'Check index.html and use local relative paths for CSS, images and scripts.', 'تحقق من index.html واستعمل مسارات نسبية للملفات المحلية.'),
+  } : {
+    title: t('构建记录', 'Build log', 'سجل البناء'),
+    content: t('## 版本\n- 入口文件\n- 构建命令\n## 验证结果', '## Version\n- Entry file\n- Build command\n## Test results', '## الإصدار\n- ملف الدخول\n- أمر البناء\n## نتائج الاختبار'),
+  }
+  function exportAll() {
+    if (!faq) return records.map(item => '# ' + item.title + '\n\n' + item.content).join('\n\n---\n\n')
+    const page = el('main', {}, el('h1', {}, title), records.map(item =>
+      el('details', {}, el('summary', {}, item.title), markdown(item.content))))
+    return '<!doctype html><html lang="' + locale + '" dir="' + document.dir +
+      '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      el('title', {}, title).outerHTML +
+      '<style>main{font:16px/1.6 system-ui;max-width:45rem;margin:auto;padding:1rem;overflow-wrap:anywhere}details{border-bottom:1px solid;padding:1rem}summary{cursor:pointer;font-weight:bold}</style>' +
+      page.outerHTML + '</html>'
+  }
   let records = [],
     favorites = false
   const entries = list()
@@ -25,10 +45,10 @@ function journal(title, engine, route) {
     paint()
   }
   function edit(item = {}) {
-    const name = input(text.title, item.title || '', { required: true })
+    const name = input(question, item.title || '', { required: true })
     const body = el(
       'textarea',
-      { 'aria-label': text.body, placeholder: 'Markdown', rows: 8, maxlength: 8000 },
+      { 'aria-label': answer, placeholder: answer + ' · Markdown', rows: 8, maxlength: 8000 },
       item.content || ''
     )
     const preview = div('')
@@ -113,24 +133,8 @@ function journal(title, engine, route) {
       entries.append(
         div(
           'hero stack',
-          h(t('第一篇文章', 'Your first entry', 'أول تدوينة')),
-          sub(
-            t(
-              '从一个标题开始，或用模板试试 Markdown 预览。',
-              'Start with a title or try a Markdown template.',
-              'ابدأ بعنوان أو جرّب قالب Markdown.'
-            )
-          ),
-          button(t('使用模板', 'Use template', 'استخدم قالبًا'), () =>
-            edit({
-              title: t('今日灵感', 'Daily ideas', 'أفكار اليوم'),
-              content: t(
-                '## 灵感\n- 看见了什么？\n- 下一步做什么？',
-                '## Ideas\n- What stood out?\n- What comes next?',
-                '## أفكار\n- ما الذي لفت انتباهك؟\n- ما هي الخطوة التالية؟'
-              ),
-            })
-          )
+          h(template.title),
+          button(t('使用模板', 'Use template', 'استخدم قالبًا'), () => edit(template))
         )
       )
     } else if (!shown.length) entries.append(empty(search.value ? text.noMatch : text.empty))
@@ -143,7 +147,8 @@ function journal(title, engine, route) {
       button(text.add, () => edit()),
       search,
       filters,
-      card(entries)
+      card(entries),
+      outputTools(faq ? 'help.html' : 'notes.md', exportAll)
     )
   })
 }

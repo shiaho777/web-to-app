@@ -6,6 +6,7 @@ foreach (get_posts(['numberposts' => 12, 'post_status' => 'publish', 'has_passwo
         'id' => $entry->ID,
         'title' => html_entity_decode(get_the_title($entry), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
         'content' => wp_strip_all_tags(strip_shortcodes($entry->post_content)),
+        'url' => get_permalink($entry),
         'tag' => get_the_date('', $entry)
     ];
 }

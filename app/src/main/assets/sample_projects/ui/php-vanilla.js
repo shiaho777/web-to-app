@@ -19,6 +19,7 @@ function display(info) {
       stat(t('服务器时间', 'Server time', 'وقت الخادم'), info.time),
       stat(t('内存', 'Memory', 'الذاكرة'), Math.round(info.memory / 1024) + ' KB')
     ),
+    outputTools('session.json', () => JSON.stringify(info.entries, null, 2)),
     card(h(t('临时键值对', 'Temporary values', 'قيم مؤقتة')), form),
     card(
       row(

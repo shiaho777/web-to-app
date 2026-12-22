@@ -15,9 +15,8 @@ object NodeSampleManager {
                 name = Strings.sampleNodeExpressName,
                 description = Strings.sampleNodeExpressDesc,
                 frameworkName = "Node.js",
-                icon = "check_circle",
-                tags = listOf("Node.js", "JSON", "CRUD"),
-                brandColor = 0xFF259D3D
+                icon = "check",
+                tags = listOf("Node.js", "JSON", "CRUD")
             ),
             TypedSampleProject(
                 id = "nodejs-fastify$suffix",
@@ -25,8 +24,7 @@ object NodeSampleManager {
                 description = Strings.sampleNodeFastifyDesc,
                 frameworkName = "Node.js",
                 icon = "analytics",
-                tags = listOf("Node.js", "CPU", "RSS"),
-                brandColor = 0xFF000000
+                tags = listOf("Node.js", "CPU", "RSS")
             ),
             TypedSampleProject(
                 id = "nodejs-koa$suffix",
@@ -34,8 +32,7 @@ object NodeSampleManager {
                 description = Strings.sampleNodeKoaDesc,
                 frameworkName = "Node.js",
                 icon = "edit_note",
-                tags = listOf("Node.js", "Markdown", "JSON"),
-                brandColor = 0xFF33333D
+                tags = listOf("Node.js", "Markdown", "JSON")
             )
         )
     }

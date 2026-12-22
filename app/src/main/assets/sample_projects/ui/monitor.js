@@ -7,6 +7,8 @@ function monitor(title, engine, endpoint, metrics) {
     series = [],
     selected = 0,
     latest
+  const log = []
+  const range = sub('')
   const state = sub('')
   const caption = h('')
   const pause = action(t('暂停', 'Pause', 'إيقاف مؤقت'), () => {
@@ -37,6 +39,8 @@ function monitor(title, engine, endpoint, metrics) {
     )
     caption.textContent = values[selected][0]
     const points = series.map((x) => x[selected][1])
+    range.textContent = t('最近采样', 'Recent samples', 'العينات الأخيرة') + ' · ' + points.length +
+      '   /   ' + t('峰值', 'Peak', 'الذروة') + ' ' + Math.max(...points) + ' ' + values[selected][2]
     const max = Math.max(1, ...points)
     history.replaceChildren(
       ...Array.from({ length: 18 }, (_, i) => {
@@ -64,6 +68,8 @@ function monitor(title, engine, endpoint, metrics) {
       latest = await api(endpoint)
       latest.roundTrip = Math.round((performance.now() - a) * 10) / 10
       series = [...series, metrics(latest)].slice(-18)
+      log.push([new Date().toISOString(), ...metrics(latest).map(item => item[1])])
+      if (log.length > 360) log.shift()
       display()
       state.textContent = new Date().toLocaleTimeString(locale)
     } catch (err) {
@@ -78,7 +84,12 @@ function monitor(title, engine, endpoint, metrics) {
     engine,
     pause,
     panel,
-    card(row(caption, iconBtn('refresh', text.refresh, refresh)), history, state),
+    card(row(caption, iconBtn('refresh', text.refresh, refresh)), history, range, state),
+    outputTools('metrics.csv', () => {
+      if (!latest) throw new Error()
+      const header = ['ISO', ...metrics(latest).map(([label, , unit]) => label + (unit ? ' (' + unit + ')' : ''))]
+      return [header, ...log].map(line => line.join(',')).join('\n')
+    }),
     card(el('details', {}, el('summary', {}, 'GET ' + endpoint), raw))
   )
   refresh()

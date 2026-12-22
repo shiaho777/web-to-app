@@ -1,8 +1,10 @@
 const { local, storage, serve } = require('./http')
 const tasks = storage('todos', [
-  { id: 1, text: local('挑选应用图标', 'Choose an app icon', 'اختر أيقونة التطبيق'), done: true },
+  { id: 1, text: local('挑选应用图标', 'Choose an app icon', 'اختر أيقونة التطبيق'), done: false },
   { id: 2, text: local('测试离线启动', 'Test offline launch', 'اختبر التشغيل دون اتصال'), done: false },
-  { id: 3, text: local('导出第一个 APK', 'Export my first APK', 'صدّر أول ملف APK'), done: false },
+  { id: 3, text: local('导出签名 APK', 'Export a signed APK', 'تصدير APK موقّع'), done: false },
+  { id: 4, text: local('安装并验证返回键', 'Install and test Back', 'ثبّت التطبيق واختبر الرجوع'), done: false },
+  { id: 5, text: local('覆盖安装并检查本地数据', 'Update and verify local data', 'حدّث التطبيق وتحقق من البيانات'), done: false },
 ])
 serve((method, path, body) => {
   const ok = (data) => [200, { success: true, data }]

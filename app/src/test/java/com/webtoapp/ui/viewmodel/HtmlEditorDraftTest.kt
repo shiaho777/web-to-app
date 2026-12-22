@@ -81,6 +81,17 @@ class HtmlEditorDraftTest {
     }
 
     @Test
+    fun newHtmlFileReportsTheActualViewportWithoutEditingPublishedFiles() = runBlocking {
+        awaitIdle()
+        draft.open(HtmlFileType.HTML, null)
+        val page = checkNotNull(draft.document).initial
+        assertThat(page).contains("devicePixelRatio")
+        assertThat(page).contains("navigator.userAgent")
+        assertThat(page).contains("addEventListener('resize', measure)")
+        assertThat(source.readText()).isEqualTo("original")
+    }
+
+    @Test
     fun restoredEntryKeepsStagedFileAndUnsavedCodeSeparate() = runBlocking {
         awaitIdle()
         draft.open(HtmlFileType.HTML)

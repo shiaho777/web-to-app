@@ -490,3 +490,59 @@ blockquote {
     transition: none !important;
   }
 }
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field > :is(input,textarea,select) {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.clipboard {
+  position: fixed;
+  inset-inline-start: -200vw;
+}
+.code {
+  font: 0.88rem/1.55 ui-monospace, monospace;
+  tab-size: 2;
+  min-height: 11rem;
+  resize: vertical;
+  direction: ltr;
+  white-space: pre-wrap;
+}
+.preview {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  width: 100%;
+  height: 16rem;
+  margin-inline: auto;
+}
+canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+input[type=color] {
+  padding: 5px;
+}
+input[type=range] {
+  padding: 0;
+}
+.tools > button {
+  flex: 1 1 auto;
+}
+[role=alert]:not(:empty) {
+  border-inline-start: 3px solid var(--error);
+  padding-inline-start: 10px;
+}
+.split {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 700px) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+  }
+}

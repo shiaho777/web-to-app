@@ -28,3 +28,6 @@ const chapters = [
     'npx vitepress build docs',
   ],
 ]
+
+const configName = 'config.mjs'
+const configure = (title, url) => 'export default ' + JSON.stringify({ title, base: new URL(url).pathname, outDir: './.vitepress/dist', cleanUrls: false }, null, 2) + '\n'

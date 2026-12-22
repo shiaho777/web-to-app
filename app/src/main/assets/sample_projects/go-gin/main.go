@@ -1,18 +1,59 @@
 package main
 
 import (
-	"github.com/gin-gonic/gin"
+	"archive/zip"
+	"bytes"
+	"errors"
+	"io"
 	"log"
+	"net/http"
 	"os"
-	"strconv"
+	"sort"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
-type Item struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Price int    `json:"price"`
-	Stock int    `json:"stock"`
+type Entry struct {
+	Name   string `json:"name"`
+	Size   uint64 `json:"size"`
+	Packed uint64 `json:"packed"`
+}
+
+func inspect(c *gin.Context) {
+	if c.ContentType() != "application/octet-stream" {
+		c.Status(http.StatusUnsupportedMediaType)
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 64<<20))
+	if err != nil {
+		c.Status(http.StatusRequestEntityTooLarge)
+		return
+	}
+	archive, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	if len(archive.File) > 50000 {
+		c.Status(http.StatusRequestEntityTooLarge)
+		return
+	}
+	files := []Entry{}
+	var total uint64
+	for _, f := range archive.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		if f.UncompressedSize64 > (1<<53)-1-total || f.CompressedSize64 > uint64(len(body)) {
+			c.Status(http.StatusBadRequest)
+			return
+		}
+		total += f.UncompressedSize64
+		files = append(files, Entry{f.Name, f.UncompressedSize64, f.CompressedSize64})
+	}
+	sort.SliceStable(files, func(i, j int) bool { return files[i].Packed > files[j].Packed })
+	c.JSON(http.StatusOK, gin.H{"bytes": len(body), "total": total, "files": files})
 }
 
 func main() {
@@ -23,25 +64,9 @@ func main() {
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
 	started := time.Now()
-	items := []Item{{1, "X100 VI", 1599, 3}, {2, "GR III", 969, 7}, {3, "X-T5", 1699, 0}, {4, "Z fc", 959, 2}, {5, "EOS R50", 679, 8}}
 	router.StaticFile("/", "sample.html")
-	api := router.Group("/api")
-	api.GET("/items", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok", "data": items, "count": len(items)})
-	})
-	api.GET("/items/:id", func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("id"))
-		if err == nil {
-			for _, item := range items {
-				if item.ID == id {
-					c.JSON(200, gin.H{"status": "ok", "data": item})
-					return
-				}
-			}
-		}
-		c.JSON(404, gin.H{"status": "missing"})
-	})
-	api.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "healthy", "uptime": time.Since(started).String()}) })
+	router.POST("/api/inspect", inspect)
+	router.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "healthy", "uptime": time.Since(started).String()}) })
 	if err := router.Run("127.0.0.1:" + port); err != nil {
 		log.Fatal(err)
 	}

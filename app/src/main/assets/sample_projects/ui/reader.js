@@ -10,6 +10,7 @@ function show(index) {
     stack(
       el('p', {}, body),
       el('pre', { dir: 'ltr' }, code),
+      action(copyLabel, () => copyText(code)),
       index + 1 < chapters.length &&
         button(t('下一篇', 'Next', 'التالي'), () => {
           box.close()
@@ -63,11 +64,31 @@ function paint() {
     card(rows.length ? list(...rows) : empty(text.noMatch))
   )
 }
+const site = input(text.title, load('siteName', 'WebToApp'))
+const baseUrl = input('URL', load('baseUrl', 'https://example.com/docs/'), { type: 'url', dir: 'ltr' })
+const source = el('pre', { dir: 'ltr' })
+const tools = outputTools(configName, () => source.textContent)
+function generate() {
+  const url = webLink(baseUrl.value)
+  tools.hidden = !url || !site.value.trim()
+  if (tools.hidden) {
+    source.textContent = t('请输入站点标题和有效网址', 'Enter a site title and URL', 'أدخل عنوان الموقع ورابطه')
+    return
+  }
+  const location = new URL(url)
+  location.search = location.hash = ''
+  if (!location.pathname.endsWith('/')) location.pathname += '/'
+  source.textContent = configure(site.value.trim(), location.href)
+  save('siteName', site.value)
+  save('baseUrl', baseUrl.value)
+}
+site.oninput = baseUrl.oninput = generate
+generate()
 query.oninput = paint
 paint()
 render(
   book,
-  t('随身手册', 'Pocket guide', 'دليل الجيب'),
+  'WebToApp · ' + configName,
   button(
     text.reset,
     () => {
@@ -76,6 +97,7 @@ render(
     },
     'soft'
   ),
+  card(field(text.title, site), field('URL', baseUrl), source, tools),
   query,
   contents
 )

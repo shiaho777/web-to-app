@@ -15,27 +15,24 @@ object PythonSampleManager {
                 name = Strings.samplePythonFlaskName,
                 description = Strings.samplePythonFlaskDesc,
                 frameworkName = "Flask",
-                icon = "science",
-                tags = listOf("Flask 3", Strings.sampleTagWsgi, "JSON"),
-                brandColor = 0xFF333333
+                icon = "search",
+                tags = listOf("Flask 3", Strings.sampleTagWsgi, "JSON")
             ),
             TypedSampleProject(
                 id = "python-fastapi$suffix",
                 name = Strings.samplePythonFastapiName,
                 description = Strings.samplePythonFastapiDesc,
                 frameworkName = "FastAPI",
-                icon = "bolt",
-                tags = listOf("FastAPI", Strings.sampleTagAsgi, Strings.sampleTagOpenapi),
-                brandColor = 0xFF009688
+                icon = "link",
+                tags = listOf("FastAPI", Strings.sampleTagAsgi, Strings.sampleTagOpenapi)
             ),
             TypedSampleProject(
                 id = "python-django$suffix",
                 name = Strings.samplePythonDjangoName,
                 description = Strings.samplePythonDjangoDesc,
                 frameworkName = "Django",
-                icon = "eco",
-                tags = listOf("Django 5", Strings.sampleTagOrm, Strings.sampleTagSqlite),
-                brandColor = 0xFF092E20
+                icon = "edit_note",
+                tags = listOf("Django 5", Strings.sampleTagOrm, Strings.sampleTagSqlite)
             )
         )
     }

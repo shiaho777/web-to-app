@@ -1,1 +1,1 @@
-journal(t('随手记', 'Notebook', 'دفتر الملاحظات'), 'Node.js · Markdown', '/api/notes')
+journal(t('项目笔记', 'Project Notebook', 'دفتر المشروع'), 'Node.js · Markdown', '/api/notes')
