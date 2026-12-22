@@ -32,6 +32,21 @@ class MultiWebResumeStore(context: Context) {
         }
     }
 
+    private fun sitePrefix(key: String, siteId: String) = "site/${key.length}/$key/${siteId.length}/$siteId/"
+
+    internal fun siteEdit(key: String, siteId: String): MultiWebSiteEdit {
+        val prefix = sitePrefix(key, siteId)
+        return MultiWebSiteEdit(prefs.getString(prefix + "name", null), prefs.getString(prefix + "category", null))
+    }
+
+    internal fun persistSiteEdit(key: String, siteId: String, edit: MultiWebSiteEdit) {
+        val prefix = sitePrefix(key, siteId)
+        prefs.edit()
+            .putString(prefix + "name", edit.name)
+            .putString(prefix + "category", edit.category)
+            .apply()
+    }
+
     internal fun drawerButtonPosition(key: String): MultiWebDrawerButtonPosition? =
         MultiWebDrawerButtonPosition(
             horizontal = prefs.getFloat(key + SUFFIX_DRAWER_BUTTON_X, Float.NaN),
@@ -53,6 +68,8 @@ class MultiWebResumeStore(context: Context) {
         const val SUFFIX_DRAWER_BUTTON_Y = ".drawerButtonY"
     }
 }
+
+internal data class MultiWebSiteEdit(val name: String?, val category: String?)
 
 internal data class MultiWebDrawerButtonPosition(val horizontal: Float, val vertical: Float) {
     fun movedBy(dx: Float, dy: Float, availableWidth: Int, availableHeight: Int): MultiWebDrawerButtonPosition =

@@ -98,19 +98,20 @@ internal fun MultiWebBackgroundFields(style: MultiWebAppearance, onChange: (Mult
 
 @Composable
 internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig) {
-    val sites = config.sites
+    val actions = remember(config.sites) { MultiWebSiteActions(config.sites) }
+    val sites = actions.sites
     var landscape by rememberSaveable { mutableStateOf(false) }
     var selectedId by remember(config.displayMode) { mutableStateOf<String?>(null) }
     val selected = sites.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    var savedIds by remember { mutableStateOf(emptySet<String>()) }
-    fun toggleSaved(id: String) { savedIds = if (id in savedIds) savedIds - id else savedIds + id }
+    val savedIds = actions.savedIds
+    fun toggleSaved(id: String) = actions.setSaved(id, id !in savedIds)
     var detail by remember(config.displayMode, sites) { mutableStateOf(false) }
     WtaSettingCard {
         WtaToggleRow(Strings.multiWebLandscapePreview, landscape, { landscape = it })
         Box(Modifier.fillMaxWidth().padding(WtaSpacing.RowHorizontal), contentAlignment = Alignment.Center) {
             OutlinedCard(Modifier.widthIn(max = if (landscape) 512.dp else 240.dp).fillMaxWidth()
                 .aspectRatio(if (landscape) 1.65f else 0.78f)) {
-                CompositionLocalProvider(LocalMultiWebStyle provides config) {
+                SiteActionProvider(actions, config) {
                     if (sites.isEmpty()) {
                         MultiWebBackdrop(Modifier.fillMaxSize()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(Strings.multiWebNoSites) }
@@ -155,7 +156,7 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                     LazyColumn(contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         items(sites.size) { index ->
                                             val entry = sites[index]
-                                            FeedItemCard(FeedItem(Strings.preview, entry.url, entry.name, entry.iconEmoji, entry.url, entry.id),
+                                            FeedItemCard(FeedItem(Strings.preview, entry.url, entry.name, entry.id),
                                                 entry) { open(entry) }
                                         }
                                     }

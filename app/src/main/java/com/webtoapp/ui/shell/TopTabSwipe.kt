@@ -82,8 +82,7 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         return epoch
     }
 
-    fun realPage(page: Int): Int = if (loop && pageCount > 1) ((page % pageCount) + pageCount) % pageCount
-        else page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+    fun realPage(page: Int): Int = sitePageIndex(page, pageCount, loop)
 
     fun step(delta: Int) {
         val next = settledPage + delta
@@ -225,6 +224,12 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         pool.computeCurrentVelocity(1000)
         return pool.xVelocity
     }
+}
+
+internal fun sitePageIndex(page: Int, count: Int, loop: Boolean): Int = when {
+    count <= 1 -> 0
+    loop -> page.mod(count)
+    else -> page.coerceIn(0, count - 1)
 }
 
 internal fun visiblePages(position: Float, max: Int, loop: Boolean): Set<Int> = when {

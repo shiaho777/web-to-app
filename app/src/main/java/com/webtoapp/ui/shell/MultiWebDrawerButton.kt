@@ -10,13 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,16 +33,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.shell.MultiWebSiteShellConfig
 import com.webtoapp.core.webview.MultiWebDrawerButtonPosition
 import com.webtoapp.core.webview.MultiWebResumeStore
 import kotlin.math.roundToInt
 
 @Composable
 internal fun MultiWebDrawerButton(
-    site: MultiWebSiteShellConfig?,
     anchor: String,
     store: MultiWebResumeStore,
     appKey: String,
@@ -60,7 +56,7 @@ internal fun MultiWebDrawerButton(
     }
     var savedPosition by remember(store, positionKey) { mutableStateOf(store.drawerButtonPosition(positionKey)) }
     val restingPosition by rememberUpdatedState(savedPosition ?: defaultPosition)
-    val buttonSize = 44.dp
+    val buttonSize = 48.dp
     val buttonSizePx = with(LocalDensity.current) { buttonSize.roundToPx() }
     val label = Strings.multiWebSiteList
 
@@ -101,22 +97,13 @@ internal fun MultiWebDrawerButton(
                     }
                 }
                 .semantics { contentDescription = label },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            shadowElevation = 6.dp
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shadowElevation = 3.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                val emoji = site?.iconEmoji?.takeIf { it.isNotBlank() }
-                if (emoji != null) {
-                    Text(emoji, fontSize = 20.sp)
-                } else {
-                    Icon(
-                        Icons.Outlined.GridView,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Icon(Icons.Outlined.GridView, contentDescription = null, modifier = Modifier.size(24.dp))
             }
         }
     }
