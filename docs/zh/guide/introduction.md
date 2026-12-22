@@ -12,9 +12,10 @@ WebToApp 能把网站或本地项目做成 Android 应用。你可以在手机�
 - **本地文件** · 单个网页或 ZIP 压缩包选 [HTML](/zh/guide/app-types/html)。已构建好的 React、Vue 或 Vite 项目选[前端](/zh/guide/app-types/frontend)。
 - **需要离线浏览** · 用[离线包](/zh/guide/app-types/offline-pack)保存网站。记得断网测试，尤其要检查依赖远程接口的内容。
 - **服务端项目** · 在手机上运行 [Node.js](/zh/guide/app-types/nodejs)、[Python](/zh/guide/app-types/python)、[PHP](/zh/guide/app-types/php)、[Go](/zh/guide/app-types/go) 或 [WordPress](/zh/guide/app-types/wordpress)。
-- **图片和视频** · 制作相册或作品集选[画廊](/zh/guide/app-types/gallery)。只展示一张图片或播放一个视频，选[媒体](/zh/guide/app-types/media)。
+- **图片和视频** · 打开[媒体画廊](/zh/guide/app-types/gallery)，选择单项播放或相册。
+- **桌面卡片** · 在[桌面小组件](/zh/guide/app-types/widget)里框选网页、HTML 或图片。
 
-在[关于](/zh/guide/more-features/about)里打开**高级功能**，就能在「创建应用」里找到服务端项目和单文件媒体播放器。也可以[对比全部 12 种类型](/zh/guide/app-types/)。
+在[关于](/zh/guide/more-features/about)里打开**高级功能**，就能在「创建应用」里找到服务端项目。也可以[对比全部 12 种类型](/zh/guide/app-types/)。
 
 ## 常用操作在哪里？
 

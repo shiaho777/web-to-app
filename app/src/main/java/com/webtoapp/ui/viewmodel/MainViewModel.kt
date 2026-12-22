@@ -448,8 +448,10 @@ class MainViewModel(
         if (removed.isEmpty()) return
         withContext(Dispatchers.IO) {
             val referenced = repository.allWebApps.first().asSequence()
-                .flatMap { it.galleryConfig?.items.orEmpty().asSequence() }
-                .flatMap { sequenceOf(it.path, it.thumbnailPath) }
+                .flatMap { app ->
+                    val single = sequenceOf(app.mediaConfig?.mediaPath, app.url, app.webViewConfig.errorPageConfig.customMediaPath)
+                    single + app.galleryConfig?.items.orEmpty().asSequence().flatMap { sequenceOf(it.path, it.thumbnailPath) }
+                }
                 .filterNotNull()
                 .toHashSet()
             removed.forEach { item ->
@@ -1267,6 +1269,7 @@ class MainViewModel(
             url = savedMediaPath,
             iconPath = savedIconPath,
             appType = appType,
+            galleryConfig = null,
             mediaConfig = mediaConfig?.copy(mediaPath = savedMediaPath) ?: existingApp.mediaConfig,
             updatedAt = System.currentTimeMillis()
         )
@@ -1286,6 +1289,9 @@ class MainViewModel(
             existingApp.copy(
                 name = name.ifBlank { existingApp.name },
                 iconPath = savedIconPath,
+                appType = AppType.GALLERY,
+                url = if (existingApp.appType == AppType.GALLERY) existingApp.url else "",
+                mediaConfig = null,
                 galleryConfig = galleryConfig,
                 updatedAt = System.currentTimeMillis()
             )

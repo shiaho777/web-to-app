@@ -132,7 +132,7 @@ fun HomeScreen(
     viewModel: MainViewModel,
     snackbarHostState: SnackbarHostState,
     onCreateApp: () -> Unit,
-    onCreateMediaApp: () -> Unit = {},
+    onCreateWidget: () -> Unit = {},
     onCreateGalleryApp: () -> Unit = {},
     onCreateHtmlApp: () -> Unit = {},
     onCreateFrontendApp: () -> Unit = {},
@@ -349,7 +349,7 @@ fun HomeScreen(
             CreateRoute.Html -> onCreateHtmlApp()
             CreateRoute.Frontend -> onCreateFrontendApp()
             CreateRoute.Gallery -> onCreateGalleryApp()
-            CreateRoute.Media -> onCreateMediaApp()
+            CreateRoute.Widget -> onCreateWidget()
             CreateRoute.Php -> onCreatePhpApp()
             CreateRoute.WordPress -> onCreateWordPressApp()
             CreateRoute.Node -> onCreateNodeJsApp()

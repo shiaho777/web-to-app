@@ -12,9 +12,10 @@ Follow [Getting started](/guide/getting-started) with a website you can open on 
 - **Local files** · Use [HTML](/guide/app-types/html) for an HTML page or ZIP archive. Choose [Frontend](/guide/app-types/frontend) for a built React, Vue or Vite project.
 - **A site you need offline** · Try [Offline Pack](/guide/app-types/offline-pack). Test with the network off, especially if the site loads data from a remote API.
 - **A backend** · Run [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [PHP](/guide/app-types/php), [Go](/guide/app-types/go) or [WordPress](/guide/app-types/wordpress) on the device.
-- **Images and videos** · Choose [Gallery](/guide/app-types/gallery) for a collection or [Media](/guide/app-types/media) for a single file.
+- **Images and videos** · Choose [Media Gallery](/guide/app-types/gallery) for single files and albums.
+- **Home screen cards** · Crop websites, HTML or images in [Home screen widget](/guide/app-types/widget).
 
-To see the servers and single-file media player in Create App, enable **Advanced features** in [About](/guide/more-features/about). [Compare all 12 types](/guide/app-types/) for details.
+To see server projects in Create App, enable **Advanced features** in [About](/guide/more-features/about). [Compare all 12 types](/guide/app-types/) for details.
 
 ## Find the right controls
 

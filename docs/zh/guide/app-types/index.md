@@ -1,6 +1,6 @@
 # 创建应用
 
-在[我的应用](/zh/guide/main-screen/create-app)点**创建应用**，打开应用类型选择器。选择与你的输入相匹配的类型;每种都打开自己的创建流程,然后共享同一套[应用配置](/zh/guide/config/)选项。
+在[我的应用](/zh/guide/main-screen/create-app)点**创建应用**，打开应用类型选择器。选择与你的输入相匹配的类型。
 
 ## 12 种类型
 
@@ -16,16 +16,14 @@
 | [Node.js](/zh/guide/app-types/nodejs) | Node 项目 | APK + 设备端 Node | Express/Fastify/Koa、API |
 | [Python](/zh/guide/app-types/python) | Python 项目 | APK + 设备端 Python | Flask、Django、FastAPI |
 | [Go](/zh/guide/app-types/go) | Go 项目 | APK + 设备端 Go | Gin/Echo/Fiber |
-| [媒体](/zh/guide/app-types/media) | 一张图片或视频 | 媒体播放器 APK | 单媒体查看器 |
-| [画廊](/zh/guide/app-types/gallery) | 一个媒体集合 | 画廊 APK | 相册、作品集 |
+| [媒体画廊](/zh/guide/app-types/gallery) | 单个或多个图片、视频 | 单项播放器或画廊 APK | 照片、作品集、课程 |
+| [桌面小组件](/zh/guide/app-types/widget) | 网页选区、HTML、图片 | Android 桌面卡片 | 数据看板、照片拼贴 |
 
-::: tip 高级功能
-PHP、WordPress、Node.js、Python、Go 和媒体(图片与视频)的代码仍在应用里,但在[关于](/zh/guide/more-features/about)页打开 **高级功能** 之前,它们不会出现在创建网格中。该开关默认关闭。关闭期间,这些类型也不能预览、导出、固定为快捷方式,或由应用内 Agent 创建。画廊始终在网格里。已经保存的项目仍留在列表中,也可以继续编辑。
-:::
+在[关于](/zh/guide/more-features/about)开启**高级功能**后，可以创建、预览和导出 PHP、WordPress、Node.js、Python 和 Go 项目。关闭开关后仍可编辑已保存的项目。
 
 ## 创建流程
 
-每种类型都遵循相同的形态:
+小组件由 WebToApp 直接管理。其他项目按以下步骤创建。
 
 1. **类型专属表单** —— 例如网页要求填 URL;Node.js 要求填项目和启动命令;画廊要求填媒体和布局。运行时类型会链接到 [本地构建环境](/zh/guide/more-features/linux-environment)做工具链安装。
 2. **基本信息** —— 名称和图标。图标可以来自网站 favicon 抓取、**图标库**(AI 生成的图标,或你自己上传的图片——上传需经过裁剪步骤,支持方形/自由/圆形三种模式,类似微信头像设置),也可以直接从相册选择。

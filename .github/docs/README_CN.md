@@ -131,11 +131,12 @@
 | HTML / 静态前端 | 本地文件或 localhost APK | React、Vue、Vite、静态构建。普通页面可以不申请网络权限 |
 | Node.js / PHP / Python / Go | 带设备端本地服务的 APK | 小型服务端应用、管理工具、演示、原型 |
 | WordPress | 本地 PHP + SQLite 承载的 APK | 便携站点、主题/插件演示、本地内容包 |
+| 网页选区、HTML 或图片 | [桌面小组件](../../docs/zh/guide/app-types/widget.md) | 桌面数据看板和照片卡片，无需额外安装 APK |
 | 图片 / 视频 / 图库 | 媒体型 APK | 相册、课程材料、作品集、离线浏览 |
 | 多个网站 | 标签/卡片/信息流/抽屉布局 APK | 导航合集、门户、应用集合 |
 | 已安装 APK | 重命名克隆或桌面快捷方式伪装 | 图标/名称/包名实验、APK 重打包研究 |
 
-Node.js、PHP、Python、Go、WordPress、图片和视频的代码仍在应用里。从 **关于 → 高级功能** 打开(默认关闭)。画廊不需要这个开关。
+使用 Node.js、PHP、Python、Go 和 WordPress 前请打开 **关于 → 高级功能**。媒体画廊默认支持单项播放和相册。
 
 ---
 

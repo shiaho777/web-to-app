@@ -1,6 +1,6 @@
 # Media
 
-A single-image or single-video app played by a dedicated media player.
+Open **Create App → Media Gallery**. With one file and no folders, choose [Single file](/guide/app-types/media) or [Gallery](/guide/app-types/gallery). Multiple files or folders use Gallery. Existing projects retain their playback mode.
 
 ## When to use
 
