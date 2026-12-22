@@ -22811,4 +22811,550 @@ object StringsE {
         AppLanguage.JAPANESE -> "適用"
         AppLanguage.KOREAN -> "적용"
     }
+
+    val multiWebTabContent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "标签内容"
+        AppLanguage.ENGLISH -> "Tab content"
+        AppLanguage.ARABIC -> "محتوى التبويب"
+        AppLanguage.PORTUGUESE -> "Conteúdo das abas"
+        AppLanguage.SPANISH -> "Contenido de pestañas"
+        AppLanguage.FRENCH -> "Contenu des onglets"
+        AppLanguage.GERMAN -> "Tab-Inhalt"
+        AppLanguage.RUSSIAN -> "Содержимое вкладок"
+        AppLanguage.JAPANESE -> "タブの内容"
+        AppLanguage.KOREAN -> "탭 내용"
+    }
+
+    val multiWebBoth: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "图文"
+        AppLanguage.ENGLISH -> "Both"
+        AppLanguage.ARABIC -> "كلاهما"
+        AppLanguage.PORTUGUESE -> "Ambos"
+        AppLanguage.SPANISH -> "Ambos"
+        AppLanguage.FRENCH -> "Les deux"
+        AppLanguage.GERMAN -> "Beides"
+        AppLanguage.RUSSIAN -> "Оба"
+        AppLanguage.JAPANESE -> "両方"
+        AppLanguage.KOREAN -> "둘 다"
+    }
+
+    val multiWebText: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文字"
+        AppLanguage.ENGLISH -> "Text"
+        AppLanguage.ARABIC -> "نص"
+        AppLanguage.PORTUGUESE -> "Texto"
+        AppLanguage.SPANISH -> "Texto"
+        AppLanguage.FRENCH -> "Texte"
+        AppLanguage.GERMAN -> "Text"
+        AppLanguage.RUSSIAN -> "Текст"
+        AppLanguage.JAPANESE -> "文字"
+        AppLanguage.KOREAN -> "텍스트"
+    }
+
+    val multiWebTabWidth: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "标签宽度"
+        AppLanguage.ENGLISH -> "Tab width"
+        AppLanguage.ARABIC -> "عرض التبويب"
+        AppLanguage.PORTUGUESE -> "Largura das abas"
+        AppLanguage.SPANISH -> "Ancho de pestañas"
+        AppLanguage.FRENCH -> "Largeur des onglets"
+        AppLanguage.GERMAN -> "Tab-Breite"
+        AppLanguage.RUSSIAN -> "Ширина вкладок"
+        AppLanguage.JAPANESE -> "タブ幅"
+        AppLanguage.KOREAN -> "탭 너비"
+    }
+
+    val multiWebEqual: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "等宽"
+        AppLanguage.ENGLISH -> "Equal"
+        AppLanguage.ARABIC -> "متساوٍ"
+        AppLanguage.PORTUGUESE -> "Igual"
+        AppLanguage.SPANISH -> "Igual"
+        AppLanguage.FRENCH -> "Égale"
+        AppLanguage.GERMAN -> "Gleich"
+        AppLanguage.RUSSIAN -> "Равная"
+        AppLanguage.JAPANESE -> "均等"
+        AppLanguage.KOREAN -> "균등"
+    }
+
+    val multiWebScroll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "滚动"
+        AppLanguage.ENGLISH -> "Scroll"
+        AppLanguage.ARABIC -> "تمرير"
+        AppLanguage.PORTUGUESE -> "Rolagem"
+        AppLanguage.SPANISH -> "Desplazar"
+        AppLanguage.FRENCH -> "Défiler"
+        AppLanguage.GERMAN -> "Scrollen"
+        AppLanguage.RUSSIAN -> "Прокрутка"
+        AppLanguage.JAPANESE -> "スクロール"
+        AppLanguage.KOREAN -> "스크롤"
+    }
+
+    val multiWebIndicator: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选中标记"
+        AppLanguage.ENGLISH -> "Active tab indicator"
+        AppLanguage.ARABIC -> "علامة التبويب النشط"
+        AppLanguage.PORTUGUESE -> "Indicador da aba ativa"
+        AppLanguage.SPANISH -> "Indicador de pestaña activa"
+        AppLanguage.FRENCH -> "Indicateur de sélection"
+        AppLanguage.GERMAN -> "Markierung des aktiven Tabs"
+        AppLanguage.RUSSIAN -> "Индикатор активной вкладки"
+        AppLanguage.JAPANESE -> "選択マーク"
+        AppLanguage.KOREAN -> "선택 표시"
+    }
+
+    val multiWebLine: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "下划线"
+        AppLanguage.ENGLISH -> "Line"
+        AppLanguage.ARABIC -> "خط"
+        AppLanguage.PORTUGUESE -> "Linha"
+        AppLanguage.SPANISH -> "Línea"
+        AppLanguage.FRENCH -> "Ligne"
+        AppLanguage.GERMAN -> "Linie"
+        AppLanguage.RUSSIAN -> "Линия"
+        AppLanguage.JAPANESE -> "下線"
+        AppLanguage.KOREAN -> "밑줄"
+    }
+
+    val multiWebDot: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "圆点"
+        AppLanguage.ENGLISH -> "Dot"
+        AppLanguage.ARABIC -> "نقطة"
+        AppLanguage.PORTUGUESE -> "Ponto"
+        AppLanguage.SPANISH -> "Punto"
+        AppLanguage.FRENCH -> "Point"
+        AppLanguage.GERMAN -> "Punkt"
+        AppLanguage.RUSSIAN -> "Точка"
+        AppLanguage.JAPANESE -> "ドット"
+        AppLanguage.KOREAN -> "점"
+    }
+
+    val multiWebPill: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "高亮"
+        AppLanguage.ENGLISH -> "Highlight"
+        AppLanguage.ARABIC -> "تمييز"
+        AppLanguage.PORTUGUESE -> "Realce"
+        AppLanguage.SPANISH -> "Resaltar"
+        AppLanguage.FRENCH -> "Surbrillance"
+        AppLanguage.GERMAN -> "Hervorheben"
+        AppLanguage.RUSSIAN -> "Подсветка"
+        AppLanguage.JAPANESE -> "強調"
+        AppLanguage.KOREAN -> "강조"
+    }
+
+    val multiWebBarColor: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "标签栏背景"
+        AppLanguage.ENGLISH -> "Tab bar background"
+        AppLanguage.ARABIC -> "خلفية شريط التبويبات"
+        AppLanguage.PORTUGUESE -> "Fundo da barra de abas"
+        AppLanguage.SPANISH -> "Fondo de pestañas"
+        AppLanguage.FRENCH -> "Fond de la barre"
+        AppLanguage.GERMAN -> "Hintergrund der Tableiste"
+        AppLanguage.RUSSIAN -> "Фон панели вкладок"
+        AppLanguage.JAPANESE -> "タブバー背景"
+        AppLanguage.KOREAN -> "탭 표시줄 배경"
+    }
+
+    val multiWebPage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "跟随网页"
+        AppLanguage.ENGLISH -> "Match page"
+        AppLanguage.ARABIC -> "لون الصفحة"
+        AppLanguage.PORTUGUESE -> "Da página"
+        AppLanguage.SPANISH -> "De página"
+        AppLanguage.FRENCH -> "Page"
+        AppLanguage.GERMAN -> "Seitenfarbe"
+        AppLanguage.RUSSIAN -> "Цвет сайта"
+        AppLanguage.JAPANESE -> "ページ色"
+        AppLanguage.KOREAN -> "페이지 색상"
+    }
+
+    val multiWebHide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "向上滑动时隐藏标签栏"
+        AppLanguage.ENGLISH -> "Hide tabs on swipe up"
+        AppLanguage.ARABIC -> "إخفاء التبويبات عند السحب لأعلى"
+        AppLanguage.PORTUGUESE -> "Ocultar abas ao deslizar para cima"
+        AppLanguage.SPANISH -> "Ocultar al deslizar hacia arriba"
+        AppLanguage.FRENCH -> "Masquer en balayant vers le haut"
+        AppLanguage.GERMAN -> "Beim Wischen nach oben ausblenden"
+        AppLanguage.RUSSIAN -> "Скрывать вкладки при свайпе вверх"
+        AppLanguage.JAPANESE -> "上スワイプでタブを隠す"
+        AppLanguage.KOREAN -> "위로 밀 때 탭 숨기기"
+    }
+
+    val multiWebSwipe: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "横滑切换站点"
+        AppLanguage.ENGLISH -> "Swipe to switch sites"
+        AppLanguage.ARABIC -> "السحب لتبديل المواقع"
+        AppLanguage.PORTUGUESE -> "Deslizar para trocar de site"
+        AppLanguage.SPANISH -> "Deslizar para cambiar de sitio"
+        AppLanguage.FRENCH -> "Balayer pour changer de site"
+        AppLanguage.GERMAN -> "Seite durch Wischen wechseln"
+        AppLanguage.RUSSIAN -> "Переключать сайты свайпом"
+        AppLanguage.JAPANESE -> "スワイプでサイト切替"
+        AppLanguage.KOREAN -> "밀어서 사이트 전환"
+    }
+
+    val multiWebArea: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "滑动区域"
+        AppLanguage.ENGLISH -> "Swipe area"
+        AppLanguage.ARABIC -> "منطقة السحب"
+        AppLanguage.PORTUGUESE -> "Área do gesto"
+        AppLanguage.SPANISH -> "Área del gesto"
+        AppLanguage.FRENCH -> "Zone de balayage"
+        AppLanguage.GERMAN -> "Wischbereich"
+        AppLanguage.RUSSIAN -> "Область жеста"
+        AppLanguage.JAPANESE -> "スワイプ領域"
+        AppLanguage.KOREAN -> "스와이프 영역"
+    }
+
+    val multiWebFull: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "整页"
+        AppLanguage.ENGLISH -> "Page"
+        AppLanguage.ARABIC -> "الصفحة"
+        AppLanguage.PORTUGUESE -> "Página"
+        AppLanguage.SPANISH -> "Página"
+        AppLanguage.FRENCH -> "Page"
+        AppLanguage.GERMAN -> "Seite"
+        AppLanguage.RUSSIAN -> "Страница"
+        AppLanguage.JAPANESE -> "ページ全体"
+        AppLanguage.KOREAN -> "전체"
+    }
+
+    val multiWebBar: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅标签栏"
+        AppLanguage.ENGLISH -> "Tabs only"
+        AppLanguage.ARABIC -> "التبويبات فقط"
+        AppLanguage.PORTUGUESE -> "Só abas"
+        AppLanguage.SPANISH -> "Solo barra"
+        AppLanguage.FRENCH -> "Barre seule"
+        AppLanguage.GERMAN -> "Nur Leiste"
+        AppLanguage.RUSSIAN -> "Панель"
+        AppLanguage.JAPANESE -> "タブのみ"
+        AppLanguage.KOREAN -> "탭만"
+    }
+
+    val multiWebEdge: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "屏幕边缘"
+        AppLanguage.ENGLISH -> "Edges"
+        AppLanguage.ARABIC -> "الحواف"
+        AppLanguage.PORTUGUESE -> "Bordas"
+        AppLanguage.SPANISH -> "Bordes"
+        AppLanguage.FRENCH -> "Bords"
+        AppLanguage.GERMAN -> "Ränder"
+        AppLanguage.RUSSIAN -> "Края"
+        AppLanguage.JAPANESE -> "画面端"
+        AppLanguage.KOREAN -> "가장자리"
+    }
+
+    val multiWebPriority: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "横向滑动优先操作"
+        AppLanguage.ENGLISH -> "Horizontal swipe priority"
+        AppLanguage.ARABIC -> "أولوية السحب الأفقي"
+        AppLanguage.PORTUGUESE -> "Prioridade do gesto horizontal"
+        AppLanguage.SPANISH -> "Prioridad del deslizamiento"
+        AppLanguage.FRENCH -> "Priorité du balayage horizontal"
+        AppLanguage.GERMAN -> "Vorrang beim Wischen"
+        AppLanguage.RUSSIAN -> "Приоритет горизонтального жеста"
+        AppLanguage.JAPANESE -> "横スワイプの優先動作"
+        AppLanguage.KOREAN -> "가로 스와이프 우선순위"
+    }
+
+    val multiWebWebScroll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页滚动"
+        AppLanguage.ENGLISH -> "Scroll page"
+        AppLanguage.ARABIC -> "تمرير الصفحة"
+        AppLanguage.PORTUGUESE -> "Rolar página"
+        AppLanguage.SPANISH -> "Mover página"
+        AppLanguage.FRENCH -> "Défiler"
+        AppLanguage.GERMAN -> "Seite scrollen"
+        AppLanguage.RUSSIAN -> "Прокрутка"
+        AppLanguage.JAPANESE -> "ページスクロール"
+        AppLanguage.KOREAN -> "페이지 스크롤"
+    }
+
+    val multiWebSwitch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换站点"
+        AppLanguage.ENGLISH -> "Switch sites"
+        AppLanguage.ARABIC -> "تبديل المواقع"
+        AppLanguage.PORTUGUESE -> "Trocar site"
+        AppLanguage.SPANISH -> "Cambiar sitio"
+        AppLanguage.FRENCH -> "Changer de site"
+        AppLanguage.GERMAN -> "Seite wechseln"
+        AppLanguage.RUSSIAN -> "Смена сайта"
+        AppLanguage.JAPANESE -> "サイト切替"
+        AppLanguage.KOREAN -> "사이트 전환"
+    }
+
+    val multiWebAnimation: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切换动画"
+        AppLanguage.ENGLISH -> "Transition"
+        AppLanguage.ARABIC -> "الانتقال"
+        AppLanguage.PORTUGUESE -> "Transição"
+        AppLanguage.SPANISH -> "Transición"
+        AppLanguage.FRENCH -> "Transition"
+        AppLanguage.GERMAN -> "Übergang"
+        AppLanguage.RUSSIAN -> "Переход"
+        AppLanguage.JAPANESE -> "切替効果"
+        AppLanguage.KOREAN -> "전환 효과"
+    }
+
+    val multiWebSlide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "滑动"
+        AppLanguage.ENGLISH -> "Slide"
+        AppLanguage.ARABIC -> "انزلاق"
+        AppLanguage.PORTUGUESE -> "Deslizar"
+        AppLanguage.SPANISH -> "Deslizar"
+        AppLanguage.FRENCH -> "Glisser"
+        AppLanguage.GERMAN -> "Schieben"
+        AppLanguage.RUSSIAN -> "Сдвиг"
+        AppLanguage.JAPANESE -> "スライド"
+        AppLanguage.KOREAN -> "슬라이드"
+    }
+
+    val multiWebLoop: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "首尾循环切换"
+        AppLanguage.ENGLISH -> "Wrap around at the ends"
+        AppLanguage.ARABIC -> "الالتفاف عند الأطراف"
+        AppLanguage.PORTUGUESE -> "Voltar ao início após o fim"
+        AppLanguage.SPANISH -> "Volver al inicio al llegar al final"
+        AppLanguage.FRENCH -> "Boucler aux extrémités"
+        AppLanguage.GERMAN -> "Am Ende zum Anfang wechseln"
+        AppLanguage.RUSSIAN -> "Зациклить переключение"
+        AppLanguage.JAPANESE -> "端でループ"
+        AppLanguage.KOREAN -> "끝에서 다시 순환"
+    }
+
+    val multiWebAgain: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "再次点击当前标签"
+        AppLanguage.ENGLISH -> "Tap the active tab again"
+        AppLanguage.ARABIC -> "نقر التبويب النشط مجددًا"
+        AppLanguage.PORTUGUESE -> "Tocar na aba ativa novamente"
+        AppLanguage.SPANISH -> "Volver a tocar la pestaña activa"
+        AppLanguage.FRENCH -> "Retoucher l’onglet actif"
+        AppLanguage.GERMAN -> "Aktiven Tab erneut antippen"
+        AppLanguage.RUSSIAN -> "Повторное нажатие вкладки"
+        AppLanguage.JAPANESE -> "選択中のタブを再タップ"
+        AppLanguage.KOREAN -> "활성 탭 다시 누르기"
+    }
+
+    val multiWebNothing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无操作"
+        AppLanguage.ENGLISH -> "Nothing"
+        AppLanguage.ARABIC -> "لا شيء"
+        AppLanguage.PORTUGUESE -> "Nada"
+        AppLanguage.SPANISH -> "Nada"
+        AppLanguage.FRENCH -> "Rien"
+        AppLanguage.GERMAN -> "Nichts"
+        AppLanguage.RUSSIAN -> "Нет"
+        AppLanguage.JAPANESE -> "なし"
+        AppLanguage.KOREAN -> "없음"
+    }
+
+    val multiWebHome: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "回首页"
+        AppLanguage.ENGLISH -> "Home"
+        AppLanguage.ARABIC -> "الرئيسية"
+        AppLanguage.PORTUGUESE -> "Início"
+        AppLanguage.SPANISH -> "Inicio"
+        AppLanguage.FRENCH -> "Accueil"
+        AppLanguage.GERMAN -> "Start"
+        AppLanguage.RUSSIAN -> "Главная"
+        AppLanguage.JAPANESE -> "ホーム"
+        AppLanguage.KOREAN -> "홈"
+    }
+
+    val multiWebGap: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "卡片间距"
+        AppLanguage.ENGLISH -> "Card spacing"
+        AppLanguage.ARABIC -> "تباعد البطاقات"
+        AppLanguage.PORTUGUESE -> "Espaço entre cartões"
+        AppLanguage.SPANISH -> "Espacio entre tarjetas"
+        AppLanguage.FRENCH -> "Espacement des cartes"
+        AppLanguage.GERMAN -> "Kartenabstand"
+        AppLanguage.RUSSIAN -> "Интервал карточек"
+        AppLanguage.JAPANESE -> "カード間隔"
+        AppLanguage.KOREAN -> "카드 간격"
+    }
+
+    val multiWebHeight: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "封面高度"
+        AppLanguage.ENGLISH -> "Cover height"
+        AppLanguage.ARABIC -> "ارتفاع الغلاف"
+        AppLanguage.PORTUGUESE -> "Altura da capa"
+        AppLanguage.SPANISH -> "Altura de portada"
+        AppLanguage.FRENCH -> "Hauteur de couverture"
+        AppLanguage.GERMAN -> "Titelbildhöhe"
+        AppLanguage.RUSSIAN -> "Высота обложки"
+        AppLanguage.JAPANESE -> "カバーの高さ"
+        AppLanguage.KOREAN -> "표지 높이"
+    }
+
+    val multiWebScale: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "封面缩放"
+        AppLanguage.ENGLISH -> "Cover scaling"
+        AppLanguage.ARABIC -> "تحجيم الغلاف"
+        AppLanguage.PORTUGUESE -> "Escala da capa"
+        AppLanguage.SPANISH -> "Escala de portada"
+        AppLanguage.FRENCH -> "Échelle de couverture"
+        AppLanguage.GERMAN -> "Bildskalierung"
+        AppLanguage.RUSSIAN -> "Масштаб обложки"
+        AppLanguage.JAPANESE -> "カバーの拡大縮小"
+        AppLanguage.KOREAN -> "표지 크기 조정"
+    }
+
+    val multiWebCrop: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "裁切"
+        AppLanguage.ENGLISH -> "Crop"
+        AppLanguage.ARABIC -> "قص"
+        AppLanguage.PORTUGUESE -> "Recortar"
+        AppLanguage.SPANISH -> "Recortar"
+        AppLanguage.FRENCH -> "Rogner"
+        AppLanguage.GERMAN -> "Zuschnitt"
+        AppLanguage.RUSSIAN -> "Обрезать"
+        AppLanguage.JAPANESE -> "切り抜き"
+        AppLanguage.KOREAN -> "자르기"
+    }
+
+    val multiWebFit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "适应"
+        AppLanguage.ENGLISH -> "Fit"
+        AppLanguage.ARABIC -> "ملاءمة"
+        AppLanguage.PORTUGUESE -> "Ajustar"
+        AppLanguage.SPANISH -> "Ajustar"
+        AppLanguage.FRENCH -> "Adapter"
+        AppLanguage.GERMAN -> "Einpassen"
+        AppLanguage.RUSSIAN -> "Вписать"
+        AppLanguage.JAPANESE -> "全体"
+        AppLanguage.KOREAN -> "맞춤"
+    }
+
+    val multiWebStretch: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拉伸"
+        AppLanguage.ENGLISH -> "Stretch"
+        AppLanguage.ARABIC -> "تمديد"
+        AppLanguage.PORTUGUESE -> "Esticar"
+        AppLanguage.SPANISH -> "Estirar"
+        AppLanguage.FRENCH -> "Étirer"
+        AppLanguage.GERMAN -> "Strecken"
+        AppLanguage.RUSSIAN -> "Растянуть"
+        AppLanguage.JAPANESE -> "引き伸ばす"
+        AppLanguage.KOREAN -> "늘이기"
+    }
+
+    val multiWebTitlePosition: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "标题位置"
+        AppLanguage.ENGLISH -> "Title position"
+        AppLanguage.ARABIC -> "موضع العنوان"
+        AppLanguage.PORTUGUESE -> "Posição do título"
+        AppLanguage.SPANISH -> "Posición del título"
+        AppLanguage.FRENCH -> "Position du titre"
+        AppLanguage.GERMAN -> "Titelposition"
+        AppLanguage.RUSSIAN -> "Положение названия"
+        AppLanguage.JAPANESE -> "タイトル位置"
+        AppLanguage.KOREAN -> "제목 위치"
+    }
+
+    val multiWebShadow: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "阴影"
+        AppLanguage.ENGLISH -> "Shadow"
+        AppLanguage.ARABIC -> "الظل"
+        AppLanguage.PORTUGUESE -> "Sombra"
+        AppLanguage.SPANISH -> "Sombra"
+        AppLanguage.FRENCH -> "Ombre"
+        AppLanguage.GERMAN -> "Schatten"
+        AppLanguage.RUSSIAN -> "Тень"
+        AppLanguage.JAPANESE -> "影"
+        AppLanguage.KOREAN -> "그림자"
+    }
+
+    val multiWebBorder: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "显示卡片边框"
+        AppLanguage.ENGLISH -> "Show card borders"
+        AppLanguage.ARABIC -> "حدود البطاقات"
+        AppLanguage.PORTUGUESE -> "Bordas dos cartões"
+        AppLanguage.SPANISH -> "Bordes de tarjetas"
+        AppLanguage.FRENCH -> "Bordures des cartes"
+        AppLanguage.GERMAN -> "Kartenrahmen anzeigen"
+        AppLanguage.RUSSIAN -> "Рамки карточек"
+        AppLanguage.JAPANESE -> "カードの枠線"
+        AppLanguage.KOREAN -> "카드 테두리"
+    }
+
+    val multiWebDrawerSide: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "抽屉位置"
+        AppLanguage.ENGLISH -> "Drawer side"
+        AppLanguage.ARABIC -> "موضع القائمة"
+        AppLanguage.PORTUGUESE -> "Lado da gaveta"
+        AppLanguage.SPANISH -> "Lado del panel"
+        AppLanguage.FRENCH -> "Côté du volet"
+        AppLanguage.GERMAN -> "Menüseite"
+        AppLanguage.RUSSIAN -> "Сторона панели"
+        AppLanguage.JAPANESE -> "ドロワー位置"
+        AppLanguage.KOREAN -> "서랍 위치"
+    }
+
+    val multiWebStartEdge: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "起始侧"
+        AppLanguage.ENGLISH -> "Start"
+        AppLanguage.ARABIC -> "البداية"
+        AppLanguage.PORTUGUESE -> "Início"
+        AppLanguage.SPANISH -> "Inicio"
+        AppLanguage.FRENCH -> "Début"
+        AppLanguage.GERMAN -> "Anfang"
+        AppLanguage.RUSSIAN -> "Начало"
+        AppLanguage.JAPANESE -> "先頭"
+        AppLanguage.KOREAN -> "시작"
+    }
+
+    val multiWebEndEdge: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "末尾侧"
+        AppLanguage.ENGLISH -> "End"
+        AppLanguage.ARABIC -> "النهاية"
+        AppLanguage.PORTUGUESE -> "Fim"
+        AppLanguage.SPANISH -> "Final"
+        AppLanguage.FRENCH -> "Fin"
+        AppLanguage.GERMAN -> "Ende"
+        AppLanguage.RUSSIAN -> "Конец"
+        AppLanguage.JAPANESE -> "末尾"
+        AppLanguage.KOREAN -> "끝"
+    }
+
+    val multiWebDrawerWidth: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "抽屉宽度"
+        AppLanguage.ENGLISH -> "Drawer width"
+        AppLanguage.ARABIC -> "عرض القائمة"
+        AppLanguage.PORTUGUESE -> "Largura da gaveta"
+        AppLanguage.SPANISH -> "Ancho del panel"
+        AppLanguage.FRENCH -> "Largeur du volet"
+        AppLanguage.GERMAN -> "Menübreite"
+        AppLanguage.RUSSIAN -> "Ширина панели"
+        AppLanguage.JAPANESE -> "ドロワー幅"
+        AppLanguage.KOREAN -> "서랍 너비"
+    }
+
+    val multiWebDrawerGesture: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "滑动打开抽屉"
+        AppLanguage.ENGLISH -> "Swipe to open drawer"
+        AppLanguage.ARABIC -> "السحب لفتح القائمة"
+        AppLanguage.PORTUGUESE -> "Deslizar para abrir a gaveta"
+        AppLanguage.SPANISH -> "Deslizar para abrir el panel"
+        AppLanguage.FRENCH -> "Balayer pour ouvrir le volet"
+        AppLanguage.GERMAN -> "Menü durch Wischen öffnen"
+        AppLanguage.RUSSIAN -> "Открывать панель свайпом"
+        AppLanguage.JAPANESE -> "スワイプでドロワーを開く"
+        AppLanguage.KOREAN -> "밀어서 서랍 열기"
+    }
+
+    val multiWebOff: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "关闭"
+        AppLanguage.ENGLISH -> "Off"
+        AppLanguage.ARABIC -> "إيقاف"
+        AppLanguage.PORTUGUESE -> "Não"
+        AppLanguage.SPANISH -> "No"
+        AppLanguage.FRENCH -> "Non"
+        AppLanguage.GERMAN -> "Aus"
+        AppLanguage.RUSSIAN -> "Выкл."
+        AppLanguage.JAPANESE -> "オフ"
+        AppLanguage.KOREAN -> "끄기"
+    }
 }

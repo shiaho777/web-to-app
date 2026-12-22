@@ -39,7 +39,6 @@ class TopTabPagerTest {
         assertThat(target(0, 0.8f, velocityX = 2000f)).isEqualTo(0)
         assertThat(target(0, 0.2f, velocityX = -2000f)).isEqualTo(1)
         assertThat(target(4, 4f, velocityX = -2000f, max = 4)).isEqualTo(4)
-        // RTL: finger moving right advances.
         assertThat(target(0, 0f, velocityX = 2000f, layoutSign = -1f)).isEqualTo(1)
     }
 
@@ -57,6 +56,23 @@ class TopTabPagerTest {
         assertThat(TopTabPager.translationX(0, 0.25f, 1000, 1f)).isEqualTo(-250)
         assertThat(TopTabPager.translationX(1, 0f, 1000, -1f)).isEqualTo(-1000)
         assertThat(TopTabPager.translationX(0, 0f, 0, 1f)).isEqualTo(0)
+    }
+
+    @Test
+    fun loopRendersOnlyTheEndPagesInAdjacentSlots() {
+        assertThat(visiblePages(-0.3f, 4, true)).containsExactly(0, 4)
+        assertThat(visiblePages(4.3f, 4, true)).containsExactly(0, 4)
+        assertThat(pageSlot(4, -0.3f, 4, true)).isEqualTo(-1)
+        assertThat(pageSlot(0, 4.3f, 4, true)).isEqualTo(5)
+        assertThat(pageSlot(0, 4.3f, 4, false)).isEqualTo(0)
+    }
+
+    @Test
+    fun edgeBandExtendsInsideTheSystemBackGestureInsets() {
+        assertThat(siteDragEdge(54f, 400, 1f, 32, 28)).isEqualTo(1)
+        assertThat(siteDragEdge(349f, 400, 1f, 32, 28)).isEqualTo(-1)
+        assertThat(siteDragEdge(200f, 400, 1f, 32, 28)).isEqualTo(0)
+        assertThat(siteDragEdge(31f, 400, 1f, 0, 0)).isEqualTo(0)
     }
 
     private fun target(

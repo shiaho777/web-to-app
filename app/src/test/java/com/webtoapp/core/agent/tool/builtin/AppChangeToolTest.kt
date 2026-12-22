@@ -145,6 +145,30 @@ class AppChangeToolTest {
         assertEquals(null, update.appChange)
     }
 
+    @Test
+    fun multiSiteToolRoundTripPreservesSitesAndRejectsUnknownGestures() = runTest {
+        val repo = FakeRepo()
+        val ctx = context(repo)
+        val created = CreateAppTool().execute(JsonObject().apply {
+            addProperty("appType", "MULTI_WEB")
+            addProperty("name", "Collection")
+            addProperty("manifest", """{"multiWebConfig":{"sites":[{"url":"https://a.example"},{"url":"https://b.example"}],
+                "displayMode":"TOP_TABS","appearance":{"cardRadius":18}}}""")
+        }, ctx)
+        assertFalse(created.text, created.isError)
+        val args = JsonObject().apply { addProperty("appId", created.appChange!!.appId) }
+        val initial = repo.getWebAppById(repo.lastInsertedId)!!.multiWebConfig!!
+        args.addProperty("patch", """{"multiWebConfig":{"appearance":{"swipeDisabled":true}}}""")
+        assertTrue(UpdateAppTool().execute(args, ctx).isError)
+        assertEquals(null, repo.updatedApp)
+        args.addProperty("patch", """{"multiWebConfig":{"appearance":{"swipeEnabled":false}}}""")
+        val result = UpdateAppTool().execute(args, ctx)
+        assertEquals(listOf("multiWebConfig"), result.appChange!!.changedFields)
+        assertEquals(initial.copy(appearance = initial.appearance!!.copy(swipeEnabled = false)), repo.updatedApp!!.multiWebConfig)
+        assertTrue(GetAppTool().execute(args, ctx).text.contains("\"swipeEnabled\":false"))
+        assertTrue(UpdateAppTool().execute(args, ctx).isError)
+    }
+
     private fun context(repo: FakeRepo): ToolContext {
         val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
         return ToolContext(

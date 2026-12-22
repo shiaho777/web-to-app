@@ -1,6 +1,10 @@
 package com.webtoapp.ui.shell
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import com.webtoapp.data.model.MultiWebAppearance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -31,7 +35,7 @@ internal val LocalMultiWebStyle = staticCompositionLocalOf { MultiWebShellConfig
 internal val LocalMultiWebProject = staticCompositionLocalOf<File?> { null }
 
 @Composable
-internal fun MultiWebImage(picture: MultiWebPicture, modifier: Modifier = Modifier, onError: () -> Unit = {}) {
+internal fun MultiWebImage(picture: MultiWebPicture, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, onError: () -> Unit = {}) {
     val context = LocalContext.current
     val root = LocalMultiWebProject.current
     val model by produceState<Any?>(null, picture.asset, picture.pickedUri, root) {
@@ -62,7 +66,7 @@ internal fun MultiWebImage(picture: MultiWebPicture, modifier: Modifier = Modifi
         contentDescription = null,
         onError = { onError() },
         modifier = modifier,
-        contentScale = ContentScale.Crop,
+        contentScale = scale,
         alignment = BiasAbsoluteAlignment(
             picture.focusX.coerceIn(0f, 1f) * 2f - 1f,
             picture.focusY.coerceIn(0f, 1f) * 2f - 1f
@@ -102,19 +106,36 @@ internal fun MaterialSiteCard(
     val container = accent?.compositeOver(colors.surfaceContainer) ?: colors.surfaceContainer
     val foreground = if (accent != null) readableOn(container) else colors.onSurface
     val cover = site.artwork?.cover
+    val style = LocalMultiWebStyle.current.appearance ?: MultiWebAppearance()
+    val title = when (style.cardTitle) {
+        "TOP" -> Alignment.TopStart
+        "CENTER" -> Alignment.CenterStart
+        else -> Alignment.BottomStart
+    }
     Card(
         onClick = onClick,
-        modifier = modifier.aspectRatio(aspect),
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.aspectRatio(aspect).alpha(style.cardOpacity.coerceIn(30, 100) / 100f),
+        shape = RoundedCornerShape(style.cardRadius.coerceIn(0, 36).dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = style.cardShadow.coerceIn(0, 12).dp),
+        border = if (style.cardBorder) BorderStroke(1.dp, colors.outline) else null,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = foreground)
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxHeight < 96.dp
             val showDomain = maxHeight >= 62.dp && LocalMultiWebStyle.current.appearance?.showDomains != false
             val inset = if (compact) 5.dp else metrics.paddingDp.dp
-            if (cover != null) MultiWebImage(cover, Modifier.matchParentSize())
+            if (cover != null && style.coverPercent > 0) MultiWebImage(
+                cover,
+                Modifier.fillMaxWidth().fillMaxHeight(style.coverPercent.coerceIn(0, 100) / 100f)
+                    .align(if (style.cardTitle == "TOP") Alignment.BottomCenter else Alignment.TopCenter),
+                when (style.coverScale) {
+                    "FIT" -> ContentScale.Fit
+                    "FILL" -> ContentScale.FillBounds
+                    else -> ContentScale.Crop
+                }
+            )
             Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                Modifier.align(title).fillMaxWidth()
                     .then(if (cover != null) Modifier.background(container.copy(alpha = 0.94f)) else Modifier)
                     .padding(inset),
                 verticalArrangement = Arrangement.spacedBy(3.dp)

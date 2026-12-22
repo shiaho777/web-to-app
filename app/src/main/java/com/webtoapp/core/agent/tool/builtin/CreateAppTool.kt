@@ -1,5 +1,6 @@
 package com.webtoapp.core.agent.tool.builtin
 
+import com.webtoapp.core.agent.MultiWebAgentConfig
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -34,6 +35,7 @@ class CreateAppTool : Tool {
         - IMAGE, VIDEO, WORDPRESS, NODEJS_APP, PHP_APP, PYTHON_APP, and GO_APP require the
           About-screen Advanced features switch. When it is off, those types are refused.
         Optionally pass `iconRef` (sandbox-relative path to an image) to set the app icon.
+        ${MultiWebAgentConfig.help}
     """.trimIndent()
 
     override val parametersSchema: JsonElement = jsonSchema {
@@ -95,8 +97,13 @@ class CreateAppTool : Tool {
         }
         val base = ManifestUtils.fromManifestJson(manifest)
             ?: return ToolResult.error("CreateApp: `manifest` is not valid JSON.")
+        val multiWeb = if (appType == AppType.MULTI_WEB) {
+            runCatching { MultiWebAgentConfig.apply(JsonParser.parseString(manifest).asJsonObject.get("multiWebConfig")) }
+                .getOrElse { return ToolResult.error("CreateApp: ${it.message}") }
+        } else base.multiWebConfig
         val now = System.currentTimeMillis()
         val app = base.copy(
+            multiWebConfig = multiWeb,
             id = 0,
             appType = appType,
             name = name,

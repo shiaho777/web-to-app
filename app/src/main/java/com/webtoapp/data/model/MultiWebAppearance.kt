@@ -30,8 +30,57 @@ data class MultiWebAppearance(
     val background: MultiWebPicture? = null,
     val backgroundColor: String = "",
     val showDomains: Boolean = true,
-    val followPageColor: Boolean = true
-)
+    val followPageColor: Boolean = true,
+    val tabContent: String = "AUTO",
+    val tabWidth: String = "AUTO",
+    val tabIndicator: String = "AUTO",
+    val tabBackground: String = "AUTO",
+    val hideTabsOnScroll: Boolean = false,
+    val swipeEnabled: Boolean? = null,
+    val swipeArea: String = "PAGE",
+    val preferSiteSwitch: Boolean = false,
+    val tabAnimation: String = "AUTO",
+    val loopTabs: Boolean = false,
+    val reselectAction: String = "NONE",
+    val cardRadius: Int = 12,
+    val cardSpacing: Int = 8,
+    val coverPercent: Int = 100,
+    val coverScale: String = "CROP",
+    val cardTitle: String = "BOTTOM",
+    val cardShadow: Int = 0,
+    val cardBorder: Boolean = false,
+    val cardOpacity: Int = 100,
+    val drawerEnd: Boolean = false,
+    val drawerWidth: Int = 0,
+    val drawerGesture: String = "OFF",
+    val drawerSearch: Boolean = true,
+    val drawerFavorites: Boolean = true
+) {
+    fun canSwipe(top: Boolean) = swipeEnabled ?: top
+
+    fun animation(top: Boolean) = when (tabAnimation) {
+        "SLIDE", "FADE", "NONE" -> tabAnimation
+        else -> if (top || canSwipe(top)) "SLIDE" else "NONE"
+    }
+
+    fun backgroundMode(top: Boolean) = when (tabBackground) {
+        "PAGE", "THEME", "CUSTOM" -> tabBackground
+        else -> if (top && followPageColor) "PAGE" else "CUSTOM"
+    }
+
+    fun contentMode(icons: Boolean) = when (tabContent) {
+        "BOTH", "ICONS", "TEXT" -> tabContent
+        else -> if (icons) "BOTH" else "TEXT"
+    }
+
+    fun indicator(top: Boolean) = when (tabIndicator) {
+        "DOT", "LINE", "FILL" -> tabIndicator
+        else -> if (top) "DOT" else "FILL"
+    }
+
+    fun customizedCards() = cardRadius != 12 || cardBorder || cardShadow != 0 ||
+        cardOpacity != 100 || cardTitle != "BOTTOM"
+}
 
 data class MultiWebSiteArtwork(
     val icon: MultiWebPicture? = null,

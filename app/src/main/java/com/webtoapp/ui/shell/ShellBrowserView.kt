@@ -30,21 +30,20 @@ import com.webtoapp.core.webview.WebViewRestoreGuard
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.components.WebSwipeRefreshLayout
 
-internal fun View.installBrowserTouch(onLongPress: ((Float, Float) -> Boolean)? = null) {
+internal fun View.installBrowserTouch(handler: TopTabSwipeHandler? = null, onLongPress: ((Float, Float) -> Boolean)? = null) {
     val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     var lastTouchX = 0f
     var lastTouchY = 0f
     var downFromFinger = false
     var paging = false
     setOnTouchListener { view, event ->
-        val handler = SiteTabSwipe.handler
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
                 lastTouchY = event.y
                 downFromFinger = event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
                 paging = false
-                if (downFromFinger) handler?.onDown(event)
+                if (downFromFinger) handler?.onDown(event, view)
                 if (event.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) view.requestFocus()
                 false
             }
@@ -112,6 +111,7 @@ internal fun ShellBrowserAndroidView(
     takeSuspendedPage: (() -> SuspendedTabPage?)? = null,
     deferInitialNavigation: Boolean = false
 ) {
+    val tabSwipe = SiteTabSwipe.handler.current
     val currentLoginScope = LocalLoginScope.current
     key(webViewRecreationKey) {
         val context = LocalContext.current
@@ -181,6 +181,9 @@ internal fun ShellBrowserAndroidView(
                         )
                         val surface = BrowserSurface.fromWebView(parked)
                         tag = surface
+                        if (enableLongPress) {
+                            parked.installBrowserTouch(tabSwipe) { x, y -> webViewCallbacks.onLongPress(parked, x, y) }
+                        } else parked.installBrowserTouch(tabSwipe)
                         onSurfaceCreated?.invoke(surface)
                         onWebViewCreated(parked)
                         onWebViewRefUpdated(parked)
@@ -226,9 +229,9 @@ internal fun ShellBrowserAndroidView(
                     val wv = surface.webView
                     if (scene != null) sceneWebView = wv
                     if (wv != null && enableLongPress) {
-                        wv.installBrowserTouch { x, y -> webViewCallbacks.onLongPress(wv, x, y) }
+                        wv.installBrowserTouch(tabSwipe) { x, y -> webViewCallbacks.onLongPress(wv, x, y) }
                     } else {
-                        surface.view.installBrowserTouch()
+                        surface.view.installBrowserTouch(tabSwipe)
                     }
                     if (wv != null) {
                         onWebViewCreated(wv)

@@ -24,7 +24,13 @@ class MultiWebAppearanceTest {
         val image = MultiWebPicture(asset = "ab".repeat(32) + ".webp", focusX = 0.15f, focusY = 0.9f)
         val site = MultiWebSite(id = "site", name = "Alias", url = "https://example.org", sourceAppId = 17,
             artwork = MultiWebSiteArtwork(icon = image, cover = image, accent = "#245069"))
-        val style = MultiWebAppearance(background = image, backgroundColor = "#263846", showDomains = false, followPageColor = false)
+        val style = MultiWebAppearance(background = image, backgroundColor = "#263846", showDomains = false, followPageColor = false,
+            tabContent = "ICONS", tabWidth = "SCROLL", tabIndicator = "LINE", tabBackground = "CUSTOM",
+            hideTabsOnScroll = true, swipeEnabled = false, swipeArea = "BAR", preferSiteSwitch = true,
+            tabAnimation = "FADE", loopTabs = true, reselectAction = "TOP", cardRadius = 24, cardSpacing = 16,
+            coverPercent = 60, coverScale = "FIT", cardTitle = "TOP", cardShadow = 5, cardBorder = true,
+            cardOpacity = 85, drawerEnd = true, drawerWidth = 305, drawerGesture = "EDGE",
+            drawerSearch = false, drawerFavorites = false)
         val app = WebApp(name = "Sites", url = "", appType = AppType.MULTI_WEB,
             multiWebConfig = MultiWebConfig(sites = listOf(site), projectId = "photos", appearance = style))
         val config = app.toApkConfig("com.example.sites")

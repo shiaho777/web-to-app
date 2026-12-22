@@ -3,6 +3,10 @@ package com.webtoapp.ui.shell
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.webkit.WebView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.webtoapp.core.webview.WebScrollTracker
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -12,14 +16,23 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 
+internal fun siteDragEdge(x: Float, width: Int, density: Float, leftInset: Int, rightInset: Int): Int {
+    val band = 28f * density
+    return when {
+        x <= leftInset + band -> 1
+        width - x <= rightInset + band -> -1
+        else -> 0
+    }
+}
+
 internal enum class TopTabMove { IGNORE, CLAIM, DRAG }
 
 internal object SiteTabSwipe {
-    var handler: TopTabSwipeHandler? = null
+    val handler = androidx.compose.runtime.staticCompositionLocalOf<TopTabSwipeHandler?> { null }
 }
 
 internal interface TopTabSwipeHandler {
-    fun onDown(event: MotionEvent)
+    fun onDown(event: MotionEvent, view: View)
     fun onMove(event: MotionEvent, touchSlop: Int, view: View): TopTabMove
     fun onUp(event: MotionEvent): Boolean
     fun onCancel()
@@ -31,6 +44,10 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
     var widthPx: Int = 0
     var layoutSign: Float = 1f
     var pagingEnabled: Boolean = false
+    var loop = false
+    var edgesOnly = false
+    var preferSiteSwitch = false
+    private var pageOwnsDrag: Boolean? = false
     var settledPage: Int = firstPosition.roundToInt()
     var holding: Boolean = false
     var epoch: Int = 0
@@ -65,10 +82,19 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         return epoch
     }
 
+    fun realPage(page: Int): Int = if (loop && pageCount > 1) ((page % pageCount) + pageCount) % pageCount
+        else page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+
+    fun step(delta: Int) {
+        val next = settledPage + delta
+        if (next !in 0 until pageCount && !loop) return
+        if (pagingEnabled) requestSettle(next, 0f, false) else jumpTo(realPage(next))
+    }
+
     fun isPageVisible(index: Int): Boolean {
         if (!pagingEnabled) return index == settledPage
         val max = (pageCount - 1).coerceAtLeast(0)
-        return index == settledPage || index in TopTabPager.visibleRange(position, max)
+        return index == settledPage || index in visiblePages(position, max, loop)
     }
 
     fun jumpTo(index: Int) {
@@ -87,7 +113,7 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         }
     }
 
-    override fun onDown(event: MotionEvent) {
+    override fun onDown(event: MotionEvent, view: View) {
         if (tracker == null) return
         settleJob?.cancel()
         epoch += 1
@@ -95,10 +121,22 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         tracking = true
         claimed = false
         decidedScroll = false
+        val outsideEdge = if (edgesOnly) {
+            val insets = ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.systemGestures())
+            siteDragEdge(event.x, view.width, view.resources.displayMetrics.density, insets?.left ?: 0, insets?.right ?: 0) == 0
+        } else false
+        pageOwnsDrag = outsideEdge
+        if (!outsideEdge && !preferSiteSwitch && view is WebView && view.settings.javaScriptEnabled) {
+            val gesture = epoch
+            pageOwnsDrag = null
+            WebScrollTracker.checkHorizontalTarget(view, event.x, event.y) { owned ->
+                if (tracking && gesture == epoch && !claimed) pageOwnsDrag = owned
+            }
+        }
         originRawX = event.rawX
         originRawY = event.rawY
         positionAtDown = position
-        gestureStartPage = position.roundToInt().coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        gestureStartPage = realPage(position.roundToInt())
         tracker?.clear()
         track(event)
     }
@@ -114,7 +152,8 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
             if (direction == BrowserDrag.PENDING) return TopTabMove.IGNORE
             if (!pagingEnabled || widthPx <= 0 || pageCount < 2 ||
                 direction != BrowserDrag.HORIZONTAL ||
-                view.canScrollHorizontally(if (totalDx < 0f) 1 else -1)
+                pageOwnsDrag != false ||
+                (!preferSiteSwitch && view.canScrollHorizontally(if (totalDx < 0f) 1 else -1))
             ) {
                 decidedScroll = true
                 return TopTabMove.IGNORE
@@ -140,16 +179,17 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         }
         val velocityX = velocityX()
         val max = (pageCount - 1).coerceAtLeast(0)
+        val extra = if (loop) 1 else 0
         val target = TopTabPager.targetPage(
-            startPage = gestureStartPage,
-            position = position,
+            startPage = gestureStartPage + extra,
+            position = position + extra,
             velocityXPx = velocityX,
             widthPx = widthPx.toFloat(),
-            maxPage = max,
+            maxPage = max + extra * 2,
             layoutSign = layoutSign
         )
         val velocityPages = if (widthPx > 0) -velocityX / widthPx * layoutSign else 0f
-        requestSettle(target, velocityPages, true)
+        requestSettle(target - extra, velocityPages, true)
         return true
     }
 
@@ -168,7 +208,8 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
 
     private fun applyFinger(totalDx: Float) {
         val fingerPages = -totalDx / widthPx.toFloat() * layoutSign
-        position = TopTabPager.follow(positionAtDown, fingerPages, pageCount - 1)
+        position = if (loop) TopTabPager.follow(positionAtDown + 1, fingerPages, pageCount + 1).coerceIn(0f, pageCount + 1f) - 1
+            else TopTabPager.follow(positionAtDown, fingerPages, pageCount - 1)
     }
 
     private fun track(event: MotionEvent) {
@@ -184,4 +225,15 @@ internal class TopTabPagerController(firstPosition: Float) : TopTabSwipeHandler 
         pool.computeCurrentVelocity(1000)
         return pool.xVelocity
     }
+}
+
+internal fun visiblePages(position: Float, max: Int, loop: Boolean): Set<Int> = when {
+    loop && (position < 0f || position > max) -> setOf(0, max)
+    else -> TopTabPager.visibleRange(position, max).toSet()
+}
+
+internal fun pageSlot(index: Int, position: Float, max: Int, loop: Boolean): Int = when {
+    loop && position < 0f && index == max -> -1
+    loop && position > max && index == 0 -> max + 1
+    else -> index
 }

@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.data.model.SwipeRefreshZone
-import com.webtoapp.ui.shell.SiteTabSwipe
 import com.webtoapp.ui.shell.TopTabPagerController
 import com.webtoapp.ui.shell.installBrowserTouch
 import org.junit.After
@@ -29,6 +28,8 @@ class WebSwipeRefreshLayoutTest {
     private val layout by lazy { WebSwipeRefreshLayout(context) }
     private var nativeScrolled = false
     private var horizontalScrollDirection = 0
+    private var horizontalReply: String? = "false"
+    private var delayed: ValueCallback<String>? = null
     private val pager = TopTabPagerController(1f).apply {
         widthPx = 800
         pageCount = 3
@@ -38,7 +39,10 @@ class WebSwipeRefreshLayoutTest {
     private val browser by lazy {
         object : WebView(context) {
             override fun evaluateJavascript(script: String, resultCallback: ValueCallback<String>?) {
-                replies.add(requireNotNull(resultCallback))
+                if ("function horizontalTarget" in script) {
+                    val answer = horizontalReply
+                    if (answer == null) delayed = resultCallback else resultCallback?.onReceiveValue(answer)
+                } else replies.add(requireNotNull(resultCallback))
             }
 
             override fun canScrollVertically(direction: Int) = nativeScrolled && direction < 0
@@ -52,8 +56,7 @@ class WebSwipeRefreshLayoutTest {
     @Before
     fun attach() {
         FrameLayout(context).addView(layout)
-        SiteTabSwipe.handler = pager
-        browser.installBrowserTouch()
+        browser.installBrowserTouch(pager)
         browser.settings.javaScriptEnabled = true
         layout.tag = BrowserSurface.fromWebView(browser)
         layout.addView(browser)
@@ -70,7 +73,6 @@ class WebSwipeRefreshLayoutTest {
 
     @After
     fun release() {
-        SiteTabSwipe.handler = null
         pager.close()
         layout.removeAllViews()
         browser.destroy()
@@ -99,6 +101,51 @@ class WebSwipeRefreshLayoutTest {
 
     private fun intercept(action: Int, y: Float, tool: Int = MotionEvent.TOOL_TYPE_FINGER) =
         touch(action, 400f, y, tool, layout::onInterceptTouchEvent)
+
+    private fun swipeLeft(start: Float = 600f) {
+        touch(MotionEvent.ACTION_DOWN, start, 300f)
+        touch(MotionEvent.ACTION_MOVE, 103f, 300f)
+        touch(MotionEvent.ACTION_UP, 103f, 300f)
+    }
+
+    @Test
+    fun noHandlerLeavesThePageInControlAndEdgeOnlyRequiresEdgeStart() {
+        browser.installBrowserTouch()
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(1f)
+        browser.installBrowserTouch(pager)
+        pager.edgesOnly = true
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(1f)
+        swipeLeft(792f)
+        assertThat(pager.position).isEqualTo(2f)
+    }
+
+    @Test
+    fun nestedGalleryOwnsDragEvenWhenTheWholeWebViewCannotScroll() {
+        horizontalReply = "true"
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(1f)
+        horizontalReply = null
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(1f)
+        horizontalReply = "false"
+        touch(MotionEvent.ACTION_DOWN, 600f, 300f)
+        requireNotNull(delayed).onReceiveValue("true")
+        touch(MotionEvent.ACTION_MOVE, 103f, 300f)
+        touch(MotionEvent.ACTION_UP, 103f, 300f)
+        assertThat(pager.position).isEqualTo(2f)
+    }
+
+    @Test
+    fun sitePriorityCanOverrideHorizontalWebScrolling() {
+        horizontalScrollDirection = 1
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(1f)
+        pager.preferSiteSwitch = true
+        swipeLeft()
+        assertThat(pager.position).isEqualTo(2f)
+    }
 
     @Test
     fun downwardDriftCannotCancelAnOngoingTabSwipeAfterRefresh() {

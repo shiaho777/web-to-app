@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.webtoapp.core.shell.MultiWebShellConfig
-import com.webtoapp.data.model.withStableCardColors
 import com.webtoapp.data.model.MultiWebAppearance
 import com.webtoapp.data.model.MultiWebSiteArtwork
 import com.webtoapp.ui.design.WtaSettingCard
@@ -149,16 +148,49 @@ fun CreateMultiWebAppScreen(
         catRepo.allCategories.collect { categories = it }
     }
 
-    LaunchedEffect(existingApp) {
-        existingApp?.let { app ->
-            preserveIconShape = app.apkExportConfig?.preserveIconShape == true
-            nativeLaunchSceneJson = app.apkExportConfig?.nativeLaunchSceneJson
-            app.multiWebConfig?.let { config ->
+    fun snapshot() = MultiWebConfig(
+        sites = sites,
+        displayMode = displayMode,
+        refreshInterval = refreshInterval,
+        showSiteIcons = showSiteIcons,
+        cardColumns = cardColumns,
+        drawerColumns = drawerColumns,
+        drawerEntry = drawerEntry,
+        drawerFabAnchor = drawerFabAnchor,
+        cardAspectRatio = cardAspectRatio,
+        sitesUseOwnConfig = !sitesInheritConfig,
+        projectId = projectId,
+        appearance = appearance,
+        startTab = startTab,
+        startSiteId = startSiteId,
+        independentSessions = independentSessions
+    )
+
+    LaunchedEffect(existingApp?.id) {
+        val source = existingApp ?: return@LaunchedEffect
+        val repo = org.koin.java.KoinJavaComponent.get<com.webtoapp.data.repository.WebAppRepository>(
+            com.webtoapp.data.repository.WebAppRepository::class.java
+        )
+        var baseline: WebApp? = null
+        fun accept(app: WebApp) {
+            val previous = baseline
+            if (app == previous) return
+            fun <T> field(local: T, read: (WebApp) -> T): T =
+                if (previous == null) read(app) else draftValue(read(previous), local, read(app))
+            appName = field(appName) { it.name }
+            appIcon = field(appIcon) { it.iconPath?.let(Uri::parse) }
+            preserveIconShape = field(preserveIconShape) { it.apkExportConfig?.preserveIconShape == true }
+            nativeLaunchSceneJson = field(nativeLaunchSceneJson) { it.apkExportConfig?.nativeLaunchSceneJson }
+            app.multiWebConfig?.let { remote ->
+                val old = previous?.multiWebConfig
+                val config = if (old == null) remote.editorValues() else mergeMultiWebDraft(old, snapshot(), remote)
                 projectId = config.projectId
                 appearance = config.appearance ?: MultiWebAppearance()
-                sites = config.withStableCardColors()
+                sites = config.sites
                 refreshInterval = config.refreshInterval
-                refreshIntervalText = refreshInterval.toString()
+                if (previous == null || refreshIntervalText == previous.multiWebConfig?.refreshInterval.toString()) {
+                    refreshIntervalText = refreshInterval.toString()
+                }
                 displayMode = config.displayMode.ifBlank { "TABS" }
                 showSiteIcons = config.showSiteIcons
                 cardColumns = resolvedGridColumns(
@@ -187,14 +219,17 @@ fun CreateMultiWebAppScreen(
                 startSiteId = config.startSiteId
                 independentSessions = config.independentSessions
             }
-            systemAutofillEnabled = app.webViewConfig.systemAutofillEnabled
-            webViewLoginsEnabled = app.webViewConfig.webViewLoginsEnabled
-            geckoLoginsEnabled = app.webViewConfig.geckoLoginsEnabled
-            injectScripts = app.webViewConfig.injectScripts
-            pluginsEnabled = app.pluginsEnabled
-            pluginIds = app.pluginIds.toSet()
+            systemAutofillEnabled = field(systemAutofillEnabled) { it.webViewConfig.systemAutofillEnabled }
+            webViewLoginsEnabled = field(webViewLoginsEnabled) { it.webViewConfig.webViewLoginsEnabled }
+            geckoLoginsEnabled = field(geckoLoginsEnabled) { it.webViewConfig.geckoLoginsEnabled }
+            injectScripts = field(injectScripts) { it.webViewConfig.injectScripts }
+            pluginsEnabled = field(pluginsEnabled) { it.pluginsEnabled }
+            pluginIds = field(pluginIds) { it.pluginIds.toSet() }
+            baseline = app
             draftReady = true
         }
+        accept(source)
+        repo.getWebAppById(source.id).collect { it?.let(::accept) }
     }
 
     val canCreate = sites.isNotEmpty() && draftReady && (displayMode != "FEED" || refreshIntervalText.toIntOrNull() in 1..1440)
@@ -213,23 +248,7 @@ fun CreateMultiWebAppScreen(
                     onClick = {
                         onCreated(
                             appName.ifBlank { "Multi-Site App" },
-                            MultiWebConfig(
-                                sites = sites,
-                                displayMode = displayMode,
-                                refreshInterval = refreshInterval,
-                                showSiteIcons = showSiteIcons,
-                                cardColumns = cardColumns,
-                                drawerColumns = drawerColumns,
-                                drawerEntry = drawerEntry,
-                                drawerFabAnchor = drawerFabAnchor,
-                                cardAspectRatio = cardAspectRatio,
-                                sitesUseOwnConfig = !sitesInheritConfig,
-                                projectId = projectId,
-                                appearance = appearance,
-                                startTab = startTab,
-                                startSiteId = startSiteId,
-                                independentSessions = independentSessions
-                            ),
+                            snapshot(),
                             appIcon,
                             injectScripts,
                             "AURORA",
@@ -459,17 +478,16 @@ fun CreateMultiWebAppScreen(
                                 }
                             }
                         }
-                        WtaSettingCard {
-                            WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons, { showSiteIcons = it })
-                            if (displayMode in listOf("CARDS", "DRAWER", "FEED")) {
+                        if (displayMode == "TABS" || displayMode == "TOP_TABS") {
+                            MultiWebTabAppearance(displayMode == "TOP_TABS", appearance, showSiteIcons,
+                                { showSiteIcons = it }) { appearance = it }
+                        } else {
+                            if (displayMode == "CARDS") MultiWebCardAppearance(appearance) { appearance = it }
+                            if (displayMode == "DRAWER") MultiWebDrawerOptions(appearance) { appearance = it }
+                            WtaSettingCard {
+                                WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons, { showSiteIcons = it })
                                 WtaToggleRow(Strings.multiWebShowDomains, appearance.showDomains,
                                     { appearance = appearance.copy(showDomains = it) })
-                            }
-                            if (displayMode == "TOP_TABS") {
-                                WtaToggleRow(Strings.multiWebFollowPage, appearance.followPageColor,
-                                    { appearance = appearance.copy(followPageColor = it) })
-                            }
-                            if (displayMode != "TOP_TABS" || !appearance.followPageColor) {
                                 MultiWebBackgroundFields(appearance) { appearance = it }
                             }
                         }
@@ -482,6 +500,9 @@ fun CreateMultiWebAppScreen(
                         }
                     }
                     else -> {
+                        if (displayMode == "TABS" || displayMode == "TOP_TABS") {
+                            MultiWebTabBehavior(displayMode == "TOP_TABS", appearance) { appearance = it }
+                        }
                         WtaSettingCard {
                             Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
                                 if (displayMode != "FEED") {
