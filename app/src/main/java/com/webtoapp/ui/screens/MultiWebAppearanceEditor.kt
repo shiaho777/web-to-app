@@ -132,16 +132,20 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                 }
                                 config.displayMode == "CARDS" -> CardsHomeGrid(sites, appName, config.showSiteIcons,
                                     config.cardColumns, config.cardAspectRatio, applyInsets = false, onSiteClicked = open)
-                                config.displayMode == "DRAWER" -> MultiWebBackdrop {
-                                    LazyColumn {
-                                        val columns = config.drawerColumns.coerceIn(1, MULTI_WEB_MAX_DRAWER_COLUMNS)
-                                        items((sites.size + columns - 1) / columns) { row ->
-                                            Row {
-                                                repeat(columns) { col ->
-                                                    val entry = sites.getOrNull(row * columns + col)
-                                                    if (entry == null) Spacer(Modifier.weight(1f))
-                                                    else if (columns == 1) DrawerSiteItem(entry, entry == site, entry.id in savedIds, { open(entry) }, { toggleSaved(entry.id) })
-                                                    else DrawerSiteTile(entry, entry == site, entry.id in savedIds, { open(entry) }, { toggleSaved(entry.id) }, Modifier.weight(1f))
+                                config.displayMode == "DRAWER" -> Box(Modifier.fillMaxSize()) {
+                                    val style = config.appearance ?: MultiWebAppearance()
+                                    MultiWebBackdrop(Modifier.align(if (style.drawerEnd) Alignment.CenterEnd else Alignment.CenterStart)
+                                        .fillMaxHeight().fillMaxWidth(if (style.drawerWidth == 0) .82f else (style.drawerWidth / 420f).coerceIn(.45f, 1f))) {
+                                        LazyColumn {
+                                            val columns = config.drawerColumns.coerceIn(1, MULTI_WEB_MAX_DRAWER_COLUMNS)
+                                            items((sites.size + columns - 1) / columns) { row ->
+                                                Row {
+                                                    repeat(columns) { col ->
+                                                        val entry = sites.getOrNull(row * columns + col)
+                                                        if (entry == null) Spacer(Modifier.weight(1f))
+                                                        else if (columns == 1) DrawerSiteItem(entry, entry == site, entry.id in savedIds, { open(entry) }, { toggleSaved(entry.id) })
+                                                        else DrawerSiteTile(entry, entry == site, entry.id in savedIds, { open(entry) }, { toggleSaved(entry.id) }, Modifier.weight(1f))
+                                                    }
                                                 }
                                             }
                                         }
@@ -156,18 +160,34 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                         }
                                     }
                                 }
-                                config.displayMode == "TOP_TABS" -> {
-                                    val surface = MaterialTheme.colorScheme.surface
-                                    val color = parseBandColor(if (config.appearance?.followPageColor == false)
-                                        config.appearance.backgroundColor else site.themeColor)?.compositeOver(surface) ?: surface
-                                    TopTabStrip(color, readableOn(color), sites, selected, { selectedId = sites[it].id },
-                                        rememberLazyListState(), config.showSiteIcons, applyInsets = false)
-                                    page()
-                                }
                                 else -> {
-                                    page()
-                                    MultiWebBottomTabs(sites, selected, rememberLazyListState(),
-                                        config.appearance == null || config.showSiteIcons) { selectedId = sites[it].id }
+                                    val top = config.displayMode == "TOP_TABS"
+                                    val style = config.appearance ?: MultiWebAppearance()
+                                    val surface = MaterialTheme.colorScheme.surface
+                                    val color = when (style.backgroundMode(top)) {
+                                        "CUSTOM" -> style.backgroundColor
+                                        "PAGE" -> site.themeColor
+                                        else -> null
+                                    }
+                                    val state = rememberLazyListState()
+                                    LaunchedEffect(selected) { state.animateScrollToItem(selected) }
+                                    val step: (Int) -> Unit = { delta ->
+                                        val next = selected + delta
+                                        if (next in sites.indices || style.loopTabs) selectedId = sites[next.mod(sites.size)].id
+                                    }
+                                    val strip: @Composable () -> Unit = {
+                                        MultiWebTabStrip(sites, selected, state, config.showSiteIcons, top,
+                                            parseBandColor(color)?.compositeOver(surface) ?: surface, applyInsets = false,
+                                            onSwipe = if (style.canSwipe(top) && style.swipeArea == "BAR") step else null
+                                        ) { selectedId = sites[it].id }
+                                    }
+                                    if (top) strip()
+                                    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                                    val drag = if (style.canSwipe(top) && style.swipeArea != "BAR") {
+                                        Modifier.observeSiteDrag(edgesOnly = style.swipeArea == "EDGE") { step(if (rtl) it else -it) }
+                                    } else Modifier
+                                    Column(Modifier.weight(1f).then(drag)) { page() }
+                                    if (!top) strip()
                                 }
                             }
                         }

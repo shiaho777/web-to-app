@@ -21,8 +21,7 @@ import com.webtoapp.data.model.GallerySortOrder
 import com.webtoapp.data.model.GalleryViewMode
 import com.webtoapp.data.model.GoAppConfig
 import com.webtoapp.data.model.HtmlConfig
-import com.webtoapp.data.model.MultiWebConfig
-import com.webtoapp.data.model.MultiWebSite
+import com.webtoapp.core.agent.MultiWebAgentConfig
 import com.webtoapp.data.model.NodeJsBuildMode
 import com.webtoapp.data.model.NodeJsConfig
 import com.webtoapp.data.model.PhpAppConfig
@@ -254,8 +253,8 @@ class SaveSessionAsAppUseCase(
     ): Result {
         val jsonText = files.readText(sessionId, relativePath)
             ?: return Result.Failure("multi-web.json not readable")
-        val cfg = parseMultiWebJson(jsonText)
-            ?: return Result.Failure("multi-web.json is not valid")
+        val cfg = runCatching { MultiWebAgentConfig.importFile(jsonText) }
+            .getOrElse { return Result.Failure("Invalid multi-web.json: ${it.message}") }
         val app = WebApp(
             name = name,
             url = "",
@@ -266,28 +265,6 @@ class SaveSessionAsAppUseCase(
         )
         return Result.Success(repository.createWebApp(app), app.name)
     }
-
-    private fun parseMultiWebJson(text: String): MultiWebConfig? = runCatching {
-        val obj = JsonParser.parseString(text).asJsonObject
-        val sites = obj.getAsJsonArray("sites")?.mapNotNull { siteEl ->
-            val s = siteEl as? JsonObject ?: return@mapNotNull null
-            MultiWebSite(
-                id = s.optString("id", UUID.randomUUID().toString().take(8)),
-                name = s.optString("name"),
-                url = s.optString("url"),
-                themeColor = s.optString("themeColor"),
-                cssSelector = s.optString("contentSelector"),
-                iconEmoji = s.optString("iconEmoji"),
-                faviconUrl = s.optString("iconUrl")
-            )
-        }.orEmpty()
-        MultiWebConfig(
-            sites = sites,
-            appearance = com.webtoapp.data.model.MultiWebAppearance(),
-            displayMode = obj.optString("layout", "TABS").uppercase(),
-            refreshInterval = obj.optInt("refreshIntervalMinutes", 30)
-        )
-    }.getOrNull()
 
     private suspend fun saveAsGallery(
         sessionId: String,
@@ -385,10 +362,5 @@ class SaveSessionAsAppUseCase(
 
 private fun JsonObject.optString(key: String, default: String = ""): String =
     get(key)?.takeIf { !it.isJsonNull && it.isJsonPrimitive }?.asString ?: default
-
-private fun JsonObject.optInt(key: String, default: Int = 0): Int =
-    get(key)?.takeIf { !it.isJsonNull && it.isJsonPrimitive }?.let {
-        runCatching { it.asInt }.getOrDefault(default)
-    } ?: default
 
 private fun String.lastSegment(): String = substringAfterLast('/')

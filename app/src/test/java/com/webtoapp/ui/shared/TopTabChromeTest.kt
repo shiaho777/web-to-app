@@ -59,7 +59,10 @@ class TopTabChromeTest {
         val editor = readSource("com/webtoapp/ui/screens/CreateMultiWebAppScreen.kt")
         assertThat(editor).contains("\"TOP_TABS\"")
         assertThat(editor).contains("WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons")
-        assertThat(editor).contains("WtaToggleRow(Strings.multiWebFollowPage, appearance.followPageColor")
+        assertThat(editor).contains("MultiWebTabBehavior(")
+        val controls = readSource("com/webtoapp/ui/screens/MultiWebControls.kt")
+        assertThat(controls).contains("style.copy(swipeEnabled = it)")
+        assertThat(controls).contains("style.copy(tabBackground = it")
     }
 
     private fun readSource(relativePath: String): String {

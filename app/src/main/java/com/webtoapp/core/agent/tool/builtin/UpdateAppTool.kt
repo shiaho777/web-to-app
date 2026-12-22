@@ -1,5 +1,6 @@
 package com.webtoapp.core.agent.tool.builtin
 
+import com.webtoapp.core.agent.MultiWebAgentConfig
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -17,6 +18,7 @@ class UpdateAppTool : Tool {
         fields you include are changed and everything else is preserved. This edits both core
         (type-specific) config and common config. Inspect the current shape with GetApp first.
         The app's id and type are always preserved.
+        ${MultiWebAgentConfig.help}
     """.trimIndent()
 
     override val parametersSchema: JsonElement = jsonSchema {
@@ -37,22 +39,31 @@ class UpdateAppTool : Tool {
         val patch = runCatching { JsonParser.parseString(patchStr) }.getOrNull()
             ?: return ToolResult.error("UpdateApp: `patch` is not valid JSON.")
 
+        if (!patch.isJsonObject) return ToolResult.error("UpdateApp: expected a JSON object.")
+        val multiWeb = patch.asJsonObject.get("multiWebConfig")?.let { config ->
+            if (existing.appType != com.webtoapp.data.model.AppType.MULTI_WEB) {
+                return ToolResult.error("UpdateApp: multiWebConfig requires a MULTI_WEB app.")
+            }
+            runCatching { MultiWebAgentConfig.apply(config, existing.multiWebConfig) }
+                .getOrElse { return ToolResult.error("UpdateApp: ${it.message}") }
+        }
         val existingTree = Converters.gson.toJsonTree(existing)
         val merged = Converters.mergeMissingDefaults(existingTree, patch)
         val updated = runCatching { Converters.gson.fromJson(merged, WebApp::class.java) }.getOrNull()
             ?: return ToolResult.error("UpdateApp: failed to apply the patch.")
 
         val safe = updated.copy(
+            multiWebConfig = multiWeb ?: existing.multiWebConfig,
             id = existing.id,
             appType = existing.appType,
             createdAt = existing.createdAt,
             updatedAt = System.currentTimeMillis()
         )
-        val mergedObj = merged.asJsonObject
+        val mergedObj = Converters.gson.toJsonTree(safe).asJsonObject
         val existingObj = existingTree.asJsonObject
-        val requestedKeys = patch.takeIf { it.isJsonObject }?.asJsonObject?.keySet()?.toList().orEmpty()
+        val requestedKeys = patch.asJsonObject.keySet().toList()
         val changedFields = requestedKeys.filter { key ->
-            existingObj.has(key) && mergedObj.get(key) != existingObj.get(key)
+            key != "updatedAt" && mergedObj.get(key) != existingObj.get(key)
         }
         val droppedFields = requestedKeys - changedFields.toSet()
         if (changedFields.isEmpty()) {

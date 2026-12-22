@@ -1460,29 +1460,29 @@ object StringsA {
     }
 
     val multiWebModeTabsDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "底部标签栏常驻，点击切换站点"
-        AppLanguage.ENGLISH -> "Persistent bottom bar, tap to switch sites"
-        AppLanguage.ARABIC -> "شريط سفلي دائم، انقر للتبديل بين المواقع"
-        AppLanguage.PORTUGUESE -> "Barra inferior persistente, toque para alternar sites"
-        AppLanguage.SPANISH -> "Barra inferior persistente, toca para cambiar de sitio"
-        AppLanguage.FRENCH -> "Barre inférieure persistante, touchez pour changer de site"
-        AppLanguage.GERMAN -> "Feste Leiste unten, zum Wechseln tippen"
-        AppLanguage.RUSSIAN -> "Постоянная нижняя панель для переключения сайтов"
-        AppLanguage.JAPANESE -> "常設の下部バーでサイトを切り替え"
-        AppLanguage.KOREAN -> "하단 바 상시 표시, 탭하여 사이트 전환"
+        AppLanguage.CHINESE -> "标签栏位于网页下方，方便单手切换"
+        AppLanguage.ENGLISH -> "Switch sites with a bar below the page"
+        AppLanguage.ARABIC -> "بدّل المواقع من أسفل الصفحة"
+        AppLanguage.PORTUGUESE -> "Alterne sites na barra inferior"
+        AppLanguage.SPANISH -> "Cambia de sitio en la barra inferior"
+        AppLanguage.FRENCH -> "Changez de site sous la page"
+        AppLanguage.GERMAN -> "Seiten über die untere Leiste wechseln"
+        AppLanguage.RUSSIAN -> "Переключение сайтов внизу страницы"
+        AppLanguage.JAPANESE -> "ページ下部のバーでサイトを切り替え"
+        AppLanguage.KOREAN -> "페이지 아래 표시줄에서 사이트 전환"
     }
 
     val multiWebModeTopTabsDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "顶部标签栏，左右滑动页面跟手并带惯性，颜色跟随网页"
-        AppLanguage.ENGLISH -> "Top bar, the page follows a sideways swipe and coasts, colors follow the page"
-        AppLanguage.ARABIC -> "شريط علوي، الصفحة تتبع السحب وتكمل بحركتها، الألوان تتبع الصفحة"
-        AppLanguage.PORTUGUESE -> "Barra superior, a página segue o deslize e continua ao soltar, cores seguem a página"
-        AppLanguage.SPANISH -> "Barra superior, la página sigue el deslizamiento y continúa al soltar, los colores siguen la página"
-        AppLanguage.FRENCH -> "Barre supérieure, la page suit le balayage puis file, couleurs selon la page"
-        AppLanguage.GERMAN -> "Obere Leiste, die Seite folgt dem Wischen und gleitet nach, Farben folgen der Seite"
-        AppLanguage.RUSSIAN -> "Верхняя панель, страница следует за свайпом и доезжает, цвета как у страницы"
-        AppLanguage.JAPANESE -> "上部バー、横スワイプにページが追従し離すと惰性で着地、色はページに追従"
-        AppLanguage.KOREAN -> "상단 바, 페이지가 가로 스와이프를 따라가고 놓으면 미끄러져 안착, 색은 페이지를 따름"
+        AppLanguage.CHINESE -> "标签栏位于网页上方，可自定义滑动方式"
+        AppLanguage.ENGLISH -> "Use a top bar with optional swiping"
+        AppLanguage.ARABIC -> "شريط علوي مع تمرير اختياري"
+        AppLanguage.PORTUGUESE -> "Barra superior com deslize opcional"
+        AppLanguage.SPANISH -> "Barra superior con deslizamiento opcional"
+        AppLanguage.FRENCH -> "Barre supérieure avec balayage facultatif"
+        AppLanguage.GERMAN -> "Obere Leiste mit optionaler Wischgeste"
+        AppLanguage.RUSSIAN -> "Верхняя панель с настраиваемыми жестами"
+        AppLanguage.JAPANESE -> "上部バーと任意のスワイプ操作"
+        AppLanguage.KOREAN -> "상단 표시줄과 선택적 스와이프"
     }
 
     val multiWebModeCardsDesc: String get() = when (Strings.lang) {
