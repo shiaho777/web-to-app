@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -197,7 +198,13 @@ private fun CreateGroups(
                             subtitle = route.subtitle(runtimes),
                             showIconPlate = false,
                             iconContent = {
-                                HomeTypeIcon(route.type, Modifier.size(WtaSize.IconPlate), Modifier.size(WtaSize.Icon))
+                                if (route == CreateRoute.Widget) {
+                                    Box(Modifier.size(WtaSize.IconPlate), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Outlined.Widgets, null, Modifier.size(WtaSize.Icon), tint = colors.primary)
+                                    }
+                                } else {
+                                    HomeTypeIcon(route.type, Modifier.size(WtaSize.IconPlate), Modifier.size(WtaSize.Icon))
+                                }
                             },
                             onClick = rememberHapticClick { choose(route) }
                         ) { CreateChevron() }

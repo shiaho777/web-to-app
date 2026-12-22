@@ -17,6 +17,7 @@ import com.webtoapp.data.model.GalleryItemType
 import com.webtoapp.data.model.HtmlConfig
 import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
+import com.webtoapp.data.model.MediaConfig
 import com.webtoapp.data.model.PythonAppConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.repository.AppCategoryRepository
@@ -58,6 +59,37 @@ class EditorSaveFlowTest {
     fun tearDown() {
         database.close()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `legacy media keeps playback settings and can become an album without changing project identity`(): Unit = runBlocking {
+        val dao = database.webAppDao()
+        val viewModel = mainViewModel(dao)
+        for (type in listOf(AppType.IMAGE, AppType.VIDEO)) {
+            val source = File(context.filesDir, "legacy-$type").apply { writeText("original") }
+            val media = MediaConfig(source.path, fillScreen = false, keepScreenOn = false, backgroundColor = "#123456")
+            val app = WebApp(name = type.name, url = source.path, appType = type, mediaConfig = media, packageName = "a.b.c")
+            val id = dao.insert(app)
+            val draft = GalleryEditorDraft().apply { load(app) }
+            assertThat(draft.preferSingle).isTrue()
+            assertThat(draft.keepScreenOn).isFalse()
+            assertThat(draft.fillScreen).isFalse()
+            assertThat(draft.background).isEqualTo("#123456")
+            viewModel.updateMediaApp(id, app.name, type, null, media, null)
+            assertThat(dao.getWebAppById(id)?.mediaConfig).isEqualTo(media)
+            val gallery = GalleryConfig(items = draft.items.value, showThumbnailBar = false, rememberPosition = true)
+            viewModel.updateGalleryApp(id, app.name, gallery, null)
+            val updated = checkNotNull(dao.getWebAppById(id))
+            assertThat(updated.appType).isEqualTo(AppType.GALLERY)
+            assertThat(updated.packageName).isEqualTo(app.packageName)
+            assertThat(updated.mediaConfig).isNull()
+            assertThat(updated.galleryConfig).isEqualTo(gallery)
+            assertThat(source.readText()).isEqualTo("original")
+            val album = GalleryEditorDraft().apply { load(updated) }
+            assertThat(album.preferSingle).isFalse()
+            assertThat(album.thumbnails).isFalse()
+            assertThat(album.resume).isTrue()
+        }
     }
 
     @Test

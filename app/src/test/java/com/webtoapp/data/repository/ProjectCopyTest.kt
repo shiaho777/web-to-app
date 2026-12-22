@@ -50,6 +50,19 @@ class ProjectCopyTest {
     }
 
     @Test
+    fun galleryWithAnExistingSingleFileCanBeCopied(): Unit = runBlocking {
+        val old = make("media_apps/single.mp4")
+        val restored = make("backup_media/restored.png")
+        val original = web.copy(appType = AppType.GALLERY, url = "", galleryConfig = GalleryConfig(items = listOf(
+            GalleryItem(path = old.path, type = GalleryItemType.VIDEO),
+            GalleryItem(path = restored.path, type = GalleryItemType.IMAGE)
+        )))
+        val items = checkNotNull(duplicate(original).galleryConfig).items
+        assertThat(items.map { File(it.path).readText() }).containsExactly(old.readText(), restored.readText())
+        assertThat(items.all { File(it.path).parentFile?.name == "gallery_apps" }).isTrue()
+    }
+
+    @Test
     fun independentScriptsAssetsAndSigningIdentity(): Unit = runBlocking {
         val code = "window.demo = 1\n".repeat(500)
         val script = make("user_scripts/script_1_test.js", code)

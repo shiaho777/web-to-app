@@ -1,6 +1,8 @@
 package com.webtoapp.ui.screens
 
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.core.host.AdvancedAppTypes
+import com.webtoapp.data.model.AppType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,21 +12,24 @@ class HomeCreateCatalogTest {
     private val advanced = HomeCreateCatalog(advanced = true)
 
     @Test
-    fun basicModeKeepsAllSixRoutesAndFiltersBeforeSearching() {
+    fun basicModeIncludesWidgetsAndFiltersBeforeSearching() {
         assertEquals(
-            listOf(CreateRoute.Web, CreateRoute.MultiWeb, CreateRoute.Offline, CreateRoute.Html, CreateRoute.Frontend, CreateRoute.Gallery),
+            listOf(CreateRoute.Web, CreateRoute.MultiWeb, CreateRoute.Offline, CreateRoute.Html, CreateRoute.Frontend, CreateRoute.Gallery, CreateRoute.Widget),
             basic.search("  ")
         )
         assertEquals(listOf(CreateRoute.Gallery), basic.search("mp4"))
+        assertTrue(listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY).none(AdvancedAppTypes::isAdvanced))
         assertEquals(listOf(CreateRoute.Frontend), basic.search("package.json"))
         assertTrue(basic.search("Django").isEmpty())
     }
 
     @Test
-    fun advancedSearchIncludesBothPagesAndDistinguishesMediaFromAlbums() {
+    fun advancedSearchCombinesMediaAndAlbumsAndKeepsTwelveEntries() {
         assertEquals(12, advanced.routes.size)
         assertEquals(5, advanced.routes.count { it.group == CreateGroup.Server })
-        assertEquals(listOf(CreateRoute.Gallery, CreateRoute.Media), advanced.search("mp4"))
+        assertEquals(listOf(CreateRoute.Gallery), advanced.search("mp4"))
+        assertEquals(listOf(CreateRoute.Gallery), basic.search(Strings.createMediaApp))
+        assertEquals(listOf(CreateRoute.Widget), basic.search("widget"))
         assertEquals(listOf(CreateRoute.Frontend, CreateRoute.Node), advanced.search("package.json"))
     }
 

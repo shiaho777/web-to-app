@@ -131,11 +131,12 @@ A quick scan of what's in the box. Each links to the detailed feature map below.
 | HTML / static front-end | Local file or localhost APK | React, Vue, Vite, static builds. A plain page can omit the internet permission |
 | Node.js / PHP / Python / Go | APK with an on-device local server | Small server apps, admin tools, demos, prototypes |
 | WordPress | APK running WordPress over local PHP + SQLite | Portable sites, theme/plugin demos, content packages |
+| Website crop, HTML or pictures | [Home screen widget](docs/guide/app-types/widget.md) hosted by WebToApp | Dashboards and photo cards, no extra APK |
 | Images / video / galleries | Media-focused APK | Albums, course materials, portfolios, offline viewers |
 | Multiple sites | Tab/card/feed/drawer multi-web APK | Link hubs, portals, app collections |
 | Installed APK | Rebranded clone or shortcut disguise | Icon/name/package experiments, repackaging research |
 
-Node.js, PHP, Python, Go, WordPress, image, and video stay in the app. Turn them on from **About → Advanced features** (off by default). Gallery does not need that switch.
+Enable **About → Advanced features** for Node.js, PHP, Python, Go and WordPress. Media Gallery supports single files and albums by default.
 
 ---
 

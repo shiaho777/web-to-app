@@ -7,11 +7,8 @@ import android.content.pm.ActivityInfo
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
-import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.shared.AspectRatioSurface
@@ -58,17 +54,6 @@ class MediaAppActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        lifecycleScope.launch {
-            if (HostRuntimePrefs.getInstance(this@MediaAppActivity).advancedFeaturesEnabled()) {
-                openMedia()
-            } else {
-                Toast.makeText(this@MediaAppActivity, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
-                finish()
-            }
-        }
-    }
-
-    private fun openMedia() {
         val webAppJson = intent.getStringExtra(EXTRA_WEB_APP)
         val config = if (webAppJson != null) {
 

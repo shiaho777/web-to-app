@@ -226,7 +226,7 @@ internal class ProjectCopyFiles(
         private val assetSources = mapOf(
             "app_icons" to setOf("app_icons", "website_icons", "backup_icons", "backup_announcement"),
             "media_apps" to setOf("media_apps", "backup_media"),
-            "gallery_apps" to setOf("gallery_apps", "backup_gallery"),
+            "gallery_apps" to setOf("gallery_apps", "backup_gallery", "media_apps", "backup_media"),
             "thumbnails" to setOf("thumbnails", "backup_gallery"),
             "splash_media" to setOf("splash_media", "backup_splash"),
             "statusbar_backgrounds" to setOf("statusbar_backgrounds", "backup_statusbar")

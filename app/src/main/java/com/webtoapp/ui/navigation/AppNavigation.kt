@@ -72,7 +72,7 @@ import com.webtoapp.ui.screens.CreateFrontendAppScreen
 import com.webtoapp.ui.screens.CreateGalleryAppScreenV2
 import com.webtoapp.ui.screens.CreateGoAppScreen
 import com.webtoapp.ui.screens.CreateHtmlAppScreen
-import com.webtoapp.ui.screens.CreateMediaAppScreen
+import com.webtoapp.ui.widget.WidgetActivity
 import com.webtoapp.ui.screens.CreateMultiWebAppScreen
 import com.webtoapp.ui.screens.CreateNodeJsAppScreen
 import com.webtoapp.ui.screens.CreateOfflinePackScreen
@@ -100,7 +100,6 @@ object Routes {
     const val HOME = "home"
 
     const val CREATE_APP = "create_app"
-    const val CREATE_MEDIA_APP = "create_media_app"
     const val CREATE_GALLERY_APP = "create_gallery_app"
     const val CREATE_HTML_APP = "create_html_app"
     const val CREATE_FRONTEND_APP = "create_frontend_app"
@@ -115,7 +114,6 @@ object Routes {
 
     const val EDIT_APP = "edit_app/{appId}"
     const val EDIT_WEB_APP = "edit_web_app/{appId}"
-    const val EDIT_MEDIA_APP = "edit_media_app/{appId}"
     const val EDIT_GALLERY_APP = "edit_gallery_app/{appId}"
     const val EDIT_HTML_APP = "edit_html_app/{appId}"
     const val EDIT_FRONTEND_APP = "edit_frontend_app/{appId}"
@@ -156,7 +154,6 @@ object Routes {
 
     fun editApp(appId: Long) = "edit_app/$appId"
     fun editWebApp(appId: Long) = "edit_web_app/$appId"
-    fun editMediaApp(appId: Long) = "edit_media_app/$appId"
     fun editGalleryApp(appId: Long) = "edit_gallery_app/$appId"
     fun editHtmlApp(appId: Long) = "edit_html_app/$appId"
     fun editFrontendApp(appId: Long) = "edit_frontend_app/$appId"
@@ -416,7 +413,7 @@ fun AppNavigation(
                         onCreateApp = {
                             navController.navigate(Routes.CREATE_APP)
                         },
-                        onCreateMediaApp = { navController.navigate(Routes.CREATE_MEDIA_APP) },
+                        onCreateWidget = { context.startActivity(android.content.Intent(context, WidgetActivity::class.java)) },
                         onCreateGalleryApp = { navController.navigate(Routes.CREATE_GALLERY_APP) },
                         onCreateHtmlApp = { navController.navigate(Routes.CREATE_HTML_APP) },
                         onCreateFrontendApp = { navController.navigate(Routes.CREATE_FRONTEND_APP) },
@@ -436,7 +433,7 @@ fun AppNavigation(
                                     openEditor(webApp, Routes.editWebApp(webApp.id))
                                 }
                                 com.webtoapp.data.model.AppType.IMAGE,
-                                com.webtoapp.data.model.AppType.VIDEO -> openProjectEditor(webApp, Routes.editMediaApp(webApp.id))
+                                com.webtoapp.data.model.AppType.VIDEO,
                                 com.webtoapp.data.model.AppType.GALLERY -> openProjectEditor(webApp, Routes.editGalleryApp(webApp.id))
                                 com.webtoapp.data.model.AppType.HTML -> openProjectEditor(webApp, Routes.editHtmlApp(webApp.id))
                                 com.webtoapp.data.model.AppType.FRONTEND -> openProjectEditor(webApp, Routes.editFrontendApp(webApp.id))
@@ -501,22 +498,15 @@ fun AppNavigation(
                 AppEditorDestination(navController, entry, viewModel.selectedCategoryId.value)
             }
 
-            composable(Routes.CREATE_MEDIA_APP) { backStackEntry ->
-                val save = editorSave(navController, backStackEntry)
-                CreateMediaAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
-                    onCreated = { name, appType, mediaUri, mediaConfig, iconUri, themeType ->
-                        save.submit {
-                            viewModel.saveMediaApp(name, appType, mediaUri, mediaConfig, iconUri, themeType)
-                        }
-                    }
-                )
-            }
-
             composable(Routes.CREATE_GALLERY_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateGalleryAppScreenV2(
                     onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onSingle = { name, type, uri, config, icon, finish ->
+                        save.submit(onFinished = finish) {
+                            viewModel.saveMediaApp(name, type, uri, config, icon)
+                        }
+                    },
                     onCreated = { name, galleryConfig, iconUri, themeType, onFinished ->
                         save.submit(onFinished = onFinished) {
                             viewModel.saveGalleryApp(name, galleryConfig, iconUri, themeType)
@@ -785,22 +775,15 @@ fun AppNavigation(
                 }
             }
 
-            projectEditor(Routes.EDIT_MEDIA_APP) { app, save, back ->
-                CreateMediaAppScreen(
-                    existingApp = app,
-                    onBack = back,
-                    onCreated = { name, appType, mediaUri, mediaConfig, iconUri, themeType ->
-                        save.submit {
-                            viewModel.updateMediaApp(app.id, name, appType, mediaUri, mediaConfig, iconUri, themeType)
-                        }
-                    }
-                )
-            }
-
             projectEditor(Routes.EDIT_GALLERY_APP) { app, save, back ->
                 CreateGalleryAppScreenV2(
                     existingApp = app,
                     onBack = back,
+                    onSingle = { name, type, uri, config, icon, finish ->
+                        save.submit(onFinished = finish) {
+                            viewModel.updateMediaApp(app.id, name, type, uri, config, icon)
+                        }
+                    },
                     onCreated = { name, galleryConfig, iconUri, themeType, onFinished ->
                         save.submit(onFinished = onFinished) {
                             viewModel.updateGalleryApp(app.id, name, galleryConfig, iconUri, themeType)

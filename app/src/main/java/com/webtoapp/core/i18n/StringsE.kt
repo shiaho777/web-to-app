@@ -5,6 +5,474 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsE {
+    val mediaSingle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "单项播放"
+        AppLanguage.ENGLISH -> "Single file"
+        AppLanguage.ARABIC -> "ملف واحد"
+        AppLanguage.PORTUGUESE -> "Arquivo único"
+        AppLanguage.SPANISH -> "Un archivo"
+        AppLanguage.FRENCH -> "Fichier unique"
+        AppLanguage.GERMAN -> "Einzeldatei"
+        AppLanguage.RUSSIAN -> "Один файл"
+        AppLanguage.JAPANESE -> "単体再生"
+        AppLanguage.KOREAN -> "단일 재생"
+    }
+
+    val mediaCollectionHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "播放图片、视频或混合相册"
+        AppLanguage.ENGLISH -> "Play a photo, video or mixed album"
+        AppLanguage.ARABIC -> "عرض صورة أو فيديو أو ألبوم مختلط"
+        AppLanguage.PORTUGUESE -> "Exiba uma foto, vídeo ou álbum misto"
+        AppLanguage.SPANISH -> "Muestra fotos, vídeos o álbumes mixtos"
+        AppLanguage.FRENCH -> "Affichez une photo, une vidéo ou un album mixte"
+        AppLanguage.GERMAN -> "Foto, Video oder gemischtes Album abspielen"
+        AppLanguage.RUSSIAN -> "Фото, видео или смешанный альбом"
+        AppLanguage.JAPANESE -> "写真、動画、混合アルバムを再生"
+        AppLanguage.KOREAN -> "사진, 동영상 또는 혼합 앨범 재생"
+    }
+
+    val desktopWidget: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面小组件"
+        AppLanguage.ENGLISH -> "Home screen widget"
+        AppLanguage.ARABIC -> "أداة الشاشة الرئيسية"
+        AppLanguage.PORTUGUESE -> "Widget da tela inicial"
+        AppLanguage.SPANISH -> "Widget de inicio"
+        AppLanguage.FRENCH -> "Widget d’accueil"
+        AppLanguage.GERMAN -> "Startbildschirm-Widget"
+        AppLanguage.RUSSIAN -> "Виджет рабочего стола"
+        AppLanguage.JAPANESE -> "ホーム画面ウィジェット"
+        AppLanguage.KOREAN -> "홈 화면 위젯"
+    }
+
+    val desktopWidgetHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "框选网页或 HTML，搭配图片直接放到桌面"
+        AppLanguage.ENGLISH -> "Crop a website or HTML and combine it with photos on your home screen"
+        AppLanguage.ARABIC -> "اقتص جزءًا من موقع أو HTML وادمجه مع صور على الشاشة الرئيسية"
+        AppLanguage.PORTUGUESE -> "Recorte sites ou HTML e combine com fotos na tela inicial"
+        AppLanguage.SPANISH -> "Recorta sitios o HTML y combínalos con fotos en la pantalla de inicio"
+        AppLanguage.FRENCH -> "Recadrez une page web ou HTML et ajoutez des photos sur l’accueil"
+        AppLanguage.GERMAN -> "Webseiten oder HTML zuschneiden und mit Fotos auf dem Startbildschirm kombinieren"
+        AppLanguage.RUSSIAN -> "Выделяйте области сайтов или HTML и добавляйте фото на рабочий стол"
+        AppLanguage.JAPANESE -> "ウェブや HTML を切り抜き、写真と組み合わせてホームに配置"
+        AppLanguage.KOREAN -> "웹페이지나 HTML을 잘라 사진과 함께 홈 화면에 배치"
+    }
+
+    val widgetPin: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加到桌面"
+        AppLanguage.ENGLISH -> "Add to home screen"
+        AppLanguage.ARABIC -> "إضافة إلى الشاشة الرئيسية"
+        AppLanguage.PORTUGUESE -> "Adicionar à tela inicial"
+        AppLanguage.SPANISH -> "Añadir a inicio"
+        AppLanguage.FRENCH -> "Ajouter à l’accueil"
+        AppLanguage.GERMAN -> "Zum Startbildschirm"
+        AppLanguage.RUSSIAN -> "На рабочий стол"
+        AppLanguage.JAPANESE -> "ホーム画面に追加"
+        AppLanguage.KOREAN -> "홈 화면에 추가"
+    }
+
+    val widgetPickerHelp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请长按桌面，打开小组件列表，选择 WebToApp 并选取已保存的卡片。"
+        AppLanguage.ENGLISH -> "Long-press the home screen, open Widgets, choose WebToApp and your saved card."
+        AppLanguage.ARABIC -> "اضغط مطولاً على الشاشة الرئيسية وافتح الأدوات واختر WebToApp ثم البطاقة المحفوظة."
+        AppLanguage.PORTUGUESE -> "Segure a tela inicial, abra Widgets e escolha WebToApp e o cartão salvo."
+        AppLanguage.SPANISH -> "Mantén pulsado el inicio, abre Widgets, elige WebToApp y la tarjeta guardada."
+        AppLanguage.FRENCH -> "Appuyez longuement sur l’accueil, ouvrez Widgets, choisissez WebToApp et la carte enregistrée."
+        AppLanguage.GERMAN -> "Startbildschirm gedrückt halten, Widgets öffnen, WebToApp und gespeicherte Karte wählen."
+        AppLanguage.RUSSIAN -> "Удерживайте рабочий стол, откройте виджеты, выберите WebToApp и сохранённую карточку."
+        AppLanguage.JAPANESE -> "ホーム画面を長押ししてウィジェットから WebToApp と保存済みのカードを選択します。"
+        AppLanguage.KOREAN -> "홈 화면을 길게 누르고 위젯에서 WebToApp과 저장한 카드를 선택하세요."
+    }
+
+    val widgetDelay: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "加载等待"
+        AppLanguage.ENGLISH -> "Page load delay"
+        AppLanguage.ARABIC -> "مهلة تحميل الصفحة"
+        AppLanguage.PORTUGUESE -> "Espera após carregar"
+        AppLanguage.SPANISH -> "Espera tras la carga"
+        AppLanguage.FRENCH -> "Délai après chargement"
+        AppLanguage.GERMAN -> "Wartezeit nach Laden"
+        AppLanguage.RUSSIAN -> "Ожидание загрузки"
+        AppLanguage.JAPANESE -> "読み込み後の待機"
+        AppLanguage.KOREAN -> "로드 후 대기"
+    }
+
+    val widgetLayers: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "图层"
+        AppLanguage.ENGLISH -> "Layers"
+        AppLanguage.ARABIC -> "الطبقات"
+        AppLanguage.PORTUGUESE -> "Camadas"
+        AppLanguage.SPANISH -> "Capas"
+        AppLanguage.FRENCH -> "Calques"
+        AppLanguage.GERMAN -> "Ebenen"
+        AppLanguage.RUSSIAN -> "Слои"
+        AppLanguage.JAPANESE -> "レイヤー"
+        AppLanguage.KOREAN -> "레이어"
+    }
+
+    val widgetRefreshFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "刷新失败"
+        AppLanguage.ENGLISH -> "Refresh failed"
+        AppLanguage.ARABIC -> "فشل التحديث"
+        AppLanguage.PORTUGUESE -> "Falha ao atualizar"
+        AppLanguage.SPANISH -> "Error al actualizar"
+        AppLanguage.FRENCH -> "Échec de l’actualisation"
+        AppLanguage.GERMAN -> "Aktualisierung fehlgeschlagen"
+        AppLanguage.RUSSIAN -> "Не удалось обновить"
+        AppLanguage.JAPANESE -> "更新失敗"
+        AppLanguage.KOREAN -> "새로고침 실패"
+    }
+
+    val widgetCropHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拖动画框选择区域，点重置可恢复全图。"
+        AppLanguage.ENGLISH -> "Drag to select an area. Reset restores the full image."
+        AppLanguage.ARABIC -> "اسحب لتحديد منطقة وأعد الضبط لاستعادة الصورة كاملة."
+        AppLanguage.PORTUGUESE -> "Arraste para selecionar uma área. Redefina para ver tudo."
+        AppLanguage.SPANISH -> "Arrastra para seleccionar un área. Restablece para ver la imagen completa."
+        AppLanguage.FRENCH -> "Tracez une zone. Réinitialisez pour retrouver l’image entière."
+        AppLanguage.GERMAN -> "Bereich aufziehen. Zurücksetzen stellt das ganze Bild wieder her."
+        AppLanguage.RUSSIAN -> "Выделите область пальцем. Сброс вернёт всё изображение."
+        AppLanguage.JAPANESE -> "ドラッグして範囲を選択。リセットで全体に戻ります。"
+        AppLanguage.KOREAN -> "드래그하여 영역을 선택하세요. 초기화하면 전체 이미지가 복원됩니다."
+    }
+
+    val widgetLayerHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "拖动图层移动，拉动右下角缩放。点桌面上的动态卡片可刷新，自动更新可能延迟。"
+        AppLanguage.ENGLISH -> "Drag a layer to move or its bottom right corner to resize. Tap live widgets to refresh. Scheduled updates may be delayed."
+        AppLanguage.ARABIC -> "اسحب الطبقة لنقلها أو زاويتها اليمنى السفلية لتغيير حجمها. انقر على الأداة لتحديثها. قد تتأخر التحديثات."
+        AppLanguage.PORTUGUESE -> "Arraste a camada para mover ou o canto inferior direito para redimensionar. Toque no widget para atualizar. Pode haver atrasos."
+        AppLanguage.SPANISH -> "Arrastra la capa o su esquina inferior derecha para ajustar el tamaño. Toca el widget para actualizar. Las actualizaciones pueden tardar."
+        AppLanguage.FRENCH -> "Déplacez le calque ou tirez le coin inférieur droit pour le redimensionner. Touchez le widget pour actualiser. Les mises à jour peuvent tarder."
+        AppLanguage.GERMAN -> "Ebene ziehen, unten rechts skalieren. Zum Aktualisieren auf das Widget tippen. Automatische Updates können sich verzögern."
+        AppLanguage.RUSSIAN -> "Тяните слой или его правый нижний угол для изменения размера. Нажмите виджет для обновления. Возможны задержки."
+        AppLanguage.JAPANESE -> "レイヤーをドラッグして移動し、右下でサイズを調整。タップで更新できます。自動更新は遅れる場合があります。"
+        AppLanguage.KOREAN -> "레이어를 끌어 이동하고 오른쪽 아래를 끌어 크기를 바꾸세요. 위젯을 누르면 새로고침됩니다. 자동 갱신은 지연될 수 있습니다."
+    }
+
+    val widgetDelete: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "删除卡片后，桌面上使用它的小组件将清空。"
+        AppLanguage.ENGLISH -> "Deleting this card clears its widgets on the home screen."
+        AppLanguage.ARABIC -> "حذف البطاقة يمسح محتوى أدواتها على الشاشة الرئيسية."
+        AppLanguage.PORTUGUESE -> "Excluir o cartão limpa seus widgets na tela inicial."
+        AppLanguage.SPANISH -> "Al eliminar la tarjeta se vacían sus widgets de inicio."
+        AppLanguage.FRENCH -> "Supprimer la carte vide ses widgets sur l’accueil."
+        AppLanguage.GERMAN -> "Löschen leert alle Widgets dieser Karte auf dem Startbildschirm."
+        AppLanguage.RUSSIAN -> "Удаление карточки очистит её виджеты на рабочем столе."
+        AppLanguage.JAPANESE -> "削除するとホーム画面の対応ウィジェットが空になります。"
+        AppLanguage.KOREAN -> "삭제하면 이 카드의 홈 화면 위젯이 비워집니다."
+    }
+
+    val widgetSourceHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "滚动到想展示的位置，再点裁切。小组件按页面位置更新，请避免选中隐私信息。"
+        AppLanguage.ENGLISH -> "Scroll to the area and tap Crop. Updates use the same position. Avoid sensitive details."
+        AppLanguage.ARABIC -> "مرر إلى الموضع واضغط على الاقتصاص. التحديثات بنفس الموضع. تجنب المعلومات الحساسة."
+        AppLanguage.PORTUGUESE -> "Role até a área e toque em Recortar. A atualização usa a mesma posição. Evite dados privados."
+        AppLanguage.SPANISH -> "Desplázate y pulsa Recortar. Se actualiza la misma posición. Evita datos privados."
+        AppLanguage.FRENCH -> "Faites défiler et recadrez. Les mises à jour gardent cette position. Évitez les données sensibles."
+        AppLanguage.GERMAN -> "Zur Stelle scrollen und zuschneiden. Updates verwenden dieselbe Position. Vertrauliche Daten vermeiden."
+        AppLanguage.RUSSIAN -> "Прокрутите и обрежьте. Обновляется та же область. Не выбирайте личные данные."
+        AppLanguage.JAPANESE -> "表示位置までスクロールして切り抜きます。同じ位置で更新されます。個人情報に注意してください。"
+        AppLanguage.KOREAN -> "원하는 위치로 스크롤하고 자르세요. 같은 위치가 갱신됩니다. 개인정보에 주의하세요."
+    }
+
+    val widgetMonth: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "月历"
+        AppLanguage.ENGLISH -> "Calendar"
+        AppLanguage.ARABIC -> "التقويم"
+        AppLanguage.PORTUGUESE -> "Calendário"
+        AppLanguage.SPANISH -> "Calendario"
+        AppLanguage.FRENCH -> "Calendrier"
+        AppLanguage.GERMAN -> "Kalender"
+        AppLanguage.RUSSIAN -> "Календарь"
+        AppLanguage.JAPANESE -> "月間カレンダー"
+        AppLanguage.KOREAN -> "달력"
+    }
+
+    val widgetCountdown: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "倒数日"
+        AppLanguage.ENGLISH -> "Countdown"
+        AppLanguage.ARABIC -> "العد التنازلي"
+        AppLanguage.PORTUGUESE -> "Contagem regressiva"
+        AppLanguage.SPANISH -> "Cuenta atrás"
+        AppLanguage.FRENCH -> "Compte à rebours"
+        AppLanguage.GERMAN -> "Countdown"
+        AppLanguage.RUSSIAN -> "Обратный отсчёт"
+        AppLanguage.JAPANESE -> "カウントダウン"
+        AppLanguage.KOREAN -> "디데이"
+    }
+
+    val widgetDevice: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "设备状态"
+        AppLanguage.ENGLISH -> "Device status"
+        AppLanguage.ARABIC -> "حالة الجهاز"
+        AppLanguage.PORTUGUESE -> "Estado do dispositivo"
+        AppLanguage.SPANISH -> "Estado del dispositivo"
+        AppLanguage.FRENCH -> "État de l’appareil"
+        AppLanguage.GERMAN -> "Gerätestatus"
+        AppLanguage.RUSSIAN -> "Состояние устройства"
+        AppLanguage.JAPANESE -> "端末の状態"
+        AppLanguage.KOREAN -> "기기 상태"
+    }
+
+    val widgetHabit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "习惯打卡"
+        AppLanguage.ENGLISH -> "Habit tracker"
+        AppLanguage.ARABIC -> "متابعة العادات"
+        AppLanguage.PORTUGUESE -> "Hábitos"
+        AppLanguage.SPANISH -> "Hábitos"
+        AppLanguage.FRENCH -> "Suivi d’habitude"
+        AppLanguage.GERMAN -> "Gewohnheiten"
+        AppLanguage.RUSSIAN -> "Трекер привычек"
+        AppLanguage.JAPANESE -> "習慣トラッカー"
+        AppLanguage.KOREAN -> "습관 기록"
+    }
+
+    val widgetNote: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "随手记"
+        AppLanguage.ENGLISH -> "Quick note"
+        AppLanguage.ARABIC -> "ملاحظة سريعة"
+        AppLanguage.PORTUGUESE -> "Nota rápida"
+        AppLanguage.SPANISH -> "Nota rápida"
+        AppLanguage.FRENCH -> "Note rapide"
+        AppLanguage.GERMAN -> "Kurznotiz"
+        AppLanguage.RUSSIAN -> "Заметка"
+        AppLanguage.JAPANESE -> "メモ"
+        AppLanguage.KOREAN -> "메모"
+    }
+
+    val widgetYear: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "年度进度"
+        AppLanguage.ENGLISH -> "Year progress"
+        AppLanguage.ARABIC -> "تقدّم السنة"
+        AppLanguage.PORTUGUESE -> "Progresso do ano"
+        AppLanguage.SPANISH -> "Progreso anual"
+        AppLanguage.FRENCH -> "Année écoulée"
+        AppLanguage.GERMAN -> "Jahresfortschritt"
+        AppLanguage.RUSSIAN -> "Прошло за год"
+        AppLanguage.JAPANESE -> "今年の進み具合"
+        AppLanguage.KOREAN -> "올해 진행률"
+    }
+
+    val widgetNewYear: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "新年"
+        AppLanguage.ENGLISH -> "New Year"
+        AppLanguage.ARABIC -> "رأس السنة"
+        AppLanguage.PORTUGUESE -> "Ano Novo"
+        AppLanguage.SPANISH -> "Año Nuevo"
+        AppLanguage.FRENCH -> "Nouvel An"
+        AppLanguage.GERMAN -> "Neujahr"
+        AppLanguage.RUSSIAN -> "Новый год"
+        AppLanguage.JAPANESE -> "新年"
+        AppLanguage.KOREAN -> "새해"
+    }
+
+    val widgetRead: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每天阅读 20 分钟"
+        AppLanguage.ENGLISH -> "Read for 20 minutes"
+        AppLanguage.ARABIC -> "القراءة لمدة 20 دقيقة"
+        AppLanguage.PORTUGUESE -> "Ler por 20 minutos"
+        AppLanguage.SPANISH -> "Leer 20 minutos"
+        AppLanguage.FRENCH -> "Lire 20 minutes"
+        AppLanguage.GERMAN -> "20 Minuten lesen"
+        AppLanguage.RUSSIAN -> "Читать 20 минут"
+        AppLanguage.JAPANESE -> "毎日20分読む"
+        AppLanguage.KOREAN -> "매일 20분 독서"
+    }
+
+    val widgetNoteExample: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "下班买咖啡豆，记得带上保温杯。"
+        AppLanguage.ENGLISH -> "Pick up coffee beans after work. Bring the travel mug."
+        AppLanguage.ARABIC -> "اشترِ حبوب القهوة بعد العمل وخذ الكوب الحراري."
+        AppLanguage.PORTUGUESE -> "Comprar café em grãos após o trabalho. Levar o copo térmico."
+        AppLanguage.SPANISH -> "Comprar café al salir del trabajo. Llevar la taza térmica."
+        AppLanguage.FRENCH -> "Acheter du café en grains en sortant du travail. Prendre le mug."
+        AppLanguage.GERMAN -> "Nach der Arbeit Kaffeebohnen kaufen. Thermobecher mitnehmen."
+        AppLanguage.RUSSIAN -> "После работы купить кофе в зёрнах. Взять термокружку."
+        AppLanguage.JAPANESE -> "帰りにコーヒー豆を買う。タンブラーを忘れずに。"
+        AppLanguage.KOREAN -> "퇴근길에 원두 사기. 텀블러 챙기기."
+    }
+
+    val widgetBattery: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "剩余电量"
+        AppLanguage.ENGLISH -> "Battery"
+        AppLanguage.ARABIC -> "البطارية"
+        AppLanguage.PORTUGUESE -> "Bateria"
+        AppLanguage.SPANISH -> "Batería"
+        AppLanguage.FRENCH -> "Batterie"
+        AppLanguage.GERMAN -> "Akkustand"
+        AppLanguage.RUSSIAN -> "Заряд батареи"
+        AppLanguage.JAPANESE -> "バッテリー"
+        AppLanguage.KOREAN -> "배터리"
+    }
+
+    val widgetFree: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可用空间"
+        AppLanguage.ENGLISH -> "Free space"
+        AppLanguage.ARABIC -> "المساحة المتاحة"
+        AppLanguage.PORTUGUESE -> "Espaço livre"
+        AppLanguage.SPANISH -> "Espacio libre"
+        AppLanguage.FRENCH -> "Espace libre"
+        AppLanguage.GERMAN -> "Freier Speicher"
+        AppLanguage.RUSSIAN -> "Свободно"
+        AppLanguage.JAPANESE -> "空き容量"
+        AppLanguage.KOREAN -> "남은 공간"
+    }
+
+    val widgetCheckIn: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点击打卡"
+        AppLanguage.ENGLISH -> "Tap to check in"
+        AppLanguage.ARABIC -> "انقر للتسجيل"
+        AppLanguage.PORTUGUESE -> "Toque para registrar"
+        AppLanguage.SPANISH -> "Toca para marcar"
+        AppLanguage.FRENCH -> "Toucher pour valider"
+        AppLanguage.GERMAN -> "Zum Abhaken tippen"
+        AppLanguage.RUSSIAN -> "Нажмите для отметки"
+        AppLanguage.JAPANESE -> "タップで記録"
+        AppLanguage.KOREAN -> "눌러서 기록"
+    }
+
+    val widgetChecked: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "今日已打卡 · 点击撤销"
+        AppLanguage.ENGLISH -> "Done today · Tap to undo"
+        AppLanguage.ARABIC -> "تم اليوم · انقر للتراجع"
+        AppLanguage.PORTUGUESE -> "Feito hoje · Toque para desfazer"
+        AppLanguage.SPANISH -> "Hecho hoy · Toca para deshacer"
+        AppLanguage.FRENCH -> "Validé · Toucher pour annuler"
+        AppLanguage.GERMAN -> "Erledigt · Tippen zum Rückgängigmachen"
+        AppLanguage.RUSSIAN -> "Выполнено · Нажмите для отмены"
+        AppLanguage.JAPANESE -> "記録済み・タップで取り消す"
+        AppLanguage.KOREAN -> "오늘 완료 · 눌러서 취소"
+    }
+
+    val widgetTemplates: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "模板库"
+        AppLanguage.ENGLISH -> "Templates"
+        AppLanguage.ARABIC -> "القوالب"
+        AppLanguage.PORTUGUESE -> "Modelos"
+        AppLanguage.SPANISH -> "Plantillas"
+        AppLanguage.FRENCH -> "Modèles"
+        AppLanguage.GERMAN -> "Vorlagen"
+        AppLanguage.RUSSIAN -> "Шаблоны"
+        AppLanguage.JAPANESE -> "テンプレート"
+        AppLanguage.KOREAN -> "템플릿"
+    }
+
+    val widgetSaved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "我的卡片"
+        AppLanguage.ENGLISH -> "My cards"
+        AppLanguage.ARABIC -> "بطاقاتي"
+        AppLanguage.PORTUGUESE -> "Meus cartões"
+        AppLanguage.SPANISH -> "Mis tarjetas"
+        AppLanguage.FRENCH -> "Mes cartes"
+        AppLanguage.GERMAN -> "Meine Karten"
+        AppLanguage.RUSSIAN -> "Мои карточки"
+        AppLanguage.JAPANESE -> "マイカード"
+        AppLanguage.KOREAN -> "내 카드"
+    }
+
+    val widgetBlank: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从空白开始"
+        AppLanguage.ENGLISH -> "Start blank"
+        AppLanguage.ARABIC -> "بدء من الصفر"
+        AppLanguage.PORTUGUESE -> "Começar em branco"
+        AppLanguage.SPANISH -> "Empezar en blanco"
+        AppLanguage.FRENCH -> "Partir de zéro"
+        AppLanguage.GERMAN -> "Leer beginnen"
+        AppLanguage.RUSSIAN -> "Создать с нуля"
+        AppLanguage.JAPANESE -> "白紙から作成"
+        AppLanguage.KOREAN -> "빈 카드 만들기"
+    }
+
+    val widgetWeekStart: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每周起始日"
+        AppLanguage.ENGLISH -> "First day of week"
+        AppLanguage.ARABIC -> "أول أيام الأسبوع"
+        AppLanguage.PORTUGUESE -> "Início da semana"
+        AppLanguage.SPANISH -> "Primer día de la semana"
+        AppLanguage.FRENCH -> "Début de semaine"
+        AppLanguage.GERMAN -> "Wochenbeginn"
+        AppLanguage.RUSSIAN -> "Начало недели"
+        AppLanguage.JAPANESE -> "週の開始日"
+        AppLanguage.KOREAN -> "한 주의 시작"
+    }
+
+    val widgetTargetDate: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "目标日期"
+        AppLanguage.ENGLISH -> "Target date"
+        AppLanguage.ARABIC -> "التاريخ المحدد"
+        AppLanguage.PORTUGUESE -> "Data alvo"
+        AppLanguage.SPANISH -> "Fecha objetivo"
+        AppLanguage.FRENCH -> "Date cible"
+        AppLanguage.GERMAN -> "Zieldatum"
+        AppLanguage.RUSSIAN -> "Дата события"
+        AppLanguage.JAPANESE -> "目標日"
+        AppLanguage.KOREAN -> "목표 날짜"
+    }
+
+    val widgetTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "卡片标题"
+        AppLanguage.ENGLISH -> "Card title"
+        AppLanguage.ARABIC -> "عنوان البطاقة"
+        AppLanguage.PORTUGUESE -> "Título do cartão"
+        AppLanguage.SPANISH -> "Título de tarjeta"
+        AppLanguage.FRENCH -> "Titre de la carte"
+        AppLanguage.GERMAN -> "Kartentitel"
+        AppLanguage.RUSSIAN -> "Заголовок"
+        AppLanguage.JAPANESE -> "カードのタイトル"
+        AppLanguage.KOREAN -> "카드 제목"
+    }
+
+    val widgetBody: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "便签内容"
+        AppLanguage.ENGLISH -> "Note text"
+        AppLanguage.ARABIC -> "نص الملاحظة"
+        AppLanguage.PORTUGUESE -> "Texto da nota"
+        AppLanguage.SPANISH -> "Texto de la nota"
+        AppLanguage.FRENCH -> "Texte de la note"
+        AppLanguage.GERMAN -> "Notiztext"
+        AppLanguage.RUSSIAN -> "Текст заметки"
+        AppLanguage.JAPANESE -> "メモの内容"
+        AppLanguage.KOREAN -> "메모 내용"
+    }
+
+    val widgetAddLayer: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加图层"
+        AppLanguage.ENGLISH -> "Add layer"
+        AppLanguage.ARABIC -> "إضافة طبقة"
+        AppLanguage.PORTUGUESE -> "Adicionar camada"
+        AppLanguage.SPANISH -> "Añadir capa"
+        AppLanguage.FRENCH -> "Ajouter un calque"
+        AppLanguage.GERMAN -> "Ebene hinzufügen"
+        AppLanguage.RUSSIAN -> "Добавить слой"
+        AppLanguage.JAPANESE -> "レイヤーを追加"
+        AppLanguage.KOREAN -> "레이어 추가"
+    }
+
+    val widgetHabitHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "单独放到桌面时，点卡片即可打卡，再点一次撤销。"
+        AppLanguage.ENGLISH -> "Place this habit on its own. Tap the widget to check in or tap again to undo."
+        AppLanguage.ARABIC -> "ضع العادة وحدها. انقر على الأداة للتسجيل ومرة أخرى للتراجع."
+        AppLanguage.PORTUGUESE -> "Use o hábito sozinho. Toque para registrar e de novo para desfazer."
+        AppLanguage.SPANISH -> "Usa el hábito solo. Toca para marcar y otra vez para deshacer."
+        AppLanguage.FRENCH -> "Placez cette habitude seule. Touchez pour valider et à nouveau pour annuler."
+        AppLanguage.GERMAN -> "Gewohnheit einzeln platzieren. Zum Abhaken antippen, erneut zum Rückgängigmachen."
+        AppLanguage.RUSSIAN -> "Разместите привычку отдельно. Нажмите, чтобы отметить, и ещё раз для отмены."
+        AppLanguage.JAPANESE -> "単独で配置し、タップで記録、もう一度タップで取り消せます。"
+        AppLanguage.KOREAN -> "단독으로 배치하세요. 위젯을 누르면 기록되고 다시 누르면 취소됩니다."
+    }
+
+    val widgetFirstHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择模板后可修改内容和配色，也可以从网页、HTML 或图片开始。"
+        AppLanguage.ENGLISH -> "Choose a template to edit its content and colors, or start with a website, HTML or photo."
+        AppLanguage.ARABIC -> "اختر قالبًا لتعديل المحتوى والألوان أو ابدأ بموقع أو HTML أو صورة."
+        AppLanguage.PORTUGUESE -> "Edite o conteúdo e as cores de um modelo ou comece com um site, HTML ou foto."
+        AppLanguage.SPANISH -> "Edita el contenido y los colores de una plantilla o empieza con una web, HTML o una foto."
+        AppLanguage.FRENCH -> "Modifiez le texte et les couleurs d’un modèle ou partez d’un site, de HTML ou d’une photo."
+        AppLanguage.GERMAN -> "Vorlage und Farben anpassen oder mit Webseite, HTML oder Foto beginnen."
+        AppLanguage.RUSSIAN -> "Выберите шаблон и настройте его содержимое и цвета или начните с сайта, HTML или фото."
+        AppLanguage.JAPANESE -> "テンプレートの内容や色を変えたり、ウェブ、HTML、写真から作成できます。"
+        AppLanguage.KOREAN -> "템플릿의 내용과 색상을 바꾸거나 웹사이트, HTML 또는 사진으로 시작하세요."
+    }
+
     val entryMode: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "轻入口 APK"
         AppLanguage.ENGLISH -> "Launcher APK"

@@ -1681,16 +1681,16 @@ object StringsD {
     }
 
     val advancedFeaturesDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "开启后可以创建、预览并导出 Node.js、PHP、Python、Go、WordPress、图片和视频。默认关闭。代码一直在应用里，开关只控制是否使用。"
-        AppLanguage.ENGLISH -> "When on, you can create, preview, and export Node.js, PHP, Python, Go, WordPress, image, and video apps. Off by default. The code stays in the app; the switch only controls use."
-        AppLanguage.ARABIC -> "عند التفعيل يمكنك إنشاء ومعاينة وتصدير تطبيقات Node.js وPHP وPython وGo وWordPress والصور والفيديو. متوقف افتراضياً. الكود موجود دائماً، والمفتاح يتحكم بالاستخدام فقط."
-        AppLanguage.PORTUGUESE -> "Quando ativo, dá para criar, pré-visualizar e exportar apps Node.js, PHP, Python, Go, WordPress, imagem e vídeo. Desligado por padrão. O código fica no app; o interruptor só controla o uso."
-        AppLanguage.SPANISH -> "Si está activo, puedes crear, previsualizar y exportar apps Node.js, PHP, Python, Go, WordPress, imagen y vídeo. Desactivado por defecto. El código sigue en la app; el interruptor solo controla el uso."
-        AppLanguage.FRENCH -> "Une fois activé, vous pouvez créer, prévisualiser et exporter des apps Node.js, PHP, Python, Go, WordPress, image et vidéo. Désactivé par défaut. Le code reste dans l'app ; l'interrupteur ne fait que contrôler l'usage."
-        AppLanguage.GERMAN -> "Wenn aktiv, lassen sich Node.js-, PHP-, Python-, Go-, WordPress-, Bild- und Video-Apps erstellen, ansehen und exportieren. Standard: aus. Der Code bleibt in der App; der Schalter steuert nur die Nutzung."
-        AppLanguage.RUSSIAN -> "Когда включено, можно создавать, смотреть и экспортировать приложения Node.js, PHP, Python, Go, WordPress, изображения и видео. По умолчанию выкл. Код остаётся в приложении, переключатель только разрешает использование."
-        AppLanguage.JAPANESE -> "オンにすると Node.js、PHP、Python、Go、WordPress、画像、動画を作成・プレビュー・書き出しできます。初期値はオフ。コードは常にアプリ内にあり、スイッチは使うかどうかだけを決めます。"
-        AppLanguage.KOREAN -> "켜면 Node.js, PHP, Python, Go, WordPress, 이미지, 비디오 앱을 만들고 미리 보고 내보낼 수 있습니다. 기본값은 끔. 코드는 앱에 그대로 있고, 스위치는 사용 여부만 바꿉니다."
+        AppLanguage.CHINESE -> "开启后可以创建、预览并导出 Node.js、PHP、Python、Go、WordPress。默认关闭。代码一直在应用里，开关只控制是否使用。"
+        AppLanguage.ENGLISH -> "When on, you can create, preview, and export Node.js, PHP, Python, Go, and WordPress apps. Off by default. The code stays in the app; the switch only controls use."
+        AppLanguage.ARABIC -> "عند التفعيل يمكنك إنشاء ومعاينة وتصدير تطبيقات Node.js وPHP وPython وGo وWordPress. متوقف افتراضياً. الكود موجود دائماً، والمفتاح يتحكم بالاستخدام فقط."
+        AppLanguage.PORTUGUESE -> "Quando ativo, dá para criar, pré-visualizar e exportar apps Node.js, PHP, Python, Go e WordPress. Desligado por padrão. O código fica no app; o interruptor só controla o uso."
+        AppLanguage.SPANISH -> "Si está activo, puedes crear, previsualizar y exportar apps Node.js, PHP, Python, Go y WordPress. Desactivado por defecto. El código sigue en la app; el interruptor solo controla el uso."
+        AppLanguage.FRENCH -> "Une fois activé, vous pouvez créer, prévisualiser et exporter des apps Node.js, PHP, Python, Go et WordPress. Désactivé par défaut. Le code reste dans l'app ; l'interrupteur ne fait que contrôler l'usage."
+        AppLanguage.GERMAN -> "Wenn aktiv, lassen sich Node.js-, PHP-, Python-, Go- und WordPress-Apps erstellen, ansehen und exportieren. Standard: aus. Der Code bleibt in der App; der Schalter steuert nur die Nutzung."
+        AppLanguage.RUSSIAN -> "Когда включено, можно создавать, смотреть и экспортировать приложения Node.js, PHP, Python, Go, WordPress. По умолчанию выкл. Код остаётся в приложении, переключатель только разрешает использование."
+        AppLanguage.JAPANESE -> "オンにすると Node.js、PHP、Python、Go、WordPressを作成・プレビュー・書き出しできます。初期値はオフ。コードは常にアプリ内にあり、スイッチは使うかどうかだけを決めます。"
+        AppLanguage.KOREAN -> "켜면 Node.js, PHP, Python, Go, WordPress 앱을 만들고 미리 보고 내보낼 수 있습니다. 기본값은 끔. 코드는 앱에 그대로 있고, 스위치는 사용 여부만 바꿉니다."
     }
 
     val advancedFeaturesOff: String get() = when (Strings.lang) {

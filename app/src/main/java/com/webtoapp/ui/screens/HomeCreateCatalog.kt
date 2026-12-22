@@ -23,20 +23,20 @@ internal enum class CreateRoute(
     Offline(CreateGroup.Website, null, Strings::websiteOfflinePack, Strings::typeDescOfflinePack, "url offline"),
     Html(CreateGroup.File, AppType.HTML, Strings::appTypeHtml, Strings::typeDescHtml, "index.html htm h5 zip"),
     Frontend(CreateGroup.File, AppType.FRONTEND, Strings::appTypeFrontend, Strings::typeDescFrontend, "frontend vue react vite angular nextjs nuxt svelte package.json dist zip github"),
-    Gallery(CreateGroup.File, AppType.GALLERY, Strings::appTypeGallery, Strings::typeDescGallery, "gallery jpg jpeg png mp4"),
-    Media(CreateGroup.File, AppType.VIDEO, Strings::createMediaApp, Strings::typeDescMedia, "media jpg jpeg png mp4"),
+    Gallery(CreateGroup.File, AppType.GALLERY, Strings::galleryApp, Strings::mediaCollectionHint, "gallery media jpg jpeg png mp4"),
+    Widget(CreateGroup.File, null, Strings::desktopWidget, Strings::desktopWidgetHint, "widget appwidget"),
     Php(CreateGroup.Server, AppType.PHP_APP, Strings::appTypePhp, Strings::typeDescPhp, "index.php composer.json laravel thinkphp codeigniter slim zip"),
     WordPress(CreateGroup.Server, AppType.WORDPRESS, Strings::appTypeWordPress, Strings::typeDescWordPress, "wp wp-config.php"),
     Node(CreateGroup.Server, AppType.NODEJS_APP, Strings::appTypeNodeJs, Strings::typeDescNodeJs, "nodejs javascript express package.json server.js"),
     Python(CreateGroup.Server, AppType.PYTHON_APP, Strings::appTypePython, Strings::typeDescPython, "app.py main.py requirements.txt flask django fastapi tornado"),
     Go(CreateGroup.Server, AppType.GO_APP, Strings::appTypeGo, Strings::typeDescGo, "golang go.mod main.go gin fiber echo chi");
 
-    fun available(advanced: Boolean) = advanced || (group != CreateGroup.Server && this != Media)
+    fun available(advanced: Boolean) = advanced || group != CreateGroup.Server
 
     fun accepts(extension: String): Boolean = when (extension) {
         "htm", "html" -> this == Html
         "zip" -> this == Html || this == Frontend || this == Php
-        "jpg", "jpeg", "png", "mp4" -> this == Gallery || this == Media
+        "jpg", "jpeg", "png", "mp4" -> this == Gallery
         "php" -> this == Php
         "py" -> this == Python
         "go" -> this == Go
@@ -44,7 +44,10 @@ internal enum class CreateRoute(
         else -> false
     }
 
-    fun searchText() = "${group.heading()} ${title()} ${description()} $keywords".searchKey()
+    fun searchText(): String {
+        val aliases = if (this == Gallery) "${Strings.createMediaApp} ${Strings.appTypeGallery}" else ""
+        return "${group.heading()} ${title()} ${description()} $keywords $aliases".searchKey()
+    }
 }
 
 private val separators = Regex("[._-]")

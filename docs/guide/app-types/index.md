@@ -1,6 +1,6 @@
 # Create App
 
-Tap [Create App](/guide/main-screen/create-app) on My Apps to open the app-type picker. Choose the type that matches your input; each opens its own creation flow, then shares the same [app configuration](/guide/config/) options.
+Tap [Create App](/guide/main-screen/create-app) on My Apps to open the app-type picker. Choose the type that matches your input.
 
 ## The 12 types
 
@@ -16,16 +16,14 @@ Tap [Create App](/guide/main-screen/create-app) on My Apps to open the app-type 
 | [Node.js](/guide/app-types/nodejs) | Node project | APK + on-device Node | Express/Fastify/Koa, APIs |
 | [Python](/guide/app-types/python) | Python project | APK + on-device Python | Flask, Django, FastAPI |
 | [Go](/guide/app-types/go) | Go project | APK + on-device Go | Gin/Echo/Fiber |
-| [Media](/guide/app-types/media) | An image or video | Media-player APK | Single media viewers |
-| [Gallery](/guide/app-types/gallery) | A media collection | Gallery APK | Albums, portfolios |
+| [Media Gallery](/guide/app-types/gallery) | One or more images or videos | Single player or gallery APK | Photos, portfolios, lessons |
+| [Home screen widget](/guide/app-types/widget) | Website region, HTML, pictures | Android home screen card | Dashboards and photo collages |
 
-::: tip Advanced features
-PHP, WordPress, Node.js, Python, Go, and Media (image and video) stay in the app, but they stay out of the create grid until **Advanced features** is on in [About](/guide/more-features/about). The switch is off by default. While it is off, those types also cannot be previewed, exported, pinned as shortcuts, or created by the in-app agent. Gallery is always in the grid. Projects you already saved stay in the list and can still be edited.
-:::
+Enable **Advanced features** in [About](/guide/more-features/about) to create, preview and export PHP, WordPress, Node.js, Python and Go projects. You can still edit saved projects with this switch off.
 
 ## The creation flow
 
-Every type follows the same shape:
+WebToApp manages widgets directly. Follow these steps for the other project types.
 
 1. **Type-specific form** — e.g. Web asks for a URL; Node.js asks for the project and start command; Gallery asks for media and layout. Runtime types link to the [Local Build Environment](/guide/more-features/linux-environment) for toolchain setup.
 2. **Basic info** — name and icon. The icon can be fetched from the website's favicon, picked from the **Icon Library** (AI-generated or your own uploaded images — uploads go through a crop step with square / free / circle modes, WeChat-avatar style), or selected directly from the gallery.

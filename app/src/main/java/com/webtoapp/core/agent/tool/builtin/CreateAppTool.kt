@@ -32,7 +32,7 @@ class CreateAppTool : Tool {
           project files into the session sandbox, then pass `sourceDir` (the sandbox-relative folder).
         - WORDPRESS: created from bundled WordPress (dependencies must be installed); `manifest` may
           carry siteTitle / adminUser / adminEmail.
-        - IMAGE, VIDEO, WORDPRESS, NODEJS_APP, PHP_APP, PYTHON_APP, and GO_APP require the
+        - WORDPRESS, NODEJS_APP, PHP_APP, PYTHON_APP, and GO_APP require the
           About-screen Advanced features switch. When it is off, those types are refused.
         Optionally pass `iconRef` (sandbox-relative path to an image) to set the app icon.
         ${MultiWebAgentConfig.help}

@@ -1,6 +1,6 @@
 # Gallery
 
-A collection of media with browsing and playback controls, played by a dedicated gallery player.
+Open **Create App → Media Gallery**. With one file and no folders, choose [Single file](/guide/app-types/media) or [Gallery](/guide/app-types/gallery). Multiple files or folders use Gallery. Existing projects retain their playback mode.
 
 ## When to use
 

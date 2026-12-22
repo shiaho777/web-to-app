@@ -5,8 +5,6 @@ import com.webtoapp.data.model.AppType
 
 object AdvancedAppTypes {
     val TYPES: Set<AppType> = setOf(
-        AppType.IMAGE,
-        AppType.VIDEO,
         AppType.WORDPRESS,
         AppType.NODEJS_APP,
         AppType.PHP_APP,
