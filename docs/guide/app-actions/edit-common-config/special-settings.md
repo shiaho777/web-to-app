@@ -65,7 +65,7 @@ The page and form destination must share an HTTPS origin with a valid certificat
 ## JavaScript & windows
 
 - **JS can open windows** — with policy (`javaScriptCanOpenWindows`, `jsOpenWindowsPolicy`).
-- **Prime user activation** — synthesize a user gesture, with mode and timing (`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`).
+- **Simulate input on first load** — Off by default. Choose when to simulate a tap or a press of the OK key. A tap may activate a button in the top left of the page. (`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`)
 - **Base64 deep links** — decode base64 deep links, gesture-only or always (`decodeBase64DeepLinks`, `decodeBase64Mode`).
 
 ## App-to-app returns

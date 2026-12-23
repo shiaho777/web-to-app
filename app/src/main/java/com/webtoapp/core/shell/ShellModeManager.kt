@@ -1518,7 +1518,7 @@ data class WebViewShellConfig(
     val cloudflareCompatMode: String = "AUTO_DETECT",
 
     @SerializedName("primeUserActivation")
-    val primeUserActivation: Boolean = true,
+    val primeUserActivation: Boolean = false,
 
     @SerializedName("primeUserActivationMode")
     val primeUserActivationMode: String = "SYNTHETIC_TAP",

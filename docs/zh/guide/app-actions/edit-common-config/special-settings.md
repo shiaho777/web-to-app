@@ -65,7 +65,7 @@
 ## JavaScript 与窗口
 
 - **JS 可打开窗口** —— 带策略(`javaScriptCanOpenWindows`、`jsOpenWindowsPolicy`)。
-- **预置用户激活** —— 合成用户手势,带模式和时机(`primeUserActivation`、`primeUserActivationMode`、`primeUserActivationTiming`)。
+- **首次加载时模拟交互** —— 默认关闭。可选择模拟点击或按确认键，并设置触发时机。模拟点击可能误触网页左上角的按钮。（`primeUserActivation`, `primeUserActivationMode`, `primeUserActivationTiming`）
 - **Base64 深度链接** —— 解码 base64 深度链接,仅手势或总是(`decodeBase64DeepLinks`、`decodeBase64Mode`)。
 
 ## 应用回跳

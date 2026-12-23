@@ -2,6 +2,7 @@ package com.webtoapp.core.shell
 
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.util.GsonProvider
 import org.junit.Test
 
 class WebViewShellConfigDefaultsParityTest {
@@ -34,11 +35,22 @@ class WebViewShellConfigDefaultsParityTest {
     }
 
     @Test
+    fun `saved activation choices override the default in the editor and shell`() {
+        val gson = GsonProvider.gson
+        for (enabled in listOf(false, true)) {
+            val json = """{"primeUserActivation":$enabled}"""
+            assertThat(gson.fromJson(json, WebViewConfig::class.java).primeUserActivation).isEqualTo(enabled)
+            assertThat(gson.fromJson(json, WebViewShellConfig::class.java).primeUserActivation).isEqualTo(enabled)
+        }
+    }
+
+    @Test
     fun `legacy json without keys deserializes to model-aligned defaults`() {
-        val legacy = com.webtoapp.util.GsonProvider.gson.fromJson("{}", WebViewShellConfig::class.java)
+        val legacy = GsonProvider.gson.fromJson("{}", WebViewShellConfig::class.java)
+        assertThat(GsonProvider.gson.fromJson("{}", WebViewConfig::class.java).primeUserActivation).isFalse()
         assertThat(legacy.enableScrollMemory).isTrue()
         assertThat(legacy.enableNativeBridge).isTrue()
-        assertThat(legacy.primeUserActivation).isTrue()
+        assertThat(legacy.primeUserActivation).isFalse()
         assertThat(legacy.nativeBridgeNotification).isFalse()
         assertThat(legacy.geolocationAccuracy).isEqualTo("FINE")
     }
