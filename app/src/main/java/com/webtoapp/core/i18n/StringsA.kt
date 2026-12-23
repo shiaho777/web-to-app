@@ -12532,17 +12532,69 @@ object StringsA {
         AppLanguage.KOREAN -> "저장됨: %s"
     }
 
-    val downloadCustomDirFallback: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "自定义目录不可写，已改存到应用私有目录: %s"
-        AppLanguage.ENGLISH -> "Custom folder is not writable; saved to the app private folder instead: %s"
-        AppLanguage.ARABIC -> "المجلد المخصص غير قابل للكتابة؛ تم الحفظ في المجلد الخاص للتطبيق بدلاً منه: %s"
-        AppLanguage.PORTUGUESE -> "Pasta personalizada sem permissão de escrita; salvo na pasta privada do app: %s"
-        AppLanguage.SPANISH -> "Carpeta personalizada sin permiso de escritura; guardado en la carpeta privada de la app: %s"
-        AppLanguage.FRENCH -> "Dossier personnalisé non inscriptible ; enregistré dans le dossier privé de l'app : %s"
-        AppLanguage.GERMAN -> "Benutzerdefinierter Ordner nicht beschreibbar; stattdessen im privaten App-Ordner gespeichert: %s"
-        AppLanguage.RUSSIAN -> "Пользовательская папка недоступна для записи; сохранено в приватную папку приложения: %s"
-        AppLanguage.JAPANESE -> "カスタムフォルダに書き込めないため、アプリ専用フォルダに保存しました: %s"
-        AppLanguage.KOREAN -> "사용자 지정 폴더에 쓸 수 없어 앱 전용 폴더에 저장했습니다: %s"
+    val downloadAuthorizeLocation: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请选择可写的下载文件夹"
+        AppLanguage.ENGLISH -> "Choose a writable download folder"
+        AppLanguage.ARABIC -> "اختر مجلد تنزيل قابلًا للكتابة"
+        AppLanguage.PORTUGUESE -> "Escolha uma pasta de downloads gravável"
+        AppLanguage.SPANISH -> "Elige una carpeta de descargas con permiso de escritura"
+        AppLanguage.FRENCH -> "Choisissez un dossier de téléchargement accessible en écriture"
+        AppLanguage.GERMAN -> "Beschreibbaren Downloadordner auswählen"
+        AppLanguage.RUSSIAN -> "Выберите доступную для записи папку загрузок"
+        AppLanguage.JAPANESE -> "書き込み可能なダウンロード先を選択してください"
+        AppLanguage.KOREAN -> "쓰기 가능한 다운로드 폴더를 선택하세요"
+    }
+
+    val downloadRetryLocation: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存失败，请更换位置"
+        AppLanguage.ENGLISH -> "Couldn’t save. Choose another location"
+        AppLanguage.ARABIC -> "تعذّر الحفظ. اختر موقعًا آخر"
+        AppLanguage.PORTUGUESE -> "Falha ao salvar. Escolha outro local"
+        AppLanguage.SPANISH -> "No se pudo guardar. Elige otra ubicación"
+        AppLanguage.FRENCH -> "Échec de l’enregistrement. Choisissez un autre emplacement"
+        AppLanguage.GERMAN -> "Speichern fehlgeschlagen. Anderen Ort wählen"
+        AppLanguage.RUSSIAN -> "Не удалось сохранить. Выберите другое место"
+        AppLanguage.JAPANESE -> "保存できませんでした。別の保存先を選択してください"
+        AppLanguage.KOREAN -> "저장하지 못했습니다. 다른 위치를 선택하세요"
+    }
+
+    val downloadChooseTree: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择并记住文件夹"
+        AppLanguage.ENGLISH -> "Choose and remember a folder"
+        AppLanguage.ARABIC -> "اختيار مجلد وتذكّره"
+        AppLanguage.PORTUGUESE -> "Escolher e lembrar uma pasta"
+        AppLanguage.SPANISH -> "Elegir y recordar una carpeta"
+        AppLanguage.FRENCH -> "Choisir et mémoriser un dossier"
+        AppLanguage.GERMAN -> "Ordner wählen und merken"
+        AppLanguage.RUSSIAN -> "Выбрать и запомнить папку"
+        AppLanguage.JAPANESE -> "フォルダを選択して記憶する"
+        AppLanguage.KOREAN -> "폴더 선택 후 기억하기"
+    }
+
+    val downloadPublicOnce: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅这次保存到公共下载目录"
+        AppLanguage.ENGLISH -> "Save to Downloads just this once"
+        AppLanguage.ARABIC -> "الحفظ في التنزيلات هذه المرة فقط"
+        AppLanguage.PORTUGUESE -> "Salvar em Downloads só desta vez"
+        AppLanguage.SPANISH -> "Guardar en Descargas solo esta vez"
+        AppLanguage.FRENCH -> "Enregistrer dans Téléchargements cette fois-ci"
+        AppLanguage.GERMAN -> "Nur diesmal in Downloads speichern"
+        AppLanguage.RUSSIAN -> "Сохранить в Загрузки только в этот раз"
+        AppLanguage.JAPANESE -> "今回のみダウンロードに保存"
+        AppLanguage.KOREAN -> "이번만 다운로드 폴더에 저장"
+    }
+
+    val downloadSaveAs: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "另存为…"
+        AppLanguage.ENGLISH -> "Save as…"
+        AppLanguage.ARABIC -> "حفظ باسم…"
+        AppLanguage.PORTUGUESE -> "Salvar como…"
+        AppLanguage.SPANISH -> "Guardar como…"
+        AppLanguage.FRENCH -> "Enregistrer sous…"
+        AppLanguage.GERMAN -> "Speichern unter…"
+        AppLanguage.RUSSIAN -> "Сохранить как…"
+        AppLanguage.JAPANESE -> "名前を付けて保存…"
+        AppLanguage.KOREAN -> "다른 이름으로 저장…"
     }
 
     val copiedToClipboard: String get() = when (Strings.lang) {

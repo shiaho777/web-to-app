@@ -874,31 +874,15 @@ class ShellPermissionDelegate(
 
         val (downloadLocationMode, customDownloadDirUri) = resolveDownloadLocationConfig()
 
-        if (downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.ASK ||
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val requiresLegacyAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            (downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD ||
+                (downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.CUSTOM &&
+                    customDownloadDirUri.startsWith("/")))
+
+        if (!requiresLegacyAccess || ContextCompat.checkSelfPermission(
+                activity, Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
         ) {
-            DownloadHelper.handleDownload(
-                context = activity,
-                url = url,
-                userAgent = userAgent,
-                contentDisposition = contentDisposition,
-                mimeType = mimeType,
-                referrer = referrer,
-                onBlobDownload = onBlobDownload,
-                downloadLocationMode = downloadLocationMode,
-                customDownloadDirUri = customDownloadDirUri,
-                albumName = resolveAlbumName(),
-                openDownloadedApks = openDownloadedApks()
-            )
-            return
-        }
-
-        val hasPermission = ContextCompat.checkSelfPermission(
-            activity,
-            Manifest.permission.WRITE_EXTERNAL_STORAGE
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (hasPermission) {
             DownloadHelper.handleDownload(
                 context = activity,
                 url = url,

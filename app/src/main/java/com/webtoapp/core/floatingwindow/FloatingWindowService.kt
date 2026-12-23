@@ -298,6 +298,7 @@ class FloatingWindowService : Service() {
                             corsBypass = shellConfig.webViewConfig.enableCorsBypass,
                             downloadLocationMode = downloadLocationMode,
                             customDownloadDirUri = customDownloadDirUri,
+                            mediaAlbumName = shellConfig.webViewConfig.mediaAlbumName,
                             appOriginUrl = shellConfig.targetUrl,
                             directoryGrantKey = shellConfig.packageName
                         )

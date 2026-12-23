@@ -14,7 +14,6 @@ import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.documentfile.provider.DocumentFile
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.webview.DocumentDownloadPolicy
@@ -25,11 +24,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
 import java.io.UnsupportedEncodingException
 import java.net.URLDecoder
 
@@ -37,7 +34,6 @@ object DownloadHelper {
 
     private const val TAG = "DownloadHelper"
 
-    private const val COPY_BUFFER_SIZE = 64 * 1024
     private val DOWNLOAD_ALLOWED_SCHEMES = setOf("http", "https")
 
     private val RFC5987_REGEX = Regex("""filename\*\s*=\s*([^']*)'([^']*)'(.+)""", RegexOption.IGNORE_CASE)
@@ -198,20 +194,9 @@ object DownloadHelper {
         val handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
         val download = HttpDownload(safeUrl, userAgent, referrer, fileName, initialMime, handoff)
         val appContext = context.applicationContext
-        val mode = if (downloadLocationMode == DownloadLocationMode.CUSTOM && customDownloadDirUri.isBlank()) {
-            DownloadLocationMode.SYSTEM_DOWNLOAD
-        } else {
-            downloadLocationMode
-        }
-
+        val mode = downloadLocationMode
         if (mode == DownloadLocationMode.ASK) {
-            DownloadSavePrompter.prompt(context, fileName, initialMime) { uri ->
-                if (uri == null) {
-                    Toast.makeText(context, Strings.downloadSaveCancelled, Toast.LENGTH_SHORT).show()
-                } else {
-                    downloadInApp(appContext, download, mode, customDownloadDirUri, uri)
-                }
-            }
+            downloadInApp(appContext, download, mode, customDownloadDirUri)
             return
         }
 
@@ -287,7 +272,6 @@ object DownloadHelper {
         download: HttpDownload,
         mode: DownloadLocationMode,
         customDir: String,
-        chosenUri: Uri? = null,
         gallery: Boolean = false,
         albumName: String = ""
     ) {
@@ -295,6 +279,15 @@ object DownloadHelper {
         val notificationId = notifications.showIndeterminateProgress(download.fileName)
         downloadScope.launch {
             try {
+                val storage = DownloadStorage(context, mode, customDir, albumName)
+                val chosen = if (mode == DownloadLocationMode.ASK) {
+                    val choice = DownloadSavePrompter.choose(context, download.fileName, download.mimeType)
+                    if (choice !is SaveChoice.Document) {
+                        storage.report(null, download.fileName, download.mimeType, notificationId, download.handoff)
+                        return@launch
+                    }
+                    choice.uri
+                } else null
                 val transfer = WebDownloadTransfer(
                     cookieFor = { CookieManager.getInstance().getCookie(it.toString()) },
                     statusError = Strings::httpErrorCode,
@@ -311,22 +304,9 @@ object DownloadHelper {
                     val source = DownloadProgressInput(checked, input.totalBytes) { bytes ->
                         notifications.updateTransferProgress(notificationId, download.fileName, bytes, input.totalBytes)
                     }
-                    if (gallery) {
-                        when (val result = MediaSaver.saveFromStream(context, source, download.fileName, mime, albumName)) {
-                            is MediaSaver.SaveResult.Success -> DownloadArtifact.fromUri(context, result.uri, download.fileName)
-                            is MediaSaver.SaveResult.Error -> throw IOException(result.message)
-                        }
-                    } else {
-                        saveDownload(context, download.fileName, mime, mode, customDir, chosenUri) { output ->
-                            source.copyTo(output, COPY_BUFFER_SIZE)
-                        }
-                    }
+                    storage.save(download.fileName, mime, gallery, chosen, replayable = false) { source }
                 }
-
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, Strings.savedTo.replace("%s", saved.name), Toast.LENGTH_LONG).show()
-                    notifications.showSaveComplete(saved.name, saved.path, mime, notificationId, saved.uri?.toString(), download.handoff)
-                }
+                storage.report(saved, download.fileName, mime, notificationId, download.handoff)
             } catch (e: Exception) {
                 val reason = e.message ?: Strings.unknownError
                 AppLogger.w(TAG, "In-app download failed", e)
@@ -360,63 +340,6 @@ object DownloadHelper {
                 report(bytes)
             }
         }
-    }
-
-    private fun saveDownload(
-        context: Context,
-        fileName: String,
-        mime: String,
-        mode: DownloadLocationMode,
-        customDir: String,
-        chosenUri: Uri?,
-        write: (OutputStream) -> Unit
-    ): DownloadArtifact {
-        val resolver = context.contentResolver
-        if (chosenUri != null) {
-            val output = resolver.openOutputStream(chosenUri, "wt") ?: throw IOException(Strings.cannotWriteFile)
-            output.use(write)
-            return DownloadArtifact.fromUri(context, chosenUri, fileName)
-        }
-
-        if (mode == DownloadLocationMode.CUSTOM && customDir.startsWith("content://")) {
-            val directory = DocumentFile.fromTreeUri(context, Uri.parse(customDir))
-            val target = directory?.createFile(mime, fileName) ?: throw IOException(Strings.cannotWriteFile)
-            try {
-                val output = resolver.openOutputStream(target.uri) ?: throw IOException(Strings.cannotWriteFile)
-                output.use(write)
-                return DownloadArtifact.fromUri(context, target.uri, fileName)
-            } catch (e: Exception) {
-                target.delete()
-                throw e
-            }
-        }
-
-        if (mode == DownloadLocationMode.SYSTEM_DOWNLOAD && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            return DownloadArtifact.saveToDownloads(context, fileName, mime, write)
-        }
-
-        val directory = when (mode) {
-            DownloadLocationMode.APP_PRIVATE -> context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
-            DownloadLocationMode.CUSTOM -> File(customDir)
-            DownloadLocationMode.SYSTEM_DOWNLOAD -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            DownloadLocationMode.ASK -> throw IOException(Strings.cannotWriteFile)
-        }
-        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
-            throw IOException(Strings.cannotWriteFile)
-        }
-        var target = File(directory, fileName)
-        val extension = if ('.' in fileName) "." + fileName.substringAfterLast('.') else ""
-        val stem = fileName.removeSuffix(extension)
-        var index = 1
-        while (!target.createNewFile()) target = File(directory, "${stem}_${index++}$extension")
-        try {
-            target.outputStream().use(write)
-        } catch (e: Exception) {
-            target.delete()
-            throw e
-        }
-        if (mode == DownloadLocationMode.CUSTOM) MediaSaver.scanIntoGallery(context, target, mime)
-        return DownloadArtifact.fromFile(target)
     }
 
     fun openInBrowser(context: Context, url: String) {

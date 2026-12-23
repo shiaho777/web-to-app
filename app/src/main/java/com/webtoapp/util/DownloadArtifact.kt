@@ -23,8 +23,12 @@ import java.util.UUID
 internal data class DownloadArtifact(
     val name: String,
     val path: String,
-    val uri: Uri? = null
+    val uri: Uri? = null,
+    val location: String? = null,
+    val folder: Uri? = null
 ) {
+    val displayPath: String get() = location?.takeIf { it.isNotBlank() }?.let { "$it/$name" } ?: name
+
     companion object {
         const val APK_MIME = "application/vnd.android.package-archive"
         private val mediaStoreSaveLock = Any()

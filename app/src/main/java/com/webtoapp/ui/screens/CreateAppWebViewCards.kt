@@ -3326,14 +3326,7 @@ fun SpecialSettingsCard(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         uri?.let { treeUri ->
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    treeUri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            } catch (_: Exception) {
-            }
+            com.webtoapp.util.DownloadSavePrompter.retain(context, treeUri)
             onConfigChange(config.copy(customDownloadDirUri = treeUri.toString()))
         }
     }

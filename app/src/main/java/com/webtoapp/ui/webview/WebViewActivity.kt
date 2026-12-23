@@ -3256,6 +3256,7 @@ fun WebViewScreen(
                                                 corsBypass = effectiveWebApp.webViewConfig.enableCorsBypass,
                                                 downloadLocationMode = effectiveWebApp.webViewConfig.downloadLocationMode,
                                                 customDownloadDirUri = effectiveWebApp.webViewConfig.customDownloadDirUri,
+                                                mediaAlbumName = effectiveWebApp.webViewConfig.mediaAlbumName,
                                                 appOriginUrl = effectiveWebApp.url,
                                                 directoryGrantKey = if (effectiveWebApp.id > 0) {
                                                     "app-${effectiveWebApp.id}"

@@ -322,17 +322,19 @@ object MediaSaver {
         }
 
         val uri = context.contentResolver.insert(contentUri, contentValues)
-            ?: return SaveResult.Error("Cannot create media file")
+            ?: return SaveResult.Error(Strings.cannotWriteFile)
 
         return try {
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 copyWithProgress(inputStream, outputStream, totalBytes, progressCallback)
-            } ?: return SaveResult.Error("Cannot write file")
+            } ?: throw java.io.IOException(Strings.cannotWriteFile)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 contentValues.clear()
                 contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                context.contentResolver.update(uri, contentValues, null, null)
+                if (context.contentResolver.update(uri, contentValues, null, null) != 1) {
+                    throw java.io.IOException(Strings.cannotWriteFile)
+                }
             }
 
             progressCallback?.onComplete()
@@ -371,7 +373,7 @@ object MediaSaver {
         val nameWithoutExt = fileName.substringBeforeLast(".")
         val ext = fileName.substringAfterLast(".", "")
 
-        while (targetFile.exists()) {
+        while (!targetFile.createNewFile()) {
             val newName = if (ext.isNotEmpty()) "${nameWithoutExt}_$counter.$ext" else "${nameWithoutExt}_$counter"
             targetFile = File(appDir, newName)
             counter++
@@ -410,6 +412,7 @@ object MediaSaver {
             progressCallback?.onComplete()
             SaveResult.Success(uri, targetFile.absolutePath)
         } catch (e: Exception) {
+            targetFile.delete()
             progressCallback?.onError(e.message ?: "Save failed")
             SaveResult.Error("Save failed: ${e.message}")
         }

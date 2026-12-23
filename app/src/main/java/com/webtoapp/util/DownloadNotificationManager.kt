@@ -262,7 +262,15 @@ class DownloadNotificationManager(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        notificationManager.notify(PROGRESS_NOTIFICATION_ID, notification)
+        postNotification(PROGRESS_NOTIFICATION_ID, notification)
+    }
+
+    private fun postNotification(id: Int, notification: android.app.Notification) {
+        try {
+            notificationManager.notify(id, notification)
+        } catch (e: RuntimeException) {
+            AppLogger.w(TAG, "Could not post download notification", e)
+        }
     }
 
     private fun showDownloadCompleteNotification(
@@ -270,9 +278,11 @@ class DownloadNotificationManager(private val context: Context) {
         fileName: String,
         localUri: String?,
         mimeType: String,
-        install: ApkDownloadHandoff?
+        install: ApkDownloadHandoff?,
+        displayPath: String = fileName,
+        folder: Uri? = null,
+        notificationId: Int = (COMPLETE_NOTIFICATION_ID_BASE + downloadId).toInt()
     ) {
-        val notificationId = (COMPLETE_NOTIFICATION_ID_BASE + downloadId).toInt()
 
         val openIntent = createOpenFileIntent(localUri, if (install != null) DownloadArtifact.APK_MIME else mimeType)
         val openPendingIntent = if (openIntent != null) {
@@ -318,7 +328,21 @@ class DownloadNotificationManager(private val context: Context) {
             )
         }
 
-        notificationManager.notify(notificationId, builder.build())
+        if (displayPath != fileName) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(displayPath))
+        }
+        if (folder != null) {
+            val browse = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(folder, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val pending = PendingIntent.getActivity(
+                context, notificationId, browse, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(android.R.drawable.ic_menu_agenda, Strings.downloadLocationLabel, pending)
+        }
+
+        postNotification(notificationId, builder.build())
         if (openIntent != null) install?.openIfVisible(openIntent)
     }
 
@@ -332,7 +356,7 @@ class DownloadNotificationManager(private val context: Context) {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
 
-        notificationManager.notify(notificationId, builder.build())
+        postNotification(notificationId, builder.build())
     }
 
     private fun createOpenFileIntent(localUri: String?, mimeType: String): Intent? {
@@ -390,7 +414,7 @@ class DownloadNotificationManager(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        notificationManager.notify(notificationId, notification)
+        postNotification(notificationId, notification)
         return notificationId
     }
 
@@ -405,7 +429,7 @@ class DownloadNotificationManager(private val context: Context) {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        notificationManager.notify(notificationId, notification)
+        postNotification(notificationId, notification)
     }
 
     private fun transferText(downloaded: Long, total: Long): String =
@@ -422,7 +446,7 @@ class DownloadNotificationManager(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        notificationManager.notify(notificationId, notification)
+        postNotification(notificationId, notification)
     }
 
     fun showMediaSaveComplete(
@@ -457,7 +481,11 @@ class DownloadNotificationManager(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        notificationManager.notify(notificationId, notification)
+        postNotification(notificationId, notification)
+    }
+
+    internal fun cancelProgress(notificationId: Int) {
+        notificationManager.cancel(notificationId)
     }
 
     internal fun showSaveComplete(
@@ -466,36 +494,16 @@ class DownloadNotificationManager(private val context: Context) {
         mimeType: String,
         progressNotificationId: Int,
         contentUri: String? = null,
-        handoff: ApkDownloadHandoff? = null
+        handoff: ApkDownloadHandoff? = null,
+        displayPath: String = fileName,
+        folder: Uri? = null
     ) {
-        notificationManager.cancel(progressNotificationId)
-
-        val notificationId = CUSTOM_NOTIFICATION_ID_BASE + customNotificationIdCounter.incrementAndGet()
-
-        val install = handoff?.takeIf { DownloadArtifact.isApk(fileName, mimeType) }
-        val localUri = contentUri ?: Uri.fromFile(File(filePath)).toString()
-        val openIntent = createOpenFileIntent(localUri, if (install != null) DownloadArtifact.APK_MIME else mimeType)
-        val pendingIntent = if (openIntent != null) {
-            PendingIntent.getActivity(
-                context, notificationId, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        } else null
-
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(Strings.notifDownloadComplete)
-            .setContentText(fileName)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-
-        if (pendingIntent != null) {
-            builder.setContentIntent(pendingIntent)
-            if (install != null) builder.addAction(android.R.drawable.stat_sys_download_done, Strings.install, pendingIntent)
-        }
-
-        notificationManager.notify(notificationId, builder.build())
-        if (openIntent != null) install?.openIfVisible(openIntent)
+        cancelProgress(progressNotificationId)
+        showDownloadCompleteNotification(
+            0L, fileName, contentUri ?: Uri.fromFile(File(filePath)).toString(), mimeType,
+            handoff?.takeIf { DownloadArtifact.isApk(fileName, mimeType) }, displayPath, folder,
+            CUSTOM_NOTIFICATION_ID_BASE + customNotificationIdCounter.incrementAndGet()
+        )
     }
 
     fun showSaveFailed(fileName: String, reason: String, progressNotificationId: Int) {
@@ -511,7 +519,7 @@ class DownloadNotificationManager(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        notificationManager.notify(notificationId, notification)
+        postNotification(notificationId, notification)
     }
 
     private fun formatFileSize(bytes: Long): String {
