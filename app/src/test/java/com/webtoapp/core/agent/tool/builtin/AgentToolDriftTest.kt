@@ -118,8 +118,10 @@ class AgentToolDriftTest {
     }
 
     @Test
-    fun `preview always asks because even a snapshot opens a task and tags the page`() {
+    fun `preview preserves approval checks even for snapshots`() {
         val tool = PreviewTool()
+        assertThat(tool.parametersSchema.asJsonObject.getAsJsonObject("properties").has("reload")).isTrue()
+        assertThat(tool.description).contains("background")
         assertThat(tool.isReadOnly()).isFalse()
         assertThat(tool.isReadOnly(JsonObject().apply { addProperty("appId", 1L) })).isFalse()
         assertThat(tool.isReadOnly(JsonObject().apply {

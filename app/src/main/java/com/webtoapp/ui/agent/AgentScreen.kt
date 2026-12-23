@@ -138,6 +138,9 @@ fun AgentScreen(
     val app = context.applicationContext as Application
     val vm: AgentViewModel = viewModel(factory = AgentViewModel.factory(app))
     val state by vm.ui.collectAsStateWithLifecycle()
+    val live by vm.livePreview.collectAsStateWithLifecycle()
+    val livePage = live?.takeIf { it.sessionId == state.currentSession?.id }
+    var watching by remember(livePage) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -345,6 +348,16 @@ fun AgentScreen(
             snackbarHostState = snackbar,
             onBack = leaveScreen,
             actions = {
+                if (livePage != null) {
+                    WtaIconButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            watching = true
+                        },
+                        icon = Icons.Outlined.PlayArrow,
+                        contentDescription = Strings.agentPreviewOpen
+                    )
+                }
                 WtaIconButton(
                     onClick = vm::openDrawer,
                     icon = Icons.Outlined.History,
@@ -441,6 +454,11 @@ fun AgentScreen(
                     )
                 }
                 conversationPositions.SaveableStateProvider(state.currentSession?.id.orEmpty()) {
+                    if (state.todos.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)) {
+                            TodoChecklist(state.todos)
+                        }
+                    }
                     Conversation(
                         state = state,
                         actions = messageActions,
@@ -549,6 +567,10 @@ fun AgentScreen(
         )
     }
 
+    if (watching && livePage != null) {
+        com.webtoapp.ui.agent.components.LivePreviewSheet(livePage) { watching = false }
+    }
+
     PreviewSheet(
         visible = state.previewOpen,
         state = state,
@@ -559,7 +581,7 @@ fun AgentScreen(
 
     state.pendingPermission?.let { req ->
 
-        if (!state.autoApprove) {
+        if (!state.autoApprove || req.toolName == "preview") {
             PermissionDialog(req, onResponse = { vm.answerPermission(req.toolCallId, it) })
         }
     }
@@ -851,13 +873,6 @@ private fun Conversation(
                     modifier = Modifier.animateItem(fade, placement, fade),
                     onInspectActivity = pauseFollow
                 )
-            }
-            if (state.todos.isNotEmpty()) {
-                item(key = "todos") {
-                    Box(Modifier.animateItem(fade, placement, fade)) {
-                        TodoChecklist(state.todos)
-                    }
-                }
             }
             if (state.isWorking) {
                 item(key = "streaming") {

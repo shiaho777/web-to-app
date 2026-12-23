@@ -23,6 +23,16 @@ Beyond generating web apps, plugins, userscripts, MV3 Chrome extensions, and loc
 - **Plan mode** — proposes a plan and waits for your approval before applying changes (shown with a plan-mode badge).
 - **Resilience** — automatic retry with backoff on 429/5xx responses.
 
+## Background previews and checklists
+
+Agent checks web pages in a background system WebView. Tap the play button at the top of the workbench to watch the same page. After you dismiss the panel, further checks stay in the background. The existing file preview is still available.
+
+Repeated inspections of the same target in a session reuse the page. Tools can pass `reload: true` after editing files. Scripts still require approval. Use manual preview from the app list to verify native bridges, activation flows, isolation settings and custom certificate policies.
+
+When Agent creates a checklist, a progress card stays above the conversation. Tap its header to expand or collapse it. Long checklists scroll inside the card. The card collapses when all tasks are complete.
+
+Progress is saved per session. Reopening the workbench reconnects to a running service and its pending prompts. After process death, saved progress remains and tools are never replayed automatically. Older sessions can recover checklists from retained successful tool calls.
+
 ## Local MCP
 
 Enable **Local MCP** in [About](/guide/more-features/about). The server runs only in the builder and listens on `127.0.0.1`. External clients can use the base tools, including preview. Plan mode and image tools are excluded. Writes still require confirmation on the phone.

@@ -35,7 +35,6 @@ data class AgentUiState(
     val planFilePath: String? = null,
     val pendingPlanReview: PlanReview? = null,
 
-    val todos: List<TodoManager.Item> = emptyList(),
 
     val composerValue: TextFieldValue = TextFieldValue(),
     val slashOpen: Boolean = false,
@@ -101,6 +100,8 @@ data class AgentUiState(
     val contextLoading: Boolean = false,
     val importingSkill: Boolean = false
 ) {
+    val todos: List<TodoManager.Item> get() = currentSession?.todos.orEmpty()
+
     enum class Phase { Idle, Connecting, Streaming, AwaitingTool, AwaitingUser, Error }
     enum class DrawerTab { Sessions, Files }
 

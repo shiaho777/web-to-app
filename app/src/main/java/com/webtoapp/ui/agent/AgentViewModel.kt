@@ -33,7 +33,6 @@ import com.webtoapp.core.agent.session.SessionConfig
 import com.webtoapp.core.agent.session.SessionStore
 import com.webtoapp.core.agent.session.UserAttachment
 import com.webtoapp.core.agent.session.PersistedApk
-import com.webtoapp.core.agent.todo.TodoManager
 import com.webtoapp.core.agent.tool.ToolContext
 import com.webtoapp.core.agent.tool.BuiltApkInfo
 import com.webtoapp.core.agent.tool.ToolRegistryFactory
@@ -67,7 +66,6 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private val sessionStore = SessionStore(ctx, files)
     private val skillLibrary = AgentSkillLibrary(ctx.filesDir.resolve("agent_skills"))
     private val configManager = AiConfigManager(ctx)
-    private val todoManager = TodoManager()
 
     private val imageRegistry = com.webtoapp.core.agent.imagery.DefaultImageGenerators.create(ctx)
 
@@ -118,6 +116,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     )
     val ui: StateFlow<AgentUiState> = _ui.asStateFlow()
 
+    private val _livePreview = MutableStateFlow<com.webtoapp.ui.webview.PreviewSessions.Live?>(null)
+    internal val livePreview = _livePreview.asStateFlow()
+    private var previewJob: Job? = null
     private var service: AgentService? = null
     private var bound = false
     private var eventCollectionJob: Job? = null
@@ -126,6 +127,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private var activeTurnJob: Job? = null
     private var submissionJob: Job? = null
     private val drafts = mutableMapOf<String, ComposerDraft>()
+    private var streamingTurnId: String? = null
     private var streamingSessionId: String? = null
     private var streamText = ""
     private val streamThinkingSegments = mutableListOf<ThinkingSegment>()
@@ -144,14 +146,19 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             attachToService()
         }
         override fun onServiceDisconnected(name: ComponentName?) {
+            previewJob?.cancel()
+            _livePreview.value = null
             service = null
-            bound = false
+            eventCollectionJob?.cancel()
+            permissionCollectionJob?.cancel()
+            choiceCollectionJob?.cancel()
+            activeTurnJob?.cancel()
+            if (streamingSessionId != null) cancelTurn()
         }
     }
 
     init {
         observeStreams()
-        observeTodos()
         bindService()
         observeAutoApprovePref()
         observeCurrentModel()
@@ -245,7 +252,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             prefs.setAutoApprove(enabled)
             if (enabled) {
-                _ui.value.pendingPermission?.toolCallId?.let { id ->
+                _ui.value.pendingPermission?.takeUnless { it.toolName == "preview" }?.toolCallId?.let { id ->
                     answerPermission(
                         id,
                         com.webtoapp.core.agent.permission.PermissionResponse.Allow
@@ -897,7 +904,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     val index = session.messages.indexOfFirst { it.id == editingId }
                     if (index < 0) null else sessionStore.replaceMessages(
-                        session.id, session.messages.take(index) + userMsg, expectedMessages = session.messages
+                        session.id, session.messages.take(index) + userMsg, expectedMessages = session.messages, rewind = true
                     )
                 }
                 if (updated == null) {
@@ -1254,7 +1261,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         if (index < 0) return
         viewModelScope.launch {
             val updated = sessionStore.replaceMessages(
-                session.id, session.messages.take(index), expectedMessages = session.messages
+                session.id, session.messages.take(index), expectedMessages = session.messages, rewind = true
             )
             _ui.update {
                 when {
@@ -1387,6 +1394,10 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val workingSession = parts.session
+        val todoManager = sessionStore.checklist(workingSession.id)
+        if (_ui.value.currentSession?.id != workingSession.id) return
+        val turnId = java.util.UUID.randomUUID().toString()
+        streamingTurnId = turnId
         streamingSessionId = workingSession.id
         resetStreamBuffers()
         readFilesThisTurn += parts.tailMentions
@@ -1423,6 +1434,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
         service?.start(
             AgentService.AgentRequest(
+                turnId = turnId,
                 sessionId = workingSession.id,
                 systemPrompt = parts.systemPrompt,
                 history = parts.history,
@@ -1730,14 +1742,6 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         sessionStore.get(created.id) ?: created
     }
 
-    private fun observeTodos() {
-        viewModelScope.launch {
-            todoManager.items.collect { items ->
-                _ui.update { it.copy(todos = items) }
-            }
-        }
-    }
-
     private fun bindService() {
         val intent = Intent(ctx, AgentService::class.java)
         try {
@@ -1745,47 +1749,62 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             AppLogger.w("AgentViewModel", "startForegroundService rejected, falling back to bind only", e)
         }
-        ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        bound = ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
     private fun attachToService() {
-        resumeFromActiveTurn()
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            service?.previews?.live?.collect { _livePreview.value = it }
+        }
 
         eventCollectionJob?.cancel()
         eventCollectionJob = viewModelScope.launch {
-            service?.events?.collect { handleAgentEvent(it) }
+            service?.events?.collect { update ->
+                if (update.sessionId == streamingSessionId && update.turnId == streamingTurnId) {
+                    handleAgentEvent(update.event)
+                }
+            }
         }
         permissionCollectionJob?.cancel()
         permissionCollectionJob = viewModelScope.launch {
-            service?.permissionPrompter?.requests?.collect { req ->
+            service?.permissionPrompter?.pendingRequest?.collect { req ->
                 _ui.update { it.copy(pendingPermission = req) }
             }
         }
         choiceCollectionJob?.cancel()
         choiceCollectionJob = viewModelScope.launch {
-            service?.permissionPrompter?.choices?.collect { req ->
+            service?.permissionPrompter?.pendingChoice?.collect { req ->
                 _ui.update { it.copy(pendingChoice = req) }
             }
         }
         activeTurnJob?.cancel()
         activeTurnJob = viewModelScope.launch {
             service?.activeTurn?.collect { snap ->
-                val draftId = snap?.takeIf { it.isRunning }?.draftMessage?.id
+                val draftId = snap?.takeIf {
+                    it.isRunning && it.turnId == streamingTurnId && it.sessionId == streamingSessionId
+                }?.draftMessage?.id
                 _ui.update { it.copy(streamingDraftMessageId = draftId) }
             }
         }
 
+        resumeFromActiveTurn()
         applyAutoApproveToService(_ui.value.autoApprove)
     }
 
     private fun resumeFromActiveTurn() {
         val svc = service ?: return
         val snapshot = svc.activeTurn.value ?: return
-        if (!snapshot.isRunning) return
-        val draft = snapshot.draftMessage ?: return
+        if (!snapshot.isRunning || !svc.isRunning.value) return
         if (_ui.value.currentSession?.id != snapshot.sessionId) return
-
+        if (streamingSessionId == snapshot.sessionId && streamingTurnId == snapshot.turnId) return
         streamingSessionId = snapshot.sessionId
+        streamingTurnId = snapshot.turnId
+        val draft = snapshot.draftMessage
+        if (draft == null) {
+            _ui.update { it.copy(phase = AgentUiState.Phase.Connecting) }
+            return
+        }
         cancelStreamUpdate()
         streamText = draft.content
         streamThinkingSegments.clear()
@@ -1816,6 +1835,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update {
             it.copy(
                 phase = AgentUiState.Phase.Streaming,
+                streamingDraftMessageId = draft.id,
                 streamingText = draft.content,
                 streamingThinkingSegments = streamThinkingSegments.toList(),
                 pendingToolCalls = toolSnapshot(),
@@ -2238,13 +2258,14 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             if (outgoing == ComposerDraft()) drafts.remove(previousId)
             else drafts[previousId] = outgoing
             if (previous.isWorking) cancelTurn()
+            service?.previews?.leave(previousId)
         }
         val incoming = drafts.remove(session.id) ?: if (previousId == null) outgoing else ComposerDraft()
         val checker = service?.permissionChecker
-        checker?.resetToBaseline()
+        val active = service?.activeTurn?.value?.takeIf { it.isRunning && it.sessionId == session.id }
+        if (active == null) checker?.resetToBaseline()
         planManager = checker?.let { PlanManager(session.id, files, it) }
         registryFactory = planManager?.let { ToolRegistryFactory(it, imageRegistry) }
-        todoManager.clear()
         val restoredApks = session.config.builtApksSafe.map {
             BuiltApkInfo(
                 appId = it.appId,
@@ -2285,6 +2306,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 drawerOpen = false
             )
         }
+        resumeFromActiveTurn()
     }
 
     private data class ComposerDraft(

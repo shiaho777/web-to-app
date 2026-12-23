@@ -15,7 +15,8 @@ data class AgentSession(
 
     val pinned: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>? = null
 )
 
 data class SessionConfig(
