@@ -138,6 +138,9 @@ data class ShellConfig(
     @SerializedName("targetUrl")
     val targetUrl: String = "",
 
+    @SerializedName("localMediaKinds")
+    val localMediaKinds: List<String> = emptyList(),
+
     @SerializedName("htmlUsesFileScheme")
     val htmlUsesFileScheme: Boolean = false,
 

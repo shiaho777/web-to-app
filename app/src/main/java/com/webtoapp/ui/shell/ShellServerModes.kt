@@ -180,6 +180,7 @@ fun HtmlFrontendShellMode(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 onWebViewCreated = { view ->
+                    com.webtoapp.core.webview.LocalMediaBridge.bindRuntime(view, route.url)
                     startup.prepareWebView(view)
                     if (webViewConfig.pwaOfflineEnabled) {
                         com.webtoapp.core.webview.PwaOfflineSupport.markPackagedSite(view, route.url)
@@ -305,7 +306,10 @@ fun NodeJsStaticShellMode(
                     swipeRefreshEnabled = swipeRefreshEnabled,
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
-                    onWebViewCreated = onWebViewCreated,
+                    onWebViewCreated = { view ->
+                        com.webtoapp.core.webview.LocalMediaBridge.bindRuntime(view, url)
+                        onWebViewCreated(view)
+                    },
                     onWebViewRefUpdated = onWebViewRefUpdated,
                     onBrowserSurfaceCreated = onBrowserSurfaceCreated
                 )

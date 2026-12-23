@@ -64,6 +64,14 @@ object ShellServerLauncher {
     )
 
     internal class RuntimeStartup(private val onStarting: suspend () -> Unit) : RuntimeStopper {
+        private val media = com.webtoapp.core.webview.LocalMediaServer()
+
+        fun mediaEnvironment(context: Context, config: ShellConfig) = media.start(
+            context,
+            config.localMediaKinds.orEmpty(),
+            config.packageName.takeIf { config.webViewConfig.enableNativeBridge && config.webViewConfig.nativeBridgeDirectory }
+        )
+
         private val pending = AtomicReference<RuntimeStopper?>()
 
         suspend fun register(stopper: RuntimeStopper) {
@@ -74,7 +82,11 @@ object ShellServerLauncher {
         }
 
         override fun stop() {
-            pending.getAndSet(null)?.stop()
+            try {
+                pending.getAndSet(null)?.stop()
+            } finally {
+                media.close()
+            }
         }
     }
 
@@ -149,7 +161,7 @@ object ShellServerLauncher {
             entryFile = php.entryFile.ifBlank { "index.php" },
             port = php.port,
             portConflictMode = resolvePortConflictMode(php.portConflictMode),
-            envVars = php.envVars.withRuntimeData(data),
+            envVars = php.envVars.withRuntimeData(data) + mediaEnvironment(context, config),
             phpExtensions = php.phpExtensions,
             customPhpExtensions = php.customPhpExtensions
         )
@@ -170,7 +182,7 @@ object ShellServerLauncher {
             framework = python.framework.ifEmpty { "flask" },
             port = python.port,
             portConflictMode = resolvePortConflictMode(python.portConflictMode),
-            envVars = python.envVars.withRuntimeData(data),
+            envVars = python.envVars.withRuntimeData(data) + mediaEnvironment(context, config),
             entryModule = python.entryModule,
             installDeps = true,
             customPythonExtensions = python.customPythonExtensions
@@ -197,7 +209,7 @@ object ShellServerLauncher {
             binaryName = binaryName,
             port = go.port,
             portConflictMode = resolvePortConflictMode(go.portConflictMode),
-            envVars = go.envVars.withRuntimeData(data)
+            envVars = go.envVars.withRuntimeData(data) + mediaEnvironment(context, config)
         )
         if (port > 0) return ready(port)
         val message = (runtime.serverState.value as? GoRuntime.ServerState.Error)?.message
@@ -218,7 +230,7 @@ object ShellServerLauncher {
             entryFile = node.entryFile.ifEmpty { "index.js" },
             port = node.port.coerceAtLeast(0),
             portConflictMode = resolvePortConflictMode(node.portConflictMode),
-            envVars = node.runtimeEnvironment(data),
+            envVars = node.runtimeEnvironment(data) + mediaEnvironment(context, config),
             customNodeExtensions = node.customNodeExtensions
         )
         if (port > 0) return ready(port)
@@ -239,7 +251,8 @@ object ShellServerLauncher {
             project.absolutePath,
             wordpress.phpPort,
             resolvePortConflictMode(wordpress.portConflictMode),
-            customPhpExtensions = wordpress.customPhpExtensions
+            customPhpExtensions = wordpress.customPhpExtensions,
+            envVars = mediaEnvironment(context, config)
         )
         if (port <= 0) return LaunchResult(config.targetUrl, error = Strings.phpStartFailed)
         val result = ready(port)

@@ -1,4 +1,6 @@
 package com.webtoapp.ui.webview
+
+import com.webtoapp.data.model.mediaReadKinds
 import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.sample.SampleColors
 import com.webtoapp.core.apkbuilder.isWebProject
@@ -3258,6 +3260,13 @@ fun WebViewScreen(
                                                 customDownloadDirUri = effectiveWebApp.webViewConfig.customDownloadDirUri,
                                                 mediaAlbumName = effectiveWebApp.webViewConfig.mediaAlbumName,
                                                 appOriginUrl = effectiveWebApp.url,
+                                                localMediaKinds = if (effectiveWebApp.webViewConfig.enableNativeBridge) {
+                                                    effectiveWebApp.apkExportConfig?.runtimePermissions?.mediaReadKinds().orEmpty()
+                                                } else emptyList(),
+                                                mediaOriginUrl = when (effectiveWebApp.appType.name) {
+                                                    "HTML", "FRONTEND", "NODEJS_APP", "PHP_APP", "PYTHON_APP", "GO_APP", "WORDPRESS" -> targetUrl
+                                                    else -> effectiveWebApp.url
+                                                },
                                                 directoryGrantKey = if (effectiveWebApp.id > 0) {
                                                     "app-${effectiveWebApp.id}"
                                                 } else {

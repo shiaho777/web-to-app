@@ -264,7 +264,10 @@ internal fun ShellBrowserAndroidView(
                         }
                     }
                     if (deferInitialNavigation) {
-                        deferredNavigation = { route -> navigateInitial(route) }
+                        deferredNavigation = { route ->
+                            if (wv != null) com.webtoapp.core.webview.LocalMediaBridge.bindRuntime(wv, route)
+                            navigateInitial(route)
+                        }
                     } else {
                         navigateInitial(initialUrl)
                     }

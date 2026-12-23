@@ -56,7 +56,13 @@ class WordPressPhpRuntime(private val context: Context) {
         return WordPressDependencyManager.isPhpReady(context)
     }
 
-    suspend fun startServer(documentRoot: String, port: Int = 0, portConflictMode: com.webtoapp.data.model.PortConflictMode = com.webtoapp.data.model.PortConflictMode.AUTO_KILL, customPhpExtensions: List<com.webtoapp.data.model.CustomPhpExtension> = emptyList()): Int = withContext(Dispatchers.IO) {
+    suspend fun startServer(
+        documentRoot: String,
+        port: Int = 0,
+        portConflictMode: com.webtoapp.data.model.PortConflictMode = com.webtoapp.data.model.PortConflictMode.AUTO_KILL,
+        customPhpExtensions: List<com.webtoapp.data.model.CustomPhpExtension> = emptyList(),
+        envVars: Map<String, String> = emptyMap()
+    ): Int = withContext(Dispatchers.IO) {
         try {
             if (!com.webtoapp.core.linux.RuntimeExecPolicy.canExecAppDataBinaries(context) &&
                 !com.webtoapp.core.linux.RuntimeExecPolicy.hasStaticExecBridge(context)
@@ -112,6 +118,7 @@ class WordPressPhpRuntime(private val context: Context) {
                 "TMPDIR" to context.cacheDir.absolutePath,
                 "PHP_INI_SCAN_DIR" to ""
             )
+            env.putAll(envVars)
             env.putAll(com.webtoapp.core.php.PhpServerLaunch.serverEnv(com.webtoapp.core.php.PhpServerLaunch.DEFAULT_ENTRY_FILE, context))
 
             val proxyPort = LocalDnsBridgeProxy.start()

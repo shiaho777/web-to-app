@@ -5,15 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.webtoapp.core.logging.AppLogger
 
-/**
- * System folder picker for [LocalDirectoryStore].
- *
- * The activity-result launcher has to be registered before the activity is
- * started, so each hosting activity owns one and publishes it for as long as
- * it is alive. [NativeBridge] reaches the foreground activity through
- * [DirectoryPickerRegistry] instead of holding the launcher itself.
- */
-class DirectoryPickerHost(activity: ComponentActivity) {
+class DirectoryPickerHost(private val activity: ComponentActivity) {
     private var pending: ((Uri?) -> Unit)? = null
 
     private val launcher = activity.registerForActivityResult(
@@ -24,8 +16,33 @@ class DirectoryPickerHost(activity: ComponentActivity) {
         callback?.invoke(uri)
     }
 
-    fun pick(onResult: (Uri?) -> Unit) {
-        pending?.invoke(null)
+    private var permissionPending: (() -> Unit)? = null
+    private val permissions = activity.registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val callback = permissionPending
+        permissionPending = null
+        callback?.invoke()
+    }
+
+    fun requestMedia(names: Array<String>, onResult: () -> Unit): Boolean {
+        if (activity.isDestroyed || activity.isFinishing || pending != null || permissionPending != null) return false
+        permissionPending = onResult
+        return try {
+            permissions.launch(names)
+            true
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Media permission request failed", e)
+            permissionPending = null
+            false
+        }
+    }
+
+    fun pick(onResult: (Uri?) -> Unit) = activity.runOnUiThread {
+        if (activity.isDestroyed || activity.isFinishing || pending != null || permissionPending != null) {
+            onResult(null)
+            return@runOnUiThread
+        }
         pending = onResult
         try {
             launcher.launch(null)
@@ -37,6 +54,9 @@ class DirectoryPickerHost(activity: ComponentActivity) {
     }
 
     fun cancelPending() {
+        val request = permissionPending
+        permissionPending = null
+        request?.invoke()
         val callback = pending
         pending = null
         callback?.invoke(null)

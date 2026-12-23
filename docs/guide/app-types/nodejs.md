@@ -62,3 +62,27 @@ Backed by `NodeJsConfig`.
 ### Native addons
 
 - **Custom Node extensions** (`customNodeExtensions`) — add `.node` addons, each with load order.
+
+## Local media
+
+Node.js, PHP, Python, Go and WordPress servers can read the exported media types the user grants. For selected folders, enable the native bridge's Folder capability and [pick a directory](/extensions/native-bridge#local-media) in the page. Existing `fs` calls still work on paths Android allows. Grants from cloud or document providers may have no filesystem path. Replace hardcoded directory scans with the API below for those files.
+
+The runtime receives a session URL and token at startup. Keep both server-side. Avoid logging credentials, returning them to the page or exposing a generic proxy.
+
+```js
+async function readPage(kind, after = '0') {
+  const { WTA_MEDIA_URL, WTA_MEDIA_TOKEN } = process.env
+  if (!WTA_MEDIA_URL) throw new Error('DISABLED')
+  const url = new URL('/scan/' + kind, WTA_MEDIA_URL)
+  url.searchParams.set('after', after)
+  const response = await fetch(url, {
+    headers: { Authorization: 'Bearer ' + WTA_MEDIA_TOKEN },
+    redirect: 'error'
+  })
+  const page = await response.json()
+  if (!page.ok) throw new Error(page.error)
+  return page
+}
+```
+
+Send the same authorization header on each GET or HEAD. Use `/status` for permissions and volume versions. Page through `/scan/audio`, `/scan/video` or `/scan/images` by passing `nextAfter` while `hasMore` is true. Read by kind and ID via `/file/audio/123`. Use `/scan/folder?path=...&grantId=...` and `/file/folder?path=...&grantId=...` with URL-encoded relative paths and the current grant ID. Files with known lengths support single byte ranges without copying the library.
