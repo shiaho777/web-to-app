@@ -5,6 +5,7 @@ import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ExportPermissionCatalog
+import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.ui.design.WtaSettingReveal
 import org.junit.After
 import org.junit.Test
@@ -15,6 +16,41 @@ class EditorSettingsSearchTest {
     @After
     fun restoreLanguage() {
         Strings.setLanguage(previousLanguage)
+    }
+
+    @Test
+    fun linkOpeningDefaultsToInAppAndPreservesLegacyChoices() {
+        val base = WebViewConfig(javaScriptEnabled = false)
+        assertThat(WebViewConfig().linkOpeningMode).isEqualTo(LinkOpeningMode.IN_APP)
+        val external = base.copy(openExternalLinks = true)
+        val tapped = base.copy(openTappedLinksInBrowser = true)
+        val conflicting = external.copy(openTappedLinksInBrowser = true)
+        assertThat(external.linkOpeningMode).isEqualTo(LinkOpeningMode.EXTERNAL_ONLY)
+        assertThat(tapped.linkOpeningMode).isEqualTo(LinkOpeningMode.ALL_TAPPED)
+        assertThat(conflicting.linkOpeningMode).isEqualTo(LinkOpeningMode.ALL_TAPPED)
+        for (config in listOf(base, external, tapped, conflicting)) {
+            assertThat(config.withLinkOpeningMode(LinkOpeningMode.IN_APP)).isEqualTo(base)
+            assertThat(config.withLinkOpeningMode(LinkOpeningMode.EXTERNAL_ONLY)).isEqualTo(external)
+            assertThat(config.withLinkOpeningMode(LinkOpeningMode.ALL_TAPPED)).isEqualTo(tapped)
+        }
+    }
+
+    @Test
+    fun oldLinkSettingsAndInAppModeLeadToTheMatchingOption() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val index = search()
+            for ((query, mode) in listOf(
+                Strings.openLinksInApp to LinkOpeningMode.IN_APP,
+                Strings.externalLinksSetting to LinkOpeningMode.EXTERNAL_ONLY,
+                Strings.openTappedLinksInBrowser to LinkOpeningMode.ALL_TAPPED
+            )) {
+                val entry = index.find(query).single { it.title == mode.title }
+                assertThat(entry.path).containsExactly(
+                    Strings.advancedSettings, Strings.sectionNavigation, Strings.linkOpeningMode, mode.title
+                ).inOrder()
+            }
+        }
     }
 
     @Test

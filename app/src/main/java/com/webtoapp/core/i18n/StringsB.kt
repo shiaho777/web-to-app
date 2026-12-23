@@ -1397,6 +1397,58 @@ object StringsB {
         AppLanguage.KOREAN -> "전체 화면 동영상"
     }
 
+    val linkOpeningMode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "链接打开方式"
+        AppLanguage.ENGLISH -> "Open links"
+        AppLanguage.ARABIC -> "فتح الروابط"
+        AppLanguage.PORTUGUESE -> "Abertura de links"
+        AppLanguage.SPANISH -> "Abrir enlaces"
+        AppLanguage.FRENCH -> "Ouverture des liens"
+        AppLanguage.GERMAN -> "Links öffnen"
+        AppLanguage.RUSSIAN -> "Открытие ссылок"
+        AppLanguage.JAPANESE -> "リンクの開き方"
+        AppLanguage.KOREAN -> "링크 열기 방식"
+    }
+
+    val openLinksInApp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "在应用内打开"
+        AppLanguage.ENGLISH -> "Open in the app"
+        AppLanguage.ARABIC -> "فتح داخل التطبيق"
+        AppLanguage.PORTUGUESE -> "Abrir no aplicativo"
+        AppLanguage.SPANISH -> "Abrir en la aplicación"
+        AppLanguage.FRENCH -> "Ouvrir dans l’application"
+        AppLanguage.GERMAN -> "In der App öffnen"
+        AppLanguage.RUSSIAN -> "Открывать в приложении"
+        AppLanguage.JAPANESE -> "アプリ内で開く"
+        AppLanguage.KOREAN -> "앱에서 열기"
+    }
+
+    val openAllTappedLinks: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点击的链接都用浏览器打开"
+        AppLanguage.ENGLISH -> "Open all tapped links in the browser"
+        AppLanguage.ARABIC -> "فتح كل الروابط التي تنقر عليها في المتصفح"
+        AppLanguage.PORTUGUESE -> "Abrir todos os links tocados no navegador"
+        AppLanguage.SPANISH -> "Abrir todos los enlaces pulsados en el navegador"
+        AppLanguage.FRENCH -> "Ouvrir tous les liens touchés dans le navigateur"
+        AppLanguage.GERMAN -> "Alle angetippten Links im Browser öffnen"
+        AppLanguage.RUSSIAN -> "Открывать все нажатые ссылки в браузере"
+        AppLanguage.JAPANESE -> "タップしたリンクはすべてブラウザで開く"
+        AppLanguage.KOREAN -> "탭한 링크를 모두 브라우저에서 열기"
+    }
+
+    val externalLinksOnlyInBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅外部链接用浏览器打开"
+        AppLanguage.ENGLISH -> "Open only external links in the browser"
+        AppLanguage.ARABIC -> "فتح الروابط الخارجية فقط في المتصفح"
+        AppLanguage.PORTUGUESE -> "Abrir apenas links externos no navegador"
+        AppLanguage.SPANISH -> "Abrir solo los enlaces externos en el navegador"
+        AppLanguage.FRENCH -> "Ouvrir uniquement les liens externes dans le navigateur"
+        AppLanguage.GERMAN -> "Nur externe Links im Browser öffnen"
+        AppLanguage.RUSSIAN -> "Открывать в браузере только внешние ссылки"
+        AppLanguage.JAPANESE -> "外部リンクのみブラウザで開く"
+        AppLanguage.KOREAN -> "외부 링크만 브라우저에서 열기"
+    }
+
     val externalLinksSetting: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "外部链接"
         AppLanguage.ENGLISH -> "External Links"

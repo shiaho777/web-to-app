@@ -1366,6 +1366,10 @@ object Strings {
     val autoRefreshShowCountdownLabel: String get() = StringsB.autoRefreshShowCountdownLabel
     val autoRefreshShowCountdownDesc: String get() = StringsB.autoRefreshShowCountdownDesc
     val fullscreenVideoSetting: String get() = StringsB.fullscreenVideoSetting
+    val linkOpeningMode: String get() = StringsB.linkOpeningMode
+    val openLinksInApp: String get() = StringsB.openLinksInApp
+    val openAllTappedLinks: String get() = StringsB.openAllTappedLinks
+    val externalLinksOnlyInBrowser: String get() = StringsB.externalLinksOnlyInBrowser
     val externalLinksSetting: String get() = StringsB.externalLinksSetting
     val externalLinksSettingHint: String get() = StringsB.externalLinksSettingHint
     val openTappedLinksInBrowser: String get() = StringsB.openTappedLinksInBrowser

@@ -189,7 +189,9 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         Strings.crossOriginIsolationSetting -> config.enableCrossOriginIsolation
         Strings.databaseStorageTitle -> config.databaseEnabled
         Strings.overscrollEffectSetting -> config.overscrollEffectEnabled
-        Strings.openTappedLinksInBrowser -> config.openTappedLinksInBrowser
+        Strings.openLinksInApp -> config.linkOpeningMode == LinkOpeningMode.IN_APP
+        Strings.externalLinksOnlyInBrowser -> config.linkOpeningMode == LinkOpeningMode.EXTERNAL_ONLY
+        Strings.openAllTappedLinks -> config.linkOpeningMode == LinkOpeningMode.ALL_TAPPED
         Strings.popupBlockerSetting -> config.popupBlockerEnabled
         Strings.autoRefreshSettingLabel -> config.autoRefreshEnabled
         Strings.hostsMappingTitle -> config.hostsMappingEnabled
