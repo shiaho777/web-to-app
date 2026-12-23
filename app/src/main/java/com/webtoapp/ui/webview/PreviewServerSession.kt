@@ -1,6 +1,7 @@
 package com.webtoapp.ui.webview
 
 import android.content.Context
+import com.webtoapp.data.model.mediaReadKinds
 import android.net.Uri
 import com.webtoapp.core.golang.GoDependencyManager
 import com.webtoapp.core.golang.GoRuntime
@@ -50,6 +51,14 @@ internal class PreviewServerSession(
     private val publish: suspend (ServerPreviewState) -> Unit,
     private val onProjectCreated: suspend (WebApp) -> Unit
 ) : AutoCloseable {
+    private val media = com.webtoapp.core.webview.LocalMediaServer()
+
+    private fun mediaEnvironment(): Map<String, String> {
+        val directory = app.webViewConfig.enableNativeBridge && app.webViewConfig.nativeBridgeCapabilities.directory
+        val key = if (app.id > 0) "app-${app.id}" else "draft-${app.packageName ?: app.url}"
+        return media.start(context, app.apkExportConfig?.runtimePermissions?.mediaReadKinds().orEmpty(), key.takeIf { directory })
+    }
+
     private var stopBackend: (() -> Unit)? = null
     private var staticServer: LocalHttpServer? = null
 
@@ -85,11 +94,16 @@ internal class PreviewServerSession(
             staticServer?.stop()
         } finally {
             staticServer = null
-            backend?.invoke()
+            try {
+                backend?.invoke()
+            } finally {
+                media.close()
+            }
         }
     }
 
     private suspend fun fail(state: ServerPreviewState): Nothing? {
+        media.close()
         publish(state)
         return null
     }
@@ -144,7 +158,8 @@ internal class PreviewServerSession(
         stopBackend = runtime::stopServer
         val port = runtime.startServer(
             project.absolutePath, config.phpPort, config.portConflictMode,
-            customPhpExtensions = config.customPhpExtensions
+            customPhpExtensions = config.customPhpExtensions,
+            envVars = mediaEnvironment()
         )
         if (port <= 0) return fail(WordPressPreviewState.Error(Strings.wpServerError))
         val url = "http://127.0.0.1:$port"
@@ -218,7 +233,7 @@ internal class PreviewServerSession(
             entryFile = actualEntryFile,
             port = config.phpPort,
             portConflictMode = config.portConflictMode,
-            envVars = config.envVars,
+            envVars = config.envVars + mediaEnvironment(),
             phpExtensions = config.phpExtensions,
             customPhpExtensions = config.customPhpExtensions
         )
@@ -272,7 +287,7 @@ internal class PreviewServerSession(
                 framework = actualFramework,
                 port = config.serverPort,
                 portConflictMode = config.portConflictMode,
-                envVars = config.envVars,
+                envVars = config.envVars + mediaEnvironment(),
                 entryModule = config.entryModule,
                 installDeps = config.hasPipDeps,
                 customPythonExtensions = config.customPythonExtensions
@@ -309,7 +324,7 @@ internal class PreviewServerSession(
                 entryFile = config.entryFile.ifBlank { "index.js" },
                 port = config.serverPort,
                 portConflictMode = config.portConflictMode,
-                envVars = config.envVars,
+                envVars = config.envVars + mediaEnvironment(),
                 customNodeExtensions = config.customNodeExtensions
             )
             if (port > 0) return "http://127.0.0.1:$port"
@@ -345,7 +360,7 @@ internal class PreviewServerSession(
             binaryName = binary,
             port = config.serverPort,
             portConflictMode = config.portConflictMode,
-            envVars = config.envVars
+            envVars = config.envVars + mediaEnvironment()
         )
         if (port > 0) return "http://127.0.0.1:$port"
         val message = (runtime.serverState.value as? GoRuntime.ServerState.Error)?.message

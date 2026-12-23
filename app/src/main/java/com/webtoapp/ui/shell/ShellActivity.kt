@@ -840,6 +840,7 @@ class ShellActivity : AppCompatActivity() {
                                 customDownloadDirUri = config.webViewConfig.customDownloadDirUri,
                                 mediaAlbumName = config.webViewConfig.mediaAlbumName,
                                 appOriginUrl = config.targetUrl,
+                                localMediaKinds = if (config.webViewConfig.enableNativeBridge) config.localMediaKinds.orEmpty() else emptyList(),
                                 directoryGrantKey = config.packageName
                             )
                             this@ShellActivity.nativeBridge = nativeBridge

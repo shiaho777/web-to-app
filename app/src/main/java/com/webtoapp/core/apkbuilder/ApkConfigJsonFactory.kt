@@ -1,5 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.mediaReadKinds
+
 internal object ApkConfigJsonFactory {
     const val SCHEMA_VERSION = 1
     const val FLOATING_WINDOW_MINIMIZED_ICON_ASSET = "floating_window_minimized_icon.png"
@@ -53,6 +55,7 @@ internal object ApkConfigJsonFactory {
         "targetUrl" to meta.targetUrl,
         "htmlUsesFileScheme" to meta.htmlUsesFileScheme,
         "loggingEnabled" to meta.loggingEnabled,
+        "localMediaKinds" to runtimePermissions.mediaReadKinds(),
         "androidTvMode" to meta.androidTvMode,
         "versionCode" to meta.versionCode,
         "versionName" to meta.versionName,

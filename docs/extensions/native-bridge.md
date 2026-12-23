@@ -156,6 +156,34 @@ Use `getDirectoryHandle(name, { create: true })` for subfolders, `entries()` to 
 
 The compatibility handles cannot be saved in IndexedDB. After a reload, if `WtaDirectory.restoreHandle` is available, call `await WtaDirectory.restoreHandle({ mode: 'readwrite' })` to reuse the current grant. If permission is missing, offer the picker again on a tap. Changing or releasing the folder invalidates old handles.
 
+## Local media
+
+Enable the native bridge and select the audio, video or image read permissions needed for export. System WebViews supporting web messages expose `WtaMedia` to the app's main page. To use a folder alone, enable the Folder capability and skip device-wide media permissions. Preview and installed apps have separate grants.
+
+Call `await WtaMedia.request('audio')` from a button to request access again. If Android suppresses the prompt, the user can restore access in system app settings. Fetch one page at a time and open a file URL only when needed.
+
+```js
+async function loadTracks(after = '0') {
+  const page = await WtaMedia.scan('audio', { after, limit: 100 })
+  if (!page.ok) throw new Error(page.error)
+  return page
+}
+
+async function play(track, player) {
+  const file = await WtaMedia.openUrl('audio', { id: track.id })
+  if (!file.ok) throw new Error(file.error)
+  player.src = file.url
+  player.addEventListener('ended', () => WtaMedia.closeUrl(file.url), { once: true })
+  await player.play()
+}
+```
+
+- `status()` reports per-kind access (`full`, `partial`, `denied`), folder grants and available media volume versions in `generations`. Check again on resume. Refresh from the start after changes to versions, selected items or permissions to catch edits and deletions.
+- `scan(kind, options)` accepts `audio`, `video`, `images` and `folder`. Pages hold up to 200 items. While `hasMore` is true, pass `nextAfter` as the next `after`. Keep media IDs as strings. Only an empty `entries` with `ok: true` means an empty page.
+- After a button calls `await WtaDirectory.pick()`, use `WtaMedia.scan('folder', {path: '', grantId})` for one level. Pass a child directory's `path` to enumerate it. Call `WtaMedia.openUrl('folder', {path, grantId})` with a file's relative path and the same grant. Discard old links and cursors after changing folders.
+- `DISABLED` means the capability was omitted, `PERMISSION_DENIED` means access was denied, `NO_GRANT` and `STALE_GRANT` require a folder grant check, and `NOT_FOUND` means the item is missing. Only the app's own top-level origin can use the bridge.
+- [Local backend integration](/guide/app-types/nodejs#local-media)
+
 ## Device and network
 
 ```javascript

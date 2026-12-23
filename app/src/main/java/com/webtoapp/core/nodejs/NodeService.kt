@@ -419,7 +419,7 @@ class NodeService : Service() {
                 try {
                     android.system.Os.setenv(key, value, true)
                 } catch (e: Exception) {
-                    AppLogger.w(TAG, "设置环境变量失败: $key=$value, ${e.message}")
+                    AppLogger.w(TAG, "设置环境变量失败: $key")
                 }
             }
         } catch (e: Exception) {

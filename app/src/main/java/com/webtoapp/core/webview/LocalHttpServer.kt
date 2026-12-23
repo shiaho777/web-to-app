@@ -74,12 +74,15 @@ class LocalHttpServer(
         private val openFile: (String) -> MemoryEntry?,
         private val containsDirectory: (String) -> Boolean,
         val cacheControl: String = "no-store",
+        internal val authorization: String? = null,
     ) {
         class MemoryEntry(
             val length: Long,
             val etag: String? = null,
             val immutable: Boolean = false,
             val openAt: ((Long) -> InputStream)? = null,
+            val contentType: String? = null,
+            val status: Int = 200,
             val openStream: () -> InputStream,
         )
 
@@ -258,6 +261,7 @@ class LocalHttpServer(
                 if (parts.size < 2) return
 
                 var keepAlive = parts.getOrNull(2) == "HTTP/1.1" && index < MAX_REQUESTS_PER_CONNECTION
+                var authorization: String? = null
                 var headerLength = 0
                 var ifNoneMatch: String? = null
                 var range: String? = null
@@ -276,6 +280,7 @@ class LocalHttpServer(
                         "connection" -> if (value.split(',').any { it.trim().equals("close", ignoreCase = true) }) {
                             keepAlive = false
                         }
+                        "authorization" -> authorization = if (authorization == null) value else ""
                         "transfer-encoding" -> keepAlive = false
                         "content-length" -> if (value != "0") keepAlive = false
                         "if-none-match" -> ifNoneMatch = ifNoneMatch?.let { "$it,$value" } ?: value
@@ -288,10 +293,21 @@ class LocalHttpServer(
                     sendError(output, 405, "Method Not Allowed", keepAlive = false)
                     return
                 }
-                val path = URLDecoder.decode(parts[1].substringBefore('?'), "UTF-8").ifEmpty { "/" }
+                val privateSite = site.memory?.takeIf { it.authorization != null }
+                if (privateSite != null && privateSite.authorization != authorization) {
+                    sendError(output, 403, "Forbidden", keepAlive = false, headOnly = parts[0] == "HEAD")
+                    return
+                }
                 val request = ClientRequest(parts[0] == "HEAD", ifNoneMatch, range, ifRange)
                 val response = ClientResponse(output, commonHeaders, buffer, keepAlive, request)
-                serve(path, response, site)
+                if (privateSite == null) {
+                    val path = URLDecoder.decode(parts[1].substringBefore('?'), "UTF-8").ifEmpty { "/" }
+                    serve(path, response, site)
+                } else {
+                    val entry = privateSite.open(parts[1])
+                    if (entry == null) response.error(404, "Not Found")
+                    else response.sendEntry(parts[1], entry, "no-store")
+                }
                 if (!response.keepAlive) return
                 socket.soTimeout = KEEP_ALIVE_IDLE_MS
             }
@@ -391,7 +407,7 @@ class LocalHttpServer(
     ) {
         fun sendEntry(path: String, entry: MemorySite.MemoryEntry, cacheControl: String) {
             val cache = if (entry.immutable) "public, max-age=31536000, immutable" else cacheControl
-            val mimeType = getMimeType(path)
+            val mimeType = entry.contentType ?: getMimeType(path)
             val headers = buildString {
                 entry.etag?.let { append("ETag: $it\r\n") }
                 append(if (entry.openAt == null) "Accept-Ranges: none\r\n" else "Accept-Ranges: bytes\r\n")
@@ -407,6 +423,30 @@ class LocalHttpServer(
                 return
             }
 
+            if (entry.status != 200) {
+                val reason = when (entry.status) {
+                    403 -> "Forbidden"
+                    404 -> "Not Found"
+                    503 -> "Service Unavailable"
+                    else -> "Bad Request"
+                }
+                entry.openStream().use { input ->
+                    writeHead(entry.status, reason, mimeType, entry.length, cache, headers)
+                    sendBody(input, entry.length, verifyEnd = true)
+                }
+                return
+            }
+            fun open(source: () -> InputStream): InputStream? = try {
+                source()
+            } catch (e: Exception) {
+                if (entry.contentType == null) throw e
+                when (e) {
+                    is SecurityException -> error(403, "Forbidden")
+                    is FileNotFoundException -> error(404, "Not Found")
+                    else -> error(503, "Service Unavailable")
+                }
+                null
+            }
             val openAt = entry.openAt
             val rangeHeader = request.range
             if (!request.headOnly && openAt != null && rangeHeader != null &&
@@ -420,7 +460,8 @@ class LocalHttpServer(
                     return
                 }
                 val rangeHeaders = headers + "Content-Range: bytes ${range.start}-${range.end}/${entry.length}\r\n"
-                openAt(range.start).use { input ->
+                val stream = open { openAt(range.start) } ?: return
+                stream.use { input ->
                     writeHead(206, "Partial Content", mimeType, range.length, cache, rangeHeaders)
                     sendBody(input, range.length, verifyEnd = false)
                 }
@@ -428,12 +469,13 @@ class LocalHttpServer(
             }
 
             if (entry.length < 0 && !request.headOnly) keepAlive = false
-            if (request.headOnly && entry.etag != null) {
+            if (request.headOnly && (entry.etag != null || entry.contentType != null)) {
                 writeHead(200, "OK", mimeType, entry.length, cache, headers)
                 output.flush()
                 return
             }
-            entry.openStream().use { input ->
+            val stream = open(entry.openStream) ?: return
+            stream.use { input ->
                 writeHead(200, "OK", mimeType, entry.length, cache, headers)
                 sendBody(input, entry.length, verifyEnd = true)
             }
@@ -509,7 +551,7 @@ class LocalHttpServer(
             url.host != LOOPBACK_HOST || url.port != port || url.encodedQuery != null ||
             source.isolated
         ) return null
-        val site = source.memory?.takeIf { it.cacheControl == "no-cache" } ?: return null
+        val site = source.memory?.takeIf { it.authorization == null && it.cacheControl == "no-cache" } ?: return null
         val origin = buildLoopbackBaseUrl(port)
         if (pageUrl?.startsWith("$origin/") != true) return null
         val headers = request.requestHeaders.orEmpty()

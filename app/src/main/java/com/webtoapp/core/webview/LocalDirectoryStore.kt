@@ -3,6 +3,8 @@ package com.webtoapp.core.webview
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -40,7 +42,7 @@ class LocalDirectoryStore internal constructor(
         var position: Long = 0
     )
 
-    private data class StreamKey(val store: LocalDirectoryStore, val generation: Long, val path: List<String>)
+    private data class StreamKey(val store: LocalDirectoryStore, val generation: Long, val grant: String, val path: List<String>)
 
     internal data class StreamFile(
         val size: Long,
@@ -74,7 +76,7 @@ class LocalDirectoryStore internal constructor(
             return error("PERSIST_FAILED", "The selected folder cannot be read")
         }
         val previous = storedUri()
-        if (previous != null && previous != uri) {
+        if (previous != null && previous != uri && !shared(previous)) {
             runCatching { context.contentResolver.releasePersistableUriPermission(previous, readWrite) }
         }
         val id = if (previous == uri) prefs.getString(grantIdKey, null) else null
@@ -84,12 +86,16 @@ class LocalDirectoryStore internal constructor(
         infoLocked()
     }
 
+    private fun shared(uri: Uri) = prefs.all.any { (key, value) ->
+        key != prefsKey() && key.startsWith("grant_") && value == uri.toString()
+    }
+
     fun release(): String = synchronized(lock) {
         invalidateReads()
         val uri = storedUri()
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
+            if (!shared(uri)) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
             prefs.edit().remove(prefsKey()).remove(grantIdKey).apply()
         }
         infoLocked()
@@ -120,6 +126,48 @@ class LocalDirectoryStore internal constructor(
             put("entries", entries)
             put("truncated", truncated)
         }.toString()
+    }
+
+    internal fun listPage(relativePath: String, offset: Int, limit: Int, expectedGrant: String): JSONObject = synchronized(lock) {
+        val parts = parseDirectoryPath(relativePath) ?: return mediaError("BAD_PATH")
+        val root = root() ?: return mediaError("NO_GRANT")
+        val grant = grantId()
+        if (expectedGrant.isNotEmpty() && grant != expectedGrant) return mediaError("STALE_GRANT")
+        val node = walk(root, parts) ?: return mediaError("NOT_FOUND")
+        if (!node.isDirectory) return mediaError("NOT_A_DIRECTORY")
+        val entries = JSONArray()
+        var next = offset
+        fun add(name: String?, type: String?, size: Long, modified: Long) {
+            next++
+            if (name == null || parseDirectoryPath(name) != listOf(name)) return
+            val path = (parts + name).joinToString("/")
+            val directory = type == Document.MIME_TYPE_DIR
+            entries.put(JSONObject().put("name", name).put("path", path).put("directory", directory)
+                .put("mime", type ?: mimeFor(name)).put("size", size).put("modified", modified / 1000))
+        }
+        val more = if (node.uri.scheme == "file") {
+            val files = node.listFiles()
+            while (next < files.size && entries.length() < limit) {
+                val child = files[next]
+                add(child.name, if (child.isDirectory) Document.MIME_TYPE_DIR else child.type, child.length(), child.lastModified())
+            }
+            next < files.size
+        } else {
+            val uri = DocumentsContract.buildChildDocumentsUriUsingTree(node.uri, DocumentsContract.getDocumentId(node.uri))
+            val columns = arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+            val cursor = context.contentResolver.query(uri, columns, null, null, null) ?: return mediaError("READ_FAILED")
+            cursor.use {
+                if (it.extras.getBoolean(DocumentsContract.EXTRA_LOADING)) return mediaError("LOADING")
+                if (it.extras.containsKey(DocumentsContract.EXTRA_ERROR)) return mediaError("READ_FAILED")
+                it.moveToPosition(offset - 1)
+                while (entries.length() < limit && it.moveToNext()) {
+                    add(it.getString(0), it.getString(1), if (it.isNull(2)) -1 else it.getLong(2), it.getLong(3))
+                }
+                it.moveToNext()
+            }
+        }
+        JSONObject().put("ok", true).put("entries", entries).put("nextAfter", next.toString())
+            .put("hasMore", more).put("grantId", grant)
     }
 
     fun read(relativePath: String, offset: Long, length: Int): String = synchronized(lock) {
@@ -169,17 +217,19 @@ class LocalDirectoryStore internal constructor(
         readPayload(if (sizeKnown) cursor.size else safeOffset + data.size, safeOffset, data, eof)
     }
 
-    internal fun streamFile(relativePath: String): StreamFile = synchronized(lock) {
+    internal fun streamFile(relativePath: String, expectedGrant: String? = null): StreamFile = synchronized(lock) {
         val parts = parseDirectoryPath(relativePath)?.takeIf { it.isNotEmpty() }
             ?: throw StreamFileException("BAD_PATH", "Name a file inside the folder")
         val root = root(verifyReadable = false) ?: throw StreamFileException("NO_GRANT", "No folder has been chosen")
+        val grant = grantId()
+        if (expectedGrant != null && expectedGrant != grant) throw StreamFileException("STALE_GRANT", relativePath)
         val node = walk(root, parts) ?: throw StreamFileException("NOT_FOUND", "No such file in the granted folder")
         if (!node.isFile) throw StreamFileException("NOT_A_FILE", "That entry is a folder")
         val size = node.length().takeIf { it > 0 || node.uri.scheme == "file" } ?: -1L
         val currentGrant = generation
-        StreamFile(size, mimeFor(parts.last()), StreamKey(this, currentGrant, parts)) { offset ->
+        StreamFile(size, mimeFor(parts.last()), StreamKey(this, currentGrant, grant, parts)) { offset ->
             synchronized(lock) {
-                if (currentGrant != generation || root(verifyReadable = false)?.uri != root.uri) {
+                if (currentGrant != generation || grant != prefs.getString(grantIdKey, null) || root(verifyReadable = false)?.uri != root.uri) {
                     null
                 } else {
                     openStreamAt(node, offset)

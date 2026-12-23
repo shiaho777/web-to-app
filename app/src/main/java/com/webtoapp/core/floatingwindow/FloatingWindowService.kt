@@ -300,6 +300,7 @@ class FloatingWindowService : Service() {
                             customDownloadDirUri = customDownloadDirUri,
                             mediaAlbumName = shellConfig.webViewConfig.mediaAlbumName,
                             appOriginUrl = shellConfig.targetUrl,
+                            localMediaKinds = if (shellConfig.webViewConfig.enableNativeBridge) shellConfig.localMediaKinds.orEmpty() else emptyList(),
                             directoryGrantKey = shellConfig.packageName
                         )
                         webView.addJavascriptInterface(

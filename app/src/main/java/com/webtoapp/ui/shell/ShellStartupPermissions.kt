@@ -50,19 +50,25 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
 
     fun requestConfiguredPermissions(floatingWindowHandlesOverlay: Boolean = false, installOnDownload: Boolean = false) {
         val prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_REQUESTED, false)) {
-            return
-        }
-        prefs.edit().putBoolean(KEY_REQUESTED, true).commit()
-
         val declared = declaredPermissions()
-        if (declared.isEmpty()) {
-            return
+        if (declared.isEmpty()) return
+        val previous = prefs.getStringSet(KEY_PERMISSIONS, null)
+        val migrated = previous == null && prefs.getBoolean(KEY_REQUESTED, false)
+        val target = runtimeTargetSdk()
+        val eligible = ExportPermissionCatalog.entries.filter {
+            it.manifest in declared && it.requestsAtRuntime(Build.VERSION.SDK_INT, target)
+        }.map { it.manifest }.toSet()
+        val newlyDeclared = when {
+            migrated -> eligible.filterTo(mutableSetOf()) {
+                it == "android.permission.READ_EXTERNAL_STORAGE" || it.startsWith("android.permission.READ_MEDIA_")
+            }
+            else -> eligible - previous.orEmpty()
         }
-
-        buildSpecialQueue(declared, floatingWindowHandlesOverlay, installOnDownload)
-
-        val (batch, separate) = dangerousRequests(declared)
+        if (previous == null && !migrated) {
+            buildSpecialQueue(declared, floatingWindowHandlesOverlay, installOnDownload)
+        }
+        val (batch, separate) = dangerousRequests(newlyDeclared)
+        if (previous != eligible) prefs.edit().putStringSet(KEY_PERMISSIONS, eligible).apply()
         separateQueue.clear()
         separateQueue.addAll(separate)
         when {
@@ -91,15 +97,15 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
     }
 
     private fun dangerousRequests(declared: Set<String>): Pair<List<String>, List<String>> {
-        val sdk = Build.VERSION.SDK_INT
-        val target = runtimeTargetSdk()
         val batch = mutableListOf<String>()
         val separate = mutableListOf<String>()
         for (perm in ExportPermissionCatalog.entries) {
             if (perm.manifest !in declared) continue
-            if (!perm.requestsAtRuntime(sdk, target)) continue
             if (isGranted(perm.manifest)) continue
             if (perm.requestSeparately) separate += perm.manifest else batch += perm.manifest
+        }
+        if ("android.permission.READ_MEDIA_IMAGES" !in batch && "android.permission.READ_MEDIA_VIDEO" !in batch) {
+            batch.remove("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")
         }
         return batch to separate
     }
@@ -237,6 +243,7 @@ class ShellStartupPermissions(private val activity: AppCompatActivity) {
     companion object {
         private const val TAG = "ShellStartupPerms"
         private const val PREFS_NAME = "shell_startup_permissions"
+        private const val KEY_PERMISSIONS = "requested_permissions_v2"
         private const val KEY_REQUESTED = "initial_request_done"
     }
 }

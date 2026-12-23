@@ -156,6 +156,34 @@ async function saveBackup(records) {
 
 兼容接口返回的句柄无法存入 IndexedDB。页面重新加载后，如果存在 `WtaDirectory.restoreHandle`，可以调用 `await WtaDirectory.restoreHandle({ mode: 'readwrite' })` 恢复当前授权。如果授权失效，请让用户再次点击按钮选择文件夹。更换文件夹或解除授权后，旧句柄会失效。
 
+## 本地媒体
+
+在导出权限里按需选择读取音频、视频或图片，并开启原生桥。支持 Web 消息的系统 WebView 会给应用主页面提供 `WtaMedia`。只需要自选文件夹时，打开原生桥的「文件夹」即可，无须申请整机媒体权限。预览和安装后的授权相互独立。
+
+在用户点击按钮时调用 `await WtaMedia.request('audio')` 可重新申请权限。系统不再弹窗时，让用户在系统的应用权限设置中恢复授权。以下代码每次只读一页，点击播放时再生成文件链接。
+
+```js
+async function loadTracks(after = '0') {
+  const page = await WtaMedia.scan('audio', { after, limit: 100 })
+  if (!page.ok) throw new Error(page.error)
+  return page
+}
+
+async function play(track, player) {
+  const file = await WtaMedia.openUrl('audio', { id: track.id })
+  if (!file.ok) throw new Error(file.error)
+  player.src = file.url
+  player.addEventListener('ended', () => WtaMedia.closeUrl(file.url), { once: true })
+  await player.play()
+}
+```
+
+- `status()` 返回各类权限状态（`full`、`partial`、`denied`）、目录授权及可用的媒体库版本 `generations`。回到前台时重新检查。版本变化、选中项变化或重新授权后从头刷新，可发现修改和删除。
+- `scan(kind, options)` 支持 `audio`、`video`、`images` 和 `folder`。每页最多 200 条，`hasMore` 为真时把 `nextAfter` 传给下一页的 `after`。媒体 ID 用字符串传递。只有 `ok: true` 且 `entries` 为空才表示本页无文件。
+- 点击按钮调用 `await WtaDirectory.pick()` 后，用 `WtaMedia.scan('folder', {path: '', grantId})` 读取一层目录。子目录用条目的 `path` 继续列举。将同一个 `grantId` 和文件的相对 `path` 传给 `WtaMedia.openUrl('folder', {path, grantId})`。切换目录后丢弃旧链接和分页位置。
+- `DISABLED` 表示没有配置该能力，`PERMISSION_DENIED` 表示未授权，`NO_GRANT` 或 `STALE_GRANT` 需要重新确认目录，`NOT_FOUND` 表示找不到该项。仅允许应用自身来源的主页面使用，跳转到其他网站后无法继续读取。
+- [本地后端接入](/zh/guide/app-types/nodejs#本地媒体)
+
 ## 设备和网络
 
 ```javascript

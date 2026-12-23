@@ -78,7 +78,9 @@ class NativeBridge(
     private val callerPageUrlProvider: (() -> String?)? = null,
 
     private val directoryGrantKey: String = "",
-    private val mediaAlbumName: String = ""
+    private val mediaAlbumName: String = "",
+    private val localMediaKinds: List<String> = emptyList(),
+    private val mediaOriginUrl: String = appOriginUrl
 ) {
     fun networkBridgeScope(): String =
         if (corsBypass) "CORS_BYPASS" else networkScope
@@ -91,6 +93,10 @@ class NativeBridge(
     }
 
     fun installDirectoryHelper(webView: WebView) {
+        if (capabilities.directory || localMediaKinds.isNotEmpty()) {
+            val library = LocalMediaLibrary(context.applicationContext, localMediaKinds, if (capabilities.directory) directoryStore else null)
+            LocalMediaBridge.install(webView, scope, library, mediaOriginUrl)
+        }
         if (!capabilities.directory) return
         val script = LocalDirectoryScript.SOURCE
         try {
@@ -2203,12 +2209,14 @@ await WtaDirectory.write('exports/image.png', pngBytes);
         val callerPageUrl = resolveCallerPageUrl()
         val callerOrigin = directoryCallerOrigin(callerPageUrl)
         host.pick { uri ->
-            val payload = if (uri == null) {
-                directoryErrorObject("CANCELLED", "The folder picker was dismissed")
-            } else {
-                org.json.JSONObject(directoryStore.remember(uri))
+            scope.launch(Dispatchers.IO) {
+                val payload = if (uri == null) {
+                    directoryErrorObject("CANCELLED", "The folder picker was dismissed")
+                } else {
+                    mediaResult { org.json.JSONObject(directoryStore.remember(uri)) }
+                }
+                dispatchDirectoryResult(requestId, payload, callerOrigin, callerPageUrl)
             }
-            dispatchDirectoryResult(requestId, payload, callerOrigin, callerPageUrl)
         }
         return org.json.JSONObject().apply {
             put("ok", true)

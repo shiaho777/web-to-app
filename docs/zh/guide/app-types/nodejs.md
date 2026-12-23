@@ -56,3 +56,27 @@ Express/Fastify/Koa 应用、API 和服务端演示。
 ### 原生插件
 
 - **自定义 Node 扩展**(`customNodeExtensions`)—— 添加 `.node` 插件,各带加载顺序。
+
+## 本地媒体
+
+Node.js、PHP、Python、Go 和 WordPress 服务可读取导出时选择并经用户授权的媒体。自选目录需打开原生桥的文件夹能力，再从页面[选择目录](/zh/extensions/native-bridge#本地媒体)。原有 `fs` 调用仍可读取系统允许的路径。Android 授予的目录可能来自云端或文档提供方，没有可直接遍历的磁盘路径。此时要将写死路径的扫描逻辑改用下方接口。
+
+本地服务启动时会获得只在本次运行有效的地址和令牌。只在后端使用，勿写入日志、传给网页或暴露通用转发接口。
+
+```js
+async function readPage(kind, after = '0') {
+  const { WTA_MEDIA_URL, WTA_MEDIA_TOKEN } = process.env
+  if (!WTA_MEDIA_URL) throw new Error('DISABLED')
+  const url = new URL('/scan/' + kind, WTA_MEDIA_URL)
+  url.searchParams.set('after', after)
+  const response = await fetch(url, {
+    headers: { Authorization: 'Bearer ' + WTA_MEDIA_TOKEN },
+    redirect: 'error'
+  })
+  const page = await response.json()
+  if (!page.ok) throw new Error(page.error)
+  return page
+}
+```
+
+每次 GET 或 HEAD 请求都要带相同的授权头。`/status` 查询授权和媒体库版本。`/scan/audio`、`/scan/video`、`/scan/images` 按 ID 分页，`hasMore` 为真时继续传入 `nextAfter`。`/file/audio/123` 按类别和 ID 读取文件。目录接口为 `/scan/folder?path=...&grantId=...`、`/file/folder?path=...&grantId=...`，使用 URL 编码的相对路径和当前目录授权 ID。已知长度的文件支持单段 Range 请求，无须复制整库。
