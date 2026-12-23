@@ -4,93 +4,91 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContract
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.ui.shell.DownloadSaveActivity
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import java.util.UUID
 
-/**
- * Shows the system save dialog (ACTION_CREATE_DOCUMENT) once per download and
- * returns the document the user created. Prompts are queued so a second
- * download waits until the first dialog closes.
- */
+internal sealed interface SaveChoice {
+    data class Document(val uri: Uri) : SaveChoice
+    data class Folder(val uri: Uri) : SaveChoice
+    data object PublicDownloads : SaveChoice
+}
+
 object DownloadSavePrompter {
-
-    private const val TAG = "DownloadSavePrompter"
-
-    private val main = android.os.Handler(Looper.getMainLooper())
-    private val pending = ArrayDeque<Pending>()
-    private var showing = false
-    private var appContext: Context? = null
-
-    private class Pending(
-        val fileName: String,
-        val mimeType: String,
-        val onResult: (Uri?) -> Unit
-    )
-
-    fun prompt(context: Context, fileName: String, mimeType: String, onResult: (Uri?) -> Unit) {
-        val app = context.applicationContext
-        val item = Pending(
-            fileName.ifBlank { "download" },
-            mimeType.ifBlank { "application/octet-stream" },
-            onResult
-        )
-        main.post {
-            appContext = app
-            pending.addLast(item)
-            if (!showing) {
-                showing = true
-                launch(pending.first())
-            }
-        }
+    private val queue = Mutex()
+    private class Request {
+        val id = UUID.randomUUID().toString()
+        val started = CompletableDeferred<Unit>()
+        val result = CompletableDeferred<SaveChoice?>()
     }
 
-    fun deliver(uri: Uri?) {
-        val run = {
-            val item = pending.removeFirstOrNull()
-            showing = false
-            if (uri != null) {
-                val resolver = appContext?.contentResolver
-                if (resolver != null) {
-                    try {
-                        resolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        )
-                    } catch (e: Exception) {
-                        AppLogger.w(TAG, "Persistable grant not available for $uri", e)
-                    }
-                }
-            }
-            item?.onResult?.invoke(uri)
-            val next = pending.firstOrNull()
-            if (next != null) {
-                showing = true
-                launch(next)
-            }
-        }
-        if (Looper.myLooper() == Looper.getMainLooper()) run() else main.post(run)
-    }
+    @Volatile private var current: Request? = null
 
-    private fun launch(item: Pending) {
-        val ctx = appContext ?: return
-        val intent = Intent(ctx, DownloadSaveActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            putExtra(DownloadSaveActivity.EXTRA_TITLE, item.fileName)
-            putExtra(DownloadSaveActivity.EXTRA_MIME, item.mimeType)
-        }
+    internal suspend fun choose(
+        context: Context,
+        name: String,
+        mime: String,
+        folder: String? = null,
+        retry: Boolean = false
+    ): SaveChoice? = queue.withLock {
+        val request = Request()
+        current = request
         try {
-            ctx.startActivity(intent)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Could not open the system save dialog", e)
-            showing = false
-            pending.removeFirstOrNull()?.onResult?.invoke(null)
+            val app = context.applicationContext
+            val intent = Intent(app, DownloadSaveActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(DownloadSaveActivity.EXTRA_ID, request.id)
+                .putExtra(DownloadSaveActivity.EXTRA_TITLE, name)
+                .putExtra(DownloadSaveActivity.EXTRA_MIME, mime)
+                .putExtra(DownloadSaveActivity.EXTRA_FOLDER, folder)
+                .putExtra(DownloadSaveActivity.EXTRA_RETRY, retry)
+            withContext(Dispatchers.Main.immediate) { app.startActivity(intent) }
+            if (withTimeoutOrNull(15000) { request.started.await() } == null) {
+                throw IOException(Strings.cannotWriteFile)
+            }
+            request.result.await()
+        } finally {
+            current = null
+        }
+    }
+
+    internal fun started(id: String?): Boolean {
+        val request = current?.takeIf { it.id == id } ?: return false
+        request.started.complete(Unit)
+        return true
+    }
+
+    internal fun complete(id: String?, choice: SaveChoice?, failure: Exception? = null) {
+        val request = current?.takeIf { it.id == id } ?: return
+        request.started.complete(Unit)
+        if (failure == null) request.result.complete(choice)
+        else request.result.completeExceptionally(failure)
+    }
+
+    internal fun deliver(uri: Uri?) {
+        complete(current?.id, uri?.let { SaveChoice.Document(it) })
+    }
+
+    internal fun retain(context: Context, uri: Uri) {
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        } catch (e: SecurityException) {
+            AppLogger.w("DownloadSave", "Provider granted temporary access only", e)
         }
     }
 }
 
-/** Suggested title is [Pair.second]; MIME type is [Pair.first]. */
 class CreateDownloadDocument : ActivityResultContract<Pair<String, String>, Uri?>() {
     override fun createIntent(context: Context, input: Pair<String, String>): Intent {
         return Intent(Intent.ACTION_CREATE_DOCUMENT).apply {

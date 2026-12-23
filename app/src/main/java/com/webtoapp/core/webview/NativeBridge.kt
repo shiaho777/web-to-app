@@ -77,7 +77,8 @@ class NativeBridge(
 
     private val callerPageUrlProvider: (() -> String?)? = null,
 
-    private val directoryGrantKey: String = ""
+    private val directoryGrantKey: String = "",
+    private val mediaAlbumName: String = ""
 ) {
     fun networkBridgeScope(): String =
         if (corsBypass) "CORS_BYPASS" else networkScope
@@ -1314,7 +1315,7 @@ await WtaDirectory.write('exports/image.png', pngBytes);
         }
     }
 
-    private val downloadBridge by lazy { DownloadBridge(context, scope, downloadLocationMode, customDownloadDirUri) }
+    private val downloadBridge by lazy { DownloadBridge(context, scope, downloadLocationMode, customDownloadDirUri, mediaAlbumName) }
 
     @JavascriptInterface
     fun saveToFile(content: String, filename: String, mimeType: String = "text/plain") {
@@ -2051,106 +2052,27 @@ await WtaDirectory.write('exports/image.png', pngBytes);
     @JavascriptInterface
     fun downloadVideo(url: String, filename: String) {
         if (!capabilities.download) return
-        scope.launch {
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, Strings.startDownload.replace("%s", filename), Toast.LENGTH_SHORT).show()
-            }
-
-            try {
-                val result = MediaSaver.saveFromUrl(context, url, filename, "video/mp4")
-                withContext(Dispatchers.Main) {
-                    when (result) {
-                        is MediaSaver.SaveResult.Success -> {
-                            Toast.makeText(context, Strings.downloadComplete.replace("%s", filename), Toast.LENGTH_SHORT).show()
-                        }
-                        is MediaSaver.SaveResult.Error -> {
-                            Toast.makeText(context, Strings.downloadFailedWithReason.replace("%s", result.message), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                AppLogger.e("NativeBridge", "Failed to download video", e)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, Strings.downloadFailed, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+        downloadBridge.downloadUrl(url, filename, "video/mp4")
     }
 
     @JavascriptInterface
     fun downloadAudio(url: String, filename: String) {
         if (!capabilities.download) return
-        scope.launch {
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, Strings.startDownload.replace("%s", filename), Toast.LENGTH_SHORT).show()
-            }
-
-            try {
-                val mimeType = if (filename.endsWith(".m4a")) "audio/mp4"
-                    else if (filename.endsWith(".mp3")) "audio/mpeg"
-                    else if (filename.endsWith(".aac")) "audio/aac"
-                    else if (filename.endsWith(".ogg")) "audio/ogg"
-                    else if (filename.endsWith(".opus")) "audio/ogg"
-                    else "audio/mpeg"
-                val result = MediaSaver.saveFromUrl(context, url, filename, mimeType)
-                withContext(Dispatchers.Main) {
-                    when (result) {
-                        is MediaSaver.SaveResult.Success -> {
-                            Toast.makeText(context, Strings.downloadComplete.replace("%s", filename), Toast.LENGTH_SHORT).show()
-                        }
-                        is MediaSaver.SaveResult.Error -> {
-                            Toast.makeText(context, Strings.downloadFailedWithReason.replace("%s", result.message), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                AppLogger.e("NativeBridge", "Failed to download audio", e)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, Strings.downloadFailed, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+        val type = com.webtoapp.util.DownloadStorage.resolveMime(filename, "")
+        downloadBridge.downloadUrl(url, filename, type.takeIf { it.startsWith("audio/") } ?: "audio/mpeg")
     }
 
     @JavascriptInterface
     fun downloadWithHeaders(url: String, filename: String, headersJson: String) {
         if (!capabilities.download) return
-        scope.launch {
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, Strings.startDownload.replace("%s", filename), Toast.LENGTH_SHORT).show()
-            }
-
-            try {
-
-                val headers = try {
-                    val map = mutableMapOf<String, String>()
-                    val json = org.json.JSONObject(headersJson)
-                    json.keys().forEach { key ->
-                        map[key] = json.getString(key)
-                    }
-                    map
-                } catch (e: Exception) {
-                    emptyMap()
-                }
-
-                val result = MediaSaver.saveFromUrlWithHeaders(context, url, filename, headers)
-                withContext(Dispatchers.Main) {
-                    when (result) {
-                        is MediaSaver.SaveResult.Success -> {
-                            Toast.makeText(context, Strings.downloadComplete.replace("%s", filename), Toast.LENGTH_SHORT).show()
-                        }
-                        is MediaSaver.SaveResult.Error -> {
-                            Toast.makeText(context, Strings.downloadFailedWithReason.replace("%s", result.message), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                AppLogger.e("NativeBridge", "Download failed", e)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, Strings.downloadFailed, Toast.LENGTH_SHORT).show()
-                }
-            }
+        val headers = try {
+            val json = org.json.JSONObject(headersJson)
+            json.keys().asSequence().associateWith { json.getString(it) }
+        } catch (e: org.json.JSONException) {
+            AppLogger.w("NativeBridge", "Invalid download headers", e)
+            emptyMap()
         }
+        downloadBridge.downloadUrl(url, filename, "", headers)
     }
 
     @JavascriptInterface

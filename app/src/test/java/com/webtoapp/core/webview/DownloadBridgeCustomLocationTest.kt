@@ -29,6 +29,7 @@ import com.webtoapp.data.model.DownloadLocationMode
 import com.webtoapp.ui.shell.DownloadSaveActivity
 import com.webtoapp.util.DownloadNotificationManager
 import com.webtoapp.util.DownloadSavePrompter
+import com.webtoapp.util.SaveChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -235,6 +236,94 @@ class DownloadBridgeCustomLocationTest {
     }
 
     @Test
+    fun `a replacement tree is remembered across entry points only after the first successful write`() {
+        val provider = registerDocumentsProvider { _, id -> "renamed-$id.pdf" }
+        val original = DocumentsContract.buildTreeDocumentUri("missing.documents", "old")
+        val names = (1..3).map { "renamed-$it.pdf" }
+        val uris = (1..3).map { DocumentsContract.buildDocumentUriUsingTree(provider.treeUri, "download:$it") }
+        val saves = listOf(::saveBase64Pdf, ::saveStreamedPdf, ::saveChunkedPdf)
+        assertPdfNotifications(names, uris) { index, bytes ->
+            val current = bridge(DownloadLocationMode.CUSTOM, customTree = original)
+            saves[index](current, bytes)
+            if (index == 0) {
+                val prompt = awaitSavePrompt()
+                assertThat(prompt.getStringExtra(DownloadSaveActivity.EXTRA_FOLDER)).isEqualTo(original.toString())
+                DownloadSavePrompter.complete("stale", null)
+                DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.Folder(provider.treeUri))
+            } else {
+                assertThat(current.getDownloadPath()).isEqualTo(provider.treeUri.toString())
+            }
+        }
+    }
+
+    @Test
+    fun `a failed tree write removes the partial document and can replay the stream`() {
+        val provider = registerDocumentsProvider()
+        provider.failWrite = true
+        val current = bridge(DownloadLocationMode.CUSTOM, customTree = provider.treeUri)
+        val uri = DocumentsContract.buildDocumentUriUsingTree(provider.treeUri, "download:1")
+        assertPdfNotifications(listOf("file.pdf"), listOf(uri)) { _, bytes ->
+            saveStreamedPdf(current, bytes)
+            val prompt = awaitSavePrompt()
+            assertThat(prompt.getBooleanExtra(DownloadSaveActivity.EXTRA_RETRY, false)).isTrue()
+            assertThat(provider.deleted).isEqualTo(1)
+            assertThat(shadowOf(notificationManager).allNotifications.none {
+                it.extras.getCharSequence(Notification.EXTRA_TITLE) == Strings.notifDownloadComplete
+            }).isTrue()
+            provider.failWrite = false
+            DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.Folder(provider.treeUri))
+        }
+        assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `public once keeps the configured folder and cancel does not redirect to private storage`() {
+        val provider = MediaDownloadsProvider(File(context.cacheDir, "media-downloads").apply { mkdirs() })
+        provider.attachInfo(context, ProviderInfo().apply { authority = "media" })
+        ShadowContentResolver.registerProviderInternal("media", provider)
+        val original = DocumentsContract.buildTreeDocumentUri("missing.documents", "old")
+        val current = bridge(DownloadLocationMode.CUSTOM, customTree = original)
+        val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, 1L)
+        assertPdfNotifications(listOf("file.pdf"), listOf(uri)) { _, bytes ->
+            saveBase64Pdf(current, bytes)
+            val prompt = awaitSavePrompt()
+            DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.PublicDownloads)
+        }
+        assertThat(current.getDownloadPath()).isEqualTo(original.toString())
+        saveChunkedPdf(current, "cancel me".toByteArray())
+        val prompt = awaitSavePrompt()
+        DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), null)
+        awaitCondition("Save did not cancel") { downloadJob.children.none() }
+        assertThat(shadowOf(notificationManager).allNotifications).hasSize(1)
+        val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+        assertThat(File(directory, "file.pdf").exists()).isFalse()
+        assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
+    }
+
+    @Test
+    fun `incomplete chunks are discarded before creating a document`() {
+        val provider = registerDocumentsProvider()
+        val current = bridge(DownloadLocationMode.CUSTOM, customTree = provider.treeUri)
+        val id = current.startChunkedDownload("file.pdf", "application/pdf", 6L)
+        current.appendChunk(id, "YWJj", 0, 2)
+        current.finishChunkedDownload(id)
+        awaitCondition("Save did not finish") { downloadJob.children.none() }
+        assertThat(provider.requestedNames).isEmpty()
+        assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
+        assertThat(shadowOf(notificationManager).allNotifications.single().extras.getCharSequence(Notification.EXTRA_TITLE))
+            .isNotEqualTo(Strings.notifDownloadComplete)
+    }
+
+    @Test
+    fun `repeated custom downloads preserve earlier files even when the provider allows duplicate names`() {
+        val provider = registerDocumentsProvider()
+        val current = bridge(DownloadLocationMode.CUSTOM, customTree = provider.treeUri)
+        val uris = (1..2).map { DocumentsContract.buildDocumentUriUsingTree(provider.treeUri, "download:$it") }
+        assertPdfNotifications(listOf("file.pdf", "file_1.pdf"), uris) { _, bytes -> saveBase64Pdf(current, bytes) }
+    }
+
+    @Test
     fun `custom tree PDF notifications retain provider renamed documents for every save path`() {
         val provider = registerDocumentsProvider { _, id -> "provider-$id.pdf" }
         val bridge = bridge(DownloadLocationMode.CUSTOM, customTree = provider.treeUri)
@@ -394,12 +483,20 @@ class DownloadBridgeCustomLocationTest {
 
         val authority = "downloads.test.documents"
         val treeUri: Uri = DocumentsContract.buildTreeDocumentUri(authority, "downloads")
+        var failWrite = false
+        var deleted = 0
         val requestedNames = mutableListOf<String>()
         private val documents = linkedMapOf<String, SavedDocument>()
 
         override fun onCreate(): Boolean = true
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+            if (method == "android:deleteDocument") {
+                val uri = requireNotNull(extras?.getParcelable<Uri>("uri"))
+                check(documents.remove(DocumentsContract.getDocumentId(uri))?.file?.delete() == true)
+                deleted++
+                return Bundle()
+            }
             if (method != "android:createDocument") return super.call(method, arg, extras)
             val arguments = requireNotNull(extras)
             val parentUri = requireNotNull(arguments.getParcelable<Uri>("uri"))
@@ -456,6 +553,7 @@ class DownloadBridgeCustomLocationTest {
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (failWrite && "w" in mode) throw SecurityException("Write access lost")
             val file = documents[DocumentsContract.getDocumentId(uri)]?.file ?: throw FileNotFoundException(uri.toString())
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
         }

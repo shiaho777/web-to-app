@@ -1155,7 +1155,11 @@ object Strings {
     val saveFailed: String get() = StringsA.saveFailed
     val saveFailedWithReason: String get() = StringsA.saveFailedWithReason
     val savedTo: String get() = StringsA.savedTo
-    val downloadCustomDirFallback: String get() = StringsA.downloadCustomDirFallback
+    val downloadAuthorizeLocation: String get() = StringsA.downloadAuthorizeLocation
+    val downloadRetryLocation: String get() = StringsA.downloadRetryLocation
+    val downloadChooseTree: String get() = StringsA.downloadChooseTree
+    val downloadPublicOnce: String get() = StringsA.downloadPublicOnce
+    val downloadSaveAs: String get() = StringsA.downloadSaveAs
     val copiedToClipboard: String get() = StringsA.copiedToClipboard
     val downloadingVideo: String get() = StringsA.downloadingVideo
     val shareFailed: String get() = StringsA.shareFailed

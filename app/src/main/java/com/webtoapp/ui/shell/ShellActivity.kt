@@ -838,6 +838,7 @@ class ShellActivity : AppCompatActivity() {
                                 corsBypass = config.webViewConfig.enableCorsBypass,
                                 downloadLocationMode = downloadLocationMode,
                                 customDownloadDirUri = config.webViewConfig.customDownloadDirUri,
+                                mediaAlbumName = config.webViewConfig.mediaAlbumName,
                                 appOriginUrl = config.targetUrl,
                                 directoryGrantKey = config.packageName
                             )
