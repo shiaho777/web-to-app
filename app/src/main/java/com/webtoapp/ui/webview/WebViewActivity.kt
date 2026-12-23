@@ -182,6 +182,9 @@ open class WebViewActivity : AppCompatActivity() {
 
         internal const val EXTRA_SHARED_TASK_PREVIEW = "shared_task_preview"
 
+        internal fun sessionKeyForDocument(intent: Intent): String? =
+            intent.getStringExtra("wta_preview_session") ?: intent.dataString
+
         fun start(context: Context, appId: Long) {
             HostPreviewMotion.launch(
                 context,
@@ -1464,7 +1467,7 @@ open class WebViewActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        val previousKey = getIntent()?.dataString
+        val previousKey = getIntent()?.let { sessionKeyForDocument(it) }
         super.onNewIntent(intent)
         setIntent(intent)
         if (detachExternalLaunchIfStacked(intent)) return
@@ -1473,7 +1476,7 @@ open class WebViewActivity : AppCompatActivity() {
             if (!previewStarted) {
                 showPreview(null, preview, saved)
             } else if (this is WebViewDocumentActivity && previousKey != null &&
-                previousKey == intent.dataString) {
+                previousKey == sessionKeyForDocument(intent)) {
                 return@resolveLaunch
             } else if (shouldRecreateForNewIntent(intent, trackedAppId)) {
                 recreate()

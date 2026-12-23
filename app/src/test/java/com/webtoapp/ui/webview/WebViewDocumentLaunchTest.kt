@@ -21,6 +21,16 @@ import org.robolectric.shadows.ShadowAppTask
 class WebViewDocumentLaunchTest {
 
     @Test
+    fun `preview documents preserve legacy session keys and fall back to their own uri`() {
+        val uri = Uri.parse("webtoapp://preview/app/7")
+        val current = Intent(Intent.ACTION_VIEW, uri)
+        val legacy = Intent(current).putExtra("wta_preview_session", "legacy-7")
+        assertThat(WebViewActivity.sessionKeyForDocument(legacy)).isEqualTo("legacy-7")
+        assertThat(WebViewActivity.sessionKeyForDocument(current)).isEqualTo(uri.toString())
+        assertThat(WebViewActivity.sessionKeyForDocument(Intent())).isNull()
+    }
+
+    @Test
     fun `same document reuses its recents task`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val uri = Uri.parse("webtoapp://webapp/7")
