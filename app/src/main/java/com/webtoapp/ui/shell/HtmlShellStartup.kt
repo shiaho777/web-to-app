@@ -34,10 +34,19 @@ internal class HtmlShellStartup(context: Context, private val config: ShellConfi
     private val portOwner = if (config.siteId.isBlank()) config.packageName else "${config.packageName}_${config.siteId}"
     private val preferredPort = config.htmlConfig.port.takeIf { it > 0 }
         ?: LocalHttpServer.stablePortForPackageName(portOwner)
+    private val installed = InstalledWebAssets(appContext)
     private val lock = Any()
     private var job: Job? = null
 
     val server = LocalHttpServer(appContext, preferredPort)
+    private var refreshCache = false
+
+    fun prepareWebView(view: android.webkit.WebView) {
+        if (refreshCache) {
+            installed.refreshCacheIfNeeded { view.clearCache(true) }
+            refreshCache = false
+        }
+    }
 
     @Volatile
     var closed = false
@@ -51,7 +60,7 @@ internal class HtmlShellStartup(context: Context, private val config: ShellConfi
         job = scope.launch {
             route = try {
                 withContext(Dispatchers.IO) {
-                    val prepared = prepareHtmlShellSite(appContext, config)
+                    val prepared = prepareHtmlShellSite(appContext, config, installed)
                     ensureActive()
                     synchronized(lock) {
                         if (closed) throw CancellationException()
@@ -73,10 +82,14 @@ internal class HtmlShellStartup(context: Context, private val config: ShellConfi
             if (closed) return
             closed = true
             server.stop()
+            installed.close()
         }
     }
 
     private fun startRoute(site: PreparedHtmlShellSite): HtmlShellRoute.Ready {
+        if (site.packaged != null && !site.packaged.encrypted) {
+            refreshCache = installed.prepareCache(appContext)
+        }
         val url = if (site.usesFileScheme) {
             Uri.fromFile(File(site.directory, site.entry.removePrefix("/"))).toString()
         } else {

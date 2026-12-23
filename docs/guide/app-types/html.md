@@ -35,6 +35,14 @@ Backed by `HtmlConfig`.
 
 - **Background color** (`backgroundColor`).
 
+## Updating packaged pages
+
+You can export the updated project again. For **unencrypted** pages in your own APK, you can also replace files with a tool such as MT Manager. Keep the entry filename and relative paths, then sign the APK again. To update an existing installation, use the same package name and signing key.
+
+If an older APK still shows the previous page or reports `ERR_CONTENT_LENGTH_MISMATCH` after a replacement, export it once with a version of WebToApp that includes this fix. Future replacements at the same path are detected even when the file size stays the same. The page still manages any service worker it registers itself.
+
+For encrypted projects, update the source and export again with your encryption and signing settings.
+
 ## Notes
 
 - The generated app gets `allowFileAccess` so pure file-based loads work offline.

@@ -240,7 +240,16 @@ self.addEventListener('fetch', function(event) {
         """.trimIndent()
     }
 
-    internal fun generateRegistrationScript(): String = """
+    private val packagedOrigins = java.util.WeakHashMap<WebView, String>()
+
+    internal fun markPackagedSite(view: WebView, url: String) {
+        val origin = android.net.Uri.parse(url)
+        if (origin.scheme == "http" && origin.host == "127.0.0.1" && origin.port > 0) {
+            packagedOrigins[view] = LocalHttpServer.buildLoopbackBaseUrl(origin.port) + "/"
+        }
+    }
+
+    internal fun generateRegistrationScript(packaged: Boolean = false): String = """
         (function() {
             if (window.__WTA_SW_INJECTED__) return;
             window.__WTA_SW_INJECTED__ = true;
@@ -255,12 +264,22 @@ self.addEventListener('fetch', function(event) {
                     console.log('[WTA] Site service worker detected, skipping injected offline worker');
                     return;
                 }
+                var scriptUrl = new URL('$SW_SCRIPT_PATH${if (packaged) "?packaged=1" else ""}', location.href).href;
                 var existing = regs.some(function(r) {
-                    return r.active && r.active.scriptURL.indexOf('$SW_SCRIPT_PATH') !== -1;
+                    return r.active && r.active.scriptURL === scriptUrl;
                 });
                 if (existing) return;
+                var controller = navigator.serviceWorker.controller;
+                if ($packaged && controller && controller.scriptURL.indexOf('$SW_SCRIPT_MARKER') !== -1 &&
+                    controller.scriptURL !== scriptUrl) {
+                    navigator.serviceWorker.addEventListener('controllerchange', function() {
+                        if (navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL === scriptUrl) {
+                            location.reload();
+                        }
+                    }, { once: true });
+                }
                 var scope = new URL('./', location.href).pathname;
-                navigator.serviceWorker.register('$SW_SCRIPT_PATH', { scope: scope })
+                navigator.serviceWorker.register(scriptUrl, { scope: scope })
                     .then(function() { console.log('[WTA] Offline service worker registered at ' + scope); })
                     .catch(function(err) {
                         console.warn('[WTA] Offline service worker registration failed:', err.message);
@@ -287,8 +306,10 @@ self.addEventListener('fetch', function(event) {
         if (!config.enabled) return
 
         installServiceWorkerController()
-        currentSwScript = generateSwScriptBody(config)
-        webView.evaluateJavascript(generateRegistrationScript()) { result ->
+        val origin = packagedOrigins[webView]?.takeIf { webView.url?.startsWith(it) == true }
+        val effective = if (origin == null) config else config.copy(excludePatterns = config.excludePatterns + origin)
+        currentSwScript = generateSwScriptBody(effective)
+        webView.evaluateJavascript(generateRegistrationScript(origin != null)) { result ->
             AppLogger.d(TAG, "Service Worker registration script result: $result")
         }
         AppLogger.i(TAG, "PWA offline support injected (strategy: ${config.strategy})")

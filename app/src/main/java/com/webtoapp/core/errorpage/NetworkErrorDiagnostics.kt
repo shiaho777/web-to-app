@@ -1,5 +1,7 @@
 package com.webtoapp.core.errorpage
 
+import com.webtoapp.core.i18n.AppLanguage
+
 object NetworkErrorDiagnostics {
 
     data class Diagnostic(
@@ -32,6 +34,18 @@ object NetworkErrorDiagnostics {
             host.startsWith("127.") || host.endsWith(".localhost")
         val isPrivate = isPrivateIpv4(host)
         val s = strings(language)
+
+        if (isLoopback && desc.contains("ERR_CONTENT_LENGTH_MISMATCH")) {
+            val lang = AppLanguage.entries.firstOrNull { it.name.equals(language, true) } ?: AppLanguage.ENGLISH
+            return Diagnostic(
+                title = com.webtoapp.core.i18n.Strings.localResourceIncomplete(lang),
+                cause = com.webtoapp.core.i18n.Strings.localResourceLengthMismatch(lang),
+                suggestions = listOf(s.suggestionRestartApp),
+                retryable = false,
+                severity = Severity.ERROR,
+                key = "ERR_CONTENT_LENGTH_MISMATCH",
+            )
+        }
 
         if (desc.contains("EADDRNOTAVAIL") || desc.contains("CANNOT ASSIGN REQUESTED ADDRESS")) {
             return Diagnostic(

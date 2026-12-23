@@ -75,8 +75,8 @@ internal fun refreshRuntimeAssetsPreservingData(
     }
 }
 
-internal fun extractAssetsRecursive(context: Context, assetPath: String, destDir: File) {
-    if (extractIndexedProject(context, assetPath, destDir)) return
+internal fun extractAssetsRecursive(context: Context, assetPath: String, destDir: File, useIndex: Boolean = true) {
+    if (useIndex && extractIndexedProject(context, assetPath, destDir)) return
     val buffer = ByteArray(64 * 1024)
     val decryptor = lazy { AssetDecryptor(context) }
 

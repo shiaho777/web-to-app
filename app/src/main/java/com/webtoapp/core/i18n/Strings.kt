@@ -1155,6 +1155,8 @@ object Strings {
     val saveFailed: String get() = StringsA.saveFailed
     val saveFailedWithReason: String get() = StringsA.saveFailedWithReason
     val savedTo: String get() = StringsA.savedTo
+    fun localResourceIncomplete(lang: AppLanguage): String = StringsA.localResourceIncomplete(lang)
+    fun localResourceLengthMismatch(lang: AppLanguage): String = StringsA.localResourceLengthMismatch(lang)
     val downloadAuthorizeLocation: String get() = StringsA.downloadAuthorizeLocation
     val downloadRetryLocation: String get() = StringsA.downloadRetryLocation
     val downloadChooseTree: String get() = StringsA.downloadChooseTree

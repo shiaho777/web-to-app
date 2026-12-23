@@ -5,6 +5,15 @@ import org.junit.Test
 
 class PwaOfflineSupportScriptTest {
 
+    @Test
+    fun packagedRegistrationUpgradesOnlyTheInjectedOfflineWorker() {
+        val packaged = PwaOfflineSupport.generateRegistrationScript(true)
+        assertThat(packaged).contains("__wta_offline_sw__.js?packaged=1")
+        assertThat(packaged).contains("if (siteWorker)")
+        assertThat(packaged).contains("controller.scriptURL !== scriptUrl")
+        assertThat(PwaOfflineSupport.generateRegistrationScript()).doesNotContain("?packaged=1")
+    }
+
     private val script = PwaOfflineSupport.generateSwScriptBody(
         PwaOfflineSupport.OfflineConfig(enabled = true)
     )
