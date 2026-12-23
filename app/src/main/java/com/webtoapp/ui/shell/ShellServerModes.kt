@@ -180,6 +180,10 @@ fun HtmlFrontendShellMode(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 onWebViewCreated = { view ->
+                    startup.prepareWebView(view)
+                    if (webViewConfig.pwaOfflineEnabled) {
+                        com.webtoapp.core.webview.PwaOfflineSupport.markPackagedSite(view, route.url)
+                    }
                     nativeVideo?.attach(view)
                     nativePdf?.attach(view)
                     if (config.appType == "FRONTEND" && !route.encrypted &&

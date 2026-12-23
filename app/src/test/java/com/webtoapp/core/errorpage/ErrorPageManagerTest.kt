@@ -6,6 +6,18 @@ import org.junit.Test
 class ErrorPageManagerTest {
 
     @Test
+    fun localLengthMismatchExplainsIncompleteAssetsWithoutNetworkRetryLoop() {
+        val manager = ErrorPageManager(ErrorPageConfig(language = "CHINESE", autoRetrySeconds = 5))
+        val failure = "net::ERR_CONTENT_LENGTH_MISMATCH"
+        val local = manager.generateErrorPage(-1, failure, "http://127.0.0.1:17773/entry.html")
+        assertThat(local).contains("本地资源加载不完整")
+        assertThat(local).doesNotContain("请检查网络连接后重试")
+        assertThat(local).doesNotContain("setInterval(")
+        assertThat(manager.generateErrorPage(-1, failure, "https://example.org/entry.html"))
+            .doesNotContain("本地资源加载不完整")
+    }
+
+    @Test
     fun `HTTP error countdown never reloads a form submission or an unknown method`() {
         val url = "https://example.test/form"
         for (style in ErrorPageStyle.entries) {

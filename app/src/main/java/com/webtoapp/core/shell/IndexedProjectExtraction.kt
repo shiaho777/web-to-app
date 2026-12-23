@@ -9,9 +9,14 @@ import java.io.InputStream
 import java.util.zip.CRC32
 import java.util.zip.CheckedInputStream
 
-internal fun extractIndexedProject(context: Context, root: String, destination: File): Boolean {
+internal fun extractIndexedProject(
+    context: Context,
+    root: String,
+    destination: File,
+    installed: List<StartupAsset>? = null
+): Boolean {
     val assets = context.assets
-    val index = try {
+    val index = installed ?: try {
         assets.open(StartupAssetIndex.path(root)).use(StartupAssetIndex::read)
     } catch (_: FileNotFoundException) {
         return false

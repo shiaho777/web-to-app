@@ -135,7 +135,9 @@ class ErrorPageManager(private val config: ErrorPageConfig) {
         val retryBtnText = config.retryButtonText.ifBlank { strings.retryButton }
         val showGame = config.showMiniGame
         val gameType = config.miniGameType
-        val autoRetry = if (!allowAutoRetry || HttpErrorPolicy.isAuthorizationCallback(failedUrl)) 0 else config.autoRetrySeconds
+        val autoRetry = if (!allowAutoRetry || diagnostic?.key == "ERR_CONTENT_LENGTH_MISMATCH" ||
+            HttpErrorPolicy.isAuthorizationCallback(failedUrl)
+        ) 0 else config.autoRetrySeconds
 
         if (style != ErrorPageStyle.MATERIAL) {
             return generateLegacyPage(style, strings, retryBtnText, showGame, gameType, autoRetry, failedUrl, diagnostic, report)

@@ -12532,6 +12532,32 @@ object StringsA {
         AppLanguage.KOREAN -> "저장됨: %s"
     }
 
+    fun localResourceIncomplete(lang: AppLanguage): String = when (lang) {
+        AppLanguage.CHINESE -> "本地资源加载不完整"
+        AppLanguage.ENGLISH -> "Incomplete local resource"
+        AppLanguage.ARABIC -> "لم يكتمل تحميل المورد المحلي"
+        AppLanguage.PORTUGUESE -> "Recurso local incompleto"
+        AppLanguage.SPANISH -> "Recurso local incompleto"
+        AppLanguage.FRENCH -> "Ressource locale incomplète"
+        AppLanguage.GERMAN -> "Lokale Ressource unvollständig"
+        AppLanguage.RUSSIAN -> "Локальный ресурс загружен не полностью"
+        AppLanguage.JAPANESE -> "ローカルリソースの読み込みが不完全です"
+        AppLanguage.KOREAN -> "로컬 리소스를 완전히 불러오지 못했습니다"
+    }
+
+    fun localResourceLengthMismatch(lang: AppLanguage): String = when (lang) {
+        AppLanguage.CHINESE -> "收到的内容比声明的短，请检查应用内的资源文件。"
+        AppLanguage.ENGLISH -> "Received fewer bytes than expected. Check the files bundled with the app."
+        AppLanguage.ARABIC -> "عدد البايتات المستلمة أقل من المتوقع. تحقّق من الملفات المضمّنة في التطبيق."
+        AppLanguage.PORTUGUESE -> "Foram recebidos menos bytes que o esperado. Verifique os arquivos do aplicativo."
+        AppLanguage.SPANISH -> "Se recibieron menos bytes de lo previsto. Revisa los archivos de la aplicación."
+        AppLanguage.FRENCH -> "Moins d’octets reçus que prévu. Vérifiez les fichiers de l’application."
+        AppLanguage.GERMAN -> "Weniger Bytes als erwartet empfangen. Prüfen Sie die Dateien der App."
+        AppLanguage.RUSSIAN -> "Получено меньше байтов, чем ожидалось. Проверьте файлы приложения."
+        AppLanguage.JAPANESE -> "受信したデータが指定のサイズより小さいため、アプリ内のファイルを確認してください。"
+        AppLanguage.KOREAN -> "수신된 데이터가 예상보다 작습니다. 앱에 포함된 파일을 확인하세요."
+    }
+
     val downloadAuthorizeLocation: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "请选择可写的下载文件夹"
         AppLanguage.ENGLISH -> "Choose a writable download folder"
