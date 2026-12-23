@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.webview.SafeAreaInsetsBridge
+import com.webtoapp.core.webview.setFullscreenWebInsets
 import com.webtoapp.data.model.DisplayCutoutMode
 import com.webtoapp.data.model.KeyboardAdjustMode
 import java.util.Collections
@@ -115,6 +116,7 @@ object WindowHelper {
             val window = activity.window
             val showStatus = !enabled || showStatusBar
             val showNavigation = !enabled || !hideNavBar
+            window.decorView.setFullscreenWebInsets(!showStatus, displayCutoutMode)
             val themeColor = Color.parseColor(PageEdgeChrome.themeHex(isDarkTheme))
             val color = when {
                 !showStatus -> if (classicKeyboardResize) themeColor else Color.TRANSPARENT

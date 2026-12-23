@@ -30,7 +30,9 @@
 }
 ```
 
-它们**不是** `env(safe-area-inset-*)`。Android WebView 并不保证为后者提供非零值,较新的 Chromium 即便提供,描述的也是浏览器自身的手势条而非屏幕挖孔。WebToApp 既不注入 `viewport-fit=cover`,也不改写页面的 viewport meta,因此现有 CSS 行为不变。
+开启全屏、选择「延伸到刘海区」并隐藏状态栏时，系统 WebView 不再为使用 `env(safe-area-inset-top)` 的网页额外预留顶部挖孔高度。手动设置的内容内边距仍然生效。需要让某个按钮避开摄像头时，可以单独给这个按钮应用 `--wta-safe-area-inset-top`。WebToApp 会保留网页原有的 viewport 和 CSS。
+
+开启「状态栏常驻」或选择其他刘海模式时，标准 CSS 安全区仍由浏览器内核处理。左右两侧和底部的安全区保持原样。
 
 - 选择**避开刘海区**(`NEVER`)时四个值都是 `0px`:窗口已经退出挖孔区域,再叠加一次 inset 会造成双重偏移。
 - 这些值只描述屏幕挖孔,不含状态栏和导航栏;后者请用状态栏与全屏内边距选项处理。

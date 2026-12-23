@@ -30,7 +30,9 @@ They are available before the page's first paint on System WebView builds and re
 }
 ```
 
-These are **not** `env(safe-area-inset-*)`. Android WebView does not reliably populate those variables, and where newer Chromium does, they describe the browser's gesture bar rather than the display cutout. WebToApp neither injects `viewport-fit=cover` nor rewrites the page's viewport meta, so existing CSS keeps working unchanged.
+With **Extend into cutout** and the status bar hidden, System WebView pages using `env(safe-area-inset-top)` can start at the top of the screen. Your configured content padding still applies. To keep a particular button clear of the camera, use the measured `--wta-safe-area-inset-top` on that control. WebToApp leaves the page's viewport and CSS intact.
+
+If you keep the status bar visible or choose another cutout mode, the web engine handles the standard CSS safe area as usual. Side and bottom insets are preserved.
 
 - With **Avoid cutout area** (`NEVER`) all four values are `0px`: the window is already outside the cutout region, and applying a second inset would double the offset.
 - The values describe the display cutout only, not the status or navigation bars. Use the status-bar and fullscreen padding options for those.
