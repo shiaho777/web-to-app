@@ -1,0 +1,6 @@
+- Find apps, settings, tools and plugins from My Apps.
+- Create home screen widgets and small launcher APKs for saved projects.
+- Open websites with Trusted Web Activity or Custom Tabs. Enable verified login filling per project.
+- Customize Multi-Site navigation, virtual controls and WebView colors.
+- Try 22 redesigned samples and 10 updated plugins.
+- Fix sign-in pages, downloads, media access, stale content after updates and notification taps.

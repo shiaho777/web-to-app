@@ -28,12 +28,14 @@ Tap the project card to open the website. Check that the page loads and links wo
 
 ## 4. Build and install
 
-1. Tap **⋮ → Build APK** on the project card. You can keep the default options for this example.
+1. Tap **⋮ → Build APK** on the project card. Keep **Standalone APK** for this example.
 2. Tap **Build**. If a check fails, fix the reported setting and try again.
 3. When the button changes to **Install**, tap it and follow the Android installation prompts.
 4. Open the installed app from the launcher. Check the same page and links you tried in preview.
 
-The installed app runs independently. After editing the project, build and install a new APK to update it. Find previous builds under **My Apps → ⋮ → [File Manager](/guide/more-features/file-manager)**.
+The standalone app runs without WebToApp. After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → ⋮ → [File Manager](/guide/more-features/file-manager)**.
+
+If you use the project on a device with WebToApp installed, you can also build a [Launcher APK](/guide/app-actions/build-apk#launcher-apk). Its icon opens the saved project in WebToApp. Reopen it to pick up changes to project settings.
 
 ## Next steps
 

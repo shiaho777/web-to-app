@@ -20,7 +20,10 @@ A broad set of browser behavior toggles. This card collects the advanced `WebVie
 - **Auto refresh** — reloads the page at the configured interval while the app is in the foreground. If the interval expires in the background, the page reloads once when you return. The countdown is optional (`autoRefreshEnabled`, `autoRefreshIntervalSec`, `autoRefreshShowCountdown`).
 - **New-window behavior** — how popups/new windows open (`newWindowBehavior`: same window, external, popup, …). A script-opened window, and an OAuth host, stays a real child window so popup sign-in can reach `window.opener`. Block still blocks.
 - **Popup blocker** — block popups (`popupBlockerEnabled`).
-- **Open Tapped Links in Browser** — in **Advanced settings → Navigation & Interaction**, enable this for a bookmark dashboard or NAS homepage. Tapped web links, including links on the same host or another port, open in the system browser. In-page anchors, recognized sign-in requests, and automatic redirects are handled in the app. The setting starts off. Dashboard cards that look up a service address after a tap and then open a new window also use the default browser.
+- **Open links** groups three choices under **Advanced settings → Navigation & Interaction**. Existing projects keep their previous behavior.
+  - **Open in the app** is the default.
+  - **Open only external links in the browser** keeps navigation within the site in the app.
+  - **Open all tapped links in the browser** also sends links on the same host or another port to the default browser. This works for dashboard cards that look up a service address before opening a new window. In-page anchors, recognized sign-in requests and automatic redirects stay in the app.
 
 ## Downloads
 
