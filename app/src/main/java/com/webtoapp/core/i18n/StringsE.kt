@@ -12533,28 +12533,28 @@ object StringsE {
     }
 
     val primeUserActivationTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "首次加载自动建立用户激活"
-        AppLanguage.ENGLISH -> "Prime User Activation On Load"
-        AppLanguage.ARABIC -> "تفعيل المستخدم تلقائيًا عند التحميل"
-        AppLanguage.PORTUGUESE -> "Estabelecer Ativação de Usuário ao Carregar"
-        AppLanguage.SPANISH -> "Establecer Activación de Usuario al Cargar"
-        AppLanguage.FRENCH -> "Amorcer l'activation utilisateur au chargement"
-        AppLanguage.GERMAN -> "Nutzeraktivierung beim Laden auslösen"
-        AppLanguage.RUSSIAN -> "Активировать пользователя при загрузке"
-        AppLanguage.JAPANESE -> "読み込み時にユーザー活性化を確立"
-        AppLanguage.KOREAN -> "로드 시 사용자 활성화 설정"
+        AppLanguage.CHINESE -> "首次加载时模拟交互"
+        AppLanguage.ENGLISH -> "Simulate input on first load"
+        AppLanguage.ARABIC -> "محاكاة التفاعل عند التحميل الأول"
+        AppLanguage.PORTUGUESE -> "Simular interação ao abrir"
+        AppLanguage.SPANISH -> "Simular interacción al abrir"
+        AppLanguage.FRENCH -> "Simuler une interaction à l’ouverture"
+        AppLanguage.GERMAN -> "Eingabe beim ersten Laden simulieren"
+        AppLanguage.RUSSIAN -> "Имитация ввода при первой загрузке"
+        AppLanguage.JAPANESE -> "初回読み込み時に操作を模擬"
+        AppLanguage.KOREAN -> "처음 로드할 때 입력 시뮬레이션"
     }
     val primeUserActivationDesc: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "页面加载完成后自动注入一次原生触摸，解锁浏览器内核要求「用户先交互」才允许的能力（带声自动播放、全屏、遥控器/键盘方向键控制等）。默认关闭：极少数页面在屏幕左上角放透明覆盖层时可能受影响。仅在确实需要时打开。"
-        AppLanguage.ENGLISH -> "After each page load, dispatch one native tap to unlock APIs the browser engine gates behind a real user interaction (audio autoplay, fullscreen, keyboard / D-pad control, etc.). Off by default: a handful of pages with transparent overlays at the top-left corner may be affected. Only enable when you need it."
-        AppLanguage.ARABIC -> "بعد تحميل كل صفحة، يتم إرسال نقرة أصلية واحدة لفتح الواجهات التي يحجبها متصفح الويب وراء تفاعل المستخدم الفعلي (التشغيل التلقائي بالصوت، ملء الشاشة، التحكم بلوحة المفاتيح/D-pad، إلخ). معطل افتراضيًا: قد تتأثر صفحات قليلة فيها طبقات شفافة في الزاوية العلوية اليسرى. فعّل فقط عند الحاجة."
-        AppLanguage.PORTUGUESE -> "Após cada carregamento de página, enviar um toque nativo para desbloquear APIs que o engine do navegador bloqueia até uma interação real do usuário (autoplay de áudio, tela cheia, controle por teclado / D-pad, etc.). Desativado por padrão: algumas páginas com sobreposições transparentes no canto superior esquerdo podem ser afetadas. Ative apenas quando precisar."
-        AppLanguage.SPANISH -> "Tras cada carga de página, enviar un toque nativo para desbloquear APIs que el motor del navegador bloquea hasta una interación real del usuario (autoplay de audio, pantalla completa, control por teclado / D-pad, etc.). Desactivado por defecto: algunas páginas con superposiciones transparentes en la esquina superior izquierda pueden verse afectadas. Actívalo solo cuando lo necesites."
-        AppLanguage.FRENCH -> "Après chaque chargement de page, émettre un appui natif pour débloquer les API que le moteur du navigateur réserve à une véritable interaction utilisateur (lecture audio auto, plein écran, contrôle clavier / D-pad, etc.). Désactivé par défaut : quelques pages avec des superpositions transparentes dans le coin supérieur gauche peuvent être affectées. Activez uniquement si nécessaire."
-        AppLanguage.GERMAN -> "Nach jedem Seitenladen einen nativen Tap auslösen, um APIs freizuschalten, die die Browser-Engine hinter einer echten Nutzerinteraktion sperrt (Audio-Autoplay, Vollbild, Tastatur-/D-Pad-Steuerung usw.). Standardmäßig aus: einige Seiten mit transparenten Overlays in der oberen linken Ecke könnten betroffen sein. Nur bei Bedarf aktivieren."
-        AppLanguage.RUSSIAN -> "После каждой загрузки страницы отправлять одно нативное касание для разблокировки API, которые движок браузера открывает только после реального взаимодействия пользователя (автовоспроизведение звука, полноэкранный режим, управление с клавиатуры / D-pad и т. д.). По умолчанию выключено: несколько страниц с прозрачными оверлеями в левом верхнем углу могут быть затронуты. Включайте только при необходимости."
-        AppLanguage.JAPANESE -> "各ページ読み込み後、ネイティブのタップを1回発行し、ブラウザエンジンが実際のユーザー操作の後でのみ許可する API（音声自動再生、フルスクリーン、キーボード/D-pad 制御など）をアンロックします。デフォルトはオフ: 左上隅に透明なオーバーレイを置く一部ページが影響を受ける可能性があります。必要な時のみ有効化してください。"
-        AppLanguage.KOREAN -> "각 페이지 로드 후 네이티브 탭을 한 번 발생시켜, 브라우저 엔진이 실제 사용자 상호작용 뒤에만 허용하는 API(오디오 자동 재생, 전체화면, 키보드/D-pad 제어 등)를 잠금 해제합니다. 기본값은 꺼짐: 좌측 상단 모서리에 투명 오버레이가 있는 일부 페이지가 영향을 받을 수 있습니다. 필요할 때만 활성화하세요."
+        AppLanguage.CHINESE -> "帮助网页自动播放或进入全屏。模拟点击可能误触左上角按钮。"
+        AppLanguage.ENGLISH -> "Can help with autoplay or fullscreen. A simulated tap may trigger a button in the top left."
+        AppLanguage.ARABIC -> "قد يساعد ذلك في التشغيل التلقائي أو ملء الشاشة. قد تُفعّل النقرة زرًا أعلى اليسار دون قصد."
+        AppLanguage.PORTUGUESE -> "Pode ajudar na reprodução automática ou em tela cheia. O toque pode acionar um botão no canto superior esquerdo."
+        AppLanguage.SPANISH -> "Puede facilitar la reproducción automática o la pantalla completa. El toque puede activar un botón arriba a la izquierda."
+        AppLanguage.FRENCH -> "Peut faciliter la lecture automatique ou le plein écran. Un appui simulé risque d’activer un bouton en haut à gauche."
+        AppLanguage.GERMAN -> "Kann Autoplay oder Vollbild ermöglichen. Ein simulierter Tipp kann oben links eine Schaltfläche auslösen."
+        AppLanguage.RUSSIAN -> "Может помочь с автозапуском или полноэкранным режимом. Касание может задеть кнопку в левом верхнем углу."
+        AppLanguage.JAPANESE -> "自動再生や全画面表示に役立ちます。タップの模擬で左上のボタンを誤って押すことがあります。"
+        AppLanguage.KOREAN -> "자동 재생이나 전체 화면 전환에 도움이 됩니다. 모의 탭으로 왼쪽 위 버튼이 눌릴 수 있습니다."
     }
 
     val failoverTitle: String get() = when (Strings.lang) {

@@ -418,7 +418,7 @@ data class WebViewConfig(
 
     val backgroundMediaPlayback: Boolean = false,
 
-    val primeUserActivation: Boolean = true,
+    val primeUserActivation: Boolean = false,
     val primeUserActivationMode: PrimeUserActivationMode = PrimeUserActivationMode.SYNTHETIC_TAP,
     val primeUserActivationTiming: PrimeUserActivationTiming = PrimeUserActivationTiming.ON_PAGE_FINISHED,
 
