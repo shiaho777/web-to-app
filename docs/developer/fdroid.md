@@ -53,9 +53,9 @@ RepoType: git
 Repo: https://github.com/shiaho777/web-to-app.git
 
 Builds:
-  - versionName: "3.1.1"
-    versionCode: 96
-    commit: v3.1.1
+  - versionName: "3.1.5"
+    versionCode: 97
+    commit: v3.1.5
     subdir: app
     gradle:
       - standard
@@ -70,7 +70,7 @@ UpdateCheckMode: Tags
 UpdateCheckData: app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([^"]+)"
 ```
 
-Tag the same commit that GitHub Releases use (`v3.1.1`). Use the complete recipe in `metadata/com.webtoapp.yml`, which also removes development examples and sample archives and strips inactive Google dependencies before source scanning. Update each APK through its original channel to keep the same signing key.
+Tag the same commit that GitHub Releases use (`v3.1.5`). Use the complete recipe in `metadata/com.webtoapp.yml`, which also removes development examples and sample archives and strips inactive Google dependencies before source scanning. Update each APK through its original channel to keep the same signing key.
 
 ## Do not mix templates
 

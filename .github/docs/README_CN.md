@@ -140,6 +140,12 @@
 
 ---
 
+## 3.1.5 新功能
+
+- 在「我的应用」使用[全局搜索](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/search)，直达设置、查找插件或创建项目。
+- 构建[轻入口 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)，直接在 WebToApp 中打开已保存的项目。也可以把网页截图、HTML 或照片做成[桌面小组件](https://shiaho777.github.io/web-to-app/zh/guide/app-types/widget)。
+- [网页应用](https://shiaho777.github.io/web-to-app/zh/guide/app-types/web)可以通过 Custom Tabs 或 TWA 打开网站。内嵌网页可以按需开启[登录填充](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/special-settings)或添加[虚拟控制器](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/virtual-controller)。
+
 ## 快速上手
 
 1. 从 [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) 下载构建器，安装到 Android 7.0（API 24）或更高版本的设备。

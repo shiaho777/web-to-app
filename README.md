@@ -140,6 +140,12 @@ Enable **About → Advanced features** for Node.js, PHP, Python, Go and WordPres
 
 ---
 
+## New in 3.1.5
+
+- Use [global search](https://shiaho777.github.io/web-to-app/guide/main-screen/search) in **My Apps** to jump to a setting, find a plugin or start a project.
+- Build a [Launcher APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk) to open a saved project in WebToApp, or pin a [home screen widget](https://shiaho777.github.io/web-to-app/guide/app-types/widget) with a web snapshot, HTML or a photo.
+- Open a [website](https://shiaho777.github.io/web-to-app/guide/app-types/web) with Custom Tabs or a Trusted Web Activity. For embedded pages, try [login filling](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/special-settings) or add a [virtual controller](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/virtual-controller).
+
 ## Quick start
 
 1. Download the builder from [GitHub Releases](https://github.com/shiaho777/web-to-app/releases) and install it on **Android 7.0 (API 24) or newer**.
