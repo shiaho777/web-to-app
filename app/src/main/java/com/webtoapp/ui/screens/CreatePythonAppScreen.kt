@@ -436,6 +436,8 @@ fun CreatePythonAppScreen(
             }
 
             RuntimeIconPickerCard(
+                appName = appName,
+                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                 appIcon = appIcon,
                 onIconSelected = { appIcon = it }
             )

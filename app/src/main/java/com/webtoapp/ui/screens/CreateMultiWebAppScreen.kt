@@ -286,6 +286,8 @@ fun CreateMultiWebAppScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             RuntimeIconPickerCard(
+                                appName = appName,
+                                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                                 iconModifier = Modifier.projectIconBounds(source?.id, source?.iconPath),
                                 appIcon = appIcon,
                                 onIconSelected = { appIcon = it },

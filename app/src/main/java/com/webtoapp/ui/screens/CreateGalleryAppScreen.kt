@@ -291,6 +291,8 @@ fun CreateGalleryAppScreenV2(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         IconLibraryButton(
+                            appName = appName,
+                            iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                             iconPath = appIconPath,
                             modifier = Modifier.size(64.dp),
                             onIconSelected = { appIconPath = it }

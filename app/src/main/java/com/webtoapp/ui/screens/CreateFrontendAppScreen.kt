@@ -459,6 +459,8 @@ fun CreateFrontendAppScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 IconPickerWithLibrary(
+                                    appName = projectName,
+                                    iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                                     iconUri = appIcon,
                                     onSelectFromLibrary = { appIcon = Uri.fromFile(File(it)) }
                                 )

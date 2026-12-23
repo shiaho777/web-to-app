@@ -1211,6 +1211,7 @@ fun BasicInfoCard(
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
         ) {
             IconPickerWithLibrary(
+                appName = editState.name,
                 iconModifier = Modifier.projectIconBounds(sourceId, editState.savedIconPath),
                 iconUri = editState.iconUri,
                 identityField = nameField.takeIf { common },
