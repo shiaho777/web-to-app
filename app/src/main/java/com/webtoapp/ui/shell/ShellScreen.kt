@@ -566,7 +566,8 @@ fun ShellScreen(
     if (appType == "WEB" && webViewConfig.browserLaunch.external && isActivated && isActivationChecked) {
         if (browserReady && !showSplash && !showAnnouncementDialog.value) {
             BrowserLaunchScreen(
-                activity, webViewConfig.browserLaunch, dynamicUrl ?: config.targetUrl,
+                activity, webViewConfig.browserLaunch,
+                (activity as? ShellActivity)?.notificationDestination(config.targetUrl) ?: dynamicUrl ?: config.targetUrl,
                 config.webViewConfig.orientationMode, false
             )
         }

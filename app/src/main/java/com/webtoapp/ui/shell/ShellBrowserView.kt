@@ -187,6 +187,9 @@ internal fun ShellBrowserAndroidView(
                         onSurfaceCreated?.invoke(surface)
                         onWebViewCreated(parked)
                         onWebViewRefUpdated(parked)
+                        WebViewManager.runWhenFreshSessionReady {
+                            if (tag === surface) (ctx as? ShellActivity)?.openPendingNotification(surface, initialUrl)
+                        }
                         addView(
                             parked,
                             ViewGroup.LayoutParams(
@@ -247,6 +250,10 @@ internal fun ShellBrowserAndroidView(
                                     val suspended = if (wv == null) null else takeSuspendedPage?.invoke()
                                     if (scene != null) navigate = surface::loadUrl
                                     val chosen = selectedUrl
+                                    if ((ctx as? ShellActivity)?.openPendingNotification(surface, target) == true) {
+                                        visible = false
+                                        return@runWhenAdBlockRulesReady
+                                    }
                                     when {
                                         chosen != null -> surface.loadUrl(chosen)
                                         wv?.tag == "state_restored" -> surface.reload()

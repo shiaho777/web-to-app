@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -20,8 +19,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.util.SafeNotificationChannels
 import com.webtoapp.util.WakeLockCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
@@ -406,9 +403,7 @@ class NotificationPollingService : Service() {
                 notifications.add(parseNotification(obj))
             }
 
-            notifications.take(5).forEachIndexed { index, notif ->
-                showPollNotification(notif, baseId = index)
-            }
+            notifications.take(5).forEach(::showPollNotification)
         } catch (e: Exception) {
             AppLogger.e(TAG, "解析轮询结果失败: $jsonString", e)
         }
@@ -418,64 +413,20 @@ class NotificationPollingService : Service() {
         return PollNotification(
             title = obj.optString("title", "").ifBlank { appName.ifBlank { Strings.genericNotificationLabel } },
             body = obj.optString("body", ""),
-            url = obj.optString("url", "").ifBlank { clickUrl }
+            url = NotificationClick.fromJson(obj) ?: clickUrl
         )
     }
 
-    private fun showPollNotification(notif: PollNotification, baseId: Int) {
-        try {
-            val fingerprint = "${notif.title}|${notif.body}|${notif.url}"
-            synchronized(seenNotificationFingerprints) {
-                if (seenNotificationFingerprints.containsKey(fingerprint)) return
-                seenNotificationFingerprints[fingerprint] = true
-            }
-            val notificationManager = NotificationManagerCompat.from(this)
-            if (!notificationManager.areNotificationsEnabled()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) return
-
-            val intent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                if (notif.url.isNotBlank()) {
-
-                    putExtra("notification_click_url", notif.url)
-                }
-            }
-
-            val pendingIntent = if (intent != null) {
-                PendingIntent.getActivity(
-                    this,
-                    baseId,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            } else null
-
-            val iconResId = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_info_details
-
-            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(iconResId)
-                .setContentTitle(notif.title)
-                .setContentText(notif.body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(notif.body))
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .apply {
-                    if (pendingIntent != null) setContentIntent(pendingIntent)
-                }
-                .build()
-
-            try {
-                notificationManager.notify(Math.abs("poll_$fingerprint".hashCode()), notification)
-            } catch (e: SecurityException) {
-                AppLogger.e(TAG, "通知权限不可用", e)
-                return
-            }
-            AppLogger.d(TAG, "弹出轮询通知: ${notif.title}")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "弹出轮询通知失败", e)
+    private fun showPollNotification(notif: PollNotification) {
+        val fingerprint = "${notif.title}|${notif.body}|${notif.url}"
+        synchronized(seenNotificationFingerprints) {
+            if (seenNotificationFingerprints.containsKey(fingerprint)) return
+            seenNotificationFingerprints[fingerprint] = true
         }
+        PushNotificationHelper.show(
+            this, CHANNEL_ID, notif.title, notif.body, notif.url,
+            notificationId = Math.abs("poll_$fingerprint".hashCode())
+        )
     }
 
     private fun createNotificationChannel() {
@@ -519,7 +470,6 @@ class NotificationPollingService : Service() {
     private fun acquireWakeLock() {
         synchronized(this) {
             if (wakeLock?.isHeld == true) return
-            // Null when WAKE_LOCK is missing/revoked — degrade, never crash (#1034).
             wakeLock = WakeLockCompat.acquire(this, "WebToApp:PollingWakeLock", 30_000L)
         }
     }
