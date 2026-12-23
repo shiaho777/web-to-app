@@ -3575,9 +3575,7 @@ fun WebViewScreen(
                 com.webtoapp.ui.plugin.PluginSurfaceHost(
                     entryStyle = previewPluginEntryStyle,
                     toolbarVisible = shouldShowTopBar,
-                    floatingHandleModifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 24.dp),
+                    floatingHandleModifier = if (isMultiWeb) Modifier else Modifier.consumeWindowInsets(contentPadding),
                     pluginsUnsupported = pluginsUnsupported
                 )
             }

@@ -1,11 +1,13 @@
 package com.webtoapp.ui.plugin
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-internal const val PLUGIN_FAN_PER_RING = 7
 
 internal enum class PluginHandleClick {
     OPEN_SHEET,
@@ -13,35 +15,61 @@ internal enum class PluginHandleClick {
     FAN_OUT
 }
 
-/** One plugin opens directly; many fan out in place; none still opens the sheet. */
 internal fun pluginHandleClickAction(entryCount: Int): PluginHandleClick = when {
     entryCount <= 0 -> PluginHandleClick.OPEN_SHEET
     entryCount == 1 -> PluginHandleClick.ACTIVATE_ONLY
     else -> PluginHandleClick.FAN_OUT
 }
 
-/**
- * PUBG-style radial offsets from the hub. Y grows downward.
- * [fanRight] is true when the hub sits on the left half of the screen, so
- * the arc opens up and toward the free space.
- */
-internal fun pluginFanOffsets(
+internal class PluginDragBounds(area: IntSize, item: IntSize) {
+    val travel = IntOffset(
+        (area.width - item.width).coerceAtLeast(0),
+        (area.height - item.height).coerceAtLeast(0)
+    )
+
+    fun position(fraction: Offset): IntOffset = IntOffset(
+        (travel.x * fraction.x.coerceIn(0f, 1f)).roundToInt(),
+        (travel.y * fraction.y.coerceIn(0f, 1f)).roundToInt()
+    )
+
+    fun drag(fraction: Offset, delta: Offset): Offset = Offset(
+        if (travel.x == 0) fraction.x else (fraction.x + delta.x / travel.x).coerceIn(0f, 1f),
+        if (travel.y == 0) fraction.y else (fraction.y + delta.y / travel.y).coerceIn(0f, 1f)
+    )
+}
+
+internal fun pluginFanPositions(
     count: Int,
-    radiusPx: Float,
-    fanRight: Boolean,
-    perRing: Int = PLUGIN_FAN_PER_RING
-): List<IntOffset> {
-    if (count <= 0 || radiusPx <= 0f) return emptyList()
-    val ringCap = perRing.coerceAtLeast(1)
-    return List(count) { i ->
-        val ring = i / ringCap
-        val indexOnRing = i % ringCap
-        val n = minOf(ringCap, count - ring * ringCap)
-        val r = radiusPx * (1f + ring * 0.85f)
-        val startDeg = if (fanRight) -115.0 else -65.0
-        val sweepDeg = if (fanRight) 100.0 else -100.0
-        val t = if (n <= 1) 0.5 else indexOnRing / (n - 1).toDouble()
-        val rad = Math.toRadians(startDeg + sweepDeg * t)
-        IntOffset((cos(rad) * r).roundToInt(), (sin(rad) * r).roundToInt())
+    area: IntSize,
+    hub: IntOffset,
+    diameter: Int
+): List<IntOffset>? {
+    if (count <= 0) return emptyList()
+    if (diameter <= 0) return null
+    val right = area.width - diameter
+    val bottom = area.height - diameter
+    if (right < 0 || bottom < 0) return null
+    val horizontal = if (hub.x <= right / 2) 1 else -1
+    val vertical = if (hub.y <= bottom / 2) 1 else -1
+    val step = diameter * 1.75
+    val farthest = hypot(maxOf(hub.x, right - hub.x).toDouble(), maxOf(hub.y, bottom - hub.y).toDouble())
+    val result = mutableListOf<IntOffset>()
+    var ring = 1
+    while (ring * step <= farthest + 1) {
+        val slots = minOf(8 * ring, 32)
+        val radius = step * ring
+        val candidates = (-slots / 2 until slots / 2).mapNotNull { index ->
+            val angle = Math.PI / 4 + index * 2 * Math.PI / slots
+            val x = hub.x + (horizontal * radius * cos(angle)).roundToInt()
+            val y = hub.y + (vertical * radius * sin(angle)).roundToInt()
+            if (x in 0..right && y in 0..bottom) index to IntOffset(x, y) else null
+        }
+        result += candidates.sortedBy { abs(it.first) }
+            .take(count - result.size)
+            .sortedBy { it.first }
+            .map { it.second }
+        if (result.size == count) return result
+        ring++
     }
+    return null
 }

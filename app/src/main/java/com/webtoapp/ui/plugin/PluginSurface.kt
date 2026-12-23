@@ -11,20 +11,21 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
@@ -53,32 +54,34 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import com.webtoapp.ui.design.WtaMotion
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
@@ -88,7 +91,7 @@ import com.webtoapp.core.plugin.PluginInjection
 import com.webtoapp.core.plugin.PluginKind
 import com.webtoapp.core.plugin.PluginPanelStyle
 import com.webtoapp.core.plugin.PluginSession
-import kotlin.math.roundToInt
+import com.webtoapp.ui.design.WtaMotion
 
 private val pluginsTitle: String
     @Composable get() = when (Strings.lang) {
@@ -246,73 +249,62 @@ fun PluginToolbarEntries(
     }
 }
 
-@Composable
-fun DraggableFloatingHandle(
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Filled.Extension,
-    badge: String? = null,
-    draggable: Boolean = true
-) {
-    var offsetX by remember { mutableStateOf(0f) }
-    var offsetY by remember { mutableStateOf(0f) }
+private val PluginButtonSize = 48.dp
 
-    Box(
-        modifier = modifier
-            .then(
-                if (draggable) {
-                    Modifier
-                        .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                        .pointerInput(Unit) {
-                            detectDragGestures { change, dragAmount ->
-                                change.consume()
-                                offsetX += dragAmount.x
-                                offsetY += dragAmount.y
-                            }
-                        }
-                } else {
-                    Modifier
-                }
-            )
-    ) {
-        BadgedBox(
-            badge = {
-                if (badge != null) Badge { Text(badge.take(4)) }
+private data class PluginPlacement(val position: IntOffset, val drag: Modifier)
+
+@Composable
+private fun rememberPluginPlacement(
+    area: IntSize,
+    item: IntSize,
+    initial: Offset,
+    onDragStart: () -> Unit = {}
+): PluginPlacement {
+    var x by rememberSaveable { mutableFloatStateOf(initial.x) }
+    var y by rememberSaveable { mutableFloatStateOf(initial.y) }
+    val bounds = remember(area, item) { PluginDragBounds(area, item) }
+    val drag = Modifier.pointerInput(bounds) {
+        detectDragGestures(
+            onDragStart = { onDragStart() },
+            onDrag = { change, delta ->
+                change.consume()
+                val next = bounds.drag(Offset(x, y), delta)
+                x = next.x
+                y = next.y
             }
-        ) {
-            Surface(
-                onClick = onClick,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                shadowElevation = 4.dp
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(10.dp).size(22.dp)
-                )
-            }
-        }
+        )
     }
+    return PluginPlacement(bounds.position(Offset(x, y)), drag)
 }
 
 @Composable
-fun PluginFloatingHandle(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    draggable: Boolean = true
+private fun PluginButton(
+    modifier: Modifier,
+    icon: ImageVector,
+    description: String,
+    badge: String? = null,
+    onClick: () -> Unit
 ) {
-    val entries by PluginHostState.entries.collectAsStateWithLifecycle()
-    val explicitBadge = entries.firstOrNull { it.badge.isNotBlank() }?.badge
-    DraggableFloatingHandle(
-        onClick = onClick,
-        contentDescription = pluginsTitle,
-        modifier = modifier,
-        badge = explicitBadge,
-        draggable = draggable
-    )
+    Box(modifier.size(PluginButtonSize), contentAlignment = Alignment.Center) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
+            shadowElevation = 4.dp
+        ) {
+            Icon(
+                icon,
+                contentDescription = description,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(10.dp).size(22.dp)
+            )
+        }
+        if (badge != null) {
+            Badge(Modifier.align(Alignment.TopEnd)) {
+                Text(badge.take(4), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -433,7 +425,7 @@ private fun PluginSheetRow(
             )
         }
         Surface(
-            shape = RoundedCornerShape(6.dp),
+            shape = MaterialTheme.shapes.extraSmall,
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
             Text(
@@ -510,128 +502,88 @@ fun PluginSurfaceHost(
 
     val wantsHandle = entries.any { it.entryStyle == PluginEntryStyle.FLOATING_HANDLE }
     if (entryStyle == PluginEntryStyle.FLOATING_HANDLE || wantsHandle || !toolbarVisible) {
-        PluginHandleCluster(modifier = floatingHandleModifier)
+        PluginHandleCluster(entries, floatingHandleModifier)
     }
 }
 
 @Composable
-private fun PluginHandleCluster(modifier: Modifier = Modifier) {
-    val entries by PluginHostState.entries.collectAsStateWithLifecycle()
-    val session = PluginHostState.session
+private fun PluginHandleCluster(entries: List<PluginHostState.Entry>, modifier: Modifier) {
     var expanded by remember { mutableStateOf(false) }
-    var offsetX by remember { mutableStateOf(0f) }
-    var offsetY by remember { mutableStateOf(0f) }
-    var fanRight by remember { mutableStateOf(false) }
-    var hubPos by remember { mutableStateOf(IntOffset.Zero) }
-    var hubSize by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current
-    val screenWidthPx = with(density) {
-        LocalConfiguration.current.screenWidthDp.dp.toPx()
-    }
-    val radiusPx = with(density) { 84.dp.toPx() }
-    val satPx = with(density) { 42.dp.roundToPx() }
     val progress by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
         animationSpec = WtaMotion.bouncySpring(),
         label = "pluginFan"
     )
-    val fanEntries = entries
-    val offsets = remember(fanEntries.size, fanRight, radiusPx) {
-        pluginFanOffsets(fanEntries.size, radiusPx, fanRight)
-    }
-
+    val animation = progress.coerceIn(0f, 1f)
     BackHandler(enabled = expanded) { expanded = false }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (progress > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { expanded = false }
-            )
+    Box(Modifier.fillMaxSize()) {
+        if (expanded) {
+            PluginBackdrop { expanded = false }
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .then(modifier)
-                .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                .onGloballyPositioned { coords ->
-                    val parent = coords.positionInParent()
-                    hubPos = IntOffset(parent.x.roundToInt(), parent.y.roundToInt())
-                    hubSize = coords.size
-                    val window = coords.positionInWindow()
-                    fanRight = window.x + coords.size.width / 2f < screenWidthPx / 2f
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { expanded = false },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            offsetX += dragAmount.x
-                            offsetY += dragAmount.y
-                        }
-                    )
-                }
-                .zIndex(2f)
+        BoxWithConstraints(
+            modifier.fillMaxSize().safeDrawingPadding().padding(8.dp),
+            contentAlignment = AbsoluteAlignment.TopLeft
         ) {
-            PluginFloatingHandle(
-                onClick = {
-                    when (pluginHandleClickAction(entries.size)) {
-                        PluginHandleClick.OPEN_SHEET ->
-                            PluginHostState.openPluginSheet()
-                        PluginHandleClick.ACTIVATE_ONLY ->
-                            session?.activateEntry(entries.first().pluginId)
-                        PluginHandleClick.FAN_OUT ->
-                            expanded = !expanded
-                    }
-                },
-                draggable = false
-            )
-        }
-        if (progress > 0.01f) {
-            fanEntries.forEachIndexed { i, entry ->
-                val target = offsets.getOrElse(i) { IntOffset.Zero }
-                Box(
-                    modifier = Modifier
-                        .zIndex(1f)
-                        .offset {
-                            IntOffset(
-                                hubPos.x + hubSize.width / 2 +
-                                    (target.x * progress).roundToInt() - satPx / 2,
-                                hubPos.y + hubSize.height / 2 +
-                                    (target.y * progress).roundToInt() - satPx / 2
-                            )
-                        }
-                        .graphicsLayer {
-                            scaleX = 0.55f + 0.45f * progress
-                            scaleY = 0.55f + 0.45f * progress
-                            alpha = progress
-                        }
-                ) {
-                    Surface(
-                        onClick = {
-                            expanded = false
-                            session?.activateEntry(entry.pluginId)
-                        },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.96f),
-                        shadowElevation = 4.dp
+            val area = IntSize(constraints.maxWidth, constraints.maxHeight)
+            val diameter = with(LocalDensity.current) { PluginButtonSize.roundToPx() }
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val hub = rememberPluginPlacement(
+                area, IntSize(diameter, diameter), Offset(if (rtl) 0.04f else 0.96f, 0.94f)
+            ) { expanded = false }
+            val targets = if (expanded || animation > 0.01f) {
+                remember(entries.size, area, hub.position, diameter) {
+                    pluginFanPositions(entries.size, area, hub.position, diameter)
+                }
+            } else emptyList()
+            LaunchedEffect(expanded, targets == null, entries.size) {
+                if (expanded && (targets == null || entries.size < 2)) {
+                    expanded = false
+                    if (targets == null) PluginHostState.openPluginSheet()
+                }
+            }
+            PluginButton(
+                modifier = Modifier.absoluteOffset { hub.position }.then(hub.drag).zIndex(2f),
+                icon = Icons.Filled.Extension,
+                description = pluginsTitle,
+                badge = entries.firstOrNull { it.badge.isNotBlank() }?.badge
+            ) {
+                when (pluginHandleClickAction(entries.size)) {
+                    PluginHandleClick.OPEN_SHEET -> PluginHostState.openPluginSheet()
+                    PluginHandleClick.ACTIVATE_ONLY -> PluginHostState.session?.activateEntry(entries.first().pluginId)
+                    PluginHandleClick.FAN_OUT -> expanded = !expanded
+                }
+            }
+            if (animation > 0.01f && targets != null) {
+                entries.forEachIndexed { index, entry ->
+                    PluginButton(
+                        modifier = Modifier
+                            .absoluteOffset { lerp(hub.position, targets[index], animation) }
+                            .graphicsLayer {
+                                scaleX = 0.55f + 0.45f * animation
+                                scaleY = scaleX
+                                alpha = animation
+                            },
+                        icon = pluginIcon(entry.icon),
+                        description = entry.name
                     ) {
-                        Icon(
-                            pluginIcon(entry.icon),
-                            contentDescription = entry.name,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(10.dp).size(20.dp)
-                        )
+                        expanded = false
+                        PluginHostState.session?.activateEntry(entry.pluginId)
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PluginBackdrop(onDismiss: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = onDismiss
+        )
+    )
 }
 
 @Composable
@@ -687,34 +639,35 @@ private fun PluginPanelFloating(
     request: PluginHostState.PanelRequest,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        var offsetX by remember { mutableStateOf(0f) }
-        var offsetY by remember { mutableStateOf(0f) }
-        Surface(
-            modifier = Modifier
-                .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                .fillMaxWidth()
-                .height(480.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(Unit) {
-                            detectDragGestures { change, dragAmount ->
-                                change.consume()
-                                offsetX += dragAmount.x
-                                offsetY += dragAmount.y
-                            }
-                        }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            PluginBackdrop(onDismiss)
+            BoxWithConstraints(
+                Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp),
+                contentAlignment = AbsoluteAlignment.TopLeft
+            ) {
+                val area = IntSize(constraints.maxWidth, constraints.maxHeight)
+                val width = minOf(maxWidth * 0.92f, 560.dp)
+                val height = minOf(maxHeight * 0.9f, 480.dp)
+                val size = with(LocalDensity.current) { IntSize(width.roundToPx(), height.roundToPx()) }
+                val panel = rememberPluginPlacement(area, size, Offset(0.5f, 0.5f))
+                Surface(
+                    modifier = Modifier.absoluteOffset { panel.position }.size(width, height),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp
                 ) {
-                    PluginPanelTitle(request, onDismiss)
+                    Column(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxWidth().then(panel.drag)) {
+                            PluginPanelTitle(request, onDismiss)
+                        }
+                        PluginPanelWebView(request, Modifier.fillMaxSize())
+                    }
                 }
-                PluginPanelWebView(request, Modifier.fillMaxSize())
             }
         }
     }
