@@ -2,7 +2,6 @@ package com.webtoapp.core.notification
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -11,9 +10,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
+import java.util.concurrent.atomic.AtomicInteger
 
 object PushNotificationHelper {
     private const val TAG = "PushNotificationHelper"
+
+    private val nextId = AtomicInteger((System.currentTimeMillis() and 0x7fffffff).toInt())
 
     fun ensureChannel(
         context: Context,
@@ -47,24 +49,11 @@ object PushNotificationHelper {
         title: String,
         body: String,
         clickUrl: String = "",
-        notificationId: Int = (System.currentTimeMillis() and 0x7fffffff).toInt()
+        notificationId: Int = nextId.getAndIncrement()
     ) {
         try {
             if (!canPostNotifications(context)) return
-            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                if (clickUrl.isNotBlank()) {
-                    putExtra("notification_click_url", clickUrl)
-                }
-            }
-            val pendingIntent = if (launchIntent != null) {
-                PendingIntent.getActivity(
-                    context,
-                    notificationId,
-                    launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            } else null
+            val pendingIntent = NotificationClick.pendingIntent(context, clickUrl)
             val iconResId = context.applicationInfo.icon.takeIf { it != 0 }
                 ?: android.R.drawable.ic_menu_info_details
             val resolvedTitle = title.ifBlank {

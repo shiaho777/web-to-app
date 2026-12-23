@@ -40,9 +40,7 @@ class NotificationFcmService : FirebaseMessagingService() {
                 ?: data["message"]
                 ?: data["content"]
                 ?: ""
-            val clickUrl = data["url"]
-                ?: data["clickUrl"]
-                ?: data["link"]
+            val clickUrl = NotificationClick.fromData(data)
                 ?: NotificationFcmManager.getClickUrl(this)
             if (title.isBlank() && body.isBlank()) {
                 AppLogger.w(TAG, "Empty FCM payload, skip")

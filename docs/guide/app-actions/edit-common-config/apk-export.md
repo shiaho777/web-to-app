@@ -49,8 +49,14 @@ These are chosen when you [Build APK](/guide/app-actions/build-apk):
 - **Resource encryption** — PBKDF2 + AES-256-GCM, with an optional custom password. An encrypted HTML site stays ciphertext in the APK and is decrypted in memory for each request.
 - **Isolation** — per-app isolation of storage/WebRTC/Canvas/Audio/WebGL/fonts/headers/IP. Fingerprints identify as a phone, and the request User-Agent matches the client hints. A saved desktop fingerprint is replaced on the next launch. A custom User-Agent, desktop mode, and a desktop kernel flavor stay as you set them.
 - **Background run** — keep a service alive (`backgroundRunConfig`).
-- **Notifications** — scheduled/persistent notifications and polling (`notificationConfig`).
+- **Notifications** — schedule notifications, keep a persistent notification, or configure Firebase, WebSocket or polling messages and a default destination.
 - **Force full rebuild** — skip incremental caching.
+
+## Open a page from a notification
+
+For Firebase, put `openUrl` in the message data, for example `{"data":{"openUrl":"/orders/123"}}`. WebSocket and polling messages also accept `openUrl` directly on the message object. Existing `url`, `clickUrl` and `link` fields still work. Send one destination field per message.
+
+Paths starting with `/` resolve from the site root. Absolute HTTP and HTTPS URLs must match the app's host restrictions. A notification tap takes priority over the last reading page. Ordinary launches still follow the configured session settings. Rebuild and install an update for APKs created with older templates.
 
 ## Notes
 

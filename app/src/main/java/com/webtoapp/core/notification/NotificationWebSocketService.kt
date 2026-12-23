@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -17,8 +16,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.util.WakeLockCompat
@@ -191,10 +188,6 @@ class NotificationWebSocketService : Service() {
                 val intent = Intent(context, NotificationWebSocketService::class.java).apply {
                     action = ACTION_RESTART
                 }
-                // The restart alarm fires while the app is backgrounded (that's exactly
-                // when onTaskRemoved / system reclaim happens), so startService() would
-                // throw IllegalStateException on API 26+. Mirror NotificationPollingService
-                // and use a foreground-service PendingIntent on O+.
                 val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     PendingIntent.getForegroundService(
                         context,
@@ -227,8 +220,6 @@ class NotificationWebSocketService : Service() {
                 val intent = Intent(context, NotificationWebSocketService::class.java).apply {
                     action = ACTION_RESTART
                 }
-                // Must match the scheduleRestart flavor (getForegroundService on O+),
-                // otherwise alarmManager.cancel cannot find the pending intent.
                 val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     PendingIntent.getForegroundService(
                         context,
@@ -276,7 +267,6 @@ class NotificationWebSocketService : Service() {
     private val connecting = AtomicBoolean(false)
     private val shouldReconnect = AtomicBoolean(true)
     private val reconnectAttempt = AtomicInteger(0)
-    private val notificationSeq = AtomicInteger(0)
     private val lastMessageAt = AtomicLong(0L)
 
     private var wsUrl: String = ""
@@ -320,9 +310,6 @@ class NotificationWebSocketService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // A getForegroundService restart PendingIntent requires startForeground promptly,
-        // even when this start ends in an early stopSelf (missing config) — otherwise the
-        // system raises ForegroundServiceDidNotStartInTimeException.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isRunning) {
             try {
                 val earlyNotification = createForegroundNotification()
@@ -622,64 +609,12 @@ class NotificationWebSocketService : Service() {
         val body = obj.optString("body", "")
             .ifBlank { obj.optString("message", "") }
             .ifBlank { obj.optString("content", "") }
-        val url = obj.optString("url", "")
-            .ifBlank { obj.optString("clickUrl", "") }
-            .ifBlank { obj.optString("link", "") }
-            .ifBlank { clickUrl }
+        val url = NotificationClick.fromJson(obj) ?: clickUrl
         return PushNotification(title = title, body = body, url = url)
     }
 
     private fun showPushNotification(notif: PushNotification) {
-        try {
-            val notificationManager = NotificationManagerCompat.from(this)
-            if (!notificationManager.areNotificationsEnabled()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) return
-
-            val baseId = notificationSeq.incrementAndGet()
-            val intent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                if (notif.url.isNotBlank()) {
-                    putExtra("notification_click_url", notif.url)
-                }
-            }
-
-            val pendingIntent = if (intent != null) {
-                PendingIntent.getActivity(
-                    this,
-                    baseId,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            } else null
-
-            val iconResId = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_info_details
-            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(iconResId)
-                .setContentTitle(notif.title)
-                .setContentText(notif.body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(notif.body))
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .apply {
-                    if (pendingIntent != null) setContentIntent(pendingIntent)
-                }
-                .build()
-
-            try {
-                notificationManager.notify(
-                    Math.abs(("ws_${System.currentTimeMillis()}_$baseId").hashCode()),
-                    notification
-                )
-            } catch (e: SecurityException) {
-                AppLogger.e(TAG, "Notification permission unavailable", e)
-                return
-            }
-            AppLogger.d(TAG, "Showed WebSocket notification: ${notif.title}")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to show WebSocket notification", e)
-        }
+        PushNotificationHelper.show(this, CHANNEL_ID, notif.title, notif.body, notif.url)
     }
 
     private fun createNotificationChannel() {
@@ -761,7 +696,6 @@ class NotificationWebSocketService : Service() {
     private fun acquireWakeLock() {
         synchronized(this) {
             if (wakeLock?.isHeld == true) return
-            // Null when WAKE_LOCK is missing/revoked — degrade, never crash (#1034).
             wakeLock = WakeLockCompat.acquire(this, "WebToApp:WebSocketWakeLock", 15_000L)
         }
     }

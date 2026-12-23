@@ -36,6 +36,7 @@ class FloatingWindowService : Service() {
 
         const val EXTRA_CONFIG = "extra_floating_window_config"
         const val EXTRA_URL = "extra_url"
+        internal const val EXTRA_NOTIFICATION_URL = "extra_notification_url"
         const val EXTRA_APP_NAME = "extra_app_name"
         const val EXTRA_ACTION = "extra_action"
         const val EXTRA_TRANSLATE_ENABLED = "extra_translate_enabled"
@@ -82,12 +83,24 @@ class FloatingWindowService : Service() {
         AppLogger.i(TAG, "FloatingWindowService 已创建")
     }
 
+    private fun openNotification(url: String) {
+        floatingWindowManager.restore()
+        val view = floatingWindowManager.getWebView() ?: return
+        com.webtoapp.core.webview.WebViewManager.runWhenFreshSessionReady {
+            if (view === floatingWindowManager.getWebView()) view.loadUrl(url)
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.getStringExtra(EXTRA_ACTION) ?: ACTION_SHOW
 
         when (action) {
             ACTION_SHOW -> {
-                if (floatingWindowManager.isShowing()) return START_NOT_STICKY
+                val notificationUrl = intent?.getStringExtra(EXTRA_NOTIFICATION_URL)
+                if (floatingWindowManager.isShowing()) {
+                    if (notificationUrl != null) openNotification(notificationUrl)
+                    return START_NOT_STICKY
+                }
                 val configJson = intent?.getStringExtra(EXTRA_CONFIG)
                 val url = intent?.getStringExtra(EXTRA_URL) ?: ""
                 val appName = intent?.getStringExtra(EXTRA_APP_NAME) ?: ""
@@ -174,11 +187,17 @@ class FloatingWindowService : Service() {
                 }
 
                 val serverKind = shellConfig?.let { ShellServerKind.resolve(it.appType, it.nodejsConfig.mode) }
-                floatingWindowManager.show(config, appName, if (serverKind != null) "about:blank" else url)
+                val initialUrl = when {
+                    serverKind != null -> "about:blank"
+                    notificationUrl != null -> ""
+                    else -> url
+                }
+                floatingWindowManager.show(config, appName, initialUrl)
                 if (!floatingWindowManager.isShowing()) {
                     stopSelf()
                     return START_NOT_STICKY
                 }
+                if (notificationUrl != null) openNotification(notificationUrl)
                 if (serverKind != null && shellConfig != null) {
                     AppLogger.i(TAG, "悬浮窗启动服务端运行时: appType=${shellConfig.appType}, sentinelUrl=$url")
                     serviceScope.launch {

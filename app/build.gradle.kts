@@ -251,6 +251,8 @@ android {
             getByName("release") {
                 manifest.srcFile("src/fdroid/AndroidManifest.xml")
             }
+        } else {
+            getByName("test").java.srcDir("src/testGoogle/java")
         }
     }
 }

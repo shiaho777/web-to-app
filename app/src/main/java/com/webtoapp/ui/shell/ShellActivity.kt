@@ -57,6 +57,8 @@ class ShellActivity : AppCompatActivity() {
     internal var customView by mutableStateOf<View?>(null)
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
+    private val notificationNavigation = ShellNotificationNavigation()
+    private val readyBrowsers = java.util.WeakHashMap<View, String>()
     private var deepLinkUrl = mutableStateOf<String?>(null)
 
     val permissionDelegate = ShellPermissionDelegate(this) { shellConfig?.webViewConfig?.openDownloadedApks == true }
@@ -433,6 +435,20 @@ class ShellActivity : AppCompatActivity() {
     }
 
 
+    internal fun notificationDestination(startUrl: String): String? =
+        shellConfig?.let { notificationNavigation.destination(it, startUrl) }
+
+    internal fun openPendingNotification(surface: BrowserSurface, startUrl: String?): Boolean {
+        val config = shellConfig ?: return false
+        val base = if (config.appType == "WEB") config.targetUrl else startUrl ?: config.targetUrl
+        readyBrowsers[surface.view] = base
+        if (isFinishing || isDestroyed || surface.view !== browserSurface?.view) return false
+        val destination = notificationNavigation.take(config, base) ?: return false
+        pageResume?.startUrl(destination, allowResume = false)
+        surface.loadUrl(destination)
+        return true
+    }
+
     private fun loadInBrowser(url: String) {
         com.webtoapp.core.webview.WebViewManager.runWhenFreshSessionReady {
             browserSurface?.loadUrl(url) ?: webView?.loadUrl(url)
@@ -480,6 +496,7 @@ class ShellActivity : AppCompatActivity() {
         com.webtoapp.core.webview.DirectoryPickerRegistry.install(directoryPickerHost)
 
         if (!isTaskRoot &&
+            com.webtoapp.core.notification.NotificationClick.fromIntent(intent) == null &&
             intent?.action == Intent.ACTION_MAIN &&
             intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
         ) {
@@ -516,6 +533,8 @@ class ShellActivity : AppCompatActivity() {
 
         com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "配置加载成功: ${config.appName}")
         shellConfig = config
+        notificationNavigation.restore(savedInstanceState, intent, config)
+        if (notificationNavigation.hasPending) webViewStateBundle = null
         com.webtoapp.core.webview.SystemAutofill.configureWindow(window, config.webViewConfig.systemAutofillEnabled)
         clearBrowsingDataOnLaunch = config.webViewConfig.clearBrowsingDataOnLaunch
         if (clearBrowsingDataOnLaunch) {
@@ -936,6 +955,7 @@ class ShellActivity : AppCompatActivity() {
 
     private fun launchFloatingWindowAndFinish(config: com.webtoapp.core.shell.ShellConfig) {
         val floatingWindowConfig = config.webViewConfig.floatingWindowConfig
+        val notificationUrl = if (config.appType == "WEB") notificationNavigation.take(config, config.targetUrl) else null
         val fwConfig = com.webtoapp.data.model.FloatingWindowConfig(
             enabled = true,
             windowSizePercent = floatingWindowConfig.windowSizePercent,
@@ -965,7 +985,7 @@ class ShellActivity : AppCompatActivity() {
             minimizedIconEdgeDocking = floatingWindowConfig.minimizedIconEdgeDocking,
             showTitleBar = floatingWindowConfig.showTitleBar,
             autoHideTitleBar = floatingWindowConfig.autoHideTitleBar,
-            startMinimized = floatingWindowConfig.startMinimized,
+            startMinimized = floatingWindowConfig.startMinimized && notificationUrl == null,
             rememberPosition = floatingWindowConfig.rememberPosition,
             edgeSnapping = floatingWindowConfig.edgeSnapping,
             showResizeHandle = floatingWindowConfig.showResizeHandle,
@@ -975,6 +995,7 @@ class ShellActivity : AppCompatActivity() {
             putExtra(FloatingWindowService.EXTRA_ACTION, FloatingWindowService.ACTION_SHOW)
             putExtra(FloatingWindowService.EXTRA_CONFIG, com.webtoapp.util.GsonProvider.gson.toJson(fwConfig))
             putExtra(FloatingWindowService.EXTRA_URL, config.targetUrl)
+            notificationUrl?.let { putExtra(FloatingWindowService.EXTRA_NOTIFICATION_URL, it) }
             putExtra(FloatingWindowService.EXTRA_APP_NAME, config.appName)
             putExtra(FloatingWindowService.EXTRA_TRANSLATE_ENABLED, config.translateEnabled)
             putExtra(FloatingWindowService.EXTRA_TRANSLATE_TARGET_LANGUAGE, config.translateTargetLanguage)
@@ -1024,6 +1045,7 @@ class ShellActivity : AppCompatActivity() {
             com.webtoapp.core.webview.WebViewRestoreGuard.ACTIVITY_STATE_KEY,
             if (currentView != null) captureWebViewState(currentView) else webViewStateBundle
         )
+        if (shellConfig != null || notificationNavigation.hasPending) notificationNavigation.save(outState)
         permissionDelegate.onSaveInstanceState(outState)
         com.webtoapp.core.shell.ShellLogger.logLifecycle("ShellActivity", "onSaveInstanceState - WebView state saved")
     }
@@ -1033,31 +1055,23 @@ class ShellActivity : AppCompatActivity() {
 
         if (com.webtoapp.core.share.SharedContentInbox.isHistoryRelaunchIntent(intent)) return
 
+        if (notificationNavigation.receive(intent, shellConfig)) {
+            webViewStateBundle = null
+            if (clearBrowsingDataOnLaunch) resetFreshBrowsingSession()
+            com.webtoapp.core.webview.WebViewManager.runWhenFreshSessionReady {
+                val surface = browserSurface ?: return@runWhenFreshSessionReady
+                val startUrl = readyBrowsers[surface.view] ?: return@runWhenFreshSessionReady
+                openPendingNotification(surface, startUrl)
+            }
+            return
+        }
+
         val launcherRelaunch = intent.action == Intent.ACTION_MAIN &&
             intent.hasCategory(Intent.CATEGORY_LAUNCHER)
         if (clearBrowsingDataOnLaunch && launcherRelaunch) {
             resetFreshBrowsingSession()
             com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "Fresh session reset after launcher relaunch")
             recreate()
-            return
-        }
-
-        val notificationClickUrl = intent.getStringExtra("notification_click_url")
-        if (!notificationClickUrl.isNullOrBlank()) {
-            if (clearBrowsingDataOnLaunch) {
-                resetFreshBrowsingSession()
-            }
-            val baseUrl = WebToAppApplication.shellMode.getConfig()?.targetUrl ?: ""
-            val fullUrl = if (notificationClickUrl.startsWith("http://") || notificationClickUrl.startsWith("https://")) notificationClickUrl
-                          else baseUrl.trimEnd('/') + "/" + notificationClickUrl.trimStart('/')
-
-            if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
-                com.webtoapp.core.shell.ShellLogger.w("ShellActivity", "Notification click URL rejected (unsafe scheme): $fullUrl")
-                return
-            }
-            val safeUrl = normalizeShellTargetUrlForSecurity(fullUrl)
-            loadInBrowser(safeUrl)
-            com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "Notification click URL: $safeUrl")
             return
         }
 
@@ -1071,6 +1085,7 @@ class ShellActivity : AppCompatActivity() {
             val config = WebToAppApplication.shellMode.getConfig()
             val validatedUrl = if (config != null) resolveShellDeepLinkUrl(url, config) else normalizeShellTargetUrlForSecurity(url)
             if (!validatedUrl.startsWith("http://") && !validatedUrl.startsWith("https://")) return
+            notificationNavigation.clear()
             deepLinkUrl.value = validatedUrl
 
             loadInBrowser(validatedUrl)
