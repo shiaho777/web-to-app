@@ -3,8 +3,13 @@ package com.webtoapp.core.agent.todo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-class TodoManager {
+class TodoManager(
+    initial: List<Item> = emptyList(),
+    private val persist: (suspend (List<Item>) -> Unit)? = null
+) {
 
     data class Item(
         val id: String,
@@ -21,10 +26,22 @@ class TodoManager {
         val status: Item.Status = Item.Status.Pending
     )
 
-    private val _items = MutableStateFlow<List<Item>>(emptyList())
+    private val _items = MutableStateFlow(initial.toList())
     val items: StateFlow<List<Item>> = _items.asStateFlow()
 
     private var counter = 0
+    private val edits = Mutex()
+
+    internal suspend fun <T> edit(operation: (TodoManager) -> T): T = edits.withLock {
+        val staged = TodoManager(items.value)
+        val result = operation(staged)
+        val next = staged.items.value
+        if (next != items.value) {
+            persist?.invoke(next)
+            _items.value = next
+        }
+        result
+    }
 
     @Synchronized
     fun replaceAll(subjects: List<Pair<String, Item.Status>>): List<Item> {

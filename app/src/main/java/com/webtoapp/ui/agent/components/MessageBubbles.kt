@@ -1374,10 +1374,9 @@ fun TodoChecklist(todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>) {
     if (todos.isEmpty()) return
     val done = todos.count { it.status == com.webtoapp.core.agent.todo.TodoManager.Item.Status.Completed }
     val total = todos.size
-    var expanded by remember(total) { mutableStateOf(true) }
-    LaunchedEffect(done, total) {
-        if (done == total && total > 0) expanded = false
-    }
+    val complete = done == total
+    var expanded by rememberSaveable(complete) { mutableStateOf(!complete) }
+    val maxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.22f).coerceAtMost(196.dp)
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = MaterialTheme.shapes.large,
@@ -1410,18 +1409,27 @@ fun TodoChecklist(todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>) {
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "$done / $total",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(Modifier.height(WtaSpacing.Small))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { done.toFloat() / total },
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        color = if (complete) WtaColors.semantic.success else MaterialTheme.colorScheme.primary
                     )
                 }
+                Text(
+                    text = "$done / $total",
+                    modifier = Modifier.padding(horizontal = WtaSpacing.Medium),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 AgentDisclosureIcon(expanded)
             }
             AgentReveal(visible = expanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(max = maxHeight)
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = WtaSpacing.Medium)
                         .padding(bottom = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(6.dp)

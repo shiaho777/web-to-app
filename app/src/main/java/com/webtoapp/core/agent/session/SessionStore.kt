@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.gson.reflect.TypeToken
 import com.webtoapp.core.agent.files.ProjectFileManager
+import com.webtoapp.core.agent.todo.TodoManager
+import com.webtoapp.core.agent.tool.builtin.recoverChecklist
 import com.webtoapp.util.GsonProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -29,7 +31,7 @@ class SessionStore(
     }
 
     suspend fun create(title: String = ""): AgentSession {
-        val session = AgentSession(title = title)
+        val session = AgentSession(title = title, todos = emptyList())
         context.aicodingStore.edit { p ->
             val list = decode(p[KEY_SESSIONS]).toMutableList()
             list.add(0, session)
@@ -39,6 +41,13 @@ class SessionStore(
 
         files.getSessionRoot(session.id)
         return session
+    }
+
+    suspend fun checklist(id: String): TodoManager {
+        val session = checkNotNull(get(id))
+        return TodoManager(session.todos.orEmpty()) { items ->
+            checkNotNull(mutate(id) { it.copy(todos = items) })
+        }
     }
 
     suspend fun setCurrent(id: String) {
@@ -109,10 +118,11 @@ class SessionStore(
     suspend fun replaceMessages(
         id: String,
         messages: List<AgentMessage>,
-        expectedMessages: List<AgentMessage>? = null
+        expectedMessages: List<AgentMessage>? = null,
+        rewind: Boolean = false
     ): AgentSession? = mutate(id) {
         if (expectedMessages != null && it.messages != expectedMessages) return@mutate null
-        it.copy(messages = messages)
+        it.copy(messages = messages, todos = if (rewind) recoverChecklist(messages) else it.todos)
     }
 
     suspend fun upsertAssistantDraft(id: String, message: AgentMessage): AgentSession? = mutate(id) { s ->
@@ -148,7 +158,8 @@ class SessionStore(
         val idx = s.messages.indexOfFirst { it.id == messageId }
         if (idx < 0) return@mutate s
         val end = if (keep) idx + 1 else idx
-        s.copy(messages = s.messages.take(end))
+        val kept = s.messages.take(end)
+        s.copy(messages = kept, todos = recoverChecklist(kept))
     }
 
     suspend fun recordPlan(sessionId: String, planSlug: String) = mutate(sessionId) { s ->
@@ -179,6 +190,7 @@ class SessionStore(
         return captured
     }
 
+    @Synchronized
     private fun decode(raw: String?): List<AgentSession> {
         if (raw.isNullOrBlank()) return emptyList()
         lastDecodeCache[raw]?.let { return it }
@@ -205,6 +217,7 @@ class SessionStore(
             )
         },
         messages = session.messages.map(::normalizeMessage),
+        todos = session.todos ?: recoverChecklist(session.messages),
         planSlugs = session.planSlugs ?: emptyList()
     )
 

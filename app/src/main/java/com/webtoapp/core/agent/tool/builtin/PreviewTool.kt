@@ -7,20 +7,15 @@ import com.webtoapp.core.agent.permission.PermissionResponse
 import com.webtoapp.core.agent.tool.Tool
 import com.webtoapp.core.agent.tool.ToolContext
 import com.webtoapp.core.agent.tool.ToolResult
-import com.webtoapp.ui.webview.PreviewSessions
-import com.webtoapp.ui.webview.WebViewActivity
 
 class PreviewTool : Tool {
     override val name = "preview"
 
     override val description = """
-        Open this app's live preview in its own recents task and operate that page. The task is visible, so the user can watch. This does not depend on the About-screen separate-tasks switch.
-
-        Pass appId (from ListApps) to preview a saved app, or an http(s) url. Calling again with the same target reuses that task.
-
-        Omit script to read the page. The result lists up to 60 visible controls as {n, tag, role, name, id, type}. Each one is tagged data-wta-n, so a later script can use document.querySelector('[data-wta-n="3"]').
-
-        script is a JavaScript function body that runs in the page. Return the value you need. Use it to read getComputedStyle, change a style, or click. Every call asks the user on the device before it runs, including snapshot-only calls, because it opens a visible task and tags page controls. The reply includes the script result and a fresh snapshot. Call preview again to observe a navigation. Do not request the whole HTML document. Screenshot only when the visual result is the question, and say so in the script by returning what you measured.
+        Inspect a web page in the background without bringing another task to the foreground. The user can watch the live page from the workbench.
+        Pass an appId from ListApps or an HTTP(S) url. Repeated calls for the same target in this session reuse the live page. Use reload after editing files.
+        Omit script for a snapshot of up to 60 controls tagged data-wta-n. An optional JavaScript function body may inspect or interact with the page and return a value. Scripts require device approval. Each call returns a fresh snapshot. Do not request the entire document.
+        This is a system WebView without native bridges. Use manual preview for protected apps, custom certificate policies or native features.
     """.trimIndent()
 
     override val parametersSchema: JsonElement = jsonSchema {
@@ -30,6 +25,7 @@ class PreviewTool : Tool {
             "script",
             "Optional JavaScript function body run in the page. Return the value you need. Empty means snapshot only."
         )
+        boolean("reload", "Reload the target before inspection after content changes.", default = false)
         integer(
             "waitMs",
             "Optional pause after the script, before the snapshot. 0 to 1500. Use it when a click needs a moment to paint.",
@@ -63,39 +59,26 @@ class PreviewTool : Tool {
         if ((appId == null || appId <= 0) && url.isEmpty()) {
             return ToolResult.error("preview: pass appId or url.")
         }
-        val document = if (appId != null && appId > 0) {
-            PreviewSessions.documentUriForApp(appId)
-        } else {
-            PreviewSessions.documentUriForUrl(url)
-        }
-        if (script.isNotBlank() && !confirmScript(ctx, script, document.toString())) {
+        val app = if (appId != null && appId > 0) {
+            ctx.appRepository.getWebApp(appId) ?: return ToolResult.error("preview: app not found")
+        } else null
+        val document = app?.let { "app/${it.id}" } ?: url
+        if (script.isNotBlank() && !confirmScript(ctx, script, document)) {
             return ToolResult.error("preview: the user denied running the script on the device.")
         }
-        val intent = WebViewActivity.buildLaunchIntent(
-            context = ctx.androidContext,
-            separateTasks = true,
-            documentUri = document
-        ) {
-            putExtra(PreviewSessions.EXTRA_SESSION_KEY, document.toString())
-            if (appId != null && appId > 0) {
-                putExtra("app_id", appId)
-            } else {
-                putExtra("url", url)
-            }
-        }
         val result = try {
-            PreviewSessions.inspect(ctx.androidContext, intent, script, waitMs)
+            ctx.previews.inspect(ctx.androidContext, ctx.sessionId, app, url, script, waitMs, args.get("reload")?.asBoolean == true)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             return ToolResult.error("preview: ${e.message ?: "could not open the preview"}")
         }
-        val scriptReport = result.getString("script")
-        val snapshot = result.getString("snapshot").orEmpty()
+        val scriptReport = result.script
+        val snapshot = result.snapshot
         val header = buildString {
-            append("Preview task ").append(document)
-            result.getString("url")?.let { append("\nurl: ").append(it) }
-            result.getString("title")?.let { append("\ntitle: ").append(it) }
+            append("Preview ").append(document)
+            append("\nurl: ").append(result.url)
+            result.title?.let { append("\ntitle: ").append(it) }
         }
         val body = if (scriptReport == null) {
             "$header\n\nsnapshot:\n$snapshot"
@@ -107,7 +90,7 @@ class PreviewTool : Tool {
 
     private suspend fun confirmScript(ctx: ToolContext, script: String, target: String): Boolean {
         val approvalKey = "${ctx.sessionId}|$target"
-        if (approvalKey in approvedScripts) return true
+        if (ctx.previews.approvedScripts.contains(approvalKey)) return true
         val response = ctx.prompter.request(
             PermissionRequest(
                 toolCallId = "preview-${System.nanoTime()}",
@@ -119,15 +102,10 @@ class PreviewTool : Tool {
         return when (response) {
             is PermissionResponse.Deny -> false
             is PermissionResponse.AlwaysAllow -> {
-                approvedScripts.add(approvalKey)
+                ctx.previews.approvedScripts.add(approvalKey)
                 true
             }
             is PermissionResponse.Allow -> true
         }
-    }
-
-    private companion object {
-        private val approvedScripts: MutableSet<String> =
-            java.util.Collections.synchronizedSet(mutableSetOf())
     }
 }

@@ -110,10 +110,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.components.StatusBarOverlay
 import com.webtoapp.ui.shared.StatusBarAppearance
@@ -1282,7 +1279,6 @@ open class WebViewActivity : AppCompatActivity() {
                 }
             }
         })
-        if (this is WebViewDocumentActivity) PreviewSessions.onActivityReady(this)
     }
 
     private fun showCustomView(view: View) {
@@ -1468,7 +1464,7 @@ open class WebViewActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        val previousKey = getIntent()?.let { PreviewSessions.sessionKey(it) }
+        val previousKey = getIntent()?.dataString
         super.onNewIntent(intent)
         setIntent(intent)
         if (detachExternalLaunchIfStacked(intent)) return
@@ -1477,8 +1473,8 @@ open class WebViewActivity : AppCompatActivity() {
             if (!previewStarted) {
                 showPreview(null, preview, saved)
             } else if (this is WebViewDocumentActivity && previousKey != null &&
-                previousKey == PreviewSessions.sessionKey(intent)) {
-                PreviewSessions.onActivityReady(this)
+                previousKey == intent.dataString) {
+                return@resolveLaunch
             } else if (shouldRecreateForNewIntent(intent, trackedAppId)) {
                 recreate()
             }
@@ -1630,28 +1626,6 @@ open class WebViewActivity : AppCompatActivity() {
         super.onLowMemory()
 
         com.webtoapp.core.logging.AppLogger.w("WebViewActivity", "Low memory, skipped manual GC")
-    }
-
-    internal suspend fun evalForAgent(script: String, timeoutMs: Long = 5_000): String? {
-        return withTimeoutOrNull(timeoutMs) {
-            suspendCancellableCoroutine { cont ->
-                runOnUiThread {
-                    val surface = browserSurface
-                    if (surface == null) {
-                        if (cont.isActive) cont.resume(null)
-                        return@runOnUiThread
-                    }
-                    try {
-                        surface.evaluateJavascript(script) { value ->
-                            if (cont.isActive) cont.resume(value)
-                        }
-                    } catch (e: Exception) {
-                        AppLogger.w("WebViewActivity", "evalForAgent failed: ${e.message}")
-                        if (cont.isActive) cont.resume(null)
-                    }
-                }
-            }
-        }
     }
 
     override fun finish() {

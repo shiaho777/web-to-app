@@ -34,3 +34,25 @@ fun PreviewSheet(
         )
     }
 }
+
+@Composable
+internal fun LivePreviewSheet(page: com.webtoapp.ui.webview.PreviewSessions.Live, onDismiss: () -> Unit) {
+    AgentPanel(
+        title = Strings.agentPreviewOpen,
+        icon = Icons.Outlined.PlayArrow,
+        onDismiss = onDismiss,
+        closeLabel = Strings.agentPreviewClose,
+        heightFraction = 0.94f
+    ) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { context ->
+                android.widget.FrameLayout(context).apply {
+                    (page.view.parent as? android.view.ViewGroup)?.removeView(page.view)
+                    addView(page.view, android.widget.FrameLayout.LayoutParams(-1, -1))
+                }
+            },
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            onRelease = { it.removeAllViews() }
+        )
+    }
+}

@@ -45,6 +45,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.update
 
 class AgentService : Service() {
 
@@ -59,15 +63,16 @@ class AgentService : Service() {
     private val gatewayLazy = lazy { DefaultLlmGateway.create(this) }
     val gateway: LlmGateway get() = gatewayLazy.value
 
+    val previews = com.webtoapp.ui.webview.PreviewSessions()
     val permissionPrompter = PermissionPrompter()
     val permissionChecker = PermissionChecker(permissionPrompter, initialMode = PermissionMode.Default)
 
-    private val _events = MutableSharedFlow<AgentEvent>(
+    private val _events = MutableSharedFlow<TurnEvent>(
         replay = 0,
         extraBufferCapacity = 16384,
         onBufferOverflow = BufferOverflow.SUSPEND
     )
-    val events: SharedFlow<AgentEvent> = _events.asSharedFlow()
+    val events: SharedFlow<TurnEvent> = _events.asSharedFlow()
 
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
@@ -91,21 +96,11 @@ class AgentService : Service() {
         return START_NOT_STICKY
     }
 
+    @Synchronized
     fun start(request: AgentRequest) {
-        if (turnJob?.isActive == true) {
-            abortController?.abort()
-            val prevJob = turnJob
-            val prevSessionId = currentSessionId
-            val prevStore = currentStore
-            val prevAcc = currentAccumulator
-            scope.launch {
-                kotlinx.coroutines.withTimeoutOrNull(ABORT_PERSIST_GRACE_MS) { prevJob?.join() }
-                prevJob?.cancel()
-                if (prevStore != null && prevSessionId != null && prevAcc != null) {
-                    runCatching { persistAbortedTurn(prevStore, prevSessionId, prevAcc) }
-                }
-            }
-        }
+        val previous = turnJob
+        abortController?.abort()
+        previous?.cancel()
         promoteToForeground(Strings.agentNotifRunning)
         acquireWakeLock()
         _isRunning.value = true
@@ -114,19 +109,19 @@ class AgentService : Service() {
         val engine = AgentEngine(gateway, permissionChecker, abort)
         val store = request.sessionStore
         val sessionId = request.sessionId
-        val accumulator = TurnAccumulator(sessionId)
-        currentSessionId = sessionId
-        currentStore = store
-        currentAccumulator = accumulator
+        val accumulator = TurnAccumulator(sessionId, request.turnId)
 
         _activeTurn.value = TurnSnapshot(
+            turnId = request.turnId,
             sessionId = sessionId,
             isRunning = true,
             draftMessage = null
         )
 
         turnJob = scope.launch {
+            var terminal = false
             try {
+                previous?.join()
                 val ctx = ToolContext(
                     androidContext = this@AgentService,
                     sessionId = sessionId,
@@ -139,6 +134,7 @@ class AgentService : Service() {
                     imageKeyPool = request.toolContext.imageKeyPool,
                     prompter = permissionPrompter,
                     todos = request.toolContext.todos,
+                    previews = previews,
                     appRepository = request.toolContext.appRepository,
                     readFiles = request.toolContext.readFiles,
                     activePlanFile = request.toolContext.activePlanFile
@@ -155,32 +151,56 @@ class AgentService : Service() {
                         maxTokens = null
                     )
                 ).collect { ev ->
-                    _events.emit(ev)
+                    terminal = ev is AgentEvent.Completed || ev is AgentEvent.Failed ||
+                        ev is AgentEvent.Aborted || ev is AgentEvent.PlanReviewRequired
                     if (store != null) {
-                        runCatching { persistEvent(store, sessionId, accumulator, ev) }
-                            .onFailure { AppLogger.w(TAG, "persist failed: ${it.message}") }
+                        try {
+                            if (terminal) withContext(NonCancellable) { persistEvent(store, sessionId, accumulator, ev) }
+                            else persistEvent(store, sessionId, accumulator, ev)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AppLogger.w(TAG, "persist failed: ${e.message}")
+                        }
                     }
+                    _events.emit(TurnEvent(sessionId, request.turnId, ev))
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) {
+                    if (!terminal && store != null) withContext(NonCancellable) {
+                        withTimeoutOrNull(ABORT_PERSIST_GRACE_MS) {
+                            runCatching { persistAbortedTurn(store, sessionId, accumulator) }
+                                .onFailure { AppLogger.w(TAG, "Abort persistence failed", it) }
+                        }
+                    }
                     throw t
                 }
                 val ev = AgentEvent.Failed(t.message ?: "service crashed")
-                _events.emit(ev)
+                _events.emit(TurnEvent(sessionId, request.turnId, ev))
                 if (store != null) {
                     runCatching { persistEvent(store, sessionId, accumulator, ev) }
                 }
             } finally {
-                if (currentSessionId == sessionId) {
-                    _isRunning.value = false
+                synchronized(this@AgentService) {
+                    if (abortController === abort) {
+                        _isRunning.value = false
+                        _activeTurn.update { value ->
+                            if (value?.turnId == request.turnId) value.copy(isRunning = false) else value
+                        }
+                        releaseWakeLock()
+                        abortController = null
+                    }
                 }
-                if (currentSessionId == sessionId && _activeTurn.value?.sessionId == sessionId) {
-                    _activeTurn.value = _activeTurn.value?.copy(isRunning = false)
-                }
-                releaseWakeLock()
-                if (abortController == null || currentSessionId == sessionId) {
-                    abortController = null
-                }
+            }
+        }
+    }
+
+    private fun publishDraft(acc: TurnAccumulator, running: Boolean, message: AgentMessage?) {
+        _activeTurn.update { active ->
+            when {
+                active?.turnId != acc.turnId -> active
+                message == null -> null
+                else -> active.copy(isRunning = running, draftMessage = message)
             }
         }
     }
@@ -194,11 +214,7 @@ class AgentService : Service() {
         suspend fun flush(force: Boolean = false) {
             val draft = acc.maybeFlushDraft(store, force)
             if (draft != null) {
-                _activeTurn.value = TurnSnapshot(
-                    sessionId = sessionId,
-                    isRunning = true,
-                    draftMessage = draft
-                )
+                publishDraft(acc, true, draft)
             }
         }
         when (ev) {
@@ -243,14 +259,10 @@ class AgentService : Service() {
                 )
                 if (msg != null) {
                     store.finalizeDraft(sessionId, msg)
-                    _activeTurn.value = TurnSnapshot(
-                        sessionId = sessionId,
-                        isRunning = false,
-                        draftMessage = msg
-                    )
+                    publishDraft(acc, false, msg)
                 } else {
                     acc.draftId?.let { store.dropDraft(sessionId, it) }
-                    _activeTurn.value = null
+                    publishDraft(acc, false, null)
                 }
             }
             is AgentEvent.Failed -> {
@@ -262,7 +274,7 @@ class AgentService : Service() {
                 if (msg != null) {
                     store.finalizeDraft(sessionId, msg)
                 }
-                _activeTurn.value = null
+                publishDraft(acc, false, null)
             }
             is AgentEvent.PlanReviewRequired -> {
                 acc.awaitingPlanReview = true
@@ -272,14 +284,11 @@ class AgentService : Service() {
                 )
                 if (msg != null) {
                     store.finalizeDraft(sessionId, msg)
-                    _activeTurn.value = TurnSnapshot(
-                        sessionId = sessionId,
-                        isRunning = false,
-                        draftMessage = msg
-                    )
+                    publishDraft(acc, false, msg)
                 }
             }
             AgentEvent.Aborted -> {
+                acc.finishRunningToolsAsAborted()
                 val msg = acc.buildFinalMessage(
                     summaryFallback = null,
                     isError = true,
@@ -291,7 +300,7 @@ class AgentService : Service() {
                 } else {
                     acc.draftId?.let { store.dropDraft(sessionId, it) }
                 }
-                _activeTurn.value = null
+                publishDraft(acc, false, null)
             }
             is AgentEvent.PermissionDenied, is AgentEvent.Usage, is AgentEvent.Notice,
             is AgentEvent.ApkBuilt, is AgentEvent.AppChanged,
@@ -300,30 +309,12 @@ class AgentService : Service() {
         }
     }
 
-    private var currentSessionId: String? = null
-    private var currentStore: SessionStore? = null
-    private var currentAccumulator: TurnAccumulator? = null
-
+    @Synchronized
     fun cancel() {
         abortController?.abort()
-        val job = turnJob
-        val sessionId = currentSessionId
-        val store = currentStore
-        val acc = currentAccumulator
-        if (job != null) {
-            scope.launch {
-                kotlinx.coroutines.withTimeoutOrNull(ABORT_PERSIST_GRACE_MS) { job.join() }
-                job.cancel()
-            }
-        }
-        if (store != null && sessionId != null && acc != null) {
-            scope.launch {
-                kotlinx.coroutines.withTimeoutOrNull(ABORT_PERSIST_GRACE_MS) {
-                    runCatching { persistAbortedTurn(store, sessionId, acc) }
-                }
-            }
-        }
+        turnJob?.cancel()
         _isRunning.value = false
+        releaseWakeLock()
     }
 
     private suspend fun persistAbortedTurn(store: SessionStore, sessionId: String, acc: TurnAccumulator) {
@@ -336,16 +327,16 @@ class AgentService : Service() {
         )
         if (msg != null) {
             store.finalizeDraft(sessionId, msg)
-            _activeTurn.value = null
         } else {
             acc.draftId?.let { store.dropDraft(sessionId, it) }
-            _activeTurn.value = null
         }
+        publishDraft(acc, false, null)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         turnJob?.cancel()
+        previews.close()
         scope.cancel()
         releaseWakeLock()
         _activeTurn.value = null
@@ -410,7 +401,10 @@ class AgentService : Service() {
         wakeLock = null
     }
 
+    data class TurnEvent(val sessionId: String, val turnId: String, val event: AgentEvent)
+
     data class AgentRequest(
+        val turnId: String,
         val sessionId: String,
         val systemPrompt: String,
         val history: List<LlmMessage>,
@@ -423,6 +417,7 @@ class AgentService : Service() {
     )
 
     data class TurnSnapshot(
+        val turnId: String,
         val sessionId: String,
         val isRunning: Boolean,
         val draftMessage: AgentMessage?
@@ -437,7 +432,7 @@ class AgentService : Service() {
     }
 }
 
-internal class TurnAccumulator(private val sessionId: String) {
+internal class TurnAccumulator(private val sessionId: String, val turnId: String = java.util.UUID.randomUUID().toString()) {
     private val text = StringBuilder()
     private val thinkingSegments = mutableListOf<ThinkingSegment>()
     var awaitingPlanReview = false

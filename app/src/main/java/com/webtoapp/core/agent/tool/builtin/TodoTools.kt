@@ -3,6 +3,9 @@ package com.webtoapp.core.agent.tool.builtin
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.webtoapp.core.agent.session.AgentMessage
+import com.webtoapp.core.agent.session.RecordedToolCall
 import com.webtoapp.core.agent.todo.TodoManager
 import com.webtoapp.core.agent.tool.Tool
 import com.webtoapp.core.agent.tool.ToolContext
@@ -43,21 +46,24 @@ class TodoWriteTool : Tool {
 
     override fun activityDescription(args: JsonObject): String = "Updating checklist"
 
-    override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
-        val arr = args.getAsJsonArray("todos") ?: return ToolResult.error("TodoWrite: missing `todos`.")
-        if (arr.size() == 0) return ToolResult.error("TodoWrite: empty list.")
-        val parsed = arr.mapNotNull { el ->
-            val obj = el as? JsonObject ?: return@mapNotNull null
-            val subject = obj.get("subject")?.asString?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val status = parseStatus(obj.get("status")?.asString)
-            val id = obj.get("id")?.asString?.takeIf { it.isNotBlank() }
-            TodoManager.Draft(id = id, subject = subject, status = status)
-        }
-        if (parsed.isEmpty()) return ToolResult.error("TodoWrite: no valid items.")
-        val written = ctx.todos.replaceDrafts(parsed)
-        val lines = written.joinToString("\n") { "#${it.id} [${it.status.name.lowercase()}] ${it.subject}" }
-        return ToolResult.ok("Wrote ${written.size} todo item(s):\n$lines")
+    override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult =
+        ctx.todos.edit { applyWrite(it, args) }
+}
+
+private fun applyWrite(manager: TodoManager, args: JsonObject): ToolResult {
+    val arr = args.getAsJsonArray("todos") ?: return ToolResult.error("TodoWrite: missing `todos`.")
+    if (arr.size() == 0) return ToolResult.error("TodoWrite: empty list.")
+    val parsed = arr.mapNotNull { el ->
+        val obj = el as? JsonObject ?: return@mapNotNull null
+        val subject = obj.get("subject")?.asString?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val status = parseStatus(obj.get("status")?.asString)
+        val id = obj.get("id")?.asString?.takeIf { it.isNotBlank() }
+        TodoManager.Draft(id = id, subject = subject, status = status)
     }
+    if (parsed.isEmpty()) return ToolResult.error("TodoWrite: no valid items.")
+    val written = manager.replaceDrafts(parsed)
+    val lines = written.joinToString("\n") { "#${it.id} [${it.status.name.lowercase()}] ${it.subject}" }
+    return ToolResult.ok("Wrote ${written.size} todo item(s):\n$lines")
 }
 
 class TodoUpdateTool : Tool {
@@ -88,27 +94,46 @@ class TodoUpdateTool : Tool {
         }
     }
 
-    override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
-        val id = args.get("id")?.asString?.takeIf { it.isNotBlank() }
-        val subjectArg = args.get("subject")?.asString?.takeIf { it.isNotBlank() }
-        val newStatus = args.get("status")?.asString?.let(::parseStatus)
-        if (id == null && subjectArg == null && newStatus == null) {
-            return ToolResult.error("TodoUpdate: provide id/subject and/or status.")
-        }
-        val updated = ctx.todos.updateFlexible(
-            id = id,
-            matchSubject = if (id == null) subjectArg else null,
-            subject = if (id != null) subjectArg else null,
-            status = newStatus
-        ) ?: return ToolResult.error(
-            "TodoUpdate: item not found. Current: " + ctx.todos.snapshotSummary()
-        )
-        return ToolResult.ok("Todo #${updated.id} -> [${updated.status.name.lowercase()}] ${updated.subject}")
+    override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult =
+        ctx.todos.edit { applyUpdate(it, args) }
+}
+
+private fun applyUpdate(manager: TodoManager, args: JsonObject): ToolResult {
+    val id = args.get("id")?.asString?.takeIf { it.isNotBlank() }
+    val subjectArg = args.get("subject")?.asString?.takeIf { it.isNotBlank() }
+    val newStatus = args.get("status")?.asString?.let(::parseStatus)
+    if (id == null && subjectArg == null && newStatus == null) {
+        return ToolResult.error("TodoUpdate: provide id/subject and/or status.")
     }
+    val updated = manager.updateFlexible(
+        id = id,
+        matchSubject = if (id == null) subjectArg else null,
+        subject = if (id != null) subjectArg else null,
+        status = newStatus
+    ) ?: return ToolResult.error(
+        "TodoUpdate: item not found. Current: " + manager.snapshotSummary()
+    )
+    return ToolResult.ok("Todo #${updated.id} -> [${updated.status.name.lowercase()}] ${updated.subject}")
 }
 
 private fun parseStatus(raw: String?): TodoManager.Item.Status = when (raw?.lowercase()) {
-    "in_progress", "in-progress", "doing", "active" -> TodoManager.Item.Status.InProgress
+    "in_progress", "inprogress", "in-progress", "doing", "active" -> TodoManager.Item.Status.InProgress
     "completed", "complete", "done" -> TodoManager.Item.Status.Completed
     else -> TodoManager.Item.Status.Pending
+}
+
+internal fun recoverChecklist(messages: List<AgentMessage>): List<TodoManager.Item> {
+    val manager = TodoManager()
+    for (message in messages) {
+        if (message.role != AgentMessage.Role.ASSISTANT) continue
+        for (call in message.toolCalls.orEmpty()) {
+            if (!call.ok || call.effectiveStatus != RecordedToolCall.Status.Completed) continue
+            if (call.name != "TodoWrite" && call.name != "TodoUpdate") continue
+            runCatching {
+                val args = JsonParser.parseString(call.argumentsJson).asJsonObject
+                if (call.name == "TodoWrite") applyWrite(manager, args) else applyUpdate(manager, args)
+            }
+        }
+    }
+    return manager.items.value
 }
