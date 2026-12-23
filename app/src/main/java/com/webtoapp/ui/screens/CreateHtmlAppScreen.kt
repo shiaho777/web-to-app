@@ -738,6 +738,8 @@ fun CreateHtmlAppScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     IconPickerWithLibrary(
+                        appName = appName,
+                        iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                         iconPath = appIconPath,
                         onSelectFromLibrary = { appIconPath = it }
                     )

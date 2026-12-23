@@ -432,6 +432,8 @@ fun CreateNodeJsAppScreen(
                 }
 
                 RuntimeIconPickerCard(
+                    appName = appName,
+                    iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                     appIcon = appIcon,
                     onIconSelected = { appIcon = it }
                 )

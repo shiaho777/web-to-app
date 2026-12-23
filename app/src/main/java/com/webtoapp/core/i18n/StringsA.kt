@@ -4242,6 +4242,19 @@ object StringsA {
         AppLanguage.KOREAN -> "아이콘 배경"
     }
 
+    val defaultIconBackgroundDesc: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动使用打包时的主题色，首字符颜色随背景调整。"
+        AppLanguage.ENGLISH -> "Auto uses the theme color at export. The first character adjusts to the background."
+        AppLanguage.ARABIC -> "يستخدم الوضع التلقائي لون السمة عند التصدير. يتكيف لون الحرف الأول مع الخلفية."
+        AppLanguage.PORTUGUESE -> "O modo automático usa a cor do tema na exportação. A cor da inicial se adapta ao fundo."
+        AppLanguage.SPANISH -> "El modo automático usa el color del tema al exportar. El color de la inicial se adapta al fondo."
+        AppLanguage.FRENCH -> "Le mode automatique reprend la couleur du thème à l’export. La couleur de l’initiale s’adapte au fond."
+        AppLanguage.GERMAN -> "Im Automatikmodus gilt die Designfarbe beim Export. Die Farbe des ersten Zeichens passt sich dem Hintergrund an."
+        AppLanguage.RUSSIAN -> "В авторежиме используется цвет темы на момент экспорта. Цвет первого символа подстраивается под фон."
+        AppLanguage.JAPANESE -> "自動では書き出し時のテーマ色を使います。先頭の文字の色は背景に合わせて変わります。"
+        AppLanguage.KOREAN -> "자동 설정은 내보낼 때의 테마 색상을 사용합니다. 첫 글자 색상은 배경에 맞춰 바뀝니다."
+    }
+
     val iconBackgroundDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "自适应图标的底板颜色。透明图片默认用白色。也可以选纯色，或选透明让底板空着。"
         AppLanguage.ENGLISH -> "Plate color behind the adaptive icon. Transparent images default to white. Pick a solid color, or transparent to leave the plate empty."

@@ -350,6 +350,7 @@ fun CreateWordPressAppScreen(
             }
 
             RuntimeIconPickerCard(
+                appName = appName,
                 appIcon = appIcon,
                 onIconSelected = { appIcon = it }
             )

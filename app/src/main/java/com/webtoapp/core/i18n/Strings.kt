@@ -488,6 +488,7 @@ object Strings {
     val preserveAppIcon: String get() = StringsA.preserveAppIcon
     val appIconStyleHint: String get() = StringsA.appIconStyleHint
     val originalAppIconUnavailable: String get() = StringsA.originalAppIconUnavailable
+    val defaultIconBackgroundDesc: String get() = StringsA.defaultIconBackgroundDesc
     val iconBackgroundDesc: String get() = StringsA.iconBackgroundDesc
     val labelBasicInfo: String get() = StringsA.labelBasicInfo
     val labelAdvancedConfig: String get() = StringsA.labelAdvancedConfig

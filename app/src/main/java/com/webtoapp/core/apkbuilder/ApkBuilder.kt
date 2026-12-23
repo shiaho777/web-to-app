@@ -4,9 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.Build
 import androidx.room.withTransaction
 import com.webtoapp.WebToAppApplication
@@ -380,6 +377,7 @@ class ApkBuilder(private val context: Context) {
         var currentPackageName: String? = null
         var currentUnsignedApkPath: String? = null
         var publication: ApkPublication? = null
+        var launcherIcon: LauncherIcon? = null
         val buildStartMs = System.currentTimeMillis()
         val logger = BuildLogger(context)
 
@@ -656,10 +654,17 @@ class ApkBuilder(private val context: Context) {
             val compiledAdBlock = config.compileAdBlockAssets { subscriptions ->
                 WebToAppApplication.adBlock.compileRulesText(context, subscriptionUrls = subscriptions)
             }
+            val launcher = LauncherIcon.resolve(
+                context, template, config.appName, webApp.iconPath,
+                webApp.apkExportConfig?.iconBackgroundColor,
+                webApp.apkExportConfig?.preserveIconShape == true
+            )
+            launcherIcon = launcher
             val incrementalPlan = if (encryptionConfig.enabled) {
                 IncrementalPlan.encrypted(forceFullRebuild)
             } else {
                 buildCache.plan(
+                    generatedIconFingerprint = launcher.monogram?.fingerprint,
                     compiledAdBlock = compiledAdBlock,
                     webApp = webApp,
                     packageName = packageName,
@@ -734,9 +739,7 @@ class ApkBuilder(private val context: Context) {
                     outputApk = unsignedApk,
                     config = config,
                     inputs = inputs,
-                    iconPath = webApp.iconPath,
-                    iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
-                    preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
+                    launcher = launcher,
                     encryptionConfig = encryptionConfig,
                     encryptionKey = prepared.encryptionKey,
                     abiFilters = abiFilters,
@@ -972,6 +975,7 @@ class ApkBuilder(private val context: Context) {
                 )
             )
         } finally {
+            launcherIcon?.close()
             publication?.close()
             try { currentUnsignedApkPath?.let { File(it).delete() } } catch (_: Exception) {}
         }
@@ -1011,9 +1015,7 @@ class ApkBuilder(private val context: Context) {
         sourceApk: File,
         outputApk: File,
         config: ApkConfig,
-        iconPath: String?,
-        iconBackgroundColor: String? = null,
-        preserveIconShape: Boolean = false,
+        launcher: LauncherIcon,
         inputs: ApkBuildInputs,
         encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED,
         encryptionKey: SecretKey? = null,
@@ -1031,12 +1033,8 @@ class ApkBuilder(private val context: Context) {
             "modifyApk started, mode=${mode.name}, encryption=${encryptionConfig.enabled}, " +
                 "abiFilter=${abiFilters.ifEmpty { "all" }}, source=${sourceApk.name}"
         )
-        val customIcon = iconPath?.let(template::loadBitmap)
-        check(!preserveIconShape || iconPath.isNullOrBlank() || customIcon != null) {
-            Strings.originalAppIconUnavailable
-        }
-        val useOriginalIcon = preserveIconShape && customIcon != null
-        val iconBitmap = customIcon ?: generateDefaultIcon(config.appName, config.themeType, logger)
+        val useOriginalIcon = launcher.preserveShape
+        val adaptiveForeground by lazy { launcher.adaptiveForeground(template, ADAPTIVE_ICON_PX) }
         var hasConfigFile = false
         var strippedNativeLibSize = 0L
         val replacedIconPaths = mutableSetOf<String>()
@@ -1198,7 +1196,7 @@ class ApkBuilder(private val context: Context) {
                         }
 
                         entry.name == tvBannerPath -> {
-                            writeEntryDeflated(zipOut, entry.name, TvApkExport.banner(checkNotNull(iconBitmap), config.appName))
+                            writeEntryDeflated(zipOut, entry.name, TvApkExport.banner(launcher.bitmap, config.appName))
                         }
 
                         entry.name in networkSecurityEntries -> {
@@ -1235,17 +1233,18 @@ class ApkBuilder(private val context: Context) {
                             writeConfigEntry(zipOut, config, assetEncryptor, encryptionConfig)
                         }
 
-                        iconBitmap != null && (isIconEntry(entry.name) || discoveredOldIconPaths.contains(entry.name)) -> {
+                        isIconEntry(entry.name) || discoveredOldIconPaths.contains(entry.name) -> {
 
                             val spec = discoveredIconSpecs.firstOrNull { it.path == entry.name }
                             val iconBytes = when (spec?.kind) {
                                 ArscRebuilder.LauncherIconKind.FOREGROUND ->
-                                    template.createAdaptiveForegroundIcon(iconBitmap, ADAPTIVE_ICON_PX)
+                                    adaptiveForeground
                                 ArscRebuilder.LauncherIconKind.ROUND ->
-                                    createRoundLauncherIcon(iconBitmap, iconPixelSizeForDensity(spec.densityDpi), useOriginalIcon)
+                                    createRoundLauncherIcon(launcher.bitmap, iconPixelSizeForDensity(spec.densityDpi), useOriginalIcon)
                                 ArscRebuilder.LauncherIconKind.LAUNCHER ->
-                                    template.scaleBitmapToPng(iconBitmap, iconPixelSizeForDensity(spec.densityDpi))
-                                null -> template.createAdaptiveForegroundIcon(iconBitmap, ADAPTIVE_ICON_PX)
+                                    template.scaleBitmapToPng(launcher.bitmap, iconPixelSizeForDensity(spec.densityDpi))
+                                null -> if (launcher.monogram == null) adaptiveForeground
+                                    else legacyLauncherIcon(entry.name, launcher.bitmap)
                             }
                             writeEntryDeflated(zipOut, entry.name, iconBytes)
                             replacedIconPaths.add(entry.name)
@@ -1358,24 +1357,23 @@ class ApkBuilder(private val context: Context) {
                 }
 
                 if (mode == ModifyApkMode.FULL) {
-                    if (iconBitmap != null && replacedIconPaths.isEmpty()) {
-                        addIconsToApk(zipOut, iconBitmap, useOriginalIcon)
+                    if (replacedIconPaths.isEmpty()) {
+                        addIconsToApk(zipOut, launcher.bitmap, useOriginalIcon)
                         logger.log("Added PNG mipmap icons (no existing PNG icons found in template)")
-                    } else if (iconBitmap != null) {
+                    } else {
                         logger.log("Replaced ${replacedIconPaths.size} existing PNG icon entries")
                     }
 
-                    if (iconBitmap != null && !useOriginalIcon) {
-                        addAdaptiveIconPngs(zipOut, iconBitmap, entryNames)
+                    if (!useOriginalIcon) {
+                        addAdaptiveIconPngs(zipOut, adaptiveForeground, entryNames)
 
-                        val bgColor = ApkTemplate.parseIconBackgroundColor(iconBackgroundColor)
                         val bgBytes = ApkTemplate.createSolidBackgroundIcon(
-                            iconBitmap, ADAPTIVE_ICON_PX, bgColor
+                            launcher.bitmap, ADAPTIVE_ICON_PX, launcher.background
                         )
                         writeEntryDeflated(zipOut, ArscRebuilder.LAUNCHER_BACKGROUND_DRAWABLE_PATH, bgBytes)
                         logger.log(
                             "Added solid launcher background drawable (${bgBytes.size} bytes, " +
-                                "color=${iconBackgroundColor ?: "auto"})"
+                                "color=${launcher.background ?: "auto"})"
                         )
                     }
                 }
@@ -1530,7 +1528,6 @@ class ApkBuilder(private val context: Context) {
             AppLogger.d("ApkBuilder", "APK slim: stripped ${savedMb} MB of unused native libraries")
         }
 
-        iconBitmap?.recycle()
     }
 
     private data class GeckoRuntimeFiles(
@@ -3081,42 +3078,12 @@ builtins.__import__ = _w2a_import
         }
     }
 
-    private fun generateDefaultIcon(
-        appName: String,
-        themeType: String = "AURORA",
-        logger: BuildLogger = logDirectory
-    ): Bitmap {
-        val size = 512
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        val bgColor = 0xFF000000.toInt()
-        bitmap.eraseColor(bgColor)
-
-        val initial = getDefaultIconInitial(appName)
-
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            textSize = size * 0.45f
-            typeface = Typeface.DEFAULT_BOLD
-            textAlign = Paint.Align.CENTER
-        }
-        val textX = size / 2f
-        val textY = size / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
-        canvas.drawText(initial, textX, textY, textPaint)
-
-        logger.log("Generated default icon for '$appName' (initial='$initial', theme=$themeType, color=#${Integer.toHexString(bgColor)})")
-        return bitmap
+    private fun legacyLauncherIcon(path: String, bitmap: Bitmap): ByteArray {
+        val round = path.endsWith("ic_launcher_round.png")
+        val paths = if (round) ApkTemplate.ROUND_ICON_PATHS else ApkTemplate.ICON_PATHS
+        val size = paths.firstOrNull { it.first == path }?.second ?: paths.last().second
+        return if (round) template.createRoundIcon(bitmap, size) else template.scaleBitmapToPng(bitmap, size)
     }
-
-    private fun getDefaultIconInitial(appName: String): String =
-        appName.trim()
-            .takeIf { it.isNotEmpty() }
-            ?.let { name ->
-                val codePoint = name.codePointAt(0)
-                String(Character.toChars(codePoint)).uppercase()
-            }
-            ?: "A"
 
     private fun addIconsToApk(zipOut: ZipOutputStream, bitmap: Bitmap, preserveIconShape: Boolean) {
 
@@ -3136,7 +3103,7 @@ builtins.__import__ = _w2a_import
 
     private fun addAdaptiveIconPngs(
         zipOut: ZipOutputStream,
-        bitmap: Bitmap,
+        iconBytes: ByteArray,
         existingEntryNames: Set<String>
     ) {
 
@@ -3148,8 +3115,6 @@ builtins.__import__ = _w2a_import
             "res/drawable-anydpi-v24/ic_launcher_foreground",
             "res/drawable-anydpi-v24/ic_launcher_foreground_new"
         )
-
-        val iconBytes = template.createAdaptiveForegroundIcon(bitmap, ADAPTIVE_ICON_PX)
 
         bases.forEach { base ->
             val pngPath = "${base}.png"

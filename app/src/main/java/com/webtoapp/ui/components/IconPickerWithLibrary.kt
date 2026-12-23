@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IconPickerWithLibrary(
+    appName: String,
     iconUri: Uri? = null,
     iconPath: String? = null,
     websiteUrl: String? = null,
@@ -59,7 +60,7 @@ fun IconPickerWithLibrary(
     var showBackgroundPicker by rememberSaveable { mutableStateOf(false) }
     var isFetchingFavicon by remember { mutableStateOf(false) }
 
-    val hasIcon = iconUri != null || iconPath != null
+    val hasIcon = iconUri != null || !iconPath.isNullOrBlank()
     val showAdaptivePreview = hasIcon && onIconBackgroundColorChange != null && !preserveIconShape
     val transparentPlate = iconBackgroundColor.equals("#00000000", ignoreCase = true)
     val plateColor = remember(iconBackgroundColor) {
@@ -86,6 +87,8 @@ fun IconPickerWithLibrary(
         ) {
 
             IconLibraryButton(
+                appName = appName,
+                iconBackgroundColor = iconBackgroundColor,
                 modifier = if (identityField == null) iconModifier.size(72.dp)
                     else iconModifier.size(56.dp).wtaSettingAnchor(Strings.labelIcon),
                 iconUri = iconUri,
@@ -158,7 +161,8 @@ fun IconPickerWithLibrary(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Strings.iconBackgroundDesc.ifDescriptionsShown()?.let { desc ->
+                    val hint = if (hasIcon) Strings.iconBackgroundDesc else Strings.defaultIconBackgroundDesc
+                    hint.ifDescriptionsShown()?.let { desc ->
                         Text(
                             text = desc,
                             style = MaterialTheme.typography.bodySmall,
@@ -232,6 +236,8 @@ fun IconPickerWithLibrary(
 
 @Composable
 internal fun IconLibraryButton(
+    appName: String,
+    iconBackgroundColor: String? = null,
     onIconSelected: (String) -> Unit,
     modifier: Modifier = Modifier.size(72.dp),
     iconUri: Uri? = null,
@@ -241,7 +247,7 @@ internal fun IconLibraryButton(
 ) {
     var showLibraryDialog by rememberSaveable { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
-    val iconModel = iconUri ?: iconPath?.let(::File)
+    val iconModel = iconUri ?: iconPath?.takeIf { it.isNotBlank() }?.let(::File)
     val hasIcon = iconModel != null
     val shape = MaterialTheme.shapes.medium
 
@@ -272,17 +278,7 @@ internal fun IconLibraryButton(
                 crossfade = true
             )
         } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Icon(
-                    Icons.Outlined.AddPhotoAlternate,
-                    contentDescription = Strings.labelIcon,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            GeneratedAppIcon(appName, iconBackgroundColor, Strings.labelIcon)
         }
     }
 

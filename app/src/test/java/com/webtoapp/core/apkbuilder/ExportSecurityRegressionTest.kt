@@ -1,6 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
-import android.graphics.Bitmap
+import com.webtoapp.ui.appearance.Tint
+import com.webtoapp.ui.appearance.appearanceColors
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.data.model.withExportGrant
@@ -40,36 +41,35 @@ class ExportSecurityRegressionTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `default generated launcher icon uses black background and white first character`() {
+    fun `default generated launcher icon uses the appearance palette and a separate foreground`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val builder = ApkBuilder(context)
-        val method = ApkBuilder::class.java.getDeclaredMethod(
-            "generateDefaultIcon",
-            String::class.java,
-            String::class.java,
-            BuildLogger::class.java
-        ).apply { isAccessible = true }
+        val colors = context.appearanceColors("LAVENDER", Tint.STANDARD)
+        val light = LauncherMonogram.from("首页", colors.light, null)
+        val dark = LauncherMonogram.from("首页", colors.dark, null)
+        assertThat(light.background).isEqualTo(0xFFEBE5F6.toInt())
+        assertThat(light.foreground).isEqualTo(0xFF554071.toInt())
+        assertThat(dark.background).isEqualTo(light.foreground)
+        assertThat(dark.foreground).isEqualTo(light.background)
 
-        val bitmap = method.invoke(builder, "首页", "LAVENDER", BuildLogger(context)) as Bitmap
-
-        assertThat(bitmap.getPixel(bitmap.width / 2, 20)).isEqualTo(0xFF000000.toInt())
-        assertThat(hasWhiteIconPixel(bitmap)).isTrue()
-
-        bitmap.recycle()
+        for (foregroundOnly in listOf(false, true)) {
+            val bitmap = light.render(192, foregroundOnly)
+            val pixels = IntArray(192 * 192)
+            bitmap.getPixels(pixels, 0, 192, 0, 0, 192, 192)
+            assertThat(pixels.first()).isEqualTo(if (foregroundOnly) 0 else light.background)
+            assertThat(pixels.contains(light.foreground)).isTrue()
+            bitmap.recycle()
+        }
     }
 
     @Test
     fun `default generated launcher icon initial keeps first unicode character`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val builder = ApkBuilder(context)
-        val method = ApkBuilder::class.java.getDeclaredMethod(
-            "getDefaultIconInitial",
-            String::class.java
-        ).apply { isAccessible = true }
-
-        assertThat(method.invoke(builder, "首页")).isEqualTo("首")
-        assertThat(method.invoke(builder, " web")).isEqualTo("W")
-        assertThat(method.invoke(builder, "")).isEqualTo("A")
+        val colors = context.appearanceColors("MINT", Tint.STANDARD)
+        fun initial(name: String) = LauncherMonogram.from(name, colors.light, null).initial
+        assertThat(initial("首页")).isEqualTo("首")
+        assertThat(initial(" web")).isEqualTo("W")
+        assertThat(initial("🚀 Launch")).isEqualTo("🚀")
+        assertThat(initial("  ")).isEqualTo("A")
     }
 
     @Test
@@ -233,24 +233,6 @@ class ExportSecurityRegressionTest {
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.ACCESS_LOCAL_NETWORK"
         ).inOrder()
-    }
-
-    private fun hasWhiteIconPixel(bitmap: Bitmap): Boolean {
-        val min = bitmap.width / 4
-        val max = bitmap.width * 3 / 4
-        for (y in min until max) {
-            for (x in min until max) {
-                val pixel = bitmap.getPixel(x, y)
-                val alpha = pixel ushr 24 and 0xFF
-                val red = pixel ushr 16 and 0xFF
-                val green = pixel ushr 8 and 0xFF
-                val blue = pixel and 0xFF
-                if (alpha > 200 && red > 220 && green > 220 && blue > 220) {
-                    return true
-                }
-            }
-        }
-        return false
     }
 
     @Test

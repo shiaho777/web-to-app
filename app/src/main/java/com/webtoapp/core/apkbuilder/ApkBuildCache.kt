@@ -131,7 +131,8 @@ class ApkBuildCache(private val context: Context) {
         signingFingerprint: String? = null,
         multiWebSiteGalleryItems: List<com.webtoapp.data.model.GalleryItem> = emptyList(),
         compiledAdBlock: Map<String, ByteArray> = emptyMap(),
-        multiWebSiteMediaPaths: List<String> = emptyList()
+        multiWebSiteMediaPaths: List<String> = emptyList(),
+        generatedIconFingerprint: String? = null
     ): IncrementalPlan {
         if (encryptionEnabled) return IncrementalPlan.encrypted(forceFullRebuild)
         val digests = BuildFileDigests()
@@ -142,6 +143,7 @@ class ApkBuildCache(private val context: Context) {
             shellTemplateId = shellId,
             encryptionEnabled = encryptionEnabled,
             abiFilters = abiFilters,
+            generatedIconFingerprint = generatedIconFingerprint,
             iconPath = webApp.iconPath,
             iconBackgroundColor = webApp.apkExportConfig?.iconBackgroundColor,
             preserveIconShape = webApp.apkExportConfig?.preserveIconShape == true,
@@ -380,6 +382,7 @@ class ApkBuildCache(private val context: Context) {
         shellTemplateId: String,
         encryptionEnabled: Boolean,
         abiFilters: List<String>,
+        generatedIconFingerprint: String?,
         iconPath: String?,
         iconBackgroundColor: String? = null,
         preserveIconShape: Boolean = false,
@@ -402,6 +405,7 @@ class ApkBuildCache(private val context: Context) {
         parts += "abi=${abiFilters.sorted().joinToString(",")}"
         parts += "enc=$encryptionEnabled"
         parts += "icon=${digests.fingerprint(iconPath)}"
+        if (generatedIconFingerprint != null) parts += "generatedIcon=$generatedIconFingerprint"
         parts += "iconBg=${iconBackgroundColor ?: "auto"}"
         parts += "preserveIconShape=$preserveIconShape"
         parts += "deeplinkHosts=${config.deepLinkHosts.sorted().joinToString(",")}"

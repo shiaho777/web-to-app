@@ -230,6 +230,8 @@ fun RuntimeBrandedErrorCard(
 
 @Composable
 fun RuntimeIconPickerCard(
+    appName: String,
+    iconBackgroundColor: String? = null,
     appIcon: Uri?,
     onIconSelected: (Uri) -> Unit,
     iconModifier: Modifier = Modifier,
@@ -239,6 +241,8 @@ fun RuntimeIconPickerCard(
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
         Box(modifier = Modifier.padding(16.dp)) {
             IconPickerWithLibrary(
+                appName = appName,
+                iconBackgroundColor = iconBackgroundColor,
                 iconUri = appIcon,
                 iconModifier = iconModifier,
                 preserveIconShape = preserveIconShape,

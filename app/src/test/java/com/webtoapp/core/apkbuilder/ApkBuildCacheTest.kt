@@ -109,7 +109,7 @@ class ApkBuildCacheTest {
             )
         )
 
-        fun planFor(color: String?, preserveIconShape: Boolean = false) = cache.plan(
+        fun planFor(color: String?, preserveIconShape: Boolean = false, generated: String? = null) = cache.plan(
             webApp = com.webtoapp.data.model.WebApp(
                 id = 56,
                 name = "IconBg",
@@ -131,9 +131,16 @@ class ApkBuildCacheTest {
             htmlFiles = emptyList(),
             galleryItems = emptyList(),
             errorPageMediaPath = null,
-            forceFullRebuild = false
+            forceFullRebuild = false,
+            generatedIconFingerprint = generated
         )
 
+        val icon = LauncherMonogram("I", 1, 2)
+        val themed = planFor(null, generated = icon.fingerprint).identityFingerprint
+        assertThat(themed).isNotEqualTo(planFor(null).identityFingerprint)
+        assertThat(themed).isEqualTo(planFor(null, generated = icon.copy().fingerprint).identityFingerprint)
+        assertThat(themed).isNotEqualTo(planFor(null, generated = icon.copy(background = 3).fingerprint).identityFingerprint)
+        assertThat(themed).isNotEqualTo(planFor(null, generated = icon.copy(foreground = 3).fingerprint).identityFingerprint)
         assertThat(planFor("#FFFFFF").identityFingerprint)
             .isNotEqualTo(planFor(null).identityFingerprint)
         assertThat(planFor("#000000").identityFingerprint)

@@ -1,28 +1,32 @@
 package com.webtoapp.ui.components
 
-import com.webtoapp.ui.design.wtaSettingAnchor
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.core.apkbuilder.ApkTemplate
+import com.webtoapp.core.apkbuilder.LauncherMonogram
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.icons.WtaAppTypeIcon
+import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
@@ -32,7 +36,7 @@ fun WtaAppIcon(
     size: Dp = 36.dp
 ) {
     val iconPath = app.iconPath
-    if (iconPath != null) {
+    if (!iconPath.isNullOrBlank()) {
         AppIconImage(
             model = iconPath,
             contentDescription = app.name,
@@ -42,15 +46,22 @@ fun WtaAppIcon(
         Surface(
             modifier = modifier.size(size),
             shape = RoundedCornerShape(size / 4.5f),
-            color = MaterialTheme.colorScheme.primaryContainer
+            color = Color.Transparent
         ) {
-            WtaAppTypeIcon(
-                type = app.appType,
-                modifier = Modifier.fillMaxSize().padding(size * 2 / 9),
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            GeneratedAppIcon(app.name, app.apkExportConfig?.iconBackgroundColor, app.name)
         }
     }
+}
+
+@Composable
+internal fun GeneratedAppIcon(name: String, background: String?, description: String) {
+    val colors = MaterialTheme.colorScheme
+    val backgroundOverride = remember(background) { ApkTemplate.parseIconBackgroundColor(background) }
+    val monogram = remember(name, colors.primary, colors.onPrimary, backgroundOverride) {
+        LauncherMonogram.from(name, colors, backgroundOverride)
+    }
+    val image = remember(monogram) { monogram.render(192).asImageBitmap() }
+    Image(image, contentDescription = description, modifier = Modifier.fillMaxSize())
 }
 
 @Composable
