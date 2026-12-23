@@ -2,12 +2,9 @@ package com.webtoapp.core.webview
 
 import android.app.Activity
 import android.app.Notification
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -21,32 +18,31 @@ import androidx.media.app.NotificationCompat.MediaStyle
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/**
- * Engine-agnostic native [MediaSession] state machine shared by the WebView
- * bridge (JS polyfill, [MediaSessionBridge]) and the GeckoView adapter
- * (Gecko's own media session events).
- *
- * Position continuity (#593): SystemUI interpolates progress from the last
- * `setState(position, speed)` anchor, but pages that manage position via
- * `setPositionState()` only report on play/pause/seek — never per second.
- * The core therefore anchors every reported position with
- * [lastPositionUpdateMs] and re-publishes *interpolated* positions while
- * playing, so heartbeat republishes can never drag the bar backwards, and
- * identical state reports are deduplicated instead of re-anchoring the
- * SystemUI baseline to a stale position.
- */
 class MediaSessionCore(
     private val activity: Activity,
     private val onCommand: (command: String, value: Double) -> Unit
 ) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val artworkExecutor = Executors.newSingleThreadExecutor()
+    private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val artworkDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private var artworkJob: Job? = null
+    @Volatile
+    private var released = false
 
-    private val notificationManager =
-        activity.getSystemService(NotificationManager::class.java)
+    private fun post(block: () -> Unit) {
+        if (!released) mainHandler.post {
+            if (!released) block()
+        }
+    }
 
     private val mediaSession = MediaSession(
         activity,
@@ -65,7 +61,6 @@ class MediaSessionCore(
     private var positionSeconds = 0.0
     private var playbackRate = 1.0f
 
-    /** elapsedRealtime anchor of [positionSeconds]; 0 while unknown. */
     private var lastPositionUpdateMs = 0L
 
     private var playbackState = PlaybackState.STATE_NONE
@@ -73,20 +68,12 @@ class MediaSessionCore(
     private var playbackActiveListener: ((Boolean) -> Unit)? = null
     private var lastNotifiedActive: Boolean? = null
 
-    /**
-     * `true` once any non-`none` playback state has ever been reported. Used to
-     * guard [clearPlayback] so the initial `STATE_NONE` event (emitted during
-     * page load before any media exists) does not run full media-session
-     * teardown — which would otherwise stop the playback service on every cold
-     * start.
-     */
     private var hasActivePlaybackSession = false
 
     private var teardownRunnable: Runnable? = null
 
     private val supportedActions = mutableSetOf<String>()
 
-    /** Number of native setPlaybackState() publishes; test hook for dedup. */
     internal var playbackStatePublishCount = 0
         private set
 
@@ -94,13 +81,7 @@ class MediaSessionCore(
     private var lastNotification: Notification? = null
 
     init {
-        activeCore = WeakReference(this)
-
         createLaunchPendingIntent()?.let { pendingIntent ->
-            /*
-             * Opens or returns to the app when the user taps the
-             * notification, lock-screen media card, or system media player.
-             */
             mediaSession.setSessionActivity(pendingIntent)
         }
 
@@ -152,15 +133,13 @@ class MediaSessionCore(
         )
     }
 
-    // ---- State intake (all posts land on the main thread) ----
-
     fun updateMetadata(
         newTitle: String?,
         newArtist: String?,
         newAlbum: String?,
         newArtworkUrl: String?
     ) {
-        mainHandler.post {
+        post {
             val incomingBlank =
                 newTitle.isNullOrBlank() &&
                     newArtist.isNullOrBlank() &&
@@ -173,16 +152,13 @@ class MediaSessionCore(
                     album.isBlank() &&
                     artworkUrl.isBlank()
 
-            /*
-             * A frame without media metadata used to send ("", "", "", "")
-             * every second, wiping real track info and falling back to the
-             * app label. Empty payloads never replace known metadata.
-             */
             if (incomingBlank && !currentBlank) {
                 return@post
             }
 
-            cancelTeardown()
+            if (title == newTitle.orEmpty() && artist == newArtist.orEmpty() &&
+                album == newAlbum.orEmpty() && artworkUrl == newArtworkUrl.orEmpty()
+            ) return@post
 
             title = newTitle.orEmpty()
             artist = newArtist.orEmpty()
@@ -195,12 +171,12 @@ class MediaSessionCore(
                 loadArtwork(normalizedArtwork)
             }
 
-            publish()
+            updateNotification()
         }
     }
 
     fun updatePlaybackState(state: Int) {
-        mainHandler.post { applyPlaybackStateEvent(state) }
+        post { applyPlaybackStateEvent(state) }
     }
 
     fun updatePosition(
@@ -208,7 +184,7 @@ class MediaSessionCore(
         position: Double,
         rate: Double
     ) {
-        mainHandler.post {
+        post {
             val durationChanged =
                 kotlin.math.abs(durationSeconds - duration) >= 0.5
 
@@ -223,12 +199,6 @@ class MediaSessionCore(
                     ?.toFloat()
                     ?: 1.0f
 
-            /*
-             * Every authoritative position report re-anchors the
-             * interpolation baseline; applyPlaybackState() then publishes the
-             * position computed from this anchor (identical to the report
-             * itself at this instant).
-             */
             lastPositionUpdateMs = SystemClock.elapsedRealtime()
 
             applyPlaybackState()
@@ -247,45 +217,24 @@ class MediaSessionCore(
             return
         }
 
-        mainHandler.post {
-            if (supported) {
-                supportedActions.add(action)
-            } else {
-                supportedActions.remove(action)
-            }
-
-            /*
-             * Apply immediately instead of waiting for another playback event.
-             */
+        post {
+            val changed = if (supported) supportedActions.add(action) else supportedActions.remove(action)
+            if (!changed) return@post
             applyPlaybackState()
             updateNotification()
         }
     }
 
-    /**
-     * Engine-provided artwork (GeckoView decodes its `Image` itself). URL
-     * bookkeeping is cleared so a later URL-based load is not mistaken for
-     * "already loaded".
-     */
     fun updateArtwork(bitmap: Bitmap?) {
-        mainHandler.post {
+        post {
+            artworkJob?.cancel()
             artworkBitmap = bitmap
             loadedArtworkUrl = ""
 
-            if (playbackState != PlaybackState.STATE_NONE) {
-                applyMetadata()
-                updateNotification()
-            }
+            updateNotification()
         }
     }
 
-    // ---- State machine ----
-
-    /**
-     * Position as of [nowMs], advanced by wall time × rate while playing and
-     * clamped to a known duration. This is what every native publish uses, so
-     * a heartbeat re-publish never drags the SystemUI bar backwards (#593).
-     */
     internal fun interpolatedPositionSeconds(
         nowMs: Long = SystemClock.elapsedRealtime()
     ): Double {
@@ -308,12 +257,6 @@ class MediaSessionCore(
     }
 
     private fun applyPlaybackStateEvent(state: Int) {
-        /*
-         * Dedup: engines report state repeatedly (the WebView heartbeat sends
-         * "playing" once per second; Gecko re-fires on activity). Republishing
-         * an unchanged state would re-anchor SystemUI's interpolation to a
-         * stale position and visibly freeze the progress bar (#593).
-         */
         if (state == playbackState) {
             return
         }
@@ -321,20 +264,23 @@ class MediaSessionCore(
         if (playbackState == PlaybackState.STATE_PLAYING &&
             state != PlaybackState.STATE_PLAYING
         ) {
-            // Leaving playback: freeze at the interpolated "now" position so
-            // the pause anchor equals where the user actually heard the track.
             positionSeconds = interpolatedPositionSeconds()
             lastPositionUpdateMs = SystemClock.elapsedRealtime()
         } else if (state == PlaybackState.STATE_PLAYING) {
-            // Entering playback: keep the (possibly frozen) position but
-            // re-anchor, so interpolation does not charge the paused interval.
             lastPositionUpdateMs = SystemClock.elapsedRealtime()
         }
 
         playbackState = state
+        if (state == PlaybackState.STATE_PLAYING || (state != PlaybackState.STATE_NONE && activeCore?.get() == null)) {
+            activeCore = WeakReference(this)
+        }
         notifyPlaybackActive()
 
         publish()
+        if (state == PlaybackState.STATE_PLAYING) {
+            lastNotification = buildNotification()
+            WebMediaPlaybackService.start(activity.applicationContext, mediaSession.sessionToken)
+        }
     }
 
     fun setPlaybackActiveListener(listener: ((Boolean) -> Unit)?) {
@@ -386,12 +332,6 @@ class MediaSessionCore(
 
     private fun publish() {
         if (playbackState == PlaybackState.STATE_NONE) {
-            /*
-             * "none" arrives from any frame whose media ended (or that never
-             * had any). Tearing down immediately let one ended ad element kill
-             * a session another frame was still playing (#566); wait out the
-             * grace period and cancel if anything reports activity again.
-             */
             if (hasActivePlaybackSession || mediaSession.isActive || lastNotification != null) {
                 scheduleTeardown()
             }
@@ -408,11 +348,6 @@ class MediaSessionCore(
         mediaSession.isActive = true
 
         updateNotification()
-
-        WebMediaPlaybackService.synchronize(
-            activity.applicationContext,
-            playbackState == PlaybackState.STATE_PLAYING
-        )
     }
 
     private fun applyMetadata() {
@@ -480,11 +415,6 @@ class MediaSessionCore(
 
         val isPlaying = playbackState == PlaybackState.STATE_PLAYING
 
-        /*
-         * Speed 0 while not playing stops SystemUI interpolation; the
-         * position carried into setState is already the interpolated "now"
-         * value, so the anchor is always continuous with what the user sees.
-         */
         val stateBuilder = PlaybackState.Builder()
             .setActions(actions)
             .setState(
@@ -493,13 +423,6 @@ class MediaSessionCore(
                 if (isPlaying) playbackRate else 0.0f
             )
 
-        /*
-         * SystemUI allocates fixed slots for custom actions next to the
-         * standard transport controls. Publishing them keeps the button row
-         * filled and spread across the card like native players, instead of
-         * leaving a reserved slot empty (#971). Custom action names reuse
-         * the JS command names; onCustomAction() forwards them to the page.
-         */
         if ("seekbackward" in supportedActions) {
             stateBuilder.addCustomAction(
                 PlaybackState.CustomAction.Builder(
@@ -533,26 +456,23 @@ class MediaSessionCore(
         mediaSession.setPlaybackState(stateBuilder.build())
     }
 
-    // ---- Notification ----
+    private var notificationPending = false
+    private val postNotification = Runnable {
+        notificationPending = false
+        if (released || playbackState == PlaybackState.STATE_NONE) return@Runnable
+        applyMetadata()
+        if (activeCore?.get() === this) {
+            lastNotification = buildNotification()
+            WebMediaPlaybackService.updateNotification(activity.applicationContext, lastNotification)
+        }
+    }
 
     private fun updateNotification() {
-        if (playbackState == PlaybackState.STATE_NONE) {
-            notificationManager.cancel(
-                WebMediaPlaybackService.NOTIFICATION_ID
-            )
-
-            lastNotification = null
-            return
+        if (playbackState == PlaybackState.STATE_NONE) return
+        if (!notificationPending) {
+            notificationPending = true
+            mainHandler.postDelayed(postNotification, 150L)
         }
-
-        val notification = buildNotification()
-
-        lastNotification = notification
-
-        notificationManager.notify(
-            WebMediaPlaybackService.NOTIFICATION_ID,
-            notification
-        )
     }
 
     private fun buildNotification(): Notification {
@@ -577,7 +497,7 @@ class MediaSessionCore(
             .setContentIntent(createLaunchPendingIntent())
             .setDeleteIntent(
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
+                    activity, mediaSession.sessionToken,
                     "stop"
                 )
             )
@@ -592,9 +512,8 @@ class MediaSessionCore(
                 android.R.drawable.ic_media_rew,
                 "Seek backward",
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
-                    "seekbackward",
-                    10.0
+                    activity, mediaSession.sessionToken,
+                    "seekbackward"
                 )
             )
 
@@ -606,7 +525,7 @@ class MediaSessionCore(
                 android.R.drawable.ic_media_previous,
                 "Previous",
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
+                    activity, mediaSession.sessionToken,
                     "previoustrack"
                 )
             )
@@ -626,7 +545,7 @@ class MediaSessionCore(
             },
             if (isPlaying) "Pause" else "Play",
             WebMediaPlaybackService.commandPendingIntent(
-                activity,
+                activity, mediaSession.sessionToken,
                 if (isPlaying) "pause" else "play"
             )
         )
@@ -639,7 +558,7 @@ class MediaSessionCore(
                 android.R.drawable.ic_media_next,
                 "Next",
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
+                    activity, mediaSession.sessionToken,
                     "nexttrack"
                 )
             )
@@ -653,9 +572,8 @@ class MediaSessionCore(
                 android.R.drawable.ic_media_ff,
                 "Seek forward",
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
-                    "seekforward",
-                    10.0
+                    activity, mediaSession.sessionToken,
+                    "seekforward"
                 )
             )
 
@@ -669,7 +587,7 @@ class MediaSessionCore(
             .setShowCancelButton(true)
             .setCancelButtonIntent(
                 WebMediaPlaybackService.commandPendingIntent(
-                    activity,
+                    activity, mediaSession.sessionToken,
                     "stop"
                 )
             )
@@ -707,63 +625,42 @@ class MediaSessionCore(
         )
     }
 
-    // ---- Artwork ----
-
     private fun loadArtwork(url: String) {
-        if (url.isBlank()) {
-            artworkBitmap = null
-            loadedArtworkUrl = ""
-            publish()
-            return
-        }
-
-        if (url == loadedArtworkUrl && artworkBitmap != null) {
-            return
-        }
-
-        artworkExecutor.execute {
-            val bitmap = downloadBitmap(url)
-
-            mainHandler.post {
-                /*
-                 * Ignore an old request when the website changed tracks while
-                 * the image was still downloading.
-                 */
-                if (artworkUrl != url) {
-                    return@post
-                }
-
-                artworkBitmap = bitmap
-                loadedArtworkUrl = url
-
-                if (playbackState != PlaybackState.STATE_NONE) {
-                    applyMetadata()
-                    updateNotification()
-                }
-            }
+        artworkJob?.cancel()
+        if (url == loadedArtworkUrl && artworkBitmap != null) return
+        artworkBitmap = null
+        loadedArtworkUrl = ""
+        if (url.isBlank()) return
+        artworkJob = artworkScope.launch {
+            val bitmap = withContext(artworkDispatcher) { downloadBitmap(url) }
+            if (released || artworkUrl != url) return@launch
+            artworkBitmap = bitmap
+            loadedArtworkUrl = url
+            updateNotification()
         }
     }
 
     private fun downloadBitmap(url: String): Bitmap? {
+        val connection = try {
+            URL(url).openConnection() as? HttpURLConnection ?: return null
+        } catch (_: java.io.IOException) {
+            return null
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
         return try {
-            val connection = URL(url).openConnection()
-                as HttpURLConnection
-
             connection.connectTimeout = 8_000
             connection.readTimeout = 8_000
             connection.instanceFollowRedirects = true
-            connection.doInput = true
-            connection.connect()
-
             connection.inputStream.use {
-                // Notification art: 1024px is plenty for lockscreen/SystemUI and
-                // keeps the binder transaction far under its limit (#779).
                 com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapStream(it, 1024)
-            }.also {
-                connection.disconnect()
             }
-        } catch (_: Exception) {
+        } catch (_: java.io.IOException) {
             null
+        } catch (_: SecurityException) {
+            null
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -774,7 +671,8 @@ class MediaSessionCore(
     }
 
     fun clearPlayback() {
-        cancelTeardown()
+        mainHandler.removeCallbacksAndMessages(null)
+        teardownRunnable = null
 
         hasActivePlaybackSession = false
 
@@ -796,46 +694,34 @@ class MediaSessionCore(
 
         mediaSession.isActive = false
 
-        notificationManager.cancel(
-            WebMediaPlaybackService.NOTIFICATION_ID
-        )
-
+        notificationPending = false
+        artworkJob?.cancel()
+        artworkUrl = ""
+        artworkBitmap = null
+        loadedArtworkUrl = ""
         lastNotification = null
-
-        WebMediaPlaybackService.stop(
-            activity.applicationContext
-        )
+        if (activeCore?.get() === this) {
+            activeCore = null
+            WebMediaPlaybackService.updateNotification(activity.applicationContext, null)
+        }
     }
 
     fun release() {
+        if (released) return
+        released = true
+        artworkScope.cancel()
         clearPlayback()
-
-        artworkExecutor.shutdownNow()
+        playbackActiveListener = null
+        mediaSession.setCallback(null)
         mediaSession.release()
-
-        if (activeCore?.get() === this) {
-            activeCore = null
-        }
     }
 
     companion object {
         private const val TEARDOWN_GRACE_MS = 2_500L
 
-        @Volatile
-        private var activeCore:
-            WeakReference<MediaSessionCore>? = null
+        private var activeCore: WeakReference<MediaSessionCore>? = null
 
-        internal fun dispatchFromService(
-            command: String,
-            value: Double
-        ) {
-            activeCore?.get()?.onCommand(command, value)
-        }
-
-        internal fun getForegroundNotification(
-            context: Context
-        ): Notification? {
-            return activeCore?.get()?.lastNotification
-        }
+        internal fun foregroundNotification(token: MediaSession.Token?): Notification? =
+            activeCore?.get()?.takeIf { it.mediaSession.sessionToken == token }?.lastNotification
     }
 }
