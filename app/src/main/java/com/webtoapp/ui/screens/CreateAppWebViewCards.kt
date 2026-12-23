@@ -930,6 +930,56 @@ private fun CustomRulesSection(
     }
 }
 
+internal enum class LinkOpeningMode {
+    IN_APP, EXTERNAL_ONLY, ALL_TAPPED;
+
+    val title: String
+        get() = when (this) {
+            IN_APP -> Strings.openLinksInApp
+            EXTERNAL_ONLY -> Strings.externalLinksOnlyInBrowser
+            ALL_TAPPED -> Strings.openAllTappedLinks
+        }
+}
+
+internal val WebViewConfig.linkOpeningMode: LinkOpeningMode
+    get() = when {
+        openTappedLinksInBrowser -> LinkOpeningMode.ALL_TAPPED
+        openExternalLinks -> LinkOpeningMode.EXTERNAL_ONLY
+        else -> LinkOpeningMode.IN_APP
+    }
+
+internal fun WebViewConfig.withLinkOpeningMode(mode: LinkOpeningMode): WebViewConfig = copy(
+    openExternalLinks = mode == LinkOpeningMode.EXTERNAL_ONLY,
+    openTappedLinksInBrowser = mode == LinkOpeningMode.ALL_TAPPED
+)
+
+@Composable
+private fun LinkOpeningRow(config: WebViewConfig, onConfigChange: (WebViewConfig) -> Unit) {
+    val selected = config.linkOpeningMode
+    var expanded by rememberWtaSettingExpansion(Strings.linkOpeningMode)
+    WtaChoiceRow(
+        title = Strings.linkOpeningMode,
+        value = "",
+        subtitle = selected.title,
+        isExpanded = expanded,
+        onClick = { expanded = !expanded }
+    )
+    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
+        Column(
+            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+        ) {
+            LinkOpeningMode.entries.forEach { mode ->
+                WtaSelectableRow(
+                    title = mode.title,
+                    selected = mode == selected,
+                    onClick = { onConfigChange(config.withLinkOpeningMode(mode)) }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BrowserAdvancedConfigCard(
@@ -1104,23 +1154,7 @@ fun BrowserAdvancedConfigCard(
                                 onCheckedChange = { onConfigChange(config.copy(overscrollEffectEnabled = it)) }
                             )
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.externalLinksSetting,
-                                subtitle = Strings.externalLinksSettingHint.ifDescriptionsShown(),
-                                checked = config.openExternalLinks && !config.openTappedLinksInBrowser,
-                                onCheckedChange = {
-                                    onConfigChange(config.copy(openExternalLinks = it, openTappedLinksInBrowser = false))
-                                }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.openTappedLinksInBrowser,
-                                subtitle = Strings.openTappedLinksInBrowserHint.ifDescriptionsShown(),
-                                checked = config.openTappedLinksInBrowser,
-                                onCheckedChange = {
-                                    onConfigChange(config.copy(openTappedLinksInBrowser = it, openExternalLinks = false))
-                                }
-                            )
+                            LinkOpeningRow(config, onConfigChange)
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.popupBlockerSetting,

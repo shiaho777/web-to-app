@@ -189,7 +189,13 @@ internal fun editorSettingsCatalog(
         }
         group(s.sectionNavigation) {
             group(s.swipeRefreshSetting) { row(s.swipeRefreshZoneLabel, s.swipeRefreshZoneTopEdge, s.swipeRefreshZoneAnywhere) }
-            rows(s.overscrollEffectSetting, s.externalLinksSetting, s.openTappedLinksInBrowser, s.popupBlockerSetting, s.showFloatingBackButtonLabel)
+            row(s.overscrollEffectSetting)
+            group(s.linkOpeningMode) {
+                row(s.openLinksInApp)
+                row(s.externalLinksOnlyInBrowser, s.externalLinksSetting, s.externalLinksSettingHint)
+                row(s.openAllTappedLinks, s.openTappedLinksInBrowser, s.openTappedLinksInBrowserHint)
+            }
+            rows(s.popupBlockerSetting, s.showFloatingBackButtonLabel)
             row(s.backButtonBehaviorLabel, s.backButtonGoBack, s.backButtonExitAtRoot, s.backButtonExitApp, s.backButtonRunJs)
             group(s.forwardVolumeKeysLabel) { row(s.consumeVolumeKeysLabel) }
             group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
