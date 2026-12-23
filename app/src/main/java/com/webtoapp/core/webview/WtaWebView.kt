@@ -8,12 +8,19 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewStructure
+import android.view.WindowInsets
 import android.view.autofill.AutofillValue
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.webkit.WebView
 
 open class AutofillWebView internal constructor(context: Context) : WebView(context) {
+    override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        val content = webContentInsets(insets)
+        val result = super.dispatchApplyWindowInsets(content)
+        return if (result === content) insets else result
+    }
+
     private val allowsSystemAutofill: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             importantForAutofill == View.IMPORTANT_FOR_AUTOFILL_YES

@@ -379,6 +379,22 @@ open class WebViewActivity : AppCompatActivity() {
         if (!enabled || !shouldHideNavBar) applyPageEdgeNavigation(isDarkTheme)
     }
 
+    private fun updateWindowConfig(config: com.webtoapp.data.model.WebViewConfig) {
+        statusBarColorMode = config.statusBarColorMode
+        statusBarCustomColor = config.statusBarColor
+        statusBarDarkIcons = config.statusBarDarkIcons
+        showStatusBarInFullscreen = config.showStatusBarInFullscreen
+        statusBarBackgroundType = config.statusBarBackgroundType
+        statusBarColorModeDark = config.statusBarColorModeDark
+        statusBarCustomColorDark = config.statusBarColorDark
+        statusBarDarkIconsDark = config.statusBarDarkIconsDark
+        statusBarBackgroundTypeDark = config.statusBarBackgroundTypeDark
+        showNavigationBarInFullscreen = config.showNavigationBarInFullscreen
+        hideStatusBarInVideoFullscreen = config.hideStatusBarInVideoFullscreen
+        keyboardAdjustMode = config.keyboardAdjustMode
+        displayCutoutMode = config.displayCutoutMode
+    }
+
     internal fun refreshWindowConfig() {
         applyImmersiveFullscreen(immersiveFullscreenEnabled)
     }
@@ -1046,7 +1062,12 @@ open class WebViewActivity : AppCompatActivity() {
             requestNotificationPermissionIfNeeded()
         }
 
-        immersiveFullscreenEnabled = false
+        val launchPreview = previewApp?.forBrowserLaunch()
+        val launchSaved = savedApp?.forBrowserLaunch()
+        val testUrl = intent.getStringExtra(EXTRA_TEST_URL)
+        val launchConfig = (launchPreview ?: launchSaved)?.webViewConfig
+        launchConfig?.let(::updateWindowConfig)
+        immersiveFullscreenEnabled = launchConfig?.hideToolbar == true && testUrl.isNullOrBlank()
         applyImmersiveFullscreen(immersiveFullscreenEnabled)
 
         val appId = intent.getLongExtra(EXTRA_APP_ID, -1)
@@ -1062,7 +1083,6 @@ open class WebViewActivity : AppCompatActivity() {
         }
         val directUrl = intent.getStringExtra(EXTRA_URL)
 
-        val testUrl = intent.getStringExtra(EXTRA_TEST_URL)
         val testModuleIds = intent.getStringArrayListExtra(EXTRA_TEST_MODULE_IDS)
 
         browserStateOwner = when {
@@ -1103,23 +1123,13 @@ open class WebViewActivity : AppCompatActivity() {
                 WebViewScreen(
                 appId = appId,
                 directUrl = directUrl,
-                previewApp = previewApp?.forBrowserLaunch(),
-                savedApp = savedApp?.forBrowserLaunch(),
+                previewApp = launchPreview,
+                savedApp = launchSaved,
                 swipeRefreshEnabled = refreshConfig?.swipeRefreshEnabled != false,
                 swipeRefreshZone = refreshConfig?.swipeRefreshZone ?: SwipeRefreshZone.TOP_EDGE,
                 testUrl = testUrl,
                 testModuleIds = testModuleIds,
-                onStatusBarConfigChanged = { config ->
-                    statusBarColorMode = config.statusBarColorMode
-                    statusBarCustomColor = config.statusBarColor
-                    statusBarDarkIcons = config.statusBarDarkIcons
-                    showStatusBarInFullscreen = config.showStatusBarInFullscreen
-                    statusBarBackgroundType = config.statusBarBackgroundType
-                    statusBarColorModeDark = config.statusBarColorModeDark
-                    statusBarCustomColorDark = config.statusBarColorDark
-                    statusBarDarkIconsDark = config.statusBarDarkIconsDark
-                    statusBarBackgroundTypeDark = config.statusBarBackgroundTypeDark
-                },
+                onStatusBarConfigChanged = ::updateWindowConfig,
                 onPageBottomColorChanged = { color ->
                     if (pageBottomAutoColor == color) return@WebViewScreen
                     pageBottomAutoColor = color
@@ -1851,10 +1861,6 @@ fun WebViewScreen(
             onStatusBarConfigChanged?.invoke(app.webViewConfig)
 
             (context as? WebViewActivity)?.let { activity ->
-                activity.showNavigationBarInFullscreen = app.webViewConfig.showNavigationBarInFullscreen
-                activity.hideStatusBarInVideoFullscreen = app.webViewConfig.hideStatusBarInVideoFullscreen
-                activity.keyboardAdjustMode = app.webViewConfig.keyboardAdjustMode
-                activity.displayCutoutMode = app.webViewConfig.displayCutoutMode
                 activity.geolocationPolicy = app.webViewConfig.geolocationPolicy.name
                 activity.geolocationAccuracy = app.webViewConfig.geolocationAccuracy.name
 
@@ -2716,7 +2722,7 @@ fun WebViewScreen(
         }
     }
 
-    val hideToolbar = !isTestMode && webApp?.webViewConfig?.hideToolbar == true
+    val hideToolbar = !isTestMode && (webApp ?: previewApp ?: savedApp)?.webViewConfig?.hideToolbar == true
 
     val toolbarEnabled = !isTestMode && webApp?.webViewConfig?.browserToolbarEnabled == true
 
