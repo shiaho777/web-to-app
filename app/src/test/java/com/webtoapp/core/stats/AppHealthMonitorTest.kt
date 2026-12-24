@@ -51,6 +51,7 @@ import java.net.SocketTimeoutException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.util.Date
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -150,10 +151,10 @@ class AppHealthMonitorTest {
     private suspend fun check(app: WebApp) =
         requireNotNull(monitor.checkUrl(HealthKey(app.id), HealthTarget(app.url, app.updatedAt)))
 
-    private suspend fun checkLocal(response: (String) -> String): AppHealthRecord =
+    private suspend fun checkLocal(path: String = "/", response: (String) -> String): AppHealthRecord =
         ServerSocket(0, 10, loopback).use { server ->
             serve(server, response)
-            check(project(address = "http://127.0.0.1:${server.localPort}/"))
+            check(project(address = "http://127.0.0.1:${server.localPort}$path"))
         }
 
     @Test
@@ -291,6 +292,79 @@ class AppHealthMonitorTest {
     }
 
     @Test
+    fun luciLoginPreservesStatusAndCountsTowardsUptime(): Unit = runBlocking {
+        val requests = ConcurrentLinkedQueue<String>()
+        for (status in listOf(401, 403)) {
+            val record = checkLocal("/router/") {
+                requests.add(it)
+                "$status Login\r\nx-luci-login-required: Yes"
+            }
+            val saved = repository.getHealthHistory(record.key, 0).first().single()
+            assertThat(saved.status).isEqualTo(HealthStatus.ONLINE)
+            assertThat(saved.httpStatusCode).isEqualTo(status)
+            assertThat(saved.responseTimeMs).isAtLeast(0L)
+            assertThat(repository.getUptimePercent(record.appId)).isEqualTo(1f)
+        }
+        assertThat(requests.toList()).containsExactly("HEAD /router/ HTTP/1.1", "HEAD /router/ HTTP/1.1")
+    }
+
+    @Test
+    fun luciClassificationUsesTheFinalUrlAndResponseType() = runBlocking {
+        val path = "/cgi-bin/luci/admin/quickstart/?tab=network"
+        val html = "403 Forbidden\r\nContent-Type: Text/HTML; charset=utf-8"
+        val redirected = checkLocal {
+            if (it.startsWith("HEAD / ")) "302 Found\r\nLocation: $path" else html
+        }
+        assertThat(redirected.status).isEqualTo(HealthStatus.ONLINE)
+        assertThat(redirected.httpStatusCode).isEqualTo(403)
+        val denied = checkLocal(path) {
+            if (it.contains(path)) "302 Found\r\nLocation: /private" else html
+        }
+        assertThat(denied.status).isEqualTo(HealthStatus.OFFLINE)
+        for (other in listOf("/cgi-bin/luci/rpc", "/cgi-bin/luci/administer", "/?next=/cgi-bin/luci/admin/")) {
+            assertThat(checkLocal(other) { html }.status).isEqualTo(HealthStatus.OFFLINE)
+        }
+    }
+
+    @Test
+    fun inconclusiveLuciHeadGetsOneConfirmationAndHonorsTheResult() = runBlocking {
+        val path = "/cgi-bin/luci/admin/"
+        for ((reply, expected) in listOf(
+            "403 Forbidden\r\nContent-Type: application/xhtml+xml" to HealthStatus.ONLINE,
+            "401 Unauthorized\r\nX-LuCI-Login-Required: yes" to HealthStatus.ONLINE,
+            "403 Forbidden" to HealthStatus.OFFLINE,
+            "403 Forbidden\r\nContent-Type: application/json" to HealthStatus.OFFLINE
+        )) {
+            val requests = ConcurrentLinkedQueue<String>()
+            val record = checkLocal(path) {
+                requests.add(it.substringBefore(' '))
+                if (it.startsWith("HEAD ")) "403 Forbidden" else reply
+            }
+            assertThat(requests.toList()).containsExactly("HEAD", "GET").inOrder()
+            assertThat(record.status).isEqualTo(expected)
+            assertThat(record.httpStatusCode).isEqualTo(reply.take(3).toInt())
+        }
+    }
+
+    @Test
+    fun definitiveDenialsNeverTriggerExtraRequests(): Unit = runBlocking {
+        val requests = ConcurrentLinkedQueue<String>()
+        for ((path, reply) in listOf(
+            "/private" to "403 Forbidden",
+            "/cgi-bin/luci" to "403 Forbidden\r\nX-LuCI-Login-Required: no\r\nContent-Type: text/html",
+            "/cgi-bin/luci/" to "403 Forbidden\r\nX-LuCI-Login-Required: yes\r\nContent-Type: application/json",
+            "/cgi-bin/luci/admin" to "503 Unavailable\r\nX-LuCI-Login-Required: yes"
+        )) {
+            val record = checkLocal(path) {
+                requests.add(it.substringBefore(' '))
+                reply
+            }
+            assertThat(record.status).isEqualTo(HealthStatus.OFFLINE)
+        }
+        assertThat(requests.toList()).containsExactly("HEAD", "HEAD", "HEAD", "HEAD")
+    }
+
+    @Test
     fun unrelatedErrorsRemainOffline() = runBlocking {
         for (response in listOf(
             "401 Unauthorized",
@@ -308,7 +382,7 @@ class AppHealthMonitorTest {
     }
 
     @Test
-    fun combinedBasicChallengeUsesTheSameLatencyThresholdAsSuccess() {
+    fun basicAndLuciChallengesUseTheSameLatencyThresholdAsSuccess() {
         val response = Response.Builder()
             .request(Request.Builder().url(url).build())
             .protocol(Protocol.HTTP_1_1)
@@ -316,8 +390,12 @@ class AppHealthMonitorTest {
             .message("Unauthorized")
             .header("WWW-Authenticate", "Digest realm=\"a,b\", nonce=\"xyz\", Basic realm=\"private\"")
             .build()
-        assertThat(AppHealthMonitor.healthStatus(response, 1999)).isEqualTo(HealthStatus.ONLINE)
-        assertThat(AppHealthMonitor.healthStatus(response, 2000)).isEqualTo(HealthStatus.SLOW)
+        val luci = response.newBuilder().code(403).removeHeader("WWW-Authenticate")
+            .header("X-LuCI-Login-Required", "yes").build()
+        for (challenge in listOf(response, luci)) {
+            assertThat(AppHealthMonitor.healthStatus(challenge, 1999)).isEqualTo(HealthStatus.ONLINE)
+            assertThat(AppHealthMonitor.healthStatus(challenge, 2000)).isEqualTo(HealthStatus.SLOW)
+        }
     }
 
     @Test
