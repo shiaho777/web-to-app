@@ -32,6 +32,7 @@ import com.webtoapp.ui.components.RemainingDaysNoticeDialog
 import com.webtoapp.ui.components.StatusBarOverlay
 import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.shared.StatusBarAppearance
+import com.webtoapp.ui.shared.TopTabAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
 import com.webtoapp.ui.shared.stableTopForeground
@@ -148,7 +149,7 @@ fun ShellScreen(
         mutableStateOf<com.webtoapp.core.engine.BrowserSurface?>(null)
     }
     var pageEdges by remember { mutableStateOf(PageEdgeColors(null, null)) }
-    var topTabColor by remember { mutableStateOf<String?>(null) }
+    var topTabs by remember { mutableStateOf<TopTabAppearance?>(null) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
     var showLongPressMenu by remember { mutableStateOf(false) }
@@ -631,7 +632,7 @@ fun ShellScreen(
         statusBarHeightDp = statusConfig.statusBarHeightDp,
         pageTopColor = pageEdges.top,
         pageBottomColor = pageEdges.bottom,
-        onTopTabColor = { topTabColor = it }
+        onTopTabAppearance = { topTabs = it }
     )
 
     if (showActivationDialog) {
@@ -728,7 +729,7 @@ fun ShellScreen(
         darkIcons = if (isDarkTheme) statusConfig.statusBarDarkIconsDark else statusConfig.statusBarDarkIcons,
         pageTop = pageEdges.top,
         pageForeground = pageEdges.stableTopForeground(),
-        topTabColor = topTabColor,
+        topTabs = topTabs,
         themeColor = MaterialTheme.colorScheme.background.toArgb(),
         pageBehindBar = hideToolbar && !showToolbar,
         browserToolbarVisible = showToolbar,

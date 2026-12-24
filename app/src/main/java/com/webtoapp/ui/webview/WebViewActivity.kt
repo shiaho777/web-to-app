@@ -61,6 +61,7 @@ import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.apkbuilder.buildTranslateBlock
 import com.webtoapp.core.apkbuilder.orderedBgmTracks
 import com.webtoapp.core.apkbuilder.previewBgmConfig
+import com.webtoapp.ui.shared.TopTabAppearance
 import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.AnnouncementEffects
 import com.webtoapp.ui.shell.BgmOverlays
@@ -1808,7 +1809,7 @@ fun WebViewScreen(
     var consoleMessages by remember { mutableStateOf<List<ConsoleLogEntry>>(emptyList()) }
 
     var pageEdges by remember { mutableStateOf(PageEdgeColors(null, null)) }
-    var topTabColor by remember { mutableStateOf<String?>(null) }
+    var topTabs by remember { mutableStateOf<TopTabAppearance?>(null) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
     var previewRetry by remember { mutableIntStateOf(0) }
@@ -3033,7 +3034,7 @@ fun WebViewScreen(
                                 webViewConfig = parentWebViewConfig,
                                 webViewCallbacks = webViewCallbacks,
                                 webViewManager = webViewManager,
-                                onTopTabColor = { topTabColor = it },
+                                onTopTabAppearance = { topTabs = it },
                                 onWebViewCreated = { wv ->
                                     statusBarColorTracker?.detach()
                                     val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
@@ -3587,7 +3588,7 @@ fun WebViewScreen(
         darkIcons = if (previewDark) statusConfig?.statusBarDarkIconsDark else statusConfig?.statusBarDarkIcons,
         pageTop = pageEdges.top,
         pageForeground = pageEdges.stableTopForeground(),
-        topTabColor = topTabColor,
+        topTabs = topTabs,
         themeColor = (if (shouldShowTopBar) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background).toArgb(),
         pageBehindBar = hideToolbar && !shouldShowTopBar,
         browserToolbarVisible = shouldShowTopBar,

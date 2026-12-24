@@ -21,6 +21,42 @@ import org.robolectric.annotation.Config
 class PageEdgeChromeTest {
 
     @Test
+    fun `adaptive tabs carry their own header contrast through same-color site switches`() {
+        val colors = TopTabColors()
+        val blue = "#5E72E3"
+        colors.recordSample("router", blue, "#FFFFFF")
+        colors.recordSample("other", blue, "#000000")
+        val router = requireNotNull(colors.siteAppearance("router", null))
+        val other = requireNotNull(colors.siteAppearance("other", null))
+        assertThat(router.darkContent).isFalse()
+        assertThat(other.darkContent).isTrue()
+        for (mode in listOf("PAGE_TOP", "TRANSPARENT")) {
+            assertThat(statusBar(mode, pageTop = blue, topTabs = router, pageForeground = "#000000").darkIcons).isFalse()
+            assertThat(statusBar(mode, pageTop = blue, topTabs = other, pageForeground = "#FFFFFF").darkIcons).isTrue()
+            assertThat(statusBar(mode, pageTop = blue, topTabs = router, darkIcons = true).darkIcons).isTrue()
+        }
+        colors.rememberDisplayedColor(router)
+        assertThat(colors.displayed(null, false)).isEqualTo(TopTabAppearance(blue))
+        assertThat(colors.siteAppearance("new", blue)).isEqualTo(TopTabAppearance(blue))
+        assertThat(statusBar("CUSTOM", customColor = blue, topTabs = router).darkIcons).isTrue()
+        assertThat(statusBar("PAGE_TOP", pageTop = "#FFFFFF", topTabs = router).darkIcons).isTrue()
+        assertThat(statusBar(topTabs = router, browserToolbarVisible = true).darkIcons).isTrue()
+    }
+
+    @Test
+    fun `missing or unreadable text clears a previous tab foreground`() {
+        val colors = TopTabColors()
+        val blue = "#5E72E3"
+        for (invalid in listOf(null, "#80FFFFFF", "#6974E3", "invalid")) {
+            colors.recordSample("site", blue, "#FFFFFF")
+            colors.recordSample("site", blue, invalid)
+            val tabs = requireNotNull(colors.siteAppearance("site", null))
+            assertThat(tabs.darkContent).isNull()
+            assertThat(statusBar(topTabs = tabs, pageTop = blue, pageForeground = "#FFFFFF").darkIcons).isTrue()
+        }
+    }
+
+    @Test
     fun `transparent and follow-page bands use the sampled page`() {
         assertThat(PageEdgeChrome.topBandHex("TRANSPARENT", "#112233", "#FF0000", false)).isEqualTo("#112233")
         assertThat(PageEdgeChrome.topBandHex("PAGE_TOP", null, "#FF0000", false)).isNull()
@@ -153,7 +189,7 @@ class PageEdgeChromeTest {
         assertThat(statusBar(pageTop = blue, pageForeground = "#80FFFFFF").darkIcons).isTrue()
         assertThat(statusBar(pageTop = "#FFFF00", pageForeground = white).darkIcons).isTrue()
         assertThat(statusBar(pageTop = "#101010", pageForeground = "#000000").darkIcons).isFalse()
-        assertThat(statusBar(pageTop = blue, topTabColor = blue, pageForeground = white).darkIcons).isTrue()
+        assertThat(statusBar(pageTop = blue, topTabs = TopTabAppearance(blue), pageForeground = white).darkIcons).isTrue()
         assertThat(statusBar(pageTop = blue, browserToolbarVisible = true, themeColor = Color.parseColor(blue),
             pageForeground = white).darkIcons).isTrue()
         assertThat(statusBar("CUSTOM", pageTop = blue, customColor = blue, pageForeground = white).darkIcons).isTrue()
@@ -196,7 +232,7 @@ class PageEdgeChromeTest {
         assertThat(fullscreen.bandColor).isNull()
         assertThat(fullscreen.darkIcons).isFalse()
 
-        val withTabs = statusBar(pageTop = "#171923", topTabColor = "#FFFFFF")
+        val withTabs = statusBar(pageTop = "#171923", topTabs = TopTabAppearance("#FFFFFF"))
         assertThat(withTabs.bandColor).isEqualTo(Color.WHITE)
         assertThat(withTabs.darkIcons).isTrue()
 
@@ -262,14 +298,14 @@ class PageEdgeChromeTest {
         backgroundAlpha: Float = 1f,
         darkIcons: Boolean? = null,
         pageTop: String? = null,
-        topTabColor: String? = null,
+        topTabs: TopTabAppearance? = null,
         themeColor: Int = Color.WHITE,
         pageBehindBar: Boolean = false,
         browserToolbarVisible: Boolean = false,
         classicWindow: Boolean = false,
         pageForeground: String? = null
     ) = resolveStatusBarAppearance(
-        mode, customColor, "COLOR", null, backgroundAlpha, darkIcons, pageTop, topTabColor,
+        mode, customColor, "COLOR", null, backgroundAlpha, darkIcons, pageTop, topTabs,
         themeColor, pageBehindBar, browserToolbarVisible, classicWindow, pageForeground
     )
 

@@ -16,6 +16,20 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MultiWebMaterialTest {
     @Test
+    fun adaptiveTabLabelsAndIndicatorsFollowTheHeaderWithReadableInactiveText() {
+        val blue = Color(0xFF5E72E3)
+        for (dark in listOf(true, false)) {
+            val tone = headerTabTone(blue, dark)
+            assertThat(tone.ink).isEqualTo(if (dark) Color.Black else Color.White)
+            assertThat((tone.resting.luminance() < blue.luminance())).isEqualTo(dark)
+            val resting = tone.resting.luminance() + 0.05f
+            val background = blue.luminance() + 0.05f
+            assertThat(maxOf(resting, background) / minOf(resting, background)).isAtLeast(3f)
+            assertThat(tone.panel.luminance() > blue.luminance()).isEqualTo(dark)
+        }
+    }
+
+    @Test
     fun resumedSiteIsHighlightedBeforePagerSideEffectsRun() {
         val pager = TopTabPagerController(2f)
         try {

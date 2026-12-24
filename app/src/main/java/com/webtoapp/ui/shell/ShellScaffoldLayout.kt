@@ -25,6 +25,7 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.PageEdgeChrome
+import com.webtoapp.ui.shared.TopTabAppearance
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
 import com.webtoapp.ui.shared.parseBandColor
@@ -84,7 +85,7 @@ fun BoxScope.ShellScaffoldLayout(
     statusBarHeightDp: Int,
     pageTopColor: String? = null,
     pageBottomColor: String? = null,
-    onTopTabColor: (String?) -> Unit = {}
+    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -242,7 +243,7 @@ fun BoxScope.ShellScaffoldLayout(
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 onShowActivationDialog = onShowActivationDialog,
                 onActivityFinish = onActivityFinish,
-                onTopTabColor = onTopTabColor
+                onTopTabAppearance = onTopTabAppearance
             )
 
             if (isActivationChecked && (isActivated || !config.activationEnabled)) com.webtoapp.ui.shared.VirtualControllerLayer(
@@ -436,7 +437,7 @@ private fun ShellContentArea(
     onWebViewRefUpdated: (WebView) -> Unit,
     onShowActivationDialog: () -> Unit,
     onActivityFinish: () -> Unit,
-    onTopTabColor: (String?) -> Unit = {}
+    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
 ) {
 
     if (!isActivationChecked) {
@@ -485,7 +486,7 @@ private fun ShellContentArea(
         onBrowserSurfaceCreated = onBrowserSurfaceCreated,
             onWebViewRefUpdated = onWebViewRefUpdated,
             onActivityFinish = onActivityFinish,
-            onTopTabColor = onTopTabColor
+            onTopTabAppearance = onTopTabAppearance
         )
     }
 }
