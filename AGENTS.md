@@ -98,7 +98,6 @@ Mental model:
 
 ## Workflow
 
-- Use only the GitHub API or GitHub CLI (`gh`) for all GitHub operations. Never open or control the user's browser, including for authentication or attachment uploads. Avoid browser-launching options such as `--web`.
 - Do not commit secrets, `local.properties`, keystores, or IDE/cache junk.
 - Create commits only when the user asks to commit or deliver the work. Create every commit in this repository on the local `main` branch. Do not commit in temporary repositories, separate worktrees, or other local branches. If you cannot commit on `main` here, report the blocker and leave the changes in the original working tree.
 - Push, open PRs, or file Issues only when the user asks for delivery or the specific action.
