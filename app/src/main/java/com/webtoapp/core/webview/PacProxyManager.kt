@@ -85,6 +85,9 @@ class PacProxyManager(private val context: Context) {
 
     fun clearProxy() {
         LegacyProxyFetchBridge.clear()
+        LocalHttpToSocksBridge.stop()
+        LocalHttpHostMappingBridge.stop()
+        TlsMitmBridge.stop()
         if (!isProxyOverrideSupported()) return
 
         try {
@@ -99,10 +102,6 @@ class PacProxyManager(private val context: Context) {
         currentProxyUsername = ""
         currentProxyPassword = ""
         clearProxyAuthenticator()
-
-        LocalHttpToSocksBridge.stop()
-        LocalHttpHostMappingBridge.stop()
-        TlsMitmBridge.stop()
     }
 
     private fun setupProxyAuthenticator(username: String, password: String) {
@@ -137,7 +136,8 @@ class PacProxyManager(private val context: Context) {
         username: String = "",
         password: String = ""
     ) {
-        if (host.isBlank() || port <= 0) {
+        if (host.isBlank() || port !in 1..65535) {
+            LocalHttpToSocksBridge.stop()
             AppLogger.w(TAG, "Invalid static proxy config: host=$host, port=$port")
             return
         }

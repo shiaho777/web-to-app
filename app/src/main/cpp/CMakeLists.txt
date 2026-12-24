@@ -110,6 +110,7 @@ add_library(
     sys_optimizer
     SHARED
     sys_optimizer.c
+    local_proxy_peer.c
 )
 
 if (WTA_HOST AND ANDROID_ABI STREQUAL "arm64-v8a")
