@@ -429,6 +429,17 @@ Developed by **shiaho**.
 | Bilibili | [b23.tv/8mGDo2N](https://b23.tv/8mGDo2N) |
 | QQ Group | 1041130206 |
 
+## Open source acknowledgements
+
+Thank you to the maintainers and contributors whose work makes WebToApp possible.
+
+- [AndroidX and Jetpack Compose](https://developer.android.com/jetpack) and [Material Components](https://github.com/material-components/material-components-android) power the editor and app interface.
+- [Chromium](https://www.chromium.org/), [GeckoView](https://mozilla.github.io/geckoview/) and [OkHttp](https://square.github.io/okhttp/) support web browsing and networking.
+- [Node.js Mobile](https://github.com/nodejs-mobile/nodejs-mobile), [PHP](https://www.php.net/), [Python](https://www.python.org/), [Go](https://go.dev/), [WordPress](https://wordpress.org/), [Godot](https://godotengine.org/) and [esbuild](https://esbuild.github.io/) make it possible to build and run different kinds of projects on Android.
+- [React](https://react.dev/) and [Vue](https://vuejs.org/) power the frontend examples.
+
+See the [third-party license catalog](app/src/main/assets/legal/third_party_licenses.json) or open **About → Privacy and licenses → Third-party licenses** in the builder. Components vary by build and export options. Each third-party component retains its own license.
+
 ## License
 
 [The Unlicense](LICENSE).

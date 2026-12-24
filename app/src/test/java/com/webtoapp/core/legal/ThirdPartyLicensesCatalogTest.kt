@@ -47,7 +47,8 @@ class ThirdPartyLicensesCatalogTest {
         assertWithMessage("catalog must list bundled libraries").that(catalog.libraries).isNotEmpty()
         assertWithMessage("catalog must list runtimes").that(catalog.runtimes).isNotEmpty()
 
-        val assets = catalog.licenseTexts.mapNotNull { it.asset } + catalog.projectLicense.textAsset
+        val assets = catalog.licenseTexts.mapNotNull { it.asset } + catalog.projectLicense.textAsset +
+            (catalog.libraries + catalog.runtimes).mapNotNull { it.noticeAsset }
         assets.forEach { asset ->
             assertWithMessage("license text asset missing: $asset")
                 .that(resolve("src/main/assets/$asset").isFile)
@@ -64,6 +65,12 @@ class ThirdPartyLicensesCatalogTest {
             assertWithMessage("no license text declared for ${entry.name} (${entry.spdx})")
                 .that(known)
                 .contains(entry.spdx)
+            if (entry.spdx in setOf("MIT", "BSD-3-Clause")) {
+                val path = checkNotNull(entry.noticeAsset) { entry.name }
+                val notice = resolve("src/main/assets/$path").readText()
+                assertWithMessage(entry.name).that(notice.lowercase()).contains("copyright")
+                assertWithMessage(entry.name).that(notice).doesNotContain("<copyright holders>")
+            }
             assertWithMessage("entry must carry a reference url: ${entry.name}")
                 .that(entry.url)
                 .startsWith("https://")

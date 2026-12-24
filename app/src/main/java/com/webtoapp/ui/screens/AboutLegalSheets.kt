@@ -136,7 +136,7 @@ internal fun AboutLicenseSheet(license: AboutLicense, onDismiss: () -> Unit) {
                                 val text = loaded.licenseTexts.firstOrNull { it.spdx == entry.spdx }
                                 LicenseEntryRow(
                                     entry = entry,
-                                    licenseText = text?.asset,
+                                    licenseText = entry.noticeAsset ?: text?.asset,
                                     fallbackUrl = text?.url ?: entry.url,
                                     expanded = expandedKey == "lib:$index",
                                     onToggle = { toggle("lib:$index") }
@@ -158,7 +158,7 @@ internal fun AboutLicenseSheet(license: AboutLicense, onDismiss: () -> Unit) {
                                 val text = loaded.licenseTexts.firstOrNull { it.spdx == entry.spdx }
                                 LicenseEntryRow(
                                     entry = entry,
-                                    licenseText = text?.asset,
+                                    licenseText = entry.noticeAsset ?: text?.asset,
                                     fallbackUrl = text?.url ?: entry.url,
                                     expanded = expandedKey == "rt:$index",
                                     onToggle = { toggle("rt:$index") }
@@ -168,6 +168,15 @@ internal fun AboutLicenseSheet(license: AboutLicense, onDismiss: () -> Unit) {
                     }
                     item(key = "texts") {
                         LicenseSectionCard(title = Strings.licenseFullTextSection) {
+                            listOf("README.txt", "dependencies.txt", "NOTICE.txt").forEach { name ->
+                                LicenseTextRow(
+                                    spdx = name,
+                                    asset = "legal/$name",
+                                    expanded = expandedKey == name,
+                                    onToggle = { toggle(name) }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                            }
                             loaded.licenseTexts.forEachIndexed { index, ref ->
                                 if (index > 0) Spacer(Modifier.height(6.dp))
                                 LicenseTextRow(
@@ -259,7 +268,7 @@ private fun LicenseEntryRow(
 private fun LicenseTextRow(
     spdx: String,
     asset: String?,
-    url: String,
+    url: String? = null,
     expanded: Boolean,
     onToggle: () -> Unit
 ) {
@@ -276,7 +285,7 @@ private fun LicenseTextRow(
                 TextButton(onClick = onToggle) {
                     Text(if (expanded) Strings.collapse else Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
                 }
-            } else {
+            } else if (url != null) {
                 TextButton(onClick = { context.openUrl(url) }) {
                     Text(Strings.viewLicenseText, style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(4.dp))
@@ -300,9 +309,12 @@ private fun LicenseTextRow(
 private fun LicenseFullText(assetPath: String) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val text by produceState<Result<String>?>(initialValue = null, assetPath) {
+    val text by produceState<Result<List<String>>?>(initialValue = null, assetPath) {
         value = withContext(Dispatchers.IO) {
-            runCatching { ThirdPartyLicenses.readLicenseText(appContext, assetPath) }
+            runCatching {
+                ThirdPartyLicenses.readLicenseText(appContext, assetPath)
+                    .lineSequence().chunked(48).map { it.joinToString("\n") }.toList()
+            }
         }
     }
     val loaded = text?.getOrNull()
@@ -316,13 +328,16 @@ private fun LicenseFullText(assetPath: String) {
             WtaLoadingIndicator(size = 20.dp)
         }
     } else {
-        SelectionContainer {
-            Text(
-                loaded,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp)
-            )
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(top = 6.dp)) {
+            items(loaded.size) { index ->
+                SelectionContainer {
+                    Text(
+                        loaded[index],
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

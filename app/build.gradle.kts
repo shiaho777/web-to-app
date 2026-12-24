@@ -732,6 +732,8 @@ protobuf {
     }
 }
 
+apply(from = rootProject.file("gradle/third-party-notices.gradle"))
+
 dependencies {
 
     implementation("androidx.core:core-ktx:1.16.0")

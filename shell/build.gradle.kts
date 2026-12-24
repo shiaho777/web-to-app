@@ -391,12 +391,14 @@ val generateShellStrings by tasks.registering(GenerateShellStringsTask::class) {
 
 tasks.named("preBuild") { dependsOn(generateShellStrings) }
 
-val syncShellRuntimeAssets by tasks.registering(Copy::class) {
+val syncShellRuntimeAssets by tasks.registering(Sync::class) {
     description = "Mirror runtime-only asset files from app module to shell template (single source of truth: app/src/main/assets)."
     group = "build"
 
     from("../app/src/main/assets") {
 
+        include("legal/**")
+        include("sample_projects/ui/*.notice.txt")
         include("php_router_server.php")
         include("webview_login.js")
 
@@ -521,6 +523,8 @@ androidComponents {
         )
     }
 }
+
+apply(from = rootProject.file("gradle/third-party-notices.gradle"))
 
 dependencies {
 

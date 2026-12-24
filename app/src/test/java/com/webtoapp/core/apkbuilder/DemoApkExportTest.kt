@@ -2,6 +2,8 @@ package com.webtoapp.core.apkbuilder
 
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.legal.ThirdPartyLicenseCatalog
+import com.webtoapp.core.legal.ThirdPartyLicenses
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.WebApp
 import java.io.File
@@ -20,23 +22,10 @@ import org.robolectric.util.reflector.Direct
 import org.robolectric.util.reflector.ForType
 import org.robolectric.util.reflector.Reflector.reflector
 
-/**
- * End-to-end smoke test for the whole export pipeline: template → AXML/ARSC patch →
- * config injection → zipalign → apksig sign → verify → metadata sidecar.
- *
- * Every other test in this package exercises one stage in isolation; this one proves they
- * compose into an installable APK, which is what CI's `package-apks` job publishes as the
- * "generated demo app" artifact. When the shell template asset is absent (plain
- * `testStandardDebugUnitTest` runs that pass `-PskipShellTemplateSync`), the test skips
- * itself instead of failing.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [DemoApkExportTest.ArchivePackageManager::class])
 class DemoApkExportTest {
 
-    // Robolectric's package-name shortcut returns host Resources for the shell
-    // archive (both are com.webtoapp). Use Android's real archive-path handling
-    // for external APKs, retaining the usual shadow for installed applications.
     @Implements(className = "android.app.ApplicationPackageManager")
     class ArchivePackageManager : ShadowApplicationPackageManager() {
         @RealObject lateinit var realPackageManager: android.content.pm.PackageManager
@@ -63,6 +52,26 @@ class DemoApkExportTest {
         context.assets.open("template/webview_shell.apk").use { it.read() >= 0 }
     }.getOrDefault(false)
 
+    private fun assertDistributionNotices(apk: File) {
+        ZipFile(apk).use { zip ->
+            fun read(path: String): String = zip.getInputStream(checkNotNull(zip.getEntry("assets/$path")) { path })
+                .bufferedReader().use { it.readText() }
+
+            val catalog = com.google.gson.Gson().fromJson(
+                read(ThirdPartyLicenses.CATALOG_ASSET), ThirdPartyLicenseCatalog::class.java
+            )
+            val assets = catalog.licenseTexts.mapNotNull { it.asset } + catalog.projectLicense.textAsset +
+                (catalog.libraries + catalog.runtimes).mapNotNull { it.noticeAsset } + "legal/README.txt"
+            assets.distinct().forEach { path -> assertThat(read(path)).isNotEmpty() }
+            val dependencies = read("legal/dependencies.txt")
+            assertThat(dependencies).contains("org.godotengine:godot:")
+            val notices = read("legal/NOTICE.txt")
+            assertThat(notices).contains("Apache License")
+            if ("org.mozilla.geckoview:" in dependencies) assertThat(notices).contains("about:license")
+            if ("com.google.android.gms:" in dependencies) assertThat(notices).contains("com.google.android.gms:")
+        }
+    }
+
     @Test
     fun `web app builds into a signed verifiable apk`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -83,11 +92,9 @@ class DemoApkExportTest {
 
         val apk = result.apkFile
         assertThat(apk.exists()).isTrue()
+        assertDistributionNotices(apk)
         assertThat(apk.length()).isGreaterThan(100_000L)
 
-        // The output must be a structurally valid signed APK: manifest + config + at least
-        // one DEX + a signature block. This is the same set of invariants the verifier
-        // enforces, checked here against the real artifact.
         ZipFile(apk).use { zip ->
             assertThat(zip.getEntry("AndroidManifest.xml")).isNotNull()
             assertThat(zip.getEntry("assets/app_config.json")).isNotNull()
@@ -95,8 +102,6 @@ class DemoApkExportTest {
             assertThat(zip.entries().asSequence().any { it.name == "META-INF/CERT.RSA" }).isTrue()
         }
 
-        // Publish the demo APK (plus its release-metadata sidecar) where CI's artifact
-        // upload step expects it.
         val outDir = File(System.getProperty("wta.demoOutDir") ?: "build/outputs/demo")
         outDir.mkdirs()
         val destApk = File(outDir, "WebToApp-Demo.apk")
@@ -113,8 +118,6 @@ class DemoApkExportTest {
     fun `SAEP export resolves real plaintext raw resource including encrypted builds`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         assumeTrue("shell template missing - run ':app:syncShellTemplateApk' first", templateAssetPresent(context))
-        // Resolve the placeholder's real path from the template itself so the
-        // drop assertion survives aapt/R8 resource renaming.
         val templateApk = File(context.cacheDir, "saep-template-src.apk")
         context.assets.open("template/webview_shell.apk").use { input ->
             templateApk.outputStream().use { input.copyTo(it) }
@@ -123,8 +126,6 @@ class DemoApkExportTest {
         for ((enabled, encrypted) in listOf(false to false, true to false, true to true)) {
             val packageName = "org.example.saepexport.e${enabled}.c${encrypted}"
             val app = WebApp(
-                // Distinct archive paths prevent Android's ApkAssets path cache
-                // from returning the previous case after its APK is overwritten.
                 name = "SAEP export test $enabled $encrypted", url = "https://example.com",
                 apkExportConfig = ApkExportConfig(
                     customPackageName = packageName, saepEnabled = enabled,
@@ -136,6 +137,7 @@ class DemoApkExportTest {
             val result = ApkBuilder(context).buildApk(app, forceFullRebuild = true) { _, _ -> }
             assertThat(result).isInstanceOf(BuildResult.Success::class.java)
             val apk = (result as BuildResult.Success).apkFile
+            assertDistributionNotices(apk)
             val pm = context.packageManager
             val info = checkNotNull(pm.getPackageArchiveInfo(apk.absolutePath,
                 android.content.pm.PackageManager.GET_META_DATA or android.content.pm.PackageManager.GET_ACTIVITIES))
@@ -148,7 +150,6 @@ class DemoApkExportTest {
             val id = appInfo.metaData?.getInt(SaepPolicy.POLICY_METADATA, 0) ?: 0
             if (!enabled) {
                 assertThat(id).isEqualTo(0)
-                // Disabled exports ship no declaration payload at all.
                 if (placeholderPath != null) {
                     ZipFile(apk).use { zip ->
                         assertThat(zip.getEntry(placeholderPath)).isNull()

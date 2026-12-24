@@ -427,6 +427,17 @@ GitHub/Play 的签名 release 通过 `local.properties` 和 `app/build.gradle.kt
 | Bilibili | [b23.tv/8mGDo2N](https://b23.tv/8mGDo2N) |
 | QQ 群 | 1041130206 |
 
+## 开源项目致谢
+
+感谢以下开源项目的维护者和贡献者，WebToApp 的许多功能都建立在你们的工作之上。
+
+- [AndroidX 与 Jetpack Compose](https://developer.android.com/jetpack)、[Material Components](https://github.com/material-components/material-components-android) 为编辑器和应用界面提供基础组件。
+- [Chromium](https://www.chromium.org/)、[GeckoView](https://mozilla.github.io/geckoview/) 和 [OkHttp](https://square.github.io/okhttp/) 提供网页浏览和网络访问能力。
+- 借助 [Node.js Mobile](https://github.com/nodejs-mobile/nodejs-mobile)、[PHP](https://www.php.net/)、[Python](https://www.python.org/)、[Go](https://go.dev/)、[WordPress](https://wordpress.org/)、[Godot](https://godotengine.org/) 和 [esbuild](https://esbuild.github.io/)，用户可以在 Android 上构建和运行多种项目。
+- [React](https://react.dev/) 和 [Vue](https://vuejs.org/) 用于前端示例项目。
+
+可查阅[第三方许可清单](../../app/src/main/assets/legal/third_party_licenses.json)，或在宿主中打开 **关于 → 隐私与许可 → 第三方许可**。实际包含的组件取决于构建版本和导出选项，各第三方组件沿用各自的许可证。
+
 ## 许可证
 
 [The Unlicense](../../LICENSE)。

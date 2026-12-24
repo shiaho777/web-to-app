@@ -1,16 +1,16 @@
 {
   "packs": {
     "python-django-shared": {
-      "bytes": 6518165,
-      "sha256": "7b90f1ece85aaecd92a6f427af183a9cde63da5492b3b6ce1a083122ccadcd9c"
+      "bytes": 6519065,
+      "sha256": "63e3fbaaa93b9a0130e31e54489475aa8f16b68034aad80ef3771134935d3b81"
     },
     "python-fastapi-shared": {
       "bytes": 747242,
       "sha256": "9048ed9f93de8fc94ea7f681709f6ced7f846a8bfab806650db036e7793ea25e"
     },
     "python-flask-shared": {
-      "bytes": 573146,
-      "sha256": "5a386d502ae6b5417720800b8791b4f9d075a6c8defa8ba1c2a71a4238109a7c"
+      "bytes": 579628,
+      "sha256": "e281c68a3619644697f762c370d5598ecf87e843ee3abfd4cfd0f0703946366e"
     }
   }
 }

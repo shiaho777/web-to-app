@@ -37,7 +37,9 @@ internal fun editorOnlyAsset(
 ): Boolean {
     if (entryName.startsWith("assets/template/")) return true
 
-    if (entryName.startsWith("assets/sample_projects/")) return true
+    if (entryName.startsWith("assets/sample_projects/")) {
+        return !(entryName.startsWith("assets/sample_projects/ui/") && entryName.endsWith(".notice.txt"))
+    }
 
     if (entryName.startsWith("assets/extensions/")) return true
 

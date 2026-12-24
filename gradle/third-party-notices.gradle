@@ -1,0 +1,61 @@
+import groovy.json.JsonOutput
+import javax.inject.Inject
+
+abstract class CollectDistributionNotices extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getArchives()
+
+    @Input
+    abstract MapProperty<String, String> getCoordinates()
+
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getCollector()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void collect() {
+        def names = coordinates.get()
+        def artifacts = archives.files.collect { file ->
+            [coordinate: names.get(file.name), path: file.absolutePath]
+        }
+        def inventory = new File(temporaryDir, 'artifacts.json')
+        inventory.setText(JsonOutput.toJson(artifacts), 'UTF-8')
+        def command = [['python3'], ['python'], ['py', '-3']].find { candidate ->
+            try {
+                def probe = new ProcessBuilder(candidate + ['--version']).redirectErrorStream(true).start()
+                def version = probe.inputStream.getText('UTF-8')
+                return probe.waitFor() == 0 && version.startsWith('Python 3')
+            } catch (IOException unavailable) {
+                return false
+            }
+        }
+        if (!command) throw new GradleException('Python 3 is required to collect distribution notices')
+        execOperations.exec {
+            commandLine command + [collector.get().asFile, inventory, outputDirectory.get().asFile]
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def artifacts = variant.runtimeConfiguration.incoming.artifacts
+    def task = tasks.register("collect${variant.name.capitalize()}DistributionNotices", CollectDistributionNotices) {
+        archives.from(artifacts.artifactFiles)
+        coordinates.set(artifacts.resolvedArtifacts.map { resolved ->
+            resolved.groupBy { it.file.name }.collectEntries { name, group ->
+                def ids = group.collect { it.id.componentIdentifier.displayName }.unique()
+                if (ids.size() != 1) throw new GradleException("Ambiguous notice origin for ${name}: ${ids}")
+                [(name): ids.first()]
+            }
+        })
+        collector.set(rootProject.layout.projectDirectory.file("scripts/collect_distribution_notices.py"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/distributionNotices/${variant.name}"))
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(task, { it.outputDirectory })
+}

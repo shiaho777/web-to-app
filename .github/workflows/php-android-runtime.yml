@@ -23,7 +23,8 @@ env:
   MUSL_CROSS_MAKE_VERSION: 43fcb1e63786b96add78f89d7454709ae0159fa0
   PHP_VERSION_BASE: "8.4"
   PHP_VERSION_FULL: "8.4.16"
-  RUNTIME_TAG: php-8.4.16-android-arm64-wta1
+  RUNTIME_TAG: php-8.4.16-android-arm64-wta2
+  SOURCE_TARBALL: PHP-8.4-Android-arm64-WebToApp-sources.tar.gz
   RUNTIMES_REPO: shiaho777/web-to-app-runtimes
   TARBALL: PHP-8.4-Android-arm64-WebToApp.tar.gz
   GRADLE_CI_JVMARGS: -Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
@@ -36,6 +37,14 @@ jobs:
     timeout-minutes: 240
 
     steps:
+      - name: Check out the distribution notices and rebuild instructions
+        uses: actions/checkout@v6
+        with:
+          path: webtoapp
+          sparse-checkout: |
+            app/src/main/assets/legal
+            .github/workflows
+
       - name: Download pmmp PHP-Binaries build script
         uses: actions/checkout@v6
         with:
@@ -72,18 +81,29 @@ jobs:
           make install
           mv ./output "${{ github.workspace }}/compiler"
 
-      - name: Remove pmmpthread and enable sessions in the configure flags
+      - name: Select the redistributable PHP extensions and enable sessions
         working-directory: php-binaries
+        shell: python
         run: |
-          for flag in --enable-pmmpthread --disable-session; do
-            grep -qx -- "$flag \\\\" compile.sh
-            sed -i "/^$flag \\\\\$/d" compile.sh
-            if grep -q -- "$flag" compile.sh; then
-              echo "::error::$flag is still in compile.sh"
-              exit 1
-            fi
-          done
-          grep -q '"'"$PHP_VERSION_FULL"'"' compile.sh
+          import os
+          from pathlib import Path
+
+          path = Path("compile.sh")
+          script = path.read_text()
+          if f'"{os.environ["PHP_VERSION_FULL"]}"' not in script:
+              raise ValueError("Unexpected PHP version")
+          excluded = ("pmmpthread", "arraydebug", "xxhash")
+          flags = ["--disable-session"] + ["--enable-" + name for name in excluded]
+          for flag in flags:
+              line = flag + " \\\n"
+              if script.count(line) != 1:
+                  raise ValueError(flag)
+              script = script.replace(line, "")
+          downloads = tuple(f'get_github_extension "{name}" ' for name in excluded)
+          lines = [line for line in script.splitlines() if not line.startswith(downloads)]
+          submodule = next(i for i, line in enumerate(lines) if line.startswith("git submodule update --init --recursive "))
+          lines.insert(submodule + 1, 'tar --exclude=.git -czf "$DOWNLOAD_CACHE/php-ext-crypto-$EXT_CRYPTO_VERSION.tar.gz" .')
+          path.write_text("\n".join(lines) + "\n")
 
       - name: Compile PHP
         working-directory: php-binaries
@@ -97,9 +117,16 @@ jobs:
         working-directory: php-binaries
         run: |
           file bin/php7/bin/php
+          mkdir -p bin/php7/share/legal
+          cp ../webtoapp/app/src/main/assets/legal/licenses/{php,musl}.txt bin/php7/share/legal/
+          cp ../webtoapp/.github/workflows/php-android-runtime.yml bin/php7/share/legal/
+          cp -R bin/php7/share/legal rebuild
+          printf '%s\n' "https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/.github/workflows/php-android-runtime.yml" > rebuild/workflow-url.txt
+          tar -czf "../$SOURCE_TARBALL" rebuild download_cache
           tar -czf "../$TARBALL" bin
           cd ..
           sha256sum "$TARBALL" | tee "$TARBALL.sha256"
+          sha256sum "$SOURCE_TARBALL" > "$SOURCE_TARBALL.sha256"
 
       - name: Upload tarball
         uses: actions/upload-artifact@v4
@@ -108,6 +135,8 @@ jobs:
           path: |
             ${{ env.TARBALL }}
             ${{ env.TARBALL }}.sha256
+            ${{ env.SOURCE_TARBALL }}
+            ${{ env.SOURCE_TARBALL }}.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -160,17 +189,24 @@ jobs:
       - name: Check the runtime under qemu
         run: |
           cd runtime
-          sha256sum -c "$TARBALL.sha256"
+          sha256sum -c "$TARBALL.sha256" "$SOURCE_TARBALL.sha256"
+          tar -tzf "$SOURCE_TARBALL" > sources.txt
+          for prefix in php-php- gmp-gmp- php-ext-chunkutils2- php-ext-crypto-; do
+            grep -q "^download_cache/$prefix" sources.txt
+          done
           mkdir -p "$RUNNER_TEMP/android-php"
           tar -xzf "$TARBALL" -C "$RUNNER_TEMP/android-php"
+          for file in php.txt musl.txt php-android-runtime.yml; do
+            test -s "$RUNNER_TEMP/android-php/bin/php7/share/legal/$file"
+          done
           qemu=$(command -v qemu-aarch64-static || command -v qemu-aarch64)
           wrapper="$RUNNER_TEMP/android-php/php"
           printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$qemu" "$RUNNER_TEMP/android-php/bin/php7/bin/php" > "$wrapper"
           chmod +x "$wrapper"
           "$wrapper" -n -v
           "$wrapper" -n -m | tee modules.txt
-          if grep -qi '^pmmpthread$' modules.txt; then
-            echo "::error::pmmpthread is still compiled in"
+          if grep -Ei '^(pmmpthread|arraydebug|xxhash)$' modules.txt; then
+            echo "::error::unexpected PHP extension compiled in"
             exit 1
           fi
           for ext in pdo_sqlite sqlite3 openssl curl mbstring json zlib session; do
@@ -259,7 +295,7 @@ jobs:
 
       - name: Check the app pins this tarball
         run: |
-          sha256sum -c "$TARBALL.sha256"
+          sha256sum -c "$TARBALL.sha256" "$SOURCE_TARBALL.sha256"
           sha=$(cut -d' ' -f1 "$TARBALL.sha256")
           deps=source/app/src/main/java/com/webtoapp/core/wordpress/WordPressDependencyManager.kt
           pinned=$(grep -A1 'PHP_TARBALL_SHA256 =' "$deps" | grep -oP '"\K[0-9a-f]{64}')
@@ -278,8 +314,8 @@ jobs:
             exit 1
           fi
           sha=$(cut -d' ' -f1 "$TARBALL.sha256")
-          notes="PHP $PHP_VERSION_FULL for Android arm64, built with pmmp/PHP-Binaries@$PHP_BINARIES_COMMIT and musl-cross-make@$MUSL_CROSS_MAKE_VERSION, configured without pmmpthread so the cli-server SAPI starts, and with the session extension. SHA-256: $sha. Built from $GITHUB_REPOSITORY@$GITHUB_SHA."
-          gh release create "$RUNTIME_TAG" "$TARBALL" "$TARBALL.sha256" \
+          notes="PHP $PHP_VERSION_FULL for Android arm64, built with pmmp/PHP-Binaries@$PHP_BINARIES_COMMIT and musl-cross-make@$MUSL_CROSS_MAKE_VERSION, with sessions enabled and without pmmpthread, arraydebug or the optional xxhash extension. The sources archive contains the library sources and build workflow for relinking. SHA-256: $sha. Built from $GITHUB_REPOSITORY@$GITHUB_SHA."
+          gh release create "$RUNTIME_TAG" "$TARBALL" "$TARBALL.sha256" "$SOURCE_TARBALL" "$SOURCE_TARBALL.sha256" \
             --repo "$RUNTIMES_REPO" \
-            --title "Android PHP runtime $PHP_VERSION_FULL (wta1)" \
+            --title "Android PHP runtime $PHP_VERSION_FULL (wta2)" \
             --notes "$notes"

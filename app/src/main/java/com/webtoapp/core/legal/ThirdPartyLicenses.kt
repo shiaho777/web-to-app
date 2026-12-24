@@ -8,7 +8,8 @@ data class LicenseEntry(
     val version: String?,
     val spdx: String,
     val spdxNote: String?,
-    val url: String
+    val url: String,
+    val noticeAsset: String? = null
 )
 
 data class LicenseTextRef(

@@ -69,6 +69,13 @@ class ExportArtifactFilterTest {
     }
 
     @Test
+    fun `frontend notices survive without copying the editor samples`() {
+        val path = "assets/sample_projects/ui/react-demo"
+        assertThat(editorOnlyAsset("$path.notice.txt", "WEB", "WEBVIEW")).isFalse()
+        assertThat(editorOnlyAsset("$path.runtime.js", "WEB", "WEBVIEW")).isTrue()
+    }
+
+    @Test
     fun `editor and template assets never reach an exported apk`() {
         for (entry in listOf(
             "assets/template/webview_shell.apk",
