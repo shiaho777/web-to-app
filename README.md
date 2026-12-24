@@ -433,8 +433,6 @@ Developed by **shiaho**.
 
 [The Unlicense](LICENSE).
 
-Advanced features such as device disguise are intended for technical demonstration and must only be used with informed user consent.
-
 ---
 
 <div align="center">
