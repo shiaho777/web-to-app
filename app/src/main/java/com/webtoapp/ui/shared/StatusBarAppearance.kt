@@ -33,7 +33,10 @@ data class StatusBarAppearance(
 }
 
 @Composable
-internal fun PageEdgeColors.stableTopForeground(): String? {
+internal fun PageEdgeColors.stableTopForeground(): String? = stableHeaderForeground(top, topForeground)
+
+@Composable
+internal fun <T> stableHeaderForeground(top: String?, topForeground: T): T {
     var settled by remember(top) { mutableStateOf(topForeground) }
     LaunchedEffect(top, topForeground) {
         if (settled != topForeground) {
@@ -52,7 +55,7 @@ internal fun resolveStatusBarAppearance(
     backgroundAlpha: Float,
     darkIcons: Boolean?,
     pageTop: String?,
-    topTabColor: String?,
+    topTabs: TopTabAppearance?,
     themeColor: Int,
     pageBehindBar: Boolean,
     browserToolbarVisible: Boolean,
@@ -63,7 +66,7 @@ internal fun resolveStatusBarAppearance(
     val alpha = backgroundAlpha.coerceIn(0f, 1f)
     val sampledColor = parseStatusBarColor(pageTop)
     val transparent = mode == "TRANSPARENT"
-    val tabColor = parseStatusBarColor(topTabColor).takeUnless { browserToolbarVisible }
+    val tabColor = parseStatusBarColor(topTabs?.background).takeUnless { browserToolbarVisible }
     val contentColor = when {
         browserToolbarVisible -> themeColor
         tabColor != null -> tabColor
@@ -83,9 +86,15 @@ internal fun resolveStatusBarAppearance(
         themeColor
     )
     val drawBand = !classicWindow && (!transparent || !pageBehindBar)
-    val followsPage = imagePath == null && !browserToolbarVisible && tabColor == null &&
-        (mode == "PAGE_TOP" || (transparent && !classicWindow)) && visibleColor == sampledColor
-    val useDarkIcons = darkIcons ?: preferDarkStatusIcons(visibleColor, pageForeground.takeIf { followsPage })
+    val followsHeader = imagePath == null && !browserToolbarVisible &&
+        (mode == "PAGE_TOP" || (transparent && !classicWindow))
+    val headerDark = when {
+        !followsHeader -> null
+        tabColor != null -> topTabs?.darkContent.takeIf { visibleColor == tabColor }
+        visibleColor == sampledColor -> readableHeaderIsDark(visibleColor, pageForeground)
+        else -> null
+    }
+    val useDarkIcons = darkIcons ?: headerDark ?: PageEdgeChrome.preferDarkIcons(visibleColor)
     return StatusBarAppearance(
         bandColor = visibleColor.takeIf { drawBand && imagePath == null },
         imagePath = imagePath,
@@ -97,14 +106,14 @@ internal fun resolveStatusBarAppearance(
 
 private const val MIN_HEADER_CONTRAST = 3.0
 
-private fun preferDarkStatusIcons(background: Int, pageForeground: String?): Boolean {
+internal fun readableHeaderIsDark(background: Int, pageForeground: String?): Boolean? {
     val foreground = parseStatusBarColor(pageForeground)
     if (foreground != null && Color.alpha(foreground) == 255 &&
         ColorUtils.calculateContrast(foreground, background) >= MIN_HEADER_CONTRAST
     ) {
         return ColorUtils.calculateLuminance(foreground) < ColorUtils.calculateLuminance(background)
     }
-    return PageEdgeChrome.preferDarkIcons(background)
+    return null
 }
 
 private fun parseStatusBarColor(hex: String?): Int? =

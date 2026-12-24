@@ -82,8 +82,10 @@ import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.performHaptic
+import com.webtoapp.ui.shared.TopTabAppearance
 import com.webtoapp.ui.shared.TopTabColors
 import com.webtoapp.ui.shared.parseBandColor
+import com.webtoapp.ui.shared.stableHeaderForeground
 import com.webtoapp.ui.theme.LocalAnimationSettings
 import com.webtoapp.util.SvgIconMapper
 import java.net.URL
@@ -165,7 +167,7 @@ fun MultiWebShellMode(
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     previewAppId: Long? = null,
     previewCreatedAt: Long = 0,
-    onTopTabColor: (String?) -> Unit = {}
+    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
 ) {
     val multiWebConfig = config.multiWebConfig
     val enabledSites = remember(multiWebConfig.sites) { multiWebConfig.sites.filter { it.enabled } }
@@ -201,8 +203,8 @@ fun MultiWebShellMode(
         SiteActionProvider(actions, multiWebConfig) {
             val sites = actions.sites
             when (multiWebConfig.displayMode.uppercase()) {
-                "TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.BOTTOM, onTopTabColor)
-                "TOP_TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.TOP, onTopTabColor)
+                "TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.BOTTOM, onTopTabAppearance)
+                "TOP_TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.TOP, onTopTabAppearance)
                 "CARDS" -> CardsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated)
                 "FEED" -> FeedMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated)
                 "DRAWER" -> DrawerMode(
@@ -614,7 +616,7 @@ private fun TabsMode(
     onRefresh: () -> Unit,
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     placement: TabBarPlacement = TabBarPlacement.BOTTOM,
-    onTopTabColor: (String?) -> Unit = {}
+    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
 ) {
     val (resumeStore, resumeKey) = rememberResumeStore(config)
     var selectedTab by rememberSaveable {
@@ -666,7 +668,7 @@ private fun TabsMode(
             else sitePageIndex(pager.position.roundToInt(), sites.size, loop)
         }
     }
-    val tabColors = remember { TopTabColors() }
+    val tabColors = remember(adaptive) { TopTabColors() }
     val tabColorTracker = remember {
         object {
             var current: com.webtoapp.core.webview.StatusBarPageColorTracker? = null
@@ -689,7 +691,7 @@ private fun TabsMode(
     val sampleSite = if (followPageColor) sites.getOrNull(highlight) else null
     val sampleSiteId = sampleSite?.id
     val sampleView = sampleSiteId?.let { registry.webViews[it] }
-    DisposableEffect(sampleSiteId, sampleView) {
+    DisposableEffect(sampleSiteId, sampleView, tabColors) {
         if (sampleSiteId == null || sampleView == null) {
             tabColorTracker.current = null
             onDispose { }
@@ -697,7 +699,10 @@ private fun TabsMode(
             val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
                 webView = sampleView,
                 shouldSample = { true },
-                onColors = { colors -> tabColors.recordSample(sampleSiteId, if (adaptive) colors.top else colors.bottom ?: colors.top) }
+                onColors = { colors ->
+                    if (adaptive) tabColors.recordSample(sampleSiteId, colors.top, colors.topForeground)
+                    else tabColors.recordSample(sampleSiteId, colors.bottom ?: colors.top)
+                }
             )
             tabColorTracker.current = tracker
             tracker.attach()
@@ -708,13 +713,17 @@ private fun TabsMode(
             }
         }
     }
-    val siteColor = tabColors.siteColor(sampleSiteId, sampleSite?.themeColor)
-    val barHex = if (sites.size > 1) {
-        if (followPageColor) tabColors.backgroundHex(siteColor, androidx.compose.foundation.isSystemInDarkTheme())
-        else {
+    val siteAppearance = tabColors.siteAppearance(sampleSiteId, sampleSite?.themeColor)
+    val bar = if (sites.size > 1) {
+        if (followPageColor) {
+            val appearance = tabColors.displayed(siteAppearance, androidx.compose.foundation.isSystemInDarkTheme())
+            key(sampleSiteId) {
+                appearance.copy(darkContent = stableHeaderForeground(appearance.background, appearance.darkContent))
+            }
+        } else {
             val surface = MaterialTheme.colorScheme.surface
             val background = parseBandColor(style.backgroundColor.takeIf { style.backgroundMode(adaptive) == "CUSTOM" })?.compositeOver(surface) ?: surface
-            "#%06X".format(background.toArgb() and 0xFFFFFF)
+            TopTabAppearance("#%06X".format(background.toArgb() and 0xFFFFFF))
         }
     } else {
         null
@@ -767,14 +776,14 @@ private fun TabsMode(
             }
         }
         if (adaptive) {
-            if (barHex != null) tabColors.rememberDisplayedColor(siteColor)
-            onTopTabColor(barHex)
+            if (bar != null) tabColors.rememberDisplayedColor(siteAppearance)
+            onTopTabAppearance(bar)
         }
     }
     DisposableEffect(pager) {
         onDispose {
             pager.close()
-            if (adaptive) onTopTabColor(null)
+            if (adaptive) onTopTabAppearance(null)
         }
     }
 
@@ -810,11 +819,12 @@ private fun TabsMode(
     }
 
     val strip: @Composable () -> Unit = {
-        if (barHex != null && !hidden) {
+        if (bar != null && !hidden) {
             MultiWebTabStrip(
                 sites, highlight, tabsListState,
                 multiWebConfig.showSiteIcons || (!adaptive && multiWebConfig.appearance == null),
-                adaptive, parseBandColor(barHex) ?: MaterialTheme.colorScheme.surface,
+                adaptive, parseBandColor(bar.background) ?: MaterialTheme.colorScheme.surface,
+                darkContent = bar.darkContent,
                 onSwipe = if (swipe && style.swipeArea == "BAR") pager::step else null
             ) { index ->
                 val id = sites[index].id
@@ -958,6 +968,7 @@ internal fun MultiWebTabStrip(
     top: Boolean,
     background: Color,
     applyInsets: Boolean = true,
+    darkContent: Boolean? = null,
     onSwipe: ((Int) -> Unit)? = null,
     onSelect: (Int) -> Unit
 ) {
@@ -966,6 +977,7 @@ internal fun MultiWebTabStrip(
     val edit = LocalSiteEditor.current
     val content = style.contentMode(showIcons)
     val indicator = style.indicator(top)
+    val headerTone = darkContent?.let { headerTabTone(background, it) }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
     val strip: @Composable () -> Unit = {
         val insets = if (!applyInsets) Modifier else Modifier.windowInsetsPadding(
@@ -995,16 +1007,20 @@ internal fun MultiWebTabStrip(
                     itemsIndexed(sites) { index, site ->
                         val selected = selectedTab == index
                         val label = site.name.ifBlank { extractDomain(site.url) }
-                        val tone = siteTone(site, background)
+                        val tone = headerTone ?: siteTone(site, background)
                         val fill = selected && indicator == "FILL"
                         val stacked = !top && content == "BOTH"
-                        val resting = LocalContentColor.current.copy(alpha = 0.70f)
-                        val ink by animateColorAsState(
-                            if (selected) tone.ink else resting, WtaMotion.standardTween(), label = "siteInk"
-                        )
-                        val panel by animateColorAsState(
-                            if (fill) tone.panel else Color.Transparent, WtaMotion.standardTween(), label = "sitePanel"
-                        )
+                        val resting = headerTone?.resting ?: LocalContentColor.current.copy(alpha = 0.70f)
+                        val ink = key(darkContent) {
+                            animateColorAsState(
+                                if (selected) tone.ink else resting, WtaMotion.standardTween(), label = "siteInk"
+                            ).value
+                        }
+                        val panel = key(darkContent) {
+                            animateColorAsState(
+                                if (fill) tone.panel else Color.Transparent, WtaMotion.standardTween(), label = "sitePanel"
+                            ).value
+                        }
                         val icon: @Composable () -> Unit = {
                             if (content != "TEXT") SiteIconContent(site, if (top && content == "BOTH") 20.dp else 24.dp, ink)
                         }
@@ -1050,7 +1066,7 @@ internal fun MultiWebTabStrip(
             if (top) HorizontalDivider(color = divider)
         }
     }
-    Surface(color = background, contentColor = siteForeground(background)) {
+    Surface(color = background, contentColor = headerTone?.ink ?: siteForeground(background)) {
         if (style.backgroundMode(top) == "CUSTOM") MultiWebBackdrop(content = strip) else strip()
     }
 }

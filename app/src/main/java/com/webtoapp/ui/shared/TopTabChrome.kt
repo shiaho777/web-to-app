@@ -36,21 +36,25 @@ object TopTabChrome {
     }
 }
 
+data class TopTabAppearance(val background: String, val darkContent: Boolean? = null)
+
 internal class TopTabColors {
-    private val samples = mutableStateMapOf<String, String>()
+    private val samples = mutableStateMapOf<String, TopTabAppearance>()
     private var lastDisplayedColor: String? = null
 
-    fun recordSample(siteId: String, color: String?) {
-        TopTabChrome.normalizeHex(color)?.let { samples[siteId] = it }
+    fun recordSample(siteId: String, color: String?, foreground: String? = null) {
+        val background = TopTabChrome.normalizeHex(color) ?: return
+        val darkContent = foreground?.let { readableHeaderIsDark(android.graphics.Color.parseColor(background), it) }
+        samples[siteId] = TopTabAppearance(background, darkContent)
     }
 
-    fun siteColor(siteId: String?, themeColor: String?): String? =
-        siteId?.let(samples::get) ?: TopTabChrome.normalizeHex(themeColor)
+    fun siteAppearance(siteId: String?, themeColor: String?): TopTabAppearance? =
+        siteId?.let(samples::get) ?: TopTabChrome.normalizeHex(themeColor)?.let { TopTabAppearance(it) }
 
-    fun backgroundHex(siteColor: String?, isDark: Boolean): String =
-        siteColor ?: lastDisplayedColor ?: if (isDark) TopTabChrome.DARK_BG else TopTabChrome.LIGHT_BG
+    fun displayed(site: TopTabAppearance?, isDark: Boolean): TopTabAppearance =
+        site ?: TopTabAppearance(lastDisplayedColor ?: if (isDark) TopTabChrome.DARK_BG else TopTabChrome.LIGHT_BG)
 
-    fun rememberDisplayedColor(siteColor: String?) {
-        if (siteColor != null) lastDisplayedColor = siteColor
+    fun rememberDisplayedColor(site: TopTabAppearance?) {
+        if (site != null) lastDisplayedColor = site.background
     }
 }

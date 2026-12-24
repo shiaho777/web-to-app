@@ -98,7 +98,15 @@ internal fun MultiWebBackdrop(modifier: Modifier = Modifier, content: @Composabl
 internal fun readableOn(background: Color): Color =
     if (background.luminance() > 0.179f) Color.Black else Color.White
 
-internal data class SiteTone(val panel: Color, val ink: Color)
+internal data class SiteTone(val panel: Color, val ink: Color, val resting: Color = ink)
+
+internal fun headerTabTone(surface: Color, darkContent: Boolean): SiteTone {
+    val ink = if (darkContent) Color.Black else Color.White
+    val shade = if (darkContent) Color.White else Color.Black
+    val panel = shade.copy(alpha = 0.18f).compositeOver(surface)
+    val muted = ink.copy(alpha = 0.88f).compositeOver(surface)
+    return SiteTone(panel, ink, if (contrast(muted, surface) >= 3f) muted else ink)
+}
 
 private fun contrast(a: Color, b: Color): Float {
     val x = a.luminance() + 0.05f

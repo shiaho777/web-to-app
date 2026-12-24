@@ -13,6 +13,7 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.shell.ShellServerKind
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.ui.shared.TopTabAppearance
 
 @Composable
 internal fun ShellContentRouter(
@@ -31,7 +32,7 @@ internal fun ShellContentRouter(
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     onWebViewRefUpdated: (WebView) -> Unit,
     onActivityFinish: () -> Unit,
-    onTopTabColor: (String?) -> Unit = {},
+    onTopTabAppearance: (TopTabAppearance?) -> Unit = {},
     webProfileName: String? = null,
     takeSuspendedPage: (() -> SuspendedTabPage?)? = null
 ) {
@@ -112,7 +113,7 @@ internal fun ShellContentRouter(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     onBrowserSurfaceCreated = onBrowserSurfaceCreated,
-                    onTopTabColor = onTopTabColor
+                    onTopTabAppearance = onTopTabAppearance
                 )
             }
         }
