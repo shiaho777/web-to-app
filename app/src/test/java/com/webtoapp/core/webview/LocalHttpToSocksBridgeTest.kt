@@ -140,7 +140,7 @@ class LocalHttpToSocksBridgeTest {
     }
 }
 
-private class MockSocks5Server(
+internal class MockSocks5Server(
     private val authMode: AuthMode,
     private val connectReplyCode: Int
 ) {

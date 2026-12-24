@@ -30,6 +30,8 @@ object LocalHttpToSocksBridge {
         val password: String = ""
     )
 
+    internal val requestedHosts = LocalProxyHosts()
+
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var executor: ThreadPoolExecutor? = null
     @Volatile private var acceptThread: Thread? = null
@@ -93,6 +95,7 @@ object LocalHttpToSocksBridge {
 
     private fun stopInternal() {
         running = false
+        requestedHosts.clear()
         try { serverSocket?.close() } catch (_: Exception) {}
         serverSocket = null
         try { executor?.shutdownNow() } catch (_: Exception) {}
@@ -184,7 +187,7 @@ object LocalHttpToSocksBridge {
         val host = hostPort.substring(0, sep).trim().trim('[', ']')
         val port = hostPort.substring(sep + 1).toIntOrNull() ?: 443
 
-        if (!TlsMitmBridge.isHostAllowed(host)) {
+        if (!requestedHosts.allowsConnection(host, client)) {
             AppLogger.w(TAG, "CONNECT rejected (host not requested by the WebView): $host")
             sendStatus(clientOut, 403, "Forbidden")
             safeClose(client); return
@@ -233,7 +236,7 @@ object LocalHttpToSocksBridge {
         val path = if (rawPath.isEmpty()) "/" else rawPath
         val pathAndQuery = uri.rawQuery?.let { "$path?$it" } ?: path
 
-        if (!TlsMitmBridge.isHostAllowed(host)) {
+        if (!requestedHosts.allowsConnection(host, client)) {
             AppLogger.w(TAG, "HTTP forward rejected (host not requested by the WebView): $host")
             sendStatus(clientOut, 403, "Forbidden")
             safeClose(client); return

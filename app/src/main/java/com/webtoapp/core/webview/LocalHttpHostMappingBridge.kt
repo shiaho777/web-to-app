@@ -37,6 +37,8 @@ object LocalHttpHostMappingBridge {
         val dnsConfig: DnsConfig = DnsConfig()
     )
 
+    internal val requestedHosts = LocalProxyHosts()
+
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var executor: ThreadPoolExecutor? = null
     @Volatile private var acceptThread: Thread? = null
@@ -116,6 +118,7 @@ object LocalHttpHostMappingBridge {
 
     private fun stopInternal() {
         running = false
+        requestedHosts.clear()
         try { serverSocket?.close() } catch (_: Exception) {}
         serverSocket = null
         try { executor?.shutdownNow() } catch (_: Exception) {}
@@ -214,7 +217,7 @@ object LocalHttpHostMappingBridge {
         val host = hostPort.substring(0, sep).trim().trim('[', ']')
         val port = hostPort.substring(sep + 1).toIntOrNull() ?: 443
 
-        if (!isRelayAllowed(host)) {
+        if (!isRelayAllowed(host, client)) {
             AppLogger.w(TAG, "CONNECT rejected (host not requested by the WebView): $host")
             sendStatus(clientOut, 403, "Forbidden")
             safeClose(client)
@@ -273,7 +276,7 @@ object LocalHttpHostMappingBridge {
         val path = if (rawPath.isNullOrEmpty()) "/" else rawPath
         val pathAndQuery = requestUri?.rawQuery?.let { "$path?$it" } ?: path
 
-        if (!isRelayAllowed(host)) {
+        if (!isRelayAllowed(host, client)) {
             AppLogger.w(TAG, "HTTP forward rejected (host not requested by the WebView): $host")
             sendStatus(clientOut, 403, "Forbidden")
             safeClose(client)
@@ -316,8 +319,8 @@ object LocalHttpHostMappingBridge {
         bridge(client, targetSocket)
     }
 
-    private fun isRelayAllowed(host: String): Boolean =
-        normalizedMappings.containsKey(host.lowercase(Locale.ROOT)) || TlsMitmBridge.isHostAllowed(host)
+    private fun isRelayAllowed(host: String, client: Socket): Boolean =
+        normalizedMappings.containsKey(host.lowercase(Locale.ROOT)) || requestedHosts.allowsConnection(host, client)
 
     private fun connectTarget(host: String, mappedIp: String?, port: Int): Socket {
         val endpoints = if (!mappedIp.isNullOrBlank()) {
@@ -359,8 +362,6 @@ object LocalHttpHostMappingBridge {
                 manager.reachableFamilies()
             )
             if (selected.isNotEmpty()) return selected
-            // An empty DoH answer is the configured resolver's result, including a block.
-            // System DNS would skip that resolver.
             throw IOException("No DoH DNS result for $host")
         }
         return listOf(InetAddress.getByName(host))

@@ -567,7 +567,7 @@ class WebViewManager(
         com.webtoapp.core.extension.ExtensionFileManager(context)
     }
 
-    private val managedWebViews = java.util.WeakHashMap<WebView, Boolean>()
+    private val managedWebViews = java.util.WeakHashMap<WebView, WebViewProxyRequests>()
     private val localResourceServers = java.util.Collections.synchronizedMap(java.util.WeakHashMap<WebView, LocalHttpServer>())
 
     internal fun attachLocalResourceServer(view: WebView, server: LocalHttpServer) {
@@ -909,7 +909,13 @@ class WebViewManager(
             applyNormalProxy(config, dnsManager, hostsMappingCanApply, dohCanApplyViaLocalProxy, hostsMappingEnabled)
         }
 
-        managedWebViews[webView] = true
+        val localClient = when {
+            LocalHttpHostMappingBridge.isRunning() -> LocalHttpHostMappingBridge.requestedHosts.attach()
+            LocalHttpToSocksBridge.isRunning() -> LocalHttpToSocksBridge.requestedHosts.attach()
+            else -> null
+        }
+        val proxyRequests = WebViewProxyRequests(localClient, TlsMitmBridge.isRunning())
+        managedWebViews.put(webView, proxyRequests)?.close()
         if (webView is WtaWebView) {
             webView.owner = this
             if (config.javaScriptEnabled && webView.pageColors == null) {
@@ -1143,7 +1149,7 @@ class WebViewManager(
                 tappedPopupHandoffs.remove(this)?.remove(this)
             }
 
-            webViewClient = createWebViewClient(config, callbacks, zoomPlan)
+            webViewClient = createWebViewClient(config, callbacks, zoomPlan, proxyRequests)
 
             webChromeClient = createWebChromeClient(config, callbacks)
 
@@ -1392,6 +1398,7 @@ class WebViewManager(
     ) {
         if (config.proxyMode != "NONE") {
             LocalHttpHostMappingBridge.stop()
+            if (config.proxyMode != "STATIC") LocalHttpToSocksBridge.stop()
             AntiCaptureProxy.clear()
             AppLogger.d("WebViewManager", "Applying proxy: mode=${config.proxyMode}")
 
@@ -1433,12 +1440,11 @@ class WebViewManager(
             )
         } else {
             proxyApplyJob?.cancel()
-            PacProxyManager(context).clearProxy()
-
             GeckoViewEngine.applyProxyConfig(
                 ProxyConfig(mode = "NONE")
             )
             if (hostsMappingCanApply || dohCanApplyViaLocalProxy) {
+                if (!LocalHttpHostMappingBridge.isRunning()) PacProxyManager(context).clearProxy()
                 val bridgePort = LocalHttpHostMappingBridge.start(
                     config = LocalHttpHostMappingBridge.Config(
                         mappings = if (hostsMappingCanApply) config.hostsMappings else emptyList(),
@@ -1471,10 +1477,11 @@ class WebViewManager(
                         }
                     }
                 } else {
+                    PacProxyManager(context).clearProxy()
                     AppLogger.w("WebViewManager", "Local DNS/hosts bridge failed to start")
                 }
             } else {
-                LocalHttpHostMappingBridge.stop()
+                PacProxyManager(context).clearProxy()
                 if (hostsMappingEnabled) {
                     AppLogger.w("WebViewManager", "Hosts mapping skipped because proxyMode=${config.proxyMode}")
                 }
@@ -1491,7 +1498,8 @@ class WebViewManager(
     private fun createWebViewClient(
         config: WebViewConfig,
         callbacks: WebViewCallbacks,
-        zoomPlan: PageZoomPlan
+        zoomPlan: PageZoomPlan,
+        proxyRequests: WebViewProxyRequests
     ): WebViewClient {
         val applyViewportMode = !zoomPlan.zoomActive
         var diagPageStartTime = 0L
@@ -1516,9 +1524,7 @@ class WebViewManager(
                         WebNotificationBridge.intercept(context, url)?.let { bridged -> return bridged }
                     }
 
-                    if (TlsMitmBridge.isRunning()) {
-                        TlsMitmBridge.allowHost(runCatching { android.net.Uri.parse(url).host }.getOrNull())
-                    }
+                    proxyRequests.record(it.url)
 
                     if (com.webtoapp.core.extension.ExtensionResourceInterceptor.isChromeExtensionUrl(url)) {
                         return com.webtoapp.core.extension.ExtensionResourceInterceptor.intercept(context, url)
@@ -1653,7 +1659,13 @@ class WebViewManager(
                 view: WebView?,
                 request: WebResourceRequest?
             ): Boolean {
-                val url = request?.url?.toString() ?: return false
+                val uri = request?.url ?: return false
+                val handled = handleNavigation(view, request, uri.toString())
+                if (!handled) proxyRequests.record(uri)
+                return handled
+            }
+
+            private fun handleNavigation(view: WebView?, request: WebResourceRequest, url: String): Boolean {
                 val isUserGesture = request.hasGesture()
                 if (handleSpecialUrl(url, view, callbacks)) return true
                 if (request.isForMainFrame) {
@@ -1732,9 +1744,7 @@ class WebViewManager(
                 }
                 currentMainFrameUrl = url
                 if (view != null) WebViewStreamRoutes.onPageStarted(view, url.orEmpty())
-                if (TlsMitmBridge.isRunning()) {
-                    TlsMitmBridge.allowHost(runCatching { android.net.Uri.parse(url ?: "").host }.getOrNull())
-                }
+                proxyRequests.record(url?.let(Uri::parse))
                 view?.let {
                     tappedPopupHandoffs[it]?.clear()
                     speechBridges[it]?.onPageStarted(it)
@@ -2671,8 +2681,9 @@ class WebViewManager(
         primeUserActivationDone.remove(webView)
         failoverCursor.remove(webView)
         cancelFailoverTimeout(webView)
-        if (managedWebViews.remove(webView) != null && managedWebViews.isEmpty()) {
-            releaseSession()
+        managedWebViews.remove(webView)?.let {
+            it.close()
+            if (managedWebViews.isEmpty()) releaseSession()
         }
     }
 
