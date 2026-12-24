@@ -59,7 +59,7 @@ jobs:
 
       - name: Fetch compiler cache
         id: compiler-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/compiler
           key: musl-cross-make-aarch64-${{ env.MUSL_CROSS_MAKE_VERSION }}
@@ -76,10 +76,22 @@ jobs:
         if: steps.compiler-cache.outputs.cache-hit != 'true'
         working-directory: musl-cross-make
         run: |
-          echo "TARGET = aarch64-linux-musl" > config.mak
+          cat > config.mak <<'EOF'
+          TARGET = aarch64-linux-musl
+          GNU_SITE = https://mirrors.kernel.org/gnu
+          MUSL_SITE = https://sources.buildroot.net/musl
+          DL_CMD = curl --fail --location --proto '=https' --silent --show-error --retry 3 --connect-timeout 20 --max-time 600 --output
+          EOF
           make -j"$(nproc)"
           make install
           mv ./output "${{ github.workspace }}/compiler"
+
+      - name: Cache the verified compiler before building PHP
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/compiler
+          key: musl-cross-make-aarch64-${{ env.MUSL_CROSS_MAKE_VERSION }}
 
       - name: Select the redistributable PHP extensions and enable sessions
         working-directory: php-binaries
@@ -118,8 +130,11 @@ jobs:
         run: |
           file bin/php7/bin/php
           mkdir -p bin/php7/share/legal
-          cp ../webtoapp/app/src/main/assets/legal/licenses/{php,musl}.txt bin/php7/share/legal/
+          notices=../webtoapp/app/src/main/assets/legal/licenses
+          cp "$notices/musl.txt" bin/php7/share/legal/
+          sed "s/^Android PHP .*$/Android PHP $PHP_VERSION_FULL ($RUNTIME_TAG)/" "$notices/php.txt" > bin/php7/share/legal/php.txt
           cp ../webtoapp/.github/workflows/php-android-runtime.yml bin/php7/share/legal/
+          cp ../webtoapp/.github/workflows/php-runtime-rebuild.txt bin/php7/share/legal/README.txt
           cp -R bin/php7/share/legal rebuild
           printf '%s\n' "https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/.github/workflows/php-android-runtime.yml" > rebuild/workflow-url.txt
           tar -czf "../$SOURCE_TARBALL" rebuild download_cache
@@ -196,9 +211,10 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/android-php"
           tar -xzf "$TARBALL" -C "$RUNNER_TEMP/android-php"
-          for file in php.txt musl.txt php-android-runtime.yml; do
+          for file in php.txt musl.txt php-android-runtime.yml README.txt; do
             test -s "$RUNNER_TEMP/android-php/bin/php7/share/legal/$file"
           done
+          grep -Fqx "Android PHP $PHP_VERSION_FULL ($RUNTIME_TAG)" "$RUNNER_TEMP/android-php/bin/php7/share/legal/php.txt"
           qemu=$(command -v qemu-aarch64-static || command -v qemu-aarch64)
           wrapper="$RUNNER_TEMP/android-php/php"
           printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$qemu" "$RUNNER_TEMP/android-php/bin/php7/bin/php" > "$wrapper"

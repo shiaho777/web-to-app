@@ -1,0 +1,39 @@
+WebToApp PHP for Android arm64
+
+The runtime includes PHP and the Zend Engine. This product includes PHP
+software, freely available from <http://www.php.net/software/>.
+This product includes the Zend Engine, freely available at http://www.zend.com
+This software is based in part on the work of the Independent JPEG Group.
+See php.txt and musl.txt for third-party notices and terms.
+
+Source and relinking
+
+Download the matching -sources.tar.gz file and its SHA-256 checksum from
+the same release as the binary. The release tag is recorded in php.txt.
+https://github.com/shiaho777/web-to-app-runtimes/releases
+
+The archive contains the source files in download_cache/ and build
+instructions in rebuild/. The bundled php-android-runtime.yml identifies
+the PHP-Binaries and musl-cross-make revisions, compiler options and changes
+used for this release. The build job runs on Ubuntu 22.04.
+
+1. Install the build prerequisites listed in the workflow and check out
+   the two pinned repositories. Follow the compiler build step and add
+   the resulting compiler/bin directory to PATH.
+2. Copy download_cache into the PHP-Binaries checkout. Apply the Python
+   step that edits compile.sh, with PHP_VERSION_FULL set as in the workflow.
+   To use the archived php-crypto sources, replace the block from the
+   php-crypto git clone through its source archive creation with the following
+   commands, retaining the subsequent change back to the build directory.
+
+   mkdir -p "$BUILD_DIR/php/ext/crypto"
+   tar -xzf "$DOWNLOAD_CACHE/php-ext-crypto-$EXT_CRYPTO_VERSION.tar.gz" -C "$BUILD_DIR/php/ext/crypto"
+
+3. To change a linked library, edit its sources after extraction and before
+   configuration in compile.sh, or replace the archive under its existing
+   name with the same directory layout. GNU GMP and ChunkUtils2 use LGPL v3.
+   The libmbfl library in PHP's ext/mbstring directory uses LGPL v2.1.
+4. Run the workflow's compile.sh command from a clean build directory.
+   The linked executable is bin/php7/bin/php. In an exported application,
+   replace lib/arm64-v8a/libphp.so with the rebuilt executable, align the
+   package for the device and sign it with your own Android signing key.
