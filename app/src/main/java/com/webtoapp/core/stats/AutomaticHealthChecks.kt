@@ -21,7 +21,7 @@ internal class AutomaticHealthChecks(
             val pending = claimed.filter { (id, target) ->
                 val record = records[id] ?: return@filter true
                 if (hostUpdatedAt <= started && record.checkedAt < hostUpdatedAt &&
-                    record.status == HealthStatus.OFFLINE && record.httpStatusCode == 401
+                    record.status == HealthStatus.OFFLINE && (record.httpStatusCode == 401 || record.httpStatusCode == 403)
                 ) return@filter true
                 if (record.url == target.url &&
                     (target.updatedAt > started || record.checkedAt >= target.updatedAt) &&

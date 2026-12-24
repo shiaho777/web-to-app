@@ -1,5 +1,7 @@
 package com.webtoapp.core.stats
 
+import com.webtoapp.core.errorpage.HttpErrorPolicy
+import com.webtoapp.core.errorpage.HttpErrorPolicy.LuCiLogin
 import com.webtoapp.core.host.ProjectCaTrust
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.dao.WebAppStartupCandidate
@@ -41,12 +43,22 @@ class AppHealthMonitor(
         private const val SLOW_THRESHOLD_MS = 2000L
         private const val TIMEOUT_MS = 5000L
 
+        private fun Response.isBasicChallenge() = code == 401 && challenges().any {
+            it.scheme.equals("Basic", ignoreCase = true)
+        }
+
+        private fun Response.luciLogin() = HttpErrorPolicy.luciLogin(
+            code, request.url.encodedPath, header("Content-Type"), header("X-LuCI-Login-Required")
+        )
+
+        private fun Response.needsGet() = code == 405 || code == 501 ||
+            (luciLogin() == LuCiLogin.MISSING_CONTENT_TYPE && !isBasicChallenge())
+
         internal fun healthStatus(response: Response, responseTimeMs: Long): HealthStatus {
-            val basicAuth = response.code == 401 && response.challenges().any {
-                it.scheme.equals("Basic", ignoreCase = true)
-            }
+            val reachable = response.code in 200..399 || response.isBasicChallenge() ||
+                response.luciLogin() == LuCiLogin.IDENTIFIED
             return when {
-                response.code !in 200..399 && !basicAuth -> HealthStatus.OFFLINE
+                !reachable -> HealthStatus.OFFLINE
                 responseTimeMs >= SLOW_THRESHOLD_MS -> HealthStatus.SLOW
                 else -> HealthStatus.ONLINE
             }
@@ -138,7 +150,7 @@ class AppHealthMonitor(
 
             currentCoroutineContext().ensureActive()
             val head = client.newCall(request).awaitHeaders()
-            val response = if (head.code == 405 || head.code == 501) {
+            val response = if (head.needsGet()) {
                 currentCoroutineContext().ensureActive()
                 client.newCall(request.newBuilder().get().build()).awaitHeaders()
             } else head

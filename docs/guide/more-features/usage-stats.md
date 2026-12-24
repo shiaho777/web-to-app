@@ -21,7 +21,9 @@ Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](
 
 By default, the [home screen](/guide/main-screen/app-list) shows one dot for the whole group. Turning off **Automatic site health checks** in [About](/guide/more-features/about) hides the dot. Manual checks and history remain available here.
 
-If a site returns HTTP 401 and offers Basic authentication in `WWW-Authenticate`, Site Health shows it as online or, if the response takes at least two seconds, slow. History still shows the 401. The check confirms that the sign-in endpoint responds without signing in or testing protected content. Other 401 responses count as offline.
+Site Health recognizes HTTP Basic authentication prompts (401) and LuCI sign-in pages (401 or 403), including those on OpenWrt and iStoreOS routers. A reachable sign-in page counts as **online**, or **slow** if the response takes at least two seconds. History keeps the HTTP status code. The check does not sign in or test protected content.
+
+Site Health looks for `X-LuCI-Login-Required: yes` or an HTML response on a LuCI entry or admin path. If a 401 or 403 on one of those paths lacks both the content type and the LuCI header, Site Health can follow up with one GET request to check the headers. Other access denials still count as **offline**.
 
 Automatic checks cover HTTP and HTTPS. For HTTPS, each project uses the same system, user and imported CA settings as site analysis. Anti-capture disables trust in user-installed CAs. The certificate must still match the hostname.
 

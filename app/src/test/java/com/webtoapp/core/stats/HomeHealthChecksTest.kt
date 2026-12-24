@@ -31,14 +31,15 @@ class HomeHealthChecksTest {
     }
 
     @Test
-    fun upgradeRechecksOnlyOldOffline401sAndRespectsTheNextResult() = runTest {
+    fun upgradeRechecksOnlyOldOffline401And403ResultsOnce() = runTest {
         val previous = AppHealthRecord(
             appId = 1L, url = url, status = HealthStatus.OFFLINE, httpStatusCode = 401, checkedAt = now - 20
         )
         val records = mutableListOf(
             previous,
             previous.copy(appId = 2L, httpStatusCode = 403),
-            previous.copy(appId = 3L, status = HealthStatus.ONLINE)
+            previous.copy(appId = 3L, status = HealthStatus.ONLINE),
+            previous.copy(appId = 4L, httpStatusCode = 503)
         )
         var clock = now - 15
         val checks = AutomaticHealthChecks(
@@ -47,14 +48,15 @@ class HomeHealthChecksTest {
             now = { clock },
             hostUpdatedAt = now - 10
         )
-        val sites = targets + (HealthKey(3L) to target)
+        val sites = targets + (HealthKey(4L) to target)
         checks.run(sites)
         assertThat(checked).isEmpty()
         clock = now
         checks.run(sites)
         records[0] = previous.copy(checkedAt = now)
+        records[1] = records[1].copy(checkedAt = now)
         checks.run(sites)
-        assertThat(checked).containsExactly(mapOf(HealthKey(1L) to target))
+        assertThat(checked).containsExactly(mapOf(HealthKey(1L) to target, HealthKey(2L) to target))
     }
 
     @Test

@@ -28,6 +28,28 @@ object HttpErrorPolicy {
         return type.equals("text/html", true) || type.equals("application/xhtml+xml", true)
     }
 
+    internal enum class LuCiLogin { IDENTIFIED, MISSING_CONTENT_TYPE, NONE }
+
+    internal fun luciLogin(
+        statusCode: Int,
+        path: String?,
+        contentType: String?,
+        loginRequired: String?
+    ): LuCiLogin {
+        if (statusCode != 401 && statusCode != 403) return LuCiLogin.NONE
+        if (!contentType.isNullOrBlank() && !isHtml(contentType)) return LuCiLogin.NONE
+        if (loginRequired != null) {
+            return if (loginRequired.trim().equals("yes", ignoreCase = true)) LuCiLogin.IDENTIFIED else LuCiLogin.NONE
+        }
+        val entry = path == "/cgi-bin/luci" || path == "/cgi-bin/luci/" ||
+            path == "/cgi-bin/luci/admin" || path?.startsWith("/cgi-bin/luci/admin/") == true
+        return when {
+            !entry -> LuCiLogin.NONE
+            contentType.isNullOrBlank() -> LuCiLogin.MISSING_CONTENT_TYPE
+            else -> LuCiLogin.IDENTIFIED
+        }
+    }
+
     fun shouldPreserveDocument(
         statusCode: Int,
         method: String?,
@@ -40,14 +62,9 @@ object HttpErrorPolicy {
         val type = header("Content-Type")?.takeIf { it.isNotEmpty() } ?: mimeType
         if (statusCode == 404) return shouldPreserveCallback(statusCode, method, url, type)
         if (statusCode != 401 && statusCode != 403) return false
-        if (!type.isNullOrBlank() && !isHtml(type)) return false
         val loginRequired = header("X-LuCI-Login-Required")
-        if (loginRequired != null) return loginRequired.equals("yes", ignoreCase = true)
-        if (!isHtml(type)) return false
-        if (!header("WWW-Authenticate").isNullOrBlank()) return true
-        val path = url?.toHttpUrlOrNull()?.encodedPath ?: return false
-        return path == "/cgi-bin/luci" || path == "/cgi-bin/luci/" ||
-            path == "/cgi-bin/luci/admin" || path.startsWith("/cgi-bin/luci/admin/")
+        if (loginRequired == null && isHtml(type) && !header("WWW-Authenticate").isNullOrBlank()) return true
+        return luciLogin(statusCode, url?.toHttpUrlOrNull()?.encodedPath, type, loginRequired) == LuCiLogin.IDENTIFIED
     }
 
     fun errorUiEnabled(config: ErrorPageConfig, statusCode: Int): Boolean = when {
