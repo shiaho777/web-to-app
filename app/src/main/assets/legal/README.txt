@@ -49,7 +49,7 @@ distribute, including their changes, under the applicable licenses. Preserve
 the notices and source for added themes, plugins, packages and other content.
 An encrypted archive alone is insufficient to provide readable source.
 
-Android PHP 8.4.16, arm64, php-8.4.16-android-arm64-wta1
+Android PHP 8.4.16, arm64, php-8.4.16-android-arm64-wta2
 
 This product includes PHP software, freely available from <http://www.php.net/software/>.
 This product includes the Zend Engine, freely available at http://www.zend.com
@@ -57,8 +57,14 @@ This software is based in part on the work of the Independent JPEG Group.
 
 The PHP executable links GMP 6.3.0 and ChunkUtils2 0.3.5 (LGPL v3) and
 libmbfl (LGPL v2.1). See licenses/php.txt for notices and the full terms.
-The source archives and build scripts for replacing and relinking these
-libraries are available without charge at the following locations.
+The matching sources, build workflow and relinking instructions are in
+PHP-8.4-Android-arm64-WebToApp-sources.tar.gz at the following release.
+https://github.com/shiaho777/web-to-app-runtimes/releases/tag/php-8.4.16-android-arm64-wta2
+
+Extract the archive and follow rebuild/README.txt. The source package
+includes the original library archives in download_cache/ and the exact
+build recipe in rebuild/php-android-runtime.yml. The PHP executable is
+embedded as lib/arm64-v8a/libphp.so in PHP and WordPress exports.
 
 https://github.com/php/php-src/tree/php-8.4.16
 https://github.com/php/php-src/tree/php-8.4.16/ext/mbstring/libmbfl
@@ -66,19 +72,4 @@ https://github.com/pmmp/DependencyMirror/releases/download/mirror/gmp-6.3.0.tar.
 https://github.com/pmmp/ext-chunkutils2/tree/0.3.5
 https://github.com/pmmp/PHP-Binaries/tree/3296ff36d9957b97733d71d2774fd6747d04c994
 https://github.com/pmmp/musl-cross-make/tree/43fcb1e63786b96add78f89d7454709ae0159fa0
-https://github.com/shiaho777/web-to-app/blob/ee4b4ef992051089f2390f6442e07e5d8b10b4e1/.github/workflows/php-android-runtime.yml
-
-Follow the build job in the pinned workflow on Ubuntu 22.04. The pinned
-compile.sh specifies the versions and download locations for the other
-libraries and extensions. Build the aarch64-linux-musl toolchain, remove
---enable-pmmpthread and --disable-session from compile.sh as in the workflow
-and place the toolchain's bin directory on PATH. To modify a library,
-apply your patch in compile.sh immediately after that library's extraction,
-before configure. Build from a clean directory with this command:
-
-./compile.sh -t android-aarch64 -x -j 4 -g -P 5 -c ./download_cache -D -z 8.4
-
-The resulting bin/php7/bin/php can replace lib/arm64-v8a/libphp.so in
-the exported package. Rebuild, align and sign the package with your own
-Android key. Distributors should retain corresponding sources and build
-inputs for their release, including any modifications and relinking materials.
+https://github.com/shiaho777/web-to-app/blob/40a0150ccf75aa240958c050360135eb8700bb0d/.github/workflows/php-android-runtime.yml

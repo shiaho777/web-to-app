@@ -128,7 +128,7 @@ SUCH DAMAGE.
 --------------------------------------------------------------------
 
 ========================================================================
-Android PHP 8.4.16 (php-8.4.16-android-arm64-wta1)
+Android PHP 8.4.16 (php-8.4.16-android-arm64-wta2)
 
 This product includes PHP software, freely available from <http://www.php.net/software/>.
 This product includes the Zend Engine, freely available at http://www.zend.com

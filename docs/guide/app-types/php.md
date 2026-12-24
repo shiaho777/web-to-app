@@ -8,7 +8,8 @@ Small PHP apps, admin tools, and demos — including custom PHP frameworks.
 
 ## Runtime
 
-- **Version** — PHP 8.4 (built from `pmmp/PHP-Binaries` without `pmmpthread`), downloaded on first use from the [runtime repository](https://github.com/shiaho777/web-to-app-runtimes/releases). PHP apps use the native built-in HTTP server, including PHP file uploads.
+- **Version** — WebToApp downloads [PHP 8.4.16 wta2 for Android arm64](https://github.com/shiaho777/web-to-app-runtimes/releases/tag/php-8.4.16-android-arm64-wta2) on first use. PHP and WordPress projects share this runtime, including the built-in HTTP server, sessions and native uploads.
+- **Upgrading** — wta2 removes the optional PMMP `arraydebug` and `xxhash` extensions. Update any direct calls to these extensions before exporting your APK again. The matching source archive includes rebuild and relinking instructions in `rebuild/README.txt`.
 - **Composer** — 2.10.x available for dependency management.
 - **Extensions** — custom native extensions (`zend_extension`, `.so`) supported.
 - Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.

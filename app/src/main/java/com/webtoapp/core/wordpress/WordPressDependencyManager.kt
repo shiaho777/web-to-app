@@ -31,13 +31,13 @@ object WordPressDependencyManager {
 
     const val SQLITE_PLUGIN_VERSION = "2.2.23"
 
-    const val PHP_RUNTIME_RELEASE = "php-8.4.16-android-arm64-wta1"
+    const val PHP_RUNTIME_RELEASE = "php-8.4.16-android-arm64-wta2"
 
     private const val PHP_GITHUB_URL =
         "https://github.com/shiaho777/web-to-app-runtimes/releases/download/$PHP_RUNTIME_RELEASE/PHP-$PHP_VERSION-Android-arm64-WebToApp.tar.gz"
 
     const val PHP_TARBALL_SHA256 =
-        "6c9edef600c51f29bad1d5739197142976e6be900b29bfd89f00ddb2046f5c2b"
+        "e40a0210b9443d60c8755a769b5a85e693d6b01a7e528a79dcd979253675fb3a"
 
     private const val PHP_RUNTIME_MARKER = ".runtime_sha256"
 

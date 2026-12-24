@@ -139,7 +139,7 @@ class WordPressPhpRuntimeTest {
 
         try {
             assertThat(WordPressDependencyManager.isPhpReady(context)).isFalse()
-            File(phpDir, ".runtime_sha256").writeText("d8867966340121f821591b9bb29c80a58ad77abd6cc8e0e44d1cbbb3aaedd70c")
+            File(phpDir, ".runtime_sha256").writeText("6c9edef600c51f29bad1d5739197142976e6be900b29bfd89f00ddb2046f5c2b")
             assertThat(WordPressDependencyManager.isPhpReady(context)).isFalse()
         } finally {
             emptyNativeDir.deleteRecursively()
