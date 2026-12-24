@@ -3567,6 +3567,7 @@ fun WebViewScreen(
                 }
                 com.webtoapp.ui.plugin.PluginSurfaceHost(
                     entryStyle = previewPluginEntryStyle,
+                    keyboardAdjustMode = pluginWebConfig.keyboardAdjustMode,
                     toolbarVisible = shouldShowTopBar,
                     floatingHandleModifier = if (isMultiWeb) Modifier else Modifier.consumeWindowInsets(contentPadding),
                     pluginsUnsupported = pluginsUnsupported

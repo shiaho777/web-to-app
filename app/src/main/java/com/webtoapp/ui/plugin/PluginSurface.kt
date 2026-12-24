@@ -15,15 +15,22 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -73,6 +80,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -91,7 +99,9 @@ import com.webtoapp.core.plugin.PluginInjection
 import com.webtoapp.core.plugin.PluginKind
 import com.webtoapp.core.plugin.PluginPanelStyle
 import com.webtoapp.core.plugin.PluginSession
+import com.webtoapp.data.model.KeyboardAdjustMode
 import com.webtoapp.ui.design.WtaMotion
+import com.webtoapp.ui.shared.needsPanelImePadding
 
 private val pluginsTitle: String
     @Composable get() = when (Strings.lang) {
@@ -280,12 +290,13 @@ private fun rememberPluginPlacement(
 @Composable
 private fun PluginButton(
     modifier: Modifier,
+    diameter: Dp,
     icon: ImageVector,
     description: String,
     badge: String? = null,
     onClick: () -> Unit
 ) {
-    Box(modifier.size(PluginButtonSize), contentAlignment = Alignment.Center) {
+    Box(modifier.size(diameter), contentAlignment = Alignment.Center) {
         Surface(
             onClick = onClick,
             shape = CircleShape,
@@ -296,7 +307,7 @@ private fun PluginButton(
                 icon,
                 contentDescription = description,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(10.dp).size(22.dp)
+                modifier = Modifier.padding(minOf(10.dp, diameter / 4)).size(22.dp)
             )
         }
         if (badge != null) {
@@ -473,6 +484,7 @@ private fun PluginMenuCommandRow(
 @Composable
 fun PluginSurfaceHost(
     entryStyle: PluginEntryStyle,
+    keyboardAdjustMode: KeyboardAdjustMode,
     toolbarVisible: Boolean = true,
     floatingHandleModifier: Modifier = Modifier,
     onManage: (() -> Unit)? = null,
@@ -502,12 +514,26 @@ fun PluginSurfaceHost(
 
     val wantsHandle = entries.any { it.entryStyle == PluginEntryStyle.FLOATING_HANDLE }
     if (entryStyle == PluginEntryStyle.FLOATING_HANDLE || wantsHandle || !toolbarVisible) {
-        PluginHandleCluster(entries, floatingHandleModifier)
+        PluginHandleCluster(entries, keyboardAdjustMode, floatingHandleModifier)
     }
 }
 
+internal fun pluginHandleInsets(
+    keyboardAdjustMode: KeyboardAdjustMode,
+    safeDrawing: WindowInsets,
+    ime: WindowInsets
+): WindowInsets = if (needsPanelImePadding(keyboardAdjustMode)) {
+    safeDrawing
+} else {
+    safeDrawing.exclude(ime.only(WindowInsetsSides.Bottom))
+}
+
 @Composable
-private fun PluginHandleCluster(entries: List<PluginHostState.Entry>, modifier: Modifier) {
+private fun PluginHandleCluster(
+    entries: List<PluginHostState.Entry>,
+    keyboardAdjustMode: KeyboardAdjustMode,
+    modifier: Modifier
+) {
     var expanded by remember { mutableStateOf(false) }
     val progress by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
@@ -520,12 +546,14 @@ private fun PluginHandleCluster(entries: List<PluginHostState.Entry>, modifier: 
         if (expanded) {
             PluginBackdrop { expanded = false }
         }
+        val insets = pluginHandleInsets(keyboardAdjustMode, WindowInsets.safeDrawing, WindowInsets.ime)
         BoxWithConstraints(
-            modifier.fillMaxSize().safeDrawingPadding().padding(8.dp),
+            modifier.fillMaxSize().windowInsetsPadding(insets).padding(8.dp),
             contentAlignment = AbsoluteAlignment.TopLeft
         ) {
             val area = IntSize(constraints.maxWidth, constraints.maxHeight)
-            val diameter = with(LocalDensity.current) { PluginButtonSize.roundToPx() }
+            val buttonSize = minOf(PluginButtonSize, maxWidth, maxHeight)
+            val diameter = with(LocalDensity.current) { buttonSize.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             val hub = rememberPluginPlacement(
                 area, IntSize(diameter, diameter), Offset(if (rtl) 0.04f else 0.96f, 0.94f)
@@ -543,6 +571,7 @@ private fun PluginHandleCluster(entries: List<PluginHostState.Entry>, modifier: 
             }
             PluginButton(
                 modifier = Modifier.absoluteOffset { hub.position }.then(hub.drag).zIndex(2f),
+                diameter = buttonSize,
                 icon = Icons.Filled.Extension,
                 description = pluginsTitle,
                 badge = entries.firstOrNull { it.badge.isNotBlank() }?.badge
@@ -556,6 +585,7 @@ private fun PluginHandleCluster(entries: List<PluginHostState.Entry>, modifier: 
             if (animation > 0.01f && targets != null) {
                 entries.forEachIndexed { index, entry ->
                     PluginButton(
+                        diameter = buttonSize,
                         modifier = Modifier
                             .absoluteOffset { lerp(hub.position, targets[index], animation) }
                             .graphicsLayer {
