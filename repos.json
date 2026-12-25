@@ -38,10 +38,10 @@
   {
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 28,
+    "stargazers_count": 29,
     "forks_count": 3,
     "language": "JavaScript",
-    "pushed_at": "2026-12-24T11:55:53Z",
+    "pushed_at": "2026-12-24T14:23:50Z",
     "html_url": "https://github.com/shiaho777/qsyy"
   },
   {
@@ -77,7 +77,7 @@
     "stargazers_count": 11,
     "forks_count": 0,
     "language": "Rust",
-    "pushed_at": "2026-12-24T10:36:22Z",
+    "pushed_at": "2026-12-24T16:45:30Z",
     "html_url": "https://github.com/shiaho777/revx"
   },
   {
