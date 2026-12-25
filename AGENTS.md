@@ -346,7 +346,9 @@ Update **all** of these in the same commit:
 
 `ReleaseVersionParityTest` (`app/src/test/java/com/webtoapp/ReleaseVersionParityTest.kt`) checks every entry in the table against `app/build.gradle.kts`. CI's `check` job runs `:app:testStandardDebugUnitTest`, so a partial bump fails before merge; locally run `./gradlew :app:testStandardDebugUnitTest --tests 'com.webtoapp.ReleaseVersionParityTest' --no-configuration-cache`. Those files and the changelog directory are declared as unit-test inputs at the bottom of `app/build.gradle.kts` — without that, an incremental local build reports the test `UP-TO-DATE` after a version-only edit and gives a false green. Never weaken the test, remove those inputs, or add an allowlist entry to get a release commit through.
 
-Name the signed GitHub Release APK `web-to-app-<version>.apk` with a lowercase `.apk` extension, for example `web-to-app-2.9.8.apk`. Use that exact filename in both language sections of the release notes, in download links, and in `SHA256SUMS.txt`.
+**Each WebToApp GitHub Release must have exactly one uploaded asset, the signed standard APK.** Do not upload separate checksum files or any other attachments.
+
+Name the APK `web-to-app-<version>.apk` with a lowercase `.apk` extension, for example `web-to-app-3.1.6.apk`. Use that exact filename in both language sections of the release notes and in download links. Verify the uploaded APK against the SHA-256 digest in GitHub's release asset metadata.
 
 Include the same contributor list in the English and Chinese release notes. Check commit authors, `Co-authored-by` trailers, and merged PRs since the previous release tag. Credit each person by GitHub handle and briefly describe their work, including maintainer @shiaho777 when they contributed to the release.
 

@@ -196,7 +196,7 @@ an hour as authoritative; the refresh button always bypasses the cache.
 - If your PR touches the build system, native code, or APK packaging, attach
   the output of the template rebuild above (or note the failure if it fails
   on your machine).
-- Publish the signed GitHub Release APK as `web-to-app-<version>.apk`. Use the same lowercase filename in the English and Chinese release notes, download links, and `SHA256SUMS.txt`.
+- Upload only the signed standard APK to each WebToApp GitHub Release. Use the lowercase filename `web-to-app-<version>.apk` in both languages and in download links. Verify the uploaded APK against the SHA-256 digest in GitHub's release asset metadata.
 - Credit release contributors by GitHub handle in both languages, including the maintainer (@shiaho777) when they contributed. Use the commits, co-author credits, and merged PRs since the previous tag to describe each person’s work.
 - CI runs on every PR. A green CI is required before merge.
 - Never commit secrets, keystores, `local.properties`, or IDE/cache junk.
@@ -375,7 +375,7 @@ cd web-to-app
   Issue 只在合并时关闭，开 PR 时不关、CI 红时不关。开 PR 不是流程结束，
   要等到 `check` 变绿并且 PR 已合并
 - 改动涉及构建系统、原生代码或 APK 打包时，附上上面模板重建命令的结果
-- GitHub Release 的签名安装包命名为 `web-to-app-<version>.apk`，后缀统一小写。中英文发行说明、下载链接和 `SHA256SUMS.txt` 均使用同一文件名。
+- 每次发布 WebToApp GitHub Release 时，只上传已签名的标准版 APK。文件名统一为小写的 `web-to-app-<version>.apk`，中英文发行说明和下载链接均使用该文件名。上传后，核对 GitHub 返回的附件 SHA-256 摘要与本地 APK 是否一致。
 - 中英文发行说明使用同一份贡献者名单。根据上个版本标签以来的提交作者、共同作者和已合并 PR，列出每个人的 GitHub 账号和贡献。维护者 @shiaho777 参与该版本时也要署名。
 - CI 必须绿色才会合并
 - 不要提交密钥、keystore、`local.properties` 或 IDE / 缓存垃圾

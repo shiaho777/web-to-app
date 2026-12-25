@@ -6,8 +6,8 @@
         </trust-anchors>
     </base-config>
     <domain-config cleartextTrafficPermitted="false">
-        <domain>api.github.com</domain>
+        <domain includeSubdomains="false">api.github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
-        <domain>github.com</domain>
+        <domain includeSubdomains="false">github.com</domain>
     </domain-config>
 </network-security-config>
