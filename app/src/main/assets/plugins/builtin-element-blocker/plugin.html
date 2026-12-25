@@ -13,8 +13,7 @@
 
   if (typeof window.__wtaEbInit === 'function') window.__wtaEbInit()
   window.__wtaEbInit = () => {
-    if (selectMode) exitSelectMode()
-    if (highlightOverlay) highlightOverlay.remove()
+    resetPicker()
     document.removeEventListener('DOMContentLoaded', applyBlockedRules)
   }
 
@@ -24,10 +23,11 @@
     selectMode = false,
     selectedElement = null,
     highlightOverlay = null,
-    escHandler = null,
+    pickerHost = null,
     pickerBar = null,
     pickerChip = null,
     applyAttempts = 0,
+    cursorBody = null,
     cursor = '',
     T = {}
   const lang = ['zh', 'en', 'ar', 'pt', 'es', 'fr', 'de', 'ru', 'ja', 'ko'].indexOf(
@@ -60,13 +60,12 @@
   function pushPanel() {
     hcj.panel.send({ lang: hcj.lang, host: location.hostname, rules: blockedSelectors, undo: !!undo })
   }
-  function createOverlay() {
-    if (highlightOverlay) return
+  function createOverlay(root) {
     highlightOverlay = document.createElement('div')
     highlightOverlay.id = 'wta-element-highlight'
     highlightOverlay.style.cssText =
       'position:fixed;pointer-events:none;z-index:2147483646;border:2px solid #ef4444;background:rgba(239,68,68,0.15);transition:all 0.1s ease;display:none'
-    document.body.appendChild(highlightOverlay)
+    root.appendChild(highlightOverlay)
   }
 
   function getSelector(el) {
@@ -143,22 +142,7 @@
   }
 
   function inPickerUi(el) {
-    return !!(el && el.closest && el.closest('#wta-picker-bar,#wta-picker-chip'))
-  }
-
-  function ensurePickerStyle() {
-    if (document.getElementById('wta-picker-style')) return
-    const st = document.createElement('style')
-    st.id = 'wta-picker-style'
-    st.textContent =
-      '#wta-picker-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:8px;background:rgba(17,24,39,.95);color:#fff;border-radius:14px;padding:8px 10px 8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.35);font:13px/1.4 system-ui,sans-serif;max-width:calc(100vw - 24px)}' +
-      '#wta-picker-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:12px;opacity:.9}' +
-      '.wta-pk-btn{border:none;border-radius:10px;min-height:44px;min-width:44px;padding:9px 13px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;line-height:1}' +
-      '.wta-pk-block{background:#bd3430}' +
-      '.wta-pk-block[disabled]{opacity:.45}' +
-      '.wta-pk-ghost{background:rgba(255,255,255,.14);padding:9px 10px}' +
-      '#wta-picker-chip{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483647;width:44px;height:44px;border-radius:22px;border:none;background:rgba(17,24,39,.95);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}'
-    ;(document.head || document.documentElement).appendChild(st)
+    return !!pickerHost && pickerHost.contains(el)
   }
 
   function updatePickerBar() {
@@ -166,6 +150,7 @@
     const info = pickerBar.querySelector('#wta-picker-info')
     const btn = pickerBar.querySelector('#wta-picker-block')
     btn.textContent = T.confirmBlock
+    btn.style.opacity = selectedElement ? '1' : '0.45'
     if (selectedElement) {
       info.textContent = getSelector(selectedElement) || selectedElement.tagName.toLowerCase()
       btn.disabled = false
@@ -191,60 +176,66 @@
     }
   }
 
-  function createPickerBar() {
-    removePickerBar()
-    ensurePickerStyle()
+  function pickerButton(id, label, action) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.id = id
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.style.cssText =
+      'pointer-events:auto;border:none;border-radius:10px;min-height:44px;min-width:44px;padding:9px 10px;font:600 14px/1 system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14);cursor:pointer'
+    button.addEventListener('click', action)
+    return button
+  }
+
+  function iconButton(id, label, action, size, glyph) {
+    const button = pickerButton(id, label, action)
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('width', size)
+    svg.setAttribute('height', size)
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2.4')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.style.display = 'block'
+    const path = document.createElementNS(svg.namespaceURI, 'path')
+    path.setAttribute('d', glyph)
+    svg.appendChild(path)
+    button.appendChild(svg)
+    return button
+  }
+
+  function createPickerBar(root) {
     pickerBar = document.createElement('div')
     pickerBar.id = 'wta-picker-bar'
     pickerBar.dir = lang === 2 ? 'rtl' : 'ltr'
-    pickerBar.innerHTML =
-      '<span id="wta-picker-info"></span>' +
-      '<button type="button" id="wta-picker-block" class="wta-pk-btn wta-pk-block"></button>' +
-      '<button type="button" id="wta-picker-min" class="wta-pk-btn wta-pk-ghost" title="' +
-      T.minimize +
-      '"><svg style="display:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>' +
-      '<button type="button" id="wta-picker-cancel" class="wta-pk-btn wta-pk-ghost" title="' +
-      T.cancel +
-      '"><svg style="display:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>'
-    pickerBar.querySelector('#wta-picker-block').addEventListener('click', onConfirmBlock)
-    pickerBar.querySelector('#wta-picker-min').addEventListener('click', function (e) {
-      e.preventDefault()
-      e.stopPropagation()
-      setBarMinimized(true)
-    })
-    pickerBar.querySelector('#wta-picker-cancel').addEventListener('click', function (e) {
-      e.preventDefault()
-      e.stopPropagation()
-      exitSelectMode()
-    })
-    document.body.appendChild(pickerBar)
+    pickerBar.style.cssText =
+      'position:fixed;pointer-events:auto;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:8px;background:rgba(17,24,39,.95);color:#fff;border-radius:14px;padding:8px 10px 8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.35);font:13px/1.4 system-ui,sans-serif;max-width:calc(100vw - 24px);box-sizing:border-box'
+    const info = document.createElement('span')
+    info.id = 'wta-picker-info'
+    info.style.cssText =
+      'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:12px;opacity:.9'
+    const block = pickerButton('wta-picker-block', T.confirmBlock, onConfirmBlock)
+    block.style.background = '#bd3430'
+    block.style.padding = '9px 13px'
+    const minimize = iconButton('wta-picker-min', T.minimize, () => setBarMinimized(true), 14, 'M5 12h14')
+    const cancel = iconButton('wta-picker-cancel', T.cancel, exitSelectMode, 14, 'M6 6l12 12M18 6L6 18')
+    pickerBar.append(info, block, minimize, cancel)
 
-    pickerChip = document.createElement('button')
-    pickerChip.id = 'wta-picker-chip'
-    pickerChip.type = 'button'
-    pickerChip.title = T.expandBar
-    pickerChip.innerHTML =
-      '<svg style="display:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>'
-    pickerChip.addEventListener('click', function (e) {
-      e.preventDefault()
-      e.stopPropagation()
-      setBarMinimized(false)
-    })
-    document.body.appendChild(pickerChip)
-
+    pickerChip = iconButton(
+      'wta-picker-chip',
+      T.expandBar,
+      () => setBarMinimized(false),
+      20,
+      'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M12 12h0'
+    )
+    pickerChip.style.cssText +=
+      ';position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483647;width:44px;height:44px;border-radius:22px;background:rgba(17,24,39,.95);box-shadow:0 4px 14px rgba(0,0,0,.35);align-items:center;justify-content:center'
+    root.append(pickerBar, pickerChip)
     setBarMinimized(false)
     updatePickerBar()
-  }
-
-  function removePickerBar() {
-    if (pickerBar) {
-      pickerBar.remove()
-      pickerBar = null
-    }
-    if (pickerChip) {
-      pickerChip.remove()
-      pickerChip = null
-    }
   }
 
   function onMouseMove(e) {
@@ -295,44 +286,60 @@
     }
   }
 
-  function enterSelectMode() {
-    if (selectMode) return
-    selectMode = true
-    selectedElement = null
-    createOverlay()
-    createPickerBar()
-    document.addEventListener('mousemove', onMouseMove, true)
-    document.addEventListener('click', onTap, true)
-    window.addEventListener('scroll', reposition, true)
-    window.addEventListener('resize', reposition)
-    document.addEventListener('dblclick', onDblClick, true)
-    cursor = document.body.style.cursor
-    document.body.style.cursor = 'crosshair'
-
-    hcj.panel.close()
-
-    escHandler = function (e) {
-      if (e.key === 'Escape') exitSelectMode()
-    }
-    document.addEventListener('keydown', escHandler)
+  function onKeyDown(e) {
+    if (e.key === 'Escape') exitSelectMode()
   }
 
-  function exitSelectMode() {
-    if (!selectMode) return
+  function enterSelectMode() {
+    if (selectMode) resetPicker()
+    try {
+      pickerHost = document.createElement('div')
+      pickerHost.id = 'wta-picker-host'
+      pickerHost.style.cssText =
+        'all:initial!important;position:fixed!important;z-index:2147483647!important;pointer-events:none!important;top:0!important;left:0!important'
+      const root = pickerHost.attachShadow({ mode: 'open' })
+      createOverlay(root)
+      createPickerBar(root)
+      root.addEventListener('click', (event) => event.stopPropagation())
+      document.body.appendChild(pickerHost)
+      document.addEventListener('mousemove', onMouseMove, true)
+      document.addEventListener('click', onTap, true)
+      window.addEventListener('scroll', reposition, true)
+      window.addEventListener('resize', reposition)
+      document.addEventListener('dblclick', onDblClick, true)
+      document.addEventListener('keydown', onKeyDown)
+      cursorBody = document.body
+      cursor = cursorBody.style.cursor
+      cursorBody.style.cursor = 'crosshair'
+      selectMode = true
+      hcj.panel.close()
+    } catch (error) {
+      resetPicker()
+      hcj.panel.send({ notice: 'failed' })
+      throw error
+    }
+  }
+
+  function resetPicker() {
     selectMode = false
     selectedElement = null
-    removePickerBar()
-    if (highlightOverlay) highlightOverlay.style.display = 'none'
     document.removeEventListener('mousemove', onMouseMove, true)
     document.removeEventListener('click', onTap, true)
     window.removeEventListener('scroll', reposition, true)
     window.removeEventListener('resize', reposition)
     document.removeEventListener('dblclick', onDblClick, true)
-    if (escHandler) {
-      document.removeEventListener('keydown', escHandler)
-      escHandler = null
-    }
-    if (document.body) document.body.style.cursor = cursor
+    document.removeEventListener('keydown', onKeyDown)
+    if (cursorBody) cursorBody.style.cursor = cursor
+    cursorBody = null
+    if (pickerHost) pickerHost.remove()
+    pickerHost = null
+    pickerBar = null
+    pickerChip = null
+    highlightOverlay = null
+  }
+
+  function exitSelectMode() {
+    resetPicker()
     pushPanel()
   }
 
