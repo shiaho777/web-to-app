@@ -25,4 +25,5 @@
 ## 说明
 
 - 在重大更改前或更换设备时,使用 [数据备份](/zh/guide/more-features/data-backup)。
+- 打开「第三方许可」可查看当前版本的依赖清单（`dependencies.txt`）和许可声明（`NOTICE.txt`）。导出的 APK 在 `assets/legal/` 中保留运行时模板的声明文件，开启项目资源加密后仍可读取。
 - WebToApp 以 [The Unlicense](https://github.com/shiaho777/web-to-app/blob/main/LICENSE) 开源。

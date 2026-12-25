@@ -1,0 +1,6 @@
+- View third-party notices in About. Exported APKs keep them too.
+- PHP and WordPress use PHP 8.4.16 wta2. Check for calls to arraydebug or xxhash before rebuilding.
+- Improve Multi-Site tab and status icon contrast.
+- Fix LuCI health checks and WebView resource loading with custom DNS, Hosts or SOCKS5.
+- Keep the plugin button above the keyboard and fix Element Blocker on Trusted Types pages.
+- Fix ad filter updates and media playback notifications.

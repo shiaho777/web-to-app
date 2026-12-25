@@ -25,4 +25,5 @@ These switches live only in the builder. Generated APKs do not read them.
 ## Notes
 
 - Use [Data Backup](/guide/more-features/data-backup) before major changes or when switching devices.
+- Open **Third-party licenses** to read the dependency list (`dependencies.txt`) and notices (`NOTICE.txt`) for your build. Exported APKs include the shell’s own notices under `assets/legal/`, even when project assets are encrypted.
 - WebToApp is open source under [The Unlicense](https://github.com/shiaho777/web-to-app/blob/main/LICENSE).

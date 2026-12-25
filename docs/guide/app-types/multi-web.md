@@ -27,6 +27,8 @@ Each site entry has:
 
 Open **Appearance** to choose a layout and preview it with your enabled sites in portrait or landscape. New projects use Material 3 theme surfaces. Pick a background image or color for the card home, drawer, feed, or tab bar. Top tabs use the page color by default. Choose **Theme** or **Custom** under **Tab bar background** to change it. Open a site in the app preview to check the actual webpage.
 
+When top tabs follow the page color, each site keeps its own header color and contrast setting. Tab labels, the selection indicator and automatic status icons adjust together when they share that background. Manual status icon settings still take priority.
+
 The card home and drawer grid can display site covers. Tabs use compact icons and names. Feed entries use the source site's identity. Backgrounds and covers are saved into the project and embedded in the APK. Existing card collections keep their original colors when reordered. Use **Restore default** in a site's editor to switch its card to the theme surface.
 
 ### Layout & display

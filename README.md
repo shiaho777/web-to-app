@@ -140,11 +140,14 @@ Enable **About → Advanced features** for Node.js, PHP, Python, Go and WordPres
 
 ---
 
-## New in 3.1.5
+## New in 3.1.6
 
-- Use [global search](https://shiaho777.github.io/web-to-app/guide/main-screen/search) in **My Apps** to jump to a setting, find a plugin or start a project.
-- Build a [Launcher APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk) to open a saved project in WebToApp, or pin a [home screen widget](https://shiaho777.github.io/web-to-app/guide/app-types/widget) with a web snapshot, HTML or a photo.
-- Open a [website](https://shiaho777.github.io/web-to-app/guide/app-types/web) with Custom Tabs or a Trusted Web Activity. For embedded pages, try [login filling](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/special-settings) or add a [virtual controller](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/virtual-controller).
+- Open **About → Third-party licenses** to read the dependency list and notices. Exported APKs keep these files even when you encrypt project assets.
+- [Site Health](https://shiaho777.github.io/web-to-app/guide/more-features/usage-stats) recognizes LuCI sign-in pages. [Multi-Site](https://shiaho777.github.io/web-to-app/guide/app-types/multi-web) tabs and automatic status icons stay readable as page colors change.
+- WebView loads resources across domains with custom DNS, Hosts or SOCKS5. This release also fixes ad filter updates, playback notifications, the floating plugin button and Element Blocker.
+- **Before rebuilding [PHP](https://shiaho777.github.io/web-to-app/guide/app-types/php) or WordPress apps**, check for direct calls to the optional `arraydebug` and `xxhash` extensions. PHP 8.4.16 wta2 removes both.
+
+Rebuild and reinstall standalone APKs to apply the runtime fixes.
 
 ## Quick start
 
