@@ -16,6 +16,8 @@ These live under [Advanced Settings](/guide/app-actions/edit-common-config/advan
 - **Mixed content** and **private network bridge**.
 - **Hosts mappings** — host → IP overrides.
 
+If a page opens but images, scripts or styles from another domain are missing, update WebToApp and retry the page in preview. With custom DNS, Hosts mappings or SOCKS5, System WebView tracks resource hosts for each active tab. For standalone apps, rebuild and reinstall the APK to apply the fix.
+
 ## Failover
 
 - **Failover mirrors** — automatic fallback URLs, under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings).

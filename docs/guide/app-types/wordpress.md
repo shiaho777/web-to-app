@@ -9,6 +9,7 @@ Portable sites, theme/plugin demos, and content packages you want to ship as an 
 ## Runtime
 
 - **Stack** — WordPress 7.x over the on-device [PHP](/guide/app-types/php) runtime, with SQLite via `sqlite-database-integration` (no MySQL server needed).
+- **Upgrading to 3.1.6** — Check themes and plugins for direct calls to the optional `arraydebug` and `xxhash` extensions before exporting again. The shared [PHP 8.4.16 wta2 runtime](/guide/app-types/php) omits both.
 - **Import** — theme and plugin import supported.
 - Managed in the [Local Build Environment](/guide/more-features/linux-environment) and [Runtime Manager](/guide/more-features/runtime-management) screens.
 

@@ -16,6 +16,8 @@
 - **混合内容** 与 **私有网络桥**。
 - **Hosts 映射** —— host → IP 覆盖。
 
+如果网页能打开，但其他域名下的图片、脚本或样式没有加载，请先更新 WebToApp 并重新预览。使用自定义 DNS、Hosts 映射或 SOCKS5 时，系统 WebView 会分别记录各个活动标签页请求的资源域名。独立应用需要重新打包并覆盖安装才能应用此修复。
+
 ## 故障转移
 
 - **故障转移镜像** —— 自动回退 URL,在[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中。

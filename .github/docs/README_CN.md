@@ -140,11 +140,14 @@
 
 ---
 
-## 3.1.5 新功能
+## 3.1.6 更新亮点
 
-- 在「我的应用」使用[全局搜索](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/search)，直达设置、查找插件或创建项目。
-- 构建[轻入口 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)，直接在 WebToApp 中打开已保存的项目。也可以把网页截图、HTML 或照片做成[桌面小组件](https://shiaho777.github.io/web-to-app/zh/guide/app-types/widget)。
-- [网页应用](https://shiaho777.github.io/web-to-app/zh/guide/app-types/web)可以通过 Custom Tabs 或 TWA 打开网站。内嵌网页可以按需开启[登录填充](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/special-settings)或添加[虚拟控制器](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/virtual-controller)。
+- 打开「关于 → 第三方许可」可查看依赖清单和许可声明。导出的 APK 也会保留这些文件，即使开启了资源加密。
+- [健康检测](https://shiaho777.github.io/web-to-app/zh/guide/more-features/usage-stats)能识别 LuCI 登录页。[多站点](https://shiaho777.github.io/web-to-app/zh/guide/app-types/multi-web)标签和自动配色的状态栏图标会随网页底色调整，文字和图标更清晰。
+- 修复自定义 DNS、Hosts 或 SOCKS5 下网页跨域资源加载不全的问题，以及广告规则更新、播放通知、插件悬浮按钮和元素屏蔽器的异常。
+- **重新打包 [PHP](https://shiaho777.github.io/web-to-app/zh/guide/app-types/php) 或 WordPress 应用前**，请检查代码是否直接调用了 `arraydebug` 和 `xxhash` 扩展。PHP 8.4.16 wta2 已移除这两个可选扩展。
+
+已导出的独立 APK 需要重新打包并覆盖安装，才能应用运行时修复。
 
 ## 快速上手
 
