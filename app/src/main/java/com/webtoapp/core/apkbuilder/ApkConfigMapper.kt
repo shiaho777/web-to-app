@@ -150,6 +150,7 @@ private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: Strin
         themeType = themeType,
         darkMode = darkMode,
         language = com.webtoapp.core.i18n.Strings.currentLanguage.value.name,
+        appDocuments = if (godotNative) null else apkExportConfig?.appDocuments?.effective(appType.name),
         androidTvMode = appType.usesWebView && apkExportConfig?.androidTvMode == true,
         engineType = if (godotNative) com.webtoapp.core.shell.GodotAndroidRuntime.engineType
         else com.webtoapp.core.engine.EngineType.fromString(

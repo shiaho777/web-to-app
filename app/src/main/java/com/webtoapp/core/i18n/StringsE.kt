@@ -19867,6 +19867,175 @@ object StringsE {
         AppLanguage.KOREAN -> "빌드 옵션"
     }
 
+    val documentsProvider: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件提供器"
+        AppLanguage.ENGLISH -> "File provider"
+        AppLanguage.ARABIC -> "موفر الملفات"
+        AppLanguage.PORTUGUESE -> "Provedor de arquivos"
+        AppLanguage.SPANISH -> "Proveedor de archivos"
+        AppLanguage.FRENCH -> "Fournisseur de fichiers"
+        AppLanguage.GERMAN -> "Dateianbieter"
+        AppLanguage.RUSSIAN -> "Поставщик файлов"
+        AppLanguage.JAPANESE -> "ファイルプロバイダ"
+        AppLanguage.KOREAN -> "파일 제공자"
+    }
+
+    val documentsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "安装导出的应用后，可通过系统文件选择器向 MT 管理器等应用授权访问选中的目录。"
+        AppLanguage.ENGLISH -> "After installing the exported app, use the system file picker to grant apps such as MT Manager access to selected folders."
+        AppLanguage.ARABIC -> "بعد تثبيت التطبيق المصدّر، استخدم منتقي ملفات النظام لمنح تطبيقات مثل MT Manager حق الوصول إلى المجلدات المحددة."
+        AppLanguage.PORTUGUESE -> "Depois de instalar o app exportado, use o seletor de arquivos do sistema para conceder acesso às pastas selecionadas a apps como o MT Manager."
+        AppLanguage.SPANISH -> "Tras instalar la aplicación exportada, usa el selector de archivos del sistema para dar acceso a las carpetas elegidas a aplicaciones como MT Manager."
+        AppLanguage.FRENCH -> "Après installation de l’application exportée, utilisez le sélecteur de fichiers du système pour autoriser des applications comme MT Manager à accéder aux dossiers choisis."
+        AppLanguage.GERMAN -> "Nach der Installation der exportierten App können Sie Apps wie MT Manager über die Systemdateiauswahl Zugriff auf ausgewählte Ordner geben."
+        AppLanguage.RUSSIAN -> "После установки экспортированного приложения разрешите доступ к выбранным папкам через системное окно выбора файлов, например для MT Manager."
+        AppLanguage.JAPANESE -> "エクスポートしたアプリをインストール後、システムのファイル選択画面で MT Manager などに選択したフォルダへのアクセスを許可できます。"
+        AppLanguage.KOREAN -> "내보낸 앱을 설치한 후 시스템 파일 선택기에서 MT Manager 등 다른 앱에 선택한 폴더의 접근 권한을 부여하세요."
+    }
+
+    val documentsTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "存储名称（默认使用应用名）"
+        AppLanguage.ENGLISH -> "Storage name (defaults to app name)"
+        AppLanguage.ARABIC -> "اسم التخزين (اسم التطبيق افتراضيًا)"
+        AppLanguage.PORTUGUESE -> "Nome do armazenamento (padrão do app)"
+        AppLanguage.SPANISH -> "Nombre del almacenamiento (por defecto el de la aplicación)"
+        AppLanguage.FRENCH -> "Nom du stockage (nom de l’application par défaut)"
+        AppLanguage.GERMAN -> "Speichername (standardmäßig App-Name)"
+        AppLanguage.RUSSIAN -> "Имя хранилища (по умолчанию имя приложения)"
+        AppLanguage.JAPANESE -> "ストレージ名（既定はアプリ名）"
+        AppLanguage.KOREAN -> "저장소 이름(기본값은 앱 이름)"
+    }
+
+    val documentsMode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "访问权限"
+        AppLanguage.ENGLISH -> "Access mode"
+        AppLanguage.ARABIC -> "وضع الوصول"
+        AppLanguage.PORTUGUESE -> "Modo de acesso"
+        AppLanguage.SPANISH -> "Modo de acceso"
+        AppLanguage.FRENCH -> "Mode d’accès"
+        AppLanguage.GERMAN -> "Zugriffsmodus"
+        AppLanguage.RUSSIAN -> "Режим доступа"
+        AppLanguage.JAPANESE -> "アクセス権"
+        AppLanguage.KOREAN -> "접근 권한"
+    }
+
+    val documentsWrite: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "读写"
+        AppLanguage.ENGLISH -> "Read and write"
+        AppLanguage.ARABIC -> "قراءة وكتابة"
+        AppLanguage.PORTUGUESE -> "Leitura e escrita"
+        AppLanguage.SPANISH -> "Lectura y escritura"
+        AppLanguage.FRENCH -> "Lecture et écriture"
+        AppLanguage.GERMAN -> "Lesen und Schreiben"
+        AppLanguage.RUSSIAN -> "Чтение и запись"
+        AppLanguage.JAPANESE -> "読み書き"
+        AppLanguage.KOREAN -> "읽기 및 쓰기"
+    }
+
+    val documentsWriteHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "获授权的应用可以修改和删除文件。仅共享可公开的数据，日志始终只读。"
+        AppLanguage.ENGLISH -> "Authorized apps can edit and delete files. Share only non-sensitive data. Logs are always read-only."
+        AppLanguage.ARABIC -> "يمكن للتطبيقات المصرح لها تعديل الملفات وحذفها. شارك البيانات غير الحساسة فقط. السجلات للقراءة فقط دائمًا."
+        AppLanguage.PORTUGUESE -> "Apps autorizados podem alterar e excluir arquivos. Compartilhe apenas dados não confidenciais. Logs são sempre somente leitura."
+        AppLanguage.SPANISH -> "Las aplicaciones autorizadas pueden editar y eliminar archivos. Comparte solo datos no sensibles. Los registros son siempre de solo lectura."
+        AppLanguage.FRENCH -> "Les applications autorisées peuvent modifier et supprimer des fichiers. Ne partagez que des données non sensibles. Les journaux restent en lecture seule."
+        AppLanguage.GERMAN -> "Autorisierte Apps können Dateien ändern und löschen. Nur unkritische Daten freigeben. Protokolle sind immer schreibgeschützt."
+        AppLanguage.RUSSIAN -> "Приложения с доступом могут менять и удалять файлы. Не открывайте доступ к конфиденциальным данным. Журналы доступны только для чтения."
+        AppLanguage.JAPANESE -> "許可したアプリはファイルを編集・削除できます。機密データは共有しないでください。ログは常に読み取り専用です。"
+        AppLanguage.KOREAN -> "허용된 앱이 파일을 수정하고 삭제할 수 있습니다. 민감한 정보는 공유하지 마세요. 로그는 항상 읽기 전용입니다."
+    }
+
+    val documentsDownloads: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用专属下载"
+        AppLanguage.ENGLISH -> "App-specific downloads"
+        AppLanguage.ARABIC -> "تنزيلات التطبيق"
+        AppLanguage.PORTUGUESE -> "Downloads do app"
+        AppLanguage.SPANISH -> "Descargas de la aplicación"
+        AppLanguage.FRENCH -> "Téléchargements de l’application"
+        AppLanguage.GERMAN -> "App-Downloads"
+        AppLanguage.RUSSIAN -> "Загрузки приложения"
+        AppLanguage.JAPANESE -> "アプリ専用ダウンロード"
+        AppLanguage.KOREAN -> "앱 전용 다운로드"
+    }
+
+    val documentsData: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行时数据"
+        AppLanguage.ENGLISH -> "Runtime data"
+        AppLanguage.ARABIC -> "بيانات التشغيل"
+        AppLanguage.PORTUGUESE -> "Dados de execução"
+        AppLanguage.SPANISH -> "Datos de ejecución"
+        AppLanguage.FRENCH -> "Données d’exécution"
+        AppLanguage.GERMAN -> "Laufzeitdaten"
+        AppLanguage.RUSSIAN -> "Данные среды выполнения"
+        AppLanguage.JAPANESE -> "ランタイムデータ"
+        AppLanguage.KOREAN -> "런타임 데이터"
+    }
+
+    val documentsSensitive: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "可能包含敏感信息，请先检查内容。"
+        AppLanguage.ENGLISH -> "May contain sensitive information. Check before sharing."
+        AppLanguage.ARABIC -> "قد يحتوي على معلومات حساسة. راجعه قبل المشاركة."
+        AppLanguage.PORTUGUESE -> "Pode conter dados confidenciais. Verifique antes de compartilhar."
+        AppLanguage.SPANISH -> "Puede contener datos confidenciales. Revisa antes de compartir."
+        AppLanguage.FRENCH -> "Peut contenir des informations sensibles. Vérifiez avant de partager."
+        AppLanguage.GERMAN -> "Kann sensible Daten enthalten. Vor der Freigabe prüfen."
+        AppLanguage.RUSSIAN -> "Может содержать конфиденциальные данные. Проверьте перед публикацией."
+        AppLanguage.JAPANESE -> "機密情報が含まれる可能性があります。共有前に確認してください。"
+        AppLanguage.KOREAN -> "민감한 정보가 포함될 수 있습니다. 공유 전에 확인하세요."
+    }
+
+    val documentsRevoke: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "撤销文件授权"
+        AppLanguage.ENGLISH -> "Revoke file access"
+        AppLanguage.ARABIC -> "إلغاء الوصول إلى الملفات"
+        AppLanguage.PORTUGUESE -> "Revogar acesso aos arquivos"
+        AppLanguage.SPANISH -> "Revocar acceso a archivos"
+        AppLanguage.FRENCH -> "Révoquer l’accès aux fichiers"
+        AppLanguage.GERMAN -> "Dateizugriff widerrufen"
+        AppLanguage.RUSSIAN -> "Отозвать доступ к файлам"
+        AppLanguage.JAPANESE -> "ファイルアクセスを取り消す"
+        AppLanguage.KOREAN -> "파일 접근 권한 취소"
+    }
+
+    val documentsRevokeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "撤销此应用授予的所有共享目录和文件访问权限？文件会保留，其他应用需要重新授权。"
+        AppLanguage.ENGLISH -> "Revoke access to all files and folders shared by this app? Files will be kept. Other apps will need permission again."
+        AppLanguage.ARABIC -> "هل تريد إلغاء الوصول إلى جميع الملفات والمجلدات المشتركة من هذا التطبيق؟ ستبقى الملفات وستحتاج التطبيقات الأخرى إلى إذن جديد."
+        AppLanguage.PORTUGUESE -> "Revogar o acesso a todos os arquivos e pastas compartilhados por este app? Os arquivos serão mantidos e os outros apps precisarão de nova autorização."
+        AppLanguage.SPANISH -> "¿Revocar el acceso a todos los archivos y carpetas compartidos por esta aplicación? Los archivos se conservarán y las demás aplicaciones necesitarán un nuevo permiso."
+        AppLanguage.FRENCH -> "Révoquer l’accès à tous les fichiers et dossiers partagés par cette application ? Les fichiers seront conservés. Les autres applications devront redemander l’autorisation."
+        AppLanguage.GERMAN -> "Zugriff auf alle von dieser App freigegebenen Dateien und Ordner widerrufen? Die Dateien bleiben erhalten. Andere Apps benötigen eine erneute Genehmigung."
+        AppLanguage.RUSSIAN -> "Отозвать доступ ко всем файлам и папкам, которыми делится это приложение? Файлы сохранятся. Другим приложениям снова потребуется разрешение."
+        AppLanguage.JAPANESE -> "このアプリが共有したすべてのファイルとフォルダのアクセス権を取り消しますか？ファイルは残り、他のアプリには再度許可が必要です。"
+        AppLanguage.KOREAN -> "이 앱이 공유한 모든 파일과 폴더의 접근 권한을 취소할까요? 파일은 유지되며 다른 앱은 다시 권한을 받아야 합니다."
+    }
+
+    val documentsRevoked: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已撤销文件授权"
+        AppLanguage.ENGLISH -> "File access revoked"
+        AppLanguage.ARABIC -> "تم إلغاء الوصول إلى الملفات"
+        AppLanguage.PORTUGUESE -> "Acesso aos arquivos revogado"
+        AppLanguage.SPANISH -> "Acceso a archivos revocado"
+        AppLanguage.FRENCH -> "Accès aux fichiers révoqué"
+        AppLanguage.GERMAN -> "Dateizugriff widerrufen"
+        AppLanguage.RUSSIAN -> "Доступ к файлам отозван"
+        AppLanguage.JAPANESE -> "ファイルアクセスを取り消しました"
+        AppLanguage.KOREAN -> "파일 접근 권한이 취소되었습니다"
+    }
+
+    val documentsInstall: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请先安装启用了文件提供器的应用。"
+        AppLanguage.ENGLISH -> "Install the app with the file provider enabled first."
+        AppLanguage.ARABIC -> "ثبّت التطبيق مع تمكين موفر الملفات أولاً."
+        AppLanguage.PORTUGUESE -> "Instale primeiro o app com o provedor de arquivos ativado."
+        AppLanguage.SPANISH -> "Instala primero la aplicación con el proveedor de archivos activado."
+        AppLanguage.FRENCH -> "Installez d’abord l’application avec le fournisseur de fichiers activé."
+        AppLanguage.GERMAN -> "Installieren Sie zuerst die App mit aktiviertem Dateianbieter."
+        AppLanguage.RUSSIAN -> "Сначала установите приложение с включённым поставщиком файлов."
+        AppLanguage.JAPANESE -> "先にファイルプロバイダを有効にしたアプリをインストールしてください。"
+        AppLanguage.KOREAN -> "먼저 파일 제공자가 활성화된 앱을 설치하세요."
+    }
+
     val androidTvMode: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "兼容 Android TV"
         AppLanguage.ENGLISH -> "Android TV compatibility"

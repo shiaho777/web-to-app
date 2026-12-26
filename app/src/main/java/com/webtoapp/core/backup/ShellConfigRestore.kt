@@ -602,6 +602,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             showNotificationPlayer = bgmShowNotificationPlayer
         ),
         apkExportConfig = ApkExportConfig(
+            appDocuments = appDocuments?.effective(appType) ?: com.webtoapp.data.model.AppDocumentsConfig(),
             customPackageName = packageName,
             customVersionName = versionName,
             customVersionCode = versionCode,

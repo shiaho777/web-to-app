@@ -214,5 +214,21 @@ class EditorSettingsSearchTest {
         assertThat(EditorConfigCard.CONTROL_ACCENT.isVisible(AppType.GALLERY)).isFalse()
     }
 
+    @Test
+    fun documentsProviderSearchRevealsNestedOptionsWithoutOfferingRuntimeDataOnWeb() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val index = search()
+            assertThat(index.find("DocumentsProvider").map { it.title }).contains(Strings.documentsProvider)
+            val option = index.find(Strings.documentsDownloads).single { it.title == Strings.documentsDownloads }
+            assertThat(option.path).containsExactly(
+                Strings.apkExportConfig, Strings.apkBuildOptionsSection, Strings.documentsProvider, Strings.documentsDownloads
+            ).inOrder()
+            assertThat(index.find("WTA_DATA_DIR").map { it.title }).doesNotContain(Strings.documentsData)
+            val node = EditorSettingsSearch(editorSettingsCatalog(AppType.NODEJS_APP, hasAudioMixing = false))
+            assertThat(node.find("WTA_DATA_DIR").map { it.title }).contains(Strings.documentsData)
+        }
+    }
+
     private fun search() = EditorSettingsSearch(editorSettingsCatalog(AppType.WEB, hasAudioMixing = true))
 }

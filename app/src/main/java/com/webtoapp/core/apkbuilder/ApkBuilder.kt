@@ -3291,6 +3291,10 @@ builtins.__import__ = _w2a_import
             "androidx.core.content.FileProvider"
         )
 
+        if (config.meta.appDocuments != null) {
+            components += AxmlRebuilder.DOCUMENT_COMPONENTS
+        }
+
         if (config.appType == "NODEJS_APP") {
             components += "com.webtoapp.core.nodejs.NodeService"
         }

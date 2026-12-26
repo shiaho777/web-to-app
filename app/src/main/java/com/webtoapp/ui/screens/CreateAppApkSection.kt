@@ -52,9 +52,8 @@ fun ApkExportSection(
     clientCertificateAuthEnabled: Boolean,
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
     onOpenPermissionConfig: (() -> Unit)? = null,
-    canOverrideTargetSdk: Boolean = false,
-    externalBrowser: Boolean = false,
-    supportsNativeLaunchScene: Boolean = false
+    appType: AppType,
+    externalBrowser: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
     val packageNameBringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -292,7 +291,7 @@ fun ApkExportSection(
                     }
                 }
                 WtaSectionDivider()
-                val effectiveTargetSdk = if (canOverrideTargetSdk) {
+                val effectiveTargetSdk = if (!appType.requiresProcessExec) {
                     config.targetSdk ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK
                 } else {
                     GeneratedSdkLevels.PROCESS_EXEC_TARGET_SDK
@@ -302,7 +301,7 @@ fun ApkExportSection(
                     effectiveTargetSdk = effectiveTargetSdk,
                     onConfigChange = onConfigChange
                 )
-                if (canOverrideTargetSdk) {
+                if (!appType.requiresProcessExec) {
                     WtaSectionDivider()
                     TargetSdkOverrideRows(
                         config = config,
@@ -333,8 +332,10 @@ fun ApkExportSection(
                     checked = config.saepEnabled,
                     onCheckedChange = { onConfigChange(config.copy(saepEnabled = it)) }
                 )
+                WtaSectionDivider()
+                AppDocumentsSettings(config, appType) { onConfigChange(config.copy(appDocuments = it)) }
             }
-            if (supportsNativeLaunchScene) {
+            if (appType == AppType.WEB || appType == AppType.MULTI_WEB) {
                 NativeLaunchScenePicker(config.nativeLaunchSceneJson) {
                     onConfigChange(config.copy(nativeLaunchSceneJson = it))
                 }

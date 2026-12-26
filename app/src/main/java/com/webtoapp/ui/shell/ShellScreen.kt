@@ -93,6 +93,12 @@ fun ShellScreen(
 
     var isActivationChecked by remember { mutableStateOf(!config.activationEnabled) }
 
+    if (com.webtoapp.BuildConfig.SHELL_RUNTIME_ONLY && config.activationEnabled && config.appDocuments?.enabled == true) {
+        SideEffect {
+            com.webtoapp.core.shell.AppDocumentsProvider.activated = isActivationChecked && isActivated
+        }
+    }
+
     if (activity is ShellActivity) {
         ShellLoginShortcut(
             activity,

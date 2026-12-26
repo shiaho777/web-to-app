@@ -57,6 +57,7 @@ internal object ApkConfigJsonFactory {
         "loggingEnabled" to meta.loggingEnabled,
         "localMediaKinds" to runtimePermissions.mediaReadKinds(),
         "androidTvMode" to meta.androidTvMode,
+        "appDocuments" to meta.appDocuments,
         "versionCode" to meta.versionCode,
         "versionName" to meta.versionName,
         "activationEnabled" to activation.enabled,

@@ -425,6 +425,7 @@ data class MetaBlock(
     val htmlUsesFileScheme: Boolean = false,
     val loggingEnabled: Boolean = false,
     val androidTvMode: Boolean = false,
+    val appDocuments: com.webtoapp.data.model.AppDocumentsConfig? = null,
     val targetSdkOverride: Int? = null,
     val minSdkOverride: Int? = null,
     val nativeLaunchSceneJson: String? = null
