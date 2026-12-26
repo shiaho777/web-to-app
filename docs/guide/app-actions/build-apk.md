@@ -30,7 +30,7 @@ Check the effective settings and resolve any blocking issues before building. Fo
 - **Isolation** — per-app isolation of storage, WebRTC, Canvas, Audio, WebGL, fonts, headers, and IP. Generated fingerprints identify as a phone (Android Chrome, Edge, Firefox, Samsung Internet, or iPhone Safari), and the request User-Agent matches the client hints. A saved desktop fingerprint is replaced on the next launch. A custom User-Agent, desktop mode, and a desktop kernel flavor stay as you set them.
 - **Background run** — keep the app's service alive in the background.
 - **Notifications** — scheduled/persistent notifications, URL-polling foreground service, deep links.
-- [File provider](/guide/app-actions/edit-common-config/apk-export#file-provider) lets you select folders, choose read-only or read/write access, and revoke file grants in the installed app.
+- Under **App features**, enable [File provider](/guide/app-actions/edit-common-config/apk-export#file-provider) to let file managers such as MT Manager access selected app folders without root. Choose read-only or read/write access, or revoke existing grants.
 - **Force full rebuild** — skip incremental caching.
 - **Version code** — bumps to the next installable version code when the package is already installed with a higher one. Turn off **Auto-bump version** in the editor's APK export config to pin the configured version.
 

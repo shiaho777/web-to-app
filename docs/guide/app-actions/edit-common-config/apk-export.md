@@ -32,11 +32,13 @@ This list is the official set a **third-party app can declare and request**, fro
 
 ## File provider
 
-Enable **File provider** under **APK export configuration → Build options** or **Build APK**. It defaults to off. When enabled, it starts with read-only access to Shared files. The storage name defaults to the app name. This feature applies to standalone APKs. Preview, launcher APKs and native Godot exports do not expose these folders.
+Let file managers such as MT Manager access selected app folders without root. In the editor, open **APK Export Config → File provider**. You can also enable it under **Build APK → App features → File provider**.
+
+The file provider is off by default. When first enabled, it provides read-only access to Shared files. The storage name defaults to the app name. This feature applies to standalone APKs. Preview, launcher APKs and native Godot exports do not expose these folders.
 
 1. Choose folders, build the APK and install it. If activation is required, complete it in the current app process first.
 2. In a file manager that supports the Android Storage Access Framework (SAF), add local storage. For example, open the system folder picker from MT Manager and find the storage name and folder in the sidebar. Each folder appears separately. Grant only the access you need. Some pickers require writable folders for tree grants. The system file picker also supports opening individual files.
-3. **Read and write** allows authorized apps to create, edit, rename and delete files. Rebuild and install an update to change the configuration. Re-enabling the provider, changing folders or switching access modes requires a new grant. To withdraw access immediately, choose **Revoke file access** on the build screen and confirm in the installed app. The files remain in place and future access requires a new grant.
+3. **Read and write** allows authorized apps to create, edit, rename and delete files. Rebuild and install an update to change the configuration. Re-enabling the provider, changing folders or switching access modes requires a new grant. To withdraw access immediately, choose **Revoke file access** under **Build APK → App features → File provider** and confirm in the installed app. The files remain in place and future access requires a new grant.
 
 | Folder | Contents |
 | --- | --- |

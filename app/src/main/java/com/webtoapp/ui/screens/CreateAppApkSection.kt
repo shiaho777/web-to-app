@@ -332,8 +332,6 @@ fun ApkExportSection(
                     checked = config.saepEnabled,
                     onCheckedChange = { onConfigChange(config.copy(saepEnabled = it)) }
                 )
-                WtaSectionDivider()
-                AppDocumentsSettings(config, appType) { onConfigChange(config.copy(appDocuments = it)) }
             }
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) {
                 NativeLaunchScenePicker(config.nativeLaunchSceneJson) {
@@ -344,6 +342,10 @@ fun ApkExportSection(
                 config = config,
                 onConfigChange = onConfigChange
             )
+        }
+
+        WtaSettingCard {
+            AppDocumentsSettings(config, appType) { onConfigChange(config.copy(appDocuments = it)) }
         }
 
         if (onOpenPermissionConfig != null) {

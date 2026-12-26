@@ -818,29 +818,34 @@ private fun BuildFeatureSettings(
 
     if (webApp.usesExternalBrowser) {
         WtaSettingCard { WtaSettingRow(title = Strings.webLaunchMode, subtitle = webApp.browserLaunchTitle()) }
-        return
+    } else {
+        IsolationConfigCard(
+            config = options.isolationConfig,
+            onConfigChange = { value -> edit { copy(isolationConfig = value) } }
+        )
+
+        BackgroundRunConfigCard(
+            enabled = options.backgroundRunEnabled,
+            config = options.backgroundRunConfig,
+            onEnabledChange = { value -> edit { copy(backgroundRunEnabled = value) } },
+            onConfigChange = { value -> edit { copy(backgroundRunConfig = value) } }
+        )
+
+        NotificationConfigCard(
+            showAdvanced = advancedNotifications,
+            onShowAdvancedChange = onAdvancedChange,
+            enabled = options.notificationEnabled,
+            config = options.notificationConfig,
+            onEnabledChange = { value -> edit { copy(notificationEnabled = value) } },
+            onConfigChange = { value -> edit { copy(notificationConfig = value) } }
+        )
     }
 
-    IsolationConfigCard(
-        config = options.isolationConfig,
-        onConfigChange = { value -> edit { copy(isolationConfig = value) } }
-    )
-
-    BackgroundRunConfigCard(
-        enabled = options.backgroundRunEnabled,
-        config = options.backgroundRunConfig,
-        onEnabledChange = { value -> edit { copy(backgroundRunEnabled = value) } },
-        onConfigChange = { value -> edit { copy(backgroundRunConfig = value) } }
-    )
-
-    NotificationConfigCard(
-        showAdvanced = advancedNotifications,
-        onShowAdvancedChange = onAdvancedChange,
-        enabled = options.notificationEnabled,
-        config = options.notificationConfig,
-        onEnabledChange = { value -> edit { copy(notificationEnabled = value) } },
-        onConfigChange = { value -> edit { copy(notificationConfig = value) } }
-    )
+    WtaSettingCard {
+        AppDocumentsSettings(options, webApp.appType, ApkBuilder.resolvePackageName(webApp)) { updated ->
+            edit { copy(appDocuments = updated) }
+        }
+    }
 }
 
 @Composable
@@ -906,11 +911,6 @@ private fun BuildPackageSettings(
             subtitle = Strings.saepPolicyHint.ifDescriptionsShown(),
             onCheckedChange = { edit { copy(saepEnabled = it) } }
         )
-    }
-    WtaSettingCard {
-        AppDocumentsSettings(options, webApp.appType, ApkBuilder.resolvePackageName(webApp)) { updated ->
-            edit { copy(appDocuments = updated) }
-        }
     }
     WtaSettingCard {
         WtaToggleRow(

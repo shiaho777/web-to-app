@@ -19881,16 +19881,16 @@ object StringsE {
     }
 
     val documentsHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "安装导出的应用后，可通过系统文件选择器向 MT 管理器等应用授权访问选中的目录。"
-        AppLanguage.ENGLISH -> "After installing the exported app, use the system file picker to grant apps such as MT Manager access to selected folders."
-        AppLanguage.ARABIC -> "بعد تثبيت التطبيق المصدّر، استخدم منتقي ملفات النظام لمنح تطبيقات مثل MT Manager حق الوصول إلى المجلدات المحددة."
-        AppLanguage.PORTUGUESE -> "Depois de instalar o app exportado, use o seletor de arquivos do sistema para conceder acesso às pastas selecionadas a apps como o MT Manager."
-        AppLanguage.SPANISH -> "Tras instalar la aplicación exportada, usa el selector de archivos del sistema para dar acceso a las carpetas elegidas a aplicaciones como MT Manager."
-        AppLanguage.FRENCH -> "Après installation de l’application exportée, utilisez le sélecteur de fichiers du système pour autoriser des applications comme MT Manager à accéder aux dossiers choisis."
-        AppLanguage.GERMAN -> "Nach der Installation der exportierten App können Sie Apps wie MT Manager über die Systemdateiauswahl Zugriff auf ausgewählte Ordner geben."
-        AppLanguage.RUSSIAN -> "После установки экспортированного приложения разрешите доступ к выбранным папкам через системное окно выбора файлов, например для MT Manager."
-        AppLanguage.JAPANESE -> "エクスポートしたアプリをインストール後、システムのファイル選択画面で MT Manager などに選択したフォルダへのアクセスを許可できます。"
-        AppLanguage.KOREAN -> "내보낸 앱을 설치한 후 시스템 파일 선택기에서 MT Manager 등 다른 앱에 선택한 폴더의 접근 권한을 부여하세요."
+        AppLanguage.CHINESE -> "无需 ROOT，即可授权 MT 管理器等文件管理器访问应用内选定的目录。"
+        AppLanguage.ENGLISH -> "Give file managers like MT Manager access to selected app folders without root."
+        AppLanguage.ARABIC -> "اسمح لمديري الملفات مثل MT Manager بالوصول إلى مجلدات التطبيق المحددة دون صلاحيات الروت."
+        AppLanguage.PORTUGUESE -> "Permita que gerenciadores como o MT Manager acessem as pastas selecionadas do app sem root."
+        AppLanguage.SPANISH -> "Permite que gestores de archivos como MT Manager accedan a las carpetas elegidas de la app sin root."
+        AppLanguage.FRENCH -> "Autorisez les gestionnaires de fichiers comme MT Manager à accéder aux dossiers choisis de l’application sans accès root."
+        AppLanguage.GERMAN -> "Dateimanager wie MT Manager dürfen auch ohne Root-Rechte auf ausgewählte App-Ordner zugreifen."
+        AppLanguage.RUSSIAN -> "Разрешите файловым менеджерам, например MT Manager, доступ к выбранным папкам приложения без root-прав."
+        AppLanguage.JAPANESE -> "root 権限なしで、MT Manager などのファイル管理アプリに、選択したアプリ内フォルダへのアクセスを許可できます。"
+        AppLanguage.KOREAN -> "루팅 없이 MT Manager 같은 파일 관리자에 선택한 앱 폴더의 접근 권한을 부여하세요."
     }
 
     val documentsTitle: String get() = when (Strings.lang) {
