@@ -84,7 +84,6 @@ class ShellActivity : AppCompatActivity() {
     private var statusBarDarkIconsDark: Boolean? = null
     private var statusBarBackgroundTypeDark: String = "COLOR"
     private var statusBarAppearance: StatusBarAppearance? = null
-    private var pageBottomAutoColor: String? = null
     private var keyboardAdjustMode: KeyboardAdjustMode = KeyboardAdjustMode.RESIZE
     private var displayCutoutMode: DisplayCutoutMode = DisplayCutoutMode.SHORT_EDGES
 
@@ -140,14 +139,15 @@ class ShellActivity : AppCompatActivity() {
     private fun applyPageEdgeNavigation(isDark: Boolean) {
         val mode = if (isDark) statusBarColorModeDark else statusBarColorMode
         val custom = if (isDark) statusBarCustomColorDark else statusBarCustomColor
-        com.webtoapp.ui.shared.PageEdgeChrome.applyNavigationBar(
-            activity = this,
+        val navigation = statusBarAppearance?.navigation ?: com.webtoapp.ui.shared.PageEdgeChrome.resolveNavigationBar(
             mode = mode,
-            sampleBottom = pageBottomAutoColor,
+            sampleBottom = null,
             custom = custom,
             darkIcons = if (isDark) statusBarDarkIconsDark else statusBarDarkIcons,
-            isDark = isDark
+            themeColor = android.graphics.Color.parseColor(com.webtoapp.ui.shared.PageEdgeChrome.themeHex(isDark)),
+            classicWindow = WindowHelper.isClassicKeyboardResize(keyboardAdjustMode)
         )
+        navigation.applyTo(this)
     }
 
     private fun isSystemInDarkMode(): Boolean =
@@ -881,11 +881,6 @@ class ShellActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         com.webtoapp.core.shell.ShellLogger.e("ShellActivity", "WebView 初始化失败", e)
                     }
-                },
-                onPageBottomColorChanged = { color ->
-                    if (pageBottomAutoColor == color) return@ShellScreen
-                    pageBottomAutoColor = color
-                    refreshStatusBarAppearance()
                 },
                 onStatusBarAppearanceChanged = { appearance ->
                     if (statusBarAppearance != appearance) {

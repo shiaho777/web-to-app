@@ -80,7 +80,9 @@ import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.performHaptic
-import com.webtoapp.ui.shared.TopTabAppearance
+import com.webtoapp.ui.shared.TabBarAppearance
+import com.webtoapp.ui.shared.VisibleTabs
+import com.webtoapp.ui.shared.visibleTabs
 import com.webtoapp.ui.shared.TopTabColors
 import com.webtoapp.ui.shared.parseBandColor
 import com.webtoapp.ui.shared.stableHeaderForeground
@@ -165,7 +167,7 @@ fun MultiWebShellMode(
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     previewAppId: Long? = null,
     previewCreatedAt: Long = 0,
-    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
+    onVisibleTabsChanged: (VisibleTabs) -> Unit = {}
 ) {
     val multiWebConfig = config.multiWebConfig
     val enabledSites = remember(multiWebConfig.sites) { multiWebConfig.sites.filter { it.enabled } }
@@ -201,8 +203,8 @@ fun MultiWebShellMode(
         SiteActionProvider(actions, multiWebConfig) {
             val sites = actions.sites
             when (multiWebConfig.displayMode.uppercase()) {
-                "TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.BOTTOM, onTopTabAppearance)
-                "TOP_TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.TOP, onTopTabAppearance)
+                "TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.BOTTOM, onVisibleTabsChanged)
+                "TOP_TABS" -> TabsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated, TabBarPlacement.TOP, onVisibleTabsChanged)
                 "CARDS" -> CardsMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated)
                 "FEED" -> FeedMode(config, multiWebConfig, sites, webViewConfig, webViewCallbacks, webViewManager, onWebViewCreated, swipeRefreshEnabled, isRefreshing, onRefresh, onBrowserSurfaceCreated)
                 "DRAWER" -> DrawerMode(
@@ -614,7 +616,7 @@ private fun TabsMode(
     onRefresh: () -> Unit,
     onBrowserSurfaceCreated: (com.webtoapp.core.engine.BrowserSurface) -> Unit = {},
     placement: TabBarPlacement = TabBarPlacement.BOTTOM,
-    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
+    onVisibleTabsChanged: (VisibleTabs) -> Unit = {}
 ) {
     val (resumeStore, resumeKey) = rememberResumeStore(config)
     var selectedTab by rememberSaveable {
@@ -696,9 +698,11 @@ private fun TabsMode(
             val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
                 webView = sampleView,
                 shouldSample = { true },
+                shouldSampleRenderedTop = { top },
+                shouldSampleRenderedBottom = { !top },
                 onColors = { colors ->
                     if (top) tabColors.recordSample(sampleSiteId, colors.top, colors.topForeground)
-                    else tabColors.recordSample(sampleSiteId, colors.bottom ?: colors.top)
+                    else tabColors.recordSample(sampleSiteId, colors.bottom)
                 }
             )
             tabColorTracker.current = tracker
@@ -710,7 +714,7 @@ private fun TabsMode(
             }
         }
     }
-    val siteAppearance = tabColors.siteAppearance(sampleSiteId, sampleSite?.themeColor)
+    val siteAppearance = tabColors.siteAppearance(sampleSiteId, sampleSite?.themeColor?.takeIf { top })
     val bar = if (sites.size > 1) {
         val page = if (style.backgroundMode(top) == "PAGE") {
             tabColors.displayed(siteAppearance, androidx.compose.foundation.isSystemInDarkTheme())
@@ -721,6 +725,8 @@ private fun TabsMode(
             appearance.copy(darkContent = stableHeaderForeground(appearance.background, appearance.darkContent))
         }
     } else null
+    val tabs = visibleTabs(bar, top, hidden)
+    val visibleBar = tabs.top ?: tabs.bottom
     SideEffect {
         pager.pageCount = sites.size
         pager.settledPage = selectedTab
@@ -768,15 +774,15 @@ private fun TabsMode(
                 }
             }
         }
-        if (top) {
-            if (bar != null && style.backgroundMode(top) == "PAGE") tabColors.rememberDisplayedColor(siteAppearance)
-            onTopTabAppearance(bar)
+        if (visibleBar != null && style.backgroundMode(top) == "PAGE") {
+            tabColors.rememberDisplayedColor(siteAppearance)
         }
+        onVisibleTabsChanged(tabs)
     }
     DisposableEffect(pager) {
         onDispose {
             pager.close()
-            if (top) onTopTabAppearance(null)
+            onVisibleTabsChanged(VisibleTabs())
         }
     }
 
@@ -812,11 +818,11 @@ private fun TabsMode(
     }
 
     val strip: @Composable () -> Unit = {
-        if (bar != null && !hidden) {
+        if (visibleBar != null) {
             MultiWebTabStrip(
                 sites, highlight, tabsListState,
                 multiWebConfig.showSiteIcons || (!top && multiWebConfig.appearance == null),
-                top, bar,
+                top, visibleBar,
                 onSwipe = if (swipe && style.swipeArea == "BAR") pager::step else null
             ) { index ->
                 val id = sites[index].id
@@ -958,7 +964,7 @@ internal fun MultiWebTabStrip(
     tabsListState: androidx.compose.foundation.lazy.LazyListState,
     showIcons: Boolean,
     top: Boolean,
-    bar: TopTabAppearance,
+    bar: TabBarAppearance,
     applyInsets: Boolean = true,
     onSwipe: ((Int) -> Unit)? = null,
     onSelect: (Int) -> Unit

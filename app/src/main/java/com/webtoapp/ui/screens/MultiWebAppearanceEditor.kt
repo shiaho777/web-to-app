@@ -27,7 +27,7 @@ import com.webtoapp.data.model.MultiWebPicture
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.ui.components.ColorPickerDialog
 import com.webtoapp.ui.design.*
-import com.webtoapp.ui.shared.TopTabAppearance
+import com.webtoapp.ui.shared.TabBarAppearance
 import com.webtoapp.ui.shell.*
 import java.io.File
 
@@ -165,7 +165,7 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                     val style = config.appearance ?: MultiWebAppearance()
                                     val surface = MaterialTheme.colorScheme.surface
                                     val bar = remember(style, top, surface, site.themeColor) {
-                                        style.resolveTabBar(top, surface, TopTabAppearance(site.themeColor))
+                                        style.resolveTabBar(top, surface, if (top) TabBarAppearance(site.themeColor) else null)
                                     }
                                     val state = rememberLazyListState()
                                     LaunchedEffect(selected) { state.animateScrollToItem(selected) }

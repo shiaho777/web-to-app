@@ -2,6 +2,7 @@ package com.webtoapp.ui.components
 
 import com.webtoapp.ui.shared.StatusBarAppearance
 import android.content.Context
+import android.graphics.Bitmap
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.ui.shared.SafeBitmapImage
@@ -11,20 +12,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import java.io.File
 
-/**
- * Loads a status-bar background image bounded to a drawable-safe size (#779).
- * The file comes from user storage and can be arbitrarily large (panoramas,
- * full-resolution crops); decoding it raw once crashed MainActivity screens
- * with "Canvas: trying to draw too large" at DRAW time — past any decode
- * try/catch. Returns null when the file is missing, oversized, or unreadable.
- */
 private fun loadStatusBarImageBitmap(context: Context, backgroundImagePath: String): android.graphics.Bitmap? {
     return try {
         val file = File(backgroundImagePath)
@@ -43,103 +39,52 @@ private fun loadStatusBarImageBitmap(context: Context, backgroundImagePath: Stri
     }
 }
 
-@Composable
-fun StatusBarBackground(
-    backgroundType: String,
-    backgroundColor: String?,
-    backgroundImagePath: String?,
-    alpha: Float,
-    heightDp: Int,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
+internal class StatusBarImage(val bitmap: ImageBitmap, val samples: IntArray)
 
-    // Never guess a status-bar height when the insets report 0: on the classic pre-API-30
-    // path the value is 0 because the decor fits system windows, and a fabricated 24dp band
-    // shows up as a blank strip over the content (issue #683). The callers skip rendering on
-    // that path; the fallback below only covers transient first-frame inset dispatch.
-    val topInsetPx = WindowInsets.statusBars.getTop(density)
-    val systemStatusBarHeight = if (topInsetPx > 0) {
-        with(density) { topInsetPx.toDp() }
-    } else {
-        0.dp
-    }
-
-    val actualHeight = if (heightDp >= 0) heightDp.dp else systemStatusBarHeight
-    if (actualHeight <= 0.dp) return
-
-    val imageBitmap = remember(backgroundImagePath) {
-        if (backgroundType == "IMAGE" && !backgroundImagePath.isNullOrEmpty()) {
-            loadStatusBarImageBitmap(context, backgroundImagePath)?.asImageBitmap()
-        } else {
-            null
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(actualHeight)
-    ) {
-        when {
-            backgroundType == "IMAGE" && imageBitmap != null -> {
-
-                SafeBitmapImage(
-                    bitmap = imageBitmap,
-                    contentDescription = Strings.statusBarBackground,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 1f - alpha)),
-                    contentScale = ContentScale.Crop,
-                    alpha = alpha
-                )
-            }
-            else -> {
-
-                // A null color means TRANSPARENT mode (the only resolver path that
-                // yields null). It must stay see-through: falling back to black
-                // painted an opaque band over the content (issue #762).
-                val bgColor = if (backgroundColor == null) {
-                    Color.Transparent
-                } else try {
-                    val hex = backgroundColor.removePrefix("#")
-                    when (hex.length) {
-                        6 -> Color(android.graphics.Color.parseColor("#$hex")).copy(alpha = alpha)
-                        8 -> Color(android.graphics.Color.parseColor("#$hex")).copy(alpha = alpha)
-                        else -> Color.Black.copy(alpha = alpha)
-                    }
-                } catch (e: Exception) {
-                    Color.Black.copy(alpha = alpha)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(bgColor)
-                )
-            }
-        }
+internal fun statusBarImageSamples(bitmap: Bitmap, width: Int, height: Int): IntArray {
+    val scale = maxOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height)
+    if (width <= 0 || height <= 0) return intArrayOf()
+    val cropWidth = width / scale
+    val cropHeight = height / scale
+    return IntArray(80) { index ->
+        val xFraction = ((index % 10) + 0.5f) / 32f
+        val x = if (index % 20 < 10) xFraction else 1f - xFraction
+        val y = ((index / 20) + 0.5f) / 4f
+        bitmap.getPixel(
+            (bitmap.width / 2f + (x - 0.5f) * cropWidth).toInt().coerceIn(0, bitmap.width - 1),
+            (bitmap.height / 2f + (y - 0.5f) * cropHeight).toInt().coerceIn(0, bitmap.height - 1)
+        )
     }
 }
 
 @Composable
-fun StatusBarOverlay(
+internal fun rememberStatusBarImage(path: String?, heightDp: Int, widthPx: Int? = null): StatusBarImage? {
+    if (path.isNullOrBlank() || heightDp == 0) return null
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val width = widthPx ?: with(density) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+    val height = if (heightDp < 0) WindowInsets.statusBars.getTop(density) else with(density) { heightDp.dp.roundToPx() }
+    if (height <= 0) return null
+    val bitmap = remember(context, path) { loadStatusBarImageBitmap(context, path) } ?: return null
+    return remember(bitmap, width, height) {
+        StatusBarImage(bitmap.asImageBitmap(), statusBarImageSamples(bitmap, width, height))
+    }
+}
+
+@Composable
+internal fun StatusBarOverlay(
     appearance: StatusBarAppearance,
     heightDp: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    image: StatusBarImage? = null
 ) {
-    if (appearance.bandColor == null && appearance.imagePath == null) return
+    if (appearance.bandColor == null && image == null) return
 
-    val context = LocalContext.current
     val density = LocalDensity.current
     val actualHeight = if (heightDp >= 0) heightDp.dp else with(density) {
         WindowInsets.statusBars.getTop(density).toDp()
     }
     if (actualHeight <= 0.dp) return
-
-    val imageBitmap = remember(appearance.imagePath) {
-        appearance.imagePath?.let { loadStatusBarImageBitmap(context, it)?.asImageBitmap() }
-    }
 
     Box(
         modifier = modifier
@@ -147,9 +92,9 @@ fun StatusBarOverlay(
             .height(actualHeight)
             .background(appearance.bandColor?.let { Color(it) } ?: Color.Transparent)
     ) {
-        if (imageBitmap != null) {
+        if (image != null) {
             SafeBitmapImage(
-                bitmap = imageBitmap,
+                bitmap = image.bitmap,
                 contentDescription = Strings.statusBarBackground,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

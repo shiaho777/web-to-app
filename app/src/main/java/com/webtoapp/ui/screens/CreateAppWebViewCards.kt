@@ -2501,12 +2501,14 @@ fun FullscreenModeCard(
                                 }
                                 if (statusBarModeTab == 0) {
                                     StatusBarConfigCard(
+                                        previewDark = false,
                                         config = webViewConfig,
                                         onConfigChange = onWebViewConfigChange
                                     )
                                 } else {
 
                                     StatusBarConfigCard(
+                                        previewDark = true,
                                         config = webViewConfig.copy(
                                             statusBarColorMode = webViewConfig.statusBarColorModeDark,
                                             statusBarColor = webViewConfig.statusBarColorDark,

@@ -61,7 +61,7 @@ import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.apkbuilder.buildTranslateBlock
 import com.webtoapp.core.apkbuilder.orderedBgmTracks
 import com.webtoapp.core.apkbuilder.previewBgmConfig
-import com.webtoapp.ui.shared.TopTabAppearance
+import com.webtoapp.ui.shared.VisibleTabs
 import com.webtoapp.ui.shared.configureEdgeToEdge
 import com.webtoapp.ui.shell.AnnouncementEffects
 import com.webtoapp.ui.shell.BgmOverlays
@@ -114,13 +114,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.webtoapp.ui.shared.PageEdgeChrome
 import com.webtoapp.ui.components.StatusBarOverlay
+import com.webtoapp.ui.components.rememberStatusBarImage
 import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
 import com.webtoapp.ui.shared.stableTopForeground
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
-import com.webtoapp.ui.shared.parseBandColor
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.ui.shell.ConsoleLevel
 import com.webtoapp.ui.shell.ConsoleLogEntry
@@ -330,7 +330,6 @@ open class WebViewActivity : AppCompatActivity() {
     private var statusBarDarkIconsDark: Boolean? = null
     private var statusBarBackgroundTypeDark: com.webtoapp.data.model.StatusBarBackgroundType = com.webtoapp.data.model.StatusBarBackgroundType.COLOR
     private var statusBarAppearance: StatusBarAppearance? = null
-    private var pageBottomAutoColor: String? = null
     internal var keyboardAdjustMode: KeyboardAdjustMode = KeyboardAdjustMode.RESIZE
     internal var displayCutoutMode: DisplayCutoutMode = DisplayCutoutMode.SHORT_EDGES
 
@@ -346,14 +345,15 @@ open class WebViewActivity : AppCompatActivity() {
     private fun applyPageEdgeNavigation(isDark: Boolean) {
         val mode = if (isDark) statusBarColorModeDark else statusBarColorMode
         val custom = if (isDark) statusBarCustomColorDark else statusBarCustomColor
-        com.webtoapp.ui.shared.PageEdgeChrome.applyNavigationBar(
-            activity = this,
+        val navigation = statusBarAppearance?.navigation ?: com.webtoapp.ui.shared.PageEdgeChrome.resolveNavigationBar(
             mode = mode.name,
-            sampleBottom = pageBottomAutoColor,
+            sampleBottom = null,
             custom = custom,
             darkIcons = if (isDark) statusBarDarkIconsDark else statusBarDarkIcons,
-            isDark = isDark
+            themeColor = android.graphics.Color.parseColor(com.webtoapp.ui.shared.PageEdgeChrome.themeHex(isDark)),
+            classicWindow = WindowHelper.isClassicKeyboardResize(keyboardAdjustMode)
         )
+        navigation.applyTo(this)
     }
 
     private fun applyImmersiveFullscreen(enabled: Boolean, hideNavBar: Boolean? = null, isDarkTheme: Boolean = currentIsDarkTheme) {
@@ -1131,11 +1131,6 @@ open class WebViewActivity : AppCompatActivity() {
                 testUrl = testUrl,
                 testModuleIds = testModuleIds,
                 onStatusBarConfigChanged = ::updateWindowConfig,
-                onPageBottomColorChanged = { color ->
-                    if (pageBottomAutoColor == color) return@WebViewScreen
-                    pageBottomAutoColor = color
-                    refreshStatusBarAppearance()
-                },
                 onStatusBarAppearanceChanged = { appearance ->
                     if (statusBarAppearance != appearance) {
                         statusBarAppearance = appearance
@@ -1702,7 +1697,6 @@ fun WebViewScreen(
     testUrl: String? = null,
     testModuleIds: List<String>? = null,
     onStatusBarConfigChanged: ((com.webtoapp.data.model.WebViewConfig) -> Unit)? = null,
-    onPageBottomColorChanged: ((String?) -> Unit)? = null,
     onStatusBarAppearanceChanged: (StatusBarAppearance) -> Unit = {},
     onSavedAppLoaded: ((WebApp) -> Unit)? = null,
     onWebViewCreated: (WebView, WebApp?) -> Unit,
@@ -1809,7 +1803,7 @@ fun WebViewScreen(
     var consoleMessages by remember { mutableStateOf<List<ConsoleLogEntry>>(emptyList()) }
 
     var pageEdges by remember { mutableStateOf(PageEdgeColors(null, null)) }
-    var topTabs by remember { mutableStateOf<TopTabAppearance?>(null) }
+    var visibleTabs by remember { mutableStateOf(VisibleTabs()) }
     var statusBarColorTracker by remember { mutableStateOf<com.webtoapp.core.webview.StatusBarPageColorTracker?>(null) }
 
     var previewRetry by remember { mutableIntStateOf(0) }
@@ -1827,22 +1821,14 @@ fun WebViewScreen(
 
     fun usesPageEdgeColor(app: WebApp?): Boolean {
         val config = app?.webViewConfig ?: return false
-        val pageModes = setOf(
-            com.webtoapp.data.model.StatusBarColorMode.PAGE_TOP,
-            com.webtoapp.data.model.StatusBarColorMode.TRANSPARENT
-        )
-        return (config.statusBarBackgroundType == com.webtoapp.data.model.StatusBarBackgroundType.COLOR &&
-            config.statusBarColorMode in pageModes) ||
-            (config.statusBarBackgroundTypeDark == com.webtoapp.data.model.StatusBarBackgroundType.COLOR &&
-                config.statusBarColorModeDark in pageModes)
+        return PageEdgeChrome.usesPageEdges(config.statusBarColorMode.name, config.statusBarBackgroundType.name) ||
+            PageEdgeChrome.usesPageEdges(config.statusBarColorModeDark.name, config.statusBarBackgroundTypeDark.name)
     }
 
     fun updatePageColors(colors: PageEdgeColors) {
         WindowHelper.setImeGapColor(colors.page)
         if (!usesPageEdgeColor(webApp ?: previewApp)) return
-        val previous = pageEdges
         pageEdges = colors
-        if (previous.bottom != colors.bottom) onPageBottomColorChanged?.invoke(colors.bottom)
     }
 
     LaunchedEffect(webApp?.id, webApp?.apkExportConfig?.isolationConfig) {
@@ -1870,7 +1856,6 @@ fun WebViewScreen(
 
             if (!usesPageEdgeColor(app)) {
                 pageEdges = PageEdgeColors(null, null)
-                onPageBottomColorChanged?.invoke(null)
             } else {
                 statusBarColorTracker?.scheduleSample(80L, settle = true)
             }
@@ -1881,7 +1866,6 @@ fun WebViewScreen(
         onDispose {
             statusBarColorTracker?.detach()
             statusBarColorTracker = null
-            onPageBottomColorChanged?.invoke(null)
         }
     }
 
@@ -2162,7 +2146,6 @@ fun WebViewScreen(
                 if (usesPageEdgeColor(webApp ?: previewApp)) {
                     statusBarColorTracker?.reset()
                     pageEdges = PageEdgeColors(null, null)
-                    onPageBottomColorChanged?.invoke(null)
                 }
                 if (!false) {
                 } else {
@@ -2790,6 +2773,30 @@ fun WebViewScreen(
     val customBand = if (previewDark) statusConfig?.statusBarColorDark else statusConfig?.statusBarColor
     val classicSystemBars = WindowHelper.isClassicKeyboardResize(statusConfig?.keyboardAdjustMode)
 
+    val imagePath = if (previewDark) statusConfig?.statusBarBackgroundImageDark else statusConfig?.statusBarBackgroundImage
+    val statusImage = rememberStatusBarImage(
+        imagePath.takeIf { previewBgType?.name == "IMAGE" && !classicSystemBars && (!hideToolbar || statusConfig?.showStatusBarInFullscreen == true) },
+        statusBarHeightDp
+    )
+    val appearance = resolveStatusBarAppearance(
+        mode = previewMode?.name ?: "TRANSPARENT",
+        customColor = customBand,
+        backgroundType = previewBgType?.name ?: "COLOR",
+        imageSamples = statusImage?.samples,
+        backgroundAlpha = (if (previewDark) statusConfig?.statusBarBackgroundAlphaDark else statusConfig?.statusBarBackgroundAlpha) ?: 1f,
+        darkIcons = if (previewDark) statusConfig?.statusBarDarkIconsDark else statusConfig?.statusBarDarkIcons,
+        pageTop = pageEdges.top,
+        pageForeground = pageEdges.stableTopForeground(),
+        topTabs = visibleTabs.top,
+        bottomTabs = visibleTabs.bottom,
+        pageBottom = pageEdges.bottom,
+        navigationBehindContent = hideToolbar,
+        themeColor = (if (shouldShowTopBar) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background).toArgb(),
+        pageBehindBar = hideToolbar && !shouldShowTopBar,
+        browserToolbarVisible = shouldShowTopBar,
+        classicWindow = classicSystemBars
+    )
+
     val isMultiWeb = webApp?.appType == com.webtoapp.data.model.AppType.MULTI_WEB
     val sitePluginEntry = remember(webApp?.id) { mutableStateOf(false) }
     val previewPluginsEnabled = (isTestMode && !testModuleIds.isNullOrEmpty()) ||
@@ -2879,13 +2886,8 @@ fun WebViewScreen(
             (toolbarCfg?.fullscreenPadBottom ?: 0).dp,
             toolbarCfg?.keyboardAdjustMode
         )
-        val previewModeName = previewMode?.name ?: "TRANSPARENT"
-        val topBand = parseBandColor(PageEdgeChrome.topBandHex(previewModeName, pageEdges.top, customBand, previewDark))
-        val bottomBand = parseBandColor(
-            PageEdgeChrome.bottomBandHex(previewModeName, pageEdges.bottom, customBand, previewDark)
-        )
         val bottomBandPx = with(density) { padBottom.toPx() }
-        val bands = Modifier.pageEdgeBands(topBand, bottomBand, bottomBandPx)
+        val bands = Modifier.pageEdgeBands(appearance, bottomBandPx)
 
         val contentPadding = when {
             !hideToolbar || shouldShowTopBar -> padding
@@ -3034,7 +3036,7 @@ fun WebViewScreen(
                                 webViewConfig = parentWebViewConfig,
                                 webViewCallbacks = webViewCallbacks,
                                 webViewManager = webViewManager,
-                                onTopTabAppearance = { topTabs = it },
+                                onVisibleTabsChanged = { visibleTabs = it },
                                 onWebViewCreated = { wv ->
                                     statusBarColorTracker?.detach()
                                     val tracker = com.webtoapp.core.webview.StatusBarPageColorTracker(
@@ -3579,24 +3581,9 @@ fun WebViewScreen(
     }
     }
 
-    val appearance = resolveStatusBarAppearance(
-        mode = previewMode?.name ?: "TRANSPARENT",
-        customColor = customBand,
-        backgroundType = previewBgType?.name ?: "COLOR",
-        backgroundImage = if (previewDark) statusConfig?.statusBarBackgroundImageDark else statusConfig?.statusBarBackgroundImage,
-        backgroundAlpha = (if (previewDark) statusConfig?.statusBarBackgroundAlphaDark else statusConfig?.statusBarBackgroundAlpha) ?: 1f,
-        darkIcons = if (previewDark) statusConfig?.statusBarDarkIconsDark else statusConfig?.statusBarDarkIcons,
-        pageTop = pageEdges.top,
-        pageForeground = pageEdges.stableTopForeground(),
-        topTabs = topTabs,
-        themeColor = (if (shouldShowTopBar) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background).toArgb(),
-        pageBehindBar = hideToolbar && !shouldShowTopBar,
-        browserToolbarVisible = shouldShowTopBar,
-        classicWindow = classicSystemBars
-    )
     SideEffect { onStatusBarAppearanceChanged(appearance) }
     if (!hideToolbar || statusConfig?.showStatusBarInFullscreen == true) {
-        StatusBarOverlay(appearance, statusBarHeightDp, Modifier.align(Alignment.TopStart))
+        StatusBarOverlay(appearance, statusBarHeightDp, Modifier.align(Alignment.TopStart), statusImage)
     }
 
     }

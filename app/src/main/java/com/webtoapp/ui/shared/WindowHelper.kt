@@ -140,7 +140,7 @@ object WindowHelper {
             if (showStatus) {
                 controller.show(WindowInsetsCompat.Type.statusBars())
                 val darkIcons = statusBarAppearance?.darkIcons ?: statusBarDarkIcons
-                    ?: if (color == Color.TRANSPARENT) !isDarkTheme else isColorLight(color)
+                    ?: if (Color.alpha(color) < 255) !isDarkTheme else PageEdgeChrome.preferDarkIcons(color)
                 controller.isAppearanceLightStatusBars = darkIcons
                 if (!enabled && statusBarAppearance == null) controller.isAppearanceLightNavigationBars = darkIcons
             } else {

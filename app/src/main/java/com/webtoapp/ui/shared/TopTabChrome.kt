@@ -3,17 +3,6 @@ package com.webtoapp.ui.shared
 import androidx.compose.runtime.mutableStateMapOf
 
 object TopTabChrome {
-    const val LIGHT_BG = "#FFFBFE"
-    const val DARK_BG = "#1C1B1F"
-
-    fun textIsLightOn(backgroundHex: String): Boolean = !isLight(backgroundHex)
-
-    fun isLight(hex: String): Boolean {
-        val rgb = parseRgb(hex) ?: return true
-        val luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255.0
-        return luminance > 0.5
-    }
-
     internal fun normalizeHex(hex: String?): String? =
         parseRgb(hex)?.joinToString(separator = "", prefix = "#") {
             it.toString(16).padStart(2, '0').uppercase()
@@ -36,10 +25,18 @@ object TopTabChrome {
     }
 }
 
-data class TopTabAppearance(val background: String, val darkContent: Boolean? = null)
+data class TabBarAppearance(val background: String, val darkContent: Boolean? = null)
+
+data class VisibleTabs(val top: TabBarAppearance? = null, val bottom: TabBarAppearance? = null)
+
+internal fun visibleTabs(bar: TabBarAppearance?, top: Boolean, hidden: Boolean): VisibleTabs = when {
+    hidden || bar == null -> VisibleTabs()
+    top -> VisibleTabs(top = bar)
+    else -> VisibleTabs(bottom = bar)
+}
 
 internal class TopTabColors {
-    private val samples = mutableStateMapOf<String, TopTabAppearance>()
+    private val samples = mutableStateMapOf<String, TabBarAppearance>()
     private var lastDisplayedColor: String? = null
 
     fun recordSample(siteId: String, color: String?, foreground: String? = null) {
@@ -50,16 +47,16 @@ internal class TopTabColors {
             return
         }
         val darkContent = foreground?.let { readableHeaderIsDark(android.graphics.Color.parseColor(background), it) }
-        samples[siteId] = TopTabAppearance(background, darkContent)
+        samples[siteId] = TabBarAppearance(background, darkContent)
     }
 
-    fun siteAppearance(siteId: String?, themeColor: String?): TopTabAppearance? =
-        siteId?.let(samples::get) ?: TopTabChrome.normalizeHex(themeColor)?.let { TopTabAppearance(it) }
+    fun siteAppearance(siteId: String?, themeColor: String?): TabBarAppearance? =
+        siteId?.let(samples::get) ?: TopTabChrome.normalizeHex(themeColor)?.let { TabBarAppearance(it) }
 
-    fun displayed(site: TopTabAppearance?, isDark: Boolean): TopTabAppearance =
-        site ?: TopTabAppearance(lastDisplayedColor ?: if (isDark) TopTabChrome.DARK_BG else TopTabChrome.LIGHT_BG)
+    fun displayed(site: TabBarAppearance?, isDark: Boolean): TabBarAppearance =
+        site ?: TabBarAppearance(lastDisplayedColor ?: PageEdgeChrome.themeHex(isDark))
 
-    fun rememberDisplayedColor(site: TopTabAppearance?) {
+    fun rememberDisplayedColor(site: TabBarAppearance?) {
         if (site != null) lastDisplayedColor = site.background
     }
 }

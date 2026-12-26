@@ -24,11 +24,10 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.shared.PageEdgeChrome
-import com.webtoapp.ui.shared.TopTabAppearance
+import com.webtoapp.ui.shared.StatusBarAppearance
+import com.webtoapp.ui.shared.VisibleTabs
 import com.webtoapp.ui.shared.effectiveBottomContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
-import com.webtoapp.ui.shared.parseBandColor
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.core.webview.WebViewCallbacks
 import com.webtoapp.data.model.WebViewConfig
@@ -83,9 +82,8 @@ fun BoxScope.ShellScaffoldLayout(
     onToggleFindBar: () -> Unit,
 
     statusBarHeightDp: Int,
-    pageTopColor: String? = null,
-    pageBottomColor: String? = null,
-    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
+    appearance: StatusBarAppearance,
+    onVisibleTabsChanged: (VisibleTabs) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -206,13 +204,8 @@ fun BoxScope.ShellScaffoldLayout(
             if (appType == "MULTI_WEB") Modifier.consumeWindowInsets(contentPadding) else Modifier
         )
 
-        val customBand = if (shellDark) config.webViewConfig.statusBarColorDark else config.webViewConfig.statusBarColor
-        val topBand = parseBandColor(PageEdgeChrome.topBandHex(shellMode, pageTopColor, customBand, shellDark))
-        val bottomBand = parseBandColor(
-            PageEdgeChrome.bottomBandHex(shellMode, pageBottomColor, customBand, shellDark)
-        )
         val bottomBandPx = with(density) { padBottom.toPx() }
-        val bands = Modifier.pageEdgeBands(topBand, bottomBand, bottomBandPx)
+        val bands = Modifier.pageEdgeBands(appearance, bottomBandPx)
         val bandedModifier = if (hideToolbar && !showToolbar) bands.then(contentModifier) else contentModifier
 
         Box(modifier = bandedModifier) {
@@ -243,7 +236,7 @@ fun BoxScope.ShellScaffoldLayout(
                 onWebViewRefUpdated = onWebViewRefUpdated,
                 onShowActivationDialog = onShowActivationDialog,
                 onActivityFinish = onActivityFinish,
-                onTopTabAppearance = onTopTabAppearance
+                onVisibleTabsChanged = onVisibleTabsChanged
             )
 
             if (isActivationChecked && (isActivated || !config.activationEnabled)) com.webtoapp.ui.shared.VirtualControllerLayer(
@@ -437,7 +430,7 @@ private fun ShellContentArea(
     onWebViewRefUpdated: (WebView) -> Unit,
     onShowActivationDialog: () -> Unit,
     onActivityFinish: () -> Unit,
-    onTopTabAppearance: (TopTabAppearance?) -> Unit = {}
+    onVisibleTabsChanged: (VisibleTabs) -> Unit = {}
 ) {
 
     if (!isActivationChecked) {
@@ -486,7 +479,7 @@ private fun ShellContentArea(
         onBrowserSurfaceCreated = onBrowserSurfaceCreated,
             onWebViewRefUpdated = onWebViewRefUpdated,
             onActivityFinish = onActivityFinish,
-            onTopTabAppearance = onTopTabAppearance
+            onVisibleTabsChanged = onVisibleTabsChanged
         )
     }
 }

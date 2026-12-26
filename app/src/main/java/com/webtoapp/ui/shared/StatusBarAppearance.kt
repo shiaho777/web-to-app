@@ -13,11 +13,11 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowInsetsControllerCompat
 import com.webtoapp.core.webview.PageEdgeColors
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 data class StatusBarAppearance(
     val bandColor: Int?,
-    val imagePath: String?,
+    val topMarginColor: Int,
+    val navigation: NavigationBarAppearance,
     val imageAlpha: Float,
     val darkIcons: Boolean,
     val windowColor: Int
@@ -51,63 +51,82 @@ internal fun resolveStatusBarAppearance(
     mode: String,
     customColor: String?,
     backgroundType: String,
-    backgroundImage: String?,
+    imageSamples: IntArray?,
     backgroundAlpha: Float,
     darkIcons: Boolean?,
     pageTop: String?,
-    topTabs: TopTabAppearance?,
+    topTabs: TabBarAppearance?,
     themeColor: Int,
     pageBehindBar: Boolean,
     browserToolbarVisible: Boolean,
     classicWindow: Boolean,
-    pageForeground: String? = null
+    pageForeground: String? = null,
+    pageBottom: String? = null,
+    bottomTabs: TabBarAppearance? = null,
+    navigationBehindContent: Boolean = true
 ): StatusBarAppearance {
-    val imagePath = backgroundImage?.takeIf { backgroundType == "IMAGE" && !classicWindow }
+    val image = backgroundType == "IMAGE" && !classicWindow
     val alpha = backgroundAlpha.coerceIn(0f, 1f)
-    val sampledColor = parseStatusBarColor(pageTop)
+    val sampledColor = PageEdgeChrome.parse(pageTop)
     val transparent = mode == "TRANSPARENT"
-    val tabColor = parseStatusBarColor(topTabs?.background).takeUnless { browserToolbarVisible }
+    val tabColor = PageEdgeChrome.parse(topTabs?.background).takeUnless { browserToolbarVisible }
     val contentColor = when {
         browserToolbarVisible -> themeColor
         tabColor != null -> tabColor
         else -> sampledColor ?: themeColor
     }
-    val configuredColor = parseStatusBarColor(customColor)
+    val configuredColor = PageEdgeChrome.parse(customColor)
     val color = when {
-        imagePath != null -> if (pageBehindBar) contentColor else themeColor
+        image -> if (pageBehindBar) contentColor else themeColor
         transparent -> if (classicWindow) themeColor else contentColor
         mode == "PAGE_TOP" -> sampledColor ?: configuredColor ?: themeColor
         mode == "CUSTOM" -> configuredColor ?: themeColor
         else -> themeColor
     }
-    val bandAlpha = if (transparent || imagePath != null) 1f else alpha
-    val visibleColor = ColorUtils.compositeColors(
-        ColorUtils.setAlphaComponent(color, (bandAlpha * Color.alpha(color)).roundToInt()),
-        themeColor
-    )
-    val drawBand = !classicWindow && (!transparent || !pageBehindBar)
-    val followsHeader = imagePath == null && !browserToolbarVisible &&
-        (mode == "PAGE_TOP" || (transparent && !classicWindow))
+    val surface = PageEdgeChrome.composite(color, if (transparent || image) 1f else alpha, themeColor)
+    val visible = if (image && imageSamples != null && alpha > 0f) {
+        imageBackdrop(imageSamples, alpha, surface)
+    } else surface
+    val drawBand = !classicWindow && !image && (!transparent || !pageBehindBar)
     val headerDark = when {
-        !followsHeader -> null
-        tabColor != null -> topTabs?.darkContent.takeIf { visibleColor == tabColor }
-        visibleColor == sampledColor -> readableHeaderIsDark(visibleColor, pageForeground)
+        browserToolbarVisible || (transparent && classicWindow) -> null
+        image && visible != surface -> null
+        !image && mode != "PAGE_TOP" && !transparent && (mode != "CUSTOM" || configuredColor == null) -> null
+        tabColor != null -> topTabs?.darkContent.takeIf { visible == tabColor }
+        visible == sampledColor -> readableHeaderIsDark(visible, pageForeground)
         else -> null
     }
-    val useDarkIcons = darkIcons ?: headerDark ?: PageEdgeChrome.preferDarkIcons(visibleColor)
     return StatusBarAppearance(
-        bandColor = visibleColor.takeIf { drawBand && imagePath == null },
-        imagePath = imagePath,
+        bandColor = visible.takeIf { drawBand },
+        topMarginColor = surface,
+        navigation = PageEdgeChrome.resolveNavigationBar(
+            mode, pageBottom, customColor, darkIcons, themeColor, classicWindow,
+            bottomTabs, if (image) 1f else alpha, navigationBehindContent
+        ),
         imageAlpha = alpha,
-        darkIcons = useDarkIcons,
-        windowColor = if (classicWindow) visibleColor else Color.TRANSPARENT
+        darkIcons = darkIcons ?: headerDark ?: PageEdgeChrome.preferDarkIcons(visible),
+        windowColor = if (classicWindow) visible else Color.TRANSPARENT
     )
+}
+
+internal fun imageBackdrop(samples: IntArray, alpha: Float, background: Int): Int {
+    if (samples.isEmpty()) return background
+    var red = 0
+    var green = 0
+    var blue = 0
+    for (sample in samples) {
+        val pixel = PageEdgeChrome.composite(sample, alpha, background)
+        red += Color.red(pixel)
+        green += Color.green(pixel)
+        blue += Color.blue(pixel)
+    }
+    return Color.rgb(red / samples.size, green / samples.size, blue / samples.size)
 }
 
 private const val MIN_HEADER_CONTRAST = 3.0
 
 internal fun readableHeaderIsDark(background: Int, pageForeground: String?): Boolean? {
-    val foreground = parseStatusBarColor(pageForeground)
+    val foreground = PageEdgeChrome.parse(pageForeground)
     if (foreground != null && Color.alpha(foreground) == 255 &&
         ColorUtils.calculateContrast(foreground, background) >= MIN_HEADER_CONTRAST
     ) {
@@ -115,6 +134,3 @@ internal fun readableHeaderIsDark(background: Int, pageForeground: String?): Boo
     }
     return null
 }
-
-private fun parseStatusBarColor(hex: String?): Int? =
-    hex?.let { runCatching { Color.parseColor(it) }.getOrNull() }

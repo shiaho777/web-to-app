@@ -19,8 +19,8 @@ class TopTabChromeTest {
     @Test
     fun `switching tabs keeps a displayed color until the destination has its own`() {
         val colors = TopTabColors()
-        assertThat(colors.displayed(null, false).background).isEqualTo(TopTabChrome.LIGHT_BG)
-        assertThat(colors.displayed(null, true).background).isEqualTo(TopTabChrome.DARK_BG)
+        assertThat(colors.displayed(null, false).background).isEqualTo(PageEdgeChrome.themeHex(false))
+        assertThat(colors.displayed(null, true).background).isEqualTo(PageEdgeChrome.themeHex(true))
 
         colors.recordSample("first", "#112233")
         colors.rememberDisplayedColor(colors.siteAppearance("first", null))
@@ -33,14 +33,6 @@ class TopTabChromeTest {
         colors.rememberDisplayedColor(colors.siteAppearance("second", null))
         assertThat(colors.displayed(colors.siteAppearance("second", null), false).background).isEqualTo("#FFFFFF")
         assertThat(colors.displayed(colors.siteAppearance("first", null), false).background).isEqualTo("#112233")
-    }
-
-    @Test
-    fun `text contrast follows the bar luminance`() {
-        assertThat(TopTabChrome.textIsLightOn("#112233")).isTrue()
-        assertThat(TopTabChrome.textIsLightOn("#F5F5F5")).isFalse()
-        assertThat(TopTabChrome.isLight("#FFFFFF")).isTrue()
-        assertThat(TopTabChrome.isLight("#000000")).isFalse()
     }
 
     @Test
