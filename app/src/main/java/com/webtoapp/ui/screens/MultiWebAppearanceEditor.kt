@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,7 +27,7 @@ import com.webtoapp.data.model.MultiWebPicture
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.ui.components.ColorPickerDialog
 import com.webtoapp.ui.design.*
-import com.webtoapp.ui.shared.parseBandColor
+import com.webtoapp.ui.shared.TopTabAppearance
 import com.webtoapp.ui.shell.*
 import java.io.File
 
@@ -165,10 +164,8 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                     val top = config.displayMode == "TOP_TABS"
                                     val style = config.appearance ?: MultiWebAppearance()
                                     val surface = MaterialTheme.colorScheme.surface
-                                    val color = when (style.backgroundMode(top)) {
-                                        "CUSTOM" -> style.backgroundColor
-                                        "PAGE" -> site.themeColor
-                                        else -> null
+                                    val bar = remember(style, top, surface, site.themeColor) {
+                                        style.resolveTabBar(top, surface, TopTabAppearance(site.themeColor))
                                     }
                                     val state = rememberLazyListState()
                                     LaunchedEffect(selected) { state.animateScrollToItem(selected) }
@@ -178,7 +175,7 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
                                     }
                                     val strip: @Composable () -> Unit = {
                                         MultiWebTabStrip(sites, selected, state, config.showSiteIcons, top,
-                                            parseBandColor(color)?.compositeOver(surface) ?: surface, applyInsets = false,
+                                            bar, applyInsets = false,
                                             onSwipe = if (style.canSwipe(top) && style.swipeArea == "BAR") step else null
                                         ) { selectedId = sites[it].id }
                                     }

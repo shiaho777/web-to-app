@@ -4,11 +4,16 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.Rect
 import android.view.View
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.webview.StatusBarPageColorSampler
 import com.webtoapp.core.webview.pageEdgeStrip
+import com.webtoapp.data.model.MultiWebAppearance
+import com.webtoapp.data.model.MultiWebPicture
+import com.webtoapp.ui.shell.resolveTabBar
+import com.webtoapp.ui.shell.samplesTabHeader
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +24,62 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PageEdgeChromeTest {
+
+    @Test
+    fun `custom and page tabs share readable header text and automatic icons on the same blue`() {
+        val blue = "#5E72E3"
+        val colors = TopTabColors()
+        val custom = MultiWebAppearance(tabBackground = "CUSTOM", backgroundColor = blue.lowercase())
+        val page = MultiWebAppearance(tabBackground = "PAGE")
+        val surface = ComposeColor.White
+        assertThat(custom.samplesTabHeader(true)).isTrue()
+        assertThat(page.samplesTabHeader(true)).isTrue()
+        val preview = custom.resolveTabBar(true, surface, null)
+        assertThat(preview).isEqualTo(TopTabAppearance(blue, false))
+        assertThat(page.resolveTabBar(true, surface, TopTabAppearance(blue))).isEqualTo(preview)
+        for (foreground in listOf("#FFFFFF", "#000000", null, "#6974E3", "#000000", "#FFFFFF")) {
+            colors.recordSample("router", blue, foreground)
+            val sample = colors.siteAppearance("router", null)
+            val bar = custom.resolveTabBar(true, surface, sample)
+            val dark = foreground == "#000000"
+            assertThat(bar).isEqualTo(TopTabAppearance(blue, dark))
+            assertThat(page.resolveTabBar(true, surface, sample)).isEqualTo(bar)
+            for (mode in listOf("TRANSPARENT", "PAGE_TOP")) {
+                assertThat(statusBar(mode, pageTop = blue, topTabs = bar).darkIcons).isEqualTo(dark)
+                assertThat(statusBar(mode, pageTop = blue, topTabs = bar, darkIcons = !dark).darkIcons).isEqualTo(!dark)
+            }
+        }
+        colors.recordSample("router", blue, "#000000")
+        colors.recordSample("router", null)
+        assertThat(custom.resolveTabBar(true, surface, colors.siteAppearance("router", null))).isEqualTo(preview)
+        assertThat(statusBar(topTabs = preview).darkIcons).isFalse()
+    }
+
+    @Test
+    fun `unrelated pages and surfaces never supply a custom tab foreground`() {
+        val blue = "#5E72E3"
+        val custom = MultiWebAppearance(tabBackground = "CUSTOM", backgroundColor = blue)
+        val blackText = TopTabAppearance("#FFFFFF", true)
+        val surface = ComposeColor.White
+        val bar = custom.resolveTabBar(true, surface, blackText)
+        assertThat(bar).isEqualTo(TopTabAppearance(blue, false))
+        assertThat(statusBar("PAGE_TOP", pageTop = "#FFFFFF", topTabs = bar).darkIcons).isTrue()
+        assertThat(statusBar("CUSTOM", customColor = blue, topTabs = bar).darkIcons).isTrue()
+        assertThat(custom.samplesTabHeader(false)).isFalse()
+        assertThat(custom.resolveTabBar(false, surface, bar).darkContent).isNull()
+        for (style in listOf(
+            custom.copy(tabBackground = "THEME"), custom.copy(background = MultiWebPicture()),
+            custom.copy(backgroundColor = "#805E72E3"), custom.copy(backgroundColor = "invalid")
+        )) {
+            assertThat(style.samplesTabHeader(true)).isFalse()
+            assertThat(style.resolveTabBar(true, surface, bar).darkContent).isNull()
+        }
+        for (color in listOf("#FFFFFF", "#777777", "#FFFF00", "#3598DB", "#000000")) {
+            val result = custom.copy(backgroundColor = color).resolveTabBar(true, surface, bar)
+            assertThat(result).isEqualTo(TopTabAppearance(color))
+            assertThat(statusBar(topTabs = result).darkIcons).isEqualTo(color != "#000000")
+        }
+    }
 
     @Test
     fun `adaptive tabs carry their own header contrast through same-color site switches`() {

@@ -32,6 +32,8 @@ import com.webtoapp.core.shell.MultiWebShellConfig
 import com.webtoapp.core.shell.MultiWebSiteShellConfig
 import com.webtoapp.data.model.MultiWebAppearance
 import com.webtoapp.data.model.MultiWebPicture
+import com.webtoapp.ui.shared.TopTabAppearance
+import com.webtoapp.ui.shared.TopTabChrome
 import com.webtoapp.ui.shared.parseBandColor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +95,43 @@ internal fun MultiWebBackdrop(modifier: Modifier = Modifier, content: @Composabl
         }
         CompositionLocalProvider(LocalContentColor provides foreground, content = content)
     }
+}
+
+internal fun MultiWebAppearance.samplesTabHeader(top: Boolean): Boolean = when (backgroundMode(top)) {
+    "PAGE" -> true
+    "CUSTOM" -> top && background == null && parseBandColor(backgroundColor)?.alpha == 1f
+    else -> false
+}
+
+internal fun MultiWebAppearance.resolveTabBar(top: Boolean, surface: Color, page: TopTabAppearance?): TopTabAppearance {
+    val mode = backgroundMode(top)
+    val color = when (mode) {
+        "PAGE" -> parseBandColor(page?.background)
+        "CUSTOM" -> parseBandColor(backgroundColor)
+        else -> null
+    }
+    val visible = color?.compositeOver(surface) ?: surface
+    val hex = "#%06X".format(visible.toArgb() and 0xFFFFFF)
+    if (!top || !samplesTabHeader(top)) return TopTabAppearance(hex)
+    val header = page?.takeIf { hex.equals(it.background, ignoreCase = true) }?.darkContent
+    val darkContent = when {
+        header != null -> header
+        preferLightTabText(visible, hex) -> false
+        else -> null
+    }
+    return TopTabAppearance(hex, darkContent)
+}
+
+private const val MIN_WHITE_TAB_CONTRAST = 4f
+private const val MIN_TAB_SATURATION = 0.5f
+
+private fun preferLightTabText(background: Color, hex: String): Boolean {
+    val whiteContrast = contrast(Color.White, background)
+    if (whiteContrast < MIN_WHITE_TAB_CONTRAST || whiteContrast >= contrast(Color.Black, background)) return false
+    if (!TopTabChrome.textIsLightOn(hex)) return false
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(background.toArgb(), hsl)
+    return hsl[1] >= MIN_TAB_SATURATION
 }
 
 internal fun readableOn(background: Color): Color =
