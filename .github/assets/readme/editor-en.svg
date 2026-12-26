@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="106" height="34" viewBox="0 0 106 34">
+<rect width="106" height="34" rx="10" fill="#ffe4d5"/>
+<g transform="translate(6 5) scale(.7)"><path d="M7 12h6m6 0h8M7 22h10m6 0h4M19 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 22a3 3 0 1 1-6 0 3 3 0 1 1 6 0" fill="none" stroke="#18232f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="66" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#18232f">Settings</text>
+</svg>

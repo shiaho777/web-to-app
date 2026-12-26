@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="34" viewBox="0 0 112 34">
+<rect width="112" height="34" rx="10" fill="#d4f5e7"/>
+<g transform="translate(6 5) scale(.7)"><path d="M12 5l13 9-13 9z" fill="none" stroke="#18232f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="69" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#18232f">快速上手</text>
+</svg>

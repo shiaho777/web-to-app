@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="34" viewBox="0 0 108 34">
+<rect width="108" height="34" rx="10" fill="#e0e8ff"/>
+<g transform="translate(6 5) scale(.7)"><path d="M7 7h8v8H7z M19 7h8v8h-8z M7 19h8v8H7z M19 19h8v8h-8z" fill="none" stroke="#18232f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="67" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="14" fill="#18232f">Projects</text>
+</svg>
