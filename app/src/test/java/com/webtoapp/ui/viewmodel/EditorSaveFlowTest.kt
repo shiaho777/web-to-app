@@ -8,6 +8,11 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.host.html.HtmlHistory
+import com.webtoapp.core.host.html.HtmlUpdate
+import com.webtoapp.core.host.html.nextHtmlVersion
+import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.ui.screens.htmlRevisionTree
 import com.webtoapp.data.dao.WebAppDao
 import com.webtoapp.data.database.AppDatabase
 import com.webtoapp.data.model.AppType
@@ -277,6 +282,8 @@ class EditorSaveFlowTest {
         assertThat(failed.exceptionOrNull()).isInstanceOf(SQLiteFullException::class.java)
         assertThat(realDao.getWebAppById(savedId)?.htmlConfig?.projectId).isEqualTo("published")
         assertThat(projects.list().orEmpty()).asList().containsExactly("published")
+        val history = HtmlHistory(context, checkNotNull(realDao.getWebAppById(savedId)))
+        assertThat(history.revisions(HtmlConfig(projectId = "published"))).isEmpty()
         assertThat(oldFile.readText()).contains("Published")
         assertThat(input.readText()).contains("Draft")
 
@@ -284,9 +291,82 @@ class EditorSaveFlowTest {
         viewModel.updateHtmlApp(savedId, "Updated", config, null)
         val after = checkNotNull(realDao.getWebAppById(savedId))
         assertThat(after.name).isEqualTo("Updated")
+        assertThat(history.revisions(checkNotNull(after.htmlConfig))).hasSize(2)
         assertThat(File(checkNotNull(after.htmlConfig).files.single().path).readText()).contains("Draft")
         assertThat(oldFile.exists()).isFalse()
         assertThat(input.exists()).isFalse()
+    }
+
+    @Test
+    fun `reviewed HTML replacement and branching preserve identity, settings and both lines of history`(): Unit = runBlocking {
+        val dao = database.webAppDao()
+        val model = mainViewModel(dao)
+        val root = File(context.filesDir, "html_projects/initial").apply { mkdirs() }
+        val entry = File(root, "start.html").apply { writeText("one") }
+        File(root, "old.js").writeText("old")
+        val shared = File(root, "static/logo.png").apply { parentFile!!.mkdirs(); writeText("same") }
+        val config = HtmlConfig(
+            projectId = "initial", entryFile = entry.name, files = listOf(htmlFile(entry)),
+            backgroundColor = "#112233", allowFileAccess = false
+        )
+        val id = dao.insert(WebApp(
+            name = "HTML", url = "", appType = AppType.HTML, packageName = "org.example.stable",
+            htmlConfig = config, apkExportConfig = ApkExportConfig(customVersionCode = 5, customVersionName = "1.3.5")
+        ))
+        val original = checkNotNull(dao.getWebAppById(id))
+        val history = HtmlHistory(context, original)
+        val source = File(context.cacheDir, "folder_import_test").apply { mkdirs() }
+        File(source, entry.name).writeText("two")
+        File(source, "new.js").writeText("new")
+        shared.copyTo(File(source, "static/logo.png"))
+        val before = history.snapshot(config)
+        val after = history.snapshot(source, entry.name)
+        val changes = after.changesFrom(before)
+        assertThat(changes.added).containsExactly("new.js")
+        assertThat(changes.removed).containsExactly("old.js")
+        assertThat(changes.modified).containsExactly("start.html")
+        val version = nextHtmlVersion(original, emptyList(), 8)
+        assertThat(version).isEqualTo(9 to "1.3.6")
+        val review = HtmlUpdate(before, after, note = "Second", version = version)
+        File(source, "new.js").delete()
+        val failed = runCatching { model.replaceHtmlProject(original, config, source.path, review) }
+        assertThat(failed.isFailure).isTrue()
+        assertThat(dao.getWebAppById(id)).isEqualTo(original)
+        assertThat(history.revisions(config)).isEmpty()
+        assertThat(entry.readText()).isEqualTo("one")
+        File(source, "new.js").writeText("new")
+        model.replaceHtmlProject(original, config, source.path, review)
+        val second = checkNotNull(dao.getWebAppById(id))
+        val current = checkNotNull(second.htmlConfig)
+        assertThat(second.packageName).isEqualTo(original.packageName)
+        assertThat(current.backgroundColor).isEqualTo(config.backgroundColor)
+        assertThat(current.allowFileAccess).isFalse()
+        assertThat(second.apkExportConfig?.customVersionCode).isEqualTo(9)
+        assertThat(source.exists()).isFalse()
+        assertThat(root.exists()).isFalse()
+        val revisions = history.revisions(current)
+        assertThat(revisions.map { it.note }).containsExactly("", "Second").inOrder()
+        assertThat(history.read(revisions.first())).isEqualTo(before)
+        assertThat(history.read(revisions.last())).isEqualTo(after)
+        val objects = File(context.noBackupFilesDir, "html_history/$id-${second.createdAt}/objects")
+        assertThat(objects.walk().filter { it.isFile }.count()).isEqualTo(7)
+        val branch = HtmlUpdate(after, before, revisions.first(), "Fork", nextHtmlVersion(second, revisions, null))
+        model.replaceHtmlProject(second, current, null, branch)
+        val third = checkNotNull(dao.getWebAppById(id))
+        val restored = checkNotNull(third.htmlConfig)
+        assertThat(history.snapshot(restored)).isEqualTo(before)
+        assertThat(third.apkExportConfig?.customVersionCode).isEqualTo(10)
+        val tree = history.revisions(restored)
+        assertThat(tree.map { it.parent }).containsExactly(null, 1, 1).inOrder()
+        assertThat(htmlRevisionTree(tree).map { it.first.number }).containsExactly(1, 3, 2).inOrder()
+        assertThat(history.read(tree[1])).isEqualTo(after)
+        assertThat(nextHtmlVersion(original, tree, null)?.first).isEqualTo(11)
+        assertThat(nextHtmlVersion(original, tree, Int.MAX_VALUE.toLong())).isNull()
+        assertThat(runCatching { model.replaceHtmlProject(second, current, null, branch) }.isFailure).isTrue()
+        assertThat(history.revisions(restored)).isEqualTo(tree)
+        history.clear()
+        assertThat(history.revisions(restored)).isEmpty()
+        assertThat(history.snapshot(restored)).isEqualTo(before)
     }
 
     private fun mainViewModel(dao: WebAppDao): MainViewModel =

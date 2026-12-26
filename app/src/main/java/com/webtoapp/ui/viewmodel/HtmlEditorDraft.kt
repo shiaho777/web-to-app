@@ -184,6 +184,7 @@ internal class HtmlEditorDraft(
 
     private var recoveryPending by mutableStateOf(store.restoring)
     val awaitingRecovery: Boolean get() = recoveryPending && !initialized
+    val filesModified: Boolean get() = initialized && files != baseline.manualFiles
     val modified: Boolean get() = initialized && currentState() != baseline
 
     internal val cleanup: Job

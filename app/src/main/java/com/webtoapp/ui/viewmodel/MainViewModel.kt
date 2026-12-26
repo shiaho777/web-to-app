@@ -6,6 +6,10 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.webtoapp.core.home.AppListSortStore
+import com.webtoapp.core.host.html.HtmlHistory
+import com.webtoapp.core.host.html.HtmlUpdate
+import com.webtoapp.core.host.html.withHtmlVersion
+import kotlinx.coroutines.sync.withLock
 import com.webtoapp.core.host.files.EditorScriptFiles
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.dao.CategoryMove
@@ -656,6 +660,7 @@ class MainViewModel(
         appId: Long,
         typeName: String,
         iconUri: Uri?,
+        htmlUpdate: HtmlUpdate? = null,
         applyUpdate: suspend EditorSaveFiles.(existingApp: WebApp, savedIconPath: String?) -> WebApp
     ) = withContext(Dispatchers.IO) {
         val existingApp = repository.getWebApp(appId) ?: throw EditorSaveException(Strings.appNotFound)
@@ -664,6 +669,10 @@ class MainViewModel(
         try {
             val savedIconPath = files.saveIcon(iconUri, existingApp.iconPath)
             val updatedApp = files.applyUpdate(existingApp, savedIconPath)
+            val history = if (existingApp.appType == AppType.HTML && existingApp.htmlConfig != null &&
+                updatedApp.htmlConfig != null && existingApp.htmlConfig.projectId != updatedApp.htmlConfig.projectId
+            ) HtmlHistory(getApplication(), existingApp) else null
+            history?.let { files.stageHistory(it, existingApp, updatedApp, htmlUpdate) }
             withContext(NonCancellable) {
                 if (!repository.updateWebAppIfPresent(updatedApp)) {
                     throw EditorSaveException(Strings.appNotFound)
@@ -672,6 +681,7 @@ class MainViewModel(
                 _uiState.value = UiState.Success(Strings.appUpdatedSuccessfully.replaceFirst("%s", typeName))
             }
             try {
+                history?.discardIndex(requireNotNull(existingApp.htmlConfig))
                 files.cleanupDrafts()
                 deleteReplacedIconIfUnused(existingApp.iconPath, updatedApp.iconPath)
                 deleteUnusedGalleryFiles(existingApp.galleryConfig, updatedApp.galleryConfig)
@@ -1304,7 +1314,7 @@ class MainViewModel(
         htmlConfig: HtmlConfig?,
         iconUri: Uri?,
         themeType: String = "AURORA"
-    ) = updateApp(appId, "HTML", iconUri) { existingApp, savedIconPath ->
+    ) = updateHtmlProject(appId, iconUri) { existingApp, savedIconPath ->
         val context = getApplication<Application>()
 
         val previous = existingApp.htmlConfig
@@ -1346,48 +1356,50 @@ class MainViewModel(
         }
     }
 
-    suspend fun updateZipHtmlApp(
+    private suspend fun updateHtmlProject(
         appId: Long,
-        name: String,
-        extractedDir: String,
-        entryFile: String,
         iconUri: Uri?,
-        enableJavaScript: Boolean = true,
-        enableLocalStorage: Boolean = true,
-        loadMode: HtmlLoadMode = HtmlLoadMode.AUTO,
-        port: Int = 0,
-        portConflictMode: com.webtoapp.data.model.PortConflictMode = com.webtoapp.data.model.PortConflictMode.AUTO_KILL
-    ) = updateApp(appId, "HTML", iconUri) { existingApp, savedIconPath ->
+        update: HtmlUpdate? = null,
+        applyUpdate: suspend EditorSaveFiles.(WebApp, String?) -> WebApp
+    ) = HtmlHistory.lock.withLock {
+        updateApp(appId, "HTML", iconUri, update, applyUpdate)
+    }
+
+    internal suspend fun replaceHtmlProject(
+        app: WebApp,
+        settings: HtmlConfig,
+        extractedDir: String?,
+        update: HtmlUpdate
+    ) = updateHtmlProject(app.id, null, update) { current, _ ->
         val context = getApplication<Application>()
-
+        val previous = requireNotNull(current.htmlConfig)
+        require(current.createdAt == app.createdAt && previous.projectId == app.htmlConfig?.projectId)
+        require(current.apkExportConfig == app.apkExportConfig)
         val projectId = newHtmlProject()
-        val savedFiles = copyBuildOutputToStorage(context, extractedDir, projectId)
-        cleanupZipDraftOnSuccess(extractedDir)
-
-        if (savedFiles.none { it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) }) {
-            AppLogger.e("MainViewModel", "No HTML files found in updated ZIP project")
-            throw EditorSaveException(Strings.saveFailedNoHtmlInZip)
+        val files = if (update.parent != null) {
+            buildList {
+                HtmlHistory(context, current).restore(update.parent) { name, source ->
+                    val path = HtmlStorage.saveFromTempFile(context, source.path, name, projectId)
+                        ?: throw EditorSaveException(Strings.saveFailedCannotProcessHtml)
+                    add(HtmlFile(name, path, HtmlProjectHelper.detectFileType(name)))
+                }
+            }
+        } else {
+            val source = requireNotNull(extractedDir)
+            copyBuildOutputToStorage(context, source, projectId).also { cleanupZipDraftOnSuccess(source) }
         }
-
-        AppLogger.d("MainViewModel", "ZIP HTML app updated: projectId=$projectId, files=${savedFiles.size}, entry=$entryFile")
-
-        val finalHtmlConfig = HtmlConfig(
+        val config = previous.copy(
             projectId = projectId,
-            entryFile = entryFile,
-            files = savedFiles,
-            enableJavaScript = enableJavaScript,
-            enableLocalStorage = enableLocalStorage,
-            loadMode = loadMode,
-            port = port,
-            portConflictMode = portConflictMode
+            projectDir = null,
+            entryFile = update.after.entry,
+            files = files,
+            enableJavaScript = settings.enableJavaScript,
+            enableLocalStorage = settings.enableLocalStorage,
+            loadMode = settings.loadMode,
+            port = settings.port,
+            portConflictMode = settings.portConflictMode
         )
-
-        existingApp.copy(
-            name = name.ifBlank { existingApp.name },
-            iconPath = savedIconPath,
-            htmlConfig = finalHtmlConfig,
-            updatedAt = System.currentTimeMillis()
-        )
+        current.copy(htmlConfig = config, updatedAt = System.currentTimeMillis()).withHtmlVersion(update.version)
     }
 
     internal suspend fun saveOfflinePack(draft: OfflinePackDraft) {
@@ -1506,6 +1518,13 @@ private class EditorSaveFiles(private val context: Context) {
 
     fun newHtmlProject(): String = HtmlStorage.generateProjectId().also { projectId = it }
 
+    private var history: HtmlHistory? = null
+
+    fun stageHistory(store: HtmlHistory, previous: WebApp, next: WebApp, update: HtmlUpdate?) {
+        history = store
+        store.stage(previous, next, update)
+    }
+
     private val draftsToClean = mutableSetOf<File>()
 
     fun cleanupHtmlDraftOnSuccess(files: List<HtmlFile>) {
@@ -1520,7 +1539,9 @@ private class EditorSaveFiles(private val context: Context) {
         val source = File(extractedDir).canonicalFile
         if (!source.path.startsWith(cache.path + File.separator)) return
         val firstDirectory = source.relativeTo(cache).path.substringBefore(File.separator)
-        if (firstDirectory.startsWith("zip_import_")) draftsToClean.add(File(cache, firstDirectory))
+        if (firstDirectory.startsWith("zip_import_") || firstDirectory.startsWith("folder_import_")) {
+            draftsToClean.add(File(cache, firstDirectory))
+        }
     }
 
     fun cleanupDrafts() {
@@ -1532,6 +1553,7 @@ private class EditorSaveFiles(private val context: Context) {
     fun discard() {
         IconStorage.deleteIcon(iconPath)
         MediaStorage.deleteMedia(mediaPath)
+        history?.rollback()
         projectId?.let { HtmlStorage.deleteProject(context, it) }
     }
 }

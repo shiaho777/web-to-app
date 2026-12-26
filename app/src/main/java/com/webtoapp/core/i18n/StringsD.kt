@@ -5,6 +5,123 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
 object StringsD {
+    val htmlUpdateProject: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "更新项目"
+        AppLanguage.ENGLISH -> "Update project"
+        AppLanguage.ARABIC -> "تحديث المشروع"
+        AppLanguage.PORTUGUESE -> "Atualizar projeto"
+        AppLanguage.SPANISH -> "Actualizar proyecto"
+        AppLanguage.FRENCH -> "Mettre à jour le projet"
+        AppLanguage.GERMAN -> "Projekt aktualisieren"
+        AppLanguage.RUSSIAN -> "Обновить проект"
+        AppLanguage.JAPANESE -> "プロジェクトを更新"
+        AppLanguage.KOREAN -> "프로젝트 업데이트"
+    }
+
+    val htmlBranchFrom: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从此版本新建分支"
+        AppLanguage.ENGLISH -> "Branch from this version"
+        AppLanguage.ARABIC -> "إنشاء فرع من هذا الإصدار"
+        AppLanguage.PORTUGUESE -> "Criar ramo desta versão"
+        AppLanguage.SPANISH -> "Crear rama desde esta versión"
+        AppLanguage.FRENCH -> "Créer une branche depuis cette version"
+        AppLanguage.GERMAN -> "Von dieser Version abzweigen"
+        AppLanguage.RUSSIAN -> "Создать ветку от этой версии"
+        AppLanguage.JAPANESE -> "この版から分岐"
+        AppLanguage.KOREAN -> "이 버전에서 분기"
+    }
+
+    val htmlBumpVersion: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "递增 APK 版本号"
+        AppLanguage.ENGLISH -> "Increment APK version"
+        AppLanguage.ARABIC -> "زيادة رقم إصدار APK"
+        AppLanguage.PORTUGUESE -> "Incrementar versão do APK"
+        AppLanguage.SPANISH -> "Incrementar versión del APK"
+        AppLanguage.FRENCH -> "Incrémenter la version de l’APK"
+        AppLanguage.GERMAN -> "APK-Version erhöhen"
+        AppLanguage.RUSSIAN -> "Повысить версию APK"
+        AppLanguage.JAPANESE -> "APK のバージョンを上げる"
+        AppLanguage.KOREAN -> "APK 버전 올리기"
+    }
+
+    val htmlUnchanged: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件和入口没有变化"
+        AppLanguage.ENGLISH -> "Files and entry point are unchanged"
+        AppLanguage.ARABIC -> "لم تتغير الملفات ونقطة الدخول"
+        AppLanguage.PORTUGUESE -> "Arquivos e entrada sem alterações"
+        AppLanguage.SPANISH -> "Archivos y entrada sin cambios"
+        AppLanguage.FRENCH -> "Fichiers et point d’entrée inchangés"
+        AppLanguage.GERMAN -> "Dateien und Einstiegspunkt unverändert"
+        AppLanguage.RUSSIAN -> "Файлы и точка входа не изменились"
+        AppLanguage.JAPANESE -> "ファイルと開始ページに変更はありません"
+        AppLanguage.KOREAN -> "파일과 시작 페이지가 변경되지 않았습니다"
+    }
+
+    val htmlUpdateWarning: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将替换当前项目的全部文件。原版本保存在本机，可从版本历史新建分支。"
+        AppLanguage.ENGLISH -> "This replaces all project files. The previous version stays on this device and can be used to start a branch."
+        AppLanguage.ARABIC -> "سيتم استبدال كل ملفات المشروع. يبقى الإصدار السابق على هذا الجهاز ويمكن إنشاء فرع منه."
+        AppLanguage.PORTUGUESE -> "Todos os arquivos serão substituídos. A versão anterior fica neste dispositivo e pode iniciar um ramo."
+        AppLanguage.SPANISH -> "Se reemplazarán todos los archivos. La versión anterior se conserva en este dispositivo y permite crear una rama."
+        AppLanguage.FRENCH -> "Tous les fichiers seront remplacés. La version précédente restera sur cet appareil pour créer une branche."
+        AppLanguage.GERMAN -> "Alle Projektdateien werden ersetzt. Die alte Version bleibt auf diesem Gerät und kann als Ausgangspunkt für einen Zweig dienen."
+        AppLanguage.RUSSIAN -> "Все файлы проекта будут заменены. Предыдущая версия останется на устройстве, от неё можно создать ветку."
+        AppLanguage.JAPANESE -> "すべてのファイルを置き換えます。前の版はこの端末に保存され、そこから分岐できます。"
+        AppLanguage.KOREAN -> "모든 프로젝트 파일을 교체합니다. 이전 버전은 이 기기에 저장되며 새 분기를 만들 수 있습니다."
+    }
+
+    val htmlClearHistory: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "清空版本历史"
+        AppLanguage.ENGLISH -> "Clear version history"
+        AppLanguage.ARABIC -> "مسح سجل الإصدارات"
+        AppLanguage.PORTUGUESE -> "Limpar histórico de versões"
+        AppLanguage.SPANISH -> "Borrar historial de versiones"
+        AppLanguage.FRENCH -> "Effacer l’historique des versions"
+        AppLanguage.GERMAN -> "Versionsverlauf löschen"
+        AppLanguage.RUSSIAN -> "Очистить историю версий"
+        AppLanguage.JAPANESE -> "バージョン履歴を消去"
+        AppLanguage.KOREAN -> "버전 기록 지우기"
+    }
+
+    val htmlClearHistoryPrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "永久删除所有历史版本和分支？当前项目文件和 APK 版本号会保留。"
+        AppLanguage.ENGLISH -> "Permanently delete all revisions and branches? Current files and APK version will be kept."
+        AppLanguage.ARABIC -> "هل تريد حذف جميع الإصدارات والفروع نهائيًا؟ ستبقى الملفات الحالية وإصدار APK."
+        AppLanguage.PORTUGUESE -> "Excluir todas as revisões e ramos permanentemente? Os arquivos atuais e a versão do APK serão mantidos."
+        AppLanguage.SPANISH -> "¿Eliminar todas las revisiones y ramas para siempre? Se conservarán los archivos actuales y la versión del APK."
+        AppLanguage.FRENCH -> "Supprimer définitivement toutes les versions et branches ? Les fichiers actuels et la version de l’APK seront conservés."
+        AppLanguage.GERMAN -> "Alle Versionen und Zweige dauerhaft löschen? Aktuelle Dateien und APK-Version bleiben erhalten."
+        AppLanguage.RUSSIAN -> "Удалить все версии и ветки навсегда? Текущие файлы и версия APK сохранятся."
+        AppLanguage.JAPANESE -> "すべての履歴と分岐を完全に削除しますか？現在のファイルと APK バージョンは保持されます。"
+        AppLanguage.KOREAN -> "모든 버전과 분기를 영구 삭제할까요? 현재 파일과 APK 버전은 유지됩니다."
+    }
+
+    val htmlChanges: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "新增 %1\$d · 修改 %2\$d · 删除 %3\$d"
+        AppLanguage.ENGLISH -> "Added %1\$d · Modified %2\$d · Removed %3\$d"
+        AppLanguage.ARABIC -> "إضافة %1\$d · تعديل %2\$d · حذف %3\$d"
+        AppLanguage.PORTUGUESE -> "Adicionados %1\$d · Alterados %2\$d · Removidos %3\$d"
+        AppLanguage.SPANISH -> "Añadidos %1\$d · Modificados %2\$d · Eliminados %3\$d"
+        AppLanguage.FRENCH -> "Ajouts %1\$d · Modifications %2\$d · Suppressions %3\$d"
+        AppLanguage.GERMAN -> "Neu %1\$d · Geändert %2\$d · Entfernt %3\$d"
+        AppLanguage.RUSSIAN -> "Добавлено %1\$d · Изменено %2\$d · Удалено %3\$d"
+        AppLanguage.JAPANESE -> "追加 %1\$d · 変更 %2\$d · 削除 %3\$d"
+        AppLanguage.KOREAN -> "추가 %1\$d · 수정 %2\$d · 삭제 %3\$d"
+    }
+
+    val htmlSaveDraftFirst: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请先保存或放弃手动编辑的文件。"
+        AppLanguage.ENGLISH -> "Save or discard manual file edits first."
+        AppLanguage.ARABIC -> "احفظ تعديلات الملفات اليدوية أو تجاهلها أولاً."
+        AppLanguage.PORTUGUESE -> "Salve ou descarte as edições manuais primeiro."
+        AppLanguage.SPANISH -> "Guarda o descarta primero los cambios manuales."
+        AppLanguage.FRENCH -> "Enregistrez ou annulez d’abord vos modifications manuelles."
+        AppLanguage.GERMAN -> "Manuelle Dateiänderungen zuerst speichern oder verwerfen."
+        AppLanguage.RUSSIAN -> "Сначала сохраните или отмените правки файлов."
+        AppLanguage.JAPANESE -> "先に手動の編集を保存するか破棄してください。"
+        AppLanguage.KOREAN -> "먼저 직접 수정한 파일을 저장하거나 변경을 취소하세요."
+    }
+
     val browserDisguiseBatteryDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "返回固定电池信息 (100%, 充电中)"
         AppLanguage.ENGLISH -> "Return fixed battery info (100%, charging)"

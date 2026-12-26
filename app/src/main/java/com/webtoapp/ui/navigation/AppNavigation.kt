@@ -801,21 +801,8 @@ fun AppNavigation(
                             viewModel.updateHtmlApp(app.id, name, htmlConfig, iconUri, themeType)
                         }
                     },
-                    onZipCreated = { name, extractedDir, entryFile, iconUri, enableJs, enableStorage, loadMode, port, portConflictMode ->
-                        save.submit {
-                            viewModel.updateZipHtmlApp(
-                                appId = app.id,
-                                name = name,
-                                extractedDir = extractedDir,
-                                entryFile = entryFile,
-                                iconUri = iconUri,
-                                enableJavaScript = enableJs,
-                                enableLocalStorage = enableStorage,
-                                loadMode = loadMode,
-                                port = port,
-                                portConflictMode = portConflictMode
-                            )
-                        }
+                    onUpdate = { settings, directory, update ->
+                        save.submit { viewModel.replaceHtmlProject(app, settings, directory, update) }
                     }
                 )
             }
