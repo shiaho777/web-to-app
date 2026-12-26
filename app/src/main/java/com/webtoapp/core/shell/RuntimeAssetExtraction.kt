@@ -3,8 +3,6 @@ package com.webtoapp.core.shell
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import com.webtoapp.core.crypto.AssetDecryptor
-import com.webtoapp.core.crypto.CryptoConstants
 import java.io.File
 
 internal fun shouldReextractAssets(marker: File, expectedToken: String): Boolean {
@@ -77,59 +75,22 @@ internal fun refreshRuntimeAssetsPreservingData(
 
 internal fun extractAssetsRecursive(context: Context, assetPath: String, destDir: File, useIndex: Boolean = true) {
     if (useIndex && extractIndexedProject(context, assetPath, destDir)) return
-    val buffer = ByteArray(64 * 1024)
-    val decryptor = lazy { AssetDecryptor(context) }
+    val extractor = ProjectAssetExtractor(context, assetPath, destDir)
 
-    fun extractDirectory(path: String, directory: File) {
+    fun extractDirectory(path: String) {
         val children = context.assets.list(path).orEmpty()
-        if (children.isEmpty()) {
-            throw java.io.FileNotFoundException("No assets found at $path")
-        }
-        check(directory.isDirectory || directory.mkdirs()) { "Cannot create ${directory.absolutePath}" }
+        if (children.isEmpty()) throw java.io.FileNotFoundException("No assets found at $path")
         for (child in children) {
             val childPath = "$path/$child"
             val input = try {
-                context.assets.open(childPath)
+                context.assets.open(childPath, android.content.res.AssetManager.ACCESS_STREAMING)
             } catch (_: java.io.FileNotFoundException) {
                 null
             }
-            if (input == null) {
-                extractDirectory(childPath, File(directory, child))
-            } else {
-                val target = File(directory, child.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION))
-                input.use { source ->
-                    val decrypted = if (child.endsWith(CryptoConstants.ENCRYPTED_EXTENSION)) {
-                        decryptor.value.openEncryptedAsset(childPath)
-                    } else {
-                        null
-                    }
-                    if (decrypted == null) {
-                        target.outputStream().use { source.copyTo(it, buffer) }
-                    } else {
-                        try {
-                            decrypted.use { asset ->
-                                val bytes = target.outputStream().use { asset.stream.copyTo(it, buffer) }
-                                check(asset.length < 0 || bytes == asset.length) { "Decrypted size differs for $childPath" }
-                            }
-                        } catch (e: Exception) {
-                            target.delete()
-                            throw e
-                        }
-                    }
-                }
-            }
+            if (input == null) extractDirectory(childPath)
+            else input.use { extractor.extract(childPath.removePrefix("$assetPath/"), source = it) }
         }
     }
 
-    extractDirectory(assetPath, destDir)
-}
-
-private fun java.io.InputStream.copyTo(output: java.io.OutputStream, buffer: ByteArray): Long {
-    var total = 0L
-    while (true) {
-        val read = read(buffer)
-        if (read < 0) return total
-        output.write(buffer, 0, read)
-        total += read
-    }
+    extractDirectory(assetPath)
 }

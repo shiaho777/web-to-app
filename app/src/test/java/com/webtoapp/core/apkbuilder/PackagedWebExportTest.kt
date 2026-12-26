@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.shell.StartupAssetIndex
+import com.webtoapp.core.shell.extractAssetsRecursive
 import com.webtoapp.data.model.ApkEncryptionConfig
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
@@ -52,6 +53,7 @@ class PackagedWebExportTest {
             ZipFile(apk).use { zip ->
                 val index = zip.getEntry("assets/${StartupAssetIndex.path("html")}")
                 val entry = zip.getInputStream(index).use(StartupAssetIndex::read).single()
+                assertThat(entry.encrypted).isEqualTo(encrypted)
                 if (encrypted) {
                     assertThat(entry.path).isEqualTo(page.name + ".enc")
                     assertThat(entry.sha256).isNull()
@@ -62,6 +64,13 @@ class PackagedWebExportTest {
                         assertThat(site.resolve("html", entry)).isSameInstanceAs(entry)
                     }
                 }
+            }
+            val packaged = context.withProjectAssets(apk)
+            for (useIndex in listOf(true, false)) {
+                val directory = File(context.cacheDir, "web-$encrypted-$useIndex")
+                directory.deleteRecursively()
+                extractAssetsRecursive(packaged, "html", directory, useIndex)
+                assertThat(File(directory, page.name).readText()).contains("Original page")
             }
             val outDir = File(System.getProperty("wta.demoOutDir") ?: "build/outputs/demo")
             outDir.mkdirs()

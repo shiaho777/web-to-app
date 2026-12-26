@@ -2644,13 +2644,19 @@ builtins.__import__ = _w2a_import
         }
     }
 
+    private fun writeEncryptedEntry(zipOut: ZipOutputStream, path: String, data: ByteArray) {
+        zipOut.putNextEntry(EncryptedAssetEntry(path))
+        zipOut.write(data)
+        zipOut.closeEntry()
+    }
+
     private fun writeEncryptedAsset(
         zipOut: ZipOutputStream,
         name: String,
         encryptor: AssetEncryptor,
         open: () -> InputStream
     ): Long = open().use { input ->
-        zipOut.putNextEntry(ZipEntry("assets/$name.enc").apply { method = ZipEntry.DEFLATED })
+        zipOut.putNextEntry(EncryptedAssetEntry("assets/$name"))
         val bufferSize = if (input is FileInputStream) input.available().coerceIn(1, 64 * 1024) else 64 * 1024
         val written = encryptor.encryptStreaming(input, name, zipOut, bufferSize)
         zipOut.closeEntry()
@@ -2849,7 +2855,7 @@ builtins.__import__ = _w2a_import
                 if (encryptionConfig.enabled && encryptor != null) {
 
                     val encryptedData = encryptor.encrypt(htmlBytes, "html/${htmlFile.name}")
-                    writeEntryDeflated(zipOut, "${assetPath}.enc", encryptedData)
+                    writeEncryptedEntry(zipOut, assetPath, encryptedData)
                     AppLogger.d("ApkBuilder", "HTML file encrypted and embedded: ${assetPath}.enc (${encryptedData.size} bytes)")
                 } else {
                     writeEntryDeflated(zipOut, assetPath, htmlBytes)
@@ -3010,7 +3016,7 @@ builtins.__import__ = _w2a_import
                 }
                 val bytes = processed.toByteArray(Charsets.UTF_8)
                 if (encryptionConfig.enabled) {
-                    writeEntryDeflated(zipOut, "$assetPath.enc", checkNotNull(encryptor).encrypt(bytes, assetName))
+                    writeEncryptedEntry(zipOut, assetPath, checkNotNull(encryptor).encrypt(bytes, assetName))
                 } else {
                     writeEntryDeflated(zipOut, assetPath, bytes)
                 }

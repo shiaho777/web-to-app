@@ -1,5 +1,6 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.crypto.CryptoConstants
 import com.webtoapp.core.shell.StartupAsset
 import com.webtoapp.core.shell.StartupAssetIndex
 import java.io.OutputStream
@@ -8,6 +9,12 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+internal class EncryptedAssetEntry(path: String) : ZipEntry(path + CryptoConstants.ENCRYPTED_EXTENSION) {
+    init {
+        method = DEFLATED
+    }
+}
 
 private class ArchiveOutput(private val output: OutputStream) : OutputStream() {
     var position = 0L
@@ -74,7 +81,9 @@ internal class StartupIndexedZipOutputStream private constructor(
         val hash = sha256.digest().toHexString()
         indices.getOrPut(root, ::mutableListOf).add(StartupAsset(
             entry.name.removePrefix("assets/$root/"), entry.size, entry.crc,
-            sha256 = hash, seekable = !entry.name.endsWith(".enc") && entry.method == ZipEntry.STORED
+            sha256 = hash,
+            seekable = entry !is EncryptedAssetEntry && entry.method == ZipEntry.STORED,
+            encrypted = entry is EncryptedAssetEntry
         ))
     }
 
@@ -85,6 +94,9 @@ internal class StartupIndexedZipOutputStream private constructor(
             for (asset in entries.sortedBy { it.path }) {
                 sha256.update(asset.path.toByteArray())
                 sha256.update(0)
+                if (asset.path.endsWith(CryptoConstants.ENCRYPTED_EXTENSION)) {
+                    sha256.update(if (asset.encrypted == true) 1.toByte() else 0.toByte())
+                }
                 sha256.update(requireNotNull(asset.sha256).toByteArray())
             }
             val digest = sha256.digest().toHexString()
@@ -100,7 +112,7 @@ internal class StartupIndexedZipOutputStream private constructor(
             val entry = ZipEntry("assets/${StartupAssetIndex.path(root)}")
             putNextEntry(entry)
             StartupAssetIndex.write(this, entries.map {
-                if (it.path.endsWith(".enc")) it.copy(sha256 = null) else it
+                if (it.encrypted == true) it.copy(sha256 = null) else it
             })
             closeEntry()
         }

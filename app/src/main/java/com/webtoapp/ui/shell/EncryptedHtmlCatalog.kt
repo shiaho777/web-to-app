@@ -31,6 +31,7 @@ internal data class EncryptedHtmlCatalog(
 
 internal fun catalogAssetTree(
     root: String,
+    isEncrypted: (String) -> Boolean,
     list: (String) -> Array<out String>?,
 ): EncryptedHtmlCatalog {
     val files = linkedMapOf<String, String>()
@@ -38,8 +39,9 @@ internal fun catalogAssetTree(
     var encrypted = false
 
     fun addFile(logicalDir: String, rawName: String, assetPath: String) {
-        if (rawName.endsWith(CryptoConstants.ENCRYPTED_EXTENSION)) encrypted = true
-        val logicalName = rawName.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION)
+        val encoded = isEncrypted(assetPath.removePrefix("$root/"))
+        if (encoded) encrypted = true
+        val logicalName = if (encoded) rawName.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION) else rawName
         val logical = if (logicalDir.isEmpty()) logicalName else "$logicalDir/$logicalName"
         files[logical] = assetPath
     }
