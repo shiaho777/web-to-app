@@ -22,8 +22,9 @@ WebToApp 能把网站或本地项目做成 Android 应用。你可以在手机�
 | 我想做什么 | 从哪里进入 |
 | --- | --- |
 | 新建项目、整理分类 | [我的应用](/zh/guide/main-screen/my-apps) |
-| 修改网址、替换项目文件 | 项目菜单 → [编辑核心配置](/zh/guide/app-actions/edit-core-config) |
-| 调整图标、工具栏或权限 | 项目菜单 → [编辑通用配置](/zh/guide/app-actions/edit-common-config/) |
+| 修改网页项目的网址或图标 | 卡片 ⋮ → **编辑** |
+| 替换本地文件、调整服务启动方式 | 卡片 ⋮ → [编辑核心配置](/zh/guide/app-actions/edit-core-config) |
+| 调整其他类型项目的图标、工具栏或权限 | 卡片 ⋮ → [编辑通用配置](/zh/guide/app-actions/edit-common-config/) |
 | 安装或分享应用 | 项目菜单 → [构建 APK](/zh/guide/app-actions/build-apk) |
 | 把项目迁移到另一部手机 | [导出源码](/zh/guide/app-actions/export-apk)或[备份工作区](/zh/guide/more-features/data-backup) |
 
@@ -31,7 +32,7 @@ WebToApp 能把网站或本地项目做成 Android 应用。你可以在手机�
 
 ## 预览和安装有什么区别？
 
-点击已保存的项目，看到的是 WebToApp 里的预览。安装后的 APK 可以独立运行，使用构建时打包进去的配置。修改配置后，重新构建并安装更新，再从桌面打开应用，确认效果后再分享。
+点击已保存的项目，看到的是 WebToApp 里的预览。安装后的独立 APK 可以脱离 WebToApp 运行，使用构建时打包进去的配置。修改配置后，重新构建并安装更新，再从桌面打开应用，确认效果后再分享。若选择[轻入口 APK](/zh/guide/app-actions/build-apk#轻入口-apk)，则需保留 WebToApp 和原项目。
 
 ## 继续探索
 

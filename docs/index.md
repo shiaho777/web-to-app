@@ -4,7 +4,7 @@ layout: home
 hero:
   name: WebToApp
   text: Build Android APKs on your phone
-  tagline: Package a URL, a local site, or a Node / PHP / Python / Go runtime into a signed APK — on the device, with no build server.
+  tagline: Start with a website, local files or a server project. Preview, sign and install your app on Android without a computer.
   image:
     src: /logo.png
     alt: WebToApp
@@ -21,68 +21,56 @@ hero:
 
 features:
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/><path d="M4 9h5"/></svg>
-    title: Real on-device runtimes
-    details: Node, PHP, Python, Go and WordPress run as native binaries inside the APK.
-    link: /guide/config/runtimes
-  - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/></svg>
-    title: Hardened networking
-    details: DoH, TLS fingerprint matching, ECH, per-app proxies and CORS bypass.
-    link: /guide/config/network
-  - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-    title: Self-contained builds
-    details: AXML/ARSC patching, permission pruning, V1–V3 signing and a Play-ready AAB.
-    link: /guide/app-actions/build-apk
+    title: Choose a project type
+    details: Find the right starting point for a URL, HTML files, a frontend build, photos or videos.
+    link: /guide/app-types/
   - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4M14 2v4M10 18v4M14 18v4M2 10h4M2 14h4M18 10h4M18 14h4"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
-    title: Extensible after shipping
-    details: Add JS/CSS modules, userscripts or MV3 extensions without rebuilding.
-    link: /extensions/
-  - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>
-    title: Privacy & fingerprint defense
-    details: Vector fingerprint disguise, hosts ad-blocking, AES-256 resource encryption.
-    link: /guide/config/privacy
-  - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
-    title: 10 UI languages
-    details: Chinese, English, Arabic (RTL) and seven more, switchable at runtime.
-    link: /guide/main-screen/language
+    title: Customize your app
+    details: Change the icon, hide system bars, adjust the browser toolbar or reuse settings across projects.
+    link: /guide/app-actions/edit-common-config/
+  - icon: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    title: Choose an APK
+    details: Share a standalone app or use a launcher on your own phone to pick up changes as you edit.
+    link: /guide/app-actions/build-apk
 ---
 
 <div class="wta-home">
 
-## From URL to a signed APK in three steps
+## Build your first app from a URL
 
 <div class="wta-steps">
 
-1. **Pick a type**
+1. **Create a Web project**
 
-   Choose from [12 app types](/guide/app-types/) — a plain [Web](/guide/app-types/web) wrapper, [HTML](/guide/app-types/html) or [Frontend](/guide/app-types/frontend) builds, or on-device [Node.js](/guide/app-types/nodejs), [PHP](/guide/app-types/php), [Python](/guide/app-types/python), [Go](/guide/app-types/go), [WordPress](/guide/app-types/wordpress) servers. The server and image/video types stay hidden until [About → Advanced features](/guide/more-features/about) is on.
+   On My Apps, tap **Create App → Web**. Enter a name and the website URL, then tap **Save**.
 
-2. **Fill in the basics**
+2. **Preview the site**
 
-   A name, a URL or a project, an icon — then save. Every type shares the same [configuration cards](/guide/config/) for network, privacy, appearance, and runtimes.
+   Tap the project card. Try the home page and a link, then return to the card and tap **⋮ → Edit** to make changes.
 
-3. **Build and share**
+3. **Install your app**
 
-   [Build APK](/guide/app-actions/build-apk) signs on-device with V1/V2/V3, then [share](/guide/app-actions/share-apk) it, [export its source](/guide/app-actions/export-apk), or [export a Play-ready AAB](/guide/more-features/google-play). No PC, no build queue.
+   Tap **⋮ → [Build APK](/guide/app-actions/build-apk)** on the card. Keep Standalone APK selected. Tap **Build**, then **Install**.
 
 </div>
 
-## Twelve app types, one builder
+## Guides by project
 
 <div class="wta-types">
 
 <div class="wta-tile">
 
-[**Web**](/guide/app-types/web) and [**Multi-Web**](/guide/app-types/multi-web)
+[**Web and Multi-Site**](/guide/app-types/web)
 
-URL wrappers, tabbed hubs, portals, and link feeds.
+Open a single URL or use [Multi-Site](/guide/app-types/multi-web) to switch between websites in tabs.
 
 </div>
 
 <div class="wta-tile">
 
-[**HTML**](/guide/app-types/html) and [**Offline Pack**](/guide/app-types/offline-pack)
+[**HTML and Offline Pack**](/guide/app-types/html)
 
-Package local HTML or zip builds, or scrape a site into a self-contained offline APK.
+Import your own web files. For a live URL, use [Offline Pack](/guide/app-types/offline-pack) to save pages and check for missing resources.
 
 </div>
 
@@ -90,111 +78,95 @@ Package local HTML or zip builds, or scrape a site into a self-contained offline
 
 [**Frontend**](/guide/app-types/frontend)
 
-Package React, Vue or Vite builds with optional local hosting.
+Follow a Vite example to package the pages, scripts, styles and images in a dist folder.
 
 </div>
 
 <div class="wta-tile">
 
-[**Server runtimes**](/guide/config/runtimes)
+[**Server projects**](/guide/config/runtimes)
 
-Run [Node.js](/guide/app-types/nodejs), [PHP](/guide/app-types/php), [Python](/guide/app-types/python) or [Go](/guide/app-types/go) on the device.
-
-</div>
-
-<div class="wta-tile">
-
-[**WordPress**](/guide/app-types/wordpress)
-
-A full portable WordPress site with PHP and SQLite running on-device.
+Turn on Advanced features in About to run Node.js, PHP, Python, Go or WordPress on your phone.
 
 </div>
 
 <div class="wta-tile">
 
-[**Media**](/guide/app-types/media) and [**Gallery**](/guide/app-types/gallery)
+[**Media Gallery**](/guide/app-types/gallery)
 
-Image and video players, albums, and portfolios as standalone apps.
+Group photos and videos into an album or build a player for a single file.
+
+</div>
+
+<div class="wta-tile">
+
+[**Home screen widget**](/guide/app-types/widget)
+
+Show part of a page, HTML or photos on the Android home screen without installing another APK.
 
 </div>
 
 </div>
 
-## A toolbox behind the editor
+## After your first build
 
 <div class="wta-types">
 
 <div class="wta-tile">
 
-[**Agent**](/guide/more-features/agent)
+[**Share an APK**](/guide/app-actions/share-apk)
 
-A tool-calling assistant with up to 60 built-in tools that can build, edit, and operate the whole app.
-
-</div>
-
-<div class="wta-tile">
-
-[**Manage Plugins**](/guide/more-features/extension-modules)
-
-Inject JS/CSS, userscripts, or MV3 Chrome extensions into any generated app.
+Install the standalone app and check sign-in, navigation and downloads before sending it.
 
 </div>
 
 <div class="wta-tile">
 
-[**Hosts ad-block**](/guide/more-features/hosts-adblock)
+[**Export a Google Play AAB**](/guide/more-features/google-play)
 
-23 built-in filter lists and per-app subscriptions, compiled into the shipped APK.
-
-</div>
-
-<div class="wta-tile">
-
-[**Linux environment**](/guide/more-features/linux-environment)
-
-A Termux-style environment with real toolchains for building and running projects.
+Check your project type, encryption mode and signing choices for issues that block export.
 
 </div>
 
 <div class="wta-tile">
 
-[**Port manager**](/guide/more-features/port-manager)
+[**Move to a new phone**](/guide/more-features/data-backup)
 
-Conflict policies, real stop handlers, and DNS bridging for every local server runtime.
+Back up your projects and signing keys. To work on a single app, you can also [export source](/guide/app-actions/export-apk).
 
 </div>
 
 <div class="wta-tile">
 
-[**App modifier**](/guide/more-features/app-modifier)
+[**Use Agent**](/guide/more-features/agent)
 
-Clone and rebrand installed APKs, batch-import definitions, export templates.
+Configure a model, then ask Agent to create a project, check settings or build an APK.
+
+</div>
+
+<div class="wta-tile">
+
+[**Install plugins**](/guide/more-features/extension-modules)
+
+Browse community modules, import userscripts or install compatible Chrome extensions.
+
+</div>
+
+<div class="wta-tile">
+
+[**Troubleshoot a build**](/guide/faq)
+
+If the installed app behaves differently from the preview, find the logs and check permissions and export settings.
 
 </div>
 
 </div>
-
-## Under the hood
-
-<div class="wta-stats">
-
-<div class="wta-stat"><b>12</b><span>app types</span></div>
-
-<div class="wta-stat"><b>60</b><span>agent tools max</span></div>
-
-<div class="wta-stat"><b>10</b><span>UI languages</span></div>
-
-<div class="wta-stat"><b>23</b><span>ad-filter lists</span></div>
-
-</div>
-
-The builder does its own binary patching — AXML/ARSC rewriting, permission pruning, AES-256-GCM resource encryption, 16 KB page-aligned native libraries — and ships a `targetSdk` 35 shell runtime. The [developer docs](/developer/architecture) cover the full export pipeline.
 
 <div class="wta-cta">
 
-Ready to build your first APK?
+Ready to follow a complete example?
 
-[Get started](/guide/getting-started)
+[Install WebToApp and build your first APK](/guide/getting-started)
 
 </div>
 

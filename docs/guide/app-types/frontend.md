@@ -1,27 +1,30 @@
 # Frontend
 
-Packages a *built* front-end project — the production output of React, Vue, Vite, and similar frameworks.
+Choose **Create App → Frontend** for React, Vue, Vite and similar projects. A Vite build turns the source into web files in `dist/`. WebToApp then packages those files into an APK.
 
-## When to use
+## Import an existing dist folder
 
-You have a framework project and want to ship its build output as an app.
+1. Check that `dist/` contains `index.html`. Keep scripts, styles and images in their original relative paths. A typical build looks like this.
 
-## Core config
+   ```text
+   dist/
+   ├── index.html
+   └── assets/
+       ├── index.js
+       └── index.css
+   ```
 
-### Source
+2. Tap **Select Project Folder** and select the whole `dist/` folder, or import a ZIP containing those files. For full projects, WebToApp looks for `index.html` in `dist/`, `build/`, `out/`, `.output/public/` or `public/`.
+3. Check the detected project and app name, then tap **Import Project**. On **My Apps**, tap the card to preview the home page, images and navigation.
+4. Tap **⋮ → [Build APK](/guide/app-actions/build-apk)** on the card. For offline use, disconnect after installation and test again. Remote APIs and CDN resources still need a connection.
 
-- **Build output** — the directory of the production build to package (a create-screen field; the saved config keeps the imported files, like the HTML type).
-- **Framework** — detected or selected (React, Vue, Vite, etc.).
+## Start with source files
 
-### Toolchain
+- **Local folder or ZIP.** Run the project's build command first. For example, an npm project with dependencies installed and a `build` script in `package.json` can use `npm run build`. Import the resulting folder.
+- **GitHub import.** If detection reports a missing output folder, the screen switches to **Build Project**. If the button is unavailable, check that the [Local Build Environment](/guide/more-features/linux-environment) is ready. If a build fails, open the logs using the icon at the top right.
 
-- When a build step is needed on-device, the screen links to the [Local Build Environment](/guide/more-features/linux-environment) to set up Node and build tools.
+If the app needs Express or another server at runtime, choose [Node.js](/guide/app-types/nodejs). For a standalone collection of HTML, CSS and JavaScript files, you can also use [HTML](/guide/app-types/html).
 
 ## APK runtime
 
-For a typical frontend project, choose the available browser engine when building the APK. If you import a compatible Godot Web export together with its Android project pack, you can also choose **Native Godot**. See the [native Android export recipe](/developer/recipes#export-a-native-godot-android-apk) for the pack name and runtime requirements.
-
-## Notes
-
-- **Frontend vs HTML:** Frontend is for a framework project's build output; [HTML](/guide/app-types/html) is for plain static files you already have.
-- The packaged front-end is served locally, so offline-capable SPAs work well.
+Choose an available browser engine when building a typical frontend APK. If your Godot Web export includes the matching Android project pack, you can also select **Native Godot**. See the [native Android export recipe](/developer/recipes#export-a-native-godot-android-apk) for the pack name and device requirements.

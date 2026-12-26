@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # FAQ
 
-Practical questions, organized by topic. For full detail, follow the links.
+For your first app, see [Getting started](/guide/getting-started). For an existing project, jump to [troubleshooting](#troubleshooting) or [backup and help](#data-help).
 
 ## Basics
 
@@ -14,7 +14,7 @@ Yes. WebToApp is open source under [The Unlicense](https://github.com/shiaho777/
 
 ### What Android version do I need?
 
-Android 7.0 (API 24) or newer.
+WebToApp requires **Android 7.0 (API 24) or later**. Regular standalone APKs default to Android 6.0 (API 23) as their minimum. A project can set a higher minimum.
 
 ### Can I switch from the GitHub APK to Google Play?
 
@@ -22,60 +22,60 @@ Yes. [Google Play](https://play.google.com/store/apps/details?id=shiaho.webtoapp
 
 ### Do I need a PC to build apps?
 
-No. The entire build — binary patching, signing, and AAB export — happens on-device. A PC is only needed if you want to build WebToApp itself from source.
+No. Preview, APK builds, signing and AAB export all run on your phone. Some features need a connection to download a browser engine or runtime on first use.
 
-### How is this different from a URL-wrapper app?
+### Will my app work offline?
 
-A URL wrapper just opens a website in a WebView. WebToApp additionally runs **real server runtimes on-device** (Node.js, PHP, Python, Go, WordPress via fork+exec), ships a hardened network stack (DoH, TLS fingerprint, ECH), patches and signs APKs at the binary level, and supports modules/userscripts/MV3 extensions — all without a PC or remote build server.
+It depends on the content. [Web](/guide/app-types/web) opens the live site. [Offline Pack](/guide/app-types/offline-pack) saves pages and resources it can fetch. If you already have the files, package them with [HTML](/guide/app-types/html). Test the installed app offline, especially sign-in, search and images.
 
 ### What app types can I create?
 
-Twelve: Web, Multi-Web, HTML, Offline Pack, Frontend, PHP, WordPress, Node.js, Python, Go, Media, and Gallery. See [Create App](/guide/app-types/). PHP, WordPress, Node.js, Python, Go, and Media stay out of the create grid until [About → Advanced features](/guide/more-features/about) is on. Gallery does not need that switch.
+The picker shows Web, Multi-Site, Offline Pack, HTML, Frontend, Media Gallery and Home screen widget by default. Enable [About → Advanced features](/guide/more-features/about) for PHP, WordPress, Node.js, Python and Go. Use Media Gallery for both images and videos. [Compare project types](/guide/app-types/)
 
 ## Creating & editing
 
 ### What's the difference between Edit Core Config and Edit Common Config?
 
-- **Edit Core Config** — the type-specific source/runtime settings (different for each app type). See [Edit Core Config](/guide/app-actions/edit-core-config).
-- **Edit Common Config** — the shared options every app has (appearance, networking, privacy, extensions, export). See [Edit Common Config](/guide/app-actions/edit-common-config/).
+- Use [Edit Core Config](/guide/app-actions/edit-core-config) to replace files, pick an entry point or change how a server starts.
+- Use [Edit Common Config](/guide/app-actions/edit-common-config/) to change the icon, toolbar, network, permissions and export options.
 
-Web apps have a single combined **Edit** entry instead of the two.
+For a Web project, tap **Edit** to change both the URL and appearance.
 
 ### What's the difference between preview and export?
 
-**Preview** runs the host path (everything on the builder's classpath). **Export** builds a standalone APK that runs the shell runtime, reading your config from an embedded `app_config.json`. See [Getting Started](/guide/getting-started).
+Tap a card to preview the project inside WebToApp. A standalone APK uses settings from build time, so rebuild and reinstall it after edits. A launcher APK opens the saved project in WebToApp and picks up new settings when reopened. See [Build APK](/guide/app-actions/build-apk).
 
 ## Building & export
 
-### What are the build modes (FULL / CONTENT_OVERLAY / REUSE_UNSIGNED)?
+### Why do some builds take longer than others?
 
-Rebuilds are incremental and content-addressed:
+WebToApp compares the project with the last build and picks a rebuild mode automatically.
 
-- `FULL` — rebuild from the template (always used for encrypted builds).
-- `CONTENT_OVERLAY` — only app content changed.
-- `REUSE_UNSIGNED` — re-sign a previously built unsigned APK.
+- `FULL` starts from the template. Encrypted builds always use this mode.
+- `CONTENT_OVERLAY` updates the project content when only that content changed.
+- `REUSE_UNSIGNED` signs the previous unsigned APK again.
 
 See [Build APK](/guide/app-actions/build-apk).
 
 ### What's the difference between APK and AAB export?
 
-**Build APK** produces an installable, signed APK. **AAB export** (from [Google Play](/guide/more-features/google-play)) produces a Play-ready bundle and rewrites `targetSdk` to the Play-required level. See [APK Export Config](/guide/app-actions/edit-common-config/apk-export).
+For direct installation, use [Build APK](/guide/app-actions/build-apk). For a store upload, open **⋮ → [Google Play](/guide/more-features/google-play)** in the top bar and export an AAB.
 
-### Can I publish my app to Google Play?
+### Why is Export AAB unavailable?
 
-Usually yes. Web, Multi-Web, HTML, Offline Pack, Frontend, Media, and Gallery apps all export a Play-ready AAB. Two cases cannot: **Node.js / PHP / Python / Go / WordPress** apps, and any build with **resource encryption** enabled. See [Google Play](/guide/more-features/google-play).
+Check the report on the Google Play screen. Node.js, PHP, Python, Go and WordPress projects require APK distribution. For other projects with signature-bound encryption, change **Key Source** to **Embedded key (store-safe)** or turn off resource encryption. [Review export steps](/guide/more-features/google-play)
 
 ### What targetSdk do generated apps use?
 
-Generated APKs inherit the shell template's `targetSdk` (currently 35) and `minSdk` 23. Node.js, PHP, Python, Go, and WordPress APKs are pinned to targetSdk 28 so they can exec bundled binaries; the targetSdk override does not apply to them. Other types can pin targetSdk 28/31/33/34/35/36, and any type can raise minSdk from 23 up to the current targetSdk, from [APK Export Config](/guide/app-actions/edit-common-config/apk-export). The AAB exporter rewrites `targetSdk` to the Play-required level.
+Regular APKs target API 35 by default. [APK Export Config](/guide/app-actions/edit-common-config/apk-export) offers 28, 31, 33, 34, 35 and 36. Server projects use a fixed target of 28. The minimum defaults to 23 and can be raised up to the target. AAB export sets the target to 36.
 
 ### How do I sign with my own key?
 
-Create or import a keystore (PKCS12/PFX/JKS/BKS) and choose the signature schemes (V1/V2/V3) in [APK Export Config](/guide/app-actions/edit-common-config/apk-export).
+Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature schemes (V1, V2 or V3) in [APK Export Config](/guide/app-actions/edit-common-config/apk-export). Keep the original package name and signing key for updates.
 
 ### Where are build outputs stored?
 
-In the [File Manager](/guide/more-features/file-manager) — APK builds, AAB exports, app clones, and build logs.
+Open **⋮ → [File Manager](/guide/more-features/file-manager)** in the top bar of My Apps to find APKs, AABs, clones and build logs.
 
 ### How do I get the download fixes in an app I already exported?
 
@@ -99,7 +99,7 @@ For **GeckoView**, install the root CA in Android and enable **Trust User-instal
 
 ### Why does my Node/PHP/Python/Go app download something on first use?
 
-The runtime binaries aren't bundled into the base app to keep it small; they're downloaded once on first use and cached. Manage them in [Runtime Manager](/guide/more-features/runtime-management) and the [Local Build Environment](/guide/more-features/linux-environment).
+WebToApp downloads and caches components on demand to keep the builder small. Check installed components in [Runtime Manager](/guide/more-features/runtime-management) and prepare tools and dependencies in the [Local Build Environment](/guide/more-features/linux-environment).
 
 ### My Node.js app fails with a `loadNode` / `loadJniBridge` error. Why?
 
@@ -107,7 +107,7 @@ The exported APK must embed `libnode_bridge.so`, `libnode.so` (16KB-aligned), an
 
 ### How are ports managed? What if there's a conflict?
 
-Runtime apps allocate ports through the [Port Manager](/guide/more-features/port-manager) with a conflict policy: `REASSIGN` (pick another port), `AUTO_KILL` (stop the conflicting service), or `ALERT` (notify).
+Check which service owns the port in [Port Manager](/guide/more-features/port-manager). To keep both services running, choose `REASSIGN` to allocate another port. `AUTO_KILL` stops the conflicting service and `ALERT` notifies you of conflicts.
 
 ### Why does my runtime app need a DNS bridge?
 
@@ -117,11 +117,11 @@ The packed native binaries (musl-based) can't always reach the system DNS resolv
 
 ### How do I make my app fullscreen or hide the status bar?
 
-Use [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) — it controls immersive mode and whether the status/navigation bars stay visible.
+Use [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen) to control the Android status and navigation bars. To hide the address bar, turn off [Browser Toolbar](/guide/app-actions/edit-common-config/browser-toolbar) separately.
 
-### How does ad blocking work in exported apps?
+### Do installed apps pick up new ad blocking rules?
 
-The host ad blocker serves preview, and the compiled rule set ships inside the exported APK. Configure rules/subscriptions per app under [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking); manage lists in [Hosts Blocking](/guide/more-features/hosts-adblock).
+Standalone APKs include the rules compiled at build time. Update subscriptions in [Hosts Blocking](/guide/more-features/hosts-adblock), review your selection under [Ad Blocking](/guide/app-actions/edit-common-config/ad-blocking), then preview, rebuild and install the update.
 
 ### How do I use a custom DNS or DNS-over-HTTPS?
 
@@ -149,23 +149,25 @@ Add a folder under `modules/`, update `registry.json`, and open a pull request. 
 
 ## Troubleshooting
 
-### A feature works in preview but not after export. Why?
+### Why does the installed app look different from the preview?
 
-Usually a config field did not flow through the export chain (model → `ApkConfig` JSON → shell config → runtime). See [Config Field Drift](/developer/config-drift) for the diagnosis checklist.
+1. Save your changes, rebuild and install the latest standalone APK.
+2. Check permissions for the installed app. A gallery using a local video directory needs its own grant.
+3. If the issue persists, record the project type, version and steps, and include screenshots of both results. Developers can check the [exported settings](/developer/config-drift).
 
 ### My build failed. Where do I look?
 
-The build dialog shows a diagnostic report (failure stage, cause, and the build-log tail) that you can copy. Build logs are also viewable in the [File Manager](/guide/more-features/file-manager).
+Open the failed entry in build history and read the stage and cause in its error report. You can also find build logs in [File Manager](/guide/more-features/file-manager).
 
 ### My exported app can't reach the network. What should I check?
 
-Check the app's [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) and proxy settings under [Advanced Settings](/guide/app-actions/edit-common-config/advanced-settings). For runtime apps, the local DNS bridge handles resolution automatically.
+Open the same URL in a browser on your phone. If it works, check the project’s [Custom DNS](/guide/app-actions/edit-common-config/custom-dns) and [proxy settings](/guide/app-actions/edit-common-config/advanced-settings). For local servers, check that the service started and that its port is available.
 
 ## Data & help
 
 ### How do I back up or migrate my apps?
 
-Use [Data Backup](/guide/more-features/data-backup) (home ⋮ menu) to move the whole workspace. [Export source](/guide/app-actions/export-apk) shares one app as an Android Studio project.
+Before switching phones, open **⋮ → [Data Backup](/guide/more-features/data-backup)** in the top bar. Keep your signing keys and save the backup off the device. [Export source](/guide/app-actions/export-apk) can also move one project, but its ZIP excludes signing keys.
 
 ### Where do I get help?
 

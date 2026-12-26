@@ -1,41 +1,29 @@
 # Google Play
 
-Export a generated app as a Play-ready signed AAB. Open it from [⋮ → Google Play](/guide/main-screen/more).
+To prepare a Google Play upload, open **[⋮ → Google Play](/guide/main-screen/more)** in the top bar of My Apps and export a signed Android App Bundle (AAB). To send someone a file for direct installation, use [Build APK](/guide/app-actions/build-apk).
 
-## Which apps can be published
+## Check your project first
 
-WebView app types export a Play-ready AAB. Node.js, PHP, Python, Go, and WordPress do not: their APKs are pinned to `targetSdk` 28 so they can fork+exec, and Play's required level turns on W^X. The APK `targetSdk` never reaches Play — you upload the AAB, and the exporter rewrites it to 36.
-
-| App type | Play AAB |
+| Project or setting | What to do |
 | --- | --- |
-| Web · Multi-Web · HTML · Offline Pack · Frontend · Media · Gallery | Supported |
-| Node.js · PHP · Python · Go · WordPress | Not supported |
-| Any type with resource encryption enabled | Not supported |
+| Web, Multi-Site, HTML, Offline Pack, Frontend, Media Gallery | Continue to the AAB checks for encryption and project settings |
+| Node.js, PHP, Python, Go, WordPress | Distribute an APK. These types need to execute bundled server programs on the device |
+| Resource encryption off | Leave the key source as it is |
+| Resource encryption on | Select **Embedded key (store-safe)** under **Key Source**. Signature-bound encryption blocks export |
 
-**Why server-runtime apps are excluded.** They need `targetSdk` 28 to fork+exec their bundled runtimes from app storage, and Play requires a target level that turns on W^X — which blocks exactly that. Converting one would produce a bundle whose app can never start its own server, so AAB export is refused outright rather than silently degraded. Distribute those as APKs instead: sideload, enterprise, or any store that accepts `targetSdk` 28. Nothing else about them is limited.
+**Why does signature-bound encryption block export?** This mode depends on the certificate used at build time to decrypt resources. If the store signs the app with a different certificate, the installed app may be unable to read those resources. Open **Build APK → App features → Resource Encryption → Key Source**, choose the embedded key or turn off resource encryption, then return to Google Play to review the checks.
 
-A Multi-Web app is always publishable. Server-runtime apps cannot be embedded as multi-web sites in the first place — their runtimes are not packaged into a multi-web APK — so such a site falls back to its URL at export and the app never runs one.
+Multi-Site apps do not bundle server runtimes from other projects. If a site references a server project, export uses its URL. Check that another device can reach that address directly.
 
-## AAB export
+## Export an AAB
 
-One tap runs the full pipeline, with visible stages:
+1. Check the selected app's package name, version and signing details. Tap **Change app** to switch projects. You can also start from a project's Build APK screen.
+2. Resolve any blocking issues and review the warnings. For an update, confirm that you have the app's upload key.
+3. Tap **Export AAB**. WebToApp builds the APK if needed, then assembles and signs the bundle on your device. You can cancel during export.
+4. Save or share the `.aab` file. Find it again in recent exports on this page or in [File Manager](/guide/more-features/file-manager).
 
-1. **Building APK** — assemble the APK on demand.
-2. **Assembling** — convert to AAB.
-3. **Signing** — sign the bundle.
-4. **Signed** — done; ready to share or upload.
+A successful export means the file is ready. Upload it to Play Console to continue the store submission and review process.
 
-- **targetSdk rewrite** — the AAB's `targetSdk` is rewritten to the Play-required level (currently 36).
-- **Metadata** — protobuf metadata is generated locally.
-- **Cancellable** — stop mid-build.
-- **App count** — see how many apps are eligible.
+## APK and AAB targets
 
-## Keystore
-
-Create, import, and manage the signing keys used for the AAB.
-
-## Notes
-
-- You can also launch AAB export for a specific app from its [Build APK](/guide/app-actions/build-apk) dialog.
-- WebView APKs inherit the shell template's `targetSdk` 35 (overridable in APK export config). Server-runtime APKs are pinned to 28 and ignore the target override. minSdk stays 23 unless raised in the same drawer. Only the AAB is rewritten for Play. See [Build APK](/guide/app-actions/build-apk).
-- A pre-upload advisory and warning are shown before exporting.
+Regular APKs default to `minSdk` 23 and `targetSdk` 35. You can raise the minimum or adjust the target in [APK Export Config](/guide/app-actions/edit-common-config/apk-export). Server projects use a fixed APK target of 28. WebToApp sets the AAB target to 36 during export, so you can leave the APK target unchanged.

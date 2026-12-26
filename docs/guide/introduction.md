@@ -8,7 +8,7 @@ Follow [Getting started](/guide/getting-started) with a website you can open on 
 
 ## Start with what you have
 
-- **One website** · Choose [Web](/guide/app-types/web) to open a URL. To group several sites in tabs or a feed, choose [Multi-site](/guide/app-types/multi-web).
+- **One website** · Choose [Web](/guide/app-types/web) to open a URL. To group several sites in tabs or a feed, choose [Multi-Site](/guide/app-types/multi-web).
 - **Local files** · Use [HTML](/guide/app-types/html) for an HTML page or ZIP archive. Choose [Frontend](/guide/app-types/frontend) for a built React, Vue or Vite project.
 - **A site you need offline** · Try [Offline Pack](/guide/app-types/offline-pack). Test with the network off, especially if the site loads data from a remote API.
 - **A backend** · Run [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [PHP](/guide/app-types/php), [Go](/guide/app-types/go) or [WordPress](/guide/app-types/wordpress) on the device.
@@ -22,8 +22,9 @@ To see server projects in Create App, enable **Advanced features** in [About](/g
 | I want to… | Where to go |
 | --- | --- |
 | Create or organize projects | [My Apps](/guide/main-screen/my-apps) |
-| Change the URL or replace project files | Project menu → [Edit Core Config](/guide/app-actions/edit-core-config) |
-| Adjust the icon, toolbar or permissions | Project menu → [Edit Common Config](/guide/app-actions/edit-common-config/) |
+| Change the URL or icon of a Web project | Card ⋮ → **Edit** |
+| Replace local files or change server startup options | Card ⋮ → [Edit Core Config](/guide/app-actions/edit-core-config) |
+| Adjust the icon, toolbar or permissions for other types | Card ⋮ → [Edit Common Config](/guide/app-actions/edit-common-config/) |
 | Install or share an app | Project menu → [Build APK](/guide/app-actions/build-apk) |
 | Move a project to another phone | [Export source](/guide/app-actions/export-apk) or [back up your workspace](/guide/more-features/data-backup) |
 
@@ -31,7 +32,7 @@ The [language selector](/guide/main-screen/language) changes the builder interfa
 
 ## Preview and installation
 
-Tap a saved project to preview it inside WebToApp. The installed APK runs independently and uses the settings you included at build time. If you change those settings, rebuild and install the update. Test the installed app on its own before sharing it.
+Tap a saved project to preview it inside WebToApp. A standalone APK runs independently and uses the settings you included at build time. If you change those settings, rebuild and install the update. Test the installed app on its own before sharing it. A [Launcher APK](/guide/app-actions/build-apk#launcher-apk) requires WebToApp and the saved project.
 
 ## Explore further
 

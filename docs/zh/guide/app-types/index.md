@@ -1,36 +1,49 @@
 # 创建应用
 
-在[我的应用](/zh/guide/main-screen/create-app)点**创建应用**，打开应用类型选择器。选择与你的输入相匹配的类型。
+打开 **[我的应用](/zh/guide/main-screen/my-apps) → 创建应用**。选择器按来源分组。如果不确定入口，可以在搜索框试试文件名，例如 `index.html`、`photo.jpg` 或 `main.py`。服务端项目需要先开启[高级功能](/zh/guide/more-features/about)。
 
-## 12 种类型
+## 从网址创建
 
-| 类型 | 输入 | 输出 | 适用场景 |
-| --- | --- | --- | --- |
-| [网页](/zh/guide/app-types/web) | 一个 URL | WebView APK | 落地页、工具、仪表盘、文档 |
-| [多站点](/zh/guide/app-types/multi-web) | 多个 URL | 标签/卡片/信息流/抽屉 APK | 链接枢纽、门户 |
-| [HTML](/zh/guide/app-types/html) | 本地 HTML / zip | 文件协议 APK(可切本地托管) | 静态构建、离线 Web 应用 |
-| [离线包](/zh/guide/app-types/offline-pack) | 一个 URL(抓取) | 自包含离线 APK | 把网站归档 |
-| [前端](/zh/guide/app-types/frontend) | 已构建的前端项目 | 文件协议 APK(可切本地托管) | React、Vue、Vite 构建 |
-| [PHP](/zh/guide/app-types/php) | PHP 项目 | APK + 设备端 PHP | 小型 PHP 应用 |
-| [WordPress](/zh/guide/app-types/wordpress) | WordPress 站点 | APK + PHP + SQLite | 便携站点 |
-| [Node.js](/zh/guide/app-types/nodejs) | Node 项目 | APK + 设备端 Node | Express/Fastify/Koa、API |
-| [Python](/zh/guide/app-types/python) | Python 项目 | APK + 设备端 Python | Flask、Django、FastAPI |
-| [Go](/zh/guide/app-types/go) | Go 项目 | APK + 设备端 Go | Gin/Echo/Fiber |
-| [媒体画廊](/zh/guide/app-types/gallery) | 单个或多个图片、视频 | 单项播放器或画廊 APK | 照片、作品集、课程 |
-| [桌面小组件](/zh/guide/app-types/widget) | 网页选区、HTML、图片 | Android 桌面卡片 | 数据看板、照片拼贴 |
+| 你希望打开应用后看到什么？ | 选择 |
+| --- | --- |
+| 网站当前的内容，例如订单或库存 | [网页](/zh/guide/app-types/web) |
+| 一组可以切换的站点，例如文档、工单和后台 | [多站点](/zh/guide/app-types/multi-web) |
+| 事先保存的内容，例如没信号时也能查阅的手册 | [离线包](/zh/guide/app-types/offline-pack) |
 
-在[关于](/zh/guide/more-features/about)开启**高级功能**后，可以创建、预览和导出 PHP、WordPress、Node.js、Python 和 Go 项目。关闭开关后仍可编辑已保存的项目。
+**网页和离线包怎么选？** 网页每次访问原站，适合登录、查询和提交表单。离线包保存能抓取到的页面和资源。先打开「离线预览」检查缺失资源，再断网试着翻几页。依赖远程接口的搜索、登录和数据刷新仍需要网络。
 
-## 创建流程
+## 从文件或项目创建
 
-小组件由 WebToApp 直接管理。其他项目按以下步骤创建。
+| 你已经有了什么？ | 选择 |
+| --- | --- |
+| 一个 HTML 文件，或带图片、样式和脚本的目录或 ZIP | [HTML](/zh/guide/app-types/html) |
+| React、Vue、Vite 等前端工程的构建产物 | [前端](/zh/guide/app-types/frontend) |
+| 照片、视频或本机视频目录 | [媒体画廊](/zh/guide/app-types/gallery) |
+| 准备放到桌面上的网页选区、HTML 或图片 | [桌面小组件](/zh/guide/app-types/widget) |
 
-1. **类型专属表单** —— 例如网页要求填 URL;Node.js 要求填项目和启动命令;画廊要求填媒体和布局。运行时类型会链接到 [本地构建环境](/zh/guide/more-features/linux-environment)做工具链安装。
-2. **基本信息** —— 名称和图标。图标可以来自网站 favicon 抓取、**图标库**(AI 生成的图标,或你自己上传的图片——上传需经过裁剪步骤,支持方形/自由/圆形三种模式,类似微信头像设置),也可以直接从相册选择。
-3. **保存** —— 应用被创建并出现在[我的应用](/zh/guide/main-screen/my-apps)上。
+- **手里只有源码？** 如果项目有 `package.json` 和 `src/`，先看[前端构建步骤](/zh/guide/app-types/frontend)。如果启动后还需要 Express 等服务处理请求，请看 [Node.js](/zh/guide/app-types/nodejs)。
+- **只播放一个视频？** 添加一个文件，保持画廊里没有文件夹，再选[单项播放](/zh/guide/app-types/media)。多项素材或文件夹会使用画廊模式。
+- **只想放一张桌面卡片？** 小组件由 WebToApp 管理，无需构建 APK。
 
-创建后,使用应用的 ⋮ 菜单:[编辑核心配置](/zh/guide/app-actions/edit-core-config)回到类型专属表单;[编辑通用配置](/zh/guide/app-actions/edit-common-config/)打开共享选项。
+## 服务端项目
 
-::: tip 先试一个示例
-应用内置了示例项目(React、Vue、Vite、Node/Express、PHP/Laravel、Python/Flask、Go/Gin、WordPress 等)。先用一个看看你的技术栈的可工作配置。
-:::
+打开 **顶栏 ⋮ → 关于 → 高级功能**，再回到「创建应用」。以下项目可以在手机上运行服务。首次使用时，按提示安装[运行时](/zh/guide/more-features/runtime-management)或准备[本地构建环境](/zh/guide/more-features/linux-environment)。
+
+| 项目示例 | 选择 | 先核对 |
+| --- | --- | --- |
+| PHP 网站、Laravel | [PHP](/zh/guide/app-types/php) | 网站根目录、入口文件和 Composer 依赖 |
+| 本地博客、主题演示 | [WordPress](/zh/guide/app-types/wordpress) | 站点来源、管理员账号和插件 |
+| Express、Fastify、Koa | [Node.js](/zh/guide/app-types/nodejs) | 启动命令、入口文件和监听端口 |
+| Flask、Django、FastAPI | [Python](/zh/guide/app-types/python) | 启动方式和依赖清单 |
+| Gin、Echo、Fiber | [Go](/zh/guide/app-types/go) | Go 模块、目标架构和静态资源 |
+
+这些项目支持导出独立 APK，无法导出 [Google Play AAB](/zh/guide/more-features/google-play)。如果后端已经部署在服务器上，手机只需访问它的网址，可以直接选「网页」。
+
+## 保存后怎么改？
+
+点项目卡片预览，点卡片上的 **⋮** 打开操作菜单。
+
+- 网页项目点 **编辑**，可以同时改网址、图标和浏览设置。
+- 其他项目点[编辑核心配置](/zh/guide/app-actions/edit-core-config)替换文件或修改启动方式，点[编辑通用配置](/zh/guide/app-actions/edit-common-config/)调整外观、权限和导出设置。
+
+确认预览符合预期后，按[快速开始](/zh/guide/getting-started)中的步骤构建并安装第一个 APK。

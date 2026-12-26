@@ -4,78 +4,78 @@ outline: [2, 3]
 
 # 常见问题
 
-按主题组织的实用问答。要看完整细节,点链接。
+第一次使用可以先看[快速开始](/zh/guide/getting-started)。已经遇到问题？可以直接查看[故障排除](#故障排除)或[数据与帮助](#数据与帮助)。
 
 ## 基础
 
-### WebToApp 免费吗?
+### WebToApp 免费吗？
 
 是的。WebToApp 以 [The Unlicense](https://github.com/shiaho777/web-to-app/blob/main/LICENSE) 开源。
 
-### 需要什么 Android 版本?
+### 需要什么 Android 版本？
 
-Android 7.0(API 24)或更高。
+安装 WebToApp 需要 **Android 7.0（API 24）或更高版本**。常规独立 APK 默认最低支持 Android 6.0（API 23），项目可以提高最低版本。
 
 ### 已经装了 GitHub 版，能换到 Google Play 版吗？
 
 可以。[Google Play 版](https://play.google.com/store/apps/details?id=shiaho.webtoapp)（`shiaho.webtoapp`）和 [GitHub 版](https://github.com/shiaho777/web-to-app/releases)（`com.webtoapp`）可以同时安装。要迁移项目，先在 GitHub 版[导出备份](/zh/guide/more-features/data-backup)，再到 Google Play 版导入。确认项目能正常打开后，再决定是否卸载旧版。
 
-### 构建应用需要电脑吗?
+### 构建应用需要电脑吗？
 
-不需要。整个构建 —— 二进制打补丁、签名、AAB 导出 —— 都在设备上完成。只有当你想从源码构建 WebToApp 本身时才需要电脑。
+不需要。预览、构建 APK、签名和导出 AAB 都可以在手机上完成。首次使用某些功能时，需要联网下载浏览器内核或运行时。
 
-### 这和网址套壳应用有什么不同?
+### 打包之后能离线使用吗？
 
-网址套壳只是在 WebView 里打开网站。WebToApp 额外在**设备上运行真实的服务运行时**(Node.js、PHP、Python、Go、WordPress,经 fork+exec)、搭载加固网络栈(DoH、TLS 指纹、ECH)、在二进制层面修改并签名 APK,并支持模块/油猴脚本/MV3 扩展 —— 全程无需电脑或远程构建服务器。
+取决于内容来源。[网页](/zh/guide/app-types/web)会打开原网站。[离线包](/zh/guide/app-types/offline-pack)可以保存抓取到的页面和资源。如果已有文件，用 [HTML](/zh/guide/app-types/html) 把它们一起打包。安装后断网测试，尤其要检查登录、搜索和图片加载。
 
-### 能创建哪些应用类型?
+### 能创建哪些应用类型？
 
-12 种:网页、多站点、HTML、离线包、前端、PHP、WordPress、Node.js、Python、Go、媒体和画廊。见[创建应用](/zh/guide/app-types/)。PHP、WordPress、Node.js、Python、Go 和媒体在打开[关于 → 高级功能](/zh/guide/more-features/about)之前不会出现在创建网格里。画廊不需要这个开关。
+默认能看到网页、多站点、离线包、HTML、前端、媒体画廊和桌面小组件。打开[关于 → 高级功能](/zh/guide/more-features/about)后，还能创建 PHP、WordPress、Node.js、Python 和 Go 项目。图片和视频都从「媒体画廊」进入。[按内容选择类型](/zh/guide/app-types/)
 
 ## 创建与编辑
 
-### 编辑核心配置和编辑通用配置有什么区别?
+### 编辑核心配置和编辑通用配置有什么区别？
 
-- **编辑核心配置** —— 类型专属的来源/运行时设置(每种应用类型都不同)。见[编辑核心配置](/zh/guide/app-actions/edit-core-config)。
-- **编辑通用配置** —— 每个应用都有的共享选项(外观、网络、隐私、扩展、导出)。见[编辑通用配置](/zh/guide/app-actions/edit-common-config/)。
+- [编辑核心配置](/zh/guide/app-actions/edit-core-config)用来更换项目文件、选择入口或修改服务启动方式。
+- [编辑通用配置](/zh/guide/app-actions/edit-common-config/)用来改图标、工具栏、网络、权限和导出选项。
 
-网页应用没有这两项,而是单一的合并 **编辑** 入口。
+网页项目只有一个 **编辑** 入口。修改网址和外观都在这里。
 
-### 预览和导出有什么区别?
+### 预览和导出有什么区别？
 
-**预览** 走宿主路径(一切都在构建器的 classpath 上)。**导出** 构建一个独立 APK,运行 shell 运行时,从嵌入的 `app_config.json` 读取你的配置。见[快速开始](/zh/guide/getting-started)。
+点项目卡片是在 WebToApp 中预览。独立 APK 使用构建时的配置，修改后要重新构建并安装。轻入口 APK 依赖 WebToApp，重新打开就能读取已保存的项目设置。详见[构建 APK](/zh/guide/app-actions/build-apk)。
 
 ## 构建与导出
 
-### 构建模式(FULL / CONTENT_OVERLAY / REUSE_UNSIGNED)是什么?
+### 为什么有时构建很快，有时要完整重建？
 
-重建是增量且内容寻址的:
+构建器会比较项目内容和上次的构建记录，自动选择重建方式。
 
-- `FULL` —— 从模板重建(加密构建恒用)。
-- `CONTENT_OVERLAY` —— 仅应用内容变化。
-- `REUSE_UNSIGNED` —— 对先前构建的未签名 APK 重新签名。
+- `FULL` 从模板完整重建。开启资源加密后每次都用这种方式。
+- `CONTENT_OVERLAY` 适用于只改了项目内容的情况。
+- `REUSE_UNSIGNED` 复用上次的未签名 APK 并重新签名。
 
 见[构建 APK](/zh/guide/app-actions/build-apk)。
 
-### APK 导出和 AAB 导出有什么区别?
+### APK 导出和 AAB 导出有什么区别？
 
-**构建 APK** 产生一个可安装的已签名 APK。**AAB 导出**(从 [Google Play](/zh/guide/more-features/google-play))产生 Play 级打包,并把 `targetSdk` 重写到 Play 要求的级别。见 [APK导出配置](/zh/guide/app-actions/edit-common-config/apk-export)。
+要在手机上安装，请用[构建 APK](/zh/guide/app-actions/build-apk)。要提交 Google Play，请从顶栏 **⋮ → [Google Play](/zh/guide/more-features/google-play)** 导出 AAB。
 
-### 我的应用能上架 Google Play 吗?
+### 为什么看不到「导出 AAB」？
 
-通常可以。Web、多网站、HTML、离线包、Frontend、媒体和图库应用都能导出 Play 级 AAB。两类不行:**Node.js / PHP / Python / Go / WordPress** 应用,以及任何开启**资源加密**的构建。见 [Google Play](/zh/guide/more-features/google-play)。
+先查看 Google Play 页的检查结果。Node.js、PHP、Python、Go 和 WordPress 项目只能分发 APK。其他项目若使用了签名绑定加密，请把「密钥来源」改为 **内置密钥（商店安全）**，或关闭资源加密。[查看导出步骤](/zh/guide/more-features/google-play)
 
-### 生成的应用使用什么 targetSdk?
+### 生成的应用使用什么 targetSdk？
 
-生成的 APK 继承 shell 模板的 `targetSdk`(当前 35)和 `minSdk` 23。Node.js、PHP、Python、Go、WordPress 会被固定到 targetSdk 28,以便执行内置运行时,自定义 targetSdk 对它们无效。其他类型可在[APK导出配置](/zh/guide/app-actions/edit-common-config/apk-export)里固定 targetSdk 28/31/33/34/35/36,任意类型都可以把 minSdk 从 23 提高到当前 targetSdk。面向 Play 时,AAB 导出器会把 `targetSdk` 重写到 Play 要求的级别。
+常规 APK 默认使用 `targetSdk` 35，在 [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export)里可选 28、31、33、34、35 或 36。服务端项目固定为 28。最低版本 `minSdk` 默认是 23，可以提高，但不能超过目标版本。导出 AAB 时目标版本会设为 36。
 
-### 如何用自己的密钥签名?
+### 如何用自己的密钥签名？
 
-创建或导入密钥库(PKCS12/PFX/JKS/BKS),并在 [APK导出配置](/zh/guide/app-actions/edit-common-config/apk-export)中选择签名方案(V1/V2/V3)。
+在 [APK 导出配置](/zh/guide/app-actions/edit-common-config/apk-export)中创建或导入密钥库（PKCS12、PFX、JKS 或 BKS），再选择签名方案（V1、V2、V3）。更新已安装的应用时，请沿用原包名和签名密钥。
 
-### 构建产物存在哪里?
+### 构建产物存在哪里？
 
-在[文件管理](/zh/guide/more-features/file-manager)中 —— APK 构建、AAB 导出、应用克隆和构建日志。
+在「我的应用」打开 **顶栏 ⋮ → [文件管理](/zh/guide/more-features/file-manager)**，可以找到 APK、AAB、克隆应用和构建日志。
 
 ### 已经导出的应用怎么用上下载修复？
 
@@ -97,79 +97,81 @@ Android 7.0(API 24)或更高。
 
 ## 运行时
 
-### 为什么我的 Node/PHP/Python/Go 应用首次使用要下载东西?
+### 首次使用服务端项目时，为什么要下载运行时？
 
-为了让基础应用保持小巧,运行时二进制不打包进去;它们在首次使用时下载一次并缓存。在[运行时管理](/zh/guide/more-features/runtime-management)和 [本地构建环境](/zh/guide/more-features/linux-environment)中管理。
+WebToApp 按需下载并缓存组件，减小了构建器安装包的体积。可以在[运行时管理](/zh/guide/more-features/runtime-management)里查看已安装的组件，在[本地构建环境](/zh/guide/more-features/linux-environment)中准备工具和依赖。
 
-### 我的 Node.js 应用报 `loadNode` / `loadJniBridge` 错误,为什么?
+### 我的 Node.js 应用报 `loadNode` / `loadJniBridge` 错误，为什么？
 
-导出的 APK 必须嵌入 `libnode_bridge.so`、`libnode.so`(16KB 对齐)和 `libc++_shared.so`。缺少原生库会导致此失败。见 [Node.js](/zh/guide/app-types/nodejs) 的导出要求。
+先检查导出的 APK 是否包含 `libnode_bridge.so`、`libnode.so` 和 `libc++_shared.so`，以及 `libnode.so` 是否按 16 KB 对齐。缺少原生库可能导致加载失败。详见 [Node.js 导出要求](/zh/guide/app-types/nodejs)。
 
-### 端口如何管理?冲突了怎么办?
+### 本地服务的端口被占用了怎么办？
 
-运行时应用通过[端口管理](/zh/guide/more-features/port-manager)以冲突策略分配端口:`REASSIGN`(选另一个端口)、`AUTO_KILL`(停止冲突服务)或 `ALERT`(通知)。
+打开[端口管理](/zh/guide/more-features/port-manager)查看哪个服务正在使用该端口。如果两个服务都要保留，选 `REASSIGN` 分配其他端口。选择 `AUTO_KILL` 会停止冲突的服务，选择 `ALERT` 会在冲突时提醒你。
 
-### 为什么我的运行时应用需要 DNS 桥?
+### 为什么我的运行时应用需要 DNS 桥？
 
-打包的原生二进制(基于 musl)不一定能触达系统 DNS 解析器,因此一个本地 DNS 桥代理提供 DNS 解析和出站 HTTP。这是自动接好的。
+一些原生程序无法直接使用 Android 的域名解析服务。WebToApp 会自动为它们提供本地代理，处理域名解析和对外 HTTP 请求。
 
 ## 功能与配置
 
-### 如何让应用全屏或隐藏状态栏?
+### 如何让应用全屏或隐藏状态栏？
 
-用[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)—— 它控制沉浸式模式以及状态栏/导航栏是否保持可见。
+打开[全屏模式](/zh/guide/app-actions/edit-common-config/fullscreen)，分别设置系统状态栏和导航栏。要隐藏网页地址栏，请另外关闭[浏览器工具栏](/zh/guide/app-actions/edit-common-config/browser-toolbar)。
 
-### 导出的应用里去广告如何工作?
+### 更新广告规则后，已安装的应用会跟着更新吗？
 
-宿主去广告器服务预览,编译后的规则集随导出的 APK 一起发布。在[广告拦截](/zh/guide/app-actions/edit-common-config/ad-blocking)中按应用配置规则/订阅;在 [Hosts 拦截](/zh/guide/more-features/hosts-adblock)中管理列表。
+独立 APK 包含构建时编译的规则。请先在 [Hosts 拦截](/zh/guide/more-features/hosts-adblock)中更新订阅，在项目的[广告拦截](/zh/guide/app-actions/edit-common-config/ad-blocking)中核对已选规则，预览确认后重新构建并安装。
 
-### 如何使用自定义 DNS 或 DNS-over-HTTPS?
+### 如何使用自定义 DNS 或 DNS-over-HTTPS？
 
-见[自定义DNS](/zh/guide/app-actions/edit-common-config/custom-dns)—— 选择 DoH 提供商(Cloudflare、Google、AdGuard、NextDNS、CleanBrowsing、Quad9、Mullvad)或自定义端点。
+打开[自定义 DNS](/zh/guide/app-actions/edit-common-config/custom-dns)，可以选 Cloudflare、Google、AdGuard、NextDNS、CleanBrowsing、Quad9 或 Mullvad，也可以填写自己的 DoH 服务地址。
 
 ## 扩展
 
-### 模块、油猴脚本和 MV3 扩展有什么区别?
+### 模块、油猴脚本和 MV3 扩展有什么区别？
 
-- **JS/CSS 模块** —— WebToApp 的原生格式,带配置 UI 和面板。见 [JS 模块](/zh/extensions/js-module)。
-- **油猴脚本** —— Tampermonkey/Greasemonkey 风格的 `.user.js`,带 `GM_*` API。见[油猴脚本](/zh/extensions/userscript)。
-- **MV3 扩展** —— Chrome Manifest V3 扩展,带 `chrome.*` API。见 [Chrome MV3](/zh/extensions/chrome-mv3)。
+- [JS/CSS 模块](/zh/extensions/js-module)是 WebToApp 的插件格式，可以带设置界面和操作面板。
+- [油猴脚本](/zh/extensions/userscript)使用 `.user.js` 文件，可以调用 `GM_*` 接口。
+- [Chrome MV3 扩展](/zh/extensions/chrome-mv3)使用 Manifest V3 格式，可调用 WebToApp 支持的 `chrome.*` 接口。
 
-### 油猴脚本的 `GM_*` 函数按 `@grant` 门控吗?
+### 油猴脚本只能调用 `@grant` 声明的函数吗？
 
-不。`@grant` 声明会被解析并列入 `GM_info`,但所有 `GM_*` 函数都无条件暴露。为了与真正的 Tampermonkey/Greasemonkey 保持可移植性,仍应声明 grant。见 [API 参考](/zh/extensions/api-reference)。
+WebToApp 会在 `GM_info` 中记录 `@grant` 声明，但不会据此限制脚本可调用的 `GM_*` 函数。要兼容 Tampermonkey 和 Greasemonkey，仍建议声明脚本需要的权限。见 [API 参考](/zh/extensions/api-reference)。
 
-### MV3 扩展运行在真正隔离的 world 中吗?
+### MV3 扩展和网页的 JavaScript 环境相互隔离吗？
 
-不。Android WebView 只有单一 JavaScript 上下文;`ISOLATED` 和 `MAIN` world 是模拟的(每个扩展覆盖 `globalThis.chrome`)。见 [Chrome MV3](/zh/extensions/chrome-mv3)。
+在 Android WebView 中，WebToApp 用同一个 JavaScript 上下文模拟 `ISOLATED` 和 `MAIN`。不同扩展可能覆盖 `globalThis.chrome`。详见 [Chrome MV3](/zh/extensions/chrome-mv3)。
 
-### 如何把模块发布到市场?
+### 如何把模块发布到市场？
 
-在 `modules/` 下添加一个文件夹,更新 `registry.json`,然后开一个 pull request。见[发布到市场](/zh/extensions/publish)。
+在 `modules/` 下添加模块目录，更新 `registry.json`，然后提交拉取请求。详细步骤见[发布到市场](/zh/extensions/publish)。
 
 ## 故障排除
 
-### 某功能预览正常,导出后失效,为什么?
+### 预览正常，安装后效果不同，怎么排查？
 
-通常是某个配置字段没有贯通导出链路(模型 → `ApkConfig` JSON → shell 配置 → 运行时)。诊断清单见[配置字段漂移](/zh/developer/config-drift)。
+1. 确认已经保存修改、重新构建并安装了最新的独立 APK。
+2. 检查独立应用自己的系统权限。使用本机目录的媒体画廊需要重新授权。
+3. 仍能复现时，记录项目类型、应用版本和操作步骤，并提供预览和安装后的对比截图。开发者可检查[配置字段映射](/zh/developer/config-drift)。
 
-### 构建失败了,去哪里看?
+### 构建失败了，去哪里看？
 
-构建对话框会显示一份诊断报告(失败阶段、原因和构建日志尾部),可复制。构建日志也可在[文件管理](/zh/guide/more-features/file-manager)中查看。
+在构建历史中找到失败的那次记录，打开错误报告，先看失败阶段和原因。也可以在[文件管理](/zh/guide/more-features/file-manager)中查看构建日志。
 
-### 我导出的应用连不上网,该检查什么?
+### 我导出的应用连不上网，该检查什么？
 
-检查应用的[自定义DNS](/zh/guide/app-actions/edit-common-config/custom-dns)和[高级设置](/zh/guide/app-actions/edit-common-config/advanced-settings)中的代理设置。对于运行时应用,本地 DNS 桥会自动处理解析。
+先用手机浏览器打开同一网址。如果浏览器能访问，再核对项目的[自定义 DNS](/zh/guide/app-actions/edit-common-config/custom-dns)和[代理设置](/zh/guide/app-actions/edit-common-config/advanced-settings)。本地服务项目还可以检查服务是否已启动、端口是否被占用。
 
 ## 数据与帮助
 
-### 如何备份或迁移我的应用?
+### 如何备份或迁移我的应用？
 
-整份工作区用[数据备份](/zh/guide/more-features/data-backup)(主页 ⋮ 菜单)。[导出源码](/zh/guide/app-actions/export-apk)把单个应用打成 Android Studio 工程。
+换机前先在 **顶栏 ⋮ → [数据备份](/zh/guide/more-features/data-backup)** 导出项目，保留签名密钥，并把备份存到手机以外。只迁移一个项目也可以用[导出源码](/zh/guide/app-actions/export-apk)，但源码 ZIP 不含签名密钥。
 
-### 去哪里获取帮助?
+### 去哪里获取帮助？
 
-- GitHub:[github.com/shiaho777/web-to-app](https://github.com/shiaho777/web-to-app)
-- Telegram:[t.me/webtoapp777](https://t.me/webtoapp777)
-- X(Twitter):[@shiaho777](https://x.com/shiaho777)
-- QQ 群:1041130206
+- [GitHub 项目主页](https://github.com/shiaho777/web-to-app)
+- [Telegram 群组](https://t.me/webtoapp777)
+- [X 上的 @shiaho777](https://x.com/shiaho777)
+- QQ 群 1041130206
