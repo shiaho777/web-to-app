@@ -417,9 +417,24 @@ cd web-to-app
 
 <p align="center">开发者 <b>shiaho</b> &nbsp; · &nbsp; QQ 群 <b>1041130206</b></p>
 
+## 贡献者
+
+感谢每一位为 WebToApp 编写代码、修复问题和完善文档的维护者与贡献者。
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 580px)" srcset="https://contrib.rocks/image?repo=shiaho777/web-to-app&amp;max=1000&amp;columns=7">
+    <img src="https://contrib.rocks/image?repo=shiaho777/web-to-app&amp;max=1000&amp;columns=13" width="660" alt="WebToApp 贡献者头像">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/shiaho777/web-to-app/commits/main/">查看所有贡献记录 →</a>
+</p>
+
 ## 开源项目致谢
 
-感谢以下开源项目的维护者和贡献者，WebToApp 的许多功能都建立在你们的工作之上。
+感谢以下开源项目的维护者和贡献者。
 
 - [AndroidX 与 Jetpack Compose](https://developer.android.com/jetpack)、[Material Components](https://github.com/material-components/material-components-android) 为编辑器和应用界面提供基础组件。
 - [Chromium](https://www.chromium.org/)、[GeckoView](https://mozilla.github.io/geckoview/) 和 [OkHttp](https://square.github.io/okhttp/) 提供网页浏览和网络访问能力。
