@@ -1,8 +1,8 @@
+<h1 align="center">
+  <a name="webtoapp" href="https://shiaho777.github.io/web-to-app/zh/"><img src="../assets/readme/webtoapp.svg" width="100%" alt="WebToApp"></a>
+</h1>
+
 <div align="center">
-
-<img src="../../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" alt="WebToApp 图标" />
-
-# WebToApp
 
 **在手机上把 Web 项目做成 Android 应用**
 

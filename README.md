@@ -1,8 +1,8 @@
+<h1 align="center">
+  <a name="webtoapp" href="https://shiaho777.github.io/web-to-app/"><img src=".github/assets/readme/webtoapp.svg" width="100%" alt="WebToApp"></a>
+</h1>
+
 <div align="center">
-
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" alt="WebToApp icon" />
-
-# WebToApp
 
 **Build Android apps from web projects**
 
