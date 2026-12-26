@@ -490,19 +490,25 @@ private fun CleartextPolicyRow(config: NetworkTrustConfig, onChange: (NetworkTru
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
             CleartextMode.entries.forEach { option ->
-                val hint = when (option) {
-                    CleartextMode.AUTO -> Strings.cleartextAutoHint
-                    CleartextMode.BLOCK -> Strings.cleartextNoneHint
-                    CleartextMode.CUSTOM -> Strings.cleartextHostsHint
-                    CleartextMode.ALLOW_ALL -> Strings.cleartextRisk
-                }
                 WtaSelectableRow(
                     title = option.title,
-                    subtitle = if (mode == option) hint.ifDescriptionsShown() else null,
                     selected = mode == option,
                     onClick = {
                         onChange(config.copy(cleartextMode = option, cleartextTrafficPermitted = null, cleartextHosts = hosts))
                     }
+                )
+            }
+            if (LocalShowDescriptions.current) {
+                Text(
+                    text = when (mode) {
+                        CleartextMode.AUTO -> Strings.cleartextAutoHint
+                        CleartextMode.BLOCK -> Strings.cleartextNoneHint
+                        CleartextMode.CUSTOM -> Strings.cleartextHostsHint
+                        CleartextMode.ALLOW_ALL -> Strings.cleartextRisk
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = WtaSpacing.ContentGap)
                 )
             }
             val custom = mode == CleartextMode.CUSTOM
