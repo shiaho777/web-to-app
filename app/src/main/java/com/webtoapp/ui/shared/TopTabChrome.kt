@@ -43,7 +43,12 @@ internal class TopTabColors {
     private var lastDisplayedColor: String? = null
 
     fun recordSample(siteId: String, color: String?, foreground: String? = null) {
-        val background = TopTabChrome.normalizeHex(color) ?: return
+        val background = TopTabChrome.normalizeHex(color)
+        if (background == null) {
+            val previous = samples[siteId] ?: return
+            if (previous.darkContent != null) samples[siteId] = previous.copy(darkContent = null)
+            return
+        }
         val darkContent = foreground?.let { readableHeaderIsDark(android.graphics.Color.parseColor(background), it) }
         samples[siteId] = TopTabAppearance(background, darkContent)
     }
