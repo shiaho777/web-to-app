@@ -3,18 +3,18 @@
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
     "stargazers_count": 234,
-    "forks_count": 53,
+    "forks_count": 52,
     "language": "Python",
-    "pushed_at": "2026-12-24T09:46:15Z",
+    "pushed_at": "2026-12-26T11:27:46Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
     "name": "LogSleuth",
     "description": "A modern, powerful and intuitive Android log viewer",
     "stargazers_count": 52,
-    "forks_count": 5,
+    "forks_count": 6,
     "language": "Kotlin",
-    "pushed_at": "2026-12-15T04:16:39Z",
+    "pushed_at": "2026-12-26T12:16:34Z",
     "html_url": "https://github.com/shiaho777/LogSleuth"
   },
   {
@@ -38,7 +38,7 @@
   {
     "name": "qsyy",
     "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 29,
+    "stargazers_count": 30,
     "forks_count": 3,
     "language": "JavaScript",
     "pushed_at": "2026-12-24T14:23:50Z",
@@ -50,7 +50,7 @@
     "stargazers_count": 18,
     "forks_count": 9,
     "language": "Kotlin",
-    "pushed_at": "2026-12-21T04:15:34Z",
+    "pushed_at": "2026-12-26T10:51:54Z",
     "html_url": "https://github.com/shiaho777/andmx"
   },
   {
@@ -122,7 +122,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Swift",
-    "pushed_at": "2026-12-20T06:13:53Z",
+    "pushed_at": "2026-12-26T11:12:48Z",
     "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
