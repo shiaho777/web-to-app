@@ -230,6 +230,7 @@ fun RuntimeBrandedErrorCard(
 
 @Composable
 fun RuntimeIconPickerCard(
+    iconDiscovery: AppIconDiscovery? = null,
     appName: String,
     iconBackgroundColor: String? = null,
     appIcon: Uri?,
@@ -244,6 +245,7 @@ fun RuntimeIconPickerCard(
                 appName = appName,
                 iconBackgroundColor = iconBackgroundColor,
                 iconUri = appIcon,
+                iconDiscovery = iconDiscovery,
                 iconModifier = iconModifier,
                 preserveIconShape = preserveIconShape,
                 onPreserveIconShapeChange = onPreserveIconShapeChange,

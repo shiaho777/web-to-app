@@ -84,6 +84,10 @@ fun CreateNodeJsAppScreen(
     var detectedFramework by remember { mutableStateOf(existingApp?.nodejsConfig?.framework) }
     var detectedEntryFile by remember { mutableStateOf<String?>(null) }
     var projectId by remember { mutableStateOf<String?>(null) }
+    val iconDiscovery = rememberProjectIconDiscovery(
+        remember(projectId) { projectId?.let { nodeRuntime.getProjectDir(it).absolutePath } }, appIcon, isEdit
+    ) { appIcon = it }
+
 
     var packageName by remember { mutableStateOf<String?>(null) }
     var packageVersion by remember { mutableStateOf<String?>(null) }
@@ -432,6 +436,7 @@ fun CreateNodeJsAppScreen(
                 }
 
                 RuntimeIconPickerCard(
+                    iconDiscovery = iconDiscovery,
                     appName = appName,
                     iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                     appIcon = appIcon,

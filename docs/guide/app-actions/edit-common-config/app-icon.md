@@ -4,6 +4,16 @@ The icon shown for your app in the app list and, after export, on the device lau
 
 **Where:** the **Basic info** card at the top of the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
 
+## Use the site or project icon
+
+**Detect app icon automatically** starts on for new projects. Enter a website address or import your project, then check the preview before saving. You can keep editing while the search runs.
+
+- For a website, the editor checks the page, its web app manifest and the site favicon. Automatic detection never uses Google’s favicon service. If you tap **Fetch Icon** or **Refresh** and the public site has no usable icon, the editor can send the site origin to that service.
+- For HTML files, ZIP archives and folders, the editor reads the selected entry page and local files only. Include the referenced image and keep its relative path. An SVG embedded directly in a `<link rel="icon" href="data:image/svg+xml,…">` also works. An ordinary SVG in the page body is ignored.
+- Frontend, Node.js, PHP, Python and Go projects can supply icons through local static files. Detection does not start the server.
+
+Tap a thumbnail to choose a different result. An icon you pick yourself or already saved stays in place until you choose another. Switch detection off to remove an automatic suggestion. If no usable icon is found, you can still choose one from the library or keep the default.
+
 ## Options
 
 - **Choose an icon** — tap the app icon to open the icon library. Choose a saved icon or tap **Upload image** to select a photo from your device. The uploaded image is saved to the library and selected as the app icon.

@@ -1,5 +1,8 @@
 package com.webtoapp.ui.viewmodel
 
+import com.webtoapp.core.host.icons.IconImage
+import com.webtoapp.util.FaviconFetcher
+import com.webtoapp.util.WebsiteIcons
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -310,7 +313,7 @@ class MainViewModel(
     fun applyPwaResult(result: PwaAnalysisResult) {
         val project = editState.value
         prepareEdit {
-            val iconPath = result.suggestedIconUrl?.let { iconUrl ->
+            val iconPath = result.suggestedIconUrl?.takeIf { project.savedIconPath == null && project.iconUri == null }?.let { iconUrl ->
                 withContext(Dispatchers.IO) { downloadAndSaveIcon(iconUrl, project) }
             }
             var draft = editState.value
@@ -321,7 +324,9 @@ class MainViewModel(
             result.suggestedName?.takeIf { it.isNotBlank() && draft.name.isBlank() }?.let { name ->
                 change { copy(name = name) }
             }
-            if (iconPath != null) change { copy(savedIconPath = iconPath, iconUri = null) }
+            if (iconPath != null && draft.savedIconPath == null && draft.iconUri == null) {
+                change { copy(savedIconPath = iconPath, iconUri = null) }
+            }
 
             result.suggestedThemeColor?.let { color ->
                 change {
@@ -400,17 +405,28 @@ class MainViewModel(
     }
 
     private fun downloadAndSaveIcon(iconUrl: String, project: EditState): String? {
+        fun store(bytes: ByteArray): String? {
+            val bitmap = IconImage.decode(bytes) ?: return null
+            return try {
+                IconStorage.saveIconFromBitmap(getApplication(), bitmap)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+        if (iconUrl.startsWith("data:", true)) return IconImage.inline(iconUrl)?.let(::store)
+        val address = WebsiteIcons.pageUrl(iconUrl) ?: return null
         val client = PwaHttpClient.create(
             project.apkExportConfig.networkTrustConfig,
             project.webViewConfig.antiCapture,
             "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
         )
-        val request = Request.Builder().url(iconUrl).build()
+        val request = Request.Builder().url(address).build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             val body = response.body ?: return null
-            val bitmap = com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapStream(body.byteStream()) ?: return null
-            IconStorage.saveIconFromBitmap(getApplication(), bitmap)
+            val source = body.source()
+            if (body.contentLength() > IconImage.LIMIT || source.request(IconImage.LIMIT + 1)) return null
+            store(source.readByteArray())
         }
     }
 
@@ -503,7 +519,7 @@ class MainViewModel(
             }
             _currentApp.value = saved
             if (!unchanged) {
-                val stored = state.copy(url = url)
+                val stored = state.copy(url = url, savedIconPath = saved.iconPath)
                 history.reset(
                     if (previous?.splashConfig?.mediaPath != null &&
                         previous.splashConfig.mediaPath == stored.savedSplashPath && saved.splashConfig == null
@@ -522,10 +538,13 @@ class MainViewModel(
         }
     }
 
-    private suspend fun persistEditorApp(draft: WebApp, previous: WebApp?): WebApp {
+    private suspend fun persistEditorApp(input: WebApp, previous: WebApp?): WebApp {
         val scripts = EditorScriptFiles(getApplication(), previous)
+        val files = EditorSaveFiles(getApplication())
         var committed = false
         try {
+            val staged = input.iconPath?.takeIf { FaviconFetcher.isStaged(getApplication(), it) }
+            val draft = if (staged == null) input else input.copy(iconPath = files.saveIcon(Uri.fromFile(File(staged))))
             val saved = when {
                 previous != null -> {
                     val app = scripts.prepare(draft)
@@ -539,7 +558,10 @@ class MainViewModel(
             committed = true
             return saved
         } finally {
-            if (!committed) scripts.discard()
+            if (!committed) {
+                files.discard()
+                scripts.discard()
+            }
         }
     }
 

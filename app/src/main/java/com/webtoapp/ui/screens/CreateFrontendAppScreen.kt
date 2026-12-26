@@ -120,6 +120,10 @@ fun CreateFrontendAppScreen(
         linuxEnv.checkEnvironment()
     }
 
+    val iconDiscovery = rememberProjectIconDiscovery(
+        projectPath, appIcon, isEditMode, detectionResult?.outputDir?.let { File(it).name }
+    ) { appIcon = it }
+
     val folderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
@@ -459,6 +463,7 @@ fun CreateFrontendAppScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 IconPickerWithLibrary(
+                                    iconDiscovery = iconDiscovery,
                                     appName = projectName,
                                     iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                                     iconUri = appIcon,
@@ -514,7 +519,7 @@ fun CreateFrontendAppScreen(
                                             onCreated(
                                                 projectName,
                                                 importResult.outputPath,
-                                                appIcon,
+                                                iconDiscovery.outputIcon(context, importResult.outputPath, appIcon),
                                                 importResult.framework
                                             )
                                         }
@@ -539,7 +544,7 @@ fun CreateFrontendAppScreen(
                                             onCreated(
                                                 projectName,
                                                 buildResult.outputPath,
-                                                appIcon,
+                                                iconDiscovery.outputIcon(context, buildResult.outputPath, appIcon),
                                                 buildResult.framework
                                             )
                                         }

@@ -2466,6 +2466,9 @@ object Strings {
     val multiWebFetchMissing: String get() = StringsD.multiWebFetchMissing
     val multiWebFetchingIcons: String get() = StringsD.multiWebFetchingIcons
     val multiWebSaveAfterIcons: String get() = StringsD.multiWebSaveAfterIcons
+    val autoAppIcon: String get() = StringsD.autoAppIcon
+    val autoAppIconHint: String get() = StringsD.autoAppIconHint
+    val noAppIconFound: String get() = StringsD.noAppIconFound
     val fetchWebsiteIcon: String get() = StringsD.fetchWebsiteIcon
     val faviconFetchSuccess: String get() = StringsD.faviconFetchSuccess
     val faviconFetchFailed: String get() = StringsD.faviconFetchFailed

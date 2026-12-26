@@ -84,6 +84,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.webtoapp.ui.viewmodel.EditControls
 import com.webtoapp.ui.viewmodel.editorWebUrl
+import com.webtoapp.util.FaviconFetcher
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -208,6 +209,15 @@ fun CreateAppScreen(
     val scope = rememberCoroutineScope()
     val language = Strings.lang
     val appType = editState.appType
+    val iconDiscovery = if (appType == AppType.WEB) {
+        val address = editState.url
+        val source = remember(address) { editorWebUrl(address)?.let(FaviconFetcher::website) }
+        rememberAppIconDiscovery(source, editState.savedIconPath ?: editState.iconUri?.toString(), !isEdit) { path ->
+            viewModel.updateEditState {
+                if (url != address) this else copy(iconUri = null, savedIconPath = path)
+            }
+        }
+    } else null
     val hasAudioMixing = appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
     val launch = editState.webViewConfig.browserLaunch
     val external = appType == AppType.WEB && launch.external
@@ -429,6 +439,7 @@ fun CreateAppScreen(
 
             editorCard(EditorConfigCard.BASIC_INFO, selection, external) {
                 BasicInfoCard(
+                    iconDiscovery = iconDiscovery,
                     editState = editState,
                     projectId = current?.id,
                     onNameChange = { viewModel.updateEditState { copy(name = it) } },
@@ -1167,6 +1178,7 @@ private fun CreateAppBottomBar(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun BasicInfoCard(
+    iconDiscovery: AppIconDiscovery? = null,
     editState: EditState,
     projectId: Long?,
     onNameChange: (String) -> Unit,
@@ -1215,7 +1227,7 @@ fun BasicInfoCard(
                 iconUri = editState.iconUri,
                 identityField = nameField.takeIf { common },
                 iconPath = editState.savedIconPath,
-                websiteUrl = if (editState.appType == AppType.WEB) editState.url else null,
+                iconDiscovery = iconDiscovery,
                 iconBackgroundColor = editState.apkExportConfig.iconBackgroundColor,
                 onIconBackgroundColorChange = onIconBackgroundColorChange,
                 preserveIconShape = editState.apkExportConfig.preserveIconShape,
@@ -1397,7 +1409,7 @@ private fun PwaResultCard(
             }
 
             result.suggestedIconUrl?.let { url ->
-                PwaInfoRow(label = Strings.pwaIcon, value = url.takeLast(60))
+                PwaInfoRow(label = Strings.pwaIcon, value = if (url.startsWith("data:", true)) url.substringBefore(',').take(40) else url.takeLast(60))
             }
 
             result.suggestedThemeColor?.let { color ->
