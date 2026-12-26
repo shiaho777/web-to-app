@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.res.AssetManager
 import com.webtoapp.core.crypto.AssetDecryptor
 import com.webtoapp.core.crypto.CryptoConstants
-import com.webtoapp.core.shell.StartupAssetIndex
+import com.webtoapp.core.shell.ProjectAssetLayout
 import com.webtoapp.core.webview.LocalHttpServer
 import com.webtoapp.core.webview.PackagedWebEntryScan
 import com.webtoapp.core.webview.PackagedWebMetadata
@@ -23,13 +23,14 @@ internal class PackagedWebSite private constructor(
 ) {
     companion object {
         fun open(context: Context, root: String, configuredEntry: String, installed: InstalledWebAssets): PackagedWebSite? {
+            val layout = ProjectAssetLayout(context.assets, root)
             val metadata = try {
                 context.assets.open(PackagedWebMetadata.path(root)).use(PackagedWebMetadata::decode)
             } catch (_: IOException) {
                 null
             }
             if (metadata != null && metadata.requested == normalizePackagedWebEntry(configuredEntry)) {
-                return fromMetadata(context, installed, root, metadata)
+                return fromMetadata(context, installed, root, layout, metadata)
             }
             val info = context.applicationInfo
             val prefix = "assets/$root/"
@@ -42,7 +43,8 @@ internal class PackagedWebSite private constructor(
                         while (entries.hasMoreElements()) {
                             val entry = entries.nextElement()
                             if (!entry.isDirectory && entry.name.startsWith(prefix)) {
-                                scan.add(entry.name.substring(prefix.length))
+                                val path = entry.name.substring(prefix.length)
+                                scan.add(path, layout.encrypted(path))
                             }
                         }
                     }
@@ -52,51 +54,46 @@ internal class PackagedWebSite private constructor(
                 false
             }
             if (!indexed || !scan.hasFiles) {
-                val catalog = catalogAssetTree(root) { context.assets.list(it) }
+                val catalog = catalogAssetTree(root, { layout.encrypted(it) }) { context.assets.list(it) }
                 if (catalog.files.isEmpty()) return null
                 return PackagedWebSite(
                     catalog.resolveEntry(configuredEntry), catalog.encrypted, catalog.needsCrossOriginIsolation(),
-                    source(context, installed, root, catalog.encrypted) { catalog.directories.contains(it) }
+                    source(context, installed, root, layout, catalog.encrypted) { catalog.directories.contains(it) }
                 )
             }
 
-            return fromMetadata(context, installed, root, scan.metadata())
+            return fromMetadata(context, installed, root, layout, scan.metadata())
         }
 
-        private fun fromMetadata(context: Context, installed: InstalledWebAssets, root: String, metadata: PackagedWebMetadata) =
+        private fun fromMetadata(context: Context, installed: InstalledWebAssets, root: String, layout: ProjectAssetLayout, metadata: PackagedWebMetadata) =
             PackagedWebSite(
                 metadata.entry, metadata.encrypted, metadata.isolation,
-                source(context, installed, root, metadata.encrypted) { path -> context.assets.list("$root/$path").orEmpty().isNotEmpty() }
+                source(context, installed, root, layout, metadata.encrypted) { path -> context.assets.list("$root/$path").orEmpty().isNotEmpty() }
             )
 
         private fun source(
             context: Context,
             installed: InstalledWebAssets,
             root: String,
+            layout: ProjectAssetLayout,
             encrypted: Boolean,
             containsDirectory: (String) -> Boolean,
         ): LocalHttpServer.MemorySite {
             val assets = context.assets
             val decryptor by lazy { AssetDecryptor(context) }
             val suffix = CryptoConstants.ENCRYPTED_EXTENSION
-            val index by lazy {
-                if (encrypted) emptyMap() else try {
-                    assets.open(StartupAssetIndex.path(root)).use(StartupAssetIndex::read).associateBy { it.path }
-                } catch (_: IOException) {
-                    emptyMap()
-                } catch (_: IllegalArgumentException) {
-                    emptyMap()
-                }
-            }
             val resolved = ConcurrentHashMap<String, LocalHttpServer.MemorySite.MemoryEntry>()
             return LocalHttpServer.MemorySite(
                 openFile = { path ->
                     resolved[path]?.let { return@MemorySite it }
                     val assetPath = "$root/$path"
-                    val indexed = index[path]?.let { installed.resolve(root, it) }
-                    val encryptedAsset = if (encrypted) decryptor.openEncryptedAsset(assetPath + suffix, logMissing = false) else null
+                    val indexed = if (encrypted) null else layout.byPath[path]?.let { installed.resolve(root, it) }
+                    val encryptedAsset = if (encrypted && layout.encrypted(path + suffix)) {
+                        decryptor.openEncryptedAsset(assetPath + suffix, logMissing = false)
+                    } else null
                     when {
                         encryptedAsset != null -> LocalHttpServer.MemorySite.MemoryEntry(encryptedAsset.length) { encryptedAsset.stream }
+                        layout.encrypted(path) -> null
                         indexed != null -> LocalHttpServer.MemorySite.MemoryEntry(
                             indexed.size,
                             etag = installed.validator(indexed),

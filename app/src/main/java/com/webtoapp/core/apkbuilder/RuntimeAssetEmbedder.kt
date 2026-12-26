@@ -55,7 +55,7 @@ object RuntimeAssetEmbedder {
                             ZipUtils.writeFile(zipOut, assetPath, file, text)
                         }
                         val suffix = if (handled && config.encryptWebAssets) CryptoConstants.ENCRYPTED_EXTENSION else ""
-                        webScan?.add(relativePath.removePrefix("/") + suffix)
+                        webScan?.add(relativePath.removePrefix("/") + suffix, isEncrypted = suffix.isNotEmpty())
                         fileCount++
                         totalSize += file.length()
                     } catch (e: Exception) {

@@ -54,10 +54,10 @@ internal class PackagedWebEntryScan(configuredEntry: String) {
     var isolation = false
         private set
 
-    fun add(asset: String) {
+    fun add(asset: String, isEncrypted: Boolean = false) {
         hasFiles = true
-        val plain = asset.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION)
-        encrypted = encrypted || plain.length != asset.length
+        val plain = if (isEncrypted) asset.removeSuffix(CryptoConstants.ENCRYPTED_EXTENSION) else asset
+        encrypted = encrypted || isEncrypted
         if (plain == wanted) foundWanted = true
         val fallback = fallbacks.indexOf(plain)
         if (fallback >= 0 && fallback < matchingFallback) matchingFallback = fallback
