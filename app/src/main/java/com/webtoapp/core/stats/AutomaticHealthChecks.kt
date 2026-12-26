@@ -21,7 +21,7 @@ internal class AutomaticHealthChecks(
             val pending = claimed.filter { (id, target) ->
                 val record = records[id] ?: return@filter true
                 if (hostUpdatedAt <= started && record.checkedAt < hostUpdatedAt &&
-                    record.status == HealthStatus.OFFLINE && (record.httpStatusCode == 401 || record.httpStatusCode == 403)
+                    record.status == HealthStatus.OFFLINE && record.httpStatusCode in RECHECK_AFTER_UPDATE
                 ) return@filter true
                 if (record.url == target.url &&
                     (target.updatedAt > started || record.checkedAt >= target.updatedAt) &&
@@ -44,6 +44,7 @@ internal class AutomaticHealthChecks(
 
     companion object {
         const val INTERVAL_MS = 30 * 60 * 1000L
+        private val RECHECK_AFTER_UPDATE = setOf(401, 403, 404)
         private const val RETRY_MS = 60_000L
     }
 }

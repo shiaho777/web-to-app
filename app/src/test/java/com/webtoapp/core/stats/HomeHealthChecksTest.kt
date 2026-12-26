@@ -31,7 +31,7 @@ class HomeHealthChecksTest {
     }
 
     @Test
-    fun upgradeRechecksOnlyOldOffline401And403ResultsOnce() = runTest {
+    fun upgradeRechecksAffectedOfflineSitesOnlyOnce() = runTest {
         val previous = AppHealthRecord(
             appId = 1L, url = url, status = HealthStatus.OFFLINE, httpStatusCode = 401, checkedAt = now - 20
         )
@@ -39,7 +39,8 @@ class HomeHealthChecksTest {
             previous,
             previous.copy(appId = 2L, httpStatusCode = 403),
             previous.copy(appId = 3L, status = HealthStatus.ONLINE),
-            previous.copy(appId = 4L, httpStatusCode = 503)
+            previous.copy(appId = 4L, httpStatusCode = 503),
+            previous.copy(siteId = "panel", httpStatusCode = 404)
         )
         var clock = now - 15
         val checks = AutomaticHealthChecks(
@@ -48,15 +49,16 @@ class HomeHealthChecksTest {
             now = { clock },
             hostUpdatedAt = now - 10
         )
-        val sites = targets + (HealthKey(4L) to target)
-        checks.run(sites)
+        val panel = HealthKey(1L, "panel")
+        checks.run(records.associate { it.key to target })
         assertThat(checked).isEmpty()
         clock = now
+        records.add(previous.copy(siteId = "new", httpStatusCode = 404, checkedAt = now - 10))
+        val sites = records.associate { it.key to target }
         checks.run(sites)
-        records[0] = previous.copy(checkedAt = now)
-        records[1] = records[1].copy(checkedAt = now)
+        records.replaceAll { it.copy(checkedAt = now) }
         checks.run(sites)
-        assertThat(checked).containsExactly(mapOf(HealthKey(1L) to target, HealthKey(2L) to target))
+        assertThat(checked).containsExactly(mapOf(HealthKey(1L) to target, HealthKey(2L) to target, panel to target))
     }
 
     @Test
