@@ -4,6 +4,8 @@ import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.data.model.WebApp
 import android.net.Uri
 import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.core.host.html.HtmlUpdate
 import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSwitch
@@ -91,7 +93,7 @@ private fun HtmlProjectProcessor.ProjectIssue.isActionableAnalysisIssue(): Boole
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CreateHtmlAppScreen(
+internal fun CreateHtmlAppScreen(
     existingApp: WebApp? = null,
     onBack: () -> Unit,
     onCreated: (
@@ -111,6 +113,7 @@ fun CreateHtmlAppScreen(
         port: Int,
         portConflictMode: PortConflictMode
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    onUpdate: ((HtmlConfig, String?, HtmlUpdate) -> Unit)? = null,
     importDir: String? = null,
     importProjectName: String? = null
 ) {
@@ -155,6 +158,8 @@ fun CreateHtmlAppScreen(
     val fileBusy = draft.action != null
     val loadingFiles = draft.action == HtmlFileAction.RESTORE
 
+    var showUpdate by remember { mutableStateOf(false) }
+    var updateSource by remember { mutableStateOf<HtmlUpdateSource?>(null) }
     var zipAnalysis by remember { mutableStateOf<ZipProjectImporter.ZipProjectAnalysis?>(null) }
     var zipImporting by remember { mutableStateOf(false) }
     var zipError by remember { mutableStateOf<String?>(null) }
@@ -222,7 +227,9 @@ fun CreateHtmlAppScreen(
                         ZipProjectImporter.importZip(context, zipUri)
                     }
                     zipAnalysis = analysis
-                    zipEntryFile = analysis.entryFile
+                    zipEntryFile = existingApp?.htmlConfig?.entryFile?.takeIf { entry ->
+                        analysis.htmlFiles.any { it.relativePath == entry }
+                    } ?: analysis.entryFile
                     if (appName.isBlank()) {
                         appName = analysis.suggestedAppName
                     }
@@ -253,7 +260,9 @@ fun CreateHtmlAppScreen(
                         importFolderFromSaf(context, treeUri)
                     }
                     folderAnalysis = analysis
-                    folderEntryFile = analysis.entryFile
+                    folderEntryFile = existingApp?.htmlConfig?.entryFile?.takeIf { entry ->
+                        analysis.htmlFiles.any { it.relativePath == entry }
+                    } ?: analysis.entryFile
                     if (appName.isBlank()) {
                         appName = analysis.suggestedAppName
                     }
@@ -279,7 +288,7 @@ fun CreateHtmlAppScreen(
         it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) || it.name.endsWith(".htm", ignoreCase = true)
     }?.name?.takeIf { it.isNotBlank() && it.substringBeforeLast(".").isNotBlank() } ?: "index.html"
 
-    val hasUnsavedChanges = draft.modified
+    val hasUnsavedChanges = draft.modified || zipAnalysis != null || folderAnalysis != null
     var showExitConfirmDialog by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = hasUnsavedChanges) {
@@ -385,85 +394,33 @@ fun CreateHtmlAppScreen(
                                 onCreated(name, project, finalIconUri, themeType)
                             }
                         }
-                        1 -> {
-
-                            zipAnalysis?.let { analysis ->
-                                if (enableOptimize && !isOptimizing) {
-                                    isOptimizing = true
-                                    scope.launch {
-                                        val result = HtmlProjectOptimizer.optimizeDirectory(
-                                            context = context,
-                                            projectDir = analysis.extractDir
-                                        )
-                                        optimizeResult = result
-                                        isOptimizing = false
-
-                                        onZipCreated(
-                                            appName.ifBlank { analysis.suggestedAppName },
-                                            analysis.extractDir,
-                                            zipEntryFile,
-                                            finalIconUri,
-                                            enableJavaScript,
-                                            enableLocalStorage,
-                                            loadMode,
-                                            serverPort,
-                                            portConflictMode
-                                        )
-                                    }
+                        1, 2 -> {
+                            val analysis = (if (selectedTabIndex == 1) zipAnalysis else folderAnalysis)
+                                ?: return@TextButton
+                            val entry = if (selectedTabIndex == 1) zipEntryFile else folderEntryFile
+                            fun submitImport() {
+                                if (isEditMode) {
+                                    updateSource = HtmlUpdateSource(analysis.extractDir, entry)
+                                    showUpdate = true
                                 } else {
                                     onZipCreated(
                                         appName.ifBlank { analysis.suggestedAppName },
-                                        analysis.extractDir,
-                                        zipEntryFile,
-                                        finalIconUri,
-                                        enableJavaScript,
-                                        enableLocalStorage,
-                                        loadMode,
-                                        serverPort,
-                                        portConflictMode
+                                        analysis.extractDir, entry, finalIconUri, enableJavaScript,
+                                        enableLocalStorage, loadMode, serverPort, portConflictMode
                                     )
                                 }
                             }
-                        }
-                        2 -> {
-
-                            folderAnalysis?.let { analysis ->
-                                if (enableOptimize && !isOptimizing) {
-                                    isOptimizing = true
-                                    scope.launch {
-                                        val result = HtmlProjectOptimizer.optimizeDirectory(
-                                            context = context,
-                                            projectDir = analysis.extractDir
-                                        )
-                                        optimizeResult = result
+                            if (enableOptimize) {
+                                isOptimizing = true
+                                scope.launch {
+                                    try {
+                                        optimizeResult = HtmlProjectOptimizer.optimizeDirectory(context, analysis.extractDir)
+                                        submitImport()
+                                    } finally {
                                         isOptimizing = false
-
-                                        onZipCreated(
-                                            appName.ifBlank { analysis.suggestedAppName },
-                                            analysis.extractDir,
-                                            folderEntryFile,
-                                            finalIconUri,
-                                            enableJavaScript,
-                                            enableLocalStorage,
-                                            loadMode,
-                                            serverPort,
-                                            portConflictMode
-                                        )
                                     }
-                                } else {
-                                    onZipCreated(
-                                        appName.ifBlank { analysis.suggestedAppName },
-                                        analysis.extractDir,
-                                        folderEntryFile,
-                                        finalIconUri,
-                                        enableJavaScript,
-                                        enableLocalStorage,
-                                        loadMode,
-                                        serverPort,
-                                        portConflictMode
-                                    )
                                 }
-                            }
+                            } else submitImport()
                         }
                     }
                 },
@@ -489,7 +446,11 @@ fun CreateHtmlAppScreen(
                             WtaLoadingIndicator(size = 16.dp)
                             Spacer(Modifier.width(4.dp))
                         }
-                        Text(task ?: if (isEditMode) Strings.btnSave else Strings.btnCreate)
+                        Text(task ?: when {
+                            !isEditMode -> Strings.btnCreate
+                            selectedTabIndex == 0 -> Strings.btnSave
+                            else -> Strings.htmlUpdateProject
+                        })
                     }
                 }
             }
@@ -500,7 +461,18 @@ fun CreateHtmlAppScreen(
         ) {
 
             if (draft.document == null) HtmlDraftNotice(draft)
-            WtaCreateFlowSection(title = Strings.importProject) {
+            if (existingApp?.htmlConfig != null) {
+                WtaSettingCard {
+                    WtaChoiceRow(
+                        title = Strings.versionHistoryTitle,
+                        value = existingApp.apkExportConfig?.customVersionName ?: "1.0.0",
+                        icon = Icons.Outlined.History,
+                        enabled = !fileBusy && !isOptimizing,
+                        onClick = { updateSource = null; showUpdate = true }
+                    )
+                }
+            }
+            WtaCreateFlowSection(title = if (isEditMode) Strings.htmlUpdateProject else Strings.importProject) {
                 WtaSettingCard(
                     modifier = Modifier.projectCardBounds(existingApp),
                     contentPadding = PaddingValues(16.dp)
@@ -1089,6 +1061,26 @@ fun CreateHtmlAppScreen(
         ProjectAnalysisDialog(
             analysis = projectAnalysis!!,
             onDismiss = { showAnalysisDialog = false }
+        )
+    }
+
+    if (showUpdate && existingApp?.htmlConfig != null) {
+        HtmlUpdateDialog(
+            app = existingApp,
+            source = updateSource,
+            manualChanges = draft.filesModified,
+            onClose = { showUpdate = false },
+            onApply = { update ->
+                val settings = existingApp.htmlConfig.copy(
+                    enableJavaScript = enableJavaScript,
+                    enableLocalStorage = enableLocalStorage,
+                    loadMode = loadMode,
+                    port = serverPort,
+                    portConflictMode = portConflictMode
+                )
+                requireNotNull(onUpdate)(settings, updateSource?.directory, update)
+                showUpdate = false
+            }
         )
     }
 
@@ -1968,39 +1960,34 @@ private fun copyDocumentTree(
         ),
         null, null, null
     )?.use { cursor ->
-        val docIdIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-        val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        val mimeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-
+        val docIdIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+        val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+        val sizeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
         while (cursor.moveToNext()) {
-            val childDocId = cursor.getString(docIdIndex)
-            val childName = cursor.getString(nameIndex) ?: continue
-            val mimeType = cursor.getString(mimeIndex) ?: ""
-
-            if (FOLDER_SKIP_PATTERNS.any { childName.equals(it, ignoreCase = true) }) {
-                continue
-            }
-
-            if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-
-                val subDir = File(targetDir, childName).apply { mkdirs() }
-                copyDocumentTree(context, treeUri, childDocId, subDir)
+            val childDocId = cursor.getString(docIdIndex) ?: throw java.io.IOException()
+            val childName = cursor.getString(nameIndex) ?: throw java.io.IOException()
+            if (FOLDER_SKIP_PATTERNS.any { childName.equals(it, ignoreCase = true) }) continue
+            val target = File(targetDir, childName)
+            if (childName.isBlank() || target.canonicalFile.parentFile != targetDir.canonicalFile ||
+                target.exists() || '/' in childName || '\\' in childName) throw java.io.IOException(childName)
+            if (cursor.getString(mimeIndex) == DocumentsContract.Document.MIME_TYPE_DIR) {
+                if (!target.mkdir()) throw java.io.IOException(childName)
+                copyDocumentTree(context, treeUri, childDocId, target)
             } else {
-
-                val targetFile = File(targetDir, childName)
                 val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childDocId)
-                try {
-                    context.contentResolver.openInputStream(fileUri)?.use { input ->
-                        targetFile.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                } catch (e: Exception) {
-                    AppLogger.w("FolderImport", "复制文件失败: $childName", e)
+                val size = context.contentResolver.openInputStream(fileUri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw java.io.IOException(childName)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    val expected = cursor.getLong(sizeIndex)
+                    if (expected >= 0 && size != expected) throw java.io.IOException(childName)
                 }
             }
         }
-    }
+        if (cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING) ||
+            cursor.extras.containsKey(DocumentsContract.EXTRA_ERROR)) throw java.io.IOException()
+    } ?: throw java.io.IOException()
 }
 
 private fun unwrapSingleRootDir(dir: File): File {

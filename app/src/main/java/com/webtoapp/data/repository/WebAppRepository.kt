@@ -3,6 +3,7 @@ package com.webtoapp.data.repository
 import android.content.Context
 import com.webtoapp.core.apkbuilder.BuildMetadataWriter
 import com.webtoapp.core.host.files.EditorScriptFiles
+import com.webtoapp.core.host.html.HtmlHistory
 import com.webtoapp.core.host.files.ProjectCopyFiles
 import com.webtoapp.data.home.ProjectNames
 import java.io.IOException
@@ -96,12 +97,15 @@ class WebAppRepository(
     }
 
     internal suspend fun deleteReviewedProjects(reviewed: List<WebAppSummary>): List<WebApp> =
-        webAppDao.deleteReviewedProjects(reviewed).also { removeLogins(it) }
+        webAppDao.deleteReviewedProjects(reviewed).also { removeProjectData(it) }
 
-    private suspend fun removeLogins(apps: List<WebApp>) {
+    private suspend fun removeProjectData(apps: List<WebApp>) {
         val storage = context ?: return
         withContext(NonCancellable + Dispatchers.IO) {
             for (app in apps) {
+                if (app.appType == AppType.HTML) {
+                    HtmlHistory.lock.withLock { HtmlHistory(storage, app).clear() }
+                }
                 val owner = com.webtoapp.core.engine.LoginOwner.project(app.id, app.createdAt) ?: continue
                 com.webtoapp.core.engine.GeckoLoginVault(storage, owner).clear()
             }
@@ -110,13 +114,13 @@ class WebAppRepository(
 
     suspend fun deleteWebApp(webApp: WebApp) {
         webAppDao.delete(webApp)
-        removeLogins(listOf(webApp))
+        removeProjectData(listOf(webApp))
     }
 
     suspend fun deleteWebAppById(id: Long) {
         val removed = if (context != null) getWebApp(id) else null
         webAppDao.deleteById(id)
-        removed?.let { removeLogins(listOf(it)) }
+        removed?.let { removeProjectData(listOf(it)) }
     }
 
     suspend fun activateWebApp(id: Long) {
@@ -155,14 +159,14 @@ class WebAppRepository(
     suspend fun deleteWebApps(webApps: List<WebApp>) {
         if (webApps.isEmpty()) return
         webAppDao.deleteAll(webApps)
-        removeLogins(webApps)
+        removeProjectData(webApps)
     }
 
     suspend fun deleteWebAppsByIds(ids: List<Long>) {
         if (ids.isEmpty()) return
         val removed = if (context != null) getWebApps(ids) else emptyList()
         webAppDao.deleteByIds(ids)
-        removeLogins(removed)
+        removeProjectData(removed)
     }
 
     suspend fun activateWebApps(ids: List<Long>) {

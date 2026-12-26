@@ -2401,6 +2401,15 @@ object Strings {
     val browserDisguiseFonts: String get() = StringsC.browserDisguiseFonts
     val browserDisguiseFontsDesc: String get() = StringsC.browserDisguiseFontsDesc
     val browserDisguiseBattery: String get() = StringsC.browserDisguiseBattery
+    val htmlUpdateProject: String get() = StringsD.htmlUpdateProject
+    val htmlBranchFrom: String get() = StringsD.htmlBranchFrom
+    val htmlBumpVersion: String get() = StringsD.htmlBumpVersion
+    val htmlUnchanged: String get() = StringsD.htmlUnchanged
+    val htmlUpdateWarning: String get() = StringsD.htmlUpdateWarning
+    val htmlClearHistory: String get() = StringsD.htmlClearHistory
+    val htmlClearHistoryPrompt: String get() = StringsD.htmlClearHistoryPrompt
+    val htmlChanges: String get() = StringsD.htmlChanges
+    val htmlSaveDraftFirst: String get() = StringsD.htmlSaveDraftFirst
     val browserDisguiseBatteryDesc: String get() = StringsD.browserDisguiseBatteryDesc
     val browserDisguiseL5Title: String get() = StringsD.browserDisguiseL5Title
     val browserDisguisePrototype: String get() = StringsD.browserDisguisePrototype

@@ -6,6 +6,18 @@ Packages local HTML into the APK and serves it from local files — no remote UR
 
 Static builds and offline web apps where you already have the HTML/CSS/JS files.
 
+## Update a project or recover an earlier version
+
+1. On the home screen, open **Edit Core Config** for the HTML project. Under **Update project**, choose **ZIP Import** or **Folder Import**. Save or discard manual file edits first.
+2. Select the complete replacement project. The editor keeps the previous entry file if available. You can choose another one. Tap **Update project** in the toolbar and review the entry and file list. Files missing from the replacement will be removed.
+3. Optionally enter release notes, check the APK version and tap **Update project** to confirm. The package name, signing settings and common configuration stay in place. Export and install a new APK to update an installed app.
+
+With **Increment APK version** enabled, the new version code exceeds the configured code, the codes in retained history and any installed code the device reports for the same package. A numeric suffix in the version name increments, for example from `1.0.9` to `1.0.10`. Identical files and entry points do not create another update. Saving manual file edits also records history and leaves version numbering to you.
+
+In **Version history**, numbers and arrows show each revision and its parent. Select an earlier revision to compare it with the current files. **Branch from this version** makes its files and entry point current while keeping the previous branch available. This keeps current app settings and does not restore data from an installed app.
+
+History stays on this device. Identical files share storage. APKs, project copies and project backups contain only the current content. Clearing history removes all branches and keeps the current files. Deleting the project also deletes its history.
+
 ## Core config
 
 Backed by `HtmlConfig`.
