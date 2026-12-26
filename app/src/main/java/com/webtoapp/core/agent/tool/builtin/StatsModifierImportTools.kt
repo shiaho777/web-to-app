@@ -48,7 +48,7 @@ class GetUsageStatsTool : Tool {
 class CheckAppHealthTool : Tool {
     override val name = "CheckAppHealth"
     override val description = """
-        Check HTTP or HTTPS health for web apps using each project's CA settings. Use GET if HEAD is unsupported or leaves a LuCI login unclear.
+        Check HTTP or HTTPS health for web apps using each project's CA settings. Confirm HEAD responses of 404, 405 or 501 and ambiguous LuCI sign-in pages with one GET to the original URL.
         Basic authentication challenges (401) and LuCI sign-in pages (401 or 403) count as reachable. The check does not sign in or verify protected content.
         Include each enabled HTTP(S) website in multi-site apps. Pass appId for one project or omit it to check all projects.
         To recheck a single site, supply its appId and the siteId from a previous result.

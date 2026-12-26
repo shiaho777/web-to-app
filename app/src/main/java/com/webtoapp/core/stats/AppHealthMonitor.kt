@@ -25,8 +25,29 @@ import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+internal class HealthProbeResponse(response: Response) {
+    val code = response.code
+    private val login = HttpErrorPolicy.luciLogin(
+        code, response.request.url.encodedPath, response.header("Content-Type"), response.header("X-LuCI-Login-Required")
+    )
+    private val reachable = code in 200..399 || login == LuCiLogin.IDENTIFIED ||
+        (code == 401 && response.challenges().any { it.scheme.equals("Basic", ignoreCase = true) })
+
+    val needsGet = !reachable && response.request.method == "HEAD" &&
+        (code == 404 || code == 405 || code == 501 || login == LuCiLogin.MISSING_CONTENT_TYPE)
+
+    fun status(responseTimeMs: Long): HealthStatus = when {
+        !reachable -> HealthStatus.OFFLINE
+        responseTimeMs >= SLOW_THRESHOLD_MS -> HealthStatus.SLOW
+        else -> HealthStatus.ONLINE
+    }
+
+    private companion object {
+        const val SLOW_THRESHOLD_MS = 2000L
+    }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppHealthMonitor(
@@ -40,29 +61,7 @@ class AppHealthMonitor(
         private const val TAG = "AppHealthMonitor"
 
         private const val MAX_CONCURRENT_CHECKS = 5
-        private const val SLOW_THRESHOLD_MS = 2000L
         private const val TIMEOUT_MS = 5000L
-
-        private fun Response.isBasicChallenge() = code == 401 && challenges().any {
-            it.scheme.equals("Basic", ignoreCase = true)
-        }
-
-        private fun Response.luciLogin() = HttpErrorPolicy.luciLogin(
-            code, request.url.encodedPath, header("Content-Type"), header("X-LuCI-Login-Required")
-        )
-
-        private fun Response.needsGet() = code == 405 || code == 501 ||
-            (luciLogin() == LuCiLogin.MISSING_CONTENT_TYPE && !isBasicChallenge())
-
-        internal fun healthStatus(response: Response, responseTimeMs: Long): HealthStatus {
-            val reachable = response.code in 200..399 || response.isBasicChallenge() ||
-                response.luciLogin() == LuCiLogin.IDENTIFIED
-            return when {
-                !reachable -> HealthStatus.OFFLINE
-                responseTimeMs >= SLOW_THRESHOLD_MS -> HealthStatus.SLOW
-                else -> HealthStatus.ONLINE
-            }
-        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -104,7 +103,7 @@ class AppHealthMonitor(
             }
         }
 
-    private suspend fun Call.awaitHeaders(): Response = suspendCancellableCoroutine { continuation ->
+    private suspend fun Call.awaitHeaders(): HealthProbeResponse = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
@@ -112,8 +111,7 @@ class AppHealthMonitor(
             }
 
             override fun onResponse(call: Call, response: Response) {
-                val headers = response.use { it.newBuilder().body(null).build() }
-                continuation.resume(headers)
+                continuation.resumeWith(runCatching { response.use(::HealthProbeResponse) })
             }
         })
     }
@@ -150,7 +148,7 @@ class AppHealthMonitor(
 
             currentCoroutineContext().ensureActive()
             val head = client.newCall(request).awaitHeaders()
-            val response = if (head.needsGet()) {
+            val response = if (head.needsGet) {
                 currentCoroutineContext().ensureActive()
                 client.newCall(request.newBuilder().get().build()).awaitHeaders()
             } else head
@@ -159,7 +157,7 @@ class AppHealthMonitor(
                 appId = key.appId,
                 siteId = key.siteId,
                 url = url,
-                status = healthStatus(response, responseTime),
+                status = response.status(responseTime),
                 responseTimeMs = responseTime,
                 httpStatusCode = response.code
             )

@@ -207,6 +207,15 @@ class AppHealthMonitorTest {
         return line
     }
 
+    private fun ServerSocket.replyToHead(status: String) {
+        accept().use { socket ->
+            assertThat(socket.readRequest()).startsWith("HEAD ")
+            socket.getOutputStream().write(
+                "HTTP/1.1 $status\r\nConnection: close\r\nContent-Length: 0\r\n\r\n".toByteArray()
+            )
+        }
+    }
+
     private fun Socket.assertDisconnected() {
         val end = try {
             getInputStream().read()
@@ -246,10 +255,7 @@ class AppHealthMonitorTest {
             server.soTimeout = 5000
             val app = project(address = "http://127.0.0.1:${server.localPort}/")
             monitor.startMonitoring()
-            server.accept().use { socket ->
-                assertThat(socket.readRequest()).startsWith("HEAD ")
-                socket.getOutputStream().write("HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\nContent-Length: 0\r\n\r\n".toByteArray())
-            }
+            server.replyToHead("404 Not Found")
             server.accept().use { socket ->
                 assertThat(socket.readRequest()).startsWith("GET ")
                 automatic.value = false
@@ -262,6 +268,116 @@ class AppHealthMonitorTest {
             val result = withTimeout(5000) { repository.getLatestHealthRecord(app.id).filterNotNull().first() }
             assertThat(result.status).isEqualTo(HealthStatus.ONLINE)
             assertThat(repository.getRecentHealthRecords(app.id)).hasSize(1)
+        }
+    }
+
+    @Test
+    fun mixedSiteHealthUsesOneFinalResultForEachSite(): Unit = runBlocking {
+        ServerSocket(0, 10, loopback).use { server ->
+            val requests = ConcurrentLinkedQueue<String>()
+            serve(server) { line ->
+                requests.add(line)
+                when (line) {
+                    "HEAD /ready HTTP/1.1", "GET /panel HTTP/1.1" -> "200 OK"
+                    else -> "404 Not Found"
+                }
+            }
+            val sites = listOf("ready", "panel", "missing").map {
+                MultiWebSite(id = it, name = it, url = "http://127.0.0.1:${server.localPort}/$it")
+            }
+            val id = db.webAppDao().insert(WebApp(
+                name = "Sites", url = "", appType = AppType.MULTI_WEB, multiWebConfig = MultiWebConfig(sites = sites)
+            ))
+            val targets = monitor.targets.first()
+            monitor.checkHomeUrls(targets)
+            monitor.checkHomeUrls(targets)
+            assertThat(requests.toList()).containsExactly(
+                "HEAD /ready HTTP/1.1", "HEAD /panel HTTP/1.1", "GET /panel HTTP/1.1",
+                "HEAD /missing HTTP/1.1", "GET /missing HTTP/1.1"
+            )
+            val results = monitor.sites.first()
+            assertThat(results.projectHealth()).isEqualTo(HealthStatus.PARTIAL)
+            assertThat(results.associate { it.key.siteId to it.status }).containsExactly(
+                "ready", HealthStatus.ONLINE, "panel", HealthStatus.ONLINE, "missing", HealthStatus.OFFLINE
+            )
+            for (site in sites) {
+                val record = repository.getHealthHistory(HealthKey(id, site.id), 0).first().single()
+                assertThat(record.httpStatusCode).isEqualTo(if (site.id == "missing") 404 else 200)
+            }
+        }
+    }
+
+    @Test
+    fun missingHeadConfirmsTheOriginalUrlAndRecordsOnlyTheFinalResponse() = runBlocking {
+        val requests = ConcurrentLinkedQueue<String>()
+        val record = checkLocal("/entry/?site=one") { line ->
+            requests.add(line)
+            when (line) {
+                "HEAD /entry/?site=one HTTP/1.1" -> "302 Found\r\nLocation: /head-only"
+                "GET /entry/?site=one HTTP/1.1" -> "302 Found\r\nLocation: /login"
+                "GET /login HTTP/1.1" -> "200 OK"
+                else -> "404 Not Found"
+            }
+        }
+        assertThat(requests.toList()).containsExactly(
+            "HEAD /entry/?site=one HTTP/1.1", "HEAD /head-only HTTP/1.1",
+            "GET /entry/?site=one HTTP/1.1", "GET /login HTTP/1.1"
+        ).inOrder()
+        assertThat(record.url).endsWith("/entry/?site=one")
+        assertThat(record.status).isEqualTo(HealthStatus.ONLINE)
+        assertThat(record.httpStatusCode).isEqualTo(200)
+        assertThat(repository.getHealthHistory(record.key, 0).first().single().httpStatusCode).isEqualTo(200)
+        assertThat(repository.getUptimePercent(record.appId)).isEqualTo(1f)
+    }
+
+    @Test
+    fun confirmationNeverLoopsOrAcceptsMissingAndDeniedPages() = runBlocking {
+        for (reply in listOf("404 Not Found", "405 Method Not Allowed", "501 Not Implemented", "403 Forbidden", "503 Unavailable")) {
+            val methods = ConcurrentLinkedQueue<String>()
+            val record = checkLocal {
+                methods.add(it.substringBefore(' '))
+                if (it.startsWith("HEAD ")) "404 Not Found" else reply
+            }
+            assertThat(methods.toList()).containsExactly("HEAD", "GET").inOrder()
+            assertThat(record.status).isEqualTo(HealthStatus.OFFLINE)
+            assertThat(record.httpStatusCode).isEqualTo(reply.take(3).toInt())
+            assertThat(repository.getUptimePercent(record.appId)).isEqualTo(0f)
+        }
+    }
+
+    @Test
+    fun confirmationClosesTheBodyWithoutWaitingForThePage(): Unit = runBlocking {
+        ServerSocket(0, 10, loopback).use { server ->
+            server.soTimeout = 5000
+            val app = project(address = "http://127.0.0.1:${server.localPort}/")
+            val result = async(Dispatchers.IO) { check(app) }
+            server.replyToHead("404 Not Found")
+            server.accept().use { socket ->
+                assertThat(socket.readRequest()).startsWith("GET ")
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n".toByteArray()
+                )
+                socket.assertDisconnected()
+                assertThat(withTimeout(3000) { result.await() }.status).isEqualTo(HealthStatus.ONLINE)
+            }
+        }
+    }
+
+    @Test
+    fun confirmationTimeoutDoesNotSaveTheProvisional404(): Unit = runBlocking {
+        ServerSocket(0, 10, loopback).use { server ->
+            server.soTimeout = 5000
+            val app = project(address = "http://127.0.0.1:${server.localPort}/")
+            val result = async(Dispatchers.IO) { check(app) }
+            server.replyToHead("404 Not Found")
+            server.accept().use { socket ->
+                assertThat(socket.readRequest()).startsWith("GET ")
+                val record = withTimeout(8000) { result.await() }
+                assertThat(record.status).isEqualTo(HealthStatus.OFFLINE)
+                assertThat(record.errorMessage).isEqualTo("timeout")
+                assertThat(record.httpStatusCode).isEqualTo(0)
+                assertThat(repository.getRecentHealthRecords(app.id)).hasSize(1)
+            }
         }
     }
 
@@ -284,7 +400,7 @@ class AppHealthMonitorTest {
         }
         assertThat(redirected.httpStatusCode).isEqualTo(401)
         assertThat(redirected.status).isEqualTo(HealthStatus.ONLINE)
-        for (unsupported in listOf("405 Method Not Allowed", "501 Not Implemented")) {
+        for (unsupported in listOf("404 Not Found", "405 Method Not Allowed", "501 Not Implemented")) {
             val fallback = checkLocal { if (it.startsWith("GET ")) challenges else unsupported }
             assertThat(fallback.httpStatusCode).isEqualTo(401)
             assertThat(fallback.status).isEqualTo(HealthStatus.ONLINE)
@@ -393,8 +509,8 @@ class AppHealthMonitorTest {
         val luci = response.newBuilder().code(403).removeHeader("WWW-Authenticate")
             .header("X-LuCI-Login-Required", "yes").build()
         for (challenge in listOf(response, luci)) {
-            assertThat(AppHealthMonitor.healthStatus(challenge, 1999)).isEqualTo(HealthStatus.ONLINE)
-            assertThat(AppHealthMonitor.healthStatus(challenge, 2000)).isEqualTo(HealthStatus.SLOW)
+            assertThat(HealthProbeResponse(challenge).status(1999)).isEqualTo(HealthStatus.ONLINE)
+            assertThat(HealthProbeResponse(challenge).status(2000)).isEqualTo(HealthStatus.SLOW)
         }
     }
 
