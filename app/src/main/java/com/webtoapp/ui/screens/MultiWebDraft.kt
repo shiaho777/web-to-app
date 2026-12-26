@@ -83,6 +83,7 @@ private fun mergeSites(base: List<MultiWebSite>, local: List<MultiWebSite>, remo
             else -> next.copy(
                 name = draftValue(old.name, current.name, next.name),
                 url = draftValue(old.url, current.url, next.url),
+                faviconUrl = draftValue(old.faviconUrl, current.faviconUrl, next.faviconUrl),
                 artwork = draftValue(old.artwork, current.artwork, next.artwork),
                 enabled = draftValue(old.enabled, current.enabled, next.enabled)
             )

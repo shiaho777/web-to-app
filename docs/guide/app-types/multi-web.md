@@ -23,6 +23,14 @@ Each site entry has:
 - **Enabled & order** — toggle a site and set its sort index.
 - **Per-site config** — a site can carry its own `webViewConfig` or `htmlConfig`. The model also has server-runtime config slots, but a site typed as a server-runtime app is not embeddable — see Notes.
 
+### Site icons
+
+**Fetch icons when adding sites** is on by default. When you add a web address or change it, the editor contacts the site and checks its linked resources for an icon. Turn this off in the site list before adding addresses if you want to choose images yourself. Your choice applies to future editing sessions.
+
+Use **Fetch missing icons** to fill gaps in an existing collection. This skips disabled sites and sites with assigned icons. To try one site again, open it and tap **Fetch Icon**. An image you choose manually stays in place when the URL changes. Remove it first to fetch a replacement.
+
+You can skip unfinished downloads when saving. Fetched icons are stored with the project and embedded in the APK for offline use. Both drawer layouts crop images to fill the circle. Adjust the crop in the site editor if the logo is off-center.
+
 ### Appearance
 
 Open **Appearance** to choose a layout and preview it with your enabled sites in portrait or landscape. New projects use Material 3 theme surfaces. Pick a background image or color for the card home, drawer, feed, or tab bar. Top tabs use the page color by default. Choose **Theme** or **Custom** under **Tab bar background** to change it. Open a site in the app preview to check the actual webpage.

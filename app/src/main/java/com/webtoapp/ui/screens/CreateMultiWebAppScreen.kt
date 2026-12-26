@@ -70,9 +70,13 @@ import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.util.ensureWebUrlScheme
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
 import com.webtoapp.ui.screens.create.WtaCreateFlowSection
+import com.webtoapp.util.WebsiteIcons
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -236,6 +240,52 @@ fun CreateMultiWebAppScreen(
     val accentColor = MaterialTheme.colorScheme.onSurface
 
     val context = LocalContext.current
+    val iconRequests = rememberSiteIconRequests(context) { request, picture ->
+        sites = sites.map { it.withFetchedIcon(request, picture) }
+    }
+    var automaticIcons by remember { mutableStateOf<Boolean?>(null) }
+    var savingAfterIcons by remember { mutableStateOf(false) }
+    LaunchedEffect(context) {
+        automaticIcons = withContext(Dispatchers.IO) {
+            context.getSharedPreferences("multi_web_editor", 0).getBoolean("automatic_icons", true)
+        }
+    }
+    fun saveProject() {
+        savingAfterIcons = false
+        onCreated(
+            appName.ifBlank { "Multi-Site App" },
+            snapshot(),
+            appIcon,
+            injectScripts,
+            "AURORA",
+            pluginsEnabled,
+            pluginIds,
+            preserveIconShape,
+            nativeLaunchSceneJson,
+            systemAutofillEnabled,
+            webViewLoginsEnabled,
+            geckoLoginsEnabled,
+        )
+    }
+    if (savingAfterIcons) {
+        LaunchedEffect(iconRequests.remaining) {
+            if (iconRequests.remaining == 0 && canCreate) saveProject()
+        }
+        WtaAlertDialog(
+            onDismissRequest = { savingAfterIcons = false },
+            title = Strings.multiWebFetchingIcons,
+            content = {
+                Text(Strings.multiWebSaveAfterIcons)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            },
+            confirmButton = {
+                TextButton(onClick = { iconRequests.stop() }, enabled = canCreate) {
+                    Text(Strings.skip)
+                }
+            },
+            dismissButton = { TextButton(onClick = { savingAfterIcons = false }) { Text(Strings.cancel) } }
+        )
+    }
     val projectRoot = remember(projectId, context) {
         projectId.takeIf { it.isNotBlank() && it !in listOf(".", "..") && File(it).name == it }?.let { File(context.filesDir, "html_projects/$it") }
     }
@@ -246,20 +296,7 @@ fun CreateMultiWebAppScreen(
             actions = {
                 TextButton(
                     onClick = {
-                        onCreated(
-                            appName.ifBlank { "Multi-Site App" },
-                            snapshot(),
-                            appIcon,
-                            injectScripts,
-                            "AURORA",
-                            pluginsEnabled,
-                            pluginIds,
-                            preserveIconShape,
-                            nativeLaunchSceneJson,
-                            systemAutofillEnabled,
-                            webViewLoginsEnabled,
-                            geckoLoginsEnabled,
-                        )
+                        if (iconRequests.remaining > 0) savingAfterIcons = true else saveProject()
                     },
                     enabled = canCreate
                 ) {
@@ -311,6 +348,13 @@ fun CreateMultiWebAppScreen(
                 when (section) {
                     0 -> {
                         WtaSettingCard {
+                            SiteIconControls(automaticIcons, { enabled ->
+                                automaticIcons = enabled
+                                context.getSharedPreferences("multi_web_editor", 0).edit()
+                                    .putBoolean("automatic_icons", enabled).apply()
+                            }, sites, iconRequests)
+                        }
+                        WtaSettingCard {
                             Column(modifier = Modifier.padding(16.dp)) {
 
                                 if (sites.isNotEmpty()) {
@@ -338,14 +382,18 @@ fun CreateMultiWebAppScreen(
                                                 SiteItem(
                                                     site = site,
                                                     showFeedConfig = false,
+                                                    fetchingIcon = iconRequests.fetching(site),
+                                                    failedIcon = iconRequests.failed(site),
                                                     modifier = reorder.row(site.id, index),
                                                     dragHandleModifier = reorder.handle(site.id, siteIds) { from, to ->
                                                         sites = moveListItem(sites, from, to).reindexed()
                                                     },
                                                     onDelete = {
+                                                        iconRequests.cancel(site.id)
                                                         sites = sites.toMutableList().also { it.removeAt(index) }.reindexed()
                                                     },
                                                     onToggleEnabled = { enabled ->
+                                                        if (!enabled) iconRequests.cancel(site.id)
                                                         sites = sites.toMutableList().also {
                                                             it[index] = site.copy(enabled = enabled)
                                                         }
@@ -413,6 +461,7 @@ fun CreateMultiWebAppScreen(
                                                 )
                                             }
                                         sites = sites + newSites
+                                        if (automaticIcons == true) newSites.forEach(iconRequests::request)
                                         selectedAppIds = emptySet()
                                     }
                                 )
@@ -602,29 +651,34 @@ fun CreateMultiWebAppScreen(
         siteDialog?.let { dialog ->
             SiteEditDialog(
                 data = dialog,
+                requests = iconRequests,
+                current = sites.firstOrNull { it.id == dialog.siteId },
                 onDismiss = { siteDialog = null },
-                onConfirm = { name, url, artwork ->
+                onConfirm = { name, url, artwork, fetchMissing ->
                     val normalizedUrl = if (dialog.linked) url else ensureWebUrlScheme(url)
                     val resolvedName = name.ifBlank {
                         runCatching { Uri.parse(normalizedUrl).host }.getOrNull() ?: normalizedUrl
                     }
-                    sites = if (dialog.siteId == null) {
-                        sites + MultiWebSite(
+                    val previous = sites.firstOrNull { it.id == dialog.siteId }
+                    val updated = if (previous == null) {
+                        MultiWebSite(
                             id = UUID.randomUUID().toString(),
                             name = resolvedName,
                             artwork = artwork,
                             url = normalizedUrl,
-                            type = "URL",
-                            appType = "WEB",
                             siteProjectId = UUID.randomUUID().toString(),
-                            enabled = true,
                             sortIndex = sites.size
                         )
                     } else {
-                        sites.map {
-                            if (it.id == dialog.siteId) it.copy(name = resolvedName, url = normalizedUrl, artwork = artwork) else it
-                        }
+                        previous.copy(
+                            name = resolvedName, url = normalizedUrl, artwork = artwork,
+                            faviconUrl = if (previous.url == normalizedUrl) previous.faviconUrl else ""
+                        )
                     }
+                    val newUrl = previous?.url != normalizedUrl
+                    if (newUrl || previous?.artwork?.icon != artwork?.icon) iconRequests.cancel(updated.id)
+                    sites = if (previous == null) sites + updated else sites.map { if (it.id == updated.id) updated else it }
+                    if (newUrl && automaticIcons == true && fetchMissing && updated.enabled) iconRequests.request(updated)
                     siteDialog = null
                 }
             )
@@ -640,13 +694,33 @@ private data class SiteDialogData(
 @Composable
 private fun SiteEditDialog(
     data: SiteDialogData,
+    requests: SiteIconRequests,
+    current: MultiWebSite?,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, url: String, artwork: MultiWebSiteArtwork?) -> Unit
+    onConfirm: (name: String, url: String, artwork: MultiWebSiteArtwork?, fetchMissing: Boolean) -> Unit
 ) {
     var name by remember(data.siteId) { mutableStateOf(data.name) }
     var url by remember(data.siteId) { mutableStateOf(data.url) }
-    var art by remember(data.siteId) { mutableStateOf(data.artwork ?: MultiWebSiteArtwork()) }
+    var draft by remember(data.siteId) { mutableStateOf(data.artwork ?: MultiWebSiteArtwork()) }
+    var fetching by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf(false) }
+    var iconEdited by remember { mutableStateOf(false) }
     val normalized = ensureWebUrlScheme(url)
+    val initialIcon = current?.artwork?.icon?.takeUnless { it.fetched && normalized != data.url }
+    val art = if (iconEdited) draft else draft.copy(icon = initialIcon)
+    LaunchedEffect(fetching, normalized) {
+        if (fetching) {
+            val result = requests.fetch(normalized, refresh = true)
+            if (!fetching || normalized != ensureWebUrlScheme(url)) return@LaunchedEffect
+            if (result != null) {
+                iconEdited = true
+                draft = draft.copy(icon = result)
+            }
+            failed = result == null
+            fetching = false
+        }
+    }
     val urlValid = normalized.isNotBlank() &&
         runCatching { Uri.parse(normalized).host?.isNotBlank() == true }.getOrDefault(false)
     val isEdit = data.siteId != null
@@ -668,7 +742,15 @@ private fun SiteEditDialog(
                     Text(url.ifBlank { Strings.multiWebTypeExisting }, style = MaterialTheme.typography.bodySmall)
                 } else WtaTextField(
                     value = url,
-                    onValueChange = { url = it },
+                    onValueChange = {
+                        if (normalized != ensureWebUrlScheme(it)) {
+                            fetching = false
+                            failed = false
+                            requested = false
+                            if (art.icon?.fetched == true) iconEdited = false
+                        }
+                        url = it
+                    },
                     label = { Text(Strings.labelUrl) },
                     placeholder = { Text("https://example.com") },
                     modifier = Modifier.fillMaxWidth(),
@@ -679,18 +761,40 @@ private fun SiteEditDialog(
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                 )
-                MultiWebPictureField(Strings.icon, art.icon, square = true) { art = art.copy(icon = it) }
-                MultiWebPictureField(Strings.multiWebCover, art.cover) { art = art.copy(cover = it) }
-                MultiWebColorField(Strings.multiWebAccent, art.accent) { art = art.copy(accent = it, legacyPaletteIndex = null) }
+                MultiWebPictureField(Strings.icon, art.icon, square = true) {
+                    fetching = false
+                    failed = false
+                    iconEdited = true
+                    draft = draft.copy(icon = it)
+                }
+                if ((art.icon == null || art.icon.fetched) &&
+                    (current == null || current.type == "URL" && current.appType == "WEB")) {
+                    TextButton(
+                        onClick = {
+                            failed = false
+                            requested = true
+                            fetching = !fetching
+                        },
+                        enabled = WebsiteIcons.pageUrl(normalized) != null
+                    ) {
+                        Text(if (fetching) Strings.stop else Strings.fetchWebsiteIcon)
+                    }
+                    if (fetching) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (failed) Text(Strings.faviconFetchFailed, color = MaterialTheme.colorScheme.error)
+                }
+                MultiWebPictureField(Strings.multiWebCover, art.cover) { draft = draft.copy(cover = it) }
+                MultiWebColorField(Strings.multiWebAccent, art.accent) { draft = draft.copy(accent = it, legacyPaletteIndex = null) }
                 if (art.legacyPaletteIndex != null) {
-                    TextButton(onClick = { art = art.copy(legacyPaletteIndex = null) }) { Text(Strings.restoreDefault) }
+                    TextButton(onClick = { draft = draft.copy(legacyPaletteIndex = null) }) { Text(Strings.restoreDefault) }
                 }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name.trim(), url.trim(), art.takeUnless { it == MultiWebSiteArtwork() }) },
-                enabled = data.linked || urlValid
+                onClick = {
+                    onConfirm(name.trim(), url.trim(), art.takeUnless { it == MultiWebSiteArtwork() }, !iconEdited && !requested)
+                },
+                enabled = !fetching && (data.linked || urlValid)
             ) {
                 Text(if (isEdit) Strings.btnSave else Strings.add)
             }
@@ -1050,6 +1154,8 @@ private fun DisplayModePicker(
 private fun SiteItem(
     site: MultiWebSite,
     showFeedConfig: Boolean,
+    fetchingIcon: Boolean,
+    failedIcon: Boolean,
     onDelete: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onMoveUp: (() -> Unit)? = null,
@@ -1084,12 +1190,16 @@ private fun SiteItem(
                     .then(dragHandleModifier),
                 contentAlignment = Alignment.Center
             ) {
-                if (site.artwork?.icon != null) MultiWebImage(site.artwork.icon, Modifier.fillMaxSize()) else Icon(
-                    Icons.Outlined.Apps,
-                    contentDescription = Strings.multiWebDragToReorder,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+                when {
+                    fetchingIcon -> WtaLoadingIndicator(size = 20.dp)
+                    site.artwork?.icon != null -> MultiWebImage(site.artwork.icon, Modifier.fillMaxSize())
+                    else -> Icon(
+                        Icons.Outlined.Apps,
+                        contentDescription = Strings.multiWebDragToReorder,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -1108,6 +1218,9 @@ private fun SiteItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+                if (failedIcon) Text(
+                    Strings.faviconFetchFailed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
                 )
                 if (showFeedConfig && site.cssSelector.isNotBlank()) {
                     Text(

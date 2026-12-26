@@ -78,9 +78,19 @@ class ServiceLifecycleParityTest {
     @Test
     fun `multi-web site icons consume faviconUrl`() {
         val mode = read("com/webtoapp/ui/shell/MultiWebShellMode.kt")
+        fun body(name: String) = mode.substringAfter("fun $name(", "").substringBefore("\n}")
+        val content = body("SiteIconContent")
         assertWithMessage("site icon rendering must fall back to faviconUrl")
-            .that(mode).contains("site.faviconUrl")
-        assertWithMessage("the shared site icon component must be used by the tab bars")
-            .that(Regex("SiteIconContent\\(").findAll(mode).count()).isAtLeast(5)
+            .that(content).contains("site.faviconUrl")
+        for (name in listOf("MultiWebTabStrip", "FeedItemCard", "DrawerSiteIcon")) {
+            assertWithMessage("$name must share the icon renderer").that(body(name)).contains("SiteIconContent(")
+        }
+        for (name in listOf("DrawerSiteItem", "DrawerSiteTile")) {
+            assertWithMessage("$name must use the full drawer image").that(body(name)).contains("DrawerSiteIcon(")
+        }
+        assertWithMessage("drawer images must use the plate diameter")
+            .that(body("DrawerSiteIcon")).contains("drawerDiameter = diameter")
+        assertWithMessage("remote drawer icons must crop to fill the circle")
+            .that(content).contains("ContentScale.Crop")
     }
 }

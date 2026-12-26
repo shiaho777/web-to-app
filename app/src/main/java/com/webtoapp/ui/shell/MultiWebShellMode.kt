@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -124,8 +126,9 @@ internal fun siteVector(iconId: String, appType: String): ImageVector {
 @Composable
 internal fun SiteIconContent(
     site: MultiWebSiteShellConfig,
-    iconSize: androidx.compose.ui.unit.Dp,
-    tint: Color
+    iconSize: Dp,
+    tint: Color,
+    drawerDiameter: Dp? = null
 ) {
     val remoteFavicon = site.faviconUrl.takeIf {
         it.startsWith("http://") || it.startsWith("https://")
@@ -133,21 +136,22 @@ internal fun SiteIconContent(
     val customIcon = site.artwork?.icon?.takeIf { it.hasStoredAsset() || it.pickedUri != null }
     var localFailed by remember(customIcon) { mutableStateOf(false) }
     var remoteFailed by remember(remoteFavicon) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(24)
-    Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
+    val image = Modifier.size(drawerDiameter ?: iconSize).clip(if (drawerDiameter != null) CircleShape else RoundedCornerShape(24))
+    Box(Modifier.size(drawerDiameter ?: iconSize), contentAlignment = Alignment.Center) {
         when {
             customIcon != null && !localFailed -> MultiWebImage(
-                customIcon, Modifier.fillMaxSize().clip(shape)
+                customIcon, image
             ) { localFailed = true }
             remoteFavicon != null && !remoteFailed -> coil.compose.AsyncImage(
                 model = remoteFavicon,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().clip(shape),
+                modifier = image,
+                contentScale = if (drawerDiameter != null) ContentScale.Crop else ContentScale.Fit,
                 onError = { remoteFailed = true }
             )
             else -> Icon(
                 remember(site.iconEmoji, site.appType) { siteVector(site.iconEmoji, site.appType) },
-                contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize()
+                contentDescription = null, tint = tint, modifier = Modifier.size(iconSize)
             )
         }
     }
@@ -1963,6 +1967,13 @@ internal fun SiteSaveButton(saved: Boolean, onSavedChange: (Boolean) -> Unit) {
 }
 
 @Composable
+private fun DrawerSiteIcon(site: MultiWebSiteShellConfig, diameter: Dp, glyphSize: Dp, tone: SiteTone) {
+    Box(Modifier.size(diameter).clip(CircleShape).background(tone.panel)) {
+        SiteIconContent(site, glyphSize, tone.ink, drawerDiameter = diameter)
+    }
+}
+
+@Composable
 internal fun DrawerSiteItem(
     site: MultiWebSiteShellConfig,
     isSelected: Boolean,
@@ -1983,9 +1994,7 @@ internal fun DrawerSiteItem(
         Row(Modifier.heightIn(min = 66.dp).padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (style.appearance == null || style.showSiteIcons) {
-                SitePlate(40.dp, if (isSelected) tone.copy(panel = surface) else tone) {
-                    SiteIconContent(site, 22.dp, tone.ink)
-                }
+                DrawerSiteIcon(site, 40.dp, 22.dp, if (isSelected) tone.copy(panel = surface) else tone)
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -2033,9 +2042,7 @@ internal fun DrawerSiteTile(
                     MultiWebImage(cover, Modifier.fillMaxWidth().aspectRatio(1.8f).clip(MaterialTheme.shapes.small))
                 }
                 if (style.appearance == null || style.showSiteIcons) {
-                    SitePlate(36.dp, if (isSelected) tone.copy(panel = surface) else tone) {
-                        SiteIconContent(site, 20.dp, tone.ink)
-                    }
+                    DrawerSiteIcon(site, 36.dp, 20.dp, if (isSelected) tone.copy(panel = surface) else tone)
                 }
                 Text(site.name.ifBlank { extractDomain(site.url) }, style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,

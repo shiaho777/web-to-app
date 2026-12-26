@@ -679,6 +679,58 @@ object StringsD {
         AppLanguage.KOREAN -> "JSON 파일 검사, 서식 지정 및 압축"
     }
 
+    val multiWebAutoIcons: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "添加网站时自动获取图标"
+        AppLanguage.ENGLISH -> "Fetch icons when adding sites"
+        AppLanguage.ARABIC -> "جلب الأيقونات عند إضافة المواقع"
+        AppLanguage.PORTUGUESE -> "Obter ícones ao adicionar sites"
+        AppLanguage.SPANISH -> "Obtener iconos al añadir sitios"
+        AppLanguage.FRENCH -> "Récupérer les icônes à l’ajout de sites"
+        AppLanguage.GERMAN -> "Symbole beim Hinzufügen von Websites abrufen"
+        AppLanguage.RUSSIAN -> "Загружать значки при добавлении сайтов"
+        AppLanguage.JAPANESE -> "サイト追加時にアイコンを自動取得"
+        AppLanguage.KOREAN -> "사이트 추가 시 아이콘 자동 가져오기"
+    }
+
+    val multiWebFetchMissing: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "补全缺失的图标"
+        AppLanguage.ENGLISH -> "Fetch missing icons"
+        AppLanguage.ARABIC -> "جلب الأيقونات المفقودة"
+        AppLanguage.PORTUGUESE -> "Obter ícones ausentes"
+        AppLanguage.SPANISH -> "Obtener iconos que faltan"
+        AppLanguage.FRENCH -> "Récupérer les icônes manquantes"
+        AppLanguage.GERMAN -> "Fehlende Symbole abrufen"
+        AppLanguage.RUSSIAN -> "Загрузить недостающие значки"
+        AppLanguage.JAPANESE -> "未設定のアイコンを取得"
+        AppLanguage.KOREAN -> "누락된 아이콘 가져오기"
+    }
+
+    val multiWebFetchingIcons: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在获取网站图标"
+        AppLanguage.ENGLISH -> "Fetching site icons"
+        AppLanguage.ARABIC -> "جارٍ جلب أيقونات المواقع"
+        AppLanguage.PORTUGUESE -> "Obtendo ícones dos sites"
+        AppLanguage.SPANISH -> "Obteniendo iconos de sitios"
+        AppLanguage.FRENCH -> "Récupération des icônes des sites"
+        AppLanguage.GERMAN -> "Website-Symbole werden abgerufen"
+        AppLanguage.RUSSIAN -> "Загрузка значков сайтов"
+        AppLanguage.JAPANESE -> "サイトのアイコンを取得中"
+        AppLanguage.KOREAN -> "사이트 아이콘 가져오는 중"
+    }
+
+    val multiWebSaveAfterIcons: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "图标获取结束后会自动保存。也可以跳过剩余图标，立即保存。"
+        AppLanguage.ENGLISH -> "The project will save automatically when fetching finishes. Skip the remaining icons to save now."
+        AppLanguage.ARABIC -> "سيُحفظ المشروع تلقائيًا عند انتهاء الجلب. تخطَّ الأيقونات المتبقية للحفظ الآن."
+        AppLanguage.PORTUGUESE -> "O projeto será salvo automaticamente ao terminar. Pule os ícones restantes para salvar agora."
+        AppLanguage.SPANISH -> "El proyecto se guardará automáticamente al terminar. Omite los iconos restantes para guardar ahora."
+        AppLanguage.FRENCH -> "Le projet sera enregistré automatiquement à la fin. Ignorez les icônes restantes pour enregistrer maintenant."
+        AppLanguage.GERMAN -> "Das Projekt wird danach automatisch gespeichert. Überspringe die übrigen Symbole, um sofort zu speichern."
+        AppLanguage.RUSSIAN -> "Проект сохранится автоматически после загрузки. Пропустите оставшиеся значки, чтобы сохранить сейчас."
+        AppLanguage.JAPANESE -> "取得が終わると自動で保存されます。残りのアイコンをスキップすると今すぐ保存できます。"
+        AppLanguage.KOREAN -> "가져오기가 끝나면 자동으로 저장됩니다. 지금 저장하려면 남은 아이콘을 건너뛰세요."
+    }
+
     val fetchWebsiteIcon: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "获取图标"
         AppLanguage.ENGLISH -> "Fetch Icon"

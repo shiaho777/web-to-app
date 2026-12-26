@@ -2453,6 +2453,10 @@ object Strings {
     val sampleReactIconDesc: String get() = StringsD.sampleReactIconDesc
     val sampleViteJsonName: String get() = StringsD.sampleViteJsonName
     val sampleViteJsonDesc: String get() = StringsD.sampleViteJsonDesc
+    val multiWebAutoIcons: String get() = StringsD.multiWebAutoIcons
+    val multiWebFetchMissing: String get() = StringsD.multiWebFetchMissing
+    val multiWebFetchingIcons: String get() = StringsD.multiWebFetchingIcons
+    val multiWebSaveAfterIcons: String get() = StringsD.multiWebSaveAfterIcons
     val fetchWebsiteIcon: String get() = StringsD.fetchWebsiteIcon
     val faviconFetchSuccess: String get() = StringsD.faviconFetchSuccess
     val faviconFetchFailed: String get() = StringsD.faviconFetchFailed

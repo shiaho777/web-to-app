@@ -6,7 +6,8 @@ data class MultiWebPicture(
     val asset: String = "",
     val focusX: Float = 0.5f,
     val focusY: Float = 0.5f,
-    @Transient val pickedUri: String? = null
+    @Transient val pickedUri: String? = null,
+    val fetched: Boolean = false
 ) {
     fun hasStoredAsset(): Boolean = assetName.matches(asset)
 
