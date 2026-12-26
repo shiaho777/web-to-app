@@ -417,9 +417,24 @@ Configure release signing locally as described in [app/build.gradle.kts](app/bui
 
 <p align="center">Developed by <b>shiaho</b> &nbsp; · &nbsp; QQ group <b>1041130206</b></p>
 
-## Open source acknowledgements
+## Contributors
 
 Thank you to the maintainers and contributors whose work makes WebToApp possible.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 580px)" srcset="https://contrib.rocks/image?repo=shiaho777/web-to-app&amp;max=1000&amp;columns=7">
+    <img src="https://contrib.rocks/image?repo=shiaho777/web-to-app&amp;max=1000&amp;columns=13" width="660" alt="WebToApp contributors">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/shiaho777/web-to-app/commits/main/">View all commits →</a>
+</p>
+
+## Open source acknowledgements
+
+We also thank the teams behind the open source projects that WebToApp uses.
 
 - [AndroidX and Jetpack Compose](https://developer.android.com/jetpack) and [Material Components](https://github.com/material-components/material-components-android) power the editor and app interface.
 - [Chromium](https://www.chromium.org/), [GeckoView](https://mozilla.github.io/geckoview/) and [OkHttp](https://square.github.io/okhttp/) support web browsing and networking.
