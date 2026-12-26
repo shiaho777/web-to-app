@@ -1798,6 +1798,188 @@ object StringsC {
         AppLanguage.KOREAN -> "서버가 클라이언트 인증서를 요청하면 Android 인증서 선택기를 열고 기기에 설치된 ID를 사용합니다. 서버 CA 신뢰와는 다릅니다. 선택한 ID는 같은 서버에 대한 이후 연결에 재사용됩니다."
     }
 
+    val cleartextBlocked: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此项目已禁止该地址的 HTTP 明文请求。"
+        AppLanguage.ENGLISH -> "This project blocks unencrypted HTTP requests to this address."
+        AppLanguage.ARABIC -> "يحظر هذا المشروع طلبات HTTP غير المشفرة إلى هذا العنوان."
+        AppLanguage.PORTUGUESE -> "Este projeto bloqueia solicitações HTTP não criptografadas para este endereço."
+        AppLanguage.SPANISH -> "Este proyecto bloquea las solicitudes HTTP sin cifrar a esta dirección."
+        AppLanguage.FRENCH -> "Ce projet bloque les requêtes HTTP non chiffrées vers cette adresse."
+        AppLanguage.GERMAN -> "Dieses Projekt blockiert unverschlüsselte HTTP-Anfragen an diese Adresse."
+        AppLanguage.RUSSIAN -> "Проект блокирует незашифрованные HTTP-запросы к этому адресу."
+        AppLanguage.JAPANESE -> "このプロジェクトでは、このアドレスへの平文 HTTP リクエストは禁止されています。"
+        AppLanguage.KOREAN -> "이 프로젝트는 이 주소로 전송되는 암호화되지 않은 HTTP 요청을 차단합니다."
+    }
+
+    val cleartextPolicyTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "明文流量策略"
+        AppLanguage.ENGLISH -> "Cleartext traffic policy"
+        AppLanguage.ARABIC -> "سياسة حركة البيانات غير المشفرة"
+        AppLanguage.PORTUGUESE -> "Política de tráfego sem criptografia"
+        AppLanguage.SPANISH -> "Política de tráfico sin cifrar"
+        AppLanguage.FRENCH -> "Politique de trafic en clair"
+        AppLanguage.GERMAN -> "Richtlinie für unverschlüsselten Datenverkehr"
+        AppLanguage.RUSSIAN -> "Политика незашифрованного трафика"
+        AppLanguage.JAPANESE -> "平文通信のポリシー"
+        AppLanguage.KOREAN -> "평문 트래픽 정책"
+    }
+
+    val cleartextAuto: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动（推荐）"
+        AppLanguage.ENGLISH -> "Automatic (recommended)"
+        AppLanguage.ARABIC -> "تلقائي (موصى به)"
+        AppLanguage.PORTUGUESE -> "Automático (recomendado)"
+        AppLanguage.SPANISH -> "Automático (recomendado)"
+        AppLanguage.FRENCH -> "Automatique (recommandé)"
+        AppLanguage.GERMAN -> "Automatisch (empfohlen)"
+        AppLanguage.RUSSIAN -> "Автоматически (рекомендуется)"
+        AppLanguage.JAPANESE -> "自動（推奨）"
+        AppLanguage.KOREAN -> "자동(권장)"
+    }
+
+    val cleartextNone: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "完全禁止"
+        AppLanguage.ENGLISH -> "Block all"
+        AppLanguage.ARABIC -> "حظر الكل"
+        AppLanguage.PORTUGUESE -> "Bloquear tudo"
+        AppLanguage.SPANISH -> "Bloquear todo"
+        AppLanguage.FRENCH -> "Tout bloquer"
+        AppLanguage.GERMAN -> "Alle blockieren"
+        AppLanguage.RUSSIAN -> "Запретить всё"
+        AppLanguage.JAPANESE -> "すべて禁止"
+        AppLanguage.KOREAN -> "모두 차단"
+    }
+
+    val cleartextCustom: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅指定域名或 IP"
+        AppLanguage.ENGLISH -> "Only listed domains or IPs"
+        AppLanguage.ARABIC -> "النطاقات أو عناوين IP المحددة فقط"
+        AppLanguage.PORTUGUESE -> "Só domínios ou IPs listados"
+        AppLanguage.SPANISH -> "Solo dominios o IP de la lista"
+        AppLanguage.FRENCH -> "Domaines ou IP de la liste uniquement"
+        AppLanguage.GERMAN -> "Nur aufgeführte Domains oder IPs"
+        AppLanguage.RUSSIAN -> "Только указанные домены или IP"
+        AppLanguage.JAPANESE -> "指定したドメインまたは IP のみ"
+        AppLanguage.KOREAN -> "지정한 도메인 또는 IP만"
+    }
+
+    val cleartextAll: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "全部允许"
+        AppLanguage.ENGLISH -> "Allow all"
+        AppLanguage.ARABIC -> "السماح بالكل"
+        AppLanguage.PORTUGUESE -> "Permitir tudo"
+        AppLanguage.SPANISH -> "Permitir todo"
+        AppLanguage.FRENCH -> "Tout autoriser"
+        AppLanguage.GERMAN -> "Alle zulassen"
+        AppLanguage.RUSSIAN -> "Разрешить всё"
+        AppLanguage.JAPANESE -> "すべて許可"
+        AppLanguage.KOREAN -> "모두 허용"
+    }
+
+    val cleartextAutoHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅对项目中的 HTTP 入口地址和运行所需的本机服务开放明文通信。"
+        AppLanguage.ENGLISH -> "Allow HTTP only for the project’s HTTP entry hosts and required local servers."
+        AppLanguage.ARABIC -> "السماح باتصالات HTTP فقط لمضيفي عناوين HTTP الأساسية للمشروع والخوادم المحلية اللازمة."
+        AppLanguage.PORTUGUESE -> "Permite HTTP apenas nos hosts de entrada HTTP do projeto e nos servidores locais necessários."
+        AppLanguage.SPANISH -> "Permite HTTP solo en los hosts de entrada HTTP del proyecto y los servidores locales necesarios."
+        AppLanguage.FRENCH -> "Autorise HTTP uniquement pour les hôtes des pages de départ HTTP et les serveurs locaux nécessaires."
+        AppLanguage.GERMAN -> "HTTP nur für HTTP-Startadressen des Projekts und benötigte lokale Server zulassen."
+        AppLanguage.RUSSIAN -> "Разрешить HTTP только для начальных HTTP-адресов проекта и необходимых локальных серверов."
+        AppLanguage.JAPANESE -> "プロジェクトの HTTP 開始 URL のホストと必要なローカルサーバーにのみ HTTP を許可します。"
+        AppLanguage.KOREAN -> "프로젝트의 HTTP 시작 주소와 필요한 로컬 서버에만 HTTP를 허용합니다."
+    }
+
+    val cleartextNoneHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "同时禁止本机 HTTP 服务。依赖本机服务器的项目将无法加载。"
+        AppLanguage.ENGLISH -> "Also blocks local HTTP servers. Projects that rely on them cannot load."
+        AppLanguage.ARABIC -> "يحظر خوادم HTTP المحلية أيضًا. لن تعمل المشاريع التي تعتمد عليها."
+        AppLanguage.PORTUGUESE -> "Também bloqueia servidores HTTP locais. Projetos que dependem deles não serão carregados."
+        AppLanguage.SPANISH -> "También bloquea los servidores HTTP locales. Los proyectos que los necesiten no se cargarán."
+        AppLanguage.FRENCH -> "Bloque aussi les serveurs HTTP locaux. Les projets qui en dépendent ne pourront pas se charger."
+        AppLanguage.GERMAN -> "Blockiert auch lokale HTTP-Server. Davon abhängige Projekte werden nicht geladen."
+        AppLanguage.RUSSIAN -> "Блокируются и локальные HTTP-серверы. Зависящие от них проекты не загрузятся."
+        AppLanguage.JAPANESE -> "ローカル HTTP サーバーも禁止します。依存するプロジェクトは読み込めません。"
+        AppLanguage.KOREAN -> "로컬 HTTP 서버도 차단합니다. 이 서버가 필요한 프로젝트는 로드되지 않습니다."
+    }
+
+    val cleartextHostsLabel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许 HTTP 的域名或 IP"
+        AppLanguage.ENGLISH -> "HTTP domains or IP addresses"
+        AppLanguage.ARABIC -> "النطاقات أو عناوين IP المسموح بها عبر HTTP"
+        AppLanguage.PORTUGUESE -> "Domínios ou IPs com HTTP permitido"
+        AppLanguage.SPANISH -> "Dominios o IP permitidos para HTTP"
+        AppLanguage.FRENCH -> "Domaines ou IP autorisés en HTTP"
+        AppLanguage.GERMAN -> "Domains oder IPs für HTTP"
+        AppLanguage.RUSSIAN -> "Домены или IP для HTTP"
+        AppLanguage.JAPANESE -> "HTTP を許可するドメインまたは IP"
+        AppLanguage.KOREAN -> "HTTP 허용 도메인 또는 IP"
+    }
+
+    val cleartextHostsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每行一个，只匹配完整地址。请勿填写协议、端口、路径或通配符。"
+        AppLanguage.ENGLISH -> "One exact host per line. Omit schemes, ports, paths and wildcards."
+        AppLanguage.ARABIC -> "مضيف مطابق واحد في كل سطر دون بروتوكول أو منفذ أو مسار أو أحرف بدل."
+        AppLanguage.PORTUGUESE -> "Um host exato por linha, sem protocolo, porta, caminho ou curinga."
+        AppLanguage.SPANISH -> "Un host exacto por línea, sin protocolo, puerto, ruta ni comodines."
+        AppLanguage.FRENCH -> "Un hôte exact par ligne, sans protocole, port, chemin ni joker."
+        AppLanguage.GERMAN -> "Ein exakter Host pro Zeile, ohne Protokoll, Port, Pfad oder Platzhalter."
+        AppLanguage.RUSSIAN -> "По одному точному адресу в строке, без протокола, порта, пути и подстановочных знаков."
+        AppLanguage.JAPANESE -> "1 行に 1 ホストを指定します。プロトコル、ポート、パス、ワイルドカードは使用できません。"
+        AppLanguage.KOREAN -> "한 줄에 정확한 호스트 하나를 입력하세요. 프로토콜, 포트, 경로, 와일드카드는 제외하세요."
+    }
+
+    val cleartextInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请填写有效的域名或 IP 地址。"
+        AppLanguage.ENGLISH -> "Enter valid domain names or IP addresses."
+        AppLanguage.ARABIC -> "أدخل أسماء نطاقات أو عناوين IP صالحة."
+        AppLanguage.PORTUGUESE -> "Insira nomes de domínio ou endereços IP válidos."
+        AppLanguage.SPANISH -> "Introduce nombres de dominio o direcciones IP válidos."
+        AppLanguage.FRENCH -> "Saisissez des noms de domaine ou des adresses IP valides."
+        AppLanguage.GERMAN -> "Gültige Domains oder IP-Adressen eingeben."
+        AppLanguage.RUSSIAN -> "Укажите действительные домены или IP-адреса."
+        AppLanguage.JAPANESE -> "有効なドメイン名または IP アドレスを入力してください。"
+        AppLanguage.KOREAN -> "올바른 도메인 이름 또는 IP 주소를 입력하세요."
+    }
+
+    val cleartextRisk: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "任何地址都可以使用 HTTP。传输的内容可能被他人读取或篡改。"
+        AppLanguage.ENGLISH -> "HTTP is allowed for every host. Others may read or alter data in transit."
+        AppLanguage.ARABIC -> "يُسمح بـ HTTP لجميع المضيفين. قد يقرأ آخرون البيانات أو يعدّلونها أثناء النقل."
+        AppLanguage.PORTUGUESE -> "HTTP permitido para todos os hosts. Terceiros podem ler ou alterar os dados em trânsito."
+        AppLanguage.SPANISH -> "Se permite HTTP para todos los hosts. Otros pueden leer o modificar los datos en tránsito."
+        AppLanguage.FRENCH -> "HTTP est autorisé pour tous les hôtes. Des tiers peuvent lire ou modifier les données en transit."
+        AppLanguage.GERMAN -> "HTTP ist für alle Hosts erlaubt. Dritte können übertragene Daten lesen oder verändern."
+        AppLanguage.RUSSIAN -> "HTTP разрешён для всех адресов. Данные могут быть прочитаны или изменены при передаче."
+        AppLanguage.JAPANESE -> "すべてのホストに HTTP を許可します。通信内容を第三者に読み取られたり改ざんされたりする恐れがあります。"
+        AppLanguage.KOREAN -> "모든 호스트에 HTTP를 허용합니다. 전송 중인 데이터가 노출되거나 변조될 수 있습니다."
+    }
+
+    val cleartextRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "以下 HTTP 地址被阻止，项目可能无法启动。请检查明文流量策略。"
+        AppLanguage.ENGLISH -> "These HTTP hosts are blocked. The project may fail to start. Check the cleartext traffic policy."
+        AppLanguage.ARABIC -> "مضيفو HTTP هؤلاء محظورون. قد يتعذر تشغيل المشروع. راجع سياسة البيانات غير المشفرة."
+        AppLanguage.PORTUGUESE -> "Estes hosts HTTP estão bloqueados. O projeto pode não iniciar. Verifique a política de tráfego sem criptografia."
+        AppLanguage.SPANISH -> "Estos hosts HTTP están bloqueados. El proyecto podría no iniciarse. Revisa la política de tráfico sin cifrar."
+        AppLanguage.FRENCH -> "Ces hôtes HTTP sont bloqués. Le projet risque de ne pas démarrer. Vérifiez la politique de trafic en clair."
+        AppLanguage.GERMAN -> "Diese HTTP-Hosts sind blockiert. Das Projekt startet möglicherweise nicht. Prüfen Sie die HTTP-Richtlinie."
+        AppLanguage.RUSSIAN -> "Эти HTTP-адреса заблокированы. Проект может не запуститься. Проверьте политику незашифрованного трафика."
+        AppLanguage.JAPANESE -> "次の HTTP ホストはブロックされています。起動できない場合があります。平文通信の設定を確認してください。"
+        AppLanguage.KOREAN -> "다음 HTTP 호스트가 차단되어 프로젝트가 시작되지 않을 수 있습니다. 평문 트래픽 정책을 확인하세요."
+    }
+
+    val cleartextHttpHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "以下地址使用未加密的 HTTP。建议改用 HTTPS。"
+        AppLanguage.ENGLISH -> "These hosts use unencrypted HTTP. Use HTTPS where possible."
+        AppLanguage.ARABIC -> "تستخدم هذه العناوين HTTP غير المشفر. استخدم HTTPS إن أمكن."
+        AppLanguage.PORTUGUESE -> "Estes hosts usam HTTP sem criptografia. Prefira HTTPS."
+        AppLanguage.SPANISH -> "Estos hosts usan HTTP sin cifrar. Usa HTTPS si es posible."
+        AppLanguage.FRENCH -> "Ces hôtes utilisent HTTP en clair. Préférez HTTPS."
+        AppLanguage.GERMAN -> "Diese Hosts verwenden unverschlüsseltes HTTP. Verwenden Sie möglichst HTTPS."
+        AppLanguage.RUSSIAN -> "Эти адреса используют незашифрованный HTTP. По возможности используйте HTTPS."
+        AppLanguage.JAPANESE -> "以下のホストは平文 HTTP を使用します。可能な限り HTTPS を使用してください。"
+        AppLanguage.KOREAN -> "다음 호스트는 암호화되지 않은 HTTP를 사용합니다. 가능하면 HTTPS를 사용하세요."
+    }
+
     val cleartextTrafficAllowed: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "允许明文流量"
         AppLanguage.ENGLISH -> "Allow Cleartext Traffic"

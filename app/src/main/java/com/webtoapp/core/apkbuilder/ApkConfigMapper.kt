@@ -7,17 +7,43 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.BgmShellItem
 import com.webtoapp.core.shell.LrcShellTheme
 import com.webtoapp.core.shell.ShellConfig
-import com.webtoapp.data.model.BgmItem
+import com.webtoapp.core.shell.cleartextTargets
 import com.webtoapp.data.model.AnnouncementTemplateType
 import com.webtoapp.data.model.ApkRuntimePermissions
+import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.BgmItem
+import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.data.model.HtmlLoadMode
+import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.getActivationCodeStrings
+import com.webtoapp.data.model.resolveCleartext
 import com.webtoapp.data.model.withNotificationPolyfill
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.ui.components.announcement.toUiTemplate
 import com.webtoapp.ui.shell.buildPackagedHtmlShellEntryUrl
 import com.webtoapp.ui.theme.ThemeManager
+
+internal fun WebApp.httpTargets(context: Context?): Set<String> {
+    if (appType == AppType.MULTI_WEB) {
+        return cleartextTargets(appType.name, url, false, buildMultiWebBlock(context, "preview", isPreview = true).sites)
+    }
+    val fileScheme = (appType == AppType.HTML || appType == AppType.FRONTEND) &&
+        apkExportConfig?.encryptionConfig?.enabled != true && computeHtmlUsesFileScheme(context)
+    return CleartextPolicy.targets(appType.name, url, fileScheme)
+}
+
+internal fun WebApp.previewCleartextPolicy(fileScheme: Boolean = false): CleartextPolicy {
+    val trust = apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
+    val targets = if (appType == AppType.MULTI_WEB) {
+        multiWebConfig?.sites.orEmpty().filter { it.enabled }.flatMapTo(mutableSetOf()) { site ->
+            if (site.type == "LOCAL" || site.type == "INLINE_HTML" || site.localFilePath.isNotBlank() ||
+                site.appType in setOf("HTML", "FRONTEND")) CleartextPolicy.loopback
+            else CleartextPolicy.targets("WEB", site.url, false)
+        }
+    } else CleartextPolicy.targets(appType.name, url, fileScheme)
+    return trust.resolveCleartext(targets)
+}
 
 fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig {
     val htmlUsesFileScheme = computeHtmlUsesFileScheme(context) &&

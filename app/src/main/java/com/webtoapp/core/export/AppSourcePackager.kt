@@ -23,13 +23,6 @@ import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * Compilable Android project for one app.
- *
- * The zip is an Android Studio project: Gradle build files, a WebView
- * activity, the manifest, and the app's own files. It is not the WebToApp
- * shell runtime, and it does not include the signing keystore.
- */
 class AppSourcePackager(private val context: Context) {
 
     fun pack(webApp: WebApp): File {
@@ -49,7 +42,7 @@ class AppSourcePackager(private val context: Context) {
                 )
                 writer.androidProject(webApp, config)
                 writer.config(config)
-                writer.networkTrust(webApp)
+                writer.networkTrust(webApp, config.cleartextPolicy)
                 writer.content(webApp)
                 val payload = DataBackupManager(context).buildAppBackupPayload(webApp)
                 writer.text(DataBackupManager.APPS_JSON, payload.appsJson)
@@ -76,7 +69,6 @@ class AppSourcePackager(private val context: Context) {
         }
     }
 
-    /** Opens the system share sheet for a zip produced by [pack]. */
     fun share(file: File): Boolean {
         return try {
             val uri = FileProvider.getUriForFile(
@@ -245,6 +237,7 @@ class AppSourcePackager(private val context: Context) {
                     <application
                         android:label="@string/app_name"
                         android:networkSecurityConfig="@xml/network_security_config"
+                        android:usesCleartextTraffic="${config.cleartextPolicy.allowAll}"
                         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"$iconAttr>
                         <activity
                             android:name=".MainActivity"
@@ -294,7 +287,7 @@ class AppSourcePackager(private val context: Context) {
             }
         }
 
-        fun networkTrust(webApp: WebApp) {
+        fun networkTrust(webApp: WebApp, policy: com.webtoapp.data.model.CleartextPolicy) {
             val raw = webApp.apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
             val effective = if (webApp.webViewConfig.antiCapture) {
                 raw.copy(trustUserCa = false)
@@ -303,7 +296,7 @@ class AppSourcePackager(private val context: Context) {
             }
             text(
                 "app/src/main/res/xml/network_security_config.xml",
-                NetworkSecurityConfigBuilder.build(effective)
+                NetworkSecurityConfigBuilder.build(effective, policy)
             )
             NetworkSecurityConfigBuilder.customRawEntries(effective).forEach { entry ->
                 file("app/src/main/res/raw/${entry.resourceName}.cer", entry.sourceFile)

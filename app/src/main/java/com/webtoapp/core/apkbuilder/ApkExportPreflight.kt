@@ -1,5 +1,9 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.CleartextPolicy
+import com.webtoapp.data.model.MixedContentMode
+import com.webtoapp.data.model.NetworkTrustConfig
+import com.webtoapp.data.model.resolveCleartext
 import android.content.Context
 import com.webtoapp.core.host.AdvancedAppTypes
 import com.webtoapp.core.i18n.Strings
@@ -66,7 +70,7 @@ object ApkExportPreflight {
         }
 
         issues.addGeneralWarnings(webApp)
-        issues.addNetworkTrustWarnings(webApp)
+        issues.addNetworkTrustWarnings(context, webApp)
         issues.addMultiWebRemoteMediaWarnings(webApp)
 
         return ApkExportPreflightReport(issues)
@@ -142,8 +146,8 @@ object ApkExportPreflight {
         }
     }
 
-    private fun MutableList<ApkExportPreflightIssue>.addNetworkTrustWarnings(webApp: WebApp) {
-        val networkTrust = webApp.apkExportConfig?.networkTrustConfig ?: return
+    private fun MutableList<ApkExportPreflightIssue>.addNetworkTrustWarnings(context: Context, webApp: WebApp) {
+        val networkTrust = webApp.apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
         val trustUserCa = networkTrust.trustUserCa && !webApp.webViewConfig.antiCapture
         if (!networkTrust.trustSystemCa && !trustUserCa && networkTrust.customCaCertificates.isEmpty()) {
             add(
@@ -156,20 +160,30 @@ object ApkExportPreflight {
             )
         }
 
-        if (networkTrust.cleartextTrafficPermitted) {
-            add(
-                ApkExportPreflightIssue(
-                    severity = ApkExportPreflightSeverity.Warning,
-                    key = "network.cleartext",
-                    title = Strings.preflightCleartextTitle,
-                    message = Strings.preflightCleartextMessage
-                )
-            )
+        val targets = webApp.httpTargets(context)
+        val policy = networkTrust.resolveCleartext(targets)
+        fun warning(key: String, message: String, hosts: Set<String> = emptySet()) {
+            val detail = if (hosts.isEmpty()) message else message + "\n" + hosts.sorted().joinToString(", ")
+            add(ApkExportPreflightIssue(ApkExportPreflightSeverity.Warning, key, Strings.cleartextPolicyTitle, detail))
+        }
+        if (policy.allowAll) {
+            warning("network.cleartext", Strings.cleartextRisk)
+        } else {
+            val blocked = targets - policy.hosts
+            if (blocked.isNotEmpty()) warning("network.blocked", Strings.cleartextRequired, blocked)
+            val external = policy.hosts - CleartextPolicy.loopback
+            if (external.isNotEmpty()) warning("network.http", Strings.cleartextHttpHint, external)
+        }
+        val browser = webApp.webViewConfig
+        if (browser.allowMixedContent && browser.mixedContentMode != MixedContentMode.NEVER) {
+            add(ApkExportPreflightIssue(ApkExportPreflightSeverity.Warning, "network.mixed",
+                Strings.mixedContentTitle, Strings.mixedContentDesc))
         }
     }
 
     private fun BuildInputIssue.title(): String {
         return when {
+            key == "network.cleartextHosts" -> Strings.cleartextPolicyTitle
             key.startsWith("customCa") -> Strings.preflightCustomCaUnavailable
             key.startsWith("htmlEntryFile") -> Strings.preflightEntryFileIssue
             key.startsWith("htmlFiles") -> Strings.preflightHtmlFileIssue

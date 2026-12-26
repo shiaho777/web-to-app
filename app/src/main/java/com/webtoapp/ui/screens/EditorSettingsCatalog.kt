@@ -331,7 +331,12 @@ internal fun editorSettingsCatalog(
             row(s.logs)
         }
         if (!external) group(s.networkTrustTitle, "CA", "certificate") {
-            rows(s.trustSystemCa, s.trustUserCa, s.clientCertificateAuthTitle, s.cleartextTrafficAllowed, s.importCustomCa, s.saveNetworkPreset)
+            rows(s.trustSystemCa, s.trustUserCa, s.clientCertificateAuthTitle)
+            group(s.cleartextPolicyTitle, s.cleartextTrafficAllowed, "HTTP", "cleartext") {
+                rows(s.cleartextAuto, s.cleartextNone, s.cleartextCustom, s.cleartextAll)
+                row(s.cleartextHostsLabel, "allowlist")
+            }
+            rows(s.importCustomCa, s.saveNetworkPreset)
         }
         group(s.signingSectionTitle) {
             rows(s.createKeystore, s.importKeystore, s.exportKeystore, s.viewFingerprints, s.removeCustomKeystore)

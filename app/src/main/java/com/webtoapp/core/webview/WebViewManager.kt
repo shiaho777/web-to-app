@@ -1515,6 +1515,7 @@ class WebViewManager(
             ): WebResourceResponse? {
                 request?.let {
                     val url = it.url?.toString() ?: ""
+                    if (callbacks.cleartextPolicy?.permits(url) == false) return blockedCleartextResponse()
                     if (view != null) {
                         WebViewStreamRoutes.intercept(view, it)?.let { response -> return response }
                     }
@@ -1660,6 +1661,10 @@ class WebViewManager(
                 request: WebResourceRequest?
             ): Boolean {
                 val uri = request?.url ?: return false
+                if (callbacks.cleartextPolicy?.permits(uri.toString()) == false) {
+                    if (request.isForMainFrame) callbacks.onError(WebViewClient.ERROR_UNSUPPORTED_SCHEME, Strings.cleartextBlocked)
+                    return true
+                }
                 val handled = handleNavigation(view, request, uri.toString())
                 if (!handled) proxyRequests.record(uri)
                 return handled
@@ -1737,6 +1742,11 @@ class WebViewManager(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                if (url != null && callbacks.cleartextPolicy?.permits(url) == false) {
+                    view?.stopLoading()
+                    callbacks.onError(WebViewClient.ERROR_UNSUPPORTED_SCHEME, Strings.cleartextBlocked)
+                    return
+                }
                 (view as? WtaWebView)?.logins?.started(url)
                 if (view is WtaWebView) view.pageZoomCorrection = zoomPlan.preciseZoom?.let(::PageZoomCorrection)
                 if (!url.isNullOrBlank() && url != "about:blank" && url != currentMainFrameUrl) {

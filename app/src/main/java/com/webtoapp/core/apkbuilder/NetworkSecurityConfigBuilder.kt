@@ -1,33 +1,30 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.CleartextPolicy
+import com.webtoapp.data.model.resolveCleartext
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.util.NetworkTrustStorage
 import java.io.File
 
 object NetworkSecurityConfigBuilder {
-    fun build(config: NetworkTrustConfig): String {
-        // Filter unreadable certs once and re-index sequentially, so the trust anchors and the
-        // res/raw entries we emit always reference the SAME resource names. Previously
-        // buildAnchors emitted @raw/wta_custom_ca_N for every cert by original index while
-        // customRawEntries dropped the unreadable ones — a missing middle cert then produced
-        // a <certificates src="@raw/..."> with no matching res/raw file and aapt failed.
-        val entries = customRawEntries(config)
-        val anchors = buildAnchors(config, entries)
-        val cleartext = config.cleartextTrafficPermitted.toString()
-        return """
-<?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-    <base-config cleartextTrafficPermitted="$cleartext">
-$anchors
-    </base-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">localhost</domain>
-        <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="false">10.0.2.2</domain>
-$anchors
-    </domain-config>
-</network-security-config>
-        """.trimIndent()
+    fun build(config: NetworkTrustConfig, policy: CleartextPolicy = config.resolveCleartext(emptySet())): String {
+        val anchors = buildAnchors(config, customRawEntries(config))
+        return buildString {
+            appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
+            appendLine("<network-security-config>")
+            appendLine("""    <base-config cleartextTrafficPermitted="${policy.allowAll}">""")
+            appendLine(anchors)
+            appendLine("    </base-config>")
+            if (policy.hosts.isNotEmpty()) {
+                appendLine("""    <domain-config cleartextTrafficPermitted="true">""")
+                for (host in policy.hosts.sorted()) {
+                    require(CleartextPolicy.normalizeHost(host) == host)
+                    appendLine("""        <domain includeSubdomains="false">$host</domain>""")
+                }
+                appendLine("    </domain-config>")
+            }
+            append("</network-security-config>")
+        }
     }
 
     fun customRawEntries(config: NetworkTrustConfig): List<CustomCaRawEntry> {

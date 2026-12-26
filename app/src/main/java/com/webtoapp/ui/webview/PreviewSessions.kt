@@ -1,5 +1,8 @@
 package com.webtoapp.ui.webview
 
+import com.webtoapp.core.apkbuilder.previewCleartextPolicy
+import com.webtoapp.core.webview.blockedCleartextResponse
+import com.webtoapp.core.i18n.Strings
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
@@ -152,8 +155,8 @@ class PreviewSessions : AutoCloseable {
                 }
             }
             check(initialUrl.toHttpUrlOrNull() != null) { "Expected an HTTP or HTTPS preview" }
-            check(app?.apkExportConfig?.networkTrustConfig?.cleartextTrafficPermitted != false ||
-                initialUrl.startsWith("https://")) { "HTTP disabled for this app" }
+            val cleartext = app?.previewCleartextPolicy()
+            check(cleartext?.permits(initialUrl) != false) { Strings.cleartextBlocked }
             SiteWebProfiles.applyTo(view, if (target.sessionId == "mcp") "agent_mcp" else "agent_preview")
             view.settings.apply {
                 javaScriptEnabled = true
@@ -169,13 +172,21 @@ class PreviewSessions : AutoCloseable {
             }
             view.setDownloadListener { _, _, _, _, _ -> }
             view.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
+                    if (cleartext?.permits(request.url.toString()) == false) blockedCleartextResponse() else null
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-                    request.url.scheme !in setOf("http", "https")
+                    request.url.scheme !in setOf("http", "https") || cleartext?.permits(request.url.toString()) == false
 
                 @Deprecated("API 23")
-                override fun shouldOverrideUrlLoading(view: WebView, url: String) = url.toHttpUrlOrNull() == null
+                override fun shouldOverrideUrlLoading(view: WebView, url: String) = url.toHttpUrlOrNull() == null || cleartext?.permits(url) == false
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    if (url != null && cleartext?.permits(url) == false) {
+                        view.stopLoading()
+                        ready.completeExceptionally(IllegalStateException(Strings.cleartextBlocked))
+                        return
+                    }
                     if (ready.isCompleted) ready = CompletableDeferred()
                 }
 

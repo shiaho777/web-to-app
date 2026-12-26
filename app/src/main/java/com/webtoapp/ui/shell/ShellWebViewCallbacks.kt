@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.core.shell.cleartextPolicy
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -50,6 +51,8 @@ fun createShellWebViewCallbacks(
     onConsoleLog: (ConsoleLogEntry) -> Unit = {}
 ): WebViewCallbacks {
     return object : WebViewCallbacks {
+        override val cleartextPolicy = config.cleartextPolicy()
+
         override fun onPageStarted(url: String?) {
             (context as? ShellActivity)?.pageResume?.onPageStarted()
             if (url == "about:blank") return

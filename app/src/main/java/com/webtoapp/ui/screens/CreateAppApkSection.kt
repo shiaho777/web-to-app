@@ -463,8 +463,76 @@ private fun PerformanceOptimizationSection(
         }
     }
 
+private val CleartextMode.title: String
+    get() = when (this) {
+        CleartextMode.AUTO -> Strings.cleartextAuto
+        CleartextMode.BLOCK -> Strings.cleartextNone
+        CleartextMode.CUSTOM -> Strings.cleartextCustom
+        CleartextMode.ALLOW_ALL -> Strings.cleartextAll
+    }
+
 @Composable
-private fun NetworkTrustConfigPanel(
+private fun CleartextPolicyRow(config: NetworkTrustConfig, onChange: (NetworkTrustConfig) -> Unit) {
+    val mode = config.trafficMode
+    val hosts = config.trafficHosts
+    var expanded by rememberWtaSettingExpansion(Strings.cleartextPolicyTitle)
+    WtaChoiceRow(
+        title = Strings.cleartextPolicyTitle,
+        icon = Icons.Outlined.Http,
+        value = "",
+        subtitle = mode.title,
+        isExpanded = expanded,
+        onClick = { expanded = !expanded }
+    )
+    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+        ) {
+            CleartextMode.entries.forEach { option ->
+                val hint = when (option) {
+                    CleartextMode.AUTO -> Strings.cleartextAutoHint
+                    CleartextMode.BLOCK -> Strings.cleartextNoneHint
+                    CleartextMode.CUSTOM -> Strings.cleartextHostsHint
+                    CleartextMode.ALLOW_ALL -> Strings.cleartextRisk
+                }
+                WtaSelectableRow(
+                    title = option.title,
+                    subtitle = if (mode == option) hint.ifDescriptionsShown() else null,
+                    selected = mode == option,
+                    onClick = {
+                        onChange(config.copy(cleartextMode = option, cleartextTrafficPermitted = null, cleartextHosts = hosts))
+                    }
+                )
+            }
+            val custom = mode == CleartextMode.CUSTOM
+            AnimatedVisibility(custom || wtaSettingRequested(Strings.cleartextHostsLabel),
+                enter = CardExpandTransition, exit = CardCollapseTransition) {
+                val invalid = custom && CleartextPolicy.parseHosts(hosts) == null
+                WtaTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = Strings.cleartextHostsLabel,
+                    value = hosts,
+                    enabled = custom,
+                    isError = invalid,
+                    minLines = 2,
+                    maxLines = 6,
+                    supportingText = when {
+                        invalid -> Strings.cleartextInvalid
+                        !custom -> Strings.cleartextCustom
+                        else -> null
+                    },
+                    onValueChange = {
+                        onChange(config.copy(cleartextMode = CleartextMode.CUSTOM, cleartextTrafficPermitted = null, cleartextHosts = it))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NetworkTrustConfigPanel(
     config: NetworkTrustConfig,
     clientCertificateAuthEnabled: Boolean,
     importError: String?,
@@ -511,13 +579,7 @@ private fun NetworkTrustConfigPanel(
                 onCheckedChange = onClientCertificateAuthEnabledChange
             )
             WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.cleartextTrafficAllowed,
-                subtitle = Strings.cleartextTrafficAllowedHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.Http,
-                checked = config.cleartextTrafficPermitted,
-                onCheckedChange = { onConfigChange(config.copy(cleartextTrafficPermitted = it)) }
-            )
+            CleartextPolicyRow(config, onConfigChange)
             WtaSectionDivider()
             WtaSettingRow(
                 title = Strings.importCustomCa,

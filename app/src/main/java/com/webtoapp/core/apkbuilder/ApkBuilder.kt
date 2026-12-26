@@ -1098,7 +1098,7 @@ class ApkBuilder(private val context: Context) {
             } else null
             val networkSecurityEntries = if (mode == ModifyApkMode.FULL) {
                 ApkNetworkSecurityConfig.replacements(
-                    zipIn, config.networkTrustConfig, config.antiCaptureEnabled, axmlRebuilder
+                    zipIn, config.networkTrustConfig, config.cleartextPolicy, config.antiCaptureEnabled, axmlRebuilder
                 )
             } else {
                 emptyMap()
@@ -1184,7 +1184,8 @@ class ApkBuilder(private val context: Context) {
                                 minSdk = config.minSdkOverride,
                                 shareReceiveMimeTypes = config.shareReceiveMimeTypes,
                                 openWithEnabled = config.openWithEnabled,
-                                androidTvMode = config.meta.androidTvMode
+                                androidTvMode = config.meta.androidTvMode,
+                                usesCleartextTraffic = config.cleartextPolicy.allowAll
                             )
                             stackBundles.forEach { bundle ->
                                 modifiedData = featureStackGrafter.graftManifest(

@@ -1,5 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.shell.cleartextTargets
+import com.webtoapp.data.model.resolveCleartext
 import com.webtoapp.core.shell.BgmShellItem
 import com.webtoapp.core.shell.LrcShellTheme
 
@@ -47,6 +49,9 @@ data class ApkConfig(
     val iconPath: String? get() = meta.iconPath
     val runtimePermissions: com.webtoapp.data.model.ApkRuntimePermissions get() = meta.runtimePermissions
     val networkTrustConfig: com.webtoapp.data.model.NetworkTrustConfig get() = meta.networkTrustConfig
+    internal val cleartextPolicy get() = networkTrustConfig.resolveCleartext(
+        cleartextTargets(appType, targetUrl, htmlUsesFileScheme, multiWebSites)
+    )
     val appType: String get() = meta.appType
     val themeType: String get() = meta.themeType
     val darkMode: String get() = meta.darkMode

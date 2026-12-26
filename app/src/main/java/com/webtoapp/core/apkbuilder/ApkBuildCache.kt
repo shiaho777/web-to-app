@@ -413,7 +413,7 @@ class ApkBuildCache(private val context: Context) {
         parts += "shareReceive=${config.shareReceiveMimeTypes.sorted().joinToString(",")}"
         parts += "openWith=${config.openWithEnabled}"
         parts += "runtimePerms=${config.runtimePermissions}"
-        parts += "nativeNetworkTrust=v1:${config.networkTrustConfig}:${config.antiCaptureEnabled}"
+        parts += "nativeNetworkTrust=v2:${config.networkTrustConfig}:${config.cleartextPolicy}:${config.antiCaptureEnabled}"
         parts += "nativeLibs=${nativeLibsFingerprint ?: "none"}"
         parts += "targetSdk=${config.targetSdkOverride ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK}"
         parts += "minSdk=${config.minSdkOverride ?: GeneratedSdkLevels.TEMPLATE_MIN_SDK}"

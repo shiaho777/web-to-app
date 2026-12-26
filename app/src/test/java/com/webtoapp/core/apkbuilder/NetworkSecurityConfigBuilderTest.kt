@@ -19,7 +19,8 @@ class NetworkSecurityConfigBuilderTest {
 
         assertThat(xml).contains("""<certificates src="system" />""")
         assertThat(xml).doesNotContain("""<certificates src="user" />""")
-        assertThat(xml).contains("cleartextTrafficPermitted=\"true\"")
+        assertThat(xml).contains("cleartextTrafficPermitted=\"false\"")
+        assertThat(xml).doesNotContain("<domain-config")
     }
 
     @Test
@@ -53,8 +54,6 @@ class NetworkSecurityConfigBuilderTest {
 
     @Test
     fun `missing middle cert does not desync anchor and raw entry indices`() {
-        // Three certs, the middle one's file is missing. The anchor list and the raw entries
-        // must both skip it and stay sequentially indexed (no @raw/wta_custom_ca_2 without a file).
         val first = tmp.newFile("a.cer")
         val third = tmp.newFile("c.cer")
         val config = NetworkTrustConfig(
@@ -68,7 +67,6 @@ class NetworkSecurityConfigBuilderTest {
         val xml = NetworkSecurityConfigBuilder.build(config)
         val entries = NetworkSecurityConfigBuilder.customRawEntries(config)
 
-        // Missing cert dropped, remaining two re-indexed 1 and 2 — anchor list and entries agree.
         assertThat(entries.map { it.resourceName })
             .containsExactly("wta_custom_ca_1", "wta_custom_ca_2").inOrder()
         assertThat(xml).contains("""<certificates src="@raw/wta_custom_ca_1" />""")
@@ -83,6 +81,7 @@ class NetworkSecurityConfigBuilderTest {
             trustSystemCa = false,
             trustUserCa = true,
             cleartextTrafficPermitted = false,
+            hosts = setOf("localhost", "127.0.0.1"),
             customCaResourceId = bundleId
         )
         val reader = AxmlReader(axml)
@@ -102,7 +101,7 @@ class NetworkSecurityConfigBuilderTest {
         assertThat(local.attributes.single().typedValueData).isEqualTo(-1)
         assertThat(local.children.filterIsInstance<AxmlReader.Element>()
             .map { (it.children.single() as AxmlReader.TextNode).text })
-            .containsExactly("localhost", "127.0.0.1", "10.0.2.2")
+            .containsExactly("localhost", "127.0.0.1")
     }
 }
 

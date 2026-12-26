@@ -22,6 +22,18 @@ class EditorSettingsSearchTest {
         }
     }
 
+    @Test
+    fun cleartextPolicyAndItsHostEditorAreSearchableInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val entry = search().find("allowlist").single { it.title == Strings.cleartextHostsLabel }
+            assertThat(entry.path).containsExactly(
+                Strings.apkExportConfig, Strings.networkTrustTitle, Strings.cleartextPolicyTitle, Strings.cleartextHostsLabel
+            ).inOrder()
+            assertThat(search().find(Strings.cleartextTrafficAllowed).map { it.title }).contains(Strings.cleartextPolicyTitle)
+        }
+    }
+
     @After
     fun restoreLanguage() {
         Strings.setLanguage(previousLanguage)

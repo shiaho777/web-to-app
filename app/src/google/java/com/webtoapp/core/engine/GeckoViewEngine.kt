@@ -1827,7 +1827,7 @@ class GeckoViewEngine(
             ): GeckoResult<AllowOrDeny>? {
                 val uri = request.uri
 
-                if (handleExternalAppLink(session, uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
+                if (interceptNavigation(session, uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
                 if (uri.startsWith("tel:") || uri.startsWith("mailto:")) {
                     callback.onExternalLink(uri)
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -1864,23 +1864,24 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 uri: String
             ): GeckoResult<GeckoSession>? {
-                if (handleExternalAppLink(session, uri, callback)) return null
+                if (interceptNavigation(session, uri, callback)) return null
                 return openScriptPopup(uri, callback)
             }
         }
     }
 
-    private fun handleExternalAppLink(
+    private fun interceptNavigation(
         session: GeckoSession,
         uri: String,
         callback: BrowserEngineCallback
-    ): Boolean = ExternalAppNavigation.isPaymentOrIntentLink(uri) && ExternalAppNavigation.dispatch(
-        context = context,
-        url = uri,
-        paymentSchemesEnabled = lastConfig?.enablePaymentSchemes ?: true,
-        onLaunch = { callback.onExternalAppLaunch(uri, currentUrl) },
-        onFallback = { session.loadUri(it) }
-    )
+    ): Boolean = !callback.permitsNavigation(uri) ||
+        ExternalAppNavigation.isPaymentOrIntentLink(uri) && ExternalAppNavigation.dispatch(
+            context = context,
+            url = uri,
+            paymentSchemesEnabled = lastConfig?.enablePaymentSchemes ?: true,
+            onLaunch = { callback.onExternalAppLaunch(uri, currentUrl) },
+            onFallback = { if (callback.permitsNavigation(it)) session.loadUri(it) }
+        )
 
     private fun openScriptPopup(uri: String, callback: BrowserEngineCallback): GeckoResult<GeckoSession>? {
         val popupContext = geckoView?.context
@@ -1949,7 +1950,7 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 request: GeckoSession.NavigationDelegate.LoadRequest
             ): GeckoResult<AllowOrDeny>? {
-                if (handleExternalAppLink(session, request.uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
+                if (interceptNavigation(session, request.uri, callback)) return GeckoResult.fromValue(AllowOrDeny.DENY)
                 return null
             }
 
@@ -1957,7 +1958,7 @@ class GeckoViewEngine(
                 session: GeckoSession,
                 nextUri: String
             ): GeckoResult<GeckoSession>? {
-                if (handleExternalAppLink(session, nextUri, callback)) return null
+                if (interceptNavigation(session, nextUri, callback)) return null
                 return openScriptPopup(nextUri, callback)
             }
         }
@@ -2232,7 +2233,7 @@ class GeckoViewEngine(
             pendingLoadUrl = url
             return
         }
-        session?.loadUri(url)
+        if (callback?.permitsNavigation(url) != false) session?.loadUri(url)
     }
 
     private fun prepareSessionNavigation(runtime: GeckoRuntime, target: GeckoSession) {
@@ -2322,7 +2323,7 @@ class GeckoViewEngine(
         if (!navigationReady) return
         val url = pendingLoadUrl
         pendingLoadUrl = null
-        if (!url.isNullOrEmpty()) target.loadUri(url)
+        if (!url.isNullOrEmpty() && callback?.permitsNavigation(url) != false) target.loadUri(url)
     }
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {

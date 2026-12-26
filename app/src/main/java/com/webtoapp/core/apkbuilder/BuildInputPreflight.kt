@@ -1,5 +1,8 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.CleartextMode
+import com.webtoapp.data.model.CleartextPolicy
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.GalleryItem
 import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.MultiWebSite
@@ -179,7 +182,11 @@ object BuildInputPreflight {
             }
         }
 
-        issues.requireCustomCaCertificates(request.networkTrustConfig)
+        val trust = request.networkTrustConfig
+        if (trust.trafficMode == CleartextMode.CUSTOM && CleartextPolicy.parseHosts(trust.trafficHosts) == null) {
+            issues.add(BuildInputIssue("network.cleartextHosts", Strings.cleartextInvalid))
+        }
+        issues.requireCustomCaCertificates(trust)
 
         return BuildInputPreflightResult(issues)
     }

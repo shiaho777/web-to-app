@@ -61,6 +61,21 @@ This applies only to generated APKs, not the builder host. Export writes `com.ob
 
 - **Client Certificate Authentication (mTLS)** — when a server requests a client certificate, the generated app opens Android's system certificate picker and uses the selected device-installed identity. This is separate from trusting a server CA. The selected identity is reused for later connections to the same server.
 
+### Cleartext traffic policy
+
+Open **APK Export Config → Network Trust → Cleartext traffic policy** to choose which hosts may use HTTP. Rebuild and reinstall the app after changing this setting.
+
+| Policy | When to use it |
+| --- | --- |
+| Automatic (recommended) | The default for new projects. HTTPS sites need no HTTP exceptions. HTTP sites allow their entry host. Multi-site apps combine the requirements of enabled sites. Local servers get loopback access when needed. |
+| Block all | Blocks HTTP, including local servers. Use it when all resources use HTTPS. |
+| Only listed domains or IPs | Enter one exact host per line, such as `intranet.example.org`. Omit schemes, ports, paths and wildcards. List each subdomain separately. |
+| Allow all | Any host can use HTTP. Data may be exposed in transit. Prefer HTTPS wherever possible. |
+
+If the project runs a local HTTP server, include `localhost` and `127.0.0.1` in a custom list. Check the hosts used for redirects, APIs and static resources. Mixed content settings also affect HTTP resources embedded in HTTPS pages.
+
+For older projects with a saved **Allow Cleartext Traffic** switch, on maps to **Allow all** and off retains only the two loopback exceptions. Review the required hosts before switching to **Automatic**. Android 6 lacks per-domain system policy support. Runtimes with their own network stacks may handle connections independently.
+
 ## Build-time options (in the Build dialog)
 
 These are chosen when you [Build APK](/guide/app-actions/build-apk):

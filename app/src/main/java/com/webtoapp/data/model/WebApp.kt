@@ -1228,8 +1228,22 @@ data class NetworkTrustConfig(
     val trustSystemCa: Boolean = true,
     val trustUserCa: Boolean = false,
     val customCaCertificates: List<CustomCaCertificate> = emptyList(),
-    val cleartextTrafficPermitted: Boolean = true
-)
+    val cleartextTrafficPermitted: Boolean? = null,
+    val cleartextMode: CleartextMode? = null,
+    val cleartextHosts: String = ""
+) {
+    val trafficMode: CleartextMode
+        get() = cleartextMode ?: when (cleartextTrafficPermitted) {
+            true -> CleartextMode.ALLOW_ALL
+            false -> CleartextMode.CUSTOM
+            null -> CleartextMode.AUTO
+        }
+
+    val trafficHosts: String
+        get() = if (cleartextMode == null && cleartextTrafficPermitted == false) {
+            "localhost\n127.0.0.1"
+        } else cleartextHosts
+}
 
 data class CustomCaCertificate(
     val id: String,

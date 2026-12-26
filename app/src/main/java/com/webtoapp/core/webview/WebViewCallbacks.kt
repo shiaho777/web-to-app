@@ -5,6 +5,7 @@ import android.net.Uri
 import android.webkit.*
 
 interface WebViewCallbacks {
+    val cleartextPolicy: com.webtoapp.data.model.CleartextPolicy? get() = null
     fun onPageStarted(url: String?)
     fun onPageCommitVisible(url: String?) {}
     fun onPageFinished(url: String?)
@@ -69,3 +70,8 @@ interface WebViewCallbacks {
         onResult(false)
     }
 }
+
+internal fun blockedCleartextResponse() = WebResourceResponse(
+    "text/plain", "UTF-8", 403, "Forbidden", mapOf("Cache-Control" to "no-store"),
+    com.webtoapp.core.i18n.Strings.cleartextBlocked.byteInputStream()
+)

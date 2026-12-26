@@ -1599,7 +1599,8 @@ class AxmlRebuilder {
         minSdk: Int? = null,
         shareReceiveMimeTypes: List<String> = emptyList(),
         openWithEnabled: Boolean = false,
-        androidTvMode: Boolean = false
+        androidTvMode: Boolean = false,
+        usesCleartextTraffic: Boolean? = null
     ): ByteArray {
         val parsed = parseAxml(axmlData)
             ?: throw IllegalStateException("Failed to parse AndroidManifest.xml (full modification)")
@@ -1625,6 +1626,7 @@ class AxmlRebuilder {
             }
 
             stripTestOnlyFlag(parsed)
+            usesCleartextTraffic?.let { setCleartextTraffic(parsed, it) }
 
             applyUsesPermissions(parsed, permissions, targetSdk)
 
@@ -1873,6 +1875,21 @@ class AxmlRebuilder {
             return
         }
         AppLogger.d(TAG, "No <uses-sdk> element found, skipping $attrName rewrite")
+    }
+
+    private fun setCleartextTraffic(parsed: ParsedAxml, enabled: Boolean) {
+        val app = parsed.chunks[findApplicationStartIndex(parsed)]
+        val buffer = ByteBuffer.wrap(app.data).order(ByteOrder.LITTLE_ENDIAN)
+        val start = 16 + (buffer.getShort(24).toInt() and 0xffff)
+        val size = buffer.getShort(26).toInt() and 0xffff
+        val count = buffer.getShort(28).toInt() and 0xffff
+        val resources = requireNotNull(parsed.resourceMap)
+        val offset = (0 until count).map { start + it * size }.singleOrNull {
+            resources.getOrNull(buffer.getInt(it + 4)) == 0x010104ec
+        } ?: error("Missing android:usesCleartextTraffic in shell template")
+        check(buffer.get(offset + 15).toInt() == 0x12)
+        buffer.putInt(offset + 8, -1)
+        buffer.putInt(offset + 16, if (enabled) -1 else 0)
     }
 
     private fun stripTestOnlyFlag(parsed: ParsedAxml) {
@@ -2204,6 +2221,7 @@ class AxmlRebuilder {
         trustSystemCa: Boolean,
         trustUserCa: Boolean,
         cleartextTrafficPermitted: Boolean,
+        hosts: Set<String>,
         customCaResourceId: Int?
     ): ByteArray {
         val pool = StringPool(0x100, true, mutableListOf(), intArrayOf(), null, 0)
@@ -2249,8 +2267,8 @@ class AxmlRebuilder {
                     }
                 }
             }
-            appendElement("domain-config", "cleartextTrafficPermitted", 0x12, -1) {
-                for (host in listOf("localhost", "127.0.0.1", "10.0.2.2")) {
+            if (hosts.isNotEmpty()) appendElement("domain-config", "cleartextTrafficPermitted", 0x12, -1) {
+                for (host in hosts.sorted()) {
                     appendElement("domain") {
                         val chunk = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN)
                         chunk.putShort(CHUNK_TEXT.toShort())

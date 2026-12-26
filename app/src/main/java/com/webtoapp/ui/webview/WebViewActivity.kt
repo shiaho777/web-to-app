@@ -1,5 +1,7 @@
 package com.webtoapp.ui.webview
 
+import com.webtoapp.core.shell.cleartextPolicy
+import com.webtoapp.core.apkbuilder.previewCleartextPolicy
 import com.webtoapp.data.model.mediaReadKinds
 import com.webtoapp.core.webview.PageEdgeColors
 import com.webtoapp.core.sample.SampleColors
@@ -3034,7 +3036,11 @@ fun WebViewScreen(
                                 previewAppId = mwApp.id,
                                 previewCreatedAt = mwApp.createdAt,
                                 webViewConfig = parentWebViewConfig,
-                                webViewCallbacks = webViewCallbacks,
+                                webViewCallbacks = remember(shellConfig, webViewCallbacks) {
+                                    object : WebViewCallbacks by webViewCallbacks {
+                                        override val cleartextPolicy = shellConfig.cleartextPolicy()
+                                    }
+                                },
                                 webViewManager = webViewManager,
                                 onVisibleTabsChanged = { visibleTabs = it },
                                 onWebViewCreated = { wv ->
@@ -3163,7 +3169,10 @@ fun WebViewScreen(
                                     engineTypeName = previewEngineType,
                                     config = previewWebViewConfig,
                                     webViewManager = webViewManager,
-                                    callbacks = webViewCallbacks,
+                                    callbacks = object : WebViewCallbacks by webViewCallbacks {
+                                        override val cleartextPolicy = (effectiveWebApp ?: previewApp ?: savedApp)
+                                            ?.previewCleartextPolicy(targetUrl.startsWith("file:", ignoreCase = true))
+                                    },
                                     adBlocker = { com.webtoapp.WebToAppApplication.adBlock },
                                     pluginsEnabled = pluginsEnabled,
                                     pluginEntryStyle = previewPluginEntryStyle,

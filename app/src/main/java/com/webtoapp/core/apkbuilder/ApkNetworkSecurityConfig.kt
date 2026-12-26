@@ -1,5 +1,6 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.core.playstore.aab.arsc.ArscEntryBody
 import com.webtoapp.core.playstore.aab.arsc.ArscReader
 import com.webtoapp.core.playstore.aab.arsc.ArscResourceTable
@@ -18,11 +19,11 @@ internal object ApkNetworkSecurityConfig {
     fun replacements(
         template: ZipFile,
         config: NetworkTrustConfig,
+        policy: CleartextPolicy,
         antiCapture: Boolean,
         axml: AxmlRebuilder
     ): Map<String, ByteArray> {
         val trustUserCa = config.trustUserCa && !antiCapture
-        if (config == NetworkTrustConfig()) return emptyMap()
 
         val manifest = AxmlReader(template.readEntry("AndroidManifest.xml"))
         val application = manifest.readDocument().children.filterIsInstance<AxmlReader.Element>()
@@ -58,7 +59,8 @@ internal object ApkNetworkSecurityConfig {
         replacements[configPath] = axml.buildNetworkSecurityConfig(
             trustSystemCa = config.trustSystemCa,
             trustUserCa = trustUserCa,
-            cleartextTrafficPermitted = config.cleartextTrafficPermitted,
+            cleartextTrafficPermitted = policy.allowAll,
+            hosts = policy.hosts,
             customCaResourceId = bundleId
         )
         for (path in replacements.keys) {

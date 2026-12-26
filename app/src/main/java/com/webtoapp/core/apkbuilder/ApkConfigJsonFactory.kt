@@ -30,6 +30,7 @@ internal object ApkConfigJsonFactory {
             engineType = config.engineType,
             androidTvMode = config.meta.androidTvMode,
             multiWebConfig = multi.copy(sites = config.multiWeb.sites),
+            networkTrustConfig = config.networkTrustConfig,
             webViewConfig = web.copy(
                 statusBarBackgroundImage = config.statusBar.backgroundImage,
                 statusBarBackgroundImageDark = config.statusBar.backgroundImageDark,
@@ -543,7 +544,9 @@ internal object ApkConfigJsonFactory {
                 "sha256" to it.sha256
             )
         },
-        "cleartextTrafficPermitted" to meta.networkTrustConfig.cleartextTrafficPermitted
+        "cleartextTrafficPermitted" to cleartextPolicy.allowAll,
+        "cleartextMode" to networkTrustConfig.trafficMode.name,
+        "cleartextHosts" to networkTrustConfig.trafficHosts
     )
 
     private fun ApkConfig.wordpressConfigPayload(): Map<String, Any?> = linkedMapOf(

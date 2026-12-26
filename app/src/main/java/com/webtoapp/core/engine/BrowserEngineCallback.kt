@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.view.View
 
 interface BrowserEngineCallback {
+    fun permitsNavigation(url: String): Boolean = true
+
 
     fun onPageStarted(url: String?)
 

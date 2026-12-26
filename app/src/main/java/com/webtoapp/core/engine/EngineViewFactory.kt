@@ -194,6 +194,12 @@ object EngineViewFactory {
 fun WebViewCallbacks.toBrowserEngineCallback(): BrowserEngineCallback {
     val source = this
     return object : BrowserEngineCallback {
+        override fun permitsNavigation(url: String): Boolean {
+            if (source.cleartextPolicy?.permits(url) != false) return true
+            source.onError(android.webkit.WebViewClient.ERROR_UNSUPPORTED_SCHEME, com.webtoapp.core.i18n.Strings.cleartextBlocked)
+            return false
+        }
+
         override fun onPageStarted(url: String?) = source.onPageStarted(url)
         override fun onPageFinished(url: String?) = source.onPageFinished(url)
         override fun onProgressChanged(progress: Int) = source.onProgressChanged(progress)
