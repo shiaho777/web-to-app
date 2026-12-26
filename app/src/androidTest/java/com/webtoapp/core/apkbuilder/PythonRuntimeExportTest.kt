@@ -2,6 +2,7 @@ package com.webtoapp.core.apkbuilder
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.webtoapp.core.host.HostRuntimePrefs
 import com.webtoapp.core.python.PythonDependencyManager
 import com.webtoapp.core.python.PythonRuntime
 import com.webtoapp.core.shell.StartupAssetIndex
@@ -25,10 +26,16 @@ class PythonRuntimeExportTest {
     fun runtimeAndProjectEncodingFilesKeepTheirOriginalNames() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assumeTrue(PythonDependencyManager.isPythonReady(context))
+        val prefs = HostRuntimePrefs.getInstance(context)
+        val advanced = prefs.advancedFeaturesEnabled()
+        val tables = File(PythonDependencyManager.getPythonDir(context), "lib/tcl9.0/encoding")
+            .listFiles().orEmpty().filter { it.isFile && it.extension == "enc" }
+            .map { "tcl9.0/encoding/${it.name}" }.toSet()
         val id = UUID.randomUUID().toString()
         val root = PythonRuntime(context).getProjectDir(id).apply { mkdirs() }
         val fixture = InstrumentationRegistry.getArguments().containsKey("exportFixture")
         try {
+            if (!advanced) prefs.setAdvancedFeaturesEnabled(true)
             File(root, "sample.enc").writeText("project encoding")
             for (version in 1..(if (fixture) 2 else 1)) {
                 File(root, "app.py").writeText("""
@@ -36,6 +43,7 @@ class PythonRuntimeExportTest {
                     encoding = pathlib.Path(sys.prefix) / "lib/tcl9.0/encoding/ascii.enc"
                     assert pathlib.Path("sample.enc").read_text() == "project encoding"
                     tables = len(list(encoding.parent.glob("*.enc")))
+                    assert tables == ${tables.size}
                     if tables:
                         assert encoding.read_bytes().startswith(b"# Encoding file")
                     class Handler(http.server.BaseHTTPRequestHandler):
@@ -63,6 +71,7 @@ class PythonRuntimeExportTest {
                         val assets = zip.getInputStream(index).use(StartupAssetIndex::read)
                         val encodings = assets.filter { it.path.endsWith(".enc") }
                         if (directory == "python_app") assertEquals("sample.enc", encodings.single().path)
+                        else assertEquals(tables, encodings.map { it.path }.filter { it.startsWith("tcl9.0/encoding/") }.toSet())
                         for (item in encodings) {
                             assertEquals(false, item.encrypted)
                             assertNotNull(item.sha256)
@@ -74,6 +83,7 @@ class PythonRuntimeExportTest {
             }
         } finally {
             root.deleteRecursively()
+            if (!advanced) prefs.setAdvancedFeaturesEnabled(false)
         }
         Unit
     }
