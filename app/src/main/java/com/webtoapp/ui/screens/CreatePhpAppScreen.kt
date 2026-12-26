@@ -89,6 +89,10 @@ fun CreatePhpAppScreen(
     var localProjectDir by remember { mutableStateOf<String?>(null) }
     var detectedFramework by remember { mutableStateOf(existingApp?.phpAppConfig?.framework) }
     var projectId by remember { mutableStateOf<String?>(null) }
+    val iconDiscovery = rememberProjectIconDiscovery(
+        localProjectDir, appIcon, isEdit, documentRoot
+    ) { appIcon = it }
+
 
     var composerDeps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var composerDevDeps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -465,6 +469,7 @@ fun CreatePhpAppScreen(
             }
 
             RuntimeIconPickerCard(
+                iconDiscovery = iconDiscovery,
                 appName = appName,
                 iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                 appIcon = appIcon,

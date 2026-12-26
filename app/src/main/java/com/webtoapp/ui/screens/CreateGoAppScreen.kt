@@ -75,6 +75,10 @@ fun CreateGoAppScreen(
     var buildProjectDir by remember { mutableStateOf<String?>(null) }
     var detectedFramework by remember { mutableStateOf(existingApp?.goAppConfig?.framework) }
     var projectId by remember { mutableStateOf<String?>(null) }
+    val iconDiscovery = rememberProjectIconDiscovery(
+        buildProjectDir, appIcon, isEdit, staticDir
+    ) { appIcon = it }
+
 
     var goModulePath by remember { mutableStateOf<String?>(null) }
     var goVersion by remember { mutableStateOf<String?>(null) }
@@ -344,6 +348,7 @@ fun CreateGoAppScreen(
             }
 
             RuntimeIconPickerCard(
+                iconDiscovery = iconDiscovery,
                 appName = appName,
                 iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                 appIcon = appIcon,

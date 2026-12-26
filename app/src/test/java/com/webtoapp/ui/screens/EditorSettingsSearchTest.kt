@@ -13,6 +13,15 @@ import org.junit.Test
 class EditorSettingsSearchTest {
     private val previousLanguage = Strings.lang
 
+    @Test
+    fun faviconSearchRevealsIconControlsInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val entry = search().find("favicon").single { it.title == Strings.autoAppIcon }
+            assertThat(entry.path).containsExactly(Strings.labelAppName, Strings.labelIcon, Strings.autoAppIcon).inOrder()
+        }
+    }
+
     @After
     fun restoreLanguage() {
         Strings.setLanguage(previousLanguage)

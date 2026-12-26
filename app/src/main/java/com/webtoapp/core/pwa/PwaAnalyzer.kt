@@ -1,5 +1,7 @@
 package com.webtoapp.core.pwa
 
+import com.webtoapp.util.WebsiteIcons
+import com.webtoapp.util.WebsiteIcon
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.NetworkTrustConfig
@@ -296,7 +298,7 @@ object PwaAnalyzer {
                 if (src.isNotBlank()) {
                     icons.add(
                         PwaIcon(
-                            src = resolveUrl(baseUrl, src),
+                            src = if (src.startsWith("data:image/", true)) src else resolveUrl(baseUrl, src),
                             sizes = iconJson.optString("sizes", null),
                             type = iconJson.optString("type", null),
                             purpose = iconJson.optString("purpose", null)
@@ -349,15 +351,14 @@ object PwaAnalyzer {
         val themeColor = extractMetaContent(html, "theme-color")
         val title = extractTitle(html)
         val ogTitle = extractMetaProperty(html, "og:title")
-        val ogImage = extractMetaProperty(html, "og:image")
-        val appleTouchIcon = extractAppleTouchIcon(html, baseUrl)
-        val favicon = extractFavicon(html, baseUrl)
-        val hasAnyData = themeColor != null || ogTitle != null || appleTouchIcon != null
+        val icons = WebsiteIcons.pageUrl(baseUrl)?.let { WebsiteIcons.parse(it, html) }
+        val icon = icons?.candidates(emptyList())?.firstOrNull { it.kind != WebsiteIcon.Kind.ROOT }
+        val hasAnyData = themeColor != null || ogTitle != null || icon?.kind == WebsiteIcon.Kind.TOUCH
 
         return PwaAnalysisResult(
             isPwa = hasAnyData,
             suggestedName = ogTitle ?: title,
-            suggestedIconUrl = appleTouchIcon ?: ogImage?.let { resolveUrl(baseUrl, it) } ?: favicon,
+            suggestedIconUrl = icon?.inline ?: icon?.url?.toString() ?: resolveUrl(baseUrl, "/favicon.ico"),
             suggestedThemeColor = themeColor?.normalizeColor(),
             suggestedDisplay = null,
             suggestedOrientation = null,
@@ -392,35 +393,6 @@ object PwaAnalyzer {
     private fun extractTitle(html: String): String? {
         val match = """<title[^>]*>([^<]+)</title>""".toRegex(RegexOption.IGNORE_CASE).find(html)
         return match?.groupValues?.get(1)?.trim()
-    }
-
-    private fun extractAppleTouchIcon(html: String, baseUrl: String): String? {
-        val patterns = listOf(
-            """<link\s+[^>]*rel\s*=\s*["']apple-touch-icon[^"']*["'][^>]*href\s*=\s*["']([^"']+)["'][^>]*/?>""",
-            """<link\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*rel\s*=\s*["']apple-touch-icon[^"']*["'][^>]*/?>"""
-        )
-        for (patternStr in patterns) {
-            val match = patternStr.toRegex(RegexOption.IGNORE_CASE).find(html)
-            if (match != null) {
-                return resolveUrl(baseUrl, match.groupValues[1])
-            }
-        }
-        return null
-    }
-
-    private fun extractFavicon(html: String, baseUrl: String): String? {
-        val patterns = listOf(
-            """<link\s+[^>]*rel\s*=\s*["'](?:shortcut\s+)?icon["'][^>]*href\s*=\s*["']([^"']+)["'][^>]*/?>""",
-            """<link\s+[^>]*href\s*=\s*["']([^"']+)["'][^>]*rel\s*=\s*["'](?:shortcut\s+)?icon["'][^>]*/?>"""
-        )
-        for (patternStr in patterns) {
-            val match = patternStr.toRegex(RegexOption.IGNORE_CASE).find(html)
-            if (match != null) {
-                return resolveUrl(baseUrl, match.groupValues[1])
-            }
-        }
-
-        return resolveUrl(baseUrl, "/favicon.ico")
     }
 
     fun suggestDeepLinkHosts(result: PwaAnalysisResult, originalUrl: String): List<String> {

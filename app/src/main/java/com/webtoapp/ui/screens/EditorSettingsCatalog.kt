@@ -19,7 +19,10 @@ internal fun editorSettingsCatalog(
 
     card(EditorConfigCard.BASIC_INFO, s.labelAppName) {
         group(s.labelIcon, s.iconLibrary) {
-            if (appType == AppType.WEB) row(s.fetchWebsiteIcon)
+            if (appType == AppType.WEB) {
+                row(s.autoAppIcon, "favicon")
+                row(s.fetchWebsiteIcon)
+            }
             row(s.iconBackground)
             row(s.appIconStyle, s.adaptiveAppIcon, s.preserveAppIcon)
         }

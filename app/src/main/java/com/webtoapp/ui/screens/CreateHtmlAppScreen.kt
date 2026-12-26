@@ -64,6 +64,7 @@ import com.webtoapp.data.model.HtmlConfig
 import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
 import com.webtoapp.data.model.HtmlLoadMode
+import com.webtoapp.core.host.icons.IconSource
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -287,6 +288,17 @@ internal fun CreateHtmlAppScreen(
     } ?: manualFiles.firstOrNull {
         it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) || it.name.endsWith(".htm", ignoreCase = true)
     }?.name?.takeIf { it.isNotBlank() && it.substringBeforeLast(".").isNotBlank() } ?: "index.html"
+
+    val iconSource = remember(selectedTabIndex, manualFiles, entryFile, zipAnalysis, zipEntryFile, folderAnalysis, folderEntryFile) {
+        when (selectedTabIndex) {
+            0 -> manualFiles.takeIf { it.isNotEmpty() }?.let { files ->
+                IconSource.Project(entry = entryFile, files = files.associate { it.name to it.path })
+            }
+            1 -> zipAnalysis?.let { IconSource.Project(it.extractDir, zipEntryFile) }
+            else -> folderAnalysis?.let { IconSource.Project(it.extractDir, folderEntryFile) }
+        }
+    }
+    val iconDiscovery = rememberAppIconDiscovery(iconSource, appIconPath, !isEditMode) { appIconPath = it }
 
     val hasUnsavedChanges = draft.modified || zipAnalysis != null || folderAnalysis != null
     var showExitConfirmDialog by rememberSaveable { mutableStateOf(false) }
@@ -713,6 +725,7 @@ internal fun CreateHtmlAppScreen(
                         appName = appName,
                         iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                         iconPath = appIconPath,
+                        iconDiscovery = iconDiscovery,
                         onSelectFromLibrary = { appIconPath = it }
                     )
                 }

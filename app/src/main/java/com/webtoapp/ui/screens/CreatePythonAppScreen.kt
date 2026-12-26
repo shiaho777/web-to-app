@@ -90,6 +90,10 @@ fun CreatePythonAppScreen(
 
     var djangoSettingsModule by remember { mutableStateOf("") }
     var djangoStaticDir by remember { mutableStateOf("static") }
+    val iconDiscovery = rememberProjectIconDiscovery(
+        localProjectDir, appIcon, isEdit, djangoStaticDir
+    ) { appIcon = it }
+
 
     var fastapiDocsEnabled by remember { mutableStateOf(true) }
 
@@ -436,6 +440,7 @@ fun CreatePythonAppScreen(
             }
 
             RuntimeIconPickerCard(
+                iconDiscovery = iconDiscovery,
                 appName = appName,
                 iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
                 appIcon = appIcon,

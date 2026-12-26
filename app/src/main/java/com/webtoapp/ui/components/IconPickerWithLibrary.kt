@@ -1,7 +1,6 @@
 package com.webtoapp.ui.components
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,9 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.apkbuilder.ApkTemplate
 import com.webtoapp.core.i18n.Strings
@@ -31,14 +28,11 @@ import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.wtaPressScale
 import com.webtoapp.ui.design.wtaSettingAnchor
 import com.webtoapp.ui.theme.ifDescriptionsShown
-import com.webtoapp.util.FaviconFetcher
 import java.io.File
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -46,7 +40,7 @@ fun IconPickerWithLibrary(
     appName: String,
     iconUri: Uri? = null,
     iconPath: String? = null,
-    websiteUrl: String? = null,
+    iconDiscovery: AppIconDiscovery? = null,
     iconBackgroundColor: String? = null,
     onIconBackgroundColorChange: ((String?) -> Unit)? = null,
     preserveIconShape: Boolean = false,
@@ -55,10 +49,7 @@ fun IconPickerWithLibrary(
     identityField: (@Composable () -> Unit)? = null,
     onSelectFromLibrary: (String) -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var showBackgroundPicker by rememberSaveable { mutableStateOf(false) }
-    var isFetchingFavicon by remember { mutableStateOf(false) }
 
     val hasIcon = iconUri != null || !iconPath.isNullOrBlank()
     val showAdaptivePreview = hasIcon && onIconBackgroundColorChange != null && !preserveIconShape
@@ -76,9 +67,6 @@ fun IconPickerWithLibrary(
         Modifier.background(plateColor)
     }
 
-    val canFetchFavicon = !websiteUrl.isNullOrBlank() &&
-        (websiteUrl.contains(".") || websiteUrl.startsWith("http"))
-
     val inset = if (identityField == null) Modifier else Modifier.padding(horizontal = WtaSpacing.RowHorizontal)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -93,7 +81,10 @@ fun IconPickerWithLibrary(
                     else iconModifier.size(56.dp).wtaSettingAnchor(Strings.labelIcon),
                 iconUri = iconUri,
                 iconPath = iconPath,
-                onIconSelected = onSelectFromLibrary,
+                onIconSelected = {
+                    iconDiscovery?.manual?.invoke()
+                    onSelectFromLibrary(it)
+                },
                 showAdaptivePreview = showAdaptivePreview,
                 plateFill = plateFill
             )
@@ -108,43 +99,9 @@ fun IconPickerWithLibrary(
                     modifier = Modifier.wtaSettingAnchor(Strings.labelIcon),
                     style = MaterialTheme.typography.bodyLarge
                 )
-                if (canFetchFavicon) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FilledTonalButton(
-                        onClick = {
-                            if (!isFetchingFavicon && !websiteUrl.isNullOrBlank()) {
-                                isFetchingFavicon = true
-                                scope.launch {
-                                    val iconPath = FaviconFetcher.fetchFavicon(context, websiteUrl)
-                                    isFetchingFavicon = false
-                                    if (iconPath != null) {
-                                        onSelectFromLibrary(iconPath)
-                                        Toast.makeText(context, Strings.faviconFetchSuccess, Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        Toast.makeText(context, Strings.faviconFetchFailed, Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !isFetchingFavicon,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        if (isFetchingFavicon) {
-                            WtaLoadingIndicator(size = 14.dp)
-                        } else {
-                            Icon(
-                                Icons.Outlined.Language,
-                                null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(Strings.fetchWebsiteIcon, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
             }
         }
+        if (iconDiscovery != null) AppIconControls(iconDiscovery)
 
         val appearance: @Composable () -> Unit = {
             if (hasIcon && onPreserveIconShapeChange != null) {

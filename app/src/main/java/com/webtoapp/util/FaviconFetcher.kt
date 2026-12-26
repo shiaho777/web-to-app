@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import com.google.gson.JsonParser
 import com.google.gson.JsonSyntaxException
+import com.webtoapp.core.host.icons.IconImage
+import com.webtoapp.core.host.icons.IconSource
+import org.jsoup.Jsoup
 import com.webtoapp.core.network.NetworkModule
 import com.webtoapp.core.webview.LocalNetworkPermission
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +29,6 @@ import kotlin.coroutines.resume
 object FaviconFetcher {
     private const val HTML_LIMIT = 512L * 1024
     private const val MANIFEST_LIMIT = 256L * 1024
-    private const val IMAGE_LIMIT = 4L * 1024 * 1024
 
     private val client by lazy {
         NetworkModule.customClient {
@@ -36,53 +38,103 @@ object FaviconFetcher {
         }
     }
 
-    suspend fun fetchFavicon(context: Context, url: String): String? =
-        fetch(url, File(context.filesDir, "website_icons"), allowGoogleFallback = true)?.absolutePath
+    internal data class Choice(val bitmap: Bitmap, val score: Int, val name: String)
 
-    internal suspend fun fetch(url: String, directory: File, allowGoogleFallback: Boolean = false): File? =
-        withContext(Dispatchers.IO) {
-            val raw = if ("://" in url) url else "https://${url.trim()}"
-            val page = WebsiteIcons.pageUrl(raw)?.secure() ?: return@withContext null
-            val local = page.isLocal()
-            val document = read(page, HTML_LIMIT, local)
+    internal fun website(url: String): IconSource.Website? {
+        val value = url.trim()
+        if (value.isBlank() || value.any { it.isWhitespace() }) return null
+        val page = WebsiteIcons.pageUrl(if ("://" in value) value else "https://$value") ?: return null
+        if (!page.isLocal() && ':' !in page.host && ('.' !in page.host || page.host.endsWith('.'))) return null
+        return IconSource.Website(page.secure())
+    }
+
+    internal suspend fun fetch(url: String, directory: File, allowGoogleFallback: Boolean = false): File? {
+        val source = website(url) ?: return null
+        return withContext(Dispatchers.IO) {
+            val best = discover(source, allowGoogleFallback, firstOnly = true).firstOrNull() ?: return@withContext null
+            try {
+                save(best.bitmap, directory)
+            } finally {
+                best.bitmap.recycle()
+            }
+        }
+    }
+
+    internal suspend fun discover(
+        source: IconSource,
+        allowGoogleFallback: Boolean = false,
+        firstOnly: Boolean = false
+    ): List<Choice> = withContext(Dispatchers.IO) {
+        val project = source as? IconSource.Project
+        val page = project?.page ?: (source as IconSource.Website).address
+        val local = project != null || page.isLocal()
+        suspend fun load(url: HttpUrl, limit: Long): Resource? {
+            currentCoroutineContext().ensureActive()
+            return if (project != null) {
+                project.read(url, limit, prefix = limit == HTML_LIMIT)?.let { Resource(url, it) }
+            } else read(url, limit, local)
+        }
+        val results = mutableListOf<Choice>()
+        fun add(bytes: ByteArray, candidate: WebsiteIcon) {
+            val bitmap = IconImage.decode(bytes) ?: return
+            val score = candidate.score(bitmap.width, bitmap.height)
+            if (score == 0 || results.any { it.bitmap.sameAs(bitmap) }) {
+                bitmap.recycle()
+                return
+            }
+            val name = if (candidate.inline != null) candidate.inline.take(32).substringBefore(';').substringBefore(',')
+                else candidate.url.pathSegments.last().take(60)
+            results += Choice(bitmap, score, name)
+        }
+        withTimeoutOrNull(12000L) {
+            val document = load(page, HTML_LIMIT)
             val icons = WebsiteIcons.parse(document?.url ?: page, document?.bytes?.decodeToString().orEmpty())
-            val manifest = icons.manifest?.let { read(it, MANIFEST_LIMIT, local) }
+            val manifest = icons.manifest?.let { load(it, MANIFEST_LIMIT) }
+                ?: if (project != null) listOf("manifest.webmanifest", "site.webmanifest", "manifest.json")
+                    .firstNotNullOfOrNull { load(page.resolve("/$it")!!, MANIFEST_LIMIT) } else null
             val candidates = icons.candidates(
                 manifest?.let { WebsiteIcons.manifestIcons(it.url, it.bytes.decodeToString()) }.orEmpty()
             )
-            var best: Bitmap? = null
-            var bestScore = 0
-            try {
-                withTimeoutOrNull(12000L) {
-                    for (candidate in candidates) {
-                        if (candidate.kind == WebsiteIcon.Kind.SOCIAL && best != null) break
-                        val bytes = read(candidate.url, IMAGE_LIMIT, local)?.bytes ?: continue
-                        val bitmap = decode(bytes) ?: continue
-                        val score = candidate.score(bitmap.width, bitmap.height)
-                        if (score > bestScore) {
-                            best?.recycle()
-                            best = bitmap
-                            bestScore = score
-                        } else {
-                            bitmap.recycle()
-                        }
-                        if (bestScore >= 5000) break
-                    }
-                }
-                if (best == null && allowGoogleFallback && !local) {
-                    val origin = page.newBuilder().encodedPath("/").query(null).fragment(null).build()
-                    val google = WebsiteIcons.pageUrl("https://www.google.com/s2/favicons?sz=128&domain_url=$origin")
-                    best = google?.let { read(it, IMAGE_LIMIT, false) }?.bytes?.let(::decode)
-                }
-                currentCoroutineContext().ensureActive()
-                best?.let { save(it, directory) }
-            } finally {
-                best?.recycle()
+            val fallbacks = if (project == null) emptyList() else {
+                listOf("favicon.svg", "favicon.png", "favicon.ico", "apple-touch-icon.png", "icon-512.png", "icon.png")
+                    .flatMap { listOf(it, "/$it") }
+                    .map { WebsiteIcon(page.resolve(it)!!, 0, WebsiteIcon.Kind.ROOT) }
+            }
+            val ordered = candidates.takeWhile { it.kind < WebsiteIcon.Kind.ROOT } + fallbacks +
+                candidates.dropWhile { it.kind < WebsiteIcon.Kind.ROOT }
+            for (candidate in ordered.distinctBy { it.key }) {
+                ensureActive()
+                if (candidate.kind == WebsiteIcon.Kind.SOCIAL && results.isNotEmpty()) break
+                if (project == null && candidate.kind == WebsiteIcon.Kind.ROOT && results.any { it.score >= 5000 }) break
+                val bytes = if (candidate.inline != null) IconImage.inline(candidate.inline)
+                    else load(candidate.url, IconImage.LIMIT)?.bytes
+                if (bytes != null) add(bytes, candidate)
+                if (results.size >= 6 || firstOnly && results.any { it.score >= 5000 }) break
             }
         }
+        if (results.isEmpty() && allowGoogleFallback && project == null && !local) {
+            val origin = page.newBuilder().encodedPath("/").query(null).fragment(null).build()
+            val google = WebsiteIcons.pageUrl("https://www.google.com/s2/favicons?sz=128&domain_url=$origin")
+            if (google != null) load(google, IconImage.LIMIT)?.let {
+                add(it.bytes, WebsiteIcon(google, 0, WebsiteIcon.Kind.ROOT))
+            }
+        }
+        results.sortedByDescending { it.score }.let { ranked ->
+            if (firstOnly) ranked.drop(1).forEach { it.bitmap.recycle() }
+            if (firstOnly) ranked.take(1) else ranked
+        }
+    }
 
-    private fun decode(bytes: ByteArray) =
-        BoundedBitmaps.decodeBoundedBitmapBytes(bytes, BoundedBitmaps.ICON_MAX_DIMENSION)
+    private fun cache(context: Context) = File(context.cacheDir, "project_icons")
+
+    internal fun isStaged(context: Context, path: String?) = path != null && File(path).parentFile == cache(context)
+
+    internal suspend fun stage(context: Context, choice: Choice): String? = withContext(Dispatchers.IO) {
+        val directory = cache(context)
+        val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
+        directory.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+        save(choice.bitmap, directory)?.absolutePath
+    }
 
     private fun save(bitmap: Bitmap, directory: File): File? {
         var output: File? = null
@@ -150,7 +202,9 @@ object FaviconFetcher {
     }
 }
 
-internal data class WebsiteIcon(val url: HttpUrl, val size: Int, val kind: Kind) {
+internal data class WebsiteIcon(val url: HttpUrl, val size: Int, val kind: Kind, val inline: String? = null) {
+    val key get() = inline ?: url.toString()
+
     enum class Kind { MANIFEST, TOUCH, ICON, ROOT, SOCIAL }
 
     fun score(width: Int, height: Int): Int {
@@ -175,15 +229,13 @@ internal data class WebsiteIcons(val manifest: HttpUrl?, val icons: List<Website
         val ranked = (manifestIcons + icons).sortedWith(
             compareByDescending<WebsiteIcon> { it.size.coerceAtMost(512) }.thenBy { it.kind }
         )
-        val primary = ranked.filter { it.kind <= WebsiteIcon.Kind.ICON }.distinctBy { it.url }
+        val primary = ranked.filter { it.kind <= WebsiteIcon.Kind.ICON }.distinctBy { it.key }
         val picks = WebsiteIcon.Kind.entries.mapNotNull { kind -> primary.firstOrNull { it.kind == kind } }
-        return (picks + primary.take(4) + icons.filter { it.kind >= WebsiteIcon.Kind.ROOT })
-            .distinctBy { it.url }
+        return (picks + primary.take(6) + icons.filter { it.kind >= WebsiteIcon.Kind.ROOT })
+            .distinctBy { it.key }
     }
 
     companion object {
-        private val tag = Regex("""<(link|meta|base)\b([^>]{0,8192})>""", RegexOption.IGNORE_CASE)
-        private val attribute = Regex("""\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
         private val sizes = Regex("""(\d{1,6})[xX](\d{1,6})""")
         private val whitespace = Regex("""\s+""")
 
@@ -200,34 +252,33 @@ internal data class WebsiteIcons(val manifest: HttpUrl?, val icons: List<Website
             minOf(w, h)
         }.maxOrNull() ?: fallback
 
+        private fun HttpUrl.icon(value: String?, sizes: String?, kind: WebsiteIcon.Kind, default: Int): WebsiteIcon? {
+            val href = value?.trim() ?: return null
+            val inline = href.takeIf { it.startsWith("data:image/", true) }
+            val url = if (inline == null) resolveLink(href) ?: return null else this
+            val vector = href.startsWith("data:image/svg+xml", true) || url.encodedPath.endsWith(".svg", true)
+            return WebsiteIcon(url, size(sizes, if (vector) 512 else default), kind, inline)
+        }
+
         fun parse(page: HttpUrl, html: String): WebsiteIcons {
-            val tags = tag.findAll(html).take(256).map { match ->
-                val attrs = attribute.findAll(match.groupValues[2]).associate {
-                    it.groupValues[1].lowercase() to it.groupValues.drop(2).firstOrNull(String::isNotEmpty)
-                        .orEmpty().replace("&amp;", "&")
-                }
-                match.groupValues[1].lowercase() to attrs
-            }.toList()
-            val base = page.resolveLink(tags.firstOrNull { it.first == "base" }?.second?.get("href")) ?: page
+            val document = Jsoup.parse(html)
+            val base = page.resolveLink(document.selectFirst("base[href]")?.attr("href")) ?: page
             val icons = mutableListOf<WebsiteIcon>()
             var manifest: HttpUrl? = null
-            var social: HttpUrl? = null
-            for ((name, attrs) in tags) {
-                if (name == "meta" && attrs["property"].equals("og:image", true)) {
-                    if (social == null) social = base.resolveLink(attrs["content"])
-                }
-                if (name != "link") continue
-                val url = base.resolveLink(attrs["href"]) ?: continue
-                val rel = attrs["rel"].orEmpty().lowercase().split(whitespace)
+            for (link in document.select("link[rel][href]").take(256)) {
+                val rel = link.attr("rel").lowercase().split(whitespace)
+                val href = link.attr("href")
+                val sizes = link.attr("sizes")
                 when {
-                    "manifest" in rel -> if (manifest == null) manifest = url
+                    "manifest" in rel -> if (manifest == null) manifest = base.resolveLink(href)
                     "apple-touch-icon" in rel || "apple-touch-icon-precomposed" in rel ->
-                        icons += WebsiteIcon(url, size(attrs["sizes"], 180), WebsiteIcon.Kind.TOUCH)
-                    "icon" in rel -> icons += WebsiteIcon(url, size(attrs["sizes"], 32), WebsiteIcon.Kind.ICON)
+                        base.icon(href, sizes, WebsiteIcon.Kind.TOUCH, 180)?.let(icons::add)
+                    "icon" in rel -> base.icon(href, sizes, WebsiteIcon.Kind.ICON, 32)?.let(icons::add)
                 }
             }
             icons += WebsiteIcon(requireNotNull(page.resolve("/favicon.ico")), 0, WebsiteIcon.Kind.ROOT)
-            social?.let { icons += WebsiteIcon(it, 0, WebsiteIcon.Kind.SOCIAL) }
+            val social = document.selectFirst("meta[property=og:image]")?.attr("content")
+            base.icon(social, null, WebsiteIcon.Kind.SOCIAL, 0)?.let(icons::add)
             return WebsiteIcons(manifest, icons)
         }
 
@@ -243,8 +294,7 @@ internal data class WebsiteIcons(val manifest: HttpUrl?, val icons: List<Website
                 if (!entry.isJsonObject) return@mapNotNull null
                 fun field(key: String) = entry.asJsonObject[key]?.takeIf { it.isJsonPrimitive }?.asString
                 if (field("purpose")?.trim().equals("monochrome", true)) return@mapNotNull null
-                val icon = url.resolveLink(field("src")) ?: return@mapNotNull null
-                WebsiteIcon(icon, size(field("sizes"), 192), WebsiteIcon.Kind.MANIFEST)
+                url.icon(field("src"), field("sizes"), WebsiteIcon.Kind.MANIFEST, 192)
             }
         }
     }

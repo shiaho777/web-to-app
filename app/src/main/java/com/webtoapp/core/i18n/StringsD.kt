@@ -848,6 +848,45 @@ object StringsD {
         AppLanguage.KOREAN -> "가져오기가 끝나면 자동으로 저장됩니다. 지금 저장하려면 남은 아이콘을 건너뛰세요."
     }
 
+    val autoAppIcon: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动识别应用图标"
+        AppLanguage.ENGLISH -> "Detect app icon automatically"
+        AppLanguage.ARABIC -> "التعرّف على أيقونة التطبيق تلقائيًا"
+        AppLanguage.PORTUGUESE -> "Detectar ícone do app automaticamente"
+        AppLanguage.SPANISH -> "Detectar el icono de la app automáticamente"
+        AppLanguage.FRENCH -> "Détecter automatiquement l’icône"
+        AppLanguage.GERMAN -> "App-Symbol automatisch erkennen"
+        AppLanguage.RUSSIAN -> "Автоматически определять значок"
+        AppLanguage.JAPANESE -> "アプリアイコンを自動検出"
+        AppLanguage.KOREAN -> "앱 아이콘 자동 감지"
+    }
+
+    val autoAppIconHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "从网址或项目中提取图标。手动选择的图标会保留。"
+        AppLanguage.ENGLISH -> "Use the icon from the site or project. Icons you choose are kept."
+        AppLanguage.ARABIC -> "استخدم أيقونة الموقع أو المشروع مع الاحتفاظ بما تختاره يدويًا."
+        AppLanguage.PORTUGUESE -> "Usa o ícone do site ou do projeto e mantém o que você escolher."
+        AppLanguage.SPANISH -> "Usa el icono del sitio o proyecto y conserva el que elijas."
+        AppLanguage.FRENCH -> "Utilise l’icône du site ou du projet et conserve votre choix manuel."
+        AppLanguage.GERMAN -> "Verwendet das Symbol der Website oder des Projekts. Deine Auswahl bleibt erhalten."
+        AppLanguage.RUSSIAN -> "Используется значок сайта или проекта. Ручной выбор сохраняется."
+        AppLanguage.JAPANESE -> "サイトやプロジェクトのアイコンを使います。手動で選んだアイコンは維持されます。"
+        AppLanguage.KOREAN -> "사이트나 프로젝트의 아이콘을 사용합니다. 직접 선택한 아이콘은 유지됩니다."
+    }
+
+    val noAppIconFound: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "未找到可用图标"
+        AppLanguage.ENGLISH -> "No usable icon found"
+        AppLanguage.ARABIC -> "لم يتم العثور على أيقونة مناسبة"
+        AppLanguage.PORTUGUESE -> "Nenhum ícone disponível"
+        AppLanguage.SPANISH -> "No se encontró un icono válido"
+        AppLanguage.FRENCH -> "Aucune icône utilisable"
+        AppLanguage.GERMAN -> "Kein passendes Symbol gefunden"
+        AppLanguage.RUSSIAN -> "Подходящий значок не найден"
+        AppLanguage.JAPANESE -> "使用できるアイコンがありません"
+        AppLanguage.KOREAN -> "사용할 수 있는 아이콘이 없습니다"
+    }
+
     val fetchWebsiteIcon: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "获取图标"
         AppLanguage.ENGLISH -> "Fetch Icon"
