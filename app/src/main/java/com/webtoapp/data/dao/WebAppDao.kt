@@ -41,6 +41,7 @@ internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = copy(
     notificationEnabled = options.notificationEnabled,
     notificationConfig = options.notificationConfig,
     androidTvMode = options.androidTvMode,
+    appDocuments = options.appDocuments,
     engineType = options.engineType,
     perAppSigningEnabled = options.perAppSigningEnabled,
     saepEnabled = options.saepEnabled,

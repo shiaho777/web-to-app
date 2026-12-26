@@ -1081,9 +1081,8 @@ private fun ExportAndPermissionDrawer(
                         clientCertificateAuthEnabled = webViewConfig.clientCertificateAuthEnabled,
                         onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
                         onOpenPermissionConfig = null,
-                        canOverrideTargetSdk = !appType.requiresProcessExec,
-                        externalBrowser = externalBrowser,
-                        supportsNativeLaunchScene = appType == AppType.WEB || appType == AppType.MULTI_WEB
+                        appType = appType,
+                        externalBrowser = externalBrowser
                     )
 
                     if (!externalBrowser) WtaSection(

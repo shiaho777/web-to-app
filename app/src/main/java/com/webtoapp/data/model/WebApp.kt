@@ -1215,7 +1215,8 @@ data class ApkExportConfig(
     val autoVersionBump: Boolean = true,
     val publishedPerAppSigning: PublishedPerAppSigning? = null,
     val nativeLaunchSceneJson: String? = null,
-    val androidTvMode: Boolean = false
+    val androidTvMode: Boolean = false,
+    val appDocuments: AppDocumentsConfig = AppDocumentsConfig()
 )
 
 data class PublishedPerAppSigning(

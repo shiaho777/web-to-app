@@ -166,6 +166,10 @@ class AxmlRebuilder {
             "org.mozilla.gecko.process.GeckoChildProcessServices\$ipdlunittest"
         )
 
+        internal val DOCUMENT_COMPONENTS = setOf(
+            "com.webtoapp.core.shell.AppDocumentsProvider",
+            "com.webtoapp.core.shell.AppDocumentsSettingsActivity"
+        )
         private val DEFAULT_RUNTIME_COMPONENTS = WEBTOAPP_RUNTIME_COMPONENTS + GECKOVIEW_RUNTIME_COMPONENTS
     }
 
@@ -366,7 +370,8 @@ class AxmlRebuilder {
             return
         }
 
-        val removableTags = setOf("service", "receiver", "provider")
+        val removableTags = setOf("service", "receiver", "provider", "activity")
+        val missingDocuments = requiredComponents.intersect(DOCUMENT_COMPONENTS).toMutableSet()
         val indicesToRemove = mutableSetOf<Int>()
         val removedComponents = mutableListOf<String>()
         var i = 0
@@ -385,9 +390,10 @@ class AxmlRebuilder {
             }
 
             val componentName = readStringAttribute(parsed, chunk, nameAttrIndex)
-            if (componentName == null ||
-                componentName !in DEFAULT_RUNTIME_COMPONENTS ||
-                componentName in requiredComponents) {
+            if (componentName != null) missingDocuments.remove(componentName)
+            val optional = componentName in DOCUMENT_COMPONENTS ||
+                (tagName != "activity" && componentName in DEFAULT_RUNTIME_COMPONENTS)
+            if (componentName == null || !optional || componentName in requiredComponents) {
                 i++
                 continue
             }
@@ -405,6 +411,7 @@ class AxmlRebuilder {
             i = endIndex + 1
         }
 
+        check(missingDocuments.isEmpty()) { "webview_shell.apk: ${missingDocuments.joinToString()}" }
         if (indicesToRemove.isEmpty()) return
 
         for (idx in indicesToRemove.sortedDescending()) {

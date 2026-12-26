@@ -30,6 +30,23 @@ This list is the official set a **third-party app can declare and request**, fro
 - SMS, call log, outgoing-call processing, all-files access, usage access, unknown-app install, and exact alarms are each their own row and marked Play-restricted. Turning one on writes it into the manifest. Dangerous permissions prompt on first launch. Page JS has no matching API.
 - Bluetooth no longer pulls in nearby Wi-Fi devices. Reading images no longer pulls in user-selected photos and videos. Those are separate rows. Background location is its own row; turning it on also turns on approximate and precise location.
 
+## File provider
+
+Enable **File provider** under **APK export configuration → Build options** or **Build APK**. It defaults to off. When enabled, it starts with read-only access to Shared files. The storage name defaults to the app name. This feature applies to standalone APKs. Preview, launcher APKs and native Godot exports do not expose these folders.
+
+1. Choose folders, build the APK and install it. If activation is required, complete it in the current app process first.
+2. In a file manager that supports the Android Storage Access Framework (SAF), add local storage. For example, open the system folder picker from MT Manager and find the storage name and folder in the sidebar. Each folder appears separately. Grant only the access you need. Some pickers require writable folders for tree grants. The system file picker also supports opening individual files.
+3. **Read and write** allows authorized apps to create, edit, rename and delete files. Rebuild and install an update to change the configuration. Re-enabling the provider, changing folders or switching access modes requires a new grant. To withdraw access immediately, choose **Revoke file access** on the build screen and confirm in the installed app. The files remain in place and future access requires a new grant.
+
+| Folder | Contents |
+| --- | --- |
+| Shared files | A dedicated, initially empty `files/shared` directory. When enabled, local servers can exchange files through `WTA_SHARED_DIR`. |
+| App-specific downloads | The app’s external `Download` directory. Public downloads and separately chosen folders are excluded. |
+| Runtime data | `WTA_DATA_DIR` for Node.js, PHP, Python and Go. Common database and journal suffixes are filtered. |
+| Logs | Internal `logs/run_*.log` files, always read-only. Enable app logging to record new entries. |
+
+Keep secrets and session data outside shared folders. Filename filters cannot identify sensitive contents. Review runtime data and logs before granting access. Hidden paths and symbolic links are blocked. The app sandbox, source tree, WebView storage and preferences are outside the shared folders.
+
 ## Static SAEP policy
 
 The optional **Static SAEP policy** switch is saved per app (`ApkExportConfig.saepEnabled`) in the export drawer and Build APK screen. It defaults to **OFF**, including for older saved configurations: OFF omits SAEP metadata, rather than declaring a deny policy. ON declares **no additional restrictions** through static policy metadata. It does not grant Android permissions, bypass authorization, or guarantee that an agent supports SAEP.

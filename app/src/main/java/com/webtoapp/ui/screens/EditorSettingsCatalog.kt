@@ -312,6 +312,16 @@ internal fun editorSettingsCatalog(
         }
         group(s.apkBuildOptionsSection) {
             rows(s.apkLoggingTitle, s.saepPolicyTitle)
+            group(s.documentsProvider, "DocumentsProvider", "SAF", "MT Manager") {
+                row(s.documentsTitle)
+                row(s.documentsMode, s.agentToolReadOnly, s.documentsWrite)
+                row(s.permissionSharedFiles, "WTA_SHARED_DIR")
+                row(s.documentsDownloads)
+                if (com.webtoapp.data.model.AppDocumentsConfig.runtimeProject(appType.name) != null) {
+                    row(s.documentsData, "WTA_DATA_DIR")
+                }
+                row(s.logs)
+            }
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(nativeLaunchSceneTitle())
             if (!external) group(s.performanceOptimization) {
                 rows(s.perfCompressImages, s.perfConvertWebP, s.perfMinifyCode, s.perfRemoveUnused)

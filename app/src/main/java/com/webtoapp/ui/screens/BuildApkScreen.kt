@@ -908,6 +908,11 @@ private fun BuildPackageSettings(
         )
     }
     WtaSettingCard {
+        AppDocumentsSettings(options, webApp.appType, ApkBuilder.resolvePackageName(webApp)) { updated ->
+            edit { copy(appDocuments = updated) }
+        }
+    }
+    WtaSettingCard {
         WtaToggleRow(
             title = Strings.forceFullRebuild,
             icon = Icons.Outlined.Cached,

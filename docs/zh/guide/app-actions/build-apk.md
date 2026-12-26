@@ -30,6 +30,7 @@
 - **隔离** —— 按应用隔离存储、WebRTC、Canvas、Audio、WebGL、字体、头部和 IP。生成的指纹以手机身份出现(Android Chrome、Edge、Firefox、三星浏览器或 iPhone Safari),请求的 User-Agent 与客户端提示一致。已保存的桌面指纹会在下次启动时换掉。自定义 User-Agent、桌面模式和桌面内核风味保持你的设置。
 - **后台运行** —— 让应用的服务在后台保持存活。
 - **通知** —— 定时/持久通知、URL 轮询前台服务、深度链接。
+- [文件提供器](/zh/guide/app-actions/edit-common-config/apk-export#文件提供器)可按目录授予文件管理器只读或读写权限，也可撤销已安装应用的文件授权。
 - **强制全量重建** —— 跳过增量缓存。
 - **版本号** —— 当包名已安装且 versionCode 更高时,自动提升到可安装的版本号。在编辑器 APK 导出配置中关闭**自动提升版本号**可固定所填版本。
 

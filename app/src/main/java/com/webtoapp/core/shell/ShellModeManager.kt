@@ -95,6 +95,9 @@ class ShellModeManager(private val context: Context) {
                 null
             } else {
                 AppLogger.d(TAG, "配置有效，进入 Shell 模式, appType=${config?.appType}")
+                if (com.webtoapp.BuildConfig.SHELL_RUNTIME_ONLY && config?.appDocuments?.enabled != true) {
+                    AppDocumentsProvider.clearDisabledScope(context)
+                }
                 config?.forDevice(config.androidTvMode && com.webtoapp.util.TvUtils.isTv(context))
             }
         } catch (e: Exception) {
@@ -144,6 +147,8 @@ data class ShellConfig(
     @SerializedName("htmlUsesFileScheme")
     val htmlUsesFileScheme: Boolean = false,
 
+    @SerializedName("appDocuments")
+    val appDocuments: com.webtoapp.data.model.AppDocumentsConfig? = null,
     @SerializedName("androidTvMode")
     val androidTvMode: Boolean = false,
     @SerializedName("tvCursor")
