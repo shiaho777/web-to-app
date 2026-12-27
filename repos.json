@@ -2,10 +2,10 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 234,
+    "stargazers_count": 233,
     "forks_count": 52,
     "language": "Python",
-    "pushed_at": "2026-12-26T16:04:13Z",
+    "pushed_at": "2026-12-27T09:39:13Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
@@ -50,8 +50,17 @@
     "stargazers_count": 18,
     "forks_count": 9,
     "language": "Kotlin",
-    "pushed_at": "2026-12-26T16:44:59Z",
+    "pushed_at": "2026-12-27T10:21:57Z",
     "html_url": "https://github.com/shiaho777/andmx"
+  },
+  {
+    "name": "pneuma-android",
+    "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
+    "stargazers_count": 18,
+    "forks_count": 28,
+    "language": "TypeScript",
+    "pushed_at": "2026-11-12T10:06:27Z",
+    "html_url": "https://github.com/shiaho777/pneuma-android"
   },
   {
     "name": "WebViewIDE",
@@ -61,15 +70,6 @@
     "language": "Kotlin",
     "pushed_at": "2026-12-11T01:23:22Z",
     "html_url": "https://github.com/shiaho777/WebViewIDE"
-  },
-  {
-    "name": "pneuma-android",
-    "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
-    "stargazers_count": 17,
-    "forks_count": 27,
-    "language": "TypeScript",
-    "pushed_at": "2026-11-12T10:06:27Z",
-    "html_url": "https://github.com/shiaho777/pneuma-android"
   },
   {
     "name": "revx",
@@ -153,6 +153,15 @@
     "html_url": "https://github.com/shiaho777/echomind"
   },
   {
+    "name": "clipshelf",
+    "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
+    "stargazers_count": 3,
+    "forks_count": 0,
+    "language": "Swift",
+    "pushed_at": "2026-12-27T10:03:24Z",
+    "html_url": "https://github.com/shiaho777/clipshelf"
+  },
+  {
     "name": "repo-maintenance",
     "description": "Agent skill for maintaining living App and AI repos. One claim per chat, so concurrent harnesses do not work the same project.",
     "stargazers_count": 3,
@@ -160,15 +169,6 @@
     "language": "Shell",
     "pushed_at": "2026-12-04T13:31:34Z",
     "html_url": "https://github.com/shiaho777/repo-maintenance"
-  },
-  {
-    "name": "clipshelf",
-    "description": "macOS menu bar clipboard history — rules on copy, app-aware paste, local search.",
-    "stargazers_count": 3,
-    "forks_count": 0,
-    "language": "Swift",
-    "pushed_at": "2026-11-16T14:33:09Z",
-    "html_url": "https://github.com/shiaho777/clipshelf"
   },
   {
     "name": "stratum",
@@ -234,12 +234,21 @@
     "html_url": "https://github.com/shiaho777/hard-metric-bench"
   },
   {
+    "name": "Vium",
+    "description": "An open-source Android browser in early development. Our goal is to give you control over the layout, gestures and tabs you use every day.",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": "Java",
+    "pushed_at": "2026-12-27T10:34:37Z",
+    "html_url": "https://github.com/shiaho777/Vium"
+  },
+  {
     "name": "webtoapp-desktop-templates",
     "description": "Precompiled desktop WebView templates for WebToApp",
     "stargazers_count": 0,
     "forks_count": 0,
     "language": "Rust",
-    "pushed_at": "2026-12-26T17:29:28Z",
+    "pushed_at": "2026-12-27T10:32:12Z",
     "html_url": "https://github.com/shiaho777/webtoapp-desktop-templates"
   },
   {
