@@ -5,7 +5,7 @@
     "stargazers_count": 234,
     "forks_count": 52,
     "language": "Python",
-    "pushed_at": "2026-12-26T11:27:46Z",
+    "pushed_at": "2026-12-26T16:04:13Z",
     "html_url": "https://github.com/shiaho777/WebToApp"
   },
   {
@@ -14,7 +14,7 @@
     "stargazers_count": 52,
     "forks_count": 6,
     "language": "Kotlin",
-    "pushed_at": "2026-12-26T12:16:34Z",
+    "pushed_at": "2026-12-26T15:01:11Z",
     "html_url": "https://github.com/shiaho777/LogSleuth"
   },
   {
@@ -50,14 +50,14 @@
     "stargazers_count": 18,
     "forks_count": 9,
     "language": "Kotlin",
-    "pushed_at": "2026-12-26T10:51:54Z",
+    "pushed_at": "2026-12-26T16:44:59Z",
     "html_url": "https://github.com/shiaho777/andmx"
   },
   {
     "name": "WebViewIDE",
     "description": "On-device IDE for HTML, CSS, and JavaScript. Preview in the system WebView and package a signed APK. No root.",
     "stargazers_count": 17,
-    "forks_count": 4,
+    "forks_count": 3,
     "language": "Kotlin",
     "pushed_at": "2026-12-11T01:23:22Z",
     "html_url": "https://github.com/shiaho777/WebViewIDE"
@@ -122,7 +122,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Swift",
-    "pushed_at": "2026-12-26T11:12:48Z",
+    "pushed_at": "2026-12-26T16:41:07Z",
     "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
@@ -232,6 +232,15 @@
     "language": "Python",
     "pushed_at": "2026-09-03T14:06:28Z",
     "html_url": "https://github.com/shiaho777/hard-metric-bench"
+  },
+  {
+    "name": "webtoapp-desktop-templates",
+    "description": "Precompiled desktop WebView templates for WebToApp",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": "Rust",
+    "pushed_at": "2026-12-26T17:29:28Z",
+    "html_url": "https://github.com/shiaho777/webtoapp-desktop-templates"
   },
   {
     "name": "web-to-app-runtimes",
