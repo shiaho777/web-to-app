@@ -42,6 +42,10 @@
 
 打开 **智能通知**，重新导出应用，并在首次使用时允许通知。一般无需填写服务器地址。网页主动发出通知，或同一主机的网页连接收到明确标记为通知的 JSON 消息时，应用会尝试显示提醒。新项目默认关闭这个开关。
 
+通用配置、APK 构建页和桌面构建页共用项目的智能通知设置。启用 JavaScript 和 **NativeBridge 接口** 后，可以分别授权网页定时发送通知、显示常驻通知和控制后台运行。第二个开关允许网页按需启动或停止后台服务。要让应用启动后自动在后台运行，请使用 **后台运行**。
+
+关闭 **后台接收消息** 后，已填的通知服务器地址、请求头和认证令牌保留在项目中，重新导出时会省略这些值。关闭 **点击通知打开对应页面** 后，导出的应用也会省略通知跳转地址。
+
 **自动识别未读数变化** 会观察页面标题开头的未读数，例如 `(3) 收件箱`，以及页面声明的 `data-unread-count`。第一次读取只记录当前数量。在后台增加时才提醒，刚收到具体消息时省略未读数提醒。网页没有提供这些信号时，应用无法推断新消息。
 
 ### 不改网站，退出后接收消息
@@ -143,9 +147,8 @@ data: {"type":"notification","title":"订单已发货","openUrl":"/orders/42"}
 - **与其他应用同时播放** —— 让预览和导出使用 GeckoView，网页声音可以与其他应用同时播放。确认后会切换内核，未安装 GeckoView 时可前往「浏览器内核」下载。关闭选项会切回系统 WebView。GeckoView 会增加导出 APK 的体积，使用 ECH 时需要保留 GeckoView。音量由网页播放器和设备控制。
 - **媒体自动播放** —— 带范围(`mediaAutoplayEnabled`、`mediaAutoplayScope`:仅视频……)。
 - **图片修复** —— 修复损坏的图片(`enableImageRepair`)。
-- **滚动记忆**按网址在当前会话中保存滚动位置（`enableScrollMemory`）。手动滚动或页面跳转会停止恢复。带有授权码或令牌的登录回调网址会被跳过。
-- **启动时继续浏览** —— 网页应用可在**浏览体验**分组开启。下次打开时会回到上次加载的网页，恢复页面滚动位置。默认关闭，开启启动时清除浏览数据后不可用。通过链接打开应用时优先进入指定页面。
-- **返回状态保留** —— `enableBackStatePreservation`。
+- **阅读位置** 在 **高级设置 → 离线与缓存** 中。默认选项 **返回时** 会在当前会话中记住滚动位置，需要 JavaScript 和 DOM 存储。网页项目还可选 **重开时**，下次启动时恢复上次的网页和位置。需要两种行为时选 **两者都用**，由网页自己管理位置时选 **关闭**。
+- 开启启动时清除浏览数据后，应用不再跨次启动恢复页面。桌面端的跨次恢复还需要保留 Cookie、启用 JavaScript 和 DOM 存储。通过指定链接打开应用时优先进入该链接。
 - **Blob 下载拦截** —— 带范围和大小阈值(`enableBlobDownloadInterception`、`blobInterceptThresholdMb`)。仅系统 WebView;GeckoView 应用不需要这个开关也能保存 blob 和 `data:` 下载。
 - **接收分享内容** —— 生成的 App 出现在 Android 系统分享面板中;收到的图片/文本经 `wta:share` DOM 事件送达页面,或预填页面的文件选择器(`receiveShareImages`、`receiveShareText`、`shareDeliveryMode`、`sharePromptBeforeUse`)。见[接收分享内容](/zh/guide/more-features/share-receive)。
 
@@ -184,7 +187,6 @@ data: {"type":"notification","title":"订单已发货","openUrl":"/orders/42"}
 - **性能优化** —— `performanceOptimization`。
 - **PWA 离线** —— 离线缓存策略(`pwaOfflineEnabled`、`pwaOfflineStrategy`)。
 - **每次打开都是新会话** —— 在 **网络与离线** 卡片上,与 PWA 离线相邻(`clearBrowsingDataOnLaunch`)。默认关闭。生成的 APK 会在每次冷启动(包括第二次打开)清除 Cookie、站点存储和磁盘上的 WebView 资料。它不能和 PWA 离线同时开启。保持关闭则资料目录保留。
-- **浮动返回按钮** —— `showFloatingBackButton`。
 - **键盘调整模式** —— `keyboardAdjustMode`(resize……)。在 Android 11 及更高版本上,RESIZE 在键盘移动时保持页面顶部不动,并裁到键盘上沿。页面自身没有足够的滚动范围露出焦点输入框时,会在动画结束后一次性让出键盘高度;已经避开了键盘的页面保留完整高度,输入框既不会被移动也不会被画两次。在 Android 10 及以下,RESIZE 走经典窗口缩放路径(窗口非 edge-to-edge)。
 - **全屏视频方向** —— 全屏视频如何转向(`fullscreenVideoOrientation`),如自动传感器横屏。
 - **隐藏 URL 预览** —— `hideUrlPreview`。
