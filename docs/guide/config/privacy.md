@@ -18,4 +18,3 @@ A thematic index of the privacy, disguise, and hardening capabilities. Each is c
 ## Encryption & hardening
 
 - **Resource encryption** and **runtime hardening** (anti-debug, anti-Frida, DEX-tamper) — chosen at build time; see [APK Export Config](/guide/app-actions/edit-common-config/apk-export) and [Build APK](/guide/app-actions/build-apk).
-- **Anti-capture** — under [Special Settings](/guide/app-actions/edit-common-config/special-settings).
