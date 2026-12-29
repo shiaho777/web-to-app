@@ -37,3 +37,17 @@ data class AppDocumentsConfig(
         }
     }
 }
+
+enum class DiagnosticLogMode(val record: Boolean, val readable: Boolean) {
+    OFF(false, false), SAVE(true, false), EXISTING(false, true), SAVE_AND_READ(true, true)
+}
+
+val ApkExportConfig.diagnosticLogMode: DiagnosticLogMode
+    get() = DiagnosticLogMode.entries.first {
+        it.record == loggingEnabled && it.readable == (appDocuments.enabled && appDocuments.logs)
+    }
+
+fun ApkExportConfig.withDiagnosticLogMode(mode: DiagnosticLogMode): ApkExportConfig = copy(
+    loggingEnabled = mode.record,
+    appDocuments = if (appDocuments.enabled) appDocuments.copy(logs = mode.readable) else appDocuments
+)
