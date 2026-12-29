@@ -1,22 +1,20 @@
-# Browser Toolbar
+# Browser toolbar
 
-Controls the in-app browser toolbar (the bar with back/forward/refresh/title/URL).
+Open **Toolbar** in [Edit Common Config](/guide/app-actions/edit-common-config/). The APK and desktop build screens also let you edit these project settings under **Navigation & Interaction**.
 
-**Where:** the **Browser toolbar** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+## Choose a back button position
 
-## Options
+| Back button position | Effect |
+| --- | --- |
+| Off | Hide the on-screen button. System Back and keyboard shortcuts remain available. |
+| Toolbar | Turn on the toolbar and put Back in it. |
+| Floating | Show Back over the page. The toolbar can still show the title, URL, forward, refresh, console and find controls. |
 
-- **Browser toolbar** — the master switch (`browserToolbarEnabled`). **Off by default**: the page renders with no toolbar at all, fullscreen-like. Turning it on shows the toolbar with **every item on**; trim individual buttons from there. Turning it off again flips every item off — a re-enable always starts from the all-on slate.
-- **Toolbar items** — while the toolbar is enabled, each button has its own switch:
-  - show title (`toolbarShowTitle`)
-  - show URL (`toolbarShowUrl`)
-  - show back (`toolbarShowBack`)
-  - show forward (`toolbarShowForward`)
-  - show refresh (`toolbarShowRefresh`)
-  - show console button (`toolbarShowConsole`)
-  - show find-in-page button (`toolbarShowFind`)
+Only one Back button appears. If an older project enabled both, the visible toolbar button takes precedence. Choose what happens when you press it in [Advanced settings](/guide/app-actions/edit-common-config/advanced-settings) under **Navigation & Interaction → Back Button Behavior**.
 
-A toolbar with only some items still renders (e.g. console alone); the preview and the exported APK share the same visibility rule, so what you trim is what ships.
+## Customize the toolbar
+
+The toolbar starts off. Turn it on to choose its items. Turning it off preserves those choices. Removing the last item hides the toolbar. Turning an empty toolbar on again restores the default items and keeps a floating Back button in its selected position.
 
 ## Runtime toolbar panels
 
@@ -31,4 +29,3 @@ Page zoom is no longer a toolbar action — it is a build-time setting under [Ad
 
 - For hiding the system status/navigation bars, see [Fullscreen Mode](/guide/app-actions/edit-common-config/fullscreen). Fullscreen does not hide this toolbar.
 - The bar is one row. The title and the address share it. Multi-web drawer mode puts its site menu on this row instead of adding another bar.
-- A floating back button can be enabled under [Special Settings](/guide/app-actions/edit-common-config/special-settings) — handy when the toolbar (and its back button) is hidden.

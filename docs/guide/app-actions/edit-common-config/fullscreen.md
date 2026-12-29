@@ -7,7 +7,8 @@ Open **Browsing → Fullscreen Mode** in [Edit Common Config](/guide/app-actions
 - **Always show status bar** keeps the top bar visible. Enable it and expand **Customize status bar** to set colors, icons and backgrounds separately for light and dark modes. Choose theme, page color, transparent or custom color. Transparent and image backgrounds overlay the page.
 - **Show Navigation Bar** keeps the bottom system bar visible.
 - **Display cutout** applies to web-based apps on Android 9 and later. The default is **Extend into cutout**. If a notch covers buttons, try **Avoid cutout area** or **Use system default**.
-- **Content Padding** sets the inset in dp. Use one value for all sides or adjust the top, bottom, left and right independently.
+- **Content Padding** sets one inset from 0 to 48 dp. Turn on **Set each side separately** to use four sliders. Turning it off clears individual overrides and restores the previous uniform value.
+- Fullscreen and the toolbar can be enabled together. Android adds the insets around the space left by the toolbar. Desktop apps use JavaScript to add the corresponding CSS pixel padding. Changes to fullscreen and padding on the build screen are saved to the project.
 
 ## Interaction with the browser toolbar
 

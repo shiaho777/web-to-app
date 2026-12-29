@@ -42,6 +42,10 @@ The page and form destination must share an HTTPS origin with a valid certificat
 
 Turn on **Smart notifications**, export the app again and allow notifications when prompted. Most sites need no server settings. The app handles web notifications and explicitly marked notification messages from same-host WebSocket connections. New projects start with this feature off.
 
+The common editor, APK builder and desktop builder share the project's notification settings. With JavaScript and **NativeBridge Interface** enabled, you can allow pages to schedule notifications and separately allow ongoing notifications and background control. The second permission lets a page start or stop a background service on demand. Use the background activity setting for automatic startup.
+
+Turning off **Receive in background** keeps server addresses, headers and tokens in the project and omits them from new exports. Turning off **Open linked page on tap** also omits the configured notification link.
+
 **Detect increases in unread count** watches a leading count such as `(3) Inbox` in the page title and the `data-unread-count` attribute. The first reading sets a baseline. A higher count while the page is hidden can trigger an alert unless a detailed message just arrived. Sites without these signals need a message source.
 
 ### Receive updates without changing the website
@@ -143,9 +147,8 @@ Local HTML and websites you control can call `window.WebToAppNotifications?.show
 - **Play alongside other apps** — uses GeckoView for preview and export so web audio can play alongside other apps. Confirm the engine change and download GeckoView from Browser Kernel if needed. Turning the setting off switches to System WebView. GeckoView adds to the exported APK size, and ECH requires GeckoView. Playback volume is controlled by the page and the device.
 - **Media autoplay** — with scope (`mediaAutoplayEnabled`, `mediaAutoplayScope`: video-only, …).
 - **Image repair** — fix broken images (`enableImageRepair`).
-- **Scroll memory** saves the scroll position for each URL in the current session (`enableScrollMemory`). Restoration stops when you scroll or the URL changes. Sign-in callbacks carrying authorization codes or tokens are skipped.
-- **Resume Last Page on Launch** — under **Browsing**, enable this for a Web App to reopen the last loaded page and restore its document scroll position. The toggle is off by default and is unavailable when browsing data is cleared on launch. Opening a specific link takes precedence over resuming.
-- **Back-state preservation** — `enableBackStatePreservation`.
+- Find **Reading position** under **Advanced Settings → Offline & Cache**. The default, **On back**, remembers scroll positions within a session and requires JavaScript and DOM storage. Web projects can also use **On launch** to reopen the last page at its saved position. Choose **Both** for both behaviors or **Off** if the site manages its own scrolling.
+- Clearing browsing data at startup disables launch recovery. Desktop apps also need persistent cookies, JavaScript and DOM storage for launch recovery. Opening a specific link takes precedence.
 - **Blob download interception** — with scope and size threshold (`enableBlobDownloadInterception`, `blobInterceptThresholdMb`). System WebView only; GeckoView apps save blob and `data:` downloads without this switch.
 - **Receive shared content** — the generated app appears in the Android share sheet; incoming images/text arrive via the `wta:share` DOM event or prefill the page's file chooser (`receiveShareImages`, `receiveShareText`, `shareDeliveryMode`, `sharePromptBeforeUse`). See [Receive Shared Content](/guide/more-features/share-receive).
 
@@ -184,7 +187,6 @@ For platforms that return to an **https** callback on the wrapped site's own hos
 - **Performance optimization** — `performanceOptimization`.
 - **PWA offline** — offline cache strategy (`pwaOfflineEnabled`, `pwaOfflineStrategy`).
 - **Fresh session on launch** — on the **Network & Offline** card, next to PWA offline (`clearBrowsingDataOnLaunch`). Off by default. The generated APK then clears cookies, site storage, and the on-disk WebView profile on each cold start, including the second launch. It cannot be on together with PWA offline. Leaving it off keeps the profile.
-- **Floating back button** — `showFloatingBackButton`.
 - **Keyboard adjust mode** — `keyboardAdjustMode` (resize, …). On Android 11 and later, RESIZE keeps the top of the page still while the keyboard moves and clips at the keyboard. A page whose own scroll range cannot reveal the focused field gives up the keyboard height once, after the animation ends; a page that already avoids the keyboard keeps its full height, so the field is neither moved nor painted twice. On Android 10 and below, RESIZE uses the classic window-resize path (the window is not edge-to-edge).
 - **Fullscreen video orientation** — how fullscreen video orients (`fullscreenVideoOrientation`), e.g. auto sensor landscape.
 - **Hide URL preview** — `hideUrlPreview`.
