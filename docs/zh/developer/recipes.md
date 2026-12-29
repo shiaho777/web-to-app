@@ -25,7 +25,7 @@
 
 ## 修改通知 / 引擎 / 网络加固
 
-1. 优先用现有渠道抽象(polyfill / 轮询 / WebSocket / FCM)。
+1. 优先用现有渠道抽象(polyfill / 轮询 / WebSocket)。
 2. 默认不要添加 OEM 推送 SDK。
 3. FGS 渠道创建路径必须容忍 OEM/渠道失败。
 
