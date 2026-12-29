@@ -352,6 +352,8 @@ data class ApkConfig(
     val isolationConfig: com.webtoapp.core.privacy.IsolationConfig? get() = optionalServices.isolationConfig
     val backgroundRunEnabled: Boolean get() = optionalServices.backgroundRunEnabled
     val backgroundRunConfig: BackgroundRunConfig? get() = optionalServices.backgroundRunConfig
+    internal val needsBackgroundRunService: Boolean get() = backgroundRunEnabled ||
+        notificationEnabled && javaScriptEnabled && enableNativeBridge && webViewBehavior.nativeBridgeNotificationPersistent
     internal val notificationJob: Boolean get() = notificationEnabled && notificationConfig?.background == true &&
         (notificationServer != null || appType == "WEB" && !clearBrowsingDataOnLaunch && targetUrl.startsWith("https://", true))
     internal val notificationServer: NotificationConfig? get() = notificationConfig?.takeIf {

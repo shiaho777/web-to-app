@@ -3272,7 +3272,7 @@ builtins.__import__ = _w2a_import
             defaults = PermissionFeatureDefaults(
                 network = needsNetwork,
                 mediaPlayback = config.enableMediaSession || config.backgroundMediaPlayback,
-                specialUse = config.backgroundRunEnabled ||
+                specialUse = config.needsBackgroundRunService ||
                     config.notificationJob ||
                     config.floatingWindowEnabled,
                 scheduledExactAlarm = config.scheduledStartEnabled,
@@ -3306,7 +3306,7 @@ builtins.__import__ = _w2a_import
             components += "com.webtoapp.core.nodejs.NodeService"
         }
 
-        if (config.backgroundRunEnabled) {
+        if (config.needsBackgroundRunService) {
             components += "com.webtoapp.core.background.BackgroundRunService"
         }
 
