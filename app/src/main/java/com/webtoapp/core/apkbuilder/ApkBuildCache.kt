@@ -470,6 +470,7 @@ class ApkBuildCache(private val context: Context) {
             assets += "bgmLrc[$index]=${lrcFingerprint(lrc)}"
         }
         assets += "announcementIcon=${digests.fingerprint(announcementIconPath)}"
+        if (config.appType == "HTML") parts += "htmlAssets=external-v1"
         htmlFiles.forEachIndexed { index, file ->
             assets += "html[$index]=${file.name}|${digests.fingerprint(file.path)}"
         }

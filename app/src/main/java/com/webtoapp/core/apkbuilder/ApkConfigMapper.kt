@@ -159,6 +159,11 @@ private fun com.webtoapp.data.model.HtmlConfig?.computeHtmlUsesFileScheme(
     } else {
         null
     }
+    if (mode == HtmlLoadMode.FILE && explicitDir == null && storedDir == null && context != null) {
+        return this?.files.orEmpty().none {
+            com.webtoapp.core.webview.HtmlRuntimeLoadInspector.requiresRealOrigin(java.io.File(it.path), it.name.substringAfterLast('/'))
+        }
+    }
     return com.webtoapp.core.webview.HtmlRuntimeLoadInspector.useFileScheme(
         mode = mode,
         rootDir = explicitDir ?: storedDir,

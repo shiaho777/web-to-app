@@ -12,6 +12,7 @@ import com.webtoapp.core.apkbuilder.SmartNotificationExport
 
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.share.ShareReceiveContract
+import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.ControllerPresets
 import com.webtoapp.data.model.GeolocationPolicy
@@ -19,6 +20,13 @@ import com.webtoapp.data.model.ScreenAwakeMode
 import com.webtoapp.data.model.WebApp
 import org.json.JSONArray
 import org.json.JSONObject
+
+internal val WebAppSummary.supportsDesktop: Boolean
+    get() = when (appType) {
+        AppType.WEB, AppType.MULTI_WEB, AppType.HTML, AppType.FRONTEND,
+        AppType.IMAGE, AppType.VIDEO, AppType.GALLERY,
+        AppType.WORDPRESS, AppType.PHP_APP, AppType.NODEJS_APP, AppType.GO_APP, AppType.PYTHON_APP -> true
+    }
 
 private val WebApp.usesMediaPlayer: Boolean
     get() = appType == AppType.VIDEO || appType == AppType.IMAGE
