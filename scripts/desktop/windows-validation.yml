@@ -1,0 +1,45 @@
+name: Windows desktop validation
+on:
+  workflow_dispatch:
+    inputs:
+      export_hash:
+        type: string
+        required: false
+      expected_title:
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the generic x64 runtime
+        if: inputs.export_hash == ''
+        run: cargo build --manifest-path desktop-shell/Cargo.toml --release --locked
+      - uses: actions/upload-artifact@v4
+        if: inputs.export_hash == ''
+        with:
+          name: windows-template
+          path: desktop-shell/target/release/wta-desktop.exe
+          if-no-files-found: error
+          retention-days: 3
+      - name: Launch the Android export
+        if: inputs.export_hash != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HASH: ${{ inputs.export_hash }}
+          EXPECTED_TITLE: ${{ inputs.expected_title }}
+        run: |
+          gh release download android-export --pattern windows.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          ./scripts/desktop/verify-windows.ps1 -Archive windows.zip -Hash $env:EXPECTED_HASH -Title $env:EXPECTED_TITLE
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.export_hash != ''
+        with:
+          name: windows-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
