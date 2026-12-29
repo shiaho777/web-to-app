@@ -2,7 +2,7 @@ package com.webtoapp.core.desktopbuilder
 
 import com.webtoapp.data.model.playbackMode
 import com.webtoapp.data.model.unifyNotifications
-import com.webtoapp.data.model.withNotificationPolyfill
+import com.webtoapp.data.model.notificationCapabilities
 import com.webtoapp.data.model.awakeMode
 import com.webtoapp.data.model.withAwakeMode
 import com.webtoapp.data.model.blobLimitBytes
@@ -35,7 +35,11 @@ internal fun WebApp.withDesktopAwakeMode(mode: ScreenAwakeMode): WebApp = copy(
     mediaConfig = if (usesMediaPlayer) mediaConfig?.copy(keepScreenOn = mode == ScreenAwakeMode.ALWAYS) else mediaConfig
 )
 
-internal fun desktopOptions(app: WebApp, web: WebViewConfig = app.webViewConfig.resolvedBrowserSettings()): JSONObject {
+internal fun desktopOptions(
+    app: WebApp,
+    web: WebViewConfig = app.webViewConfig.resolvedBrowserSettings(),
+    scripts: Boolean = web.javaScriptEnabled
+): JSONObject {
     val notices = SmartNotificationExport(app.unifyNotifications().apkExportConfig)
     val accent = web.controlAccent
     val controller = web.virtualController
@@ -44,7 +48,7 @@ internal fun desktopOptions(app: WebApp, web: WebViewConfig = app.webViewConfig.
         ScreenAwakeMode.ALWAYS -> 0
         ScreenAwakeMode.OFF -> null
     }
-    val capabilities = web.nativeBridgeCapabilities.withNotificationPolyfill(notices.webApi)
+    val capabilities = web.notificationCapabilities(notices.webApi, scripts)
     val bridge = if (!web.enableNativeBridge) null else JSONObject()
         .put("fullscreen", capabilities.fullscreen)
         .put("orientation", capabilities.orientation)
@@ -127,6 +131,7 @@ internal fun desktopOptions(app: WebApp, web: WebViewConfig = app.webViewConfig.
         .put("labels", JSONObject()
             .put("camera", Strings.cameraAccessTitle).put("microphone", Strings.microphoneAccessTitle)
             .put("notice", Strings.notificationConfigTitle).put("search", Strings.multiWebSearchSites).put("location", Strings.geolocationTitle)
+            .put("pressAgain", Strings.pressAgainToExit)
             .put("back", Strings.back).put("copy", Strings.copy).put("copied", Strings.copied)
             .put("open", Strings.openInBrowser).put("close", Strings.close).put("share", Strings.share)
             .put("download", Strings.download).put("print", Strings.printDocument).put("retry", Strings.retry)

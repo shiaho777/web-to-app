@@ -1,5 +1,6 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.core.webview.viewportDocumentScript
 import com.webtoapp.core.kernel.pageScript
 import android.content.Context
 import com.webtoapp.core.adblock.AdBlocker
@@ -37,6 +38,7 @@ internal object DesktopFeatures {
                     .append(name).append("',error)};")
             }
             append(project.browser.pageScript(project.web, app.deviceDisguiseConfig))
+            viewportDocumentScript(project.web, desktop = true)?.let { append(it).append("\n;") }
             if (page.has("environment")) installHook("environment")
             installHook("compatibility")
             if (page.has("offline")) append("(").append(script("offline")).append(")(settings.offline);")

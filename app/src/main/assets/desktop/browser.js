@@ -530,14 +530,66 @@ function webToAppPage(settings, moduleScripts, installServices) {
         }
     }
     if (settings.rememberScroll && session) {
-        const key = () => 'webtoapp:scroll:' + location.pathname
-        const eligible = () => !location.search && !location.hash
-        addEventListener('pagehide', () => {
-            if (eligible()) session.setItem(key(), String(scrollY))
-        })
+        const pageKey = () => location.search || location.hash ? null : 'webtoapp:scroll:' + location.pathname
+        let current = pageKey()
+        let timer
+        const stop = () => clearTimeout(timer)
+        const save = () => {
+            stop()
+            if (!current) return
+            try {
+                session.setItem(current, String(scrollY))
+            } catch (error) {
+                if (error.name !== 'QuotaExceededError' && error.name !== 'SecurityError') throw error
+            }
+        }
+        const restore = () => {
+            stop()
+            current = pageKey()
+            if (!current) return
+            let y
+            try {
+                y = Number(session.getItem(current))
+            } catch (error) {
+                if (error.name !== 'SecurityError') throw error
+                return
+            }
+            if (!Number.isFinite(y) || y <= 0) return
+            let attempts = 40
+            const apply = () => {
+                if (current !== pageKey() || scrollY > 0) return
+                if (document.documentElement.scrollHeight < y + innerHeight && --attempts > 0) {
+                    timer = setTimeout(apply, 100)
+                } else scrollTo(0, y)
+            }
+            timer = setTimeout(apply, 0)
+        }
+        for (const event of ['pointerdown','touchstart','wheel','keydown']) {
+            addEventListener(event, stop, {capture:true, passive:true})
+        }
+        addEventListener('pagehide', save)
         addEventListener('pageshow', event => {
-            const y = Number(session.getItem(key()))
-            if (!event.persisted && eligible() && y > 0 && !scrollY) scrollTo(0, y)
+            if (!event.persisted) restore()
+        })
+        for (const method of ['pushState','replaceState']) {
+            const original = history[method]
+            history[method] = function(...args) {
+                const result = Reflect.apply(original, this, args)
+                if (pageKey() !== current) {
+                    save()
+                    current = pageKey()
+                }
+                return result
+            }
+        }
+        addEventListener('popstate', () => {
+            if (current !== pageKey()) {
+                save()
+                restore()
+            }
+        })
+        addEventListener('hashchange', () => {
+            if (current !== pageKey()) current = pageKey()
         })
     }
     if (settings.swipe) {
@@ -555,23 +607,12 @@ function webToAppPage(settings, moduleScripts, installServices) {
         }, {passive:true})
         addEventListener('touchcancel', () => { start = null })
     }
-    if (settings.autoplay) {
-        const selector = {BOTH:'video,audio', VIDEO_ONLY:'video', AUDIO_ONLY:'audio'}[settings.autoplay]
-        document.addEventListener('canplay', event => {
-            const media = event.target
-            if (!media.matches?.(selector) || media.currentTime > 0 || !media.paused) return
-            media.play().catch(error => {
-                if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') console.warn(error.message)
-            })
-        }, true)
-    }
     document.addEventListener('DOMContentLoaded', () => {
         const root = document.documentElement
-        if (settings.viewport !== 'DEFAULT') {
+        if (settings.viewportWidth && !settings.nativeViewport) {
             const meta = document.querySelector('meta[name=viewport]') || document.createElement('meta')
-            const width = settings.viewport === 'DESKTOP' ? 1280 : settings.viewport === 'CUSTOM' && settings.width || 'device-width'
             meta.name = 'viewport'
-            meta.content = 'width=' + width + ',initial-scale=1'
+            meta.content = 'width=' + settings.viewportWidth
             if (!meta.parentNode) document.head.append(meta)
         }
         if (settings.textZoom && settings.textZoom !== 100) {

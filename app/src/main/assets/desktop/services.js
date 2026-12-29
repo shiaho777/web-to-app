@@ -48,8 +48,12 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
         }
         return false
     }
+    document.addEventListener('wta:confirm-back',()=>{
+        if (labels.pressAgain) toast(labels.pressAgain)
+    })
     function back() {
         if (options.back==='JS' && !dispatch(new CustomEvent('wta:back',{bubbles:true,cancelable:true}))) return
+        if (options.nativeBack && native('back')) return
         const canGoBack=window.navigation?.canGoBack ?? history.length>1
         if (options.back==='EXIT' || (!canGoBack && options.back==='GO_BACK_EXIT')) {
             if (!native('exit')) window.close()

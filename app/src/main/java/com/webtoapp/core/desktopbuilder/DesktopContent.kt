@@ -1,5 +1,9 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.data.model.displaySettings
+import com.webtoapp.data.model.pageScale
+import com.webtoapp.data.model.fixedViewportWidth
+import com.webtoapp.data.model.resolvedDisplaySettings
 import com.webtoapp.data.model.popupPolicy
 import com.webtoapp.data.model.JsOpenWindowsPolicy
 import android.content.Context
@@ -332,6 +336,11 @@ internal class DesktopContent(
             }
             val address = if (embedded == null) siteSource(item, index) else null
             val web = item.webViewConfig?.takeIf { multi.sitesUseOwnConfig } ?: app.webViewConfig
+            val savedDisplay = if (multi.sitesUseOwnConfig && item.sourceAppId > 0 && source == null && item.sourceAppId != app.id) {
+                KoinJavaComponent.get<WebAppRepository>(WebAppRepository::class.java)
+                    .getWebApp(item.sourceAppId)?.takeIf { it.appType.name == item.appType }?.webViewConfig?.displaySettings
+            } else null
+            val display = (savedDisplay?.applyTo(web) ?: web).resolvedDisplaySettings()
             sites.put(JSONObject().put("src", address).put("id", item.id.ifBlank { index.toString() })
                 .put("name", item.name.ifBlank { source?.name ?: address?.toHttpUrlOrNull()?.host ?: (index + 1).toString() })
                 .put("category", item.category).put("emoji", item.iconEmoji.takeIf { multi.showSiteIcons })
@@ -340,7 +349,9 @@ internal class DesktopContent(
                 .put("embedded", embedded).put("script", web.javaScriptEnabled && item.htmlConfig?.enableJavaScript != false)
                 .put("download", web.downloadEnabled).put("popup", web.popupPolicy == JsOpenWindowsPolicy.ALLOW && !web.popupBlockerEnabled)
                 .put("storage", web.domStorageEnabled && item.htmlConfig?.enableLocalStorage != false)
-                .put("zoom", web.pageZoomPercent.coerceIn(25, 500)).put("text", web.textZoomPercent?.coerceIn(25, 500)))
+                .put("zoom", display.pageScale / 100.0)
+                .put("viewportWidth", display.fixedViewportWidth)
+                .put("text", display.textZoomPercent))
         }
         return JSONObject().put("items", sites).put("mode", multi.displayMode).put("style", style)
             .put("columns", multi.cardColumns.coerceIn(1, 8)).put("drawerColumns", multi.drawerColumns.coerceIn(1, 6))
