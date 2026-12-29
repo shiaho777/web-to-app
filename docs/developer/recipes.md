@@ -25,7 +25,7 @@
 
 ## Change notifications / engines / network hardening
 
-1. Prefer existing channel abstractions (polyfill / polling / WebSocket / FCM).
+1. Prefer existing channel abstractions (polyfill / polling / WebSocket).
 2. Do not add OEM push SDKs by default.
 3. FGS channel-create paths must tolerate OEM/channel failures.
 

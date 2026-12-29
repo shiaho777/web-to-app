@@ -12,12 +12,11 @@ Output: `app/build/outputs/apk/standard/release/app-standard-release-unsigned.ap
 
 | Piece | `-Pfdroid=true` |
 | --- | --- |
-| Firebase Cloud Messaging | Omitted. Push still works through the Web Notification polyfill, HTTP polling, and WebSocket. |
 | Google Sign-In (Play Services / Credential Manager) | Omitted. `NativeBridge.googleSignIn` returns `UNAVAILABLE`. |
 | Browser engine | Android System WebView. |
 | Cronet | Native libraries ship in the host and are copied into exports that use HTTP/3 or ECH. |
 | Release signing | `signingConfig` is null so the APK stays unsigned. |
-| Host editor | FCM / Google Sign-In entries are hidden. Saved config fields stay in the schema so export no-ops instead of forking JSON. |
+| Host editor | Google Sign-In entry is hidden. Saved config fields stay in the schema so export no-ops instead of forking JSON. |
 
 `BuildConfig.FDROID` is `true` in both `:app` and `:shell`. Google-typed sources live in `app/src/google/java`; the F-Droid twins with the same FQCN live in `app/src/fdroid/java`. Shell sync copies one of those two trees.
 
@@ -74,4 +73,4 @@ Tag the same commit that GitHub Releases use (`v3.1.6`). Use the complete recipe
 
 ## Do not mix templates
 
-A `-Pfdroid=true` assemble rebuilds `webview_shell.apk` without Firebase and copies it into `app/src/main/assets/template/`. Regenerate the template before a normal GitHub or Play build. Run `:shell:assembleRelease :app:syncShellTemplateApk` **without** `-Pfdroid`.
+A `-Pfdroid=true` assemble rebuilds `webview_shell.apk` for F-Droid and copies it into `app/src/main/assets/template/`. Regenerate the template before a normal GitHub or Play build. Run `:shell:assembleRelease :app:syncShellTemplateApk` **without** `-Pfdroid`.
