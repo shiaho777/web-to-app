@@ -1,0 +1,1 @@
+{"name":"webtoapp-runtime","private":true,"dependencies":{"body-parser":"1.20.9","cors":"2.8.6","dotenv":"16.6.1","ejs":"3.1.10","express":"4.22.3","fastify":"5.12.10","koa":"2.16.4","socket.io":"4.8.4","ws":"8.23.4"}}

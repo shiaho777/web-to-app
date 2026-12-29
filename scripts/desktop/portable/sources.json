@@ -1,0 +1,136 @@
+{
+  "MACOS_ARM64": {
+    "node": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz",
+      "sha256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+      "abi": 137,
+      "napi": 10,
+      "version": "24.24.0"
+    },
+    "node-headers": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-headers.tar.gz",
+      "sha256": "5e9405ddbc35b4272cea7c6a45065eb446d88793dc0a4ff8756a91af82c472a5"
+    },
+    "python": {
+      "repo": "astral-sh/python-build-standalone",
+      "tag": "20261215",
+      "asset": "cpython-3.12.16+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255",
+      "version": "3.12"
+    },
+    "godot": {
+      "repo": "godotengine/godot-builds",
+      "tag": "4.7.1-stable",
+      "asset": "Godot_v4.7.1-stable_macos.universal.zip",
+      "sha256": "897cb7f9799796c717ae75f31446aed883dc92b1d6c3b33d893cc7843fff2fa9"
+    },
+    "go": {
+      "url": "https://dl.google.com/go/go1.27.5.darwin-arm64.tar.gz",
+      "sha256": "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
+    },
+    "gecko": {
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/KAR2zmLUTSi1Hux8PBrCtA/artifacts/public/build/target.dmg",
+      "sha512": "7465d3babd08edb9e29be4c196d1b40891da7e7ca10f9a429d63d89a7457df03993673323225183f5496928a1fb9558957fe210276dd116a4fafec2ae40cae4c",
+      "version": "162.0.3",
+      "source": "https://hg.mozilla.org/releases/mozilla-release/rev/24bfa84fa959c34e1878d6e38632c9e7f2706421",
+      "build": "mac-add-on-devel"
+    },
+    "php": {
+      "url": "https://dl.static-php.dev/static-php-cli/bulk/php-8.4.23-cli-macos-aarch64.tar.gz",
+      "sha256": "4a5dca6df0211f7fb21425cf1c867968b2dfb7c079f98cf37770c5728e0bf709",
+      "abi": "8.4-nts"
+    }
+  },
+  "WINDOWS_X64": {
+    "node": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+      "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+      "abi": 137,
+      "napi": 10,
+      "version": "24.24.0"
+    },
+    "node-headers": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-headers.tar.gz",
+      "sha256": "5e9405ddbc35b4272cea7c6a45065eb446d88793dc0a4ff8756a91af82c472a5"
+    },
+    "node-lib": {
+      "url": "https://nodejs.org/dist/v24.24.0/win-x64/node.lib",
+      "sha256": "a0a84aa03917b578d286010b7521837e9ff1136ffb2e4a406c14316c33fd06f7"
+    },
+    "python": {
+      "repo": "astral-sh/python-build-standalone",
+      "tag": "20261215",
+      "asset": "cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "sha256": "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da",
+      "version": "3.12"
+    },
+    "godot": {
+      "repo": "godotengine/godot-builds",
+      "tag": "4.7.1-stable",
+      "asset": "Godot_v4.7.1-stable_win64.exe.zip",
+      "sha256": "c7a289051eaefb460b0106b60e9cd5bee0ef55fd102dcb2bed1eb356cf3d90a1"
+    },
+    "go": {
+      "url": "https://dl.google.com/go/go1.27.5.windows-amd64.zip",
+      "sha256": "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847"
+    },
+    "gecko": {
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/eWI4r4Y8RuewwUt89FGc2A/artifacts/public/build/target.zip",
+      "sha512": "004d4de3e8147fae2009a4b3c00ba6f83e13217d563689d3baf13e84771090657915b237049eec8e4ff1c0f8c9528ab3b78732a12512e68d47cdb12225ea1931",
+      "version": "162.0.3",
+      "source": "https://hg.mozilla.org/releases/mozilla-release/rev/24bfa84fa959c34e1878d6e38632c9e7f2706421",
+      "build": "win64-add-on-devel"
+    },
+    "php": {
+      "url": "https://windows.php.net/downloads/releases/php-8.4.29-nts-Win32-vs17-x64.zip",
+      "sha256": "ed349675f2a8d34dd19867285465ee594e24157c4969c1fe7538366892f0eaa6",
+      "abi": "8.4-nts"
+    },
+    "php-devel": {
+      "url": "https://windows.php.net/downloads/releases/php-devel-pack-8.4.29-nts-Win32-vs17-x64.zip",
+      "sha256": "590f8b9f19ebb64f8b5680fc0cb4b0c7d1d85aeb19c1172b1e953b8910e0d2a0"
+    }
+  },
+  "LINUX_X64": {
+    "node": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz",
+      "sha256": "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17",
+      "abi": 137,
+      "napi": 10,
+      "version": "24.24.0"
+    },
+    "node-headers": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-headers.tar.gz",
+      "sha256": "5e9405ddbc35b4272cea7c6a45065eb446d88793dc0a4ff8756a91af82c472a5"
+    },
+    "python": {
+      "repo": "astral-sh/python-build-standalone",
+      "tag": "20261215",
+      "asset": "cpython-3.12.16+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+      "sha256": "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad",
+      "version": "3.12"
+    },
+    "godot": {
+      "repo": "godotengine/godot-builds",
+      "tag": "4.7.1-stable",
+      "asset": "Godot_v4.7.1-stable_linux.x86_64.zip",
+      "sha256": "c7ff14fd28472c8d4f193043de30278dcf7e5241a1dcf7566b02e27addaa33ba"
+    },
+    "go": {
+      "url": "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz",
+      "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+    },
+    "gecko": {
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/YUgls1fYQnGc8InyUXO__Q/artifacts/public/build/target.tar.xz",
+      "sha512": "c88289057a128eb51596401014c28484866a65fe5d2fde70b64b0abd019849b0f46bd760a1ce5224bcbbe40f960a07d10ce55315eaa63c6db9a5980a369e53ea",
+      "version": "162.0.3",
+      "source": "https://hg.mozilla.org/releases/mozilla-release/rev/24bfa84fa959c34e1878d6e38632c9e7f2706421",
+      "build": "linux-x86_64-add-on-devel"
+    },
+    "php": {
+      "url": "https://dl.static-php.dev/static-php-cli/bulk/php-8.4.23-cli-linux-x86_64.tar.gz",
+      "sha256": "5fa2b5f1cc9d7f79b19718926b4f4f0bb6949db52073b2fabf8ae52de3993af5",
+      "abi": "8.4-nts"
+    }
+  }
+}
