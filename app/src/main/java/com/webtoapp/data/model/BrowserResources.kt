@@ -74,3 +74,28 @@ fun WebViewConfig.desktopOfflinePolicy(
     runtimeAllowed = website && javaScript && !locked && domStorageEnabled && enableCookiePersistence,
     bundleAllowed = website && !remoteUrl && (javaScript || !gecko)
 )
+
+enum class ReadingMode(val onReturn: Boolean, val onLaunch: Boolean) {
+    OFF(false, false), RETURN(true, false), LAUNCH(false, true), BOTH(true, true)
+}
+
+data class ReadingPolicy(val mode: ReadingMode, val canReturn: Boolean, val canLaunch: Boolean) {
+    fun applyTo(web: WebViewConfig, choice: ReadingMode): WebViewConfig = web.copy(
+        enableScrollMemory = if (canReturn) choice.onReturn else web.enableScrollMemory,
+        resumeLastPageOnLaunch = if (canLaunch) choice.onLaunch else web.resumeLastPageOnLaunch
+    )
+}
+
+fun WebViewConfig.readingPolicy(
+    website: Boolean,
+    desktop: Boolean = false,
+    scripts: Boolean = javaScriptEnabled,
+    storage: Boolean = domStorageEnabled
+): ReadingPolicy {
+    val canReturn = scripts && storage
+    val canLaunch = website && !clearBrowsingDataOnLaunch && (!desktop || canReturn && enableCookiePersistence)
+    val mode = ReadingMode.entries.first {
+        it.onReturn == (canReturn && enableScrollMemory) && it.onLaunch == (canLaunch && resumeLastPageOnLaunch)
+    }
+    return ReadingPolicy(mode, canReturn, canLaunch)
+}
