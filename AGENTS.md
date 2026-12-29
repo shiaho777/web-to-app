@@ -70,7 +70,7 @@ Mental model:
 - Generated apps ship `minSdk` 23 / `targetSdk` 35 (the shell template). `ApkExportConfig.targetSdk` can pin another target (whitelist chips; process-exec types stay 28) and the AAB path forces `DEFAULT_PLAY_TARGET_SDK` (36). `ApkExportConfig.minSdk` can raise the floor only (`23..effectiveTargetSdk`); lowering below 23 is rejected because the packed DEX requires API 23. The shell runtime is already adapted to 35 (POST_NOTIFICATIONS gating, FGS types, exact-alarm fallback, `enableEdgeToEdge`) — keep those paths working if the value moves again.
 - The host app targets SDK 36 (antivirus reputation) and floors at `minSdk` 24 — Play rejects a bundle below 24, and both the `standard` and `gplay` flavors share that floor, so the sideloaded APK needs Android 7.0 too. The host floor and the generated-app floor (23) are independent: do not let a generated-app `minSdk` change move the host, or vice versa. If the host floor moves, update the builder requirement in `README.md`, `.github/docs/README_CN.md`, and `docs/{,zh/}guide/{getting-started,faq}.md` in the same change — raising 23 → 24 in #1385 (v81) left all of them stale at "Android 6.0 (API 23)". Host-side exec of app-data binaries is SELinux W^X-blocked, so downloaded toolchains (esbuild, via `NativeNodeEngine`) must launch through `HostProcessLauncher` (`core/linux`) — it picks ProcessBuilder where exec is allowed or the memfd static exec bridge (`StaticExecProcess`/`RuntimeExecPolicy`) on W^X hosts, and returns a clear error when neither is available. A raw `Runtime.exec`/`ProcessBuilder` on a downloaded binary fails on the host (#795). The exec bridge is host-only — generated APKs exec nothing, and the bridge classes are excluded from the shell sync.
 - Avoid new third-party dependencies unless strongly justified (`app/build.gradle.kts` / `shell/build.gradle.kts`). Prefer platform APIs and existing modules.
-- Notification push channels: Web Notification polyfill, polling, WebSocket, FCM (developer-owned Firebase config). Do not add OEM vendor push SDKs by default.
+- Notification push channels: Web Notification polyfill, polling, WebSocket. Do not add OEM vendor push SDKs by default.
 - Foreground services and notification helpers must use `SafeNotificationChannels` (or equivalent fail-soft create). Channel creation failures must not crash FGS startup.
 - **One shell template:** `webview_shell.apk` from `:shell` release. Do not introduce a second template APK.
 - **Feature stacks (optional deps, #1115):** the grafting machinery remains but no stacks ship today — the AdMob stack was removed (#1605) and the `feature-stacks/` directory no longer exists. `FeatureStacks.enabledFor(config)` gates inclusion (currently returns nothing), `FeatureStackGrafter` appends `classesN.dex` + namespaced `res/` + merges the manifest fragment (`AxmlRebuilder.mergeManifestFragment`) + grafts the stack's `resources.arsc` package (`ArscPackageGrafter`, package-id ≥ 0x80). Stack bundles are read from host assets `stacks/<id>.zip`; disabled stacks cost zero bytes. Rules for new stacks:
@@ -235,7 +235,7 @@ Missing any step usually yields: editor shows the switch, export ignores it, or 
 
 ### 6. Change notifications / engines / network hardening
 
-1. Prefer existing channel abstractions (polyfill / polling / WebSocket / FCM).
+1. Prefer existing channel abstractions (polyfill / polling / WebSocket).
 2. Do not add OEM push SDKs by default.
 3. FGS channel create paths must tolerate OEM/channel failures.
 
@@ -425,7 +425,7 @@ Landed:
 
 - Single shell template (`webview_shell.apk`) from `:shell` release, full runtime synced from `app/`
 - Incremental `ApkBuildCache` (`FULL` / `CONTENT_OVERLAY` / `REUSE_UNSIGNED`); encrypted builds always full
-- Notification channels: polyfill, polling, WebSocket, FCM (BYO Firebase) via existing abstractions
+- Notification channels: polyfill, polling, WebSocket via existing abstractions
 - `SafeNotificationChannels` fail-soft path for FGS
 - `PortManager` conflict policies + real stop handlers across Node/PHP/Python/Go/WordPress
 - `LocalDnsBridgeProxy` wiring for local server runtimes (including Node.js)

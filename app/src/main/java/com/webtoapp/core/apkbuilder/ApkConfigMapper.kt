@@ -1,5 +1,13 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.resolvedNetworkSettings
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.data.model.legacyNotifications
+import com.webtoapp.data.model.unifyNotifications
+import com.webtoapp.data.model.awakeMode
+import com.webtoapp.data.model.ScreenAwakeMode
+import com.webtoapp.data.model.resolvedBrowserSettings
+import com.webtoapp.data.model.smart
 import android.content.Context
 import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.i18n.Strings
@@ -45,7 +53,15 @@ internal fun WebApp.previewCleartextPolicy(fileScheme: Boolean = false): Clearte
     return trust.resolveCleartext(targets)
 }
 
-fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig {
+fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig =
+    unifyNotifications().mappedApkConfig(packageName, context)
+
+internal fun WebApp.androidNetworkTrust(): NetworkTrustConfig {
+    val trust = apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
+    return if (webViewConfig.antiCapture && trust.trustUserCa) trust.copy(trustUserCa = false) else trust
+}
+
+private fun WebApp.mappedApkConfig(packageName: String, context: Context?): ApkConfig {
     val htmlUsesFileScheme = computeHtmlUsesFileScheme(context) &&
         apkExportConfig?.encryptionConfig?.enabled != true
     val effectiveTargetUrl = computeEffectiveTargetUrl(packageName)
@@ -75,21 +91,23 @@ fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig
     )
 }
 
-private fun WebApp.buildBrowserConfig(meta: MetaBlock, context: Context?, preview: Boolean = false) =
-    ApkConfig(
+private fun WebApp.buildBrowserConfig(meta: MetaBlock, context: Context?, preview: Boolean = false): ApkConfig {
+    val network = webViewConfig.resolvedNetworkSettings()
+    return ApkConfig(
         meta = meta,
         webView = buildWebViewBlock(context),
         webViewBehavior = buildWebViewBehaviorBlock(),
         screenAwake = buildScreenAwakeBlock(),
         statusBar = buildStatusBarBlock(),
         floatingWindow = buildFloatingWindowBlock(),
-        proxy = buildProxyBlock(),
+        proxy = network.buildProxyBlock(),
         dns = buildDnsBlock(),
-        tlsFingerprint = buildTlsFingerprintBlock(),
+        tlsFingerprint = network.buildTlsFingerprintBlock(),
         errorPage = buildErrorPageBlock(preview),
         shareReceive = buildShareReceiveBlock(),
         openWith = buildOpenWithBlock(),
     )
+}
 
 internal fun WebApp.buildMultiWebPreview(context: Context?): com.webtoapp.core.shell.ShellConfig {
     val meta = buildMetaBlock("preview", url, false, "SYSTEM")
@@ -171,7 +189,7 @@ private fun WebApp.buildMetaBlock(packageName: String, effectiveTargetUrl: Strin
         versionName = apkExportConfig?.customVersionName?.takeIf { it.isNotBlank() } ?: "1.0.0",
         iconPath = iconPath,
         runtimePermissions = buildEffectiveRuntimePermissions(),
-        networkTrustConfig = apkExportConfig?.networkTrustConfig ?: com.webtoapp.data.model.NetworkTrustConfig(),
+        networkTrustConfig = androidNetworkTrust(),
         appType = appType.name,
         themeType = themeType,
         darkMode = darkMode,
@@ -285,7 +303,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         allowFileAccessFromFileURLs = allowFileAccessFromFileURLs,
         allowUniversalAccessFromFileURLs = allowUniversalAccessFromFileURLs,
         allowContentAccess = allowContentAccess,
-        cacheEnabled = cacheEnabled && !clearBrowsingDataOnLaunch,
+        cacheEnabled = cacheEnabled,
         clearBrowsingDataOnLaunch = clearBrowsingDataOnLaunch,
         browserLaunch = browserLaunch,
         systemAutofillEnabled = systemAutofillEnabled,
@@ -338,7 +356,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         overscrollEffectEnabled = overscrollEffectEnabled,
         fullscreenEnabled = fullscreenEnabled,
         performanceOptimization = performanceOptimization,
-        pwaOfflineEnabled = pwaOfflineEnabled && !clearBrowsingDataOnLaunch,
+        pwaOfflineEnabled = pwaOfflineEnabled,
         pwaOfflineStrategy = pwaOfflineStrategy,
         staticAssetPackEnabled = staticAssetPackEnabled,
         staticAssetPackMaxAgeDays = staticAssetPackMaxAgeDays,
@@ -355,7 +373,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
 }
 
 private fun WebApp.buildWebViewBlock(context: Context?): WebViewBlock {
-    val block = webViewConfig.toWebViewBlock(context)
+    val block = webViewConfig.resolvedBrowserSettings().toWebViewBlock(context)
     val needsFileAccess = appType == com.webtoapp.data.model.AppType.HTML ||
         appType == com.webtoapp.data.model.AppType.FRONTEND ||
         computeHtmlUsesFileScheme(context)
@@ -368,6 +386,7 @@ private fun WebApp.buildWebViewBlock(context: Context?): WebViewBlock {
 
 internal fun WebApp.withPreviewBrowserSettings(): WebApp {
     val notification = exportsWebNotificationPolyfill()
+    val webViewConfig = this.webViewConfig.resolvedBrowserSettings()
     return copy(webViewConfig = webViewConfig.copy(
         enableNotificationPolyfill = notification,
         nativeBridgeCapabilities = webViewConfig.nativeBridgeCapabilities.withNotificationPolyfill(notification),
@@ -376,13 +395,11 @@ internal fun WebApp.withPreviewBrowserSettings(): WebApp {
 }
 
 private fun WebApp.exportsWebNotificationPolyfill(): Boolean =
-    webViewConfig.enableNotificationPolyfill ||
-        (apkExportConfig?.let {
-            it.notificationEnabled && it.notificationConfig?.type?.key == "web_api"
-        } == true)
+    webViewConfig.legacyNotifications || apkExportConfig?.notificationEnabled == true
 
 private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     val webNotificationPolyfill = exportsWebNotificationPolyfill()
+    val webViewConfig = this.webViewConfig.resolvedBrowserSettings()
     return WebViewBehaviorBlock(
     initialScale = webViewConfig.initialScale,
     pageZoomPercent = webViewConfig.pageZoomPercent,
@@ -412,8 +429,7 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     followSystemDarkMode = webViewConfig.followSystemDarkMode,
     enableClipboardPolyfill = webViewConfig.enableClipboardPolyfill,
     enableNotificationPolyfill = webNotificationPolyfill,
-    geolocationEnabled = webViewConfig.geolocationEnabled ||
-        (apkExportConfig?.runtimePermissions?.location == true),
+    geolocationEnabled = webViewConfig.geolocationEnabled,
     geolocationAccuracy = webViewConfig.geolocationAccuracy.name,
     geolocationPolicy = webViewConfig.geolocationPolicy.name,
     enableOrientationPolyfill = webViewConfig.enableOrientationPolyfill,
@@ -426,8 +442,8 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     nativeBridgeNotification = webViewConfig.nativeBridgeCapabilities
         .withNotificationPolyfill(webNotificationPolyfill)
         .notification,
-    nativeBridgeNotificationScheduled = webViewConfig.nativeBridgeCapabilities.notificationScheduled,
-    nativeBridgeNotificationPersistent = webViewConfig.nativeBridgeCapabilities.notificationPersistent,
+    nativeBridgeNotificationScheduled = webNotificationPolyfill && webViewConfig.nativeBridgeCapabilities.notificationScheduled,
+    nativeBridgeNotificationPersistent = webNotificationPolyfill && webViewConfig.nativeBridgeCapabilities.notificationPersistent,
     nativeBridgeDownload = webViewConfig.nativeBridgeCapabilities.download,
     nativeBridgePrivateNetwork = webViewConfig.nativeBridgeCapabilities.privateNetwork,
     nativeBridgeScreenWake = webViewConfig.nativeBridgeCapabilities.screenWake,
@@ -480,9 +496,9 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
 }
 
 private fun WebApp.buildScreenAwakeBlock(): ScreenAwakeBlock = ScreenAwakeBlock(
-    keepScreenOn = webViewConfig.keepScreenOn,
-    mode = webViewConfig.screenAwakeMode.name,
-    timeoutMinutes = webViewConfig.screenAwakeTimeoutMinutes,
+    keepScreenOn = webViewConfig.awakeMode == ScreenAwakeMode.ALWAYS,
+    mode = webViewConfig.awakeMode.name,
+    timeoutMinutes = webViewConfig.screenAwakeTimeoutMinutes.coerceIn(1, 1440),
     brightness = webViewConfig.screenBrightness
 )
 
@@ -529,17 +545,17 @@ private fun WebApp.buildFloatingWindowBlock(): FloatingWindowBlock {
     )
 }
 
-private fun WebApp.buildProxyBlock(): ProxyBlock = ProxyBlock(
-    mode = webViewConfig.proxyMode,
-    host = webViewConfig.proxyHost,
-    port = webViewConfig.proxyPort,
-    type = webViewConfig.proxyType,
-    pacUrl = webViewConfig.pacUrl,
-    bypassRules = webViewConfig.proxyBypassRules,
-    username = webViewConfig.proxyUsername,
-    password = webViewConfig.proxyPassword,
-    hostsMappingEnabled = webViewConfig.hostsMappingEnabled,
-    hostsMappings = webViewConfig.hostsMappings
+private fun WebViewConfig.buildProxyBlock(): ProxyBlock = ProxyBlock(
+    mode = this.proxyMode,
+    host = this.proxyHost,
+    port = this.proxyPort,
+    type = this.proxyType,
+    pacUrl = this.pacUrl,
+    bypassRules = this.proxyBypassRules,
+    username = this.proxyUsername,
+    password = this.proxyPassword,
+    hostsMappingEnabled = this.hostsMappingEnabled,
+    hostsMappings = this.hostsMappings
 )
 
 private fun WebApp.buildDnsBlock(): DnsBlock = DnsBlock(
@@ -553,11 +569,11 @@ private fun WebApp.buildDnsBlock(): DnsBlock = DnsBlock(
     )
 )
 
-private fun WebApp.buildTlsFingerprintBlock(): TlsFingerprintBlock = TlsFingerprintBlock(
-    enabled = webViewConfig.tlsFingerprintEnabled,
-    template = webViewConfig.tlsFingerprintTemplate,
-    customCipherSuites = webViewConfig.tlsFingerprintCustomCiphers,
-    forceHttp3 = webViewConfig.forceHttp3
+private fun WebViewConfig.buildTlsFingerprintBlock(): TlsFingerprintBlock = TlsFingerprintBlock(
+    enabled = this.tlsFingerprintEnabled,
+    template = this.tlsFingerprintTemplate,
+    customCipherSuites = this.tlsFingerprintCustomCiphers,
+    forceHttp3 = this.forceHttp3
 )
 
 private fun WebApp.buildErrorPageBlock(preview: Boolean): ErrorPageBlock {
@@ -775,6 +791,8 @@ private fun WebApp.buildAutoStartBlock(): AutoStartBlock = AutoStartBlock(
 )
 
 private fun WebApp.buildOptionalServicesBlock(): OptionalServicesBlock = OptionalServicesBlock(
+    resourceOptimizationEnabled = apkExportConfig?.performanceOptimization == true,
+    resourceOptimizationConfig = apkExportConfig?.performanceConfig,
     isolationEnabled = apkExportConfig?.isolationConfig?.enabled ?: false,
     isolationConfig = apkExportConfig?.isolationConfig,
     backgroundRunEnabled = apkExportConfig?.backgroundRunEnabled ?: false,
@@ -785,25 +803,26 @@ private fun WebApp.buildOptionalServicesBlock(): OptionalServicesBlock = Optiona
             keepCpuAwake = it.keepCpuAwake
         )
     },
-    notificationEnabled = apkExportConfig?.notificationEnabled ?: false,
-    notificationConfig = apkExportConfig?.notificationConfig?.let {
+    notificationEnabled = exportsWebNotificationPolyfill(),
+    notificationConfig = (apkExportConfig?.notificationConfig ?: com.webtoapp.data.model.NotificationExportConfig()).takeIf { exportsWebNotificationPolyfill() }?.smart()?.let {
         NotificationConfig(
-            type = it.type.key,
-            pollUrl = it.pollUrl,
+            type = apkExportConfig?.notificationConfig?.type?.key?.takeUnless { key -> key == "none" } ?: "smart",
+            pollUrl = it.pollUrl.trim(),
             pollIntervalMinutes = it.pollIntervalMinutes,
             pollMethod = it.pollMethod,
             pollHeaders = it.pollHeaders,
             clickUrl = it.clickUrl,
-            wsUrl = it.wsUrl,
+            wsUrl = it.wsUrl.trim(),
             wsHeaders = it.wsHeaders,
             registerUrl = it.registerUrl,
             registerHeaders = it.registerHeaders,
             authToken = it.authToken,
-            fcmProjectId = it.fcmProjectId,
-            fcmApplicationId = it.fcmApplicationId,
-            fcmApiKey = it.fcmApiKey,
-            fcmSenderId = it.fcmSenderId,
-            fcmGoogleServicesJson = it.fcmGoogleServicesJson
+            background = it.background,
+            detectUnread = it.detectUnread,
+            sound = it.sound,
+            vibration = it.vibration,
+            badge = it.badge,
+            openLinks = it.openLinks
         )
     },
     hardeningEnabled = apkExportConfig?.encryptionConfig?.enabled ?: false,

@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.core.notification.NotificationClick
-import com.webtoapp.core.shell.NotificationShellConfig
 import com.webtoapp.core.shell.ShellConfig
 import org.json.JSONObject
 import org.junit.Rule
@@ -25,7 +24,6 @@ class ShellNotificationNavigationTest {
     private val config = ShellConfig(
         targetUrl = "https://example.org/app?source=start#section",
         notificationEnabled = true,
-        notificationConfig = NotificationShellConfig(type = "fcm", clickUrl = "/fallback"),
         deepLinkEnabled = true,
         deepLinkHosts = listOf("example.org", "allowed.test"),
         deepLinkSchemes = listOf("myapp")
@@ -34,16 +32,14 @@ class ShellNotificationNavigationTest {
     private fun launcher() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 
     @Test
-    fun aliasesMatchAcrossFirebaseAndJsonTransports() {
+    fun aliasesMatchAcrossIntentsAndJsonTransports() {
         val url = "https://example.org/items/1"
         for (key in listOf(NotificationClick.EXTRA, "url", "clickUrl", "link", "openUrl", "open_url", "click_url", "deepLink", "deep_link")) {
             val data = mapOf(key to " $url ")
-            assertThat(NotificationClick.fromData(data)).isEqualTo(url)
             assertThat(NotificationClick.fromIntent(launcher().putExtra(key, " $url "))).isEqualTo(url)
             assertThat(NotificationClick.fromJson(JSONObject(data))).isEqualTo(url)
             assertThat(NotificationClick.fromJson(JSONObject().put("data", JSONObject(data)))).isEqualTo(url)
         }
-        assertThat(NotificationClick.fromData(mapOf("url" to " ", "clickUrl" to "/old", "openUrl" to "/new"))).isEqualTo("/old")
         assertThat(NotificationClick.fromJson(JSONObject().put("url", JSONObject.NULL))).isNull()
     }
 
@@ -59,9 +55,9 @@ class ShellNotificationNavigationTest {
     }
 
     @Test
-    fun firebaseColdLaunchAndWarmLaunchAreConsumedOnce() {
+    fun coldLaunchAndWarmLaunchAreConsumedOnce() {
         val navigation = ShellNotificationNavigation()
-        val first = launcher().putExtra("google.message_id", "first").putExtra("openUrl", "/one?q=a%20b#section")
+        val first = launcher().putExtra("openUrl", "/one?q=a%20b#section")
         navigation.restore(null, first, config)
         assertThat(navigation.take(config, config.targetUrl)).isEqualTo("https://example.org/one?q=a%20b#section")
         assertThat(navigation.take(config, config.targetUrl)).isNull()
@@ -94,8 +90,6 @@ class ShellNotificationNavigationTest {
         for (intent in listOf(launcher(), history, view.putExtra("url", "/other"), Intent(Intent.ACTION_SEND).putExtra("link", "/other"))) {
             assertThat(navigation.receive(intent, config)).isFalse()
         }
-        assertThat(navigation.receive(launcher().putExtra("google.message_id", "empty"), config)).isTrue()
-        assertThat(navigation.take(config, config.targetUrl)).isEqualTo("https://example.org/fallback")
     }
 
     @Test

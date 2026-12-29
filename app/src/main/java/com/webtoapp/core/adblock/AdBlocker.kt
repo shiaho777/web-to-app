@@ -191,7 +191,6 @@ class AdBlocker {
             "bugsnag.com", "sessions.bugsnag.com",
 
             "onesignal.com", "cdn.onesignal.com",
-            "fcm.googleapis.com", "mtalk.google.com",
 
             "www.taobao.com", "www.tmall.com", "www.jd.com",
             "www.amazon.com", "www.ebay.com",

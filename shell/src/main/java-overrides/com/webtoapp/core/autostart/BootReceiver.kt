@@ -94,7 +94,7 @@ class BootReceiver : BroadcastReceiver() {
 
     /**
      * Mirrors the app-side BootReceiver restore (shell branch): rebooting or updating
-     * the app kills the polling/WebSocket/FCM foreground services — without this they
+     * the app kills the polling/WebSocket foreground services — without this they
      * only come back after the next ShellActivity launch, silently dropping every
      * notification until then.
      */
@@ -105,54 +105,7 @@ class BootReceiver : BroadcastReceiver() {
             } catch (_: Exception) {
                 null
             } ?: return
-            if (!config.notificationEnabled) return
-            val nc = config.notificationConfig ?: return
-            when (nc.type) {
-                "polling" -> {
-                    if (nc.pollUrl.isNotBlank()) {
-                        com.webtoapp.core.notification.NotificationPollingService.start(
-                            context = context,
-                            appName = config.appName,
-                            pollUrl = nc.pollUrl,
-                            pollIntervalMinutes = nc.pollIntervalMinutes,
-                            pollMethod = nc.pollMethod,
-                            pollHeaders = nc.pollHeaders,
-                            clickUrl = nc.clickUrl
-                        )
-                    }
-                }
-                "websocket" -> {
-                    if (nc.wsUrl.isNotBlank()) {
-                        com.webtoapp.core.notification.NotificationWebSocketService.start(
-                            context = context,
-                            appName = config.appName,
-                            wsUrl = nc.wsUrl,
-                            wsHeaders = nc.wsHeaders,
-                            registerUrl = nc.registerUrl,
-                            registerHeaders = nc.registerHeaders,
-                            authToken = nc.authToken,
-                            clickUrl = nc.clickUrl
-                        )
-                    }
-                }
-                "fcm" -> {
-                    com.webtoapp.core.notification.NotificationFcmManager.start(
-                        context = context,
-                        config = com.webtoapp.core.notification.NotificationFcmManager.FcmConfig(
-                            projectId = nc.fcmProjectId,
-                            applicationId = nc.fcmApplicationId,
-                            apiKey = nc.fcmApiKey,
-                            senderId = nc.fcmSenderId,
-                            registerUrl = nc.registerUrl,
-                            registerHeaders = nc.registerHeaders,
-                            authToken = nc.authToken,
-                            clickUrl = nc.clickUrl,
-                            appName = config.appName,
-                            googleServicesJson = nc.fcmGoogleServicesJson
-                        )
-                    )
-                }
-            }
+            com.webtoapp.core.notification.SmartNotifications.start(context, config)
         } catch (e: Exception) {
             AppLogger.e(TAG, "restoreNotificationChannels failed", e)
         }

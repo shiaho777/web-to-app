@@ -110,75 +110,10 @@ object ShellActivityInit {
     }
 
     fun initNotificationService(activity: AppCompatActivity, config: ShellConfig) {
-        val nc = config.notificationConfig?.takeIf { config.notificationEnabled }
         try {
-            if (nc == null || nc.type != "polling") {
-                com.webtoapp.core.notification.NotificationPollingService.stop(activity)
-            }
-            if (nc == null || nc.type != "websocket") {
-                com.webtoapp.core.notification.NotificationWebSocketService.stop(activity)
-            }
-        } catch (e: Exception) {
-            com.webtoapp.core.shell.ShellLogger.e("ShellActivity", "通知服务停止失败", e)
-        }
-        if (nc != null) {
-            try {
-                when {
-                    nc.type == "polling" && nc.pollUrl.isNotBlank() -> {
-                        com.webtoapp.core.notification.NotificationPollingService.start(
-                            context = activity,
-                            appName = config.appName,
-                            pollUrl = nc.pollUrl,
-                            pollIntervalMinutes = nc.pollIntervalMinutes,
-                            pollMethod = nc.pollMethod,
-                            pollHeaders = nc.pollHeaders,
-                            clickUrl = nc.clickUrl
-                        )
-                        com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "轮询通知服务已启动: url=${nc.pollUrl}")
-                    }
-                    nc.type == "websocket" && nc.wsUrl.isNotBlank() -> {
-                        com.webtoapp.core.notification.NotificationWebSocketService.start(
-                            context = activity,
-                            appName = config.appName,
-                            wsUrl = nc.wsUrl,
-                            wsHeaders = nc.wsHeaders,
-                            registerUrl = nc.registerUrl,
-                            registerHeaders = nc.registerHeaders,
-                            authToken = nc.authToken,
-                            clickUrl = nc.clickUrl
-                        )
-                        com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "WebSocket 通知服务已启动: url=${nc.wsUrl}")
-                    }
-                    nc.type == "fcm" -> {
-                        val started = com.webtoapp.core.notification.NotificationFcmManager.start(
-                            context = activity,
-                            config = com.webtoapp.core.notification.NotificationFcmManager.FcmConfig(
-                                projectId = nc.fcmProjectId,
-                                applicationId = nc.fcmApplicationId,
-                                apiKey = nc.fcmApiKey,
-                                senderId = nc.fcmSenderId,
-                                registerUrl = nc.registerUrl,
-                                registerHeaders = nc.registerHeaders,
-                                authToken = nc.authToken,
-                                clickUrl = nc.clickUrl,
-                                appName = config.appName,
-                                googleServicesJson = nc.fcmGoogleServicesJson
-                            )
-                        )
-                        if (started) {
-                            com.webtoapp.core.shell.ShellLogger.i("ShellActivity", "FCM 通知通道已启动: project=${nc.fcmProjectId}")
-                        } else {
-                            com.webtoapp.core.shell.ShellLogger.w(
-                                "ShellActivity",
-                                "FCM 配置不完整（projectId/applicationId/apiKey/senderId），推送未启动"
-                            )
-                        }
-                    }
-                }
-
-            } catch (e: Exception) {
-                com.webtoapp.core.shell.ShellLogger.e("ShellActivity", "通知服务启动失败", e)
-            }
+            com.webtoapp.core.notification.SmartNotifications.start(activity, config)
+        } catch (error: Exception) {
+            com.webtoapp.core.shell.ShellLogger.e("ShellActivity", "Smart notifications unavailable", error)
         }
     }
 

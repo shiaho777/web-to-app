@@ -3,6 +3,7 @@ package com.webtoapp.core.webview
 import android.content.Context
 import android.webkit.WebView
 import androidx.webkit.ProxyConfig
+import com.webtoapp.core.engine.ProxyConfig as BrowserProxy
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
 import com.webtoapp.core.logging.AppLogger
@@ -38,52 +39,29 @@ class PacProxyManager(private val context: Context) {
     @Volatile
     private var cachedPacUrl: String? = null
 
-    @Volatile
-    private var currentProxyUsername: String = ""
-    @Volatile
-    private var currentProxyPassword: String = ""
-
-    suspend fun applyProxy(
-        proxyMode: String,
-        staticProxyHost: String = "",
-        staticProxyPort: Int = 0,
-        staticProxyType: String = "HTTP",
-        pacUrl: String = "",
-        bypassRules: List<String> = emptyList(),
-        username: String = "",
-        password: String = ""
-    ) {
-        val bypass = (bypassRules + com.webtoapp.core.webview.CloudflareCompat.challengeProxyBypassRules())
-            .filter { it.isNotBlank() }
-            .distinct()
+    suspend fun applyProxy(route: BrowserProxy) {
+        val bypass = (route.bypassRules + CloudflareCompat.challengeProxyBypassRules())
+            .filter { it.isNotBlank() }.distinct()
+        cachedPacUrl = null
+        cachedPacScript = null
         if (!isProxyOverrideSupported()) {
             AppLogger.w(TAG, "PROXY_OVERRIDE not supported, arming legacy fetch fallback")
-            applyLegacyFallback(proxyMode, staticProxyHost, staticProxyPort, staticProxyType, pacUrl, bypass, username, password)
+            applyLegacyFallback(route.mode, route.host, route.port, route.type, route.pacUrl, bypass, route.username, route.password)
             return
         }
         LegacyProxyFetchBridge.clear()
 
-        currentProxyUsername = username
-        currentProxyPassword = password
-
-        if (username.isNotBlank() && password.isNotBlank()) {
-            setupProxyAuthenticator(username, password)
-        } else {
-            clearProxyAuthenticator()
-        }
-
-        when (proxyMode.uppercase()) {
-            "NONE" -> clearProxy()
-            "STATIC" -> applyStaticProxy(staticProxyHost, staticProxyPort, staticProxyType, bypass, username, password)
-            "PAC" -> applyPacProxy(pacUrl, bypass)
-            else -> {
-                AppLogger.w(TAG, "Unknown proxy mode: $proxyMode, clearing proxy")
-                clearProxy()
-            }
+        when (route.mode) {
+            "STATIC" -> applyStaticProxy(route.host, route.port, bypass)
+            "PAC" -> applyPacProxy(route.pacUrl, bypass)
+            else -> clearProxy()
         }
     }
 
     fun clearProxy() {
+        cachedPacUrl = null
+        cachedPacScript = null
+        TranslateProxyRoute.clear()
         LegacyProxyFetchBridge.clear()
         LocalHttpToSocksBridge.stop()
         LocalHttpHostMappingBridge.stop()
@@ -98,84 +76,14 @@ class PacProxyManager(private val context: Context) {
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to clear proxy", e)
         }
-
-        currentProxyUsername = ""
-        currentProxyPassword = ""
-        clearProxyAuthenticator()
     }
 
-    private fun setupProxyAuthenticator(username: String, password: String) {
+    private fun applyStaticProxy(host: String, port: Int, bypassRules: List<String>) {
+        val address = host.removeSurrounding("[", "]")
+        require(address.isNotBlank() && port in 1..65535)
         try {
-            java.net.Authenticator.setDefault(object : java.net.Authenticator() {
-                override fun getPasswordAuthentication(): java.net.PasswordAuthentication? {
-                    if (requestorType == RequestorType.PROXY) {
-                        return java.net.PasswordAuthentication(username, password.toCharArray())
-                    }
-                    return null
-                }
-            })
-            AppLogger.d(TAG, "Proxy authenticator set for username=$username")
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to set proxy authenticator", e)
-        }
-    }
-
-    private fun clearProxyAuthenticator() {
-        try {
-            java.net.Authenticator.setDefault(null)
-        } catch (_: Exception) {
-
-        }
-    }
-
-    private fun applyStaticProxy(
-        host: String,
-        port: Int,
-        type: String,
-        bypassRules: List<String>,
-        username: String = "",
-        password: String = ""
-    ) {
-        if (host.isBlank() || port !in 1..65535) {
-            LocalHttpToSocksBridge.stop()
-            AppLogger.w(TAG, "Invalid static proxy config: host=$host, port=$port")
-            return
-        }
-
-        try {
-            val upperType = type.uppercase()
-            val isSocks = upperType == "SOCKS5" || upperType == "SOCKS"
-
-            val proxyRule = if (isSocks) {
-                val bridgePort = LocalHttpToSocksBridge.start(
-                    LocalHttpToSocksBridge.Upstream(host, port, username, password)
-                )
-                if (bridgePort <= 0) {
-                    TranslateProxyRoute.clear()
-                    AppLogger.e(TAG, "Local SOCKS5 bridge failed to start; aborting proxy apply")
-                    return
-                }
-                TranslateProxyRoute.useHttp("127.0.0.1", bridgePort)
-                AppLogger.i(
-                    TAG,
-                    "WebView SOCKS5 routed via local bridge 127.0.0.1:$bridgePort -> $host:$port"
-                )
-                "127.0.0.1:$bridgePort"
-            } else {
-
-                LocalHttpToSocksBridge.stop()
-                when (upperType) {
-                    "HTTPS" -> {
-                        TranslateProxyRoute.clear()
-                        "https://$host:$port"
-                    }
-                    else -> {
-                        TranslateProxyRoute.useHttp(host, port)
-                        "$host:$port"
-                    }
-                }
-            }
-
+            TranslateProxyRoute.useHttp(address, port)
+            val proxyRule = if (':' in address) "[$address]:$port" else "$address:$port"
             val builder = ProxyConfig.Builder()
                 .addProxyRule(proxyRule)
 

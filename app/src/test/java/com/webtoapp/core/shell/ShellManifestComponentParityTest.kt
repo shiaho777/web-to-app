@@ -14,7 +14,6 @@ class ShellManifestComponentParityTest {
             "Service",
             "IntentService",
             "LifecycleService",
-            "FirebaseMessagingService",
             "Activity",
             "AppCompatActivity",
             "ComponentActivity",
@@ -90,26 +89,6 @@ class ShellManifestComponentParityTest {
         ).that(dead).isEmpty()
     }
 
-    @Test
-    fun `fdroid manifest overlay removes the FCM service`() {
-        val overlays = listOf(
-            resolveExistingFile(
-                "app/src/fdroid/AndroidManifest.xml",
-                "src/fdroid/AndroidManifest.xml",
-            ),
-            resolveExistingFile(
-                "shell/src/fdroid/AndroidManifest.xml",
-                "../shell/src/fdroid/AndroidManifest.xml",
-            ),
-        )
-        for (manifest in overlays) {
-            val text = manifest.readText()
-            assertWithMessage("${manifest.path} must name NotificationFcmService")
-                .that(text.contains("NotificationFcmService")).isTrue()
-            assertWithMessage("${manifest.path} must remove that service from the merged manifest")
-                .that(text.contains("tools:node=\"remove\"")).isTrue()
-        }
-    }
 
     @Test
     fun `host manifest components from synced packages are declared in shell`() {

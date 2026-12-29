@@ -13,21 +13,17 @@ internal object NotificationClick {
     private fun first(read: (String) -> String?): String? =
         fields.firstNotNullOfOrNull { read(it)?.trim()?.takeIf(String::isNotEmpty) }
 
-    fun fromData(data: Map<String, String>): String? = first(data::get)
-
     fun fromJson(message: JSONObject): String? =
         first { message.opt(it) as? String }
             ?: message.optJSONObject("data")?.let { data -> first { data.opt(it) as? String } }
 
-    fun fromIntent(intent: Intent?, fcmDefault: String? = null): String? {
+    fun fromIntent(intent: Intent?): String? {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE ||
             intent.action == Intent.ACTION_VIEW && intent.data != null
         ) return null
-        val firebase = intent.hasExtra("google.message_id") || intent.hasExtra("google.sent_time") ||
-            intent.hasExtra("gcm.message_id") || intent.hasExtra("google.c.a.c_id")
-        if (intent.action != null && intent.action != Intent.ACTION_MAIN && !firebase && !intent.hasExtra(EXTRA)) return null
-        return first(intent::getStringExtra) ?: fcmDefault?.trim()?.takeIf { firebase && it.isNotEmpty() }
+        if (intent.action != null && intent.action != Intent.ACTION_MAIN && !intent.hasExtra(EXTRA)) return null
+        return first(intent::getStringExtra)
     }
 
     fun pendingIntent(context: Context, url: String): PendingIntent? {

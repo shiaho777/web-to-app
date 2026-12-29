@@ -1,5 +1,14 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.apkbuilder.androidNetworkTrust
+import com.webtoapp.data.model.hasProjectProxy
+import com.webtoapp.data.model.activeHostsMapping
+import com.webtoapp.data.model.activeHttp3
+import com.webtoapp.data.model.activeTlsFingerprint
+import com.webtoapp.core.kernel.browserIdentity
+import com.webtoapp.core.kernel.projectUserAgent
+import com.webtoapp.data.model.popupPolicy
+import com.webtoapp.data.model.JsOpenWindowsPolicy
 import com.webtoapp.core.host.AdvancedAppTypes
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.market.MarketModuleView
@@ -180,10 +189,13 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         Strings.webViewLogins -> config.webViewLoginsEnabled
         Strings.geckoLogins -> config.geckoLoginsEnabled
         Strings.scrollMemoryTitle -> config.enableScrollMemory
-        Strings.cookiePersistenceTitle -> config.enableCookiePersistence
+        Strings.cookiePersistenceTitle -> config.enableCookiePersistence && !config.clearBrowsingDataOnLaunch
         Strings.antiCaptureTitle -> config.antiCapture
+        Strings.trustSystemCa -> androidNetworkTrust().trustSystemCa
+        Strings.trustUserCa -> androidNetworkTrust().trustUserCa
+        Strings.importCustomCa -> androidNetworkTrust().customCaCertificates.isNotEmpty()
         Strings.swipeRefreshSetting -> config.swipeRefreshEnabled
-        Strings.resumeLastPageOnLaunchTitle -> config.resumeLastPageOnLaunch
+        Strings.resumeLastPageOnLaunchTitle -> config.resumeLastPageOnLaunch && !config.clearBrowsingDataOnLaunch
         Strings.zoomSetting -> config.zoomEnabled
         Strings.domStorageSetting -> config.domStorageEnabled
         Strings.crossOriginIsolationSetting -> config.enableCrossOriginIsolation
@@ -192,12 +204,41 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         Strings.openLinksInApp -> config.linkOpeningMode == LinkOpeningMode.IN_APP
         Strings.externalLinksOnlyInBrowser -> config.linkOpeningMode == LinkOpeningMode.EXTERNAL_ONLY
         Strings.openAllTappedLinks -> config.linkOpeningMode == LinkOpeningMode.ALL_TAPPED
-        Strings.popupBlockerSetting -> config.popupBlockerEnabled
+        Strings.apkLoggingTitle -> apkExportConfig?.loggingEnabled == true
+        Strings.documentsProvider -> apkExportConfig?.appDocuments?.enabled == true
+        Strings.volumeKeyRouting -> config.forwardVolumeKeys
+        Strings.receiveShare -> config.enableShareReceive
+        Strings.openWithTitle -> config.openWithEnabled
+        Strings.outboundShareTitle -> config.enableShareBridge
+        Strings.receiveShareDeliveryMode -> config.hasIncomingContent
+        Strings.receiveSharePromptBeforeUse -> config.prefillsFileChooser && config.sharePromptBeforeUse
+        Strings.receiveShareShowToast -> config.prefillsFileChooser && config.shareShowReceivedToast
+        Strings.fullscreenVideoSetting -> config.fullscreenEnabled
+        Strings.hideStatusBarInVideoFullscreenTitle -> config.fullscreenEnabled && config.hideStatusBarInVideoFullscreen
+        Strings.nativeBridgeTitle -> config.enableNativeBridge
+        Strings.nativeBridgeCapsClipboard -> config.enableNativeBridge && config.nativeBridgeCapabilities.clipboard
+        Strings.nativeBridgeCapsOrientation -> config.enableNativeBridge && config.nativeBridgeCapabilities.orientation
+        Strings.nativeBridgeCapsPrint -> config.enablePrintBridge
+        Strings.allowWebsiteDownloads -> config.downloadEnabled
+        Strings.openDownloadedApks -> config.downloadEnabled && config.openDownloadedApks
+        Strings.blobDownloadTitle -> config.downloadEnabled && config.enableBlobDownloadInterception
+        Strings.freshSessionModeTitle -> config.clearBrowsingDataOnLaunch
+        Strings.downloadBridgeLabel -> config.downloadEnabled && config.enableNativeBridge && config.nativeBridgeCapabilities.download
+        Strings.cache -> !config.clearBrowsingDataOnLaunch && config.cacheEnabled
+        Strings.proxyModeLabel -> config.hasProjectProxy
+        Strings.forceHttp3Title -> config.activeHttp3
+        Strings.tlsFingerprintTitle -> config.activeTlsFingerprint
+        Strings.hostsMappingTitle -> config.activeHostsMapping
+        Strings.kernelDisguiseTitle -> config.enableKernelDisguise
+        Strings.desktopModeLabel -> config.browserIdentity(
+            deviceDisguiseConfig, apkExportConfig?.isolationConfig.projectUserAgent()
+        ).desktop
+        Strings.popupBlockerSetting -> config.popupPolicy != JsOpenWindowsPolicy.BLOCK && config.popupBlockerEnabled
         Strings.autoRefreshSettingLabel -> config.autoRefreshEnabled
         Strings.hostsMappingTitle -> config.hostsMappingEnabled
         Strings.mediaAutoplayTitle -> config.mediaAutoplayEnabled
         Strings.enableMediaSessionTitle -> config.enableMediaSession
-        Strings.notificationPolyfillTitle -> config.enableNotificationPolyfill
+        Strings.notificationConfigTitle -> config.enableNotificationPolyfill || apkExportConfig?.notificationEnabled == true
         Strings.showStatusBar -> config.showStatusBarInFullscreen
         Strings.showNavigationBar -> config.showNavigationBarInFullscreen
         Strings.clientCertificateAuthTitle -> config.clientCertificateAuthEnabled
@@ -206,7 +247,7 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         else -> if (setting.path.size != 1) null else when (setting.card) {
             EditorConfigCard.CONTROL_ACCENT -> config.controlAccent.enabled || config.controlAccent.selectionEnabled
             EditorConfigCard.CONTROLLER -> config.virtualController.enabled
-            EditorConfigCard.FULLSCREEN -> config.fullscreenEnabled
+            EditorConfigCard.FULLSCREEN -> config.hideToolbar
             EditorConfigCard.BROWSER_TOOLBAR -> config.browserToolbarEnabled
             EditorConfigCard.ACTIVATION -> activationEnabled
             EditorConfigCard.AD_BLOCK -> adBlockEnabled

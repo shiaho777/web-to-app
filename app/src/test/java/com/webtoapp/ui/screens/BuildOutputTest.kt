@@ -69,18 +69,6 @@ class BuildOutputTest {
         assertThat(options.copy(notificationConfig = webApi).notificationWarning()).isNull()
     }
 
-    @Test
-    fun `Firebase warning names the missing field and never includes credentials`() {
-        val config = NotificationExportConfig(
-            type = NotificationType.FCM,
-            fcmProjectId = "project",
-            fcmApplicationId = "app",
-            fcmApiKey = "private-test-value"
-        )
-        assertThat(options.copy(notificationConfig = config).notificationWarning())
-            .isEqualTo(Strings.notificationFieldMissing(Strings.notificationFcmSenderId))
-        assertThat(options.copy(notificationConfig = config.copy(fcmSenderId = "123")).notificationWarning()).isNull()
-    }
 
     @Test
     fun `persisting identity and timestamps leaves the same output current`() {

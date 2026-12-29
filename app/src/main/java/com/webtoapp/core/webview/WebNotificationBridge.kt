@@ -1,40 +1,17 @@
 package com.webtoapp.core.webview
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.webkit.WebResourceResponse
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.logging.AppLogger
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 
-/**
- * System WebView has no Notifications implementation: `window.Notification` is
- * missing and `ServiceWorkerRegistration.showNotification` is missing inside the
- * worker. Some sites post a message to their service worker, and the
- * worker calls `showNotification`. Replacing `new Notification()` on the page
- * never sees that call.
- *
- * The page polyfill rewrites `navigator.serviceWorker.register` onto
- * [BRIDGE_PATH]. This object serves a wrapper script for that URL. The wrapper
- * loads the real worker and replaces `showNotification` so the call comes back
- * to [post], which is the same shade entry as [NativeBridge.showWebNotification].
- */
 internal object WebNotificationBridge {
     const val BRIDGE_PATH = "/__wta_sw_bridge__"
     const val NOTIFY_PATH = "/__wta_notify__"
 
-    /** Bumped when the wrapper script changes, so an installed worker updates. */
-    const val WRAPPER_VERSION = "1"
+    const val WRAPPER_VERSION = "2"
 
-    private const val CHANNEL_ID = "webapp_notifications"
 
     @Volatile
     private var routingInstalled = false
@@ -67,7 +44,7 @@ internal object WebNotificationBridge {
             BRIDGE_PATH -> bridgeResponse(uri)
             NOTIFY_PATH -> {
                 notifyRequest(uri)?.let { request ->
-                    post(context, request.title, request.body, request.tag)
+                    post(context, request.title, request.body, request.tag, request.url, request.id)
                 }
                 emptyResponse()
             }
@@ -90,7 +67,10 @@ internal object WebNotificationBridge {
                 __wtaShowNotification: 1,
                 title: String(title || ''),
                 body: String(opts.body || ''),
-                tag: String(opts.tag || '')
+                tag: String(opts.tag || ''),
+                data: opts.data || {},
+                url: String(opts.openUrl || opts.url || opts.data?.openUrl || opts.data?.url || ''),
+                id: String(opts.data?.messageId || opts.data?.id || '')
               };
               return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
                 var i;
@@ -102,68 +82,16 @@ internal object WebNotificationBridge {
                 }
                 var q = $notifyPath + '?title=' + encodeURIComponent(payload.title)
                   + '&body=' + encodeURIComponent(payload.body)
-                  + '&tag=' + encodeURIComponent(payload.tag);
+                  + '&tag=' + encodeURIComponent(payload.tag)
+                  + '&url=' + encodeURIComponent(payload.url) + '&id=' + encodeURIComponent(payload.id);
                 return fetch(q, { cache: 'no-store' });
               });
             };
         """.trimIndent()
     }
 
-    /**
-     * Posts one web notification. A channel created earlier at a lower importance
-     * stays at that importance; Android does not apply a later create call.
-     */
-    fun post(context: Context, title: String, body: String, tag: String): Boolean {
-        return try {
-            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                return false
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    Strings.webAppNotificationChannelName,
-                    NotificationManager.IMPORTANCE_HIGH
-                )
-                manager.createNotificationChannel(channel)
-            }
-            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                ?.apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP) }
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                (tag.ifBlank { title }).hashCode(),
-                launchIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(context.applicationInfo.icon)
-                .setContentTitle(title.ifBlank { context.applicationInfo.loadLabel(context.packageManager).toString() })
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setAutoCancel(true)
-                .setContentIntent(pendingIntent)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .build()
-            NotificationManagerCompat.from(context).notify(
-                (tag.ifBlank { "$title|$body" }).hashCode(),
-                notification
-            )
-            true
-        } catch (e: SecurityException) {
-            AppLogger.e("WebNotificationBridge", "Notification permission unavailable", e)
-            false
-        } catch (e: Exception) {
-            AppLogger.e("WebNotificationBridge", "Failed to show web notification", e)
-            false
-        }
-    }
+    fun post(context: Context, title: String, body: String, tag: String, click: String = "", id: String = "") =
+        com.webtoapp.core.notification.SmartNotifications.post(context,title,body,click,id,tag)
 
     private fun bridgeResponse(uri: Uri): WebResourceResponse? {
         val src = uri.getQueryParameter("src") ?: return null
@@ -188,7 +116,7 @@ internal object WebNotificationBridge {
         val title = uri.getQueryParameter("title") ?: return null
         val body = uri.getQueryParameter("body").orEmpty()
         val tag = uri.getQueryParameter("tag").orEmpty()
-        return NotifyPayload(title, body, tag)
+        return NotifyPayload(title, body, tag, uri.getQueryParameter("url").orEmpty(),uri.getQueryParameter("id").orEmpty())
     }
 
     private fun emptyResponse(): WebResourceResponse {
@@ -233,5 +161,5 @@ internal object WebNotificationBridge {
         return out.toString()
     }
 
-    private data class NotifyPayload(val title: String, val body: String, val tag: String)
+    private data class NotifyPayload(val title: String, val body: String, val tag: String, val url: String, val id: String)
 }

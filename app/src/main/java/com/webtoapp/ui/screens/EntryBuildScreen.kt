@@ -19,6 +19,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.apkbuilder.ApkInstaller
 import com.webtoapp.core.host.AdvancedAppTypes
+import com.webtoapp.core.desktopbuilder.supportsDesktop
 import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.lightentry.EntryBuilder
@@ -35,12 +36,18 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal enum class BuildSurface { Apk, Entry, Desktop }
+
 @Composable
-internal fun BuildModeRow(launcher: Boolean, switch: () -> Unit) {
+internal fun BuildModeRow(app: WebApp, current: BuildSurface, select: (BuildSurface) -> Unit) {
     WtaSegmentedRow(
-        options = listOf(Strings.entryStandalone, Strings.entryMode),
-        selectedIndex = if (launcher) 1 else 0,
-        onSelect = { if ((it == 1) != launcher) switch() }
+        options = buildList {
+            add(Strings.entryStandalone)
+            add(Strings.entryMode)
+            if (app.supportsDesktop) add(Strings.desktopExport)
+        },
+        selectedIndex = current.ordinal,
+        onSelect = { select(BuildSurface.entries[it]) }
     )
 }
 
@@ -82,7 +89,7 @@ internal fun EntryBuildScreen(
     repository: WebAppRepository,
     app: WebApp,
     onBack: () -> Unit,
-    onStandalone: () -> Unit
+    select: (BuildSurface) -> Unit
 ) {
     val context = LocalContext.current
     val session = viewModel<EntryBuildSession>(key = "entry-${app.id}")
@@ -105,7 +112,7 @@ internal fun EntryBuildScreen(
     if (permission) InstallPermissionDialog(onDismiss = { permission = false })
     BackHandler(enabled = running) { Toast.makeText(context, Strings.shareApkBuilding, Toast.LENGTH_SHORT).show() }
     WtaScreen(
-        title = Strings.buildDialogTitle,
+        title = if (app.supportsDesktop) Strings.buildAppTitle else Strings.buildDialogTitle,
         onBack = { if (!running) onBack() },
         bottomBar = {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
@@ -141,7 +148,7 @@ internal fun EntryBuildScreen(
     ) { _ ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!running) item { BuildModeRow(true, onStandalone) }
+            if (!running) item { BuildModeRow(app, BuildSurface.Entry, select) }
             if (output != null) {
                 item {
                     WtaSettingCard {

@@ -416,8 +416,6 @@ Lcom/webtoapp/core/network/NetworkModule$$ExternalSyntheticLambda1;
 Lcom/webtoapp/core/network/NetworkModule$$ExternalSyntheticLambda2;
 Lcom/webtoapp/core/network/NetworkModule$$ExternalSyntheticLambda3;
 Lcom/webtoapp/core/network/NetworkModule;
-Lcom/webtoapp/core/notification/NotificationFcmManager$$ExternalSyntheticLambda2;
-Lcom/webtoapp/core/notification/NotificationFcmManager;
 Lcom/webtoapp/core/notification/NotificationPollingService$Companion;
 Lcom/webtoapp/core/notification/NotificationPollingService;
 Lcom/webtoapp/core/notification/NotificationWebSocketService$Companion;
@@ -3527,11 +3525,6 @@ SPLcom/webtoapp/core/network/NetworkModule;->customClient(Lkotlin/jvm/functions/
 SPLcom/webtoapp/core/network/NetworkModule;->defaultClient_delegate$lambda$1()Lokhttp3/OkHttpClient;
 SPLcom/webtoapp/core/network/NetworkModule;->getDefaultClient()Lokhttp3/OkHttpClient;
 SPLcom/webtoapp/core/network/NetworkModule;->userAgentInterceptor$lambda$0(Lokhttp3/Interceptor$Chain;)Lokhttp3/Response;
-SPLcom/webtoapp/core/notification/NotificationFcmManager$$ExternalSyntheticLambda2;-><init>()V
-SPLcom/webtoapp/core/notification/NotificationFcmManager;-><clinit>()V
-SPLcom/webtoapp/core/notification/NotificationFcmManager;-><init>()V
-SPLcom/webtoapp/core/notification/NotificationFcmManager;->load(Landroid/content/Context;)Lcom/webtoapp/core/notification/NotificationFcmManager$FcmConfig;
-SPLcom/webtoapp/core/notification/NotificationFcmManager;->restoreIfNeeded(Landroid/content/Context;)V
 SPLcom/webtoapp/core/notification/NotificationPollingService$Companion;-><init>()V
 SPLcom/webtoapp/core/notification/NotificationPollingService$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/webtoapp/core/notification/NotificationPollingService$Companion;->restoreIfNeeded(Landroid/content/Context;)V

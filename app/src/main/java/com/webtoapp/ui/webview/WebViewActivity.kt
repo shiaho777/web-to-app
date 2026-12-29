@@ -3157,13 +3157,7 @@ fun WebViewScreen(
                                 val effectiveWebApp = webApp?.withPreviewBrowserSettings()
                                 val previewEngineType = webApp?.apkExportConfig?.engineType
                                     ?: if (webApp?.webViewConfig?.dnsConfig?.echEffective == true) "GECKOVIEW" else "SYSTEM_WEBVIEW"
-                                val previewWebViewConfig = (effectiveWebApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()).let { cfg ->
-                                    if (cfg.clearBrowsingDataOnLaunch) {
-                                        cfg.copy(cacheEnabled = false, pwaOfflineEnabled = false)
-                                    } else {
-                                        cfg
-                                    }
-                                }
+                                val previewWebViewConfig = effectiveWebApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()
                                 val surface = EngineViewFactory.create(
                                     context = ctx,
                                     engineTypeName = previewEngineType,

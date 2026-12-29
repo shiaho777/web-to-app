@@ -16,7 +16,7 @@ internal object BrowserCompatibilityScripts {
             scripts.add(zoom)
         }
 
-        if (config.enableShareReceive) {
+        if (config.broadcastsShareEvent) {
             scripts.add(com.webtoapp.core.share.SHARE_INBOX_BOOTSTRAP_JS)
         }
 
@@ -29,7 +29,7 @@ internal object BrowserCompatibilityScripts {
         }
 
         if (config.enableClipboardPolyfill && !conservativeMode) {
-            scripts.add(clipboard)
+            scripts.add(CLIPBOARD_POLYFILL_JS)
         }
 
         if (config.hideUrlPreview && !conservativeMode) {
@@ -83,82 +83,54 @@ internal object BrowserCompatibilityScripts {
         return scripts.joinToString("\n\n")
     }
 
-    const val CLIPBOARD_POLYFILL_JS = """
-            (function() {
-                'use strict';
-                if (typeof window.NativeBridge === 'undefined') return;
-
-                var clipboardProxy = {
-                    writeText: function(text) {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var ok = window.NativeBridge.copyToClipboard(text);
-                                if (ok) resolve(); else reject(new DOMException('Failed to copy', 'NotAllowedError'));
-                            } catch(e) { reject(e); }
-                        });
-                    },
-                    readText: function() {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var text = window.NativeBridge.getClipboardText();
-                                resolve(text || '');
-                            } catch(e) { reject(e); }
-                        });
-                    },
-                    write: function(data) {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                if (data && data.length > 0) {
-                                    data[0].getType('text/plain').then(function(blob) {
-                                        var reader = new FileReader();
-                                        reader.onload = function() {
-                                            window.NativeBridge.copyToClipboard(reader.result);
-                                            resolve();
-                                        };
-                                        reader.readAsText(blob);
-                                    }).catch(function() { resolve(); });
-                                } else { resolve(); }
-                            } catch(e) { resolve(); }
-                        });
-                    },
-                    read: function() {
-                        return new Promise(function(resolve, reject) {
-                            try {
-                                var text = window.NativeBridge.getClipboardText() || '';
-                                var blob = new Blob([text], {type: 'text/plain'});
-                                resolve([new ClipboardItem({'text/plain': blob})]);
-                            } catch(e) { reject(e); }
+    val CLIPBOARD_POLYFILL_JS = """
+        (function() {
+            'use strict';
+            var bridge = window.NativeBridge;
+            if (window.__webtoapp_clipboard_polyfill__ || !bridge ||
+                typeof bridge.copyToClipboard !== 'function' || typeof bridge.getClipboardText !== 'function') return;
+            var clipboard = navigator.clipboard || {};
+            function install(method, fallback) {
+                var original = clipboard[method];
+                var wrapped = function(value) {
+                    if (typeof original === 'function' && window.isSecureContext) {
+                        return Promise.resolve(original.apply(clipboard, arguments)).catch(function(error) {
+                            if (error.name !== 'NotSupportedError') throw error;
+                            return fallback(value);
                         });
                     }
+                    return Promise.resolve().then(function() { return fallback(value); });
                 };
-
-                try {
-                    Object.defineProperty(navigator, 'clipboard', {
-                        value: clipboardProxy,
-                        writable: false,
-                        configurable: true
+                Object.defineProperty(clipboard, method, { configurable:true, writable:true, value:wrapped });
+            }
+            function writeText(text) {
+                if (!bridge.copyToClipboard(String(text))) throw new DOMException('Clipboard', 'NotAllowedError');
+            }
+            function readText() {
+                return bridge.getClipboardText() || '';
+            }
+            install('writeText', writeText);
+            install('readText', readText);
+            install('write', function(items) {
+                var item = items && items[0];
+                if (!item || item.types.indexOf('text/plain') < 0) throw new DOMException('text/plain', 'NotSupportedError');
+                return item.getType('text/plain').then(function(blob) {
+                    return new Promise(function(resolve, reject) {
+                        var reader = new FileReader();
+                        reader.onerror = function() { reject(reader.error); };
+                        reader.onload = function() { resolve(reader.result); };
+                        reader.readAsText(blob);
                     });
-                } catch(e) {
-                    navigator.clipboard = clipboardProxy;
-                }
-
-                if (navigator.permissions && navigator.permissions.query) {
-                    var origQuery = navigator.permissions.query.bind(navigator.permissions);
-                    navigator.permissions.query = function(desc) {
-                        if (desc && (desc.name === 'clipboard-read' || desc.name === 'clipboard-write')) {
-                            return Promise.resolve({
-                                state: 'granted',
-                                status: 'granted',
-                                onchange: null,
-                                addEventListener: function(){},
-                                removeEventListener: function(){}
-                            });
-                        }
-                        return origQuery(desc);
-                    };
-                }
-            })();
-        """
+                }).then(writeText);
+            });
+            install('read', function() {
+                var blob = new Blob([readText()], {type:'text/plain'});
+                return [new ClipboardItem({'text/plain':blob})];
+            });
+            if (!navigator.clipboard) Object.defineProperty(navigator, 'clipboard', {configurable:true, value:clipboard});
+            window.__webtoapp_clipboard_polyfill__ = true;
+        })();
+    """.trimIndent()
 
     const val ORIENTATION_POLYFILL_JS = """
             (function() {
@@ -539,166 +511,6 @@ internal object BrowserCompatibilityScripts {
                 """.trimIndent()
     }
 
-    private val clipboard by lazy {
-        """
-                    (function() {
-                        'use strict';
-
-                        if (window.__webtoapp_clipboard_polyfill__) return;
-                        window.__webtoapp_clipboard_polyfill__ = true;
-
-                        var hasBridge = typeof NativeBridge !== 'undefined';
-                        if (!hasBridge) {
-                            return;
-                        }
-
-                        var isSecureContext = window.isSecureContext;
-                        var needsPolyfill = !isSecureContext ||
-                            !navigator.clipboard ||
-                            typeof navigator.clipboard.readText !== 'function';
-
-                        if (!needsPolyfill) {
-                            var originalWriteText = navigator.clipboard.writeText.bind(navigator.clipboard);
-                            var originalReadText = navigator.clipboard.readText.bind(navigator.clipboard);
-
-                            navigator.clipboard.writeText = function(text) {
-                                return originalWriteText(text).catch(function(err) {
-                                    try {
-                                        NativeBridge.copyToClipboard(String(text));
-                                        return Promise.resolve();
-                                    } catch(e) {
-                                        return Promise.reject(e);
-                                    }
-                                });
-                            };
-
-                            navigator.clipboard.readText = function() {
-                                return originalReadText().catch(function(err) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        return Promise.resolve(text || '');
-                                    } catch(e) {
-                                        return Promise.reject(e);
-                                    }
-                                });
-                            };
-
-                            return;
-                        }
-
-                        var clipboardPolyfill = {
-                            writeText: function(text) {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        NativeBridge.copyToClipboard(String(text));
-                                        resolve();
-                                    } catch(e) {
-                                        console.error('[WebToApp] Clipboard writeText error:', e);
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            readText: function() {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        resolve(text || '');
-                                    } catch(e) {
-                                        console.error('[WebToApp] Clipboard readText error:', e);
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            write: function(data) {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        if (data && data.length > 0) {
-                                            var item = data[0];
-                                            if (item.getType) {
-                                                item.getType('text/plain').then(function(blob) {
-                                                    return blob.text();
-                                                }).then(function(text) {
-                                                    NativeBridge.copyToClipboard(text);
-                                                    resolve();
-                                                }).catch(function() {
-                                                    resolve();
-                                                });
-                                            } else {
-                                                resolve();
-                                            }
-                                        } else {
-                                            resolve();
-                                        }
-                                    } catch(e) {
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            read: function() {
-                                return new Promise(function(resolve, reject) {
-                                    try {
-                                        var text = NativeBridge.getClipboardText();
-                                        var blob = new Blob([text || ''], { type: 'text/plain' });
-                                        var item = new ClipboardItem({ 'text/plain': blob });
-                                        resolve([item]);
-                                    } catch(e) {
-                                        reject(e);
-                                    }
-                                });
-                            },
-                            addEventListener: function() {},
-                            removeEventListener: function() {},
-                            dispatchEvent: function() { return true; }
-                        };
-
-                        try {
-                            Object.defineProperty(navigator, 'clipboard', {
-                                value: clipboardPolyfill,
-                                writable: true,
-                                configurable: true,
-                                enumerable: true
-                            });
-                        } catch(e) {
-                            try {
-                                navigator.clipboard = clipboardPolyfill;
-                            } catch(e2) {
-                                console.warn('[WebToApp] Cannot override navigator.clipboard:', e2);
-                            }
-                        }
-
-                        if (navigator.permissions && navigator.permissions.query) {
-                            var originalQuery = navigator.permissions.query.bind(navigator.permissions);
-                            navigator.permissions.query = function(desc) {
-                                if (desc && (desc.name === 'clipboard-read' || desc.name === 'clipboard-write')) {
-                                    return Promise.resolve({
-                                        state: 'granted',
-                                        status: 'granted',
-                                        onchange: null,
-                                        addEventListener: function() {},
-                                        removeEventListener: function() {}
-                                    });
-                                }
-                                return originalQuery(desc);
-                            };
-                        }
-
-                        var originalExecCommand = document.execCommand.bind(document);
-                        document.execCommand = function(command) {
-                            if (command === 'copy') {
-                                try {
-                                    var selection = window.getSelection();
-                                    if (selection && selection.toString()) {
-                                        NativeBridge.copyToClipboard(selection.toString());
-                                        return true;
-                                    }
-                                } catch(e) {}
-                            }
-                            return originalExecCommand.apply(document, arguments);
-                        };
-                    })();
-                """.trimIndent()
-    }
-
     private val hideUrlPreview by lazy {
         """
                 (function() {
@@ -802,15 +614,16 @@ internal object BrowserCompatibilityScripts {
                         var originalConfirm = window.confirm;
                         function isSuspiciousUrl(url) {
                             if (!url) return true;
-                            var lowerUrl = url.toLowerCase();
-                            var suspiciousPatterns = [
-                                'doubleclick', 'googlesyndication', 'googleadservices',
-                                'facebook.com/tr', 'analytics', 'tracker',
-                                'popup', 'popunder', 'clickunder',
-                                'adserver', 'adservice', 'adsense',
-                                'javascript:void', 'about:blank',
-                                'data:text/html'
-                            ];
+                            var lowerUrl = String(url).toLowerCase();
+                            var suspiciousPatterns = ${org.json.JSONArray(PopupFilter.patterns)};
+                            try {
+                                var host = new URL(url, location.href).hostname;
+                                if (${org.json.JSONArray(OAuthProviderHosts.HOST_SUFFIXES)}.some(function(name) {
+                                    return host === name || host.endsWith('.' + name);
+                                })) return false;
+                            } catch (error) {
+                                return true;
+                            }
                             return suspiciousPatterns.some(function(pattern) {
                                 return lowerUrl.indexOf(pattern) !== -1;
                             });
@@ -845,7 +658,7 @@ internal object BrowserCompatibilityScripts {
                             if (isSameOrigin) {
                                 shouldBlock = false;
                             }
-                            else if (url && url.indexOf('javascript:') === 0) {
+                            else if (url && String(url).indexOf('javascript:') === 0) {
                                 shouldBlock = true;
                             }
                             else if (!url || url === 'about:blank') {

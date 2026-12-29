@@ -1,5 +1,7 @@
 package com.webtoapp.data.dao
 
+import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
+import com.webtoapp.data.model.withoutLegacyNotifications
 import androidx.room.*
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
@@ -33,20 +35,24 @@ data class WebAppStartupCandidate(
     val multiWebConfig: MultiWebConfig? = null,
 )
 
-internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = copy(
-    encryptionConfig = options.encryptionConfig,
+internal fun ApkExportConfig.withSharedBuildOptions(options: ApkExportConfig) = copy(
+    preserveIconShape = options.preserveIconShape,
+    loggingEnabled = options.loggingEnabled,
     isolationConfig = options.isolationConfig,
     backgroundRunEnabled = options.backgroundRunEnabled,
     backgroundRunConfig = options.backgroundRunConfig,
     notificationEnabled = options.notificationEnabled,
-    notificationConfig = options.notificationConfig,
+    notificationConfig = options.notificationConfig
+)
+
+internal fun ApkExportConfig.withBuildOptions(options: ApkExportConfig) = withSharedBuildOptions(options).copy(
+    encryptionConfig = options.encryptionConfig,
     androidTvMode = options.androidTvMode,
     appDocuments = options.appDocuments,
     engineType = options.engineType,
     perAppSigningEnabled = options.perAppSigningEnabled,
     saepEnabled = options.saepEnabled,
-    forceFullRebuild = options.forceFullRebuild,
-    preserveIconShape = options.preserveIconShape
+    forceFullRebuild = options.forceFullRebuild
 )
 
 @Dao
@@ -164,9 +170,11 @@ interface WebAppDao {
     @Transaction
     suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
         val current = getWebAppById(id) ?: return
+        val web = current.webViewConfig.withoutLegacyNotifications()
         val merged = (current.apkExportConfig ?: ApkExportConfig()).withBuildOptions(options)
-        if (merged != current.apkExportConfig) {
-            update(current.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis()))
+            .withRuntimePermissionsSyncedFromFeatures(web, current.autoStartConfig, current.bgmEnabled)
+        if (merged != current.apkExportConfig || web !== current.webViewConfig) {
+            update(current.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis(), webViewConfig = web))
         }
     }
 

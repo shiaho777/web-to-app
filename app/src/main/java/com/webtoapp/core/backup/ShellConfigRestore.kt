@@ -423,7 +423,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             databaseEnabled = wv.databaseEnabled,
             enableCookiePersistence = wv.enableCookiePersistence,
             enableClipboardPolyfill = wv.enableClipboardPolyfill,
-            enableNotificationPolyfill = wv.enableNotificationPolyfill,
+            enableNotificationPolyfill = false,
             enableOrientationPolyfill = wv.enableOrientationPolyfill,
             enableCompatPolyfills = wv.enableCompatPolyfills,
             enableNativeBridge = wv.enableNativeBridge,
@@ -432,7 +432,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
                 vibration = wv.nativeBridgeVibration,
                 geolocation = wv.nativeBridgeGeolocation,
                 brightness = wv.nativeBridgeBrightness,
-                notification = wv.nativeBridgeNotification,
+                notification = false,
                 notificationScheduled = wv.nativeBridgeNotificationScheduled,
                 notificationPersistent = wv.nativeBridgeNotificationPersistent,
                 download = wv.nativeBridgeDownload,
@@ -500,6 +500,9 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             pwaOfflineStrategy = wv.pwaOfflineStrategy,
             staticAssetPackEnabled = wv.staticAssetPackEnabled,
             staticAssetPackMaxAgeDays = wv.staticAssetPackMaxAgeDays,
+            staticAssetPackMaxTotalSizeMb = wv.staticAssetPackMaxTotalSizeMb,
+            staticAssetPackIncludeImages = wv.staticAssetPackIncludeImages,
+            staticAssetPackIncludeCdn = wv.staticAssetPackIncludeCdn,
             showFloatingBackButton = wv.showFloatingBackButton,
             backButtonBehavior = wv.backButtonBehavior,
             controlAccent = wv.controlAccent,
@@ -627,8 +630,9 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             engineType = engineType,
             deepLinkEnabled = deepLinkEnabled,
             customDeepLinkHosts = deepLinkHosts,
-            performanceOptimization = wv.performanceOptimization,
-            notificationEnabled = notificationEnabled,
+            performanceOptimization = resourceOptimizationEnabled,
+            performanceConfig = resourceOptimizationConfig ?: com.webtoapp.data.model.PerformanceOptimizationConfig(),
+            notificationEnabled = notificationEnabled || wv.enableNotificationPolyfill || wv.enableNativeBridge && wv.nativeBridgeNotification,
             notificationConfig = notificationConfig?.let {
                 NotificationExportConfig(
                     type = NotificationType.entries.firstOrNull { n -> n.key == it.type } ?: NotificationType.NONE,
@@ -642,11 +646,12 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
                     registerUrl = it.registerUrl,
                     registerHeaders = it.registerHeaders,
                     authToken = it.authToken,
-                    fcmProjectId = it.fcmProjectId,
-                    fcmApplicationId = it.fcmApplicationId,
-                    fcmApiKey = it.fcmApiKey,
-                    fcmSenderId = it.fcmSenderId,
-                    fcmGoogleServicesJson = it.fcmGoogleServicesJson
+                    background = it.background,
+                    detectUnread = it.detectUnread,
+                    sound = it.sound,
+                    vibration = it.vibration,
+                    badge = it.badge,
+                    openLinks = it.openLinks
                 )
             } ?: NotificationExportConfig(),
             loggingEnabled = loggingEnabled

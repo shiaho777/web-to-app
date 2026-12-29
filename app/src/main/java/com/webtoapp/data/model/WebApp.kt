@@ -487,10 +487,12 @@ data class WebViewConfig(
 
     val enableShareReceive: Boolean get() = receiveShareImages || receiveShareText
 
-    val prefillsFileChooser: Boolean get() = enableShareReceive &&
+    val hasIncomingContent: Boolean get() = enableShareReceive || openWithEnabled
+
+    val prefillsFileChooser: Boolean get() = hasIncomingContent &&
         shareDeliveryMode != ShareDeliveryMode.JS_EVENT
 
-    val broadcastsShareEvent: Boolean get() = enableShareReceive &&
+    val broadcastsShareEvent: Boolean get() = hasIncomingContent &&
         shareDeliveryMode != ShareDeliveryMode.FILE_CHOOSER_PREFILL
 
     companion object {
@@ -1534,6 +1536,15 @@ object ManifestUtils {
     }
 }
 
+class NotificationTypeReader : com.google.gson.JsonDeserializer<NotificationType> {
+    override fun deserialize(
+        json: com.google.gson.JsonElement,
+        type: java.lang.reflect.Type,
+        context: com.google.gson.JsonDeserializationContext
+    ): NotificationType = NotificationType.entries.firstOrNull { it.key.equals(json.asString, true) } ?: NotificationType.NONE
+}
+
+@com.google.gson.annotations.JsonAdapter(NotificationTypeReader::class)
 enum class NotificationType(val key: String) {
     @com.google.gson.annotations.SerializedName("none")
     NONE("none"),
@@ -1542,9 +1553,7 @@ enum class NotificationType(val key: String) {
     @com.google.gson.annotations.SerializedName("polling")
     POLLING("polling"),
     @com.google.gson.annotations.SerializedName("websocket")
-    WEBSOCKET("websocket"),
-    @com.google.gson.annotations.SerializedName("fcm")
-    FCM("fcm")
+    WEBSOCKET("websocket")
 }
 
 data class NotificationExportConfig(
@@ -1569,17 +1578,51 @@ data class NotificationExportConfig(
     val registerHeaders: String = "",
 
     val authToken: String = "",
-
-    val fcmProjectId: String = "",
-
-    val fcmApplicationId: String = "",
-
-    val fcmApiKey: String = "",
-
-    val fcmSenderId: String = "",
-
-    val fcmGoogleServicesJson: String = ""
+    val background: Boolean = true,
+    val detectUnread: Boolean = true,
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
+    val badge: Boolean = true,
+    val openLinks: Boolean = true
 )
+
+fun NotificationExportConfig.smart(): NotificationExportConfig = when (type) {
+    NotificationType.NONE -> this
+    NotificationType.WEB_API -> copy(type = NotificationType.NONE, pollUrl = "", wsUrl = "", registerUrl = "", authToken = "",
+        registerHeaders = "", pollHeaders = "", wsHeaders = "")
+    NotificationType.WEBSOCKET -> copy(type = NotificationType.NONE, pollUrl = "", pollHeaders = "")
+    NotificationType.POLLING -> copy(type = NotificationType.NONE, wsUrl = "", registerUrl = "", authToken = "",
+        wsHeaders = "", registerHeaders = "")
+}
+
+fun NotificationExportConfig.hasServer(): Boolean = smart().let {
+    it.background && (it.wsUrl.isNotBlank() || it.pollUrl.isNotBlank())
+}
+
+val WebViewConfig.legacyNotifications: Boolean
+    get() = enableNotificationPolyfill || enableNativeBridge && nativeBridgeCapabilities.notification
+
+fun WebViewConfig.withoutLegacyNotifications(): WebViewConfig = if (!legacyNotifications) this else copy(
+    enableNotificationPolyfill = false,
+    nativeBridgeCapabilities = nativeBridgeCapabilities.copy(notification = false)
+)
+
+fun ApkExportConfig.withSmartNotifications(web: WebViewConfig): ApkExportConfig {
+    val smart = notificationConfig.smart()
+    if (!web.legacyNotifications && smart === notificationConfig) return this
+    val bridgeOnly = !notificationEnabled && !web.enableNotificationPolyfill && web.legacyNotifications
+    return copy(
+        notificationEnabled = notificationEnabled || web.legacyNotifications,
+        notificationConfig = if (bridgeOnly) smart.copy(background = false, detectUnread = false) else smart
+    )
+}
+
+fun WebApp.unifyNotifications(): WebApp {
+    val options = apkExportConfig ?: if (webViewConfig.legacyNotifications) ApkExportConfig() else return this
+    val next = options.withSmartNotifications(webViewConfig)
+    if (next === apkExportConfig && !webViewConfig.legacyNotifications) return this
+    return copy(webViewConfig = webViewConfig.withoutLegacyNotifications(), apkExportConfig = next)
+}
 
 enum class Base64DeepLinkMode {
 
@@ -1685,7 +1728,11 @@ data class NativeBridgeCapabilities(
 )
 
 fun NativeBridgeCapabilities.withNotificationPolyfill(polyfillEnabled: Boolean): NativeBridgeCapabilities =
-    if (polyfillEnabled) copy(notification = true) else this
+    copy(
+        notification = polyfillEnabled,
+        notificationScheduled = polyfillEnabled && notificationScheduled,
+        notificationPersistent = polyfillEnabled && notificationPersistent
+    )
 
 fun notificationPolyfillOnlyCapabilities(): NativeBridgeCapabilities = NativeBridgeCapabilities(
     clipboard = false,

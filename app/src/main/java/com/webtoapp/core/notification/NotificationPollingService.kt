@@ -49,6 +49,9 @@ class NotificationPollingService : Service() {
         @Volatile
         private var isRunning = false
 
+        @Volatile
+        private var stopRequested = false
+
         fun start(
             context: Context,
             appName: String = "",
@@ -63,6 +66,7 @@ class NotificationPollingService : Service() {
                 return
             }
 
+            stopRequested = false
             val interval = pollIntervalMinutes.coerceAtLeast(MIN_INTERVAL_MINUTES)
             val intent = Intent(context, NotificationPollingService::class.java).apply {
                 putExtra(EXTRA_POLL_URL, pollUrl)
@@ -86,6 +90,7 @@ class NotificationPollingService : Service() {
         }
 
         fun stop(context: Context) {
+            stopRequested = true
             try {
                 clearPersistedConfig(context)
                 cancelRestart(context)
@@ -214,15 +219,11 @@ class NotificationPollingService : Service() {
     private var appName: String = ""
     private var allowAutoRestart: Boolean = false
 
-    private val seenNotificationFingerprints = object : LinkedHashMap<String, Boolean>(64, 0.75f, false) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > 256
-    }
-
     private val handler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
         override fun run() {
             performPoll()
-            handler.postDelayed(this, pollIntervalMinutes * 60 * 1000L)
+            handler.postDelayed(this, pollIntervalMinutes.coerceIn(5,1440) * 60000L)
         }
     }
 
@@ -237,6 +238,8 @@ class NotificationPollingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            SmartNotifications.pause(this)
+            stopRequested = true
             allowAutoRestart = false
             cancelRestart(this)
             clearPersistedConfig(this)
@@ -295,7 +298,7 @@ class NotificationPollingService : Service() {
         handler.removeCallbacks(pollRunnable)
         handler.postDelayed(pollRunnable, 10 * 1000L)
 
-        AppLogger.i(TAG, "轮询通知服务已启动: url=$pollUrl, interval=${pollIntervalMinutes}min")
+        AppLogger.i(TAG, "Notification feed started")
 
         return START_STICKY
     }
@@ -304,7 +307,7 @@ class NotificationPollingService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (allowAutoRestart) {
+        if (allowAutoRestart && !stopRequested) {
             scheduleRestart(this, "task_removed")
         }
     }
@@ -313,7 +316,7 @@ class NotificationPollingService : Service() {
         super.onDestroy()
         handler.removeCallbacks(pollRunnable)
         releaseWakeLock()
-        if (allowAutoRestart) {
+        if (allowAutoRestart && !stopRequested) {
             scheduleRestart(this, "service_destroyed")
         }
         isRunning = false
@@ -329,7 +332,7 @@ class NotificationPollingService : Service() {
             try {
                 val result = fetchPollUrl()
                 if (result != null) {
-                    handlePollResult(result)
+                    if (isRunning && !stopRequested) SmartNotifications.receive(this, result, appName, clickUrl, true)
                 }
             } catch (e: Exception) {
                 AppLogger.e(TAG, "轮询请求失败", e)
@@ -350,19 +353,8 @@ class NotificationPollingService : Service() {
                 connectTimeout = 15_000
                 readTimeout = 15_000
 
-                if (pollHeaders.isNotBlank()) {
-                    try {
-                        val headersObj = JSONObject(pollHeaders)
-                        val keys = headersObj.keys()
-                        while (keys.hasNext()) {
-                            val key = keys.next()
-                            setRequestProperty(key, headersObj.getString(key))
-                        }
-                    } catch (e: Exception) {
-                        AppLogger.w(TAG, "解析自定义 Headers 失败", e)
-                    }
-                }
-
+                instanceFollowRedirects = false
+                SmartNotifications.headers(pollHeaders).forEach { (name, value) -> setRequestProperty(name,value) }
                 if (getRequestProperty("Accept") == null) {
                     setRequestProperty("Accept", "application/json")
                 }
@@ -370,7 +362,17 @@ class NotificationPollingService : Service() {
 
             val responseCode = connection.responseCode
             if (responseCode in 200..299) {
-                return connection.inputStream.bufferedReader().use { it.readText() }
+                return connection.inputStream.bufferedReader().use { reader ->
+                    val text = StringBuilder()
+                    val buffer = CharArray(8192)
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        require(text.length + count <= 1048576)
+                        text.append(buffer,0,count)
+                    }
+                    text.toString()
+                }
             } else {
                 AppLogger.w(TAG, "轮询请求返回非 2xx: $responseCode")
                 return null
@@ -383,59 +385,13 @@ class NotificationPollingService : Service() {
         }
     }
 
-    private fun handlePollResult(jsonString: String) {
-        try {
-            val trimmed = jsonString.trim()
-            if (trimmed.isEmpty() || trimmed == "[]" || trimmed == "{}" || trimmed == "null") {
-                return
-            }
-
-            val notifications = mutableListOf<PollNotification>()
-
-            if (trimmed.startsWith("[")) {
-                val array = JSONArray(trimmed)
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    notifications.add(parseNotification(obj))
-                }
-            } else {
-                val obj = JSONObject(trimmed)
-                notifications.add(parseNotification(obj))
-            }
-
-            notifications.take(5).forEach(::showPollNotification)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "解析轮询结果失败: $jsonString", e)
-        }
-    }
-
-    private fun parseNotification(obj: JSONObject): PollNotification {
-        return PollNotification(
-            title = obj.optString("title", "").ifBlank { appName.ifBlank { Strings.genericNotificationLabel } },
-            body = obj.optString("body", ""),
-            url = NotificationClick.fromJson(obj) ?: clickUrl
-        )
-    }
-
-    private fun showPollNotification(notif: PollNotification) {
-        val fingerprint = "${notif.title}|${notif.body}|${notif.url}"
-        synchronized(seenNotificationFingerprints) {
-            if (seenNotificationFingerprints.containsKey(fingerprint)) return
-            seenNotificationFingerprints[fingerprint] = true
-        }
-        PushNotificationHelper.show(
-            this, CHANNEL_ID, notif.title, notif.body, notif.url,
-            notificationId = Math.abs("poll_$fingerprint".hashCode())
-        )
-    }
-
     private fun createNotificationChannel() {
         SafeNotificationChannels.ensure(
             context = this,
             id = CHANNEL_ID,
-            name = Strings.pollingNotificationChannelName.ifBlank { "Notifications" },
+            name = Strings.smartListening,
             importance = NotificationManager.IMPORTANCE_DEFAULT,
-            description = Strings.pollingNotificationChannelDescription
+            description = Strings.smartListening
         ) {
             setShowBadge(true)
         }
@@ -453,8 +409,8 @@ class NotificationPollingService : Service() {
         val iconResId = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_info_details
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle((if (appName.isNotBlank()) appName else Strings.genericAppLabel) + " - " + Strings.pollingNotificationServiceTitle)
-            .setContentText(Strings.pollingNotificationForegroundText.format(pollUrl, pollIntervalMinutes))
+            .setContentTitle((if (appName.isNotBlank()) appName else Strings.genericAppLabel) + " - " + Strings.notificationConfigTitle)
+            .setContentText(Strings.smartListening)
             .setSmallIcon(iconResId)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
@@ -480,10 +436,4 @@ class NotificationPollingService : Service() {
             wakeLock = null
         }
     }
-
-    private data class PollNotification(
-        val title: String,
-        val body: String,
-        val url: String
-    )
 }

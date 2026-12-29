@@ -473,6 +473,565 @@ object StringsE {
         AppLanguage.KOREAN -> "템플릿의 내용과 색상을 바꾸거나 웹사이트, HTML 또는 사진으로 시작하세요."
     }
 
+    val buildAppTitle: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "构建应用"
+        AppLanguage.ENGLISH -> "Build app"
+        AppLanguage.ARABIC -> "إنشاء تطبيق"
+        AppLanguage.PORTUGUESE -> "Criar aplicativo"
+        AppLanguage.SPANISH -> "Compilar aplicación"
+        AppLanguage.FRENCH -> "Créer l’application"
+        AppLanguage.GERMAN -> "App erstellen"
+        AppLanguage.RUSSIAN -> "Собрать приложение"
+        AppLanguage.JAPANESE -> "アプリをビルド"
+        AppLanguage.KOREAN -> "앱 빌드"
+    }
+
+    val desktopExport: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面应用"
+        AppLanguage.ENGLISH -> "Desktop"
+        AppLanguage.ARABIC -> "سطح المكتب"
+        AppLanguage.PORTUGUESE -> "Desktop"
+        AppLanguage.SPANISH -> "Escritorio"
+        AppLanguage.FRENCH -> "Bureau"
+        AppLanguage.GERMAN -> "Desktop"
+        AppLanguage.RUSSIAN -> "Для ПК"
+        AppLanguage.JAPANESE -> "デスクトップ"
+        AppLanguage.KOREAN -> "데스크톱"
+    }
+
+    val desktopUnavailable: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "该项目不支持桌面导出"
+        AppLanguage.ENGLISH -> "Desktop export is unavailable for this project"
+        AppLanguage.ARABIC -> "تصدير سطح المكتب غير متاح لهذا المشروع"
+        AppLanguage.PORTUGUESE -> "Exportação para desktop indisponível neste projeto"
+        AppLanguage.SPANISH -> "Este proyecto no admite la exportación de escritorio"
+        AppLanguage.FRENCH -> "Export de bureau indisponible pour ce projet"
+        AppLanguage.GERMAN -> "Desktop-Export für dieses Projekt nicht verfügbar"
+        AppLanguage.RUSSIAN -> "Для этого проекта недоступен экспорт на ПК"
+        AppLanguage.JAPANESE -> "このプロジェクトはデスクトップ出力に対応していません"
+        AppLanguage.KOREAN -> "이 프로젝트는 데스크톱 내보내기를 지원하지 않습니다"
+    }
+
+    val desktopPasswordRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用代理账号或在线验证时，请开启资源加密并设置至少 8 位密码。"
+        AppLanguage.ENGLISH -> "For proxy credentials or online verification, enable resource encryption and set a password of 8 or more characters."
+        AppLanguage.ARABIC -> "لبيانات الوكيل أو التحقق عبر الإنترنت، فعّل التشفير بكلمة مرور من 8 أحرف على الأقل."
+        AppLanguage.PORTUGUESE -> "Para usar credenciais de proxy ou verificação online, ative a criptografia com senha de 8 caracteres ou mais."
+        AppLanguage.SPANISH -> "Para usar credenciales de proxy o verificación en línea, activa el cifrado con una contraseña de 8 caracteres o más."
+        AppLanguage.FRENCH -> "Pour le proxy authentifié ou la vérification en ligne, activez le chiffrement avec un mot de passe de 8 caractères minimum."
+        AppLanguage.GERMAN -> "Für Proxy-Anmeldung oder Onlineprüfung die Verschlüsselung mit mindestens 8 Zeichen aktivieren."
+        AppLanguage.RUSSIAN -> "Для входа на прокси или онлайн-проверки включите шифрование с паролем от 8 символов."
+        AppLanguage.JAPANESE -> "プロキシ認証やオンライン認証には暗号化を有効にし、8 文字以上のパスワードを設定してください。"
+        AppLanguage.KOREAN -> "프록시 인증 또는 온라인 확인 시 리소스 암호화를 켜고 8자 이상의 비밀번호를 설정하세요."
+    }
+    val desktopOnlineHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每次启动都向 HTTPS 服务器验证激活码。使用 P-256 公钥，断网时保持锁定。"
+        AppLanguage.ENGLISH -> "Verify on every launch over HTTPS using a P-256 public key. The app stays locked offline."
+        AppLanguage.ARABIC -> "يتم التحقق عند كل تشغيل عبر HTTPS بمفتاح P-256 العام. يظل التطبيق مقفلاً دون اتصال."
+        AppLanguage.PORTUGUESE -> "Valida a cada início via HTTPS com chave pública P-256. O app fica bloqueado sem conexão."
+        AppLanguage.SPANISH -> "Verifica en cada inicio por HTTPS con clave pública P-256. Sin conexión permanece bloqueada."
+        AppLanguage.FRENCH -> "Vérification à chaque lancement via HTTPS avec une clé publique P-256. L’app reste verrouillée hors ligne."
+        AppLanguage.GERMAN -> "Bei jedem Start per HTTPS mit öffentlichem P-256-Schlüssel prüfen. Offline bleibt die App gesperrt."
+        AppLanguage.RUSSIAN -> "Проверка при каждом запуске по HTTPS с открытым ключом P-256. Без сети приложение заблокировано."
+        AppLanguage.JAPANESE -> "起動時に毎回 HTTPS と P-256 公開鍵で認証します。オフラインではロックを維持します。"
+        AppLanguage.KOREAN -> "시작할 때마다 HTTPS와 P-256 공개 키로 확인합니다. 오프라인에서는 잠금이 유지됩니다."
+    }
+    val desktopProtected: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请输入至少 8 位的资源加密密码或有效的激活码。"
+        AppLanguage.ENGLISH -> "Enter an encryption password of at least 8 characters or a valid activation code."
+        AppLanguage.ARABIC -> "أدخل كلمة مرور تشفير من 8 أحرف على الأقل أو رمز تفعيل صالحًا."
+        AppLanguage.PORTUGUESE -> "Digite uma senha de pelo menos 8 caracteres ou um código válido."
+        AppLanguage.SPANISH -> "Introduce una contraseña de al menos 8 caracteres o un código válido."
+        AppLanguage.FRENCH -> "Saisissez un mot de passe de 8 caractères minimum ou un code valide."
+        AppLanguage.GERMAN -> "Mindestens 8 Zeichen als Passwort oder einen gültigen Code eingeben."
+        AppLanguage.RUSSIAN -> "Введите пароль от 8 символов или действующий код активации."
+        AppLanguage.JAPANESE -> "8 文字以上の暗号化パスワードか有効な認証コードを入力してください。"
+        AppLanguage.KOREAN -> "8자 이상 암호화 비밀번호 또는 유효한 활성화 코드를 입력하세요."
+    }
+
+    val desktopUnlockFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请检查密码、激活码、有效期和剩余次数。"
+        AppLanguage.ENGLISH -> "Check the password, activation code, expiry and remaining uses."
+        AppLanguage.ARABIC -> "تحقق من كلمة المرور ورمز التفعيل والصلاحية وعدد الاستخدامات."
+        AppLanguage.PORTUGUESE -> "Confira a senha, o código de ativação, a validade e os usos restantes."
+        AppLanguage.SPANISH -> "Comprueba la contraseña, el código de activación, la validez y los usos restantes."
+        AppLanguage.FRENCH -> "Vérifiez le mot de passe, le code d’activation, sa validité et les utilisations restantes."
+        AppLanguage.GERMAN -> "Passwort, Aktivierungscode, Ablaufdatum und übrige Nutzungen prüfen."
+        AppLanguage.RUSSIAN -> "Проверьте пароль, код активации, срок и остаток запусков."
+        AppLanguage.JAPANESE -> "パスワード、認証コード、有効期限と残り回数を確認してください。"
+        AppLanguage.KOREAN -> "비밀번호, 활성화 코드, 유효기간과 남은 횟수를 확인하세요."
+    }
+
+    val desktopAccess: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用保护"
+        AppLanguage.ENGLISH -> "App protection"
+        AppLanguage.ARABIC -> "حماية التطبيق"
+        AppLanguage.PORTUGUESE -> "Proteção do aplicativo"
+        AppLanguage.SPANISH -> "Protección de la aplicación"
+        AppLanguage.FRENCH -> "Protection de l’application"
+        AppLanguage.GERMAN -> "App-Schutz"
+        AppLanguage.RUSSIAN -> "Защита приложения"
+        AppLanguage.JAPANESE -> "アプリの保護"
+        AppLanguage.KOREAN -> "앱 보호"
+    }
+
+    val desktopSecretHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每次启动输入，至少 8 个字符。密码不会写入导出包。"
+        AppLanguage.ENGLISH -> "At least 8 characters. Enter at each launch. The password is not included in the archive."
+        AppLanguage.ARABIC -> "أدخل 8 أحرف على الأقل عند كل تشغيل. لا تُحفظ كلمة المرور في الحزمة."
+        AppLanguage.PORTUGUESE -> "Mínimo de 8 caracteres. Digite a cada início. A senha fica fora do pacote."
+        AppLanguage.SPANISH -> "Mínimo de 8 caracteres. Introdúcela al iniciar. La contraseña no se incluye en el paquete."
+        AppLanguage.FRENCH -> "Au moins 8 caractères, à saisir au démarrage. Le mot de passe reste hors de l’archive."
+        AppLanguage.GERMAN -> "Mindestens 8 Zeichen, bei jedem Start eingeben. Das Passwort bleibt außerhalb des Pakets."
+        AppLanguage.RUSSIAN -> "Не менее 8 символов. Введите при каждом запуске. Пароль не входит в архив."
+        AppLanguage.JAPANESE -> "8 文字以上で毎回起動時に入力します。パスワードはパッケージに含まれません。"
+        AppLanguage.KOREAN -> "매번 실행할 때 8자 이상을 입력하세요. 비밀번호는 패키지에 포함되지 않습니다."
+    }
+
+    val desktopVersionError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "版本名请用 1.2.3 这样的数字格式，版本号须大于 0。"
+        AppLanguage.ENGLISH -> "Use a numeric version such as 1.2.3 and a positive build number."
+        AppLanguage.ARABIC -> "استخدم إصدارًا رقميًا مثل 1.2.3 ورقم بناء موجبًا."
+        AppLanguage.PORTUGUESE -> "Use uma versão como 1.2.3 e um número de compilação positivo."
+        AppLanguage.SPANISH -> "Usa una versión como 1.2.3 y un número de compilación positivo."
+        AppLanguage.FRENCH -> "Utilisez une version comme 1.2.3 et un numéro de build positif."
+        AppLanguage.GERMAN -> "Numerische Version wie 1.2.3 und positive Buildnummer verwenden."
+        AppLanguage.RUSSIAN -> "Укажите версию вида 1.2.3 и положительный номер сборки."
+        AppLanguage.JAPANESE -> "バージョン名は 1.2.3 形式、ビルド番号は正の値にしてください。"
+        AppLanguage.KOREAN -> "1.2.3 형식의 버전과 양수 빌드 번호를 사용하세요."
+    }
+
+    val desktopInvalidUa: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "User-Agent 含有无效字符"
+        AppLanguage.ENGLISH -> "Invalid characters in User-Agent"
+        AppLanguage.ARABIC -> "أحرف غير صالحة في User-Agent"
+        AppLanguage.PORTUGUESE -> "Caracteres inválidos no User-Agent"
+        AppLanguage.SPANISH -> "Caracteres no válidos en User-Agent"
+        AppLanguage.FRENCH -> "Caractères non valides dans User-Agent"
+        AppLanguage.GERMAN -> "Ungültige Zeichen im User-Agent"
+        AppLanguage.RUSSIAN -> "Недопустимые символы в User-Agent"
+        AppLanguage.JAPANESE -> "User-Agent に無効な文字があります"
+        AppLanguage.KOREAN -> "User-Agent에 잘못된 문자가 있습니다"
+    }
+
+    val desktopUrlError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请使用不含账号和密码的 HTTP 或 HTTPS 网址"
+        AppLanguage.ENGLISH -> "Use an HTTP or HTTPS URL without a username or password"
+        AppLanguage.ARABIC -> "استخدم رابط HTTP أو HTTPS بدون اسم مستخدم أو كلمة مرور"
+        AppLanguage.PORTUGUESE -> "Use um endereço HTTP ou HTTPS sem usuário ou senha"
+        AppLanguage.SPANISH -> "Usa una URL HTTP o HTTPS sin usuario ni contraseña"
+        AppLanguage.FRENCH -> "Utilisez une URL HTTP ou HTTPS sans identifiants"
+        AppLanguage.GERMAN -> "HTTP- oder HTTPS-Adresse ohne Zugangsdaten verwenden"
+        AppLanguage.RUSSIAN -> "Укажите HTTP- или HTTPS-адрес без логина и пароля"
+        AppLanguage.JAPANESE -> "ユーザー名やパスワードを含まない HTTP または HTTPS の URL を指定してください"
+        AppLanguage.KOREAN -> "사용자 이름과 비밀번호가 없는 HTTP 또는 HTTPS 주소를 사용하세요"
+    }
+
+    val desktopServerTemplateRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前模板未包含此项目所需的运行环境。请使用包含该运行环境的新版 WebToApp 导出。"
+        AppLanguage.ENGLISH -> "This template lacks the required runtime. Export with a version of WebToApp that includes it."
+        AppLanguage.ARABIC -> "يفتقر هذا القالب إلى بيئة التشغيل المطلوبة. صدّر التطبيق بإصدار من WebToApp يتضمنها."
+        AppLanguage.PORTUGUESE -> "O modelo não inclui o ambiente necessário. Exporte com uma versão do WebToApp que o inclua."
+        AppLanguage.SPANISH -> "Falta el entorno de ejecución necesario. Exporta con una versión de WebToApp que lo incluya."
+        AppLanguage.FRENCH -> "Ce modèle ne contient pas le moteur requis. Exportez avec une version de WebToApp qui l’inclut."
+        AppLanguage.GERMAN -> "Die erforderliche Laufzeit fehlt. Exportiere mit einer WebToApp-Version, die sie enthält."
+        AppLanguage.RUSSIAN -> "В шаблоне нет нужной среды выполнения. Используйте версию WebToApp с этой средой."
+        AppLanguage.JAPANESE -> "必要な実行環境がテンプレートにありません。この環境を含む WebToApp で書き出してください。"
+        AppLanguage.KOREAN -> "템플릿에 필요한 실행 환경이 없습니다. 이 환경이 포함된 WebToApp 버전에서 내보내세요."
+    }
+
+    val desktopServerDependencies: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "随应用打包的运行环境"
+        AppLanguage.ENGLISH -> "Runtime included in the app"
+        AppLanguage.ARABIC -> "بيئة التشغيل المضمنة في التطبيق"
+        AppLanguage.PORTUGUESE -> "Ambiente de execução incluído no app"
+        AppLanguage.SPANISH -> "Entorno de ejecución incluido en la aplicación"
+        AppLanguage.FRENCH -> "Environnement d’exécution inclus dans l’application"
+        AppLanguage.GERMAN -> "Mitgelieferte Laufzeitumgebung"
+        AppLanguage.RUSSIAN -> "Среда выполнения в составе приложения"
+        AppLanguage.JAPANESE -> "アプリに同梱する実行環境"
+        AppLanguage.KOREAN -> "앱에 포함되는 실행 환경"
+    }
+
+    val desktopMediaLimit: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网站应用的内嵌媒体过大，请压缩启动画面或背景音乐，或使用静态项目。"
+        AppLanguage.ENGLISH -> "Embedded media is too large for this website app. Compress the splash screen or music, or use a static project."
+        AppLanguage.ARABIC -> "حجم الوسائط المضمنة كبير جدًا. اضغط شاشة البداية أو الموسيقى أو استخدم مشروعًا ثابتًا."
+        AppLanguage.PORTUGUESE -> "Mídia incorporada muito grande. Comprima a abertura ou a música ou use um projeto estático."
+        AppLanguage.SPANISH -> "El contenido multimedia es demasiado grande. Comprime la presentación o la música o usa un proyecto estático."
+        AppLanguage.FRENCH -> "Médias intégrés trop volumineux. Compressez l’écran de démarrage ou la musique, ou utilisez un projet statique."
+        AppLanguage.GERMAN -> "Die eingebetteten Medien sind zu groß. Startbild oder Musik komprimieren oder ein statisches Projekt nutzen."
+        AppLanguage.RUSSIAN -> "Встроенные медиафайлы слишком велики. Сожмите заставку или музыку либо используйте статический проект."
+        AppLanguage.JAPANESE -> "埋め込むメディアが大きすぎます。起動画面や音楽を圧縮するか、静的プロジェクトを使用してください。"
+        AppLanguage.KOREAN -> "삽입한 미디어가 너무 큽니다. 시작 화면이나 음악을 압축하거나 정적 프로젝트를 사용하세요."
+    }
+
+    val desktopGoogleId: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "Google 桌面客户端 ID"
+        AppLanguage.ENGLISH -> "Google desktop client ID"
+        AppLanguage.ARABIC -> "معرّف عميل Google لسطح المكتب"
+        AppLanguage.PORTUGUESE -> "ID de cliente do Google para computador"
+        AppLanguage.SPANISH -> "ID de cliente de escritorio de Google"
+        AppLanguage.FRENCH -> "ID client Google pour ordinateur"
+        AppLanguage.GERMAN -> "Google-Desktop-Client-ID"
+        AppLanguage.RUSSIAN -> "ID клиента Google для ПК"
+        AppLanguage.JAPANESE -> "Google デスクトップ クライアント ID"
+        AppLanguage.KOREAN -> "Google 데스크톱 클라이언트 ID"
+    }
+
+    val desktopGoogleSecret: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面客户端密钥（可选，随应用分发）"
+        AppLanguage.ENGLISH -> "Desktop client secret (optional, bundled with the app)"
+        AppLanguage.ARABIC -> "سر عميل سطح المكتب (اختياري، يوزّع مع التطبيق)"
+        AppLanguage.PORTUGUESE -> "Segredo do cliente desktop (opcional, incluído no app)"
+        AppLanguage.SPANISH -> "Secreto del cliente de escritorio (opcional, incluido en la aplicación)"
+        AppLanguage.FRENCH -> "Secret du client de bureau (facultatif, distribué avec l’application)"
+        AppLanguage.GERMAN -> "Desktop-Clientschlüssel (optional, in der App enthalten)"
+        AppLanguage.RUSSIAN -> "Секрет клиента ПК (необязательно, входит в приложение)"
+        AppLanguage.JAPANESE -> "デスクトップ用シークレット（任意、アプリに同梱）"
+        AppLanguage.KOREAN -> "데스크톱 클라이언트 보안 비밀 (선택, 앱에 포함)"
+    }
+
+    val desktopReturnApp: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请返回应用继续。"
+        AppLanguage.ENGLISH -> "Return to the app to continue."
+        AppLanguage.ARABIC -> "ارجع إلى التطبيق للمتابعة."
+        AppLanguage.PORTUGUESE -> "Volte ao aplicativo para continuar."
+        AppLanguage.SPANISH -> "Vuelve a la aplicación para continuar."
+        AppLanguage.FRENCH -> "Revenez à l’application pour continuer."
+        AppLanguage.GERMAN -> "Kehren Sie zur App zurück."
+        AppLanguage.RUSSIAN -> "Вернитесь в приложение."
+        AppLanguage.JAPANESE -> "アプリに戻って続行してください。"
+        AppLanguage.KOREAN -> "계속하려면 앱으로 돌아가세요."
+    }
+
+    val desktopCompile: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "正在手机上编译缺失的原生依赖"
+        AppLanguage.ENGLISH -> "Compiling missing native dependencies on this device"
+        AppLanguage.ARABIC -> "جارٍ تجميع التبعيات الأصلية الناقصة على هذا الجهاز"
+        AppLanguage.PORTUGUESE -> "Compilando dependências nativas ausentes neste dispositivo"
+        AppLanguage.SPANISH -> "Compilando las dependencias nativas que faltan en este dispositivo"
+        AppLanguage.FRENCH -> "Compilation des dépendances natives manquantes sur cet appareil"
+        AppLanguage.GERMAN -> "Fehlende native Abhängigkeiten werden auf diesem Gerät kompiliert"
+        AppLanguage.RUSSIAN -> "Компиляция недостающих нативных зависимостей на устройстве"
+        AppLanguage.JAPANESE -> "不足しているネイティブ依存関係を端末でコンパイルしています"
+        AppLanguage.KOREAN -> "이 기기에서 누락된 네이티브 종속성 컴파일 중"
+    }
+
+
+
+    val desktopResolveDependencies: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动下载桌面依赖"
+        AppLanguage.ENGLISH -> "Download desktop dependencies automatically"
+        AppLanguage.ARABIC -> "تنزيل تبعيات سطح المكتب تلقائيًا"
+        AppLanguage.PORTUGUESE -> "Baixar dependências do desktop automaticamente"
+        AppLanguage.SPANISH -> "Descargar dependencias de escritorio automáticamente"
+        AppLanguage.FRENCH -> "Télécharger automatiquement les dépendances de bureau"
+        AppLanguage.GERMAN -> "Desktop-Abhängigkeiten automatisch laden"
+        AppLanguage.RUSSIAN -> "Автоматически скачивать зависимости для ПК"
+        AppLanguage.JAPANESE -> "デスクトップ用の依存パッケージを自動取得"
+        AppLanguage.KOREAN -> "데스크톱 의존성 자동 다운로드"
+    }
+
+    val desktopResolveHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "按目标平台从公共软件源下载并缓存依赖。软件源会收到包名和版本。手动选择的 ZIP 优先。 缺少预编译包时，会下载工具在手机上编译支持的扩展。"
+        AppLanguage.ENGLISH -> "Download and cache dependencies for the target platform. Public registries receive package names and versions. A selected ZIP takes priority. If binaries are missing, tools are downloaded to compile supported extensions on this device."
+        AppLanguage.ARABIC -> "يتم تنزيل تبعيات المنصة وتخزينها مؤقتًا. تتلقى المستودعات العامة أسماء الحزم وإصداراتها. الأولوية لملف ZIP المحدد. عند غياب الملفات الثنائية، تُنزّل الأدوات لتجميع الإضافات المدعومة على الجهاز."
+        AppLanguage.PORTUGUESE -> "Baixa e armazena as dependências da plataforma em cache. Os repositórios públicos recebem nomes e versões. O ZIP selecionado tem prioridade. Sem binários, o app baixa ferramentas para compilar extensões compatíveis no dispositivo."
+        AppLanguage.SPANISH -> "Descarga y guarda en caché las dependencias de la plataforma. Los registros públicos reciben nombres y versiones. El ZIP seleccionado tiene prioridad. Si faltan binarios, se descargan herramientas para compilar extensiones compatibles en el dispositivo."
+        AppLanguage.FRENCH -> "Télécharge et met en cache les dépendances de la plateforme. Les registres publics reçoivent les noms et versions. Le ZIP choisi est prioritaire. Si des binaires manquent, les outils nécessaires sont téléchargés pour compiler les extensions compatibles sur cet appareil."
+        AppLanguage.GERMAN -> "Lädt Abhängigkeiten für die Zielplattform in den Cache. Öffentliche Paketquellen erhalten Namen und Versionen. Eine gewählte ZIP-Datei hat Vorrang. Fehlen Binärpakete, werden Werkzeuge zum lokalen Kompilieren unterstützter Erweiterungen geladen."
+        AppLanguage.RUSSIAN -> "Зависимости для выбранной платформы сохраняются в кеше. Открытые репозитории получают имена и версии пакетов. Выбранный ZIP имеет приоритет. При отсутствии готовых сборок приложение загрузит инструменты и соберёт поддерживаемые расширения на устройстве."
+        AppLanguage.JAPANESE -> "対象環境の依存パッケージを取得してキャッシュします。公開レジストリに名前とバージョンを送信します。選択した ZIP を優先します。バイナリがない場合はツールを取得し、対応する拡張機能を端末上でコンパイルします。"
+        AppLanguage.KOREAN -> "대상 플랫폼의 의존성을 다운로드하고 캐시합니다. 공개 저장소로 패키지 이름과 버전이 전송됩니다. 선택한 ZIP을 우선합니다. 바이너리가 없으면 도구를 내려받아 지원되는 확장을 기기에서 컴파일합니다."
+    }
+
+    val desktopEntryError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请检查项目目录和入口文件"
+        AppLanguage.ENGLISH -> "Check the project folder and entry file"
+        AppLanguage.ARABIC -> "تحقق من مجلد المشروع وملف البدء"
+        AppLanguage.PORTUGUESE -> "Verifique a pasta do projeto e o arquivo de entrada"
+        AppLanguage.SPANISH -> "Comprueba la carpeta del proyecto y el archivo de inicio"
+        AppLanguage.FRENCH -> "Vérifiez le dossier du projet et le fichier d’entrée"
+        AppLanguage.GERMAN -> "Projektordner und Startdatei prüfen"
+        AppLanguage.RUSSIAN -> "Проверьте папку проекта и стартовый файл"
+        AppLanguage.JAPANESE -> "プロジェクトフォルダと開始ファイルを確認してください"
+        AppLanguage.KOREAN -> "프로젝트 폴더와 시작 파일을 확인하세요"
+    }
+
+    val desktopCorrupt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "模板校验失败，请重新下载"
+        AppLanguage.ENGLISH -> "Template verification failed. Download it again."
+        AppLanguage.ARABIC -> "فشل التحقق من القالب. أعد تنزيله."
+        AppLanguage.PORTUGUESE -> "Falha na verificação do modelo. Baixe novamente."
+        AppLanguage.SPANISH -> "No se pudo verificar la plantilla. Descárgala de nuevo."
+        AppLanguage.FRENCH -> "Échec de la vérification du modèle. Téléchargez-le à nouveau."
+        AppLanguage.GERMAN -> "Vorlagenprüfung fehlgeschlagen. Erneut herunterladen."
+        AppLanguage.RUSSIAN -> "Проверка шаблона не пройдена. Загрузите его ещё раз."
+        AppLanguage.JAPANESE -> "テンプレートの検証に失敗しました。もう一度ダウンロードしてください。"
+        AppLanguage.KOREAN -> "템플릿 검증에 실패했습니다. 다시 다운로드하세요."
+    }
+
+    val desktopCacheError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法读写模板缓存，请检查存储空间。"
+        AppLanguage.ENGLISH -> "Cannot access the template cache. Check available storage."
+        AppLanguage.ARABIC -> "تعذر الوصول إلى ذاكرة القوالب المؤقتة. تحقق من مساحة التخزين."
+        AppLanguage.PORTUGUESE -> "Não foi possível acessar o cache de modelos. Verifique o espaço livre."
+        AppLanguage.SPANISH -> "No se puede acceder a la caché de plantillas. Comprueba el espacio libre."
+        AppLanguage.FRENCH -> "Cache des modèles inaccessible. Vérifiez l’espace disponible."
+        AppLanguage.GERMAN -> "Kein Zugriff auf den Vorlagencache. Speicherplatz prüfen."
+        AppLanguage.RUSSIAN -> "Кэш шаблонов недоступен. Проверьте свободное место."
+        AppLanguage.JAPANESE -> "テンプレートのキャッシュにアクセスできません。空き容量を確認してください。"
+        AppLanguage.KOREAN -> "템플릿 캐시에 접근할 수 없습니다. 저장 공간을 확인하세요."
+    }
+
+    val desktopSignerError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "macOS 签名需要 ARM64 版 WebToApp"
+        AppLanguage.ENGLISH -> "macOS signing requires WebToApp for ARM64"
+        AppLanguage.ARABIC -> "يتطلب توقيع macOS إصدار ARM64 من WebToApp"
+        AppLanguage.PORTUGUESE -> "A assinatura do macOS exige WebToApp para ARM64"
+        AppLanguage.SPANISH -> "La firma de macOS requiere WebToApp para ARM64"
+        AppLanguage.FRENCH -> "La signature macOS nécessite WebToApp pour ARM64"
+        AppLanguage.GERMAN -> "macOS-Signierung erfordert WebToApp für ARM64"
+        AppLanguage.RUSSIAN -> "Для подписи macOS нужен WebToApp для ARM64"
+        AppLanguage.JAPANESE -> "macOS の署名には ARM64 版 WebToApp が必要です"
+        AppLanguage.KOREAN -> "macOS 서명에는 ARM64용 WebToApp이 필요합니다"
+    }
+
+    val desktopBuildError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面应用构建失败，请检查项目文件和剩余空间。"
+        AppLanguage.ENGLISH -> "Desktop build failed. Check the project files and free space."
+        AppLanguage.ARABIC -> "فشل إنشاء تطبيق سطح المكتب. تحقق من الملفات والمساحة المتاحة."
+        AppLanguage.PORTUGUESE -> "Falha ao criar o aplicativo. Verifique os arquivos e o espaço livre."
+        AppLanguage.SPANISH -> "Error al compilar. Comprueba los archivos y el espacio libre."
+        AppLanguage.FRENCH -> "Échec de la compilation. Vérifiez les fichiers et l’espace libre."
+        AppLanguage.GERMAN -> "Erstellen fehlgeschlagen. Projektdateien und Speicherplatz prüfen."
+        AppLanguage.RUSSIAN -> "Сборка не удалась. Проверьте файлы проекта и свободное место."
+        AppLanguage.JAPANESE -> "ビルドできません。ファイルと空き容量を確認してください。"
+        AppLanguage.KOREAN -> "빌드에 실패했습니다. 프로젝트 파일과 여유 공간을 확인하세요."
+    }
+
+    val desktopCached: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "所需模板和运行包已缓存"
+        AppLanguage.ENGLISH -> "Required templates and runtimes cached"
+        AppLanguage.ARABIC -> "تم تخزين القوالب وحزم التشغيل المطلوبة مؤقتًا"
+        AppLanguage.PORTUGUESE -> "Modelos e ambientes necessários em cache"
+        AppLanguage.SPANISH -> "Plantillas y entornos necesarios en caché"
+        AppLanguage.FRENCH -> "Modèles et environnements requis en cache"
+        AppLanguage.GERMAN -> "Benötigte Vorlagen und Laufzeitpakete im Cache"
+        AppLanguage.RUSSIAN -> "Нужные шаблоны и среды выполнения в кэше"
+        AppLanguage.JAPANESE -> "必要なテンプレートとランタイムをキャッシュ済み"
+        AppLanguage.KOREAN -> "필요한 템플릿과 런타임이 캐시에 저장됨"
+    }
+
+    val desktopDownload: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "导出时自动下载"
+        AppLanguage.ENGLISH -> "Automatic download on export"
+        AppLanguage.ARABIC -> "تنزيل تلقائي عند التصدير"
+        AppLanguage.PORTUGUESE -> "Download automático ao exportar"
+        AppLanguage.SPANISH -> "Descarga automática al exportar"
+        AppLanguage.FRENCH -> "Téléchargement automatique à l’export"
+        AppLanguage.GERMAN -> "Automatischer Download beim Export"
+        AppLanguage.RUSSIAN -> "Автозагрузка при экспорте"
+        AppLanguage.JAPANESE -> "エクスポート時に自動ダウンロード"
+        AppLanguage.KOREAN -> "내보낼 때 자동 다운로드"
+    }
+
+    val desktopClear: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "清除此平台的模板缓存"
+        AppLanguage.ENGLISH -> "Clear this platform’s template cache"
+        AppLanguage.ARABIC -> "مسح قالب هذه المنصة من الذاكرة المؤقتة"
+        AppLanguage.PORTUGUESE -> "Limpar o cache de modelos desta plataforma"
+        AppLanguage.SPANISH -> "Borrar la caché de esta plataforma"
+        AppLanguage.FRENCH -> "Vider le cache du modèle de cette plateforme"
+        AppLanguage.GERMAN -> "Vorlagencache dieser Plattform leeren"
+        AppLanguage.RUSSIAN -> "Удалить шаблон платформы из кэша"
+        AppLanguage.JAPANESE -> "このプラットフォームのキャッシュを削除"
+        AppLanguage.KOREAN -> "이 플랫폼의 템플릿 캐시 삭제"
+    }
+
+    val desktopMacHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "适用于 Apple 芯片。应用使用本地 Ad-hoc 签名，未经 Apple 公证。"
+        AppLanguage.ENGLISH -> "For Apple silicon. Signed locally with an ad hoc signature, without Apple notarization."
+        AppLanguage.ARABIC -> "لأجهزة Apple silicon. توقيع محلي مؤقت دون توثيق Apple."
+        AppLanguage.PORTUGUESE -> "Para Apple silicon. Assinatura ad hoc local, sem autenticação da Apple."
+        AppLanguage.SPANISH -> "Para Apple silicon. Firma ad hoc local sin certificación de Apple."
+        AppLanguage.FRENCH -> "Pour puce Apple. Signature ad hoc locale sans notarisation Apple."
+        AppLanguage.GERMAN -> "Für Apple Silicon. Lokale Ad-hoc-Signatur ohne Apple-Beglaubigung."
+        AppLanguage.RUSSIAN -> "Для Apple silicon. Локальная подпись Ad-hoc без нотариального заверения Apple."
+        AppLanguage.JAPANESE -> "Apple シリコン向け。ローカルのアドホック署名を使用し、Apple 公証はありません。"
+        AppLanguage.KOREAN -> "Apple Silicon용입니다. 로컬 임시 서명을 사용하며 Apple 공증을 받지 않았습니다."
+    }
+
+    val desktopWindowsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "完整解压后运行 EXE。需要 WebView2，应用未签名。"
+        AppLanguage.ENGLISH -> "Extract all files and run the unsigned EXE. Requires WebView2."
+        AppLanguage.ARABIC -> "فك ضغط جميع الملفات وشغّل EXE غير الموقّع. يتطلب WebView2."
+        AppLanguage.PORTUGUESE -> "Extraia tudo e execute o EXE sem assinatura. Requer WebView2."
+        AppLanguage.SPANISH -> "Extrae todo y ejecuta el EXE sin firma. Requiere WebView2."
+        AppLanguage.FRENCH -> "Extrayez tout et lancez le fichier EXE non signé. WebView2 requis."
+        AppLanguage.GERMAN -> "Alles entpacken und unsignierte EXE starten. WebView2 erforderlich."
+        AppLanguage.RUSSIAN -> "Распакуйте всё и запустите неподписанный EXE. Требуется WebView2."
+        AppLanguage.JAPANESE -> "すべて展開し、未署名の EXE を実行してください。WebView2 が必要です。"
+        AppLanguage.KOREAN -> "모두 압축 해제하고 서명되지 않은 EXE를 실행하세요. WebView2가 필요합니다."
+    }
+
+    val desktopLinuxHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "完整解压后运行同名程序。需要 GTK 3 和 WebKitGTK 4.1。"
+        AppLanguage.ENGLISH -> "Extract all files and run the app. Requires GTK 3 and WebKitGTK 4.1."
+        AppLanguage.ARABIC -> "فك ضغط الملفات وشغّل التطبيق. يتطلب GTK 3 وWebKitGTK 4.1."
+        AppLanguage.PORTUGUESE -> "Extraia tudo e execute o aplicativo. Requer GTK 3 e WebKitGTK 4.1."
+        AppLanguage.SPANISH -> "Extrae todo y ejecuta la aplicación. Requiere GTK 3 y WebKitGTK 4.1."
+        AppLanguage.FRENCH -> "Extrayez tout et lancez l’application. GTK 3 et WebKitGTK 4.1 requis."
+        AppLanguage.GERMAN -> "Alles entpacken und App starten. GTK 3 und WebKitGTK 4.1 erforderlich."
+        AppLanguage.RUSSIAN -> "Распакуйте всё и запустите приложение. Требуются GTK 3 и WebKitGTK 4.1."
+        AppLanguage.JAPANESE -> "すべて展開して実行してください。GTK 3 と WebKitGTK 4.1 が必要です。"
+        AppLanguage.KOREAN -> "모두 압축 해제하고 실행하세요. GTK 3와 WebKitGTK 4.1이 필요합니다."
+    }
+
+    val allowWebsiteDownloads: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许网页下载文件"
+        AppLanguage.ENGLISH -> "Allow website downloads"
+        AppLanguage.ARABIC -> "السماح بتنزيل الملفات من المواقع"
+        AppLanguage.PORTUGUESE -> "Permitir downloads de sites"
+        AppLanguage.SPANISH -> "Permitir descargas de sitios web"
+        AppLanguage.FRENCH -> "Autoriser les téléchargements depuis les sites web"
+        AppLanguage.GERMAN -> "Downloads von Websites zulassen"
+        AppLanguage.RUSSIAN -> "Разрешить скачивание файлов с сайтов"
+        AppLanguage.JAPANESE -> "ウェブサイトからのダウンロードを許可"
+        AppLanguage.KOREAN -> "웹사이트에서 파일 다운로드 허용"
+    }
+
+    val desktopInteractionHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "下载的文件保存在系统下载目录。"
+        AppLanguage.ENGLISH -> "Files are saved in the system Downloads folder."
+        AppLanguage.ARABIC -> "تُحفظ الملفات في مجلد التنزيلات بالنظام."
+        AppLanguage.PORTUGUESE -> "Os arquivos são salvos na pasta Downloads do sistema."
+        AppLanguage.SPANISH -> "Los archivos se guardan en la carpeta Descargas del sistema."
+        AppLanguage.FRENCH -> "Les fichiers sont enregistrés dans le dossier Téléchargements du système."
+        AppLanguage.GERMAN -> "Dateien werden im Downloadordner des Systems gespeichert."
+        AppLanguage.RUSSIAN -> "Файлы сохраняются в системной папке загрузок."
+        AppLanguage.JAPANESE -> "ファイルはシステムのダウンロードフォルダに保存されます。"
+        AppLanguage.KOREAN -> "파일은 시스템 다운로드 폴더에 저장됩니다."
+    }
+
+    val desktopCountdownHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "点击倒计时可暂停，再次点击按剩余时间继续。"
+        AppLanguage.ENGLISH -> "Click the countdown to pause. Click again to resume from the remaining time."
+        AppLanguage.ARABIC -> "انقر على العد التنازلي لإيقافه مؤقتًا، ثم انقر مجددًا لمتابعة الوقت المتبقي."
+        AppLanguage.PORTUGUESE -> "Clique na contagem para pausar. Clique de novo para retomar pelo tempo restante."
+        AppLanguage.SPANISH -> "Haz clic en la cuenta atrás para pausarla. Otro clic reanuda el tiempo restante."
+        AppLanguage.FRENCH -> "Cliquez sur le compte à rebours pour le suspendre. Cliquez à nouveau pour reprendre le temps restant."
+        AppLanguage.GERMAN -> "Klicken Sie auf den Countdown, um ihn anzuhalten. Ein weiterer Klick setzt die Restzeit fort."
+        AppLanguage.RUSSIAN -> "Нажмите на таймер для паузы. Нажмите ещё раз, чтобы продолжить отсчёт оставшегося времени."
+        AppLanguage.JAPANESE -> "カウントダウンをクリックすると一時停止し、もう一度クリックすると残り時間から再開します。"
+        AppLanguage.KOREAN -> "카운트다운을 클릭하면 일시 정지되고 다시 클릭하면 남은 시간부터 시작합니다."
+    }
+
+    val desktopSessionHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面应用使用临时会话。退出后不保留本次的 Cookie、站点存储和缓存。"
+        AppLanguage.ENGLISH -> "This desktop session is temporary. Cookies, site storage and cache are discarded on exit."
+        AppLanguage.ARABIC -> "جلسة مؤقتة. تُحذف ملفات تعريف الارتباط وبيانات الموقع وذاكرة التخزين المؤقت للجلسة عند الخروج."
+        AppLanguage.PORTUGUESE -> "Sessão temporária. Os cookies, o armazenamento do site e o cache desta sessão são descartados ao sair."
+        AppLanguage.SPANISH -> "Sesión temporal. Al salir se eliminan las cookies, los datos del sitio y la caché de esta sesión."
+        AppLanguage.FRENCH -> "Session temporaire. Les cookies, les données du site et le cache de cette session sont supprimés à la fermeture."
+        AppLanguage.GERMAN -> "Temporäre Sitzung. Cookies, Websitedaten und Cache dieser Sitzung werden beim Beenden verworfen."
+        AppLanguage.RUSSIAN -> "Временный сеанс. При выходе удаляются файлы cookie, данные сайта и кеш этого сеанса."
+        AppLanguage.JAPANESE -> "一時セッションを使用します。終了すると今回の Cookie、サイトデータ、キャッシュは破棄されます。"
+        AppLanguage.KOREAN -> "임시 세션입니다. 종료하면 이 세션의 쿠키, 사이트 저장소 및 캐시가 삭제됩니다."
+    }
+
+    val desktopResumeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重启后恢复同源网页和滚动位置。含查询参数或片段的地址不会保存。"
+        AppLanguage.ENGLISH -> "Reopen the last same-origin page at its scroll position. URLs with a query or fragment are excluded."
+        AppLanguage.ARABIC -> "استعادة آخر صفحة من الأصل نفسه وموضع التمرير. لا تُحفظ الروابط التي تحتوي على استعلام أو جزء."
+        AppLanguage.PORTUGUESE -> "Restaura a última página da mesma origem e a posição de rolagem. URLs com consulta ou fragmento são excluídas."
+        AppLanguage.SPANISH -> "Se restaura la última página del mismo origen y su posición de desplazamiento. Se excluyen URL con consulta o fragmento."
+        AppLanguage.FRENCH -> "Restaure la dernière page de même origine et sa position de défilement. Les URL avec paramètres ou fragment sont exclues."
+        AppLanguage.GERMAN -> "Stellt die letzte Seite desselben Ursprungs und ihre Scrollposition wieder her. URLs mit Abfrage oder Fragment werden ausgelassen."
+        AppLanguage.RUSSIAN -> "Восстанавливаются последняя страница того же источника и позиция прокрутки. Адреса с параметрами запроса или фрагментом исключаются."
+        AppLanguage.JAPANESE -> "同一オリジンの最後のページとスクロール位置を復元します。クエリやフラグメントを含む URL は保存しません。"
+        AppLanguage.KOREAN -> "동일 출처의 마지막 페이지와 스크롤 위치를 복원합니다. 쿼리나 프래그먼트가 있는 URL은 저장하지 않습니다."
+    }
+
+    val desktopEngine: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面浏览器内核"
+        AppLanguage.ENGLISH -> "Desktop browser engine"
+        AppLanguage.ARABIC -> "محرك متصفح سطح المكتب"
+        AppLanguage.PORTUGUESE -> "Motor do navegador de desktop"
+        AppLanguage.SPANISH -> "Motor del navegador de escritorio"
+        AppLanguage.FRENCH -> "Moteur du navigateur de bureau"
+        AppLanguage.GERMAN -> "Desktop-Browser-Engine"
+        AppLanguage.RUSSIAN -> "Движок браузера на компьютере"
+        AppLanguage.JAPANESE -> "デスクトップのブラウザーエンジン"
+        AppLanguage.KOREAN -> "데스크톱 브라우저 엔진"
+    }
+
+    val desktopFirefoxRequired: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "目标电脑需安装 Firefox 桌面版。应用使用独立窗口和独立数据目录。"
+        AppLanguage.ENGLISH -> "Install Firefox on the target computer. The app uses its own window and profile."
+        AppLanguage.ARABIC -> "يتطلب Firefox على الكمبيوتر. يستخدم التطبيق نافذة وملف تعريف خاصين به."
+        AppLanguage.PORTUGUESE -> "Instale o Firefox no computador de destino. O aplicativo usa uma janela e um perfil próprios."
+        AppLanguage.SPANISH -> "Instala Firefox en el equipo de destino. La aplicación usa una ventana y un perfil propios."
+        AppLanguage.FRENCH -> "Installez Firefox sur l’ordinateur cible. L’application utilise sa propre fenêtre et son propre profil."
+        AppLanguage.GERMAN -> "Firefox muss auf dem Zielcomputer installiert sein. Die App nutzt ein eigenes Fenster und Profil."
+        AppLanguage.RUSSIAN -> "Установите Firefox на компьютер. Приложение использует отдельное окно и профиль."
+        AppLanguage.JAPANESE -> "対象のパソコンに Firefox が必要です。アプリ専用のウィンドウとプロファイルを使います。"
+        AppLanguage.KOREAN -> "대상 컴퓨터에 Firefox가 필요합니다. 앱은 별도의 창과 프로필을 사용합니다."
+    }
+
+    val desktopWindowsGeckoHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "完整解压后运行 EXE。应用未签名。"
+        AppLanguage.ENGLISH -> "Extract all files and run the unsigned EXE."
+        AppLanguage.ARABIC -> "استخرج جميع الملفات وشغّل ملف EXE غير الموقّع."
+        AppLanguage.PORTUGUESE -> "Extraia todos os arquivos e execute o EXE não assinado."
+        AppLanguage.SPANISH -> "Extrae todo y ejecuta el EXE sin firmar."
+        AppLanguage.FRENCH -> "Extrayez tout et lancez le fichier EXE non signé."
+        AppLanguage.GERMAN -> "Alle Dateien entpacken und die unsignierte EXE starten."
+        AppLanguage.RUSSIAN -> "Извлеките все файлы и запустите неподписанный EXE."
+        AppLanguage.JAPANESE -> "すべて展開して未署名の EXE を実行してください。"
+        AppLanguage.KOREAN -> "모두 압축 해제하고 서명되지 않은 EXE를 실행하세요."
+    }
+
+    val desktopProxyError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "检查代理地址、端口、账号和绕过规则。PAC 需使用 HTTPS 或本机地址。"
+        AppLanguage.ENGLISH -> "Check proxy address, port, credentials and bypass rules. Use HTTPS or loopback for PAC."
+        AppLanguage.ARABIC -> "تحقق من عنوان الوكيل والمنفذ وبيانات الدخول والاستثناءات. استخدم HTTPS أو عنوانًا محليًا لملف PAC."
+        AppLanguage.PORTUGUESE -> "Confira endereço, porta, credenciais e exceções. Use HTTPS ou loopback para PAC."
+        AppLanguage.SPANISH -> "Revisa dirección, puerto, credenciales y excepciones. Usa HTTPS o loopback para PAC."
+        AppLanguage.FRENCH -> "Vérifiez l’adresse, le port, les identifiants et les exceptions. Pour PAC, utilisez HTTPS ou localhost."
+        AppLanguage.GERMAN -> "Adresse, Port, Anmeldedaten und Ausnahmen prüfen. Für PAC HTTPS oder Loopback verwenden."
+        AppLanguage.RUSSIAN -> "Проверьте адрес, порт, логин, пароль и исключения. Для PAC используйте HTTPS или localhost."
+        AppLanguage.JAPANESE -> "アドレス、ポート、認証情報、除外設定を確認してください。PAC は HTTPS またはローカルホストを使用します。"
+        AppLanguage.KOREAN -> "주소, 포트, 인증 정보와 예외를 확인하세요. PAC에는 HTTPS 또는 루프백을 사용하세요."
+    }
+
+    val desktopScope: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "工具栏、用户脚本和定时刷新在与入口同源的主页面运行。"
+        AppLanguage.ENGLISH -> "The toolbar, scripts and timed reloads run on top-level pages sharing the start page’s origin."
+        AppLanguage.ARABIC -> "يعمل شريط الأدوات والنصوص والتحديث التلقائي في الصفحات الرئيسية من أصل صفحة البدء."
+        AppLanguage.PORTUGUESE -> "A barra, os scripts e a atualização automática funcionam nas páginas principais da mesma origem da inicial."
+        AppLanguage.SPANISH -> "La barra, los scripts y la recarga automática funcionan en páginas principales del mismo origen que la inicial."
+        AppLanguage.FRENCH -> "La barre, les scripts et l’actualisation automatique fonctionnent sur les pages principales de même origine que la page initiale."
+        AppLanguage.GERMAN -> "Symbolleiste, Skripte und automatisches Neuladen gelten für Hauptseiten mit demselben Ursprung wie die Startseite."
+        AppLanguage.RUSSIAN -> "Панель, скрипты и автообновление работают на основных страницах того же источника, что и стартовая."
+        AppLanguage.JAPANESE -> "ツールバー、スクリプト、自動更新は開始ページと同一オリジンのメインページで動作します。"
+        AppLanguage.KOREAN -> "도구 모음, 스크립트와 자동 새로고침은 시작 페이지와 출처가 같은 기본 페이지에서 작동합니다."
+    }
+
+    val desktopSaved: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已保存到「我的文件」"
+        AppLanguage.ENGLISH -> "Saved to My files"
+        AppLanguage.ARABIC -> "تم الحفظ في ملفاتي"
+        AppLanguage.PORTUGUESE -> "Salvo em Meus arquivos"
+        AppLanguage.SPANISH -> "Guardado en Mis archivos"
+        AppLanguage.FRENCH -> "Enregistré dans Mes fichiers"
+        AppLanguage.GERMAN -> "In „Meine Dateien“ gespeichert"
+        AppLanguage.RUSSIAN -> "Сохранено в «Мои файлы»"
+        AppLanguage.JAPANESE -> "マイファイルに保存しました"
+        AppLanguage.KOREAN -> "내 파일에 저장됨"
+    }
+
     val entryMode: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "轻入口 APK"
         AppLanguage.ENGLISH -> "Launcher APK"
@@ -2356,6 +2915,462 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Компиляция TypeScript в JavaScript с помощью esbuild перед запуском для ускорения старта"
         AppLanguage.JAPANESE -> "起動前に esbuild で TypeScript を JavaScript にコンパイルして起動を高速化"
         AppLanguage.KOREAN -> "시작 전 esbuild로 TypeScript를 JavaScript로 컴파일하여 빠른 시작"
+    }
+    val pageAcceleration: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网页加速"
+        AppLanguage.ENGLISH -> "Page speed"
+        AppLanguage.ARABIC -> "تسريع الصفحة"
+        AppLanguage.PORTUGUESE -> "Acelerar página"
+        AppLanguage.SPANISH -> "Acelerar página"
+        AppLanguage.FRENCH -> "Page rapide"
+        AppLanguage.GERMAN -> "Seitenladezeit"
+        AppLanguage.RUSSIAN -> "Ускорение"
+        AppLanguage.JAPANESE -> "ページ高速化"
+        AppLanguage.KOREAN -> "페이지 가속"
+    }
+    val optimizedImageQuality: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "图片质量"
+        AppLanguage.ENGLISH -> "Image quality"
+        AppLanguage.ARABIC -> "جودة الصور"
+        AppLanguage.PORTUGUESE -> "Qualidade da imagem"
+        AppLanguage.SPANISH -> "Calidad de imagen"
+        AppLanguage.FRENCH -> "Qualité des images"
+        AppLanguage.GERMAN -> "Bildqualität"
+        AppLanguage.RUSSIAN -> "Качество изображений"
+        AppLanguage.JAPANESE -> "画質"
+        AppLanguage.KOREAN -> "이미지 품질"
+    }
+    val perfMinifySvg: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "精简 SVG"
+        AppLanguage.ENGLISH -> "Minify SVG"
+        AppLanguage.ARABIC -> "تصغير SVG"
+        AppLanguage.PORTUGUESE -> "Minificar SVG"
+        AppLanguage.SPANISH -> "Minificar SVG"
+        AppLanguage.FRENCH -> "Minifier les SVG"
+        AppLanguage.GERMAN -> "SVG minimieren"
+        AppLanguage.RUSSIAN -> "Сжать SVG"
+        AppLanguage.JAPANESE -> "SVG を圧縮"
+        AppLanguage.KOREAN -> "SVG 압축"
+    }
+    val playbackMode: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "媒体播放方式"
+        AppLanguage.ENGLISH -> "Media playback"
+        AppLanguage.ARABIC -> "تشغيل الوسائط"
+        AppLanguage.PORTUGUESE -> "Reprodução de mídia"
+        AppLanguage.SPANISH -> "Reproducción multimedia"
+        AppLanguage.FRENCH -> "Lecture multimédia"
+        AppLanguage.GERMAN -> "Medienwiedergabe"
+        AppLanguage.RUSSIAN -> "Воспроизведение"
+        AppLanguage.JAPANESE -> "メディア再生"
+        AppLanguage.KOREAN -> "미디어 재생"
+    }
+    val playbackPage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅网页"
+        AppLanguage.ENGLISH -> "Page only"
+        AppLanguage.ARABIC -> "الصفحة فقط"
+        AppLanguage.PORTUGUESE -> "Só página"
+        AppLanguage.SPANISH -> "Solo página"
+        AppLanguage.FRENCH -> "Page seule"
+        AppLanguage.GERMAN -> "Nur Seite"
+        AppLanguage.RUSSIAN -> "На странице"
+        AppLanguage.JAPANESE -> "ページのみ"
+        AppLanguage.KOREAN -> "페이지만"
+    }
+    val playbackControls: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统控制"
+        AppLanguage.ENGLISH -> "System controls"
+        AppLanguage.ARABIC -> "تحكم النظام"
+        AppLanguage.PORTUGUESE -> "Controles"
+        AppLanguage.SPANISH -> "Controles"
+        AppLanguage.FRENCH -> "Commandes"
+        AppLanguage.GERMAN -> "Steuerung"
+        AppLanguage.RUSSIAN -> "Управление"
+        AppLanguage.JAPANESE -> "システム操作"
+        AppLanguage.KOREAN -> "시스템 제어"
+    }
+    val playbackBackground: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "后台播放"
+        AppLanguage.ENGLISH -> "Background"
+        AppLanguage.ARABIC -> "في الخلفية"
+        AppLanguage.PORTUGUESE -> "Em segundo plano"
+        AppLanguage.SPANISH -> "Segundo plano"
+        AppLanguage.FRENCH -> "Arrière-plan"
+        AppLanguage.GERMAN -> "Hintergrund"
+        AppLanguage.RUSSIAN -> "В фоне"
+        AppLanguage.JAPANESE -> "バックグラウンド"
+        AppLanguage.KOREAN -> "백그라운드"
+    }
+    val playbackControlsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "使用系统媒体控件暂停或继续播放，切到后台时暂停。"
+        AppLanguage.ENGLISH -> "Use system media controls to pause or resume. Playback pauses in the background."
+        AppLanguage.ARABIC -> "استخدم عناصر تحكم النظام للإيقاف المؤقت والاستئناف. يتوقف التشغيل في الخلفية."
+        AppLanguage.PORTUGUESE -> "Use os controles do sistema para pausar ou retomar. A reprodução pausa em segundo plano."
+        AppLanguage.SPANISH -> "Usa los controles del sistema para pausar o reanudar. La reproducción se pausa en segundo plano."
+        AppLanguage.FRENCH -> "Contrôlez la lecture avec le système. Elle se met en pause en arrière-plan."
+        AppLanguage.GERMAN -> "Die Wiedergabe lässt sich über das System steuern und pausiert im Hintergrund."
+        AppLanguage.RUSSIAN -> "Системные кнопки управляют воспроизведением. В фоне оно приостанавливается."
+        AppLanguage.JAPANESE -> "システムのメディア操作で一時停止や再開ができます。バックグラウンドでは一時停止します。"
+        AppLanguage.KOREAN -> "시스템 미디어 제어로 일시 중지하거나 재개합니다. 백그라운드에서는 일시 중지됩니다."
+    }
+    val playbackBackgroundHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "切到后台时继续播放，并保留系统媒体控制。"
+        AppLanguage.ENGLISH -> "Keep playing in the background with system media controls."
+        AppLanguage.ARABIC -> "استمر في التشغيل في الخلفية مع عناصر تحكم النظام."
+        AppLanguage.PORTUGUESE -> "Continue em segundo plano com os controles do sistema."
+        AppLanguage.SPANISH -> "Continúa en segundo plano con los controles del sistema."
+        AppLanguage.FRENCH -> "La lecture continue en arrière-plan avec les commandes du système."
+        AppLanguage.GERMAN -> "Die Wiedergabe läuft im Hintergrund mit Systemsteuerung weiter."
+        AppLanguage.RUSSIAN -> "Воспроизведение в фоне с системными элементами управления."
+        AppLanguage.JAPANESE -> "バックグラウンドでも再生を続け、システムのメディア操作を使えます。"
+        AppLanguage.KOREAN -> "백그라운드에서도 계속 재생하며 시스템 미디어 제어를 사용합니다."
+    }
+    val bridgeNativeOnly: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅原生接口"
+        AppLanguage.ENGLISH -> "Bridge only"
+        AppLanguage.ARABIC -> "الجسر فقط"
+        AppLanguage.PORTUGUESE -> "Só ponte"
+        AppLanguage.SPANISH -> "Solo puente"
+        AppLanguage.FRENCH -> "Pont seul"
+        AppLanguage.GERMAN -> "Nur Bridge"
+        AppLanguage.RUSSIAN -> "Только мост"
+        AppLanguage.JAPANESE -> "ブリッジのみ"
+        AppLanguage.KOREAN -> "브리지만"
+    }
+    val bridgeWebOnly: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅网页"
+        AppLanguage.ENGLISH -> "Web only"
+        AppLanguage.ARABIC -> "الويب فقط"
+        AppLanguage.PORTUGUESE -> "Só Web"
+        AppLanguage.SPANISH -> "Solo web"
+        AppLanguage.FRENCH -> "Web seul"
+        AppLanguage.GERMAN -> "Nur Web"
+        AppLanguage.RUSSIAN -> "Только веб"
+        AppLanguage.JAPANESE -> "ウェブのみ"
+        AppLanguage.KOREAN -> "웹만"
+    }
+    val bridgeAndWeb: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "接口和网页"
+        AppLanguage.ENGLISH -> "Bridge + web"
+        AppLanguage.ARABIC -> "الجسر والويب"
+        AppLanguage.PORTUGUESE -> "Ponte + Web"
+        AppLanguage.SPANISH -> "Puente y web"
+        AppLanguage.FRENCH -> "Pont et web"
+        AppLanguage.GERMAN -> "Bridge + Web"
+        AppLanguage.RUSSIAN -> "Мост и веб"
+        AppLanguage.JAPANESE -> "両方"
+        AppLanguage.KOREAN -> "둘 다"
+    }
+    val bridgeAccessHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅原生接口允许网页调用 NativeBridge。选择“接口和网页”还会为缺少标准 API 的网页提供兼容支持。"
+        AppLanguage.ENGLISH -> "Bridge only lets pages call NativeBridge. Bridge + web also supplies missing web APIs."
+        AppLanguage.ARABIC -> "يسمح الجسر فقط للصفحات باستدعاء NativeBridge. يوفّر خيار الجسر والويب أيضًا واجهات الويب الناقصة."
+        AppLanguage.PORTUGUESE -> "Só ponte permite chamar NativeBridge. Ponte + Web também fornece APIs Web ausentes."
+        AppLanguage.SPANISH -> "Solo puente permite llamar a NativeBridge. Puente y web también ofrece las API web que falten."
+        AppLanguage.FRENCH -> "Pont seul autorise les appels à NativeBridge. Pont et web fournit aussi les API web manquantes."
+        AppLanguage.GERMAN -> "Nur Bridge erlaubt Aufrufe von NativeBridge. Bridge + Web ergänzt auch fehlende Web-APIs."
+        AppLanguage.RUSSIAN -> "В режиме «Только мост» доступен NativeBridge. «Мост и веб» также добавляет недостающие веб-API."
+        AppLanguage.JAPANESE -> "「ブリッジのみ」は NativeBridge の呼び出しを許可します。「両方」は不足しているウェブ API も補います。"
+        AppLanguage.KOREAN -> "브리지만 선택하면 NativeBridge 호출을 허용합니다. 둘 다 선택하면 누락된 웹 API도 제공합니다."
+    }
+    val videoKeepOrientation: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保持方向"
+        AppLanguage.ENGLISH -> "Keep"
+        AppLanguage.ARABIC -> "دون تغيير"
+        AppLanguage.PORTUGUESE -> "Manter"
+        AppLanguage.SPANISH -> "Mantener"
+        AppLanguage.FRENCH -> "Conserver"
+        AppLanguage.GERMAN -> "Beibehalten"
+        AppLanguage.RUSSIAN -> "Сохранить"
+        AppLanguage.JAPANESE -> "維持"
+        AppLanguage.KOREAN -> "유지"
+    }
+    val videoAutoLandscape: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "自动横屏"
+        AppLanguage.ENGLISH -> "Auto"
+        AppLanguage.ARABIC -> "تلقائي"
+        AppLanguage.PORTUGUESE -> "Auto"
+        AppLanguage.SPANISH -> "Auto"
+        AppLanguage.FRENCH -> "Auto"
+        AppLanguage.GERMAN -> "Auto"
+        AppLanguage.RUSSIAN -> "Авто"
+        AppLanguage.JAPANESE -> "自動横向き"
+        AppLanguage.KOREAN -> "자동 가로"
+    }
+    val videoFixedLandscape: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "固定横屏"
+        AppLanguage.ENGLISH -> "Landscape"
+        AppLanguage.ARABIC -> "أفقي ثابت"
+        AppLanguage.PORTUGUESE -> "Paisagem"
+        AppLanguage.SPANISH -> "Horizontal"
+        AppLanguage.FRENCH -> "Paysage"
+        AppLanguage.GERMAN -> "Querformat"
+        AppLanguage.RUSSIAN -> "Альбомная"
+        AppLanguage.JAPANESE -> "横向き固定"
+        AppLanguage.KOREAN -> "가로 고정"
+    }
+    val desktopSharedOptionsHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "图标样式、环境隔离、后台运行、诊断日志和智能通知与 APK 共用，修改会自动保存到项目。"
+        AppLanguage.ENGLISH -> "Icon style, isolation, background activity, diagnostic logging and smart notifications are shared with APK builds and saved to the project automatically."
+        AppLanguage.ARABIC -> "يُحفظ نمط الأيقونة والعزل والتشغيل في الخلفية والتسجيل التشخيصي والإشعارات الذكية تلقائيًا في المشروع وتُستخدم أيضًا في APK."
+        AppLanguage.PORTUGUESE -> "O estilo do ícone, o isolamento, a execução em segundo plano, os logs de diagnóstico e as notificações inteligentes são compartilhados com o APK e salvos automaticamente no projeto."
+        AppLanguage.SPANISH -> "El estilo del icono, el aislamiento, la ejecución en segundo plano, los registros de diagnóstico y las notificaciones inteligentes se comparten con el APK y se guardan automáticamente en el proyecto."
+        AppLanguage.FRENCH -> "Le style de l’icône, l’isolation, l’exécution en arrière-plan, les journaux de diagnostic et les notifications intelligentes sont communs à l’APK et enregistrés automatiquement dans le projet."
+        AppLanguage.GERMAN -> "Symbolstil, Isolation, Hintergrundbetrieb, Diagnoseprotokolle und intelligente Benachrichtigungen gelten auch für das APK und werden automatisch im Projekt gespeichert."
+        AppLanguage.RUSSIAN -> "Стиль значка, изоляция, фоновая работа, диагностические журналы и умные уведомления общие с APK. Изменения автоматически сохраняются в проекте."
+        AppLanguage.JAPANESE -> "アイコンのスタイル、環境の分離、バックグラウンド動作、診断ログ、スマート通知は APK と共通で、プロジェクトに自動保存されます。"
+        AppLanguage.KOREAN -> "아이콘 스타일, 격리, 백그라운드 실행, 진단 로그, 스마트 알림은 APK와 공유되며 프로젝트에 자동 저장됩니다."
+    }
+    val shareTextLinks: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文本和链接"
+        AppLanguage.ENGLISH -> "Text & links"
+        AppLanguage.ARABIC -> "نص وروابط"
+        AppLanguage.PORTUGUESE -> "Texto e links"
+        AppLanguage.SPANISH -> "Texto y enlaces"
+        AppLanguage.FRENCH -> "Texte et liens"
+        AppLanguage.GERMAN -> "Text und Links"
+        AppLanguage.RUSSIAN -> "Текст и ссылки"
+        AppLanguage.JAPANESE -> "テキストとリンク"
+        AppLanguage.KOREAN -> "텍스트 및 링크"
+    }
+    val shareAllTypes: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "两者都收"
+        AppLanguage.ENGLISH -> "Both"
+        AppLanguage.ARABIC -> "كلاهما"
+        AppLanguage.PORTUGUESE -> "Ambos"
+        AppLanguage.SPANISH -> "Ambos"
+        AppLanguage.FRENCH -> "Les deux"
+        AppLanguage.GERMAN -> "Beides"
+        AppLanguage.RUSSIAN -> "Оба"
+        AppLanguage.JAPANESE -> "両方"
+        AppLanguage.KOREAN -> "둘 다"
+    }
+    val shareDesktopInput: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "将图片、文本或链接拖入窗口，或在页面空白处粘贴。"
+        AppLanguage.ENGLISH -> "Drop images, text or links into the window, or paste outside text fields."
+        AppLanguage.ARABIC -> "اسحب الصور أو النصوص أو الروابط إلى النافذة، أو الصق خارج حقول النص."
+        AppLanguage.PORTUGUESE -> "Arraste imagens, texto ou links para a janela ou cole fora dos campos de texto."
+        AppLanguage.SPANISH -> "Arrastra imágenes, texto o enlaces a la ventana o pega fuera de los campos de texto."
+        AppLanguage.FRENCH -> "Glissez des images, du texte ou des liens dans la fenêtre ou collez-les hors des champs de texte."
+        AppLanguage.GERMAN -> "Bilder, Text oder Links ins Fenster ziehen oder außerhalb von Textfeldern einfügen."
+        AppLanguage.RUSSIAN -> "Перетащите картинки, текст или ссылки в окно или вставьте их вне текстовых полей."
+        AppLanguage.JAPANESE -> "画像、テキスト、リンクをウィンドウにドロップするか、入力欄の外で貼り付けます。"
+        AppLanguage.KOREAN -> "이미지, 텍스트 또는 링크를 창에 끌어 놓거나 입력란 밖에서 붙여넣으세요."
+    }
+    val shareTextFileHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "上传时，文本和链接会保存为 shared.txt。"
+        AppLanguage.ENGLISH -> "Text and links are uploaded as shared.txt."
+        AppLanguage.ARABIC -> "يُرفع النص والروابط في ملف shared.txt."
+        AppLanguage.PORTUGUESE -> "Textos e links são enviados como shared.txt."
+        AppLanguage.SPANISH -> "El texto y los enlaces se suben como shared.txt."
+        AppLanguage.FRENCH -> "Le texte et les liens sont envoyés dans shared.txt."
+        AppLanguage.GERMAN -> "Text und Links werden als shared.txt hochgeladen."
+        AppLanguage.RUSSIAN -> "Текст и ссылки загружаются как shared.txt."
+        AppLanguage.JAPANESE -> "テキストとリンクは shared.txt としてアップロードされます。"
+        AppLanguage.KOREAN -> "텍스트와 링크는 shared.txt로 업로드됩니다."
+    }
+    val volumeKeyRouting: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "音量键"
+        AppLanguage.ENGLISH -> "Volume keys"
+        AppLanguage.ARABIC -> "مفاتيح الصوت"
+        AppLanguage.PORTUGUESE -> "Teclas de volume"
+        AppLanguage.SPANISH -> "Teclas de volumen"
+        AppLanguage.FRENCH -> "Touches de volume"
+        AppLanguage.GERMAN -> "Lautstärketasten"
+        AppLanguage.RUSSIAN -> "Клавиши громкости"
+        AppLanguage.JAPANESE -> "音量キー"
+        AppLanguage.KOREAN -> "볼륨 키"
+    }
+    val volumeSystemOnly: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅系统"
+        AppLanguage.ENGLISH -> "System only"
+        AppLanguage.ARABIC -> "النظام فقط"
+        AppLanguage.PORTUGUESE -> "Só sistema"
+        AppLanguage.SPANISH -> "Solo sistema"
+        AppLanguage.FRENCH -> "Système seul"
+        AppLanguage.GERMAN -> "Nur System"
+        AppLanguage.RUSSIAN -> "Система"
+        AppLanguage.JAPANESE -> "システムのみ"
+        AppLanguage.KOREAN -> "시스템만"
+    }
+    val volumeSystemPage: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统和网页"
+        AppLanguage.ENGLISH -> "System + page"
+        AppLanguage.ARABIC -> "النظام والصفحة"
+        AppLanguage.PORTUGUESE -> "Sistema e página"
+        AppLanguage.SPANISH -> "Sistema y web"
+        AppLanguage.FRENCH -> "Système et page"
+        AppLanguage.GERMAN -> "System + Seite"
+        AppLanguage.RUSSIAN -> "Система и сайт"
+        AppLanguage.JAPANESE -> "両方"
+        AppLanguage.KOREAN -> "시스템과 웹"
+    }
+    val volumeDesktopHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "应用只能处理系统传给窗口的音量键。"
+        AppLanguage.ENGLISH -> "The app can handle only volume keys passed to its window by the system."
+        AppLanguage.ARABIC -> "يستجيب التطبيق فقط لمفاتيح الصوت التي يرسلها النظام إلى النافذة."
+        AppLanguage.PORTUGUESE -> "O app só recebe teclas de volume enviadas pelo sistema à janela."
+        AppLanguage.SPANISH -> "La app solo recibe las teclas de volumen que el sistema envía a la ventana."
+        AppLanguage.FRENCH -> "L’application reçoit uniquement les touches de volume transmises par le système à la fenêtre."
+        AppLanguage.GERMAN -> "Die App verarbeitet nur Lautstärketasten, die das System an das Fenster weitergibt."
+        AppLanguage.RUSSIAN -> "Приложение получает только те нажатия клавиш громкости, которые система передаёт окну."
+        AppLanguage.JAPANESE -> "システムがウィンドウに渡した音量キーだけを処理できます。"
+        AppLanguage.KOREAN -> "시스템이 앱 창에 전달하는 볼륨 키만 처리할 수 있습니다."
+    }
+    val logsSaveOnly: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅记录"
+        AppLanguage.ENGLISH -> "Save only"
+        AppLanguage.ARABIC -> "حفظ فقط"
+        AppLanguage.PORTUGUESE -> "Só gravar"
+        AppLanguage.SPANISH -> "Solo guardar"
+        AppLanguage.FRENCH -> "Enregistrer"
+        AppLanguage.GERMAN -> "Speichern"
+        AppLanguage.RUSSIAN -> "Запись"
+        AppLanguage.JAPANESE -> "記録のみ"
+        AppLanguage.KOREAN -> "기록만"
+    }
+    val logsExisting: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "仅读取旧日志"
+        AppLanguage.ENGLISH -> "Read existing"
+        AppLanguage.ARABIC -> "قراءة السابق"
+        AppLanguage.PORTUGUESE -> "Ler anteriores"
+        AppLanguage.SPANISH -> "Leer previos"
+        AppLanguage.FRENCH -> "Lire l’historique"
+        AppLanguage.GERMAN -> "Alte lesen"
+        AppLanguage.RUSSIAN -> "Чтение"
+        AppLanguage.JAPANESE -> "既存の閲覧"
+        AppLanguage.KOREAN -> "기존 로그 읽기"
+    }
+    val logsSaveAndRead: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "记录并可读"
+        AppLanguage.ENGLISH -> "Save + read"
+        AppLanguage.ARABIC -> "حفظ وقراءة"
+        AppLanguage.PORTUGUESE -> "Gravar e ler"
+        AppLanguage.SPANISH -> "Guardar y leer"
+        AppLanguage.FRENCH -> "Écrire et lire"
+        AppLanguage.GERMAN -> "Beides"
+        AppLanguage.RUSSIAN -> "Оба"
+        AppLanguage.JAPANESE -> "記録と閲覧"
+        AppLanguage.KOREAN -> "기록 및 읽기"
+    }
+    val logsReadHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "文件提供器允许经授权的文件管理器只读访问日志。关闭记录不会删除已有日志。"
+        AppLanguage.ENGLISH -> "Authorized file managers have read-only access through the document provider. Stopping recording keeps existing logs."
+        AppLanguage.ARABIC -> "يمكن لمديري الملفات المصرح لهم قراءة السجلات فقط عبر موفر المستندات. لا يؤدي إيقاف التسجيل إلى حذف السجلات السابقة."
+        AppLanguage.PORTUGUESE -> "Gerenciadores autorizados podem apenas ler os logs pelo provedor de documentos. Parar a gravação mantém os logs existentes."
+        AppLanguage.SPANISH -> "Los gestores autorizados solo pueden leer los registros mediante el proveedor de documentos. Detener la grabación conserva los registros anteriores."
+        AppLanguage.FRENCH -> "Les gestionnaires autorisés peuvent lire les journaux via le fournisseur de documents. L’arrêt de l’enregistrement conserve les anciens journaux."
+        AppLanguage.GERMAN -> "Autorisierte Dateimanager haben über den Dokumentanbieter nur Lesezugriff. Beim Stoppen bleiben vorhandene Protokolle erhalten."
+        AppLanguage.RUSSIAN -> "Файловые менеджеры с разрешением могут только читать журналы через поставщика документов. Остановка записи не удаляет журналы."
+        AppLanguage.JAPANESE -> "許可したファイル管理アプリはドキュメントプロバイダ経由でログを閲覧できます。記録を停止しても既存のログは残ります。"
+        AppLanguage.KOREAN -> "허용된 파일 관리자는 문서 제공자를 통해 로그를 읽을 수만 있습니다. 기록을 중단해도 기존 로그는 유지됩니다."
+    }
+    val logsDesktopHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "日志记录与 APK 共用。桌面端保存运行进程的标准输出和错误输出。"
+        AppLanguage.ENGLISH -> "Recording is shared with APK builds. Desktop apps save runtime output and errors."
+        AppLanguage.ARABIC -> "إعداد التسجيل مشترك مع APK. تحفظ تطبيقات سطح المكتب مخرجات التشغيل والأخطاء."
+        AppLanguage.PORTUGUESE -> "A gravação é compartilhada com o APK. Apps de desktop salvam a saída e os erros de execução."
+        AppLanguage.SPANISH -> "La grabación se comparte con el APK. Las apps de escritorio guardan la salida y los errores de ejecución."
+        AppLanguage.FRENCH -> "L’enregistrement est commun à l’APK. Les applications de bureau enregistrent les sorties et les erreurs du processus."
+        AppLanguage.GERMAN -> "Die Einstellung gilt auch für das APK. Desktop-Apps speichern Standard- und Fehlerausgabe."
+        AppLanguage.RUSSIAN -> "Настройка записи общая с APK. На компьютере сохраняются стандартный вывод и сообщения об ошибках."
+        AppLanguage.JAPANESE -> "記録設定は APK と共通です。デスクトップでは実行時の標準出力とエラー出力を保存します。"
+        AppLanguage.KOREAN -> "기록 설정은 APK와 공유됩니다. 데스크톱에서는 표준 출력과 오류 출력을 저장합니다."
+    }
+    val shareOpenConfirm: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许当前网页使用这个文件吗？"
+        AppLanguage.ENGLISH -> "Allow this page to use this file?"
+        AppLanguage.ARABIC -> "هل تسمح لهذه الصفحة باستخدام هذا الملف؟"
+        AppLanguage.PORTUGUESE -> "Permitir que esta página use este arquivo?"
+        AppLanguage.SPANISH -> "¿Permitir que esta página use este archivo?"
+        AppLanguage.FRENCH -> "Autoriser cette page à utiliser ce fichier ?"
+        AppLanguage.GERMAN -> "Darf diese Seite diese Datei verwenden?"
+        AppLanguage.RUSSIAN -> "Разрешить этой странице использовать файл?"
+        AppLanguage.JAPANESE -> "このページにファイルの使用を許可しますか？"
+        AppLanguage.KOREAN -> "이 페이지에서 이 파일을 사용하도록 허용할까요?"
+    }
+    val proxyPriorityHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目代理优先。关闭代理后会恢复原设置。"
+        AppLanguage.ENGLISH -> "The project proxy takes priority. Turn it off to restore the previous setting."
+        AppLanguage.ARABIC -> "لخادم وكيل المشروع الأولوية. أوقفه لاستعادة الإعداد السابق."
+        AppLanguage.PORTUGUESE -> "O proxy do projeto tem prioridade. Desative-o para restaurar a configuração anterior."
+        AppLanguage.SPANISH -> "El proxy del proyecto tiene prioridad. Desactívalo para restaurar el ajuste anterior."
+        AppLanguage.FRENCH -> "Le proxy du projet est prioritaire. Désactivez-le pour rétablir le réglage précédent."
+        AppLanguage.GERMAN -> "Der Projektproxy hat Vorrang. Deaktiviere ihn, um die vorherige Einstellung wiederherzustellen."
+        AppLanguage.RUSSIAN -> "Прокси проекта имеет приоритет. Отключите его, чтобы восстановить прежнюю настройку."
+        AppLanguage.JAPANESE -> "プロジェクトのプロキシが優先されます。オフにすると元の設定に戻ります。"
+        AppLanguage.KOREAN -> "프로젝트 프록시가 우선합니다. 프록시를 끄면 이전 설정이 복원됩니다."
+    }
+    val encryptedBuildFull: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已启用加密，每次都会完整构建。"
+        AppLanguage.ENGLISH -> "Encryption is on. Every build is a full build."
+        AppLanguage.ARABIC -> "التشفير مفعّل. يُعاد بناء التطبيق بالكامل في كل مرة."
+        AppLanguage.PORTUGUESE -> "Com a criptografia ativada, cada compilação é completa."
+        AppLanguage.SPANISH -> "Con el cifrado activado, cada compilación es completa."
+        AppLanguage.FRENCH -> "Le chiffrement est activé. Chaque compilation est complète."
+        AppLanguage.GERMAN -> "Bei aktivierter Verschlüsselung wird die App jedes Mal vollständig neu erstellt."
+        AppLanguage.RUSSIAN -> "При включённом шифровании каждый раз выполняется полная сборка."
+        AppLanguage.JAPANESE -> "暗号化が有効なため、毎回フルビルドを行います。"
+        AppLanguage.KOREAN -> "암호화가 켜져 있어 매번 전체 빌드를 수행합니다."
+    }
+    val proxyEndpointError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请填写代理主机名或 IP，端口范围为 1–65535。"
+        AppLanguage.ENGLISH -> "Enter the proxy hostname or IP address and a port from 1 to 65535."
+        AppLanguage.ARABIC -> "أدخل اسم مضيف الوكيل أو عنوان IP ومنفذًا من 1 إلى 65535."
+        AppLanguage.PORTUGUESE -> "Informe o nome do host ou IP do proxy e uma porta de 1 a 65535."
+        AppLanguage.SPANISH -> "Introduce el nombre de host o la IP del proxy y un puerto del 1 al 65535."
+        AppLanguage.FRENCH -> "Saisissez le nom d’hôte ou l’adresse IP du proxy et un port entre 1 et 65535."
+        AppLanguage.GERMAN -> "Gib den Hostnamen oder die IP-Adresse des Proxys und einen Port von 1 bis 65535 ein."
+        AppLanguage.RUSSIAN -> "Укажите имя хоста или IP-адрес прокси и порт от 1 до 65535."
+        AppLanguage.JAPANESE -> "プロキシのホスト名または IP アドレスと、1～65535 のポートを指定してください。"
+        AppLanguage.KOREAN -> "프록시 호스트 이름이나 IP 주소와 1~65535 사이의 포트를 입력하세요."
+    }
+    val proxyAccountError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请检查代理用户名和密码。无需认证时两项都留空。"
+        AppLanguage.ENGLISH -> "Check the proxy username and password. Leave both blank if authentication is unnecessary."
+        AppLanguage.ARABIC -> "تحقق من اسم مستخدم الوكيل وكلمة المرور. اتركهما فارغين إذا لم تلزم المصادقة."
+        AppLanguage.PORTUGUESE -> "Confira o usuário e a senha do proxy. Se não precisar de autenticação, deixe ambos em branco."
+        AppLanguage.SPANISH -> "Revisa el usuario y la contraseña del proxy. Deja ambos en blanco si no se requiere autenticación."
+        AppLanguage.FRENCH -> "Vérifiez les identifiants du proxy. Laissez les deux champs vides si aucune authentification n’est requise."
+        AppLanguage.GERMAN -> "Prüfe Benutzername und Passwort des Proxys. Ohne Anmeldung bleiben beide Felder leer."
+        AppLanguage.RUSSIAN -> "Проверьте логин и пароль прокси. Если авторизация не нужна, оставьте оба поля пустыми."
+        AppLanguage.JAPANESE -> "プロキシのユーザー名とパスワードを確認してください。認証が不要な場合は両方とも空欄にしてください。"
+        AppLanguage.KOREAN -> "프록시 사용자 이름과 비밀번호를 확인하세요. 인증이 필요 없으면 두 칸 모두 비워 두세요."
+    }
+    val proxyProtocolError: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "请选择 HTTP、HTTPS 或 SOCKS5 代理。"
+        AppLanguage.ENGLISH -> "Choose an HTTP, HTTPS or SOCKS5 proxy."
+        AppLanguage.ARABIC -> "اختر وكيل HTTP أو HTTPS أو SOCKS5."
+        AppLanguage.PORTUGUESE -> "Escolha um proxy HTTP, HTTPS ou SOCKS5."
+        AppLanguage.SPANISH -> "Elige un proxy HTTP, HTTPS o SOCKS5."
+        AppLanguage.FRENCH -> "Choisissez un proxy HTTP, HTTPS ou SOCKS5."
+        AppLanguage.GERMAN -> "Wähle einen HTTP-, HTTPS- oder SOCKS5-Proxy."
+        AppLanguage.RUSSIAN -> "Выберите прокси HTTP, HTTPS или SOCKS5."
+        AppLanguage.JAPANESE -> "HTTP、HTTPS、SOCKS5 のいずれかを選択してください。"
+        AppLanguage.KOREAN -> "HTTP, HTTPS 또는 SOCKS5 프록시를 선택하세요."
+    }
+    val proxyCaHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "此处的 CA 设置仅用于 HTTPS 代理连接。Gecko 单独验证网站证书。"
+        AppLanguage.ENGLISH -> "These CAs apply only to HTTPS proxy connections. Gecko verifies site certificates separately."
+        AppLanguage.ARABIC -> "تنطبق إعدادات جهات التصديق هنا على اتصال وكيل HTTPS فقط. يتحقق Gecko من شهادات المواقع بشكل مستقل."
+        AppLanguage.PORTUGUESE -> "Estas CAs valem apenas para conexões ao proxy HTTPS. O Gecko verifica os certificados dos sites separadamente."
+        AppLanguage.SPANISH -> "Estas CA se aplican solo a la conexión con el proxy HTTPS. Gecko verifica por separado los certificados de los sitios."
+        AppLanguage.FRENCH -> "Ces AC s’appliquent uniquement aux connexions au proxy HTTPS. Gecko vérifie séparément les certificats des sites."
+        AppLanguage.GERMAN -> "Diese Zertifizierungsstellen gelten nur für HTTPS-Proxyverbindungen. Gecko prüft Website-Zertifikate separat."
+        AppLanguage.RUSSIAN -> "Эти центры сертификации используются только для подключения к HTTPS-прокси. Gecko отдельно проверяет сертификаты сайтов."
+        AppLanguage.JAPANESE -> "ここでの CA 設定は HTTPS プロキシ接続にのみ適用されます。サイト証明書は Gecko が別途検証します。"
+        AppLanguage.KOREAN -> "여기서 지정한 CA는 HTTPS 프록시 연결에만 적용됩니다. 사이트 인증서는 Gecko가 별도로 확인합니다."
+    }
+    val userCaPaused: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "已启用防抓包，暂不信任用户安装的 CA。"
+        AppLanguage.ENGLISH -> "Traffic capture protection is on. User-installed CAs are temporarily excluded."
+        AppLanguage.ARABIC -> "الحماية من التقاط البيانات مفعّلة. تُستبعد مؤقتًا جهات التصديق التي ثبّتها المستخدم."
+        AppLanguage.PORTUGUESE -> "A proteção contra captura está ativa. As CAs instaladas pelo usuário estão temporariamente excluídas."
+        AppLanguage.SPANISH -> "La protección contra captura está activa. Se excluyen temporalmente las CA instaladas por el usuario."
+        AppLanguage.FRENCH -> "La protection contre la capture est active. Les AC installées par l’utilisateur sont temporairement exclues."
+        AppLanguage.GERMAN -> "Der Mitschnittschutz ist aktiv. Vom Nutzer installierte Zertifizierungsstellen sind vorübergehend ausgeschlossen."
+        AppLanguage.RUSSIAN -> "Включена защита от перехвата трафика. Пользовательские центры сертификации временно исключены."
+        AppLanguage.JAPANESE -> "通信のキャプチャ防止が有効なため、ユーザーが追加した CA は一時的に信頼対象から外れます。"
+        AppLanguage.KOREAN -> "패킷 캡처 방지가 켜져 있어 사용자가 설치한 CA가 일시적으로 신뢰 대상에서 제외됩니다."
     }
     val performanceOptimization: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "性能优化"
@@ -11891,6 +12906,18 @@ object StringsE {
         AppLanguage.KOREAN -> "웹페이지가 Web Notification API를 통해 시스템 알림을 보내도록 허용합니다. 끄면 페이지가 알림을 표시할 수 없습니다."
     }
 
+    val locationBridgeLabel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许原生桥接调用定位"
+        AppLanguage.ENGLISH -> "Allow location through the native bridge"
+        AppLanguage.ARABIC -> "السماح بتحديد الموقع عبر الجسر الأصلي"
+        AppLanguage.PORTUGUESE -> "Permitir localização pela ponte nativa"
+        AppLanguage.SPANISH -> "Permitir ubicación mediante el puente nativo"
+        AppLanguage.FRENCH -> "Autoriser la localisation via la passerelle native"
+        AppLanguage.GERMAN -> "Standortzugriff über die native Brücke erlauben"
+        AppLanguage.RUSSIAN -> "Разрешить геолокацию через нативный мост"
+        AppLanguage.JAPANESE -> "ネイティブブリッジ経由の位置情報の取得を許可"
+        AppLanguage.KOREAN -> "네이티브 브리지를 통한 위치 접근 허용"
+    }
     val geolocationTitle: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "地理位置"
         AppLanguage.ENGLISH -> "Geolocation"
@@ -12088,16 +13115,232 @@ object StringsE {
     }
 
     val jsCanOpenWindowsTitle: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "JS 自动打开窗口"
-        AppLanguage.ENGLISH -> "JS Can Open Windows"
-        AppLanguage.ARABIC -> "JS يمكنه فتح النوافذ"
-        AppLanguage.PORTUGUESE -> "JS Pode Abrir Janelas"
-        AppLanguage.SPANISH -> "JS Puede Abrir Ventanas"
-        AppLanguage.FRENCH -> "JS peut ouvrir des fenêtres"
-        AppLanguage.GERMAN -> "JS kann Fenster öffnen"
-        AppLanguage.RUSSIAN -> "JS может открывать окна"
-        AppLanguage.JAPANESE -> "JS がウィンドウを開ける"
-        AppLanguage.KOREAN -> "JS가 창을 열 수 있음"
+        AppLanguage.CHINESE -> "打开新窗口"
+        AppLanguage.ENGLISH -> "Open new windows"
+        AppLanguage.ARABIC -> "فتح نوافذ جديدة"
+        AppLanguage.PORTUGUESE -> "Abrir novas janelas"
+        AppLanguage.SPANISH -> "Abrir ventanas nuevas"
+        AppLanguage.FRENCH -> "Ouvrir de nouvelles fenêtres"
+        AppLanguage.GERMAN -> "Neue Fenster öffnen"
+        AppLanguage.RUSSIAN -> "Открывать новые окна"
+        AppLanguage.JAPANESE -> "新しいウィンドウを開く"
+        AppLanguage.KOREAN -> "새 창 열기"
+    }
+    val popupDestination: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "新窗口链接打开方式"
+        AppLanguage.ENGLISH -> "Open new-window links in"
+        AppLanguage.ARABIC -> "فتح روابط النوافذ الجديدة في"
+        AppLanguage.PORTUGUESE -> "Abrir links de nova janela em"
+        AppLanguage.SPANISH -> "Abrir enlaces de ventana nueva en"
+        AppLanguage.FRENCH -> "Ouvrir les liens de nouvelle fenêtre dans"
+        AppLanguage.GERMAN -> "Ziel für neue Fenster"
+        AppLanguage.RUSSIAN -> "Где открывать ссылки на новое окно"
+        AppLanguage.JAPANESE -> "新しいウィンドウのリンク先"
+        AppLanguage.KOREAN -> "새 창 링크 열기 방식"
+    }
+    val popupSameWindow: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "当前窗口"
+        AppLanguage.ENGLISH -> "Current window"
+        AppLanguage.ARABIC -> "النافذة الحالية"
+        AppLanguage.PORTUGUESE -> "Janela atual"
+        AppLanguage.SPANISH -> "Ventana actual"
+        AppLanguage.FRENCH -> "Fenêtre actuelle"
+        AppLanguage.GERMAN -> "Aktuelles Fenster"
+        AppLanguage.RUSSIAN -> "В этом окне"
+        AppLanguage.JAPANESE -> "現在の画面"
+        AppLanguage.KOREAN -> "현재 창"
+    }
+    val popupNewWindow: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "独立窗口"
+        AppLanguage.ENGLISH -> "New window"
+        AppLanguage.ARABIC -> "نافذة جديدة"
+        AppLanguage.PORTUGUESE -> "Nova janela"
+        AppLanguage.SPANISH -> "Ventana nueva"
+        AppLanguage.FRENCH -> "Nouvelle fenêtre"
+        AppLanguage.GERMAN -> "Neues Fenster"
+        AppLanguage.RUSSIAN -> "В новом окне"
+        AppLanguage.JAPANESE -> "別ウィンドウ"
+        AppLanguage.KOREAN -> "새 창"
+    }
+    val popupBrowser: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "系统浏览器"
+        AppLanguage.ENGLISH -> "System browser"
+        AppLanguage.ARABIC -> "متصفح النظام"
+        AppLanguage.PORTUGUESE -> "Navegador do sistema"
+        AppLanguage.SPANISH -> "Navegador del sistema"
+        AppLanguage.FRENCH -> "Navigateur système"
+        AppLanguage.GERMAN -> "Systembrowser"
+        AppLanguage.RUSSIAN -> "В браузере"
+        AppLanguage.JAPANESE -> "標準ブラウザ"
+        AppLanguage.KOREAN -> "시스템 브라우저"
+    }
+    val offlineResources: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "离线资源"
+        AppLanguage.ENGLISH -> "Offline resources"
+        AppLanguage.ARABIC -> "الموارد دون اتصال"
+        AppLanguage.PORTUGUESE -> "Recursos offline"
+        AppLanguage.SPANISH -> "Recursos sin conexión"
+        AppLanguage.FRENCH -> "Ressources hors ligne"
+        AppLanguage.GERMAN -> "Offline-Ressourcen"
+        AppLanguage.RUSSIAN -> "Ресурсы офлайн"
+        AppLanguage.JAPANESE -> "オフラインリソース"
+        AppLanguage.KOREAN -> "오프라인 리소스"
+    }
+    val offlineDisabled: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "关闭"
+        AppLanguage.ENGLISH -> "Off"
+        AppLanguage.ARABIC -> "إيقاف"
+        AppLanguage.PORTUGUESE -> "Desativado"
+        AppLanguage.SPANISH -> "No"
+        AppLanguage.FRENCH -> "Non"
+        AppLanguage.GERMAN -> "Aus"
+        AppLanguage.RUSSIAN -> "Выкл."
+        AppLanguage.JAPANESE -> "オフ"
+        AppLanguage.KOREAN -> "끄기"
+    }
+    val offlineVisited: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "访问后缓存"
+        AppLanguage.ENGLISH -> "After visits"
+        AppLanguage.ARABIC -> "بعد الزيارة"
+        AppLanguage.PORTUGUESE -> "Após visitas"
+        AppLanguage.SPANISH -> "Tras visitar"
+        AppLanguage.FRENCH -> "Après visite"
+        AppLanguage.GERMAN -> "Nach Besuch"
+        AppLanguage.RUSSIAN -> "При посещении"
+        AppLanguage.JAPANESE -> "閲覧後"
+        AppLanguage.KOREAN -> "방문 후"
+    }
+    val offlineBundled: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "随包内置"
+        AppLanguage.ENGLISH -> "Bundled"
+        AppLanguage.ARABIC -> "مع التطبيق"
+        AppLanguage.PORTUGUESE -> "Incorporados"
+        AppLanguage.SPANISH -> "Incluidos"
+        AppLanguage.FRENCH -> "Intégrées"
+        AppLanguage.GERMAN -> "Mitgeliefert"
+        AppLanguage.RUSSIAN -> "В пакете"
+        AppLanguage.JAPANESE -> "同梱"
+        AppLanguage.KOREAN -> "앱에 포함"
+    }
+    val offlineBoth: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "两者都用"
+        AppLanguage.ENGLISH -> "Both"
+        AppLanguage.ARABIC -> "كلاهما"
+        AppLanguage.PORTUGUESE -> "Ambos"
+        AppLanguage.SPANISH -> "Ambos"
+        AppLanguage.FRENCH -> "Les deux"
+        AppLanguage.GERMAN -> "Beides"
+        AppLanguage.RUSSIAN -> "Оба"
+        AppLanguage.JAPANESE -> "両方"
+        AppLanguage.KOREAN -> "둘 다"
+    }
+    val offlineLimits: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "每种离线方式的容量上限（MB）"
+        AppLanguage.ENGLISH -> "Limit per offline mode (MB)"
+        AppLanguage.ARABIC -> "الحد لكل مجموعة موارد (MB)"
+        AppLanguage.PORTUGUESE -> "Limite por grupo de recursos (MB)"
+        AppLanguage.SPANISH -> "Límite por grupo de recursos (MB)"
+        AppLanguage.FRENCH -> "Limite par groupe de ressources (Mo)"
+        AppLanguage.GERMAN -> "Limit je Ressourcengruppe (MB)"
+        AppLanguage.RUSSIAN -> "Лимит на группу ресурсов (МБ)"
+        AppLanguage.JAPANESE -> "リソースの種類ごとの上限 (MB)"
+        AppLanguage.KOREAN -> "리소스 그룹별 한도 (MB)"
+    }
+    val offlineAgeHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "填 0 不额外限制有效期。网站的缓存规则仍然生效。"
+        AppLanguage.ENGLISH -> "Use 0 for no extra expiry limit. Site cache rules still apply."
+        AppLanguage.ARABIC -> "أدخل 0 بلا حد إضافي للمدة. تبقى قواعد الموقع سارية."
+        AppLanguage.PORTUGUESE -> "Use 0 para não limitar a validade. As regras do site continuam valendo."
+        AppLanguage.SPANISH -> "Usa 0 para no añadir un límite de tiempo. Se mantienen las reglas del sitio."
+        AppLanguage.FRENCH -> "Saisissez 0 pour ne pas limiter la durée. Les règles du site restent valables."
+        AppLanguage.GERMAN -> "0 setzt keine zusätzliche Frist. Die Regeln der Website gelten weiterhin."
+        AppLanguage.RUSSIAN -> "0 снимает ограничение срока. Правила сайта продолжают действовать."
+        AppLanguage.JAPANESE -> "0 で追加の期限を設けません。サイト側のルールは有効です。"
+        AppLanguage.KOREAN -> "0은 추가 만료 제한을 두지 않습니다. 사이트 캐시 규칙은 유지됩니다."
+    }
+    val downloadBridgeLabel: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许网页调用下载接口"
+        AppLanguage.ENGLISH -> "Allow downloads through the web bridge"
+        AppLanguage.ARABIC -> "السماح بالتنزيل عبر جسر الويب"
+        AppLanguage.PORTUGUESE -> "Permitir downloads pela ponte web"
+        AppLanguage.SPANISH -> "Permitir descargas mediante el puente web"
+        AppLanguage.FRENCH -> "Autoriser le téléchargement par la passerelle web"
+        AppLanguage.GERMAN -> "Downloads über Web-Bridge erlauben"
+        AppLanguage.RUSSIAN -> "Разрешить загрузки через веб-мост"
+        AppLanguage.JAPANESE -> "ウェブブリッジからのダウンロードを許可"
+        AppLanguage.KOREAN -> "웹 브리지를 통한 다운로드 허용"
+    }
+    val downloadBrowserDefault: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "浏览器处理"
+        AppLanguage.ENGLISH -> "Browser"
+        AppLanguage.ARABIC -> "المتصفح"
+        AppLanguage.PORTUGUESE -> "Navegador"
+        AppLanguage.SPANISH -> "Navegador"
+        AppLanguage.FRENCH -> "Navigateur"
+        AppLanguage.GERMAN -> "Browser"
+        AppLanguage.RUSSIAN -> "Браузер"
+        AppLanguage.JAPANESE -> "ブラウザ"
+        AppLanguage.KOREAN -> "브라우저"
+    }
+    val identityIsolation: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隔离指纹"
+        AppLanguage.ENGLISH -> "Isolation profile"
+        AppLanguage.ARABIC -> "ملف العزل"
+        AppLanguage.PORTUGUESE -> "Perfil de isolamento"
+        AppLanguage.SPANISH -> "Perfil de aislamiento"
+        AppLanguage.FRENCH -> "Profil isolé"
+        AppLanguage.GERMAN -> "Isolationsprofil"
+        AppLanguage.RUSSIAN -> "Профиль изоляции"
+        AppLanguage.JAPANESE -> "分離プロファイル"
+        AppLanguage.KOREAN -> "격리 프로필"
+    }
+    val identityRotating: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "启动时生成"
+        AppLanguage.ENGLISH -> "Generated at launch"
+        AppLanguage.ARABIC -> "يُنشأ عند التشغيل"
+        AppLanguage.PORTUGUESE -> "Gerado ao iniciar"
+        AppLanguage.SPANISH -> "Generado al iniciar"
+        AppLanguage.FRENCH -> "Généré au démarrage"
+        AppLanguage.GERMAN -> "Beim Start erzeugt"
+        AppLanguage.RUSSIAN -> "При запуске"
+        AppLanguage.JAPANESE -> "起動時に生成"
+        AppLanguage.KOREAN -> "시작 시 생성"
+    }
+    val offlineVisitedHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "访问后缓存可复用的资源，动态内容可能仍需联网。"
+        AppLanguage.ENGLISH -> "Cache reusable resources as you visit. Live content may still need a connection."
+        AppLanguage.ARABIC -> "تُخزّن الموارد أثناء التصفح. قد يتطلب المحتوى المباشر اتصالاً."
+        AppLanguage.PORTUGUESE -> "Guarde recursos durante a navegação. Conteúdo dinâmico pode exigir conexão."
+        AppLanguage.SPANISH -> "Guarda recursos al navegar. El contenido dinámico puede requerir conexión."
+        AppLanguage.FRENCH -> "Met en cache les ressources réutilisables. Le contenu dynamique peut nécessiter une connexion."
+        AppLanguage.GERMAN -> "Speichert Inhalte beim Besuch. Live-Inhalte benötigen eventuell eine Verbindung."
+        AppLanguage.RUSSIAN -> "Сохраняет ресурсы при посещении. Для динамического содержимого может потребоваться сеть."
+        AppLanguage.JAPANESE -> "閲覧時にリソースを保存します。動的な内容には接続が必要な場合があります。"
+        AppLanguage.KOREAN -> "방문할 때 리소스를 저장합니다. 동적 콘텐츠는 연결이 필요할 수 있습니다."
+    }
+    val offlineBundledHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "随应用打包脚本、样式和字体，可选图片和外部资源。"
+        AppLanguage.ENGLISH -> "Bundle scripts, styles and fonts. Images and external resources are optional."
+        AppLanguage.ARABIC -> "تضمين النصوص والأنماط والخطوط. الصور والموارد الخارجية اختيارية."
+        AppLanguage.PORTUGUESE -> "Inclui scripts, estilos e fontes. Imagens e recursos externos são opcionais."
+        AppLanguage.SPANISH -> "Incluye scripts, estilos y fuentes. Las imágenes y los recursos externos son opcionales."
+        AppLanguage.FRENCH -> "Intègre scripts, styles et polices. Les images et les ressources externes sont facultatives."
+        AppLanguage.GERMAN -> "Bündelt Skripte, Stile und Schriften. Bilder und externe Ressourcen sind optional."
+        AppLanguage.RUSSIAN -> "Включает скрипты, стили и шрифты. Изображения и внешние ресурсы добавляются по выбору."
+        AppLanguage.JAPANESE -> "スクリプト、スタイル、フォントを同梱します。画像と外部リソースは任意です。"
+        AppLanguage.KOREAN -> "스크립트, 스타일, 글꼴을 포함합니다. 이미지와 외부 리소스는 선택 사항입니다."
+    }
+    val desktopDownloadFolderMapping: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "首次下载时在电脑上选择文件夹，应用会记住它。按 Ctrl+Shift+J（Mac 上按 ⌘⇧J）可更换。"
+        AppLanguage.ENGLISH -> "Choose a folder on your computer on the first download. The app remembers it. Press Ctrl+Shift+J (⌘⇧J on Mac) to change it."
+        AppLanguage.ARABIC -> "اختر مجلدًا على الكمبيوتر عند أول تنزيل. سيتذكره التطبيق. لتغييره اضغط Ctrl+Shift+J (‏⌘⇧J على Mac)."
+        AppLanguage.PORTUGUESE -> "Escolha uma pasta no computador no primeiro download. O app lembra a escolha. Para mudar, pressione Ctrl+Shift+J (⌘⇧J no Mac)."
+        AppLanguage.SPANISH -> "Elige una carpeta en el ordenador en la primera descarga. La app la recordará. Pulsa Ctrl+Mayús+J (⌘⇧J en Mac) para cambiarla."
+        AppLanguage.FRENCH -> "Choisissez un dossier sur l’ordinateur au premier téléchargement. L’application le mémorise. Pour le modifier, appuyez sur Ctrl+Maj+J (⌘⇧J sur Mac)."
+        AppLanguage.GERMAN -> "Wähle beim ersten Download einen Ordner auf dem Computer. Die App merkt ihn sich. Ändere ihn mit Strg+Umschalt+J (⌘⇧J auf dem Mac)."
+        AppLanguage.RUSSIAN -> "При первой загрузке выберите папку на компьютере. Приложение её запомнит. Для смены нажмите Ctrl+Shift+J (⌘⇧J на Mac)."
+        AppLanguage.JAPANESE -> "初回ダウンロード時にパソコンで選んだフォルダを記憶します。Ctrl+Shift+J（Mac では ⌘⇧J）で変更できます。"
+        AppLanguage.KOREAN -> "처음 다운로드할 때 컴퓨터에서 선택한 폴더를 기억합니다. Ctrl+Shift+J(Mac에서는 ⌘⇧J)를 눌러 변경하세요."
     }
     val jsCanOpenWindowsDesc: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "允许 JavaScript 通过 window.open() 自动打开新窗口。关闭后可阻止弹窗广告。"

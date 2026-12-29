@@ -983,6 +983,10 @@ private fun LinkOpeningRow(config: WebViewConfig, onConfigChange: (WebViewConfig
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BrowserAdvancedConfigCard(
+    supportsReadingResume: Boolean,
+    device: com.webtoapp.core.appearance.DeviceDisguiseConfig,
+    isolation: com.webtoapp.core.privacy.IsolationConfig,
+    onIdentityChange: (WebViewConfig, com.webtoapp.core.appearance.DeviceDisguiseConfig?) -> Unit,
     config: WebViewConfig,
     onConfigChange: (WebViewConfig) -> Unit
 ) {
@@ -1017,7 +1021,7 @@ fun BrowserAdvancedConfigCard(
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        UserAgentControls(config = config, onConfigChange = onConfigChange)
+                        BrowserIdentityRows(config, device, isolation, true, false, onIdentityChange)
                     }
 
                     WtaSection(
@@ -1085,12 +1089,6 @@ fun BrowserAdvancedConfigCard(
                                     onDismiss = { textZoomDialogOpen = false }
                                 )
                             }
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.fullscreenVideoSetting,
-                                checked = config.fullscreenEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(fullscreenEnabled = it)) }
-                            )
                         }
                         ViewportModeSelector(config = config, onConfigChange = onConfigChange)
                     }
@@ -1156,12 +1154,7 @@ fun BrowserAdvancedConfigCard(
                             WtaSectionDivider()
                             LinkOpeningRow(config, onConfigChange)
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.popupBlockerSetting,
-                                subtitle = Strings.popupBlockerSettingHint.ifDescriptionsShown(),
-                                checked = config.popupBlockerEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(popupBlockerEnabled = it)) }
-                            )
+                            PopupPolicyRows(config, true, onConfigChange)
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.showFloatingBackButtonLabel,
@@ -1227,27 +1220,7 @@ fun BrowserAdvancedConfigCard(
                                 )
                             }
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.forwardVolumeKeysLabel,
-                                subtitle = Strings.forwardVolumeKeysHint.ifDescriptionsShown(),
-                                checked = config.forwardVolumeKeys,
-                                onCheckedChange = { onConfigChange(config.copy(forwardVolumeKeys = it)) }
-                            )
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.forwardVolumeKeysLabel, config.forwardVolumeKeys),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column {
-                                    WtaSectionDivider()
-                                    WtaToggleRow(
-                                        title = Strings.consumeVolumeKeysLabel,
-                                        subtitle = Strings.consumeVolumeKeysHint.ifDescriptionsShown(),
-                                        checked = config.consumeVolumeKeys,
-                                        onCheckedChange = { onConfigChange(config.copy(consumeVolumeKeys = it)) }
-                                    )
-                                }
-                            }
+                            VolumeKeyRow(config, true, false, onConfigChange)
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.autoRefreshSettingLabel,
@@ -1294,35 +1267,10 @@ fun BrowserAdvancedConfigCard(
                                     )
                                 }
                             }
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.openDownloadedApks,
-                                icon = Icons.Outlined.InstallMobile,
-                                checked = config.openDownloadedApks,
-                                onCheckedChange = { onConfigChange(config.copy(openDownloadedApks = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.downloadLocationAsk,
-                                subtitle = Strings.downloadLocationAskHint.ifDescriptionsShown(),
-                                icon = Icons.Outlined.FolderOpen,
-                                checked = config.downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.ASK,
-                                onCheckedChange = { enabled ->
-                                    onConfigChange(
-                                        config.copy(
-                                            downloadLocationMode = if (enabled) {
-                                                com.webtoapp.data.model.DownloadLocationMode.ASK
-                                            } else if (config.downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.ASK) {
-                                                com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD
-                                            } else {
-                                                config.downloadLocationMode
-                                            }
-                                        )
-                                    )
-                                }
-                            )
                         }
                     }
+
+                    BrowserDownloads(config, desktop = false, javaScript = config.javaScriptEnabled, enabled = true, change = onConfigChange)
 
                     WtaSection(
                         title = Strings.sectionOfflineCache,
@@ -1330,120 +1278,12 @@ fun BrowserAdvancedConfigCard(
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.freshSessionModeTitle,
-                                subtitle = Strings.freshSessionModeDesc.ifDescriptionsShown(),
-                                checked = config.clearBrowsingDataOnLaunch,
-                                onCheckedChange = {
-                                    onConfigChange(
-                                        config.copy(
-                                            clearBrowsingDataOnLaunch = it,
-                                            resumeLastPageOnLaunch = !it && config.resumeLastPageOnLaunch,
-                                            pwaOfflineEnabled = if (it) false else config.pwaOfflineEnabled
-                                        )
-                                    )
-                                }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.pwaOfflineTitle,
-                                subtitle = Strings.pwaOfflineSubtitle.ifDescriptionsShown(),
-                                checked = config.pwaOfflineEnabled,
-                                onCheckedChange = {
-                                    onConfigChange(
-                                        config.copy(
-                                            pwaOfflineEnabled = it,
-                                            clearBrowsingDataOnLaunch = if (it) false else config.clearBrowsingDataOnLaunch
-                                        )
-                                    )
-                                }
-                            )
-
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.pwaOfflineTitle, config.pwaOfflineEnabled),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    )
-                                ) {
-                                    Text(
-                                        text = Strings.pwaOfflineStrategyLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.pwaOfflineStrategyLabel)
-                                    )
-
-                                    val strategies = listOf(
-                                        "NETWORK_FIRST" to Strings.pwaStrategyNetworkFirst,
-                                        "CACHE_FIRST" to Strings.pwaStrategyCacheFirst,
-                                        "STALE_WHILE_REVALIDATE" to Strings.pwaStrategyStaleWhileRevalidate
-                                    )
-
-                                    strategies.forEach { (value, label) ->
-                                        WtaSelectableRow(
-                                            title = label,
-                                            selected = config.pwaOfflineStrategy == value,
-                                            onClick = { onConfigChange(config.copy(pwaOfflineStrategy = value)) }
-                                        )
-                                    }
-                                }
-                            }
-
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.staticAssetPackTitle,
-                                subtitle = Strings.staticAssetPackSubtitle.ifDescriptionsShown(),
-                                checked = config.staticAssetPackEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(staticAssetPackEnabled = it)) }
-                            )
-
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.staticAssetPackTitle, config.staticAssetPackEnabled),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    )
-                                ) {
-                                    Text(
-                                        text = "${Strings.staticAssetPackMaxAgeLabel}: ${config.staticAssetPackMaxAgeDays}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                    Slider(
-                                        value = config.staticAssetPackMaxAgeDays.toFloat(),
-                                        onValueChange = {
-                                            onConfigChange(config.copy(staticAssetPackMaxAgeDays = it.toInt()))
-                                        },
-                                        valueRange = 0f..90f,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    WtaToggleRow(
-                                        title = Strings.staticAssetPackIncludeImagesTitle,
-                                        checked = config.staticAssetPackIncludeImages,
-                                        onCheckedChange = {
-                                            onConfigChange(config.copy(staticAssetPackIncludeImages = it))
-                                        }
-                                    )
-                                    WtaToggleRow(
-                                        title = Strings.staticAssetPackIncludeCdnTitle,
-                                        checked = config.staticAssetPackIncludeCdn,
-                                        onCheckedChange = {
-                                            onConfigChange(config.copy(staticAssetPackIncludeCdn = it))
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                        BrowserStorageRows(
+                            web = config,
+                            policy = config.offlinePolicy(bundleAllowed = supportsReadingResume),
+                            showResume = supportsReadingResume,
+                            change = onConfigChange
+                        )
 
                         ErrorPageConfigCard(
                             config = config.errorPageConfig,
@@ -1457,305 +1297,24 @@ fun BrowserAdvancedConfigCard(
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = WtaSpacing.RowHorizontal,
-                                    vertical = WtaSpacing.ContentGap
-                                )
-                        ) {
-                                Text(
-                                    text = Strings.proxyModeLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.proxyModeLabel)
-                                )
+                        ProjectProxyRows(config, true, false, onConfigChange)
+                        WtaSectionDivider()
 
-                                @OptIn(ExperimentalLayoutApi::class)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    val proxyModes = listOf(
-                                        "NONE" to Strings.proxyModeNone,
-                                        "STATIC" to Strings.proxyModeStatic,
-                                        "PAC" to Strings.proxyModePac
-                                    )
-                                    proxyModes.forEach { (mode, label) ->
-                                        WtaChip(
-                                            selected = config.proxyMode == mode,
-                                            onClick = { onConfigChange(config.copy(proxyMode = mode)) },
-                                            label = label,
-                                            showSelectedCheck = false
-                                        )
-                                    }
-                                }
-                            }
-
-                        AnimatedVisibility(
-                            visible = config.proxyMode == "STATIC" || wtaSettingRequested(Strings.proxyTypeLabel) ||
-                                (config.proxyMode == "NONE" && wtaSettingRequested(Strings.proxyBypassLabel)),
-                            enter = CardExpandTransition,
-                            exit = CardCollapseTransition
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    ),
-                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                            ) {
-                                    Text(
-                                        text = Strings.proxyTypeLabel,
-                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyTypeLabel),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    @OptIn(ExperimentalLayoutApi::class)
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        listOf("HTTP", "HTTPS", "SOCKS5").forEach { type ->
-                                            WtaChip(
-                                                selected = config.proxyType == type,
-                                                onClick = { onConfigChange(config.copy(proxyType = type)) },
-                                                label = type,
-                                                showSelectedCheck = false
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        WtaTextField(
-                                            value = config.proxyHost,
-                                            onValueChange = { onConfigChange(config.copy(proxyHost = it.trim())) },
-                                            modifier = Modifier.weight(1f),
-                                            label = { Text(Strings.proxyHostLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyHostLabel)) },
-                                            placeholder = { Text(Strings.proxyHostHint) },
-                                            singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodySmall
-                                        )
-                                        WtaTextField(
-                                            value = if (config.proxyPort > 0) config.proxyPort.toString() else "",
-                                            onValueChange = { input ->
-                                                val port = input.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0
-                                                onConfigChange(config.copy(proxyPort = port))
-                                            },
-                                            modifier = Modifier.width(100.dp),
-                                            label = { Text(Strings.proxyPortLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyPortLabel)) },
-                                            placeholder = { Text(Strings.proxyPortHint) },
-                                            singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = config.proxyType == "SOCKS5" || config.proxyType == "HTTPS" ||
-                                            wtaSettingRequested(Strings.proxyAuthLabel),
-                                        enter = CardExpandTransition,
-                                        exit = CardCollapseTransition
-                                    ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                                            Text(
-                                                text = Strings.proxyAuthLabel,
-                                                modifier = Modifier.wtaSettingAnchor(Strings.proxyAuthLabel),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                WtaTextField(
-                                                    value = config.proxyUsername,
-                                                    onValueChange = { onConfigChange(config.copy(proxyUsername = it.trim())) },
-                                                    modifier = Modifier.weight(1f),
-                                                    label = { Text(Strings.proxyUsernameLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyUsernameLabel)) },
-                                                    singleLine = true,
-                                                    textStyle = MaterialTheme.typography.bodySmall
-                                                )
-                                                WtaTextField(
-                                                    value = config.proxyPassword,
-                                                    onValueChange = { onConfigChange(config.copy(proxyPassword = it)) },
-                                                    modifier = Modifier.weight(1f),
-                                                    label = { Text(Strings.proxyPasswordLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyPasswordLabel)) },
-                                                    singleLine = true,
-                                                    textStyle = MaterialTheme.typography.bodySmall
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    var bypassText by remember(config.proxyBypassRules) {
-                                        mutableStateOf(config.proxyBypassRules.joinToString("\n"))
-                                    }
-                                    Text(
-                                        text = Strings.proxyBypassLabel,
-                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyBypassLabel),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = Strings.proxyBypassHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    WtaTextField(
-                                        label = null,
-                                        value = bypassText,
-                                        onValueChange = { newText ->
-                                            bypassText = newText
-                                            val rules = newText.split("\n")
-                                                .map { it.trim() }
-                                                .filter { it.isNotBlank() }
-                                            onConfigChange(config.copy(proxyBypassRules = rules))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        placeholder = { Text("*.local\n192.168.0.0/16") },
-                                        minLines = 2,
-                                        maxLines = 4,
-                                        textStyle = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                        }
-
-                        AnimatedVisibility(
-                            visible = config.proxyMode == "PAC" || wtaSettingRequested(Strings.pacUrlLabel),
-                            enter = CardExpandTransition,
-                            exit = CardCollapseTransition
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    ),
-                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                            ) {
-                                    WtaTextField(
-                                        value = config.pacUrl,
-                                        onValueChange = { onConfigChange(config.copy(pacUrl = it.trim())) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(Strings.pacUrlLabel, modifier = Modifier.wtaSettingAnchor(Strings.pacUrlLabel)) },
-                                        placeholder = { Text(Strings.pacUrlHint) },
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodySmall
-                                    )
-
-                                    var pacBypassText by remember(config.proxyBypassRules) {
-                                        mutableStateOf(config.proxyBypassRules.joinToString("\n"))
-                                    }
-                                    Text(
-                                        text = Strings.proxyBypassLabel,
-                                        modifier = Modifier.wtaSettingAnchor(Strings.proxyBypassLabel),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = Strings.proxyBypassHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    WtaTextField(
-                                        label = null,
-                                        value = pacBypassText,
-                                        onValueChange = { newText ->
-                                            pacBypassText = newText
-                                            val rules = newText.split("\n")
-                                                .map { it.trim() }
-                                                .filter { it.isNotBlank() }
-                                            onConfigChange(config.copy(proxyBypassRules = rules))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        placeholder = { Text("*.local\n192.168.0.0/16") },
-                                        minLines = 2,
-                                        maxLines = 4,
-                                        textStyle = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                        }
-
-                        var hostsMappingsText by remember(config.hostsMappings) {
-                            mutableStateOf(
-                                config.hostsMappings.joinToString("\n") { "${it.ip} ${it.host}" }
-                            )
-                        }
-                        val parsedHostsMappings = remember(hostsMappingsText) {
-                            parseHostsMappingsInput(hostsMappingsText)
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.hostsMappingTitle,
-                                subtitle = when {
-                                    config.proxyMode != "NONE" -> Strings.hostsMappingProxyConflict
-                                    parsedHostsMappings.isNotEmpty() -> Strings.hostsMappingParsedCount(parsedHostsMappings.size)
-                                    else -> Strings.hostsMappingSubtitle
-                                },
-                                icon = Icons.Outlined.Route,
-                                checked = config.hostsMappingEnabled,
-                                enabled = config.proxyMode == "NONE",
-                                onCheckedChange = { enabled ->
-                                    onConfigChange(config.copy(hostsMappingEnabled = enabled))
-                                }
-                            )
-
-                            AnimatedVisibility(
-                                visible = config.hostsMappingEnabled || hostsMappingsText.isNotBlank(),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                                ) {
-                                    Text(
-                                        text = Strings.hostsMappingDescription,
-                                        modifier = Modifier.wtaSettingAnchor(Strings.hostsMappingDescription),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = Strings.hostsMappingHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    WtaTextField(
-                                        label = null,
-                                        value = hostsMappingsText,
-                                        onValueChange = { newText ->
-                                            hostsMappingsText = newText
-                                            onConfigChange(config.copy(hostsMappings = parseHostsMappingsInput(newText)))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        placeholder = { Text("1.2.3.4 example.com\n203.0.113.10 api.example.com") },
-                                        minLines = 4,
-                                        maxLines = 8,
-                                        textStyle = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
+                        ProjectHostsRows(config, true, onConfigChange)
+                        WtaSectionDivider()
                         Column(modifier = Modifier.fillMaxWidth()) {
                             WtaToggleRow(
                                 title = Strings.tlsFingerprintTitle,
-                                subtitle = Strings.tlsFingerprintDescription.ifDescriptionsShown(),
+                                subtitle = if (config.canUseTlsFingerprint) Strings.tlsFingerprintDescription.ifDescriptionsShown()
+                                    else Strings.proxyPriorityHint,
                                 icon = Icons.Outlined.Security,
-                                checked = config.tlsFingerprintEnabled,
+                                checked = config.activeTlsFingerprint,
+                                enabled = config.canUseTlsFingerprint,
                                 onCheckedChange = { onConfigChange(config.copy(tlsFingerprintEnabled = it)) }
                             )
 
                             AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.tlsFingerprintTitle, config.tlsFingerprintEnabled),
+                                visible = wtaSettingChildrenVisible(Strings.tlsFingerprintTitle, config.activeTlsFingerprint),
                                 enter = CardExpandTransition,
                                 exit = CardCollapseTransition
                             ) {
@@ -1779,11 +1338,12 @@ fun BrowserAdvancedConfigCard(
                                             "CHROME_131" to "Chrome 131",
                                             "FIREFOX_133" to "Firefox 133",
                                             "SAFARI_18" to "Safari 18",
-                                            "CUSTOM" to "Custom"
+                                            "CUSTOM" to Strings.customOption
                                         )
                                         templates.forEach { (id, label) ->
                                             WtaChip(
                                                 selected = config.tlsFingerprintTemplate == id,
+                                                enabled = config.activeTlsFingerprint,
                                                 onClick = { onConfigChange(config.copy(tlsFingerprintTemplate = id)) },
                                                 label = label,
                                                 showSelectedCheck = false
@@ -1810,6 +1370,7 @@ fun BrowserAdvancedConfigCard(
                                             WtaTextField(
                                                 label = null,
                                                 value = customCiphersText,
+                                                enabled = config.activeTlsFingerprint && config.tlsFingerprintTemplate == "CUSTOM",
                                                 onValueChange = { newText ->
                                                     customCiphersText = newText
                                                     val parsed = newText.lineSequence()
@@ -1825,16 +1386,7 @@ fun BrowserAdvancedConfigCard(
                                         }
                                     }
 
-                                    WtaToggleRow(
-                                        title = Strings.forceHttp3Title,
-                                        subtitle = Strings.forceHttp3Description.ifDescriptionsShown(),
-                                        icon = Icons.Outlined.Bolt,
-                                        checked = config.forceHttp3,
-                                        onCheckedChange = { onConfigChange(config.copy(forceHttp3 = it)) }
-                                    )
-
-                                    if (config.proxyMode == "STATIC" &&
-                                        (config.proxyType == "SOCKS5" || config.proxyType == "SOCKS")) {
+                                    if (config.hasProjectProxy && config.canUseTlsFingerprint && LocalShowDescriptions.current) {
                                         Text(
                                             text = Strings.tlsFingerprintProxyIntegration,
                                             style = MaterialTheme.typography.bodySmall,
@@ -1844,6 +1396,8 @@ fun BrowserAdvancedConfigCard(
                                 }
                             }
                         }
+                        WtaSectionDivider()
+                        ProjectHttp3Row(config, true, Strings.forceHttp3Description, onConfigChange)
                     }
 
                     WtaSection(
@@ -1866,68 +1420,6 @@ fun BrowserAdvancedConfigCard(
                 }
             }
         }
-    }
-}
-
-private fun parseHostsMappingsInput(text: String): List<HostMappingEntry> {
-    val mappings = linkedMapOf<String, String>()
-    text.lineSequence().forEach { rawLine ->
-        val line = rawLine.substringBefore('#').trim()
-        if (line.isBlank()) return@forEach
-        val parts = line.split(Regex("\\s+")).filter { it.isNotBlank() }
-        if (parts.size < 2) return@forEach
-
-        val first = normalizeIpv4(parts.first())
-        val last = normalizeIpv4(parts.last())
-        val pair = when {
-            first != null -> parts.drop(1).firstOrNull()?.let { host -> host to first }
-            last != null -> parts.firstOrNull()?.let { host -> host to last }
-            else -> null
-        } ?: return@forEach
-
-        val host = normalizeHostMappingHost(pair.first) ?: return@forEach
-        mappings[host] = pair.second
-    }
-    return mappings.map { HostMappingEntry(host = it.key, ip = it.value) }
-}
-
-private fun normalizeHostMappingHost(raw: String): String? {
-    val host = raw.trim().trim('.').lowercase()
-    if (host.isBlank()) return null
-    if (!host.contains('.')) return null
-    if (host.any { it.isWhitespace() || it == ':' || it == '/' }) return null
-    return host
-}
-
-private fun normalizeIpv4(raw: String): String? {
-    val parts = raw.trim().split('.')
-    if (parts.size != 4) return null
-    val normalized = parts.map { it.toIntOrNull() ?: return null }
-    if (normalized.any { it !in 0..255 }) return null
-    return normalized.joinToString(".")
-}
-
-@Composable
-fun ApkExportSettingsCard(
-    config: ApkExportConfig,
-    onConfigChange: (ApkExportConfig) -> Unit,
-    clientCertificateAuthEnabled: Boolean,
-    onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
-    onOpenPermissionConfig: (() -> Unit)? = null,
-    appType: AppType,
-    externalBrowser: Boolean = false
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
-
-        ApkExportSection(
-            config = config,
-            onConfigChange = onConfigChange,
-            clientCertificateAuthEnabled = clientCertificateAuthEnabled,
-            onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
-            onOpenPermissionConfig = onOpenPermissionConfig,
-            appType = appType,
-            externalBrowser = externalBrowser
-        )
     }
 }
 
@@ -2059,157 +1551,6 @@ private fun ViewportModeSelector(
                         isError = displayWidth > 0 && (displayWidth < 320 || displayWidth > 3840),
                     )
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun UserAgentControls(
-    config: WebViewConfig,
-    onConfigChange: (WebViewConfig) -> Unit
-) {
-    val isCustom = config.userAgentMode == UserAgentMode.CUSTOM
-    val flavor = config.kernelFlavor
-    val isEnabled = isCustom || flavor != com.webtoapp.core.kernel.KernelFlavor.SYSTEM_DEFAULT
-
-    val currentUa = when {
-        isCustom -> config.customUserAgent
-        flavor != com.webtoapp.core.kernel.KernelFlavor.SYSTEM_DEFAULT -> flavor.profile.userAgent
-        else -> null
-    }
-
-    fun selectFlavor(choice: com.webtoapp.core.kernel.KernelFlavor) {
-        onConfigChange(
-            config.copy(
-                kernelFlavor = choice,
-                userAgentMode = UserAgentMode.DEFAULT,
-                desktopMode = choice.isDesktop,
-                enableKernelDisguise = if (choice == com.webtoapp.core.kernel.KernelFlavor.SYSTEM_DEFAULT) {
-                    config.enableKernelDisguise
-                } else {
-                    true
-                }
-            )
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
-        Text(
-            text = Strings.userAgentMode,
-            modifier = Modifier.wtaSettingAnchor(Strings.userAgentMode),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            Text(
-                text = Strings.mobileVersion,
-                modifier = Modifier.wtaSettingAnchor(Strings.mobileVersion),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                listOf(
-                    com.webtoapp.core.kernel.KernelFlavor.SYSTEM_DEFAULT to Strings.userAgentDefault,
-                    com.webtoapp.core.kernel.KernelFlavor.BLINK_CHROME to "Chrome",
-                    com.webtoapp.core.kernel.KernelFlavor.BLINK_EDGE to "Edge",
-                    com.webtoapp.core.kernel.KernelFlavor.BLINK_SAMSUNG to "Samsung",
-                    com.webtoapp.core.kernel.KernelFlavor.GECKO_FIREFOX to "Firefox",
-                    com.webtoapp.core.kernel.KernelFlavor.WEBKIT_SAFARI to "Safari"
-                ).forEach { (candidate, name) ->
-                    WtaChip(
-                        selected = !isCustom && flavor == candidate,
-                        onClick = { selectFlavor(candidate) },
-                        label = name,
-                        showSelectedCheck = false
-                    )
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            Text(
-                text = Strings.desktopVersion,
-                modifier = Modifier.wtaSettingAnchor(Strings.desktopVersion),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                listOf(
-                    com.webtoapp.core.kernel.KernelFlavor.BLINK_CHROME_DESKTOP to "Chrome",
-                    com.webtoapp.core.kernel.KernelFlavor.BLINK_EDGE_DESKTOP to "Edge",
-                    com.webtoapp.core.kernel.KernelFlavor.GECKO_FIREFOX_DESKTOP to "Firefox",
-                    com.webtoapp.core.kernel.KernelFlavor.WEBKIT_SAFARI_DESKTOP to "Safari"
-                ).forEach { (candidate, name) ->
-                    WtaChip(
-                        selected = !isCustom && flavor == candidate,
-                        onClick = { selectFlavor(candidate) },
-                        label = name,
-                        showSelectedCheck = false
-                    )
-                }
-            }
-        }
-
-        WtaChip(
-            selected = isCustom,
-            onClick = {
-                onConfigChange(
-                    config.copy(
-                        userAgentMode = UserAgentMode.CUSTOM,
-                        kernelFlavor = com.webtoapp.core.kernel.KernelFlavor.SYSTEM_DEFAULT,
-                        enableKernelDisguise = false
-                    )
-                )
-            },
-            label = Strings.userAgentCustom,
-            leadingIcon = Icons.Outlined.Edit,
-            showSelectedCheck = false
-        )
-
-        AnimatedVisibility(
-            visible = isCustom,
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            WtaTextField(
-                value = config.customUserAgent ?: "",
-                onValueChange = { onConfigChange(config.copy(customUserAgent = it.ifBlank { null })) },
-                label = { Text("User-Agent") },
-                placeholder = { Text(Strings.userAgentCustomHint) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = false,
-                minLines = 2,
-                maxLines = 4
-            )
-        }
-
-        WtaToggleRow(
-            title = Strings.desktopModeLabel,
-            checked = config.desktopMode,
-            onCheckedChange = { onConfigChange(config.copy(desktopMode = it)) }
-        )
-
-        AnimatedVisibility(
-            visible = isEnabled && !isCustom && !currentUa.isNullOrBlank(),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            Column {
-                Text(Strings.currentUserAgent, style = MaterialTheme.typography.labelMedium)
-                Text(currentUa.orEmpty(), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -2536,177 +1877,6 @@ fun FullscreenModeCard(
                 }
               }
             }
-    }
-}
-
-@Composable
-private fun ShareReceiveRows(
-    webViewConfig: WebViewConfig,
-    onWebViewConfigChange: (WebViewConfig) -> Unit
-) {
-    var deliveryModeExpanded by rememberWtaSettingExpansion(Strings.receiveShareDeliveryMode)
-
-    val receiveImages = webViewConfig.receiveShareImages
-    val receiveText = webViewConfig.receiveShareText
-    val enabled = receiveImages || receiveText
-    val deliveryMode = webViewConfig.shareDeliveryMode
-
-    Column {
-        WtaToggleRow(
-            icon = Icons.Outlined.Share,
-            title = Strings.receiveShare,
-            subtitle = Strings.receiveShareHint.ifDescriptionsShown(),
-            checked = enabled,
-            onCheckedChange = { on ->
-                onWebViewConfigChange(
-                    webViewConfig.copy(
-                        receiveShareImages = on,
-                        receiveShareText = if (on) receiveText else false
-                    )
-                )
-            }
-        )
-
-        AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.receiveShare, enabled),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            Column {
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.receiveShareImages,
-                    subtitle = Strings.receiveShareImagesHint.ifDescriptionsShown(),
-                    checked = receiveImages,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(receiveShareImages = it))
-                    }
-                )
-
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.receiveShareText,
-                    subtitle = Strings.receiveShareTextHint.ifDescriptionsShown(),
-                    checked = receiveText,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(receiveShareText = it))
-                    }
-                )
-
-                WtaSectionDivider()
-                WtaChoiceRow(
-                    title = Strings.receiveShareDeliveryMode,
-                    icon = Icons.Outlined.AltRoute,
-                    value = when (deliveryMode) {
-                        ShareDeliveryMode.JS_EVENT -> Strings.receiveShareModeEvent
-                        ShareDeliveryMode.FILE_CHOOSER_PREFILL -> Strings.receiveShareModeChooser
-                        ShareDeliveryMode.BOTH -> Strings.receiveShareModeBoth
-                    },
-                    isExpanded = deliveryModeExpanded,
-                    onClick = { deliveryModeExpanded = !deliveryModeExpanded }
-                )
-
-                AnimatedVisibility(
-                    visible = deliveryModeExpanded,
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                    ) {
-                        Text(
-                            text = Strings.receiveShareDeliveryMode,
-                            modifier = Modifier.wtaSettingAnchor(Strings.receiveShareDeliveryMode),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        WtaSegmentedRow(
-                            options = listOf(
-                                Strings.receiveShareModeEvent,
-                                Strings.receiveShareModeChooser,
-                                Strings.receiveShareModeBoth
-                            ),
-                            selectedIndex = when (deliveryMode) {
-                                ShareDeliveryMode.JS_EVENT -> 0
-                                ShareDeliveryMode.FILE_CHOOSER_PREFILL -> 1
-                                ShareDeliveryMode.BOTH -> 2
-                            },
-                            onSelect = { index ->
-                                onWebViewConfigChange(
-                                    webViewConfig.copy(
-                                        shareDeliveryMode = when (index) {
-                                            0 -> ShareDeliveryMode.JS_EVENT
-                                            1 -> ShareDeliveryMode.FILE_CHOOSER_PREFILL
-                                            else -> ShareDeliveryMode.BOTH
-                                        }
-                                    )
-                                )
-                            }
-                        )
-
-                        Text(
-                            text = when (deliveryMode) {
-                                ShareDeliveryMode.JS_EVENT -> Strings.receiveShareModeEventHint
-                                ShareDeliveryMode.FILE_CHOOSER_PREFILL -> Strings.receiveShareModeChooserHint
-                                ShareDeliveryMode.BOTH -> Strings.receiveShareModeBothHint
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                if (deliveryMode != ShareDeliveryMode.JS_EVENT) {
-                    WtaSectionDivider()
-                    WtaToggleRow(
-                        title = Strings.receiveSharePromptBeforeUse,
-                        subtitle = Strings.receiveSharePromptBeforeUseHint.ifDescriptionsShown(),
-                        checked = webViewConfig.sharePromptBeforeUse,
-                        onCheckedChange = {
-                            onWebViewConfigChange(webViewConfig.copy(sharePromptBeforeUse = it))
-                        }
-                    )
-                    WtaSectionDivider()
-                    WtaToggleRow(
-                        title = Strings.receiveShareShowToast,
-                        subtitle = Strings.receiveShareShowToastHint.ifDescriptionsShown(),
-                        checked = webViewConfig.shareShowReceivedToast,
-                        onCheckedChange = {
-                            onWebViewConfigChange(webViewConfig.copy(shareShowReceivedToast = it))
-                        }
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    )
-                ) {
-                    Text(
-                        text = Strings.receiveShareCaveat,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        WtaSectionDivider()
-        WtaToggleRow(
-            icon = Icons.Outlined.FileOpen,
-            title = Strings.openWithTitle,
-            subtitle = Strings.openWithHint.ifDescriptionsShown(),
-            checked = webViewConfig.openWithEnabled,
-            onCheckedChange = {
-                onWebViewConfigChange(webViewConfig.copy(openWithEnabled = it))
-            }
-        )
     }
 }
 
@@ -3345,26 +2515,16 @@ fun ErrorPageConfigCard(
 @Composable
 fun SpecialSettingsCard(
     project: com.webtoapp.data.model.WebApp?,
-    supportsReadingResume: Boolean,
     config: com.webtoapp.data.model.WebViewConfig,
     onConfigChange: (com.webtoapp.data.model.WebViewConfig) -> Unit,
     runtimePermissions: com.webtoapp.data.model.ApkRuntimePermissions,
     onRuntimePermissionsTransform: ((com.webtoapp.data.model.ApkRuntimePermissions) -> com.webtoapp.data.model.ApkRuntimePermissions) -> Unit,
-    audioMixingEngine: com.webtoapp.core.engine.EngineType?,
-    onAudioMixingEngineSelected: (com.webtoapp.core.engine.EngineType) -> Unit,
+    browserEngine: com.webtoapp.core.engine.EngineType?,
+    architecture: com.webtoapp.data.model.ApkArchitecture,
+    onBrowserEngineSelected: (com.webtoapp.core.engine.EngineType) -> Unit,
     onOpenBrowserKernel: () -> Unit,
 ) {
     var expanded by rememberWtaSettingExpansion(Strings.specialSettingsTitle)
-    val context = LocalContext.current
-    val downloadFolderPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        uri?.let { treeUri ->
-            com.webtoapp.util.DownloadSavePrompter.retain(context, treeUri)
-            onConfigChange(config.copy(customDownloadDirUri = treeUri.toString()))
-        }
-    }
-
     WtaSettingCard {
         Column {
             WtaChoiceRow(
@@ -3420,17 +2580,6 @@ fun SpecialSettingsCard(
                                 onCheckedChange = { onConfigChange(config.copy(enableBackStatePreservation = it)) }
                             )
                             WtaSectionDivider()
-                            if (supportsReadingResume) {
-                                WtaToggleRow(
-                                    title = Strings.resumeLastPageOnLaunchTitle,
-                                    subtitle = Strings.resumeLastPageOnLaunchDesc.ifDescriptionsShown(),
-                                    icon = Icons.Outlined.PlayCircleOutline,
-                                    checked = config.resumeLastPageOnLaunch && !config.clearBrowsingDataOnLaunch,
-                                    enabled = !config.clearBrowsingDataOnLaunch,
-                                    onCheckedChange = { onConfigChange(config.copy(resumeLastPageOnLaunch = it)) }
-                                )
-                                WtaSectionDivider()
-                            }
                             WtaToggleRow(
                                 title = Strings.followSystemDarkModeTitle,
                                 subtitle = Strings.followSystemDarkModeDesc.ifDescriptionsShown(),
@@ -3449,14 +2598,6 @@ fun SpecialSettingsCard(
                             )
                             WtaSectionDivider()
                             WtaToggleRow(
-                                title = Strings.cookiePersistenceTitle,
-                                subtitle = Strings.cookiePersistenceDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Save,
-                                checked = config.enableCookiePersistence,
-                                onCheckedChange = { onConfigChange(config.copy(enableCookiePersistence = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
                                 title = Strings.databaseStorageTitle,
                                 subtitle = Strings.databaseStorageDesc.ifDescriptionsShown(),
                                 icon = Icons.Outlined.Storage,
@@ -3465,24 +2606,7 @@ fun SpecialSettingsCard(
                             )
                             WtaSectionDivider()
                         }
-                        SpecialAdvancedRow(
-                            title = Strings.thirdPartyCookiesTitle,
-                            subtitle = Strings.thirdPartyCookiesDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Cookie,
-                            checked = config.acceptThirdPartyCookies,
-                            onCheckedChange = { onConfigChange(config.copy(acceptThirdPartyCookies = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.thirdPartyCookieModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.ThirdPartyCookieMode.NONE to Strings.thirdPartyCookieModeNone,
-                                    com.webtoapp.data.model.ThirdPartyCookieMode.SAME_SITE_LAX to Strings.thirdPartyCookieModeSameSite,
-                                    com.webtoapp.data.model.ThirdPartyCookieMode.ALL to Strings.thirdPartyCookieModeAll
-                                ),
-                                selected = config.thirdPartyCookieMode,
-                                onSelect = { onConfigChange(config.copy(thirdPartyCookieMode = it)) }
-                            )
-                        }
+                        CookiePolicyRow(config, true, onConfigChange)
 
                         Column(modifier = Modifier.fillMaxWidth()) {
                             WtaSectionDivider()
@@ -3511,95 +2635,18 @@ fun SpecialSettingsCard(
                                 onCheckedChange = { onConfigChange(config.copy(mediaAutoplayEnabled = it)) }
                             )
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.enableMediaSessionTitle,
-                                subtitle = Strings.enableMediaSessionDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.PlayCircle,
-                                checked = config.enableMediaSession,
-                                onCheckedChange = { enabled ->
-                                    onConfigChange(
-                                        config.copy(
-                                            enableMediaSession = enabled,
-                                            backgroundMediaPlayback = if (enabled) {
-                                                config.backgroundMediaPlayback
-                                            } else {
-                                                false
-                                            }
-                                        )
-                                    )
-                                }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.backgroundMediaPlaybackTitle,
-                                subtitle = Strings.backgroundMediaPlaybackDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Headphones,
-                                checked = config.backgroundMediaPlayback,
-                                onCheckedChange = { enabled ->
-                                    onConfigChange(
-                                        if (enabled) {
-                                            config.copy(
-                                                backgroundMediaPlayback = true,
-                                                enableMediaSession = true
-                                            )
-                                        } else {
-                                            config.copy(backgroundMediaPlayback = false)
-                                        }
-                                    )
-                                }
-                            )
-                            if (audioMixingEngine != null) {
+                            PlaybackRow(config, true, onConfigChange)
+                            if (browserEngine != null) {
                                 WtaSectionDivider()
-                                AudioMixingSettingRow(
-                                    engine = audioMixingEngine,
-                                    echEnabled = config.dnsConfig.echEffective,
-                                    onEngineSelected = onAudioMixingEngineSelected,
+                                ProjectEngineRow(
+                                    engine = browserEngine,
+                                    architecture = architecture,
+                                    onEngineSelected = onBrowserEngineSelected,
                                     onOpenBrowserKernel = onOpenBrowserKernel
                                 )
                             }
                         }
-                        SpecialAdvancedRow(
-                            title = Strings.fullscreenVideoOrientationTitle,
-                            subtitle = Strings.fullscreenVideoOrientationDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.ScreenRotation,
-                            checked = config.fullscreenVideoOrientation != com.webtoapp.data.model.FullscreenVideoOrientation.KEEP_CURRENT,
-                            onCheckedChange = { enabled ->
-                                onConfigChange(
-                                    config.copy(
-                                        fullscreenVideoOrientation = if (enabled) {
-                                            com.webtoapp.data.model.FullscreenVideoOrientation.AUTO_SENSOR_LANDSCAPE
-                                        } else {
-                                            com.webtoapp.data.model.FullscreenVideoOrientation.KEEP_CURRENT
-                                        }
-                                    )
-                                )
-                            }
-                        ) {
-
-                            ChoiceChipRow(
-                                label = Strings.fullscreenVideoOrientationModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.FullscreenVideoOrientation.AUTO_SENSOR_LANDSCAPE
-                                        to Strings.fullscreenVideoOrientationModeAuto,
-                                    com.webtoapp.data.model.FullscreenVideoOrientation.FORCE_LANDSCAPE
-                                        to Strings.fullscreenVideoOrientationModeForce
-                                ),
-                                selected = if (config.fullscreenVideoOrientation == com.webtoapp.data.model.FullscreenVideoOrientation.KEEP_CURRENT) {
-                                    com.webtoapp.data.model.FullscreenVideoOrientation.AUTO_SENSOR_LANDSCAPE
-                                } else config.fullscreenVideoOrientation,
-                                onSelect = { onConfigChange(config.copy(fullscreenVideoOrientation = it)) }
-                            )
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.hideStatusBarInVideoFullscreenTitle,
-                                subtitle = Strings.hideStatusBarInVideoFullscreenDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.HideImage,
-                                checked = config.hideStatusBarInVideoFullscreen,
-                                onCheckedChange = { onConfigChange(config.copy(hideStatusBarInVideoFullscreen = it)) }
-                            )
-                        }
+                        VideoFullscreenRows(config, true, true, onConfigChange)
                         SpecialAdvancedRow(
                             title = Strings.primeUserActivationTitle,
                             subtitle = Strings.primeUserActivationDesc.ifDescriptionsShown(),
@@ -3638,30 +2685,6 @@ fun SpecialSettingsCard(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             WtaToggleRow(
-                                title = Strings.clipboardPolyfillTitle,
-                                subtitle = Strings.clipboardPolyfillDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.ContentPaste,
-                                checked = config.enableClipboardPolyfill,
-                                onCheckedChange = { onConfigChange(config.copy(enableClipboardPolyfill = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.notificationPolyfillTitle,
-                                subtitle = Strings.notificationPolyfillDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Notifications,
-                                checked = config.enableNotificationPolyfill,
-                                onCheckedChange = { onConfigChange(config.copy(enableNotificationPolyfill = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.orientationPolyfillTitle,
-                                subtitle = Strings.orientationPolyfillDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.ScreenRotation,
-                                checked = config.enableOrientationPolyfill,
-                                onCheckedChange = { onConfigChange(config.copy(enableOrientationPolyfill = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
                                 title = Strings.compatPolyfillsTitle,
                                 subtitle = Strings.compatPolyfillsDesc.ifDescriptionsShown(),
                                 icon = Icons.Outlined.Build,
@@ -3689,51 +2712,15 @@ fun SpecialSettingsCard(
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                             ) {
                                 WtaChip(
-                                    selected = caps.clipboard,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(clipboard = !caps.clipboard))) },
-                                    label = Strings.nativeBridgeCapsClipboard,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
                                     selected = caps.vibration,
                                     onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(vibration = !caps.vibration))) },
                                     label = Strings.nativeBridgeCapsVibration,
                                     showSelectedCheck = false
                                 )
                                 WtaChip(
-                                    selected = caps.geolocation,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(geolocation = !caps.geolocation))) },
-                                    label = Strings.nativeBridgeCapsGeolocation,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
                                     selected = caps.brightness,
                                     onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(brightness = !caps.brightness))) },
                                     label = Strings.nativeBridgeCapsBrightness,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.notification,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(notification = !caps.notification))) },
-                                    label = Strings.nativeBridgeCapsNotification,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.notificationScheduled,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(notificationScheduled = !caps.notificationScheduled))) },
-                                    label = Strings.nativeBridgeCapsNotificationScheduled,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.notificationPersistent,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(notificationPersistent = !caps.notificationPersistent))) },
-                                    label = Strings.nativeBridgeCapsNotificationPersistent,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.download,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(download = !caps.download))) },
-                                    label = Strings.nativeBridgeCapsDownload,
                                     showSelectedCheck = false
                                 )
                                 WtaChip(
@@ -3791,21 +2778,9 @@ fun SpecialSettingsCard(
                                     showSelectedCheck = false
                                 )
                                 WtaChip(
-                                    selected = caps.orientation,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(orientation = !caps.orientation))) },
-                                    label = Strings.nativeBridgeCapsOrientation,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
                                     selected = caps.fullscreen,
                                     onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(fullscreen = !caps.fullscreen))) },
                                     label = Strings.nativeBridgeCapsFullscreen,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.print,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(print = !caps.print))) },
-                                    label = Strings.nativeBridgeCapsPrint,
                                     showSelectedCheck = false
                                 )
                                 WtaChip(
@@ -3861,15 +2836,7 @@ fun SpecialSettingsCard(
                             }
                         }
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.enablePrintBridgeTitle,
-                                subtitle = Strings.enablePrintBridgeDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Print,
-                                checked = config.enablePrintBridge,
-                                onCheckedChange = { onConfigChange(config.copy(enablePrintBridge = it)) }
-                            )
-                        }
+                        BrowserBridgeRows(config, true, onConfigChange)
                         Column(modifier = Modifier.fillMaxWidth()) {
                             WtaToggleRow(
                                 title = Strings.cameraAccessTitle,
@@ -3894,33 +2861,7 @@ fun SpecialSettingsCard(
                             )
                         }
 
-                        SpecialAdvancedRow(
-                            title = Strings.geolocationTitle,
-                            subtitle = Strings.geolocationDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.LocationOn,
-                            checked = config.geolocationEnabled,
-                            onCheckedChange = { onConfigChange(config.copy(geolocationEnabled = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.geolocationAccuracyLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.GeolocationAccuracy.COARSE to Strings.geolocationAccuracyCoarse,
-                                    com.webtoapp.data.model.GeolocationAccuracy.FINE to Strings.geolocationAccuracyFine
-                                ),
-                                selected = config.geolocationAccuracy,
-                                onSelect = { onConfigChange(config.copy(geolocationAccuracy = it)) }
-                            )
-                            ChoiceChipRow(
-                                label = Strings.geolocationPolicyLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.GeolocationPolicy.ALWAYS_ASK to Strings.geolocationPolicyAlwaysAsk,
-                                    com.webtoapp.data.model.GeolocationPolicy.REMEMBER_PER_HOST to Strings.geolocationPolicyRemember,
-                                    com.webtoapp.data.model.GeolocationPolicy.DENY_ALL to Strings.geolocationPolicyDeny
-                                ),
-                                selected = config.geolocationPolicy,
-                                onSelect = { onConfigChange(config.copy(geolocationPolicy = it)) }
-                            )
-                        }
+                        BrowserLocationRows(config, true, onConfigChange)
 
                     }
 
@@ -3996,10 +2937,7 @@ fun SpecialSettingsCard(
                                 onCheckedChange = { onConfigChange(config.copy(enableShareBridge = it)) }
                             )
                             WtaSectionDivider()
-                            ShareReceiveRows(
-                                webViewConfig = config,
-                                onWebViewConfigChange = onConfigChange
-                            )
+                            ShareReceiveRows(config, true, false, onConfigChange)
                         }
                         SpecialAdvancedRow(
                             title = Strings.decodeBase64DeepLinksTitle,
@@ -4019,102 +2957,6 @@ fun SpecialSettingsCard(
                             )
                         }
 
-                        SpecialAdvancedRow(
-                            title = Strings.jsCanOpenWindowsTitle,
-                            subtitle = Strings.jsCanOpenWindowsDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.OpenInBrowser,
-                            checked = config.javaScriptCanOpenWindows,
-                            onCheckedChange = { onConfigChange(config.copy(javaScriptCanOpenWindows = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.jsOpenPolicyLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.JsOpenWindowsPolicy.ALLOW to Strings.jsOpenPolicyAllow,
-                                    com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK to Strings.jsOpenPolicyBlock,
-                                    com.webtoapp.data.model.JsOpenWindowsPolicy.PROMPT to Strings.jsOpenPolicyPrompt
-                                ),
-                                selected = config.jsOpenWindowsPolicy,
-                                onSelect = { onConfigChange(config.copy(jsOpenWindowsPolicy = it)) }
-                            )
-                        }
-
-                        SpecialAdvancedRow(
-                            title = Strings.blobDownloadTitle,
-                            subtitle = Strings.blobDownloadDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.CloudDownload,
-                            checked = config.enableBlobDownloadInterception,
-                            onCheckedChange = { onConfigChange(config.copy(enableBlobDownloadInterception = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.downloadLocationLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD to Strings.downloadLocationSystem,
-                                    com.webtoapp.data.model.DownloadLocationMode.APP_PRIVATE to Strings.downloadLocationAppPrivate,
-                                    com.webtoapp.data.model.DownloadLocationMode.CUSTOM to Strings.downloadLocationCustom,
-                                    com.webtoapp.data.model.DownloadLocationMode.ASK to Strings.downloadLocationAsk
-                                ),
-                                selected = config.downloadLocationMode,
-                                onSelect = { onConfigChange(config.copy(downloadLocationMode = it)) }
-                            )
-                            if (config.downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD) {
-                                WtaTextField(
-                                    value = config.mediaAlbumName,
-                                    onValueChange = { raw ->
-                                        val cleaned = raw.replace(Regex("""[\\/:*?"<>|]"""), "").take(64)
-                                        onConfigChange(config.copy(mediaAlbumName = cleaned))
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = true,
-                                    label = { Text(Strings.mediaAlbumNameLabel, modifier = Modifier.wtaSettingAnchor(Strings.mediaAlbumNameLabel)) },
-                                    placeholder = { Text("WebToApp") },
-                                    supportingText = if (LocalShowDescriptions.current) {
-                                        { Text(Strings.mediaAlbumNameHint) }
-                                    } else {
-                                        null
-                                    }
-                                )
-                            }
-                            if (config.downloadLocationMode == com.webtoapp.data.model.DownloadLocationMode.CUSTOM) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = displayDownloadDir(config.customDownloadDirUri)
-                                            .ifEmpty { Strings.downloadLocationCustomEmpty },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    OutlinedButton(
-                                        onClick = { downloadFolderPickerLauncher.launch(null) }
-                                    ) {
-                                        Text(Strings.downloadLocationCustomPick, modifier = Modifier.wtaSettingAnchor(Strings.downloadLocationCustomPick))
-                                    }
-                                }
-                            }
-                            ChoiceChipRow(
-                                label = Strings.blobInterceptScopeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.BlobInterceptScope.ALL to Strings.blobInterceptScopeAll,
-                                    com.webtoapp.data.model.BlobInterceptScope.SIZE_OVER_THRESHOLD to Strings.blobInterceptScopeOver
-                                ),
-                                selected = config.blobInterceptScope,
-                                onSelect = { onConfigChange(config.copy(blobInterceptScope = it)) }
-                            )
-                            if (config.blobInterceptScope == com.webtoapp.data.model.BlobInterceptScope.SIZE_OVER_THRESHOLD) {
-                                IntegerField(
-                                    label = Strings.blobInterceptThresholdLabel,
-                                    value = config.blobInterceptThresholdMb,
-                                    minValue = 1,
-                                    maxValue = 1024,
-                                    onValueChange = { onConfigChange(config.copy(blobInterceptThresholdMb = it)) }
-                                )
-                            }
-                        }
 
                     }
 
@@ -4124,25 +2966,6 @@ fun SpecialSettingsCard(
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        SpecialAdvancedRow(
-                            title = Strings.kernelDisguiseTitle,
-                            subtitle = Strings.kernelDisguiseDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Security,
-                            checked = config.enableKernelDisguise,
-                            onCheckedChange = { onConfigChange(config.copy(enableKernelDisguise = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.kernelDisguiseLevelLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.KernelDisguiseLevel.BASIC to Strings.kernelDisguiseLevelBasic,
-                                    com.webtoapp.data.model.KernelDisguiseLevel.STANDARD to Strings.kernelDisguiseLevelStandard,
-                                    com.webtoapp.data.model.KernelDisguiseLevel.DEEP to Strings.kernelDisguiseLevelDeep
-                                ),
-                                selected = config.kernelDisguiseLevel,
-                                onSelect = { onConfigChange(config.copy(kernelDisguiseLevel = it)) }
-                            )
-                        }
-
                         SpecialAdvancedRow(
                             title = Strings.cloudflareCompatTitle,
                             subtitle = Strings.cloudflareCompatDesc.ifDescriptionsShown(),
@@ -4161,24 +2984,7 @@ fun SpecialSettingsCard(
                             )
                         }
 
-                        SpecialAdvancedRow(
-                            title = Strings.mixedContentTitle,
-                            subtitle = Strings.mixedContentDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Http,
-                            checked = config.allowMixedContent,
-                            onCheckedChange = { onConfigChange(config.copy(allowMixedContent = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.mixedContentModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.MixedContentMode.NEVER to Strings.mixedContentModeNever,
-                                    com.webtoapp.data.model.MixedContentMode.COMPATIBILITY to Strings.mixedContentModeCompat,
-                                    com.webtoapp.data.model.MixedContentMode.ALWAYS to Strings.mixedContentModeAlways
-                                ),
-                                selected = config.mixedContentMode,
-                                onSelect = { onConfigChange(config.copy(mixedContentMode = it)) }
-                            )
-                        }
+                        MixedContentPolicyRow(config, true, onConfigChange)
 
                         SpecialAdvancedRow(
                             title = Strings.privateNetworkBridgeTitle,
@@ -4275,7 +3081,72 @@ fun SpecialSettingsCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebViewConfig) -> Unit) {
+    val context = LocalContext.current
+    val downloadFolderPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        uri?.let { treeUri ->
+            com.webtoapp.util.DownloadSavePrompter.retain(context, treeUri)
+            onConfigChange(config.copy(downloadLocationMode = DownloadLocationMode.CUSTOM, customDownloadDirUri = treeUri.toString()))
+        }
+    }
+
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
+        if (config.downloadLocationMode == DownloadLocationMode.SYSTEM_DOWNLOAD || wtaSettingRequested(Strings.mediaAlbumNameLabel)) {
+            WtaTextField(
+                value = config.mediaAlbumName,
+                onValueChange = { raw ->
+                    val cleaned = raw.replace(Regex("""[\\/:*?"<>|]"""), "").take(64)
+                    onConfigChange(config.copy(mediaAlbumName = cleaned))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = config.downloadEnabled,
+                singleLine = true,
+                label = { Text(Strings.mediaAlbumNameLabel, modifier = Modifier.wtaSettingAnchor(Strings.mediaAlbumNameLabel)) },
+                placeholder = { Text("WebToApp") },
+                supportingText = if (LocalShowDescriptions.current) {
+                    { Text(Strings.mediaAlbumNameHint) }
+                } else {
+                    null
+                }
+            )
+        }
+        if (config.downloadLocationMode == DownloadLocationMode.CUSTOM || wtaSettingRequested(Strings.downloadLocationCustomPick)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = displayDownloadDir(config.customDownloadDirUri)
+                        .ifEmpty { Strings.downloadLocationCustomEmpty },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                OutlinedButton(
+                    enabled = config.downloadEnabled,
+                    onClick = { downloadFolderPickerLauncher.launch(null) }
+                ) {
+                    Text(Strings.downloadLocationCustomPick, modifier = Modifier.wtaSettingAnchor(Strings.downloadLocationCustomPick))
+                }
+            }
+        }
+    }
+    WtaSectionDivider()
+    WtaToggleRow(
+        title = Strings.openDownloadedApks,
+        enabled = config.downloadEnabled,
+        icon = Icons.Outlined.InstallMobile,
+        checked = config.downloadEnabled && config.openDownloadedApks,
+        onCheckedChange = { onConfigChange(config.copy(openDownloadedApks = it)) }
+    )
+}
+
 @Composable
 private fun SpecialAdvancedRow(
     title: String,
@@ -4321,6 +3192,7 @@ private fun <T> ChoiceChipRow(
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Text(
             text = label,
+            modifier = Modifier.wtaSettingAnchor(label),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -4357,7 +3229,7 @@ private fun IntegerField(
             raw = input.filter { it.isDigit() }.take(6)
             raw.toIntOrNull()?.coerceIn(minValue, maxValue)?.let { onValueChange(it) }
         },
-        label = { Text(label) },
+        label = { Text(label, modifier = Modifier.wtaSettingAnchor(label)) },
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number

@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.dao.withSharedBuildOptions
+import com.webtoapp.data.model.unifyNotifications
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -66,6 +68,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.apkbuilder.ApkInstaller
 import com.webtoapp.core.apkbuilder.ExportRuntimeEnsure
+import com.webtoapp.core.desktopbuilder.supportsDesktop
 import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
@@ -124,11 +127,17 @@ fun BuildApkScreen(
     val repository = remember {
         org.koin.java.KoinJavaComponent.get<WebAppRepository>(WebAppRepository::class.java)
     }
-    val session = viewModel<BuildSession>()
+    val session = viewModel<BuildSession>(key = "build-$appId")
     var resolved by remember(appId) { mutableStateOf(false) }
     LaunchedEffect(appId, session) {
         repository.getWebAppById(appId).collect { project ->
-            session.project = project
+            val current = project?.unifyNotifications()
+            session.project = current
+            val saved = current?.apkExportConfig
+            val draft = session.draft
+            if (saved != null && draft != null && saved.withBuildOptions(draft) == saved) {
+                session.draft = null
+            }
             resolved = true
         }
     }
@@ -143,13 +152,37 @@ fun BuildApkScreen(
         return
     }
 
-    var launcher by rememberSaveable(appId) { mutableStateOf(false) }
-    if (launcher) {
-        EntryBuildScreen(repository, app, onBack) { launcher = false }
+    LaunchedEffect(session.draft) {
+        val pending = session.draft ?: return@LaunchedEffect
+        delay(400)
+        persistBuildScreenExportConfig(repository, app.id, pending)
+    }
+    DisposableEffect(app.id) {
+        onDispose {
+            session.draft?.let { pending ->
+                CoroutineScope(Dispatchers.IO).launch {
+                    persistBuildScreenExportConfig(repository, app.id, pending)
+                }
+            }
+        }
+    }
+
+    var mode by rememberSaveable(appId) { mutableStateOf(BuildSurface.Apk) }
+    val select: (BuildSurface) -> Unit = { mode = it }
+    if (mode == BuildSurface.Entry) {
+        EntryBuildScreen(repository, app, onBack, select)
+        return
+    }
+    if (mode == BuildSurface.Desktop && app.supportsDesktop) {
+        val options = session.draft?.let { (app.apkExportConfig ?: ApkExportConfig()).withBuildOptions(it) }
+        DesktopBuildScreen(options?.let { app.copy(apkExportConfig = it) } ?: app, onBack, select) { changed ->
+            val current = session.draft ?: app.apkExportConfig ?: ApkExportConfig()
+            session.draft = current.withSharedBuildOptions(changed)
+        }
         return
     }
     BuildApkContent(
-        onLauncher = { launcher = true },
+        select = select,
         repository = repository,
         session = session,
         webApp = app,
@@ -161,7 +194,7 @@ fun BuildApkScreen(
 
 @Composable
 private fun BuildApkContent(
-    onLauncher: () -> Unit,
+    select: (BuildSurface) -> Unit,
     repository: WebAppRepository,
     session: BuildSession,
     webApp: WebApp,
@@ -225,7 +258,7 @@ private fun BuildApkContent(
         completed?.takeIf { it.input == webApp.buildInput(options) }
     }
     val changed = completed != null && output == null
-    var advancedNotifications by rememberSaveable(options.notificationConfig.type) { mutableStateOf(false) }
+    var advancedNotifications by rememberSaveable(webApp.id) { mutableStateOf(false) }
 
     val buildHistoryReader = remember { com.webtoapp.core.apkbuilder.BuildHistoryReader(context) }
     var historyTick by remember(webApp.id) { mutableIntStateOf(0) }
@@ -291,13 +324,10 @@ private fun BuildApkContent(
     val engineFileManager = remember { com.webtoapp.core.engine.download.EngineFileManager(context) }
     var isGeckoDownloaded by remember { mutableStateOf<Boolean?>(null) }
     var hasGodotPack by remember(webApp.htmlConfig) { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(resumed, checkTick) {
+    LaunchedEffect(resumed, checkTick, options.architecture) {
         if (!resumed) return@LaunchedEffect
         isGeckoDownloaded = withContext(Dispatchers.IO) {
-            engineFileManager.isEngineDownloaded(
-                com.webtoapp.core.engine.EngineType.GECKOVIEW,
-                com.webtoapp.core.engine.download.GeckoEngineDownloader.DEFAULT_VERSION
-            )
+            engineFileManager.geckoForExport(options.architecture)
         }
     }
     LaunchedEffect(webApp.htmlConfig, resumed, checkTick) {
@@ -305,21 +335,6 @@ private fun BuildApkContent(
             hasGodotPack = withContext(Dispatchers.IO) {
                 com.webtoapp.core.apkbuilder.GodotAndroidExport.findPack(context, webApp.htmlConfig)
                     ?.let(com.webtoapp.core.apkbuilder.GodotAndroidExport::packMatchesRuntime) == true
-            }
-        }
-    }
-
-    LaunchedEffect(session.draft) {
-        val pending = session.draft ?: return@LaunchedEffect
-        delay(400)
-        persistBuildScreenExportConfig(repository, webApp.id, pending)
-    }
-    DisposableEffect(webApp.id) {
-        onDispose {
-            session.draft?.let { pending ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    persistBuildScreenExportConfig(repository, webApp.id, pending)
-                }
             }
         }
     }
@@ -437,7 +452,7 @@ private fun BuildApkContent(
     }
 
     WtaScreen(
-        title = Strings.buildDialogTitle,
+        title = if (webApp.supportsDesktop) Strings.buildAppTitle else Strings.buildDialogTitle,
         subtitle = webApp.name.takeIf { output != null },
         actions = {
             if (!isBuilding) {
@@ -519,7 +534,7 @@ private fun BuildApkContent(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!isBuilding && output == null) {
-                item(key = "mode") { BuildModeRow(false, onLauncher) }
+                item(key = "mode") { BuildModeRow(webApp, BuildSurface.Apk, select) }
             }
             item(key = "project") {
                 Box(
@@ -843,7 +858,7 @@ private fun BuildFeatureSettings(
 
     WtaSettingCard {
         AppDocumentsSettings(options, webApp.appType, ApkBuilder.resolvePackageName(webApp)) { updated ->
-            edit { copy(appDocuments = updated) }
+            edit { copy(appDocuments = updated.appDocuments, loggingEnabled = updated.loggingEnabled) }
         }
     }
 }
@@ -860,9 +875,8 @@ private fun BuildPackageSettings(
     canClearCache: Boolean,
     onClearCache: () -> Unit
 ) {
-    if (webApp.appType == AppType.FRONTEND || !webApp.usesExternalBrowser && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
-        (webApp.appType == AppType.WEB || webApp.appType == AppType.MULTI_WEB ||
-            webApp.appType == AppType.HTML)
+    if (webApp.appType == AppType.FRONTEND || !webApp.usesExternalBrowser &&
+        com.webtoapp.core.engine.EngineType.GECKOVIEW.supported && webApp.appType.usesWebView
     ) {
         WtaCard {
             EngineSelectionCard(
@@ -904,20 +918,16 @@ private fun BuildPackageSettings(
             onCheckedChange = { edit { copy(perAppSigningEnabled = it) } }
         )
         WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.saepPolicyTitle,
-            icon = Icons.Outlined.VerifiedUser,
-            checked = options.saepEnabled,
-            subtitle = Strings.saepPolicyHint.ifDescriptionsShown(),
-            onCheckedChange = { edit { copy(saepEnabled = it) } }
-        )
+        ApkSaepPolicyRow(options.saepEnabled) { value -> edit { copy(saepEnabled = value) } }
     }
     WtaSettingCard {
         WtaToggleRow(
             title = Strings.forceFullRebuild,
             icon = Icons.Outlined.Cached,
-            checked = options.forceFullRebuild,
-            subtitle = Strings.forceFullRebuildDesc.ifDescriptionsShown(),
+            checked = options.encryptionConfig.enabled || options.forceFullRebuild,
+            enabled = !options.encryptionConfig.enabled,
+            subtitle = if (options.encryptionConfig.enabled) Strings.encryptedBuildFull
+                else Strings.forceFullRebuildDesc.ifDescriptionsShown(),
             onCheckedChange = { edit { copy(forceFullRebuild = it) } }
         )
         WtaSectionDivider()
@@ -1141,7 +1151,7 @@ fun EngineSelectionCard(
     onEngineSelected: (String) -> Unit
 ) {
     val showGecko = com.webtoapp.core.engine.EngineType.GECKOVIEW.supported
-    var requestedGecko by remember { mutableStateOf(false) }
+    var requestedGecko by remember(selectedEngine) { mutableStateOf(false) }
     val choices = buildList {
         add("SYSTEM_WEBVIEW" to Strings.engineSystemWebView)
         if (showGecko) add("GECKOVIEW" to Strings.engineGeckoView)
@@ -1171,7 +1181,7 @@ fun EngineSelectionCard(
         }
         if (!showGodot && LocalShowDescriptions.current) {
             Text(
-                Strings.engineSelectDesc,
+                if (showGecko) Strings.engineSelectDesc + " " + Strings.audioMixingDesc else Strings.engineSelectDesc,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1206,9 +1216,13 @@ fun EngineSelectionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
-        } else if (LocalShowDescriptions.current && selectedEngine != "GECKOVIEW") {
+        } else if (LocalShowDescriptions.current) {
             Text(
-                if (selectedEngine == "SYSTEM_WEBVIEW") Strings.engineSystemWebViewDesc else Strings.godotNativeEngineDesc,
+                when (selectedEngine) {
+                    "SYSTEM_WEBVIEW" -> Strings.engineSystemWebViewDesc
+                    "GECKOVIEW" -> Strings.engineGeckoViewDesc
+                    else -> Strings.godotNativeEngineDesc
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
