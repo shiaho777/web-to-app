@@ -1,0 +1,19 @@
+[[permission]]
+identifier = "allow-page-action"
+commands.allow = ["page_action"]
+
+[[permission]]
+identifier = "allow-unlock"
+commands.allow = ["unlock"]
+
+[[permission]]
+identifier = "allow-notification-schedule"
+commands.allow = ["notification_schedule"]
+
+[[permission]]
+identifier = "allow-desktop-action"
+commands.allow = ["desktop_action", "desktop_exchange"]
+
+[[permission]]
+identifier = "allow-client-identity"
+commands.allow = ["choose_client_identity", "list_client_identities", "choose_system_identity"]

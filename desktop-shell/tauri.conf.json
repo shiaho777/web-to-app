@@ -1,0 +1,7 @@
+{
+  "productName": "WebToApp",
+  "identifier": "com.webtoapp.desktop",
+  "version": "0.1.0",
+  "app": { "windows": [] },
+  "bundle": { "active": false, "icon": ["icons/icon.ico", "icons/icon.png"] }
+}
