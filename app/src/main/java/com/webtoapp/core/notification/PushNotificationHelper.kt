@@ -49,10 +49,11 @@ object PushNotificationHelper {
         title: String,
         body: String,
         clickUrl: String = "",
-        notificationId: Int = nextId.getAndIncrement()
-    ) {
+        notificationId: Int = nextId.getAndIncrement(),
+        preferences: com.webtoapp.core.shell.NotificationShellConfig? = null
+    ): Boolean {
         try {
-            if (!canPostNotifications(context)) return
+            if (!canPostNotifications(context)) return false
             val pendingIntent = NotificationClick.pendingIntent(context, clickUrl)
             val iconResId = context.applicationInfo.icon.takeIf { it != 0 }
                 ?: android.R.drawable.ic_menu_info_details
@@ -68,14 +69,21 @@ object PushNotificationHelper {
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .apply {
+                    if (preferences != null && Build.VERSION.SDK_INT < 26) {
+                        val sound = if (preferences.sound) android.app.Notification.DEFAULT_SOUND else 0
+                        val vibration = if (preferences.vibration) android.app.Notification.DEFAULT_VIBRATE else 0
+                        setDefaults(sound or vibration)
+                    }
                     if (pendingIntent != null) setContentIntent(pendingIntent)
                 }
                 .build()
             NotificationManagerCompat.from(context).notify(notificationId, notification)
+            return true
         } catch (e: SecurityException) {
             AppLogger.e(TAG, "Notification permission unavailable", e)
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to show notification", e)
         }
+        return false
     }
 }

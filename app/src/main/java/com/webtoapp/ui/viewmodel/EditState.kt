@@ -1,5 +1,8 @@
 package com.webtoapp.ui.viewmodel
 
+import com.webtoapp.data.model.withoutLegacyNotifications
+import com.webtoapp.data.model.withSmartNotifications
+import com.webtoapp.data.model.hasToolbarControls
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Stable
@@ -96,29 +99,33 @@ fun WebApp.toEditState(): EditState {
 }
 
 fun EditState.withRuntimePermissionsSyncedFromFeatures(): EditState {
-    val syncedExport = apkExportConfig.withRuntimePermissionsSyncedFromFeatures(
-        webViewConfig = webViewConfig,
+    val web = webViewConfig.withoutLegacyNotifications()
+    val syncedExport = apkExportConfig.withSmartNotifications(webViewConfig).withRuntimePermissionsSyncedFromFeatures(
+        webViewConfig = web,
         autoStartConfig = autoStartConfig,
         bgmEnabled = bgmEnabled
     )
-    return if (syncedExport === apkExportConfig || syncedExport == apkExportConfig) {
+    return if (web === webViewConfig && syncedExport == apkExportConfig) {
         this
     } else {
-        copy(apkExportConfig = syncedExport)
+        copy(webViewConfig = web, apkExportConfig = syncedExport)
     }
 }
 
 
-fun WebViewConfig.withBrowserToolbarEnabled(enabled: Boolean): WebViewConfig = copy(
-    browserToolbarEnabled = enabled,
-    toolbarShowTitle = enabled,
-    toolbarShowUrl = enabled,
-    toolbarShowBack = enabled,
-    toolbarShowForward = enabled,
-    toolbarShowRefresh = enabled,
-    toolbarShowConsole = enabled,
-    toolbarShowFind = enabled
-)
+fun WebViewConfig.withBrowserToolbarEnabled(enabled: Boolean): WebViewConfig {
+    if (!enabled || hasToolbarControls) return copy(browserToolbarEnabled = enabled)
+    return copy(
+        browserToolbarEnabled = true,
+        toolbarShowTitle = true,
+        toolbarShowUrl = true,
+        toolbarShowBack = true,
+        toolbarShowForward = true,
+        toolbarShowRefresh = true,
+        toolbarShowConsole = true,
+        toolbarShowFind = true
+    )
+}
 
 fun EditState.hasPreviewableContent(): Boolean = when (appType) {
     AppType.WEB -> url.isNotBlank()

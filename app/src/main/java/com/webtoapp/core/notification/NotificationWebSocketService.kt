@@ -262,7 +262,10 @@ class NotificationWebSocketService : Service() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var wakeLock: PowerManager.WakeLock? = null
-    private var webSocket: WebSocket? = null
+    @Volatile private var webSocket: WebSocket? = null
+    @Volatile private var eventStream: okhttp3.Call? = null
+    private var lease: java.io.RandomAccessFile? = null
+    private var publicStream = false
     private var okHttpClient: OkHttpClient? = null
     private val connecting = AtomicBoolean(false)
     private val shouldReconnect = AtomicBoolean(true)
@@ -278,15 +281,59 @@ class NotificationWebSocketService : Service() {
     private var appName: String = ""
     private var deviceId: String = ""
 
+    private var networkMonitor: android.net.ConnectivityManager.NetworkCallback? = null
+
+    private fun monitorNetwork() {
+        if (Build.VERSION.SDK_INT < 24 || networkMonitor != null) return
+        val manager = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        val listener = object : android.net.ConnectivityManager.NetworkCallback() {
+            private var current: android.net.Network? = null
+            private var observed = false
+
+            override fun onAvailable(network: android.net.Network) {
+                val changed = observed && network != current
+                current = network
+                observed = true
+                mainHandler.post {
+                    if (networkMonitor !== this || !isRunning || stopRequested) return@post
+                    if (!changed && (connected.get() || connecting.get())) return@post
+                    mainHandler.removeCallbacks(reconnectRunnable)
+                    reconnectAttempt.set(0)
+                    if (changed) {
+                        closeWebSocket()
+                        connecting.set(false)
+                    }
+                    connectWebSocket(force = true)
+                }
+            }
+
+            override fun onLost(network: android.net.Network) {
+                if (current == network) current = null
+            }
+        }
+        try {
+            networkMonitor = listener
+            manager.registerDefaultNetworkCallback(listener)
+        } catch (error: RuntimeException) {
+            networkMonitor = null
+            AppLogger.w(TAG, "Cannot observe default network", error)
+        }
+    }
+
     private val reconnectRunnable = Runnable { connectWebSocket(force = true) }
     private val pingRunnable = object : Runnable {
         override fun run() {
             try {
                 val socket = webSocket
-                if (socket != null) {
+                if (socket != null && !publicStream) {
                     socket.send("""{"type":"ping","ts":${System.currentTimeMillis()}}""")
                 }
             } catch (_: Exception) {
+            }
+            if (isRunning && !PushNotificationHelper.canPostNotifications(this@NotificationWebSocketService)) {
+                stopRequested = true
+                shouldReconnect.set(false)
+                stopSelfGracefully()
             }
             if (isRunning) {
                 mainHandler.postDelayed(this, PING_INTERVAL_MS)
@@ -301,6 +348,8 @@ class NotificationWebSocketService : Service() {
         createNotificationChannel()
         deviceId = getOrCreateDeviceId(this)
         okHttpClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .pingInterval(20, TimeUnit.SECONDS)
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -328,11 +377,23 @@ class NotificationWebSocketService : Service() {
         }
 
         if (intent?.action == ACTION_STOP) {
+            SmartNotifications.pause(this)
+            stopRequested = true
             shouldReconnect.set(false)
             stopSelfGracefully()
             return START_NOT_STICKY
         }
 
+        val mode = com.webtoapp.WebToAppApplication.shellMode
+        val config = if (mode.isShellMode()) mode.getConfig() else null
+        val approved = config?.let { NotificationSource.stream(this, it) }
+        if (NoticeState.paused(this) || !PushNotificationHelper.canPostNotifications(this) ||
+            config != null && approved == null) {
+            stopRequested = true
+            stopSelfGracefully()
+            return START_NOT_STICKY
+        }
+        if (isRunning && (intent?.action == ACTION_RESTART || wsUrl == approved)) return START_STICKY
         if (intent?.action == ACTION_RESTART) {
             val restored = restoreIntent(this)
             if (restored != null) {
@@ -364,12 +425,37 @@ class NotificationWebSocketService : Service() {
             getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(EXTRA_APP_NAME, "") ?: ""
         }
 
+        if (config != null && approved != null) {
+            val item = requireNotNull(config.notificationConfig)
+            publicStream = item.wsUrl.isBlank()
+            wsUrl = approved
+            wsHeaders = if (publicStream) "" else item.wsHeaders
+            registerUrl = if (publicStream) "" else item.registerUrl
+            registerHeaders = if (publicStream) "" else item.registerHeaders
+            authToken = if (publicStream) "" else item.authToken
+            clickUrl = item.clickUrl
+            appName = config.appName
+        }
         if (wsUrl.isBlank()) {
             AppLogger.w(TAG, "Missing WebSocket URL, stopping service")
             stopSelf()
             return START_NOT_STICKY
         }
 
+        if (lease == null) lease = NoticeState.acquire(this)
+        if (lease == null) {
+            stopRequested = true
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (isRunning) {
+            closeWebSocket()
+            mainHandler.removeCallbacks(reconnectRunnable)
+            connecting.set(false)
+        }
+        NoticeState.update(this) { it.put("listening", NoticeState.hash(wsUrl)) }
+        stopRequested = false
+        cancelRestart(this)
         persistConfig(this, appName, wsUrl, wsHeaders, registerUrl, registerHeaders, authToken, clickUrl)
         shouldReconnect.set(true)
         isRunning = true
@@ -391,44 +477,59 @@ class NotificationWebSocketService : Service() {
             return START_NOT_STICKY
         }
 
+        if (config != null) NotificationJobService.streamStarted(this)
         Thread {
             try {
                 maybeRegisterDevice()
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Device registration failed", e)
             }
-            mainHandler.post { connectWebSocket(force = true) }
+            mainHandler.post {
+                if (!isRunning || stopRequested) return@post
+                monitorNetwork()
+                connectWebSocket(force = true)
+            }
         }.start()
 
         mainHandler.removeCallbacks(pingRunnable)
         mainHandler.postDelayed(pingRunnable, PING_INTERVAL_MS)
+        mainHandler.removeCallbacks(recovery)
+        mainHandler.postDelayed(recovery,10000L)
 
-        AppLogger.i(TAG, "WebSocket notification service started: url=$wsUrl")
+        AppLogger.i(TAG, "Notification stream started")
         return START_STICKY
     }
 
     override fun onDestroy() {
         isRunning = false
+        networkMonitor?.let { listener ->
+            networkMonitor = null
+            try {
+                getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(listener)
+            } catch (error: RuntimeException) {
+                AppLogger.w(TAG, "Network callback removal failed", error)
+            }
+        }
+        mainHandler.removeCallbacks(recovery)
         connecting.set(false)
         mainHandler.removeCallbacks(reconnectRunnable)
         mainHandler.removeCallbacks(pingRunnable)
         closeWebSocket()
         releaseWakeLock()
-        if (!stopRequested && shouldReconnect.get() && wsUrl.isNotBlank()) {
+        lease?.close()
+        lease = null
+        val current = com.webtoapp.WebToAppApplication.shellMode.getConfig()
+        if (!stopRequested && shouldReconnect.get() && current != null &&
+            NotificationSource.stream(this, current) == wsUrl && !NoticeState.paused(this)) {
             scheduleRestart(this)
         }
+        shouldReconnect.set(false)
         super.onDestroy()
-    }
-
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        super.onTaskRemoved(rootIntent)
-        if (!stopRequested && shouldReconnect.get() && wsUrl.isNotBlank()) {
-            scheduleRestart(this)
-        }
     }
 
     private fun stopSelfGracefully() {
         isRunning = false
+        mainHandler.removeCallbacks(recovery)
         connecting.set(false)
         mainHandler.removeCallbacks(reconnectRunnable)
         mainHandler.removeCallbacks(pingRunnable)
@@ -438,7 +539,7 @@ class NotificationWebSocketService : Service() {
     }
 
     private fun connectWebSocket(force: Boolean) {
-        if (!shouldReconnect.get()) return
+        if (!shouldReconnect.get() || !isRunning || stopRequested) return
         if (wsUrl.isBlank()) return
         if (!force && webSocket != null) return
         if (!connecting.compareAndSet(false, true)) return
@@ -447,24 +548,61 @@ class NotificationWebSocketService : Service() {
         acquireWakeLock()
 
         try {
-            val builder = Request.Builder().url(normalizeWsUrl(wsUrl))
+            val events = wsUrl.startsWith("https://", true)
+            val builder = Request.Builder().url(if (events) wsUrl else normalizeWsUrl(wsUrl))
             parseHeaders(wsHeaders).forEach { (k, v) -> builder.header(k, v) }
             if (authToken.isNotBlank() && !parseHeaders(wsHeaders).keys.any { it.equals("Authorization", true) }) {
                 builder.header("Authorization", "Bearer $authToken")
             }
-            builder.header("X-Device-Id", deviceId)
-            if (appName.isNotBlank()) {
+            if (!publicStream) builder.header("X-Device-Id", deviceId)
+            if (!publicStream && appName.isNotBlank() && appName.all { it.code in 32..126 }) {
                 builder.header("X-App-Name", appName)
             }
 
             val client = okHttpClient ?: return
+            if (events) {
+                val reader = NotificationEvents(this, wsUrl)
+                val call = client.newBuilder().readTimeout(95, TimeUnit.SECONDS).build().newCall(reader.prepare(builder))
+                eventStream = call
+                Thread({
+                    try {
+                        call.execute().use { response ->
+                            reader.read(response, {
+                                if (eventStream === call) {
+                                    connected.set(true)
+                                    connecting.set(false)
+                                    reconnectAttempt.set(0)
+                                    updateForegroundNotification(true)
+                                    SmartNotifications.settings()?.takeIf { it.background && it.pollUrl.isNotBlank() }?.let(::refresh)
+                                }
+                            }, { eventStream === call && isRunning && !stopRequested }) { text -> handleIncomingMessage(text) }
+                        }
+                    } catch (error: Exception) {
+                        if (!call.isCanceled()) AppLogger.w(TAG, "Event stream disconnected")
+                    } finally {
+                        mainHandler.post {
+                            if (eventStream === call) {
+                                eventStream = null
+                                connecting.set(false)
+                                connected.set(false)
+                                updateForegroundNotification(false)
+                                scheduleReconnect()
+                            }
+                        }
+                    }
+                }, "notification-events").start()
+                return
+            }
             webSocket = client.newWebSocket(builder.build(), object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
+                    if (webSocket !== this@NotificationWebSocketService.webSocket) return
                     connecting.set(false)
+                    connected.set(true)
+                    SmartNotifications.settings()?.takeIf { it.background && it.type == "smart" && it.pollUrl.isNotBlank() }?.let(::refresh)
                     reconnectAttempt.set(0)
                     lastMessageAt.set(System.currentTimeMillis())
                     AppLogger.i(TAG, "WebSocket connected")
-                    try {
+                    if (!publicStream) try {
                         val hello = JSONObject()
                             .put("type", "hello")
                             .put("deviceId", deviceId)
@@ -472,6 +610,7 @@ class NotificationWebSocketService : Service() {
                             .put("appName", appName)
                             .put("ts", System.currentTimeMillis())
                         if (authToken.isNotBlank()) hello.put("token", authToken)
+                        SmartNotifications.resumeHello(this@NotificationWebSocketService, wsUrl, hello)
                         webSocket.send(hello.toString())
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Failed to send hello", e)
@@ -481,12 +620,12 @@ class NotificationWebSocketService : Service() {
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     lastMessageAt.set(System.currentTimeMillis())
-                    handleIncomingMessage(text)
+                    if (webSocket === this@NotificationWebSocketService.webSocket) handleIncomingMessage(text)
                 }
 
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
                     lastMessageAt.set(System.currentTimeMillis())
-                    handleIncomingMessage(bytes.utf8())
+                    if (webSocket === this@NotificationWebSocketService.webSocket && bytes.size <= 1048576) handleIncomingMessage(bytes.utf8())
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -494,15 +633,21 @@ class NotificationWebSocketService : Service() {
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    if (webSocket !== this@NotificationWebSocketService.webSocket) return
                     connecting.set(false)
-                    AppLogger.w(TAG, "WebSocket closed: $code $reason")
+                    AppLogger.w(TAG, "WebSocket closed: $code")
+                    connected.set(false)
+                    this@NotificationWebSocketService.webSocket = null
                     updateForegroundNotification(connected = false)
                     scheduleReconnect()
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (webSocket !== this@NotificationWebSocketService.webSocket) return
                     connecting.set(false)
                     AppLogger.e(TAG, "WebSocket failure", t)
+                    connected.set(false)
+                    this@NotificationWebSocketService.webSocket = null
                     updateForegroundNotification(connected = false)
                     scheduleReconnect()
                 }
@@ -527,6 +672,10 @@ class NotificationWebSocketService : Service() {
     }
 
     private fun closeWebSocket() {
+        connected.set(false)
+        val previous = eventStream
+        eventStream = null
+        previous?.cancel()
         try {
             webSocket?.close(1000, "shutdown")
         } catch (_: Exception) {
@@ -561,69 +710,59 @@ class NotificationWebSocketService : Service() {
         }
     }
 
-    private fun handleIncomingMessage(raw: String) {
-        val text = raw.trim()
-        if (text.isBlank()) return
-        try {
-            when {
-                text.startsWith("{") -> {
-                    val obj = JSONObject(text)
-                    val type = obj.optString("type", "").lowercase()
-                    if (type == "ping" || type == "pong" || type == "ack" || type == "hello") return
-                    if (type == "notifications" || obj.has("notifications")) {
-                        val arr = obj.optJSONArray("notifications") ?: return
-                        handleNotificationArray(arr)
-                        return
+    private fun handleIncomingMessage(raw: String): Boolean {
+        if (!isRunning || stopRequested) return false
+        val url = wsUrl.takeIf { !publicStream && it.startsWith("ws", true) }
+        val accepted = SmartNotifications.receive(this,raw,appName,clickUrl,false,url)
+        if (!accepted) webSocket?.cancel()
+        return accepted
+    }
+
+    private val fetching = AtomicBoolean(false)
+    private val connected = AtomicBoolean(false)
+    private val lastRecovery = AtomicLong(0L)
+    private val recovery = object : Runnable {
+        override fun run() {
+            val config = SmartNotifications.settings() ?: return
+            if (!isRunning || stopRequested || !config.background || config.type != "smart" || config.pollUrl.isBlank()) return
+            if (!connected.get()) refresh(config)
+            mainHandler.postDelayed(this, config.pollIntervalMinutes.coerceIn(5,1440) * 60000L)
+        }
+    }
+
+    private fun refresh(config: com.webtoapp.core.shell.NotificationShellConfig) {
+        val client = okHttpClient ?: return
+        val now = SystemClock.elapsedRealtime()
+        val last = lastRecovery.get()
+        if (last > 0 && now - last < 60000L || !fetching.compareAndSet(false,true)) return
+        lastRecovery.set(now)
+        Thread {
+            try {
+                val request = Request.Builder().url(config.pollUrl).header("Accept","application/json")
+                SmartNotifications.headers(config.pollHeaders).forEach { (name,value) -> request.header(name,value) }
+                if (config.pollMethod.equals("POST",true)) request.post("".toRequestBody())
+                client.newBuilder().callTimeout(25,TimeUnit.SECONDS).followRedirects(false).build()
+                    .newCall(request.build()).execute().use { response ->
+                        if (response.isSuccessful && isRunning && !stopRequested) {
+                            val payload = response.peekBody(1048577L).string()
+                            SmartNotifications.receive(this,payload,appName,clickUrl,true)
+                        }
                     }
-                    showPushNotification(parseNotification(obj))
-                }
-                text.startsWith("[") -> {
-                    handleNotificationArray(JSONArray(text))
-                }
-                else -> {
-                    showPushNotification(
-                        PushNotification(
-                            title = appName.ifBlank { Strings.genericNotificationLabel },
-                            body = text,
-                            url = clickUrl
-                        )
-                    )
-                }
+            } catch (error: Exception) {
+                AppLogger.w(TAG,"Notification recovery failed",error)
+            } finally {
+                fetching.set(false)
             }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to handle WebSocket message", e)
-        }
-    }
-
-    private fun handleNotificationArray(arr: JSONArray) {
-        for (i in 0 until arr.length()) {
-            val item = arr.optJSONObject(i) ?: continue
-            showPushNotification(parseNotification(item))
-        }
-    }
-
-    private fun parseNotification(obj: JSONObject): PushNotification {
-        val title = obj.optString("title", "")
-            .ifBlank { obj.optString("subject", "") }
-            .ifBlank { appName.ifBlank { Strings.genericNotificationLabel } }
-        val body = obj.optString("body", "")
-            .ifBlank { obj.optString("message", "") }
-            .ifBlank { obj.optString("content", "") }
-        val url = NotificationClick.fromJson(obj) ?: clickUrl
-        return PushNotification(title = title, body = body, url = url)
-    }
-
-    private fun showPushNotification(notif: PushNotification) {
-        PushNotificationHelper.show(this, CHANNEL_ID, notif.title, notif.body, notif.url)
+        }.start()
     }
 
     private fun createNotificationChannel() {
         com.webtoapp.util.SafeNotificationChannels.ensure(
             context = this,
             id = CHANNEL_ID,
-            name = Strings.websocketNotificationChannelName,
+            name = Strings.smartListening,
             importance = NotificationManager.IMPORTANCE_DEFAULT,
-            description = Strings.websocketNotificationChannelDescription
+            description = Strings.smartListening
         ) { setShowBadge(true) }
     }
 
@@ -637,17 +776,14 @@ class NotificationWebSocketService : Service() {
         )
         val iconResId = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_info_details
         val title = (if (appName.isNotBlank()) appName else Strings.genericAppLabel) +
-            " - " + Strings.websocketNotificationServiceTitle
-        val text = if (connected) {
-            Strings.websocketNotificationForegroundConnected.format(wsUrl)
-        } else {
-            Strings.websocketNotificationForegroundText.format(wsUrl)
-        }
+            " - " + Strings.notificationConfigTitle
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText(text)
+            .setContentText(Strings.smartListening)
             .setSmallIcon(iconResId)
-            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(NotificationClick.pendingIntent(this, ""))
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setShowWhen(false)
             .addAction(
@@ -676,22 +812,7 @@ class NotificationWebSocketService : Service() {
         }
     }
 
-    private fun parseHeaders(raw: String): Map<String, String> {
-        if (raw.isBlank()) return emptyMap()
-        val result = linkedMapOf<String, String>()
-        raw.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .forEach { line ->
-                val idx = line.indexOf(':')
-                if (idx > 0) {
-                    val key = line.substring(0, idx).trim()
-                    val value = line.substring(idx + 1).trim()
-                    if (key.isNotEmpty()) result[key] = value
-                }
-            }
-        return result
-    }
+    private fun parseHeaders(raw: String) = SmartNotifications.headers(raw)
 
     private fun acquireWakeLock() {
         synchronized(this) {
@@ -706,10 +827,4 @@ class NotificationWebSocketService : Service() {
             wakeLock = null
         }
     }
-
-    private data class PushNotification(
-        val title: String,
-        val body: String,
-        val url: String
-    )
 }

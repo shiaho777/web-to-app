@@ -1,5 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.kernel.browserIdentity
+import com.webtoapp.core.kernel.projectUserAgent
 import android.content.Context
 import com.webtoapp.core.golang.GoRuntime
 import com.webtoapp.core.logging.AppLogger
@@ -140,20 +142,22 @@ internal suspend fun prepareStaticPack(context: Context, webApp: WebApp, config:
     if (webApp.appType == AppType.WEB && config.webView.staticAssetPackEnabled) {
         try {
             val targetUrl = webApp.url
+            val agent = webApp.webViewConfig.browserIdentity(
+                webApp.deviceDisguiseConfig, webApp.apkExportConfig?.isolationConfig.projectUserAgent()
+            ).identity.userAgent
             val outDir = File(
                 context.cacheDir,
                 "static_pack_build/${targetUrl.hashCode().toUInt()}"
             )
             val scraper = StaticAssetScraper()
-            when (val result = scraper.scrape(
-                StaticAssetScraper.Config(
-                    url = targetUrl,
-                    outputDir = outDir,
-                    includeImages = config.webView.staticAssetPackIncludeImages,
-                    includeCdn = config.webView.staticAssetPackIncludeCdn,
-                    maxTotalSize = config.webView.staticAssetPackMaxTotalSizeMb.toLong() * 1024L * 1024L
-                )
-            )) {
+            val packConfig = StaticAssetScraper.Config(
+                url = targetUrl,
+                outputDir = outDir,
+                includeImages = config.webView.staticAssetPackIncludeImages,
+                includeCdn = config.webView.staticAssetPackIncludeCdn,
+                maxTotalSize = config.webView.staticAssetPackMaxTotalSizeMb.toLong() * 1024L * 1024L
+            )
+            when (val result = scraper.scrape(if (agent == null) packConfig else packConfig.copy(userAgent = agent))) {
                 is StaticAssetScraper.Result.Success -> {
                     AppLogger.d(
                         "ApkBuilder",

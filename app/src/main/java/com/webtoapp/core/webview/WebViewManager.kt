@@ -1,5 +1,13 @@
 package com.webtoapp.core.webview
 
+import com.webtoapp.data.model.resolvedNetworkSettings
+import com.webtoapp.data.model.blobLimitBytes
+import com.webtoapp.data.model.offlinePolicy
+import com.webtoapp.core.kernel.runtimeBrowserIdentity
+import com.webtoapp.data.model.popupPolicy
+import com.webtoapp.data.model.JsOpenWindowsPolicy
+import com.webtoapp.data.model.cookieMode
+import com.webtoapp.data.model.contentMode
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
@@ -21,7 +29,6 @@ import com.webtoapp.core.adblock.AdBlocker
 import com.webtoapp.core.crypto.SecureAssetLoader
 import com.webtoapp.data.model.NewWindowBehavior
 import com.webtoapp.data.model.ScriptRunTime
-import com.webtoapp.data.model.UserAgentMode
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.core.engine.GeckoViewEngine
 import com.webtoapp.core.engine.ProxyConfig
@@ -90,13 +97,6 @@ class WebViewManager(
         private const val PLUGIN_NOTIFICATION_CHANNEL_ID = "plugin_notifications"
 
         private const val TRANSPORT_WEBVIEW_TIMEOUT_MS = 15_000L
-
-        private val DESKTOP_UA_MODES = setOf(
-            UserAgentMode.CHROME_DESKTOP,
-            UserAgentMode.SAFARI_DESKTOP,
-            UserAgentMode.FIREFOX_DESKTOP,
-            UserAgentMode.EDGE_DESKTOP
-        )
 
         private val SKIP_HEADERS = setOf("host", "connection")
 
@@ -621,7 +621,6 @@ class WebViewManager(
     private var lastDownloadInterceptedAtMs = 0L
     private val DOWNLOAD_INTERCEPT_RETRY_SUPPRESS_MS = 10_000L
 
-    private var thirdPartyCookiesForceEnabled = false
 
     private fun noteDownloadInterceptedUrl(url: String) {
         lastDownloadInterceptedUrl = url
@@ -781,9 +780,10 @@ class WebViewManager(
         this.pluginPanelStyle = pluginPanelStyle
         this.expectLatePluginPayloads = expectLatePluginPayloads
 
-        this.currentDeviceDisguiseConfig = deviceDisguiseConfig
-
-        this.resolvedBrowserIdentity = resolveBrowserIdentityFor(config)
+        val browser = config.runtimeBrowserIdentity(deviceDisguiseConfig, if (config.desktopMode) desktopUserAgent() else null)
+        this.currentDeviceDisguiseConfig = deviceDisguiseConfig.takeIf { browser.source == com.webtoapp.core.kernel.IdentitySource.DEVICE }
+        this.resolvedBrowserIdentity = browser.identity
+        this.desktopIdentity = browser.desktop
 
         this.cachedKernelFlavorJs = resolvedBrowserIdentity.profile
             ?.buildFlavorJs()
@@ -802,16 +802,16 @@ class WebViewManager(
         AppLogger.d("WebViewManager", "configureWebView: plugins=${pluginPayloads.size}, enabled=$pluginsEnabled, entry=$pluginEntryStyle, panel=$pluginPanelStyle")
 
         val dnsManager = com.webtoapp.core.dns.DnsManager(context)
-        val hostsMappingEnabled = config.hostsMappingEnabled && config.hostsMappings.isNotEmpty()
-        val hostsMappingCanApply = hostsMappingEnabled && config.proxyMode == "NONE"
-        val dohCanApplyViaLocalProxy = config.dnsMode != "SYSTEM" &&
-            config.dnsConfig.effectiveDohUrl.isNotBlank() &&
-            config.proxyMode == "NONE"
+        val network = config.resolvedNetworkSettings()
+        val hostsMappingEnabled = network.hostsMappingEnabled && network.hostsMappings.isNotEmpty()
+        val dohCanApplyViaLocalProxy = network.dnsMode != "SYSTEM" &&
+            network.dnsConfig.effectiveDohUrl.isNotBlank() &&
+            network.proxyMode == "NONE"
 
-        if (config.dnsMode != "SYSTEM") {
-            AppLogger.d("WebViewManager", "Applying DoH DNS: mode=${config.dnsMode}, provider=${config.dnsConfig.provider}")
-            dnsManager.applyDnsConfig(config.dnsConfig)
-            com.webtoapp.core.engine.GeckoViewEngine.applyDnsConfig(config.dnsConfig)
+        if (network.dnsMode != "SYSTEM") {
+            AppLogger.d("WebViewManager", "Applying DoH DNS: mode=${network.dnsMode}, provider=${network.dnsConfig.provider}")
+            dnsManager.applyDnsConfig(network.dnsConfig)
+            com.webtoapp.core.engine.GeckoViewEngine.applyDnsConfig(network.dnsConfig)
         } else {
             dnsManager.clearDnsConfig()
             com.webtoapp.core.engine.GeckoViewEngine.applyDnsConfig(
@@ -819,45 +819,37 @@ class WebViewManager(
             )
         }
 
-        GeckoViewEngine.applyAntiCapture(config.antiCapture)
-        GeckoViewEngine.applyAutoplayPolicy(config.mediaAutoplayEnabled)
-        GeckoViewEngine.applyOverscrollEffect(config.overscrollEffectEnabled)
+        GeckoViewEngine.applyAntiCapture(network.antiCapture)
+        GeckoViewEngine.applyAutoplayPolicy(network.mediaAutoplayEnabled)
+        GeckoViewEngine.applyOverscrollEffect(network.overscrollEffectEnabled)
 
-        val tlsFingerprintEnabled = config.tlsFingerprintEnabled &&
-            config.tlsFingerprintTemplate.isNotBlank()
-        val echUpstream = config.dnsConfig.echEffective
-        val needsMitmBridge = tlsFingerprintEnabled || config.forceHttp3 || echUpstream
+        val tlsFingerprintEnabled = network.tlsFingerprintEnabled &&
+            network.tlsFingerprintTemplate.isNotBlank()
+        val echUpstream = network.dnsConfig.echEffective && network.proxyMode == "NONE"
+        val needsMitmBridge = tlsFingerprintEnabled || network.forceHttp3 || echUpstream
 
         if (needsMitmBridge) {
-            val template = TlsFingerprintTemplate.fromId(config.tlsFingerprintTemplate)
-            val upstreamSocks = if (config.proxyMode == "STATIC" &&
-                (config.proxyType == "SOCKS5" || config.proxyType == "SOCKS")) {
+            val template = TlsFingerprintTemplate.fromId(if (tlsFingerprintEnabled) network.tlsFingerprintTemplate else "")
+            val upstreamSocks = if (network.proxyMode == "STATIC" && network.proxyType == "SOCKS5") {
                 LocalHttpToSocksBridge.Upstream(
-                    host = config.proxyHost,
-                    port = config.proxyPort,
-                    username = config.proxyUsername,
-                    password = config.proxyPassword
+                    host = network.proxyHost,
+                    port = network.proxyPort,
+                    username = network.proxyUsername,
+                    password = network.proxyPassword
                 )
             } else {
                 null
             }
-            if (config.forceHttp3 && upstreamSocks != null) {
-                AppLogger.w("WebViewManager", "强制 HTTP/3 ignored: SOCKS upstream proxy takes precedence")
-            }
-            if (echUpstream && upstreamSocks != null) {
-                AppLogger.w("WebViewManager", "ECH ignored on system engine: SOCKS upstream proxy takes precedence")
-            }
-
             val mitmPort = TlsMitmBridge.start(
                 config = TlsMitmBridge.Config(
                     template = template,
-                    customCipherSuites = if (TlsFingerprintTemplate.isCustom(config.tlsFingerprintTemplate)) {
-                        config.tlsFingerprintCustomCiphers
+                    customCipherSuites = if (tlsFingerprintEnabled && TlsFingerprintTemplate.isCustom(network.tlsFingerprintTemplate)) {
+                        network.tlsFingerprintCustomCiphers
                     } else {
                         emptyList()
                     },
                     upstreamSocks = upstreamSocks,
-                    forceHttp3 = config.forceHttp3,
+                    forceHttp3 = network.forceHttp3,
                     echUpstream = echUpstream
                 ),
                 caDir = context.filesDir,
@@ -870,43 +862,22 @@ class WebViewManager(
 
             if (mitmPort > 0) {
                 AppLogger.d("WebViewManager", "TLS MITM bridge started on 127.0.0.1:$mitmPort template=${template.id} socks=${upstreamSocks != null}")
-                TlsMitmBridge.setDnsManager(if (config.dnsMode != "SYSTEM") dnsManager else null)
+                TlsMitmBridge.setDnsManager(if (network.dnsMode != "SYSTEM") dnsManager else null)
                 GeckoViewEngine.setTlsMitmActive(true)
-                proxyApplyJob?.cancel()
-                proxyApplyJob = proxyScope.launch {
-                    try {
-                        PacProxyManager(context).applyProxy(
-                            proxyMode = "STATIC",
-                            staticProxyHost = "127.0.0.1",
-                            staticProxyPort = mitmPort,
-                            staticProxyType = "HTTP",
-                            bypassRules = emptyList()
-                        )
-                    } catch (e: Exception) {
-                        AppLogger.e("WebViewManager", "Failed to apply TLS MITM proxy", e)
-                    }
-                }
-
-                GeckoViewEngine.applyProxyConfig(
-                    ProxyConfig(
-                        mode = "STATIC",
-                        host = "127.0.0.1",
-                        port = mitmPort,
-                        type = "HTTP"
-                    )
-                )
-
+                val route = ProxyConfig(mode = "STATIC", host = "127.0.0.1", port = mitmPort)
+                applyBrowserProxy(route)
+                GeckoViewEngine.applyProxyConfig(route)
                 LocalHttpHostMappingBridge.stop()
                 LocalHttpToSocksBridge.stop()
             } else {
                 AppLogger.e("WebViewManager", "TLS MITM bridge failed to start, falling back to normal proxy")
                 TlsMitmBridge.stop()
-                applyNormalProxy(config, dnsManager, hostsMappingCanApply, dohCanApplyViaLocalProxy, hostsMappingEnabled)
+                applyNormalProxy(network, dnsManager, hostsMappingEnabled, dohCanApplyViaLocalProxy)
             }
         } else {
             TlsMitmBridge.stop()
             GeckoViewEngine.setTlsMitmActive(false)
-            applyNormalProxy(config, dnsManager, hostsMappingCanApply, dohCanApplyViaLocalProxy, hostsMappingEnabled)
+            applyNormalProxy(network, dnsManager, hostsMappingEnabled, dohCanApplyViaLocalProxy)
         }
 
         val localClient = when {
@@ -933,20 +904,12 @@ class WebViewManager(
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
 
-        val acceptThirdParty = if (config.enableCloudflareCompat) {
-            true
-        } else if (!config.acceptThirdPartyCookies) {
-            false
-        } else when (config.thirdPartyCookieMode) {
-            com.webtoapp.data.model.ThirdPartyCookieMode.NONE -> false
-            com.webtoapp.data.model.ThirdPartyCookieMode.SAME_SITE_LAX,
-            com.webtoapp.data.model.ThirdPartyCookieMode.ALL -> true
-        }
+        val acceptThirdParty = config.cookieMode != com.webtoapp.data.model.ThirdPartyCookieMode.NONE
         cookieManager.setAcceptThirdPartyCookies(webView, acceptThirdParty)
 
-        AppLogger.d("WebViewManager", "Cookie persistence enabled (thirdParty=$acceptThirdParty mode=${config.thirdPartyCookieMode})")
+        AppLogger.d("WebViewManager", "Cookie persistence=${config.enableCookiePersistence} thirdParty=${config.cookieMode}")
 
-        val isDesktopModeRequested = config.userAgentMode in DESKTOP_UA_MODES || config.desktopMode || (currentDeviceDisguiseConfig?.requiresDesktopViewport() == true)
+        val isDesktopModeRequested = browser.desktop
 
         val preferLandscapeEmbeddedViewport = config.landscapeMode && !isDesktopModeRequested
 
@@ -959,11 +922,7 @@ class WebViewManager(
 
                 javaScriptEnabled = config.javaScriptEnabled
 
-                javaScriptCanOpenWindowsAutomatically = config.javaScriptCanOpenWindows && when (config.jsOpenWindowsPolicy) {
-                    com.webtoapp.data.model.JsOpenWindowsPolicy.ALLOW -> true
-                    com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK -> false
-                    com.webtoapp.data.model.JsOpenWindowsPolicy.PROMPT -> true
-                }
+                javaScriptCanOpenWindowsAutomatically = config.popupPolicy != JsOpenWindowsPolicy.BLOCK
 
                 domStorageEnabled = config.domStorageEnabled
                 databaseEnabled = config.databaseEnabled
@@ -1049,20 +1008,6 @@ class WebViewManager(
                     }
                 }
 
-                try {
-                    val isoUa = com.webtoapp.core.privacy.IsolationManager.getInitializedInstance()?.getUserAgent()
-                    if (isoUa != null) {
-                        userAgentString = stripWebViewMarker(isoUa)
-                        com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
-                            webView,
-                            com.webtoapp.core.kernel.UserAgentProfileDeriver.derive(isoUa)
-                        )
-                        AppLogger.d("WebViewManager", "Isolation fingerprint UA applied: ${isoUa.take(60)}...")
-                    }
-                } catch (e: Exception) {
-                    AppLogger.w("WebViewManager", "Isolation UA apply failed", e)
-                }
-
                 if (isDesktopModeRequested) {
                     useWideViewPort = true
                     if (!zoomPlan.zoomActive) {
@@ -1076,9 +1021,7 @@ class WebViewManager(
                     )
                 }
 
-                mixedContentMode = if (!config.allowMixedContent) {
-                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                } else when (config.mixedContentMode) {
+                mixedContentMode = when (config.contentMode) {
                     com.webtoapp.data.model.MixedContentMode.NEVER -> WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     com.webtoapp.data.model.MixedContentMode.COMPATIBILITY -> WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     com.webtoapp.data.model.MixedContentMode.ALWAYS -> WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
@@ -1137,10 +1080,8 @@ class WebViewManager(
 
             applyConfiguredTextZoom(config.textZoomPercent)
 
-            val scriptWindowsAllowed = config.javaScriptCanOpenWindows &&
-                config.jsOpenWindowsPolicy != com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK &&
-                config.newWindowBehavior != NewWindowBehavior.BLOCK
-            settings.setSupportMultipleWindows(scriptWindowsAllowed || config.openTappedLinksInBrowser)
+            val scriptWindowsAllowed = config.popupPolicy != JsOpenWindowsPolicy.BLOCK
+            settings.setSupportMultipleWindows(true)
             if (scriptWindowsAllowed && config.javaScriptEnabled && config.openTappedLinksInBrowser && TappedPopupHandoff.supported()) {
                 if (this !in tappedPopupHandoffs) {
                     tappedPopupHandoffs[this] = TappedPopupHandoff().also { it.install(this) }
@@ -1204,7 +1145,7 @@ class WebViewManager(
                 documentScripts.install(this, DocumentScript.SHARE) { ShareBridgeScript.INSTALL }
             }
 
-            if (config.enableShareReceive) {
+            if (config.broadcastsShareEvent) {
                 addJavascriptInterface(
                     com.webtoapp.core.share.ShareInboxBridge(context),
                     com.webtoapp.core.share.ShareReceiveContract.JS_BRIDGE_NAME
@@ -1389,65 +1330,43 @@ class WebViewManager(
         )
     }
 
+    private fun applyBrowserProxy(route: ProxyConfig) {
+        proxyApplyJob?.cancel()
+        proxyApplyJob = proxyScope.launch {
+            try {
+                PacProxyManager(context).applyProxy(route)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                AppLogger.e("WebViewManager", "Failed to apply browser proxy", error)
+            }
+        }
+    }
+
     private fun applyNormalProxy(
         config: WebViewConfig,
         dnsManager: com.webtoapp.core.dns.DnsManager,
-        hostsMappingCanApply: Boolean,
-        dohCanApplyViaLocalProxy: Boolean,
-        hostsMappingEnabled: Boolean
+        hostsMappingEnabled: Boolean,
+        dohCanApplyViaLocalProxy: Boolean
     ) {
         if (config.proxyMode != "NONE") {
             LocalHttpHostMappingBridge.stop()
-            if (config.proxyMode != "STATIC") LocalHttpToSocksBridge.stop()
             AntiCaptureProxy.clear()
             AppLogger.d("WebViewManager", "Applying proxy: mode=${config.proxyMode}")
 
-            val proxyManager = PacProxyManager(context)
-            val proxyMode = config.proxyMode
-            val proxyHost = config.proxyHost
-            val proxyPort = config.proxyPort
-            val proxyType = config.proxyType
-            val pacUrl = config.pacUrl
-            val bypassRules = config.proxyBypassRules
-            proxyApplyJob?.cancel()
-            proxyApplyJob = proxyScope.launch {
-                try {
-                    proxyManager.applyProxy(
-                        proxyMode = proxyMode,
-                        staticProxyHost = proxyHost,
-                        staticProxyPort = proxyPort,
-                        staticProxyType = proxyType,
-                        pacUrl = pacUrl,
-                        bypassRules = bypassRules,
-                        username = config.proxyUsername,
-                        password = config.proxyPassword
-                    )
-                } catch (e: Exception) {
-                    AppLogger.e("WebViewManager", "Failed to apply proxy config", e)
-                }
-            }
-
-            GeckoViewEngine.applyProxyConfig(
-                ProxyConfig(
-                    mode = proxyMode,
-                    host = proxyHost,
-                    port = proxyPort,
-                    type = proxyType,
-                    pacUrl = pacUrl,
-                    username = config.proxyUsername,
-                    password = config.proxyPassword
-                )
-            )
+            val route = ProxyConfig.from(config).forBrowser()
+            applyBrowserProxy(route)
+            GeckoViewEngine.applyProxyConfig(route)
         } else {
             proxyApplyJob?.cancel()
             GeckoViewEngine.applyProxyConfig(
                 ProxyConfig(mode = "NONE")
             )
-            if (hostsMappingCanApply || dohCanApplyViaLocalProxy) {
+            if (hostsMappingEnabled || dohCanApplyViaLocalProxy) {
                 if (!LocalHttpHostMappingBridge.isRunning()) PacProxyManager(context).clearProxy()
                 val bridgePort = LocalHttpHostMappingBridge.start(
                     config = LocalHttpHostMappingBridge.Config(
-                        mappings = if (hostsMappingCanApply) config.hostsMappings else emptyList(),
+                        mappings = if (hostsMappingEnabled) config.hostsMappings else emptyList(),
                         dnsMode = config.dnsMode,
                         dnsConfig = config.dnsConfig
                     ),
@@ -1455,7 +1374,7 @@ class WebViewManager(
                 )
                 if (bridgePort > 0) {
                     TranslateProxyRoute.useHttp("127.0.0.1", bridgePort)
-                    val bridgeMode = if (hostsMappingCanApply && dohCanApplyViaLocalProxy) {
+                    val bridgeMode = if (hostsMappingEnabled && dohCanApplyViaLocalProxy) {
                         "hosts mapping + DoH"
                     } else if (dohCanApplyViaLocalProxy) {
                         "DoH"
@@ -1463,28 +1382,13 @@ class WebViewManager(
                         "hosts mapping"
                     }
                     AppLogger.d("WebViewManager", "Applying $bridgeMode proxy on 127.0.0.1:$bridgePort")
-                    proxyApplyJob = proxyScope.launch {
-                        try {
-                            PacProxyManager(context).applyProxy(
-                                proxyMode = "STATIC",
-                                staticProxyHost = "127.0.0.1",
-                                staticProxyPort = bridgePort,
-                                staticProxyType = "HTTP",
-                                bypassRules = emptyList()
-                            )
-                        } catch (e: Exception) {
-                            AppLogger.e("WebViewManager", "Failed to apply local DNS/hosts proxy", e)
-                        }
-                    }
+                    applyBrowserProxy(ProxyConfig(mode = "STATIC", host = "127.0.0.1", port = bridgePort))
                 } else {
                     PacProxyManager(context).clearProxy()
                     AppLogger.w("WebViewManager", "Local DNS/hosts bridge failed to start")
                 }
             } else {
                 PacProxyManager(context).clearProxy()
-                if (hostsMappingEnabled) {
-                    AppLogger.w("WebViewManager", "Hosts mapping skipped because proxyMode=${config.proxyMode}")
-                }
                 if (config.antiCapture) {
                     AntiCaptureProxy.apply()
                     AppLogger.i("WebViewManager", "Anti-capture enabled: forcing direct connection, ignoring system proxy")
@@ -1516,6 +1420,7 @@ class WebViewManager(
                 request?.let {
                     val url = it.url?.toString() ?: ""
                     if (callbacks.cleartextPolicy?.permits(url) == false) return blockedCleartextResponse()
+                    if (config.pwaOfflineEnabled) PwaOfflineSupport.intercept(it)?.let { response -> return response }
                     if (view != null) {
                         WebViewStreamRoutes.intercept(view, it)?.let { response -> return response }
                     }
@@ -1762,14 +1667,6 @@ class WebViewManager(
                     pagePhaseExecutionState.remove(it)
                 }
                 url?.let { pluginSession?.onUrlChanged(it) }
-
-                if (view != null && url != null && !thirdPartyCookiesForceEnabled &&
-                    (isOAuthServiceRequest(url) || isCaptchaServiceRequest(url))
-                ) {
-                    thirdPartyCookiesForceEnabled = true
-                    CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
-                    AppLogger.d("WebViewManager", "Third-party cookies enabled for auth/challenge flow: $url")
-                }
 
                 view?.let { wv ->
                     if (currentConfig?.backgroundMediaPlayback == true) {
@@ -2056,19 +1953,19 @@ class WebViewManager(
                             if (pageUrl.startsWith("file://") || pageUrl.startsWith("content://")) {
                                 AppLogger.i("WebViewManager", "PWA offline skipped: service workers cannot register on $pageUrl")
                             } else {
-                                val strategy = try {
-                                    PwaOfflineSupport.CacheStrategy.valueOf(config.pwaOfflineStrategy)
-                                } catch (_: Exception) {
-                                    PwaOfflineSupport.CacheStrategy.NETWORK_FIRST
-                                }
+                                val policy = config.offlinePolicy()
                                 val offlineConfig = PwaOfflineSupport.OfflineConfig(
-                                    enabled = true,
-                                    strategy = strategy
+                                    enabled = policy.mode.runtime,
+                                    strategy = PwaOfflineSupport.CacheStrategy.valueOf(policy.strategy.name),
+                                    maxCacheSizeMb = policy.megabytes,
+                                    maxAgeHours = policy.maxDays * 24
                                 )
                                 PwaOfflineSupport.injectServiceWorker(view, offlineConfig)
                             }
                         }
                     }, 800)
+                } else if (view != null && config.javaScriptEnabled && view.url == finishedUrl) {
+                    PwaOfflineSupport.removeRegistration(view)
                 }
 
                 view?.removeCallbacks(cookieFlushRunnable)
@@ -3195,6 +3092,10 @@ class WebViewManager(
             }
 
             override fun onShowCustomView(view: android.view.View?, callback: CustomViewCallback?) {
+                if (!config.fullscreenEnabled) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
                 super.onShowCustomView(view, callback)
                 callbacks.onShowCustomView(view, callback)
             }
@@ -3261,6 +3162,17 @@ class WebViewManager(
                 if (view == null) return false
                 if (config.openTappedLinksInBrowser && isUserGesture && (view as? WtaWebView)?.lastInputWasPrimed == true) return false
 
+                return handlePopupRequest(view, resultMsg, config) {
+                    createAllowedWindow(view, isDialog, isUserGesture, resultMsg)
+                }
+            }
+
+            private fun createAllowedWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean {
                 val hit = view.hitTestResult
                 val href = hit.extra.takeIf {
                     hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
@@ -3268,10 +3180,6 @@ class WebViewManager(
                 }
 
                 AppLogger.d("WebViewManager", "onCreateWindow: behavior=${config.newWindowBehavior}")
-
-                if (config.openTappedLinksInBrowser && config.newWindowBehavior == NewWindowBehavior.BLOCK) {
-                    return false
-                }
 
                 val originalWebView = view
                 val openTappedLink = config.openTappedLinksInBrowser && isUserGesture && href != null &&
@@ -3306,11 +3214,6 @@ class WebViewManager(
                 }
 
                 if (openTappedLink) return openInSameWindow(openTappedLink = true)
-
-                if (config.openTappedLinksInBrowser &&
-                    (!config.javaScriptCanOpenWindows ||
-                        config.jsOpenWindowsPolicy == com.webtoapp.data.model.JsOpenWindowsPolicy.BLOCK)
-                ) return false
 
                 if (ScriptWindowPolicy.keepRealPopup(href, config.newWindowBehavior) &&
                     com.webtoapp.core.engine.ScriptPopupHost.canShow(context)
@@ -3395,6 +3298,25 @@ class WebViewManager(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    private fun handlePopupRequest(
+        view: WebView,
+        message: android.os.Message?,
+        config: WebViewConfig,
+        open: () -> Boolean
+    ): Boolean {
+        if (message?.obj !is WebView.WebViewTransport) return false
+        return when (config.popupPolicy) {
+            JsOpenWindowsPolicy.BLOCK -> false
+            JsOpenWindowsPolicy.ALLOW -> open()
+            JsOpenWindowsPolicy.PROMPT -> {
+                val origin = view.url
+                com.webtoapp.core.engine.PopupPermission.request(view.context.findActivity(), origin) { allowed ->
+                    if (!allowed || !view.isAttachedToWindow || view.url != origin || !open()) message.sendToTarget()
+                }
+            }
+        }
+    }
+
     private fun openRealScriptPopup(
         parent: WebView,
         resultMsg: android.os.Message?,
@@ -3409,7 +3331,9 @@ class WebViewManager(
         popup.applyConfiguredTextZoom(config.textZoomPercent)
         installSelectionColor(popup, config)
         popup.settings.javaScriptEnabled = parent.settings.javaScriptEnabled
-        popup.settings.javaScriptCanOpenWindowsAutomatically = true
+        popup.settings.javaScriptCanOpenWindowsAutomatically = parent.settings.javaScriptCanOpenWindowsAutomatically
+        popup.settings.mixedContentMode = parent.settings.mixedContentMode
+        CookieManager.getInstance().apply { setAcceptThirdPartyCookies(popup, acceptThirdPartyCookies(parent)) }
         popup.settings.setSupportMultipleWindows(true)
         popup.settings.domStorageEnabled = parent.settings.domStorageEnabled
         popup.settings.databaseEnabled = parent.settings.databaseEnabled
@@ -3418,7 +3342,6 @@ class WebViewManager(
             popup.settings.userAgentString = parentUa
         }
         CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
         var pageCommitted = false
         var initialNavigation = true
         popup.webViewClient = object : WebViewClient() {
@@ -3461,7 +3384,9 @@ class WebViewManager(
                 nested: android.os.Message?
             ): Boolean {
                 val childParent = view ?: return false
-                return openRealScriptPopup(childParent, nested, config, callbacks, opener)
+                return handlePopupRequest(childParent, nested, config) {
+                    openRealScriptPopup(childParent, nested, config, callbacks, opener)
+                }
             }
         }
         var destroyed = false
@@ -3501,8 +3426,7 @@ class WebViewManager(
     }
 
     private fun isDesktopUaRequested(config: WebViewConfig?): Boolean {
-        val cfg = config ?: return false
-        return cfg.desktopMode || cfg.userAgentMode in DESKTOP_UA_MODES || (currentDeviceDisguiseConfig?.requiresDesktopViewport() == true)
+        return config != null && desktopIdentity
     }
 
     private fun tryDecodeBase64DeepLink(url: String): String? {
@@ -3700,6 +3624,7 @@ class WebViewManager(
 
     private var cachedKernelFlavorJs: String? = null
 
+    private var desktopIdentity = false
     private var resolvedBrowserIdentity: com.webtoapp.core.kernel.BrowserIdentity =
         com.webtoapp.core.kernel.BrowserIdentity.SYSTEM_DEFAULT
 
@@ -3890,7 +3815,7 @@ class WebViewManager(
 
     private fun downloadBridgeScriptWithScope(config: WebViewConfig): String {
         val scope = config.blobInterceptScope.name
-        val thresholdBytes = config.blobInterceptThresholdMb.coerceAtLeast(1).toLong() * 1024L * 1024L
+        val thresholdBytes = config.blobLimitBytes ?: 0L
         val prelude =
             "(function(){window.__wta_blob_intercept_scope__=${"\""}$scope${"\""};" +
                 "window.__wta_blob_intercept_threshold_bytes__=$thresholdBytes;})();"
@@ -4106,37 +4031,12 @@ class WebViewManager(
             }
         }
 
-        try {
-            val isoUa = com.webtoapp.core.privacy.IsolationManager.getInitializedInstance()?.getUserAgent()
-            if (isoUa != null) {
-                webView.settings.userAgentString = stripWebViewMarker(isoUa)
-                com.webtoapp.core.kernel.KernelFlavorMetadata.apply(
-                    webView,
-                    com.webtoapp.core.kernel.UserAgentProfileDeriver.derive(isoUa)
-                )
-            }
-        } catch (e: Exception) {
-            AppLogger.w("WebViewManager", "Isolation UA reapply failed", e)
-        }
     }
-
-    private fun resolveBrowserIdentityFor(config: WebViewConfig): com.webtoapp.core.kernel.BrowserIdentity =
-        com.webtoapp.core.kernel.BrowserIdentityResolver.resolve(
-            flavor = config.kernelFlavor,
-            legacyMode = config.userAgentMode,
-            customUserAgent = config.customUserAgent,
-            desktopMode = config.desktopMode,
-            desktopUserAgent = if (config.desktopMode) desktopUserAgent() else null,
-            legacyUserAgent = config.userAgent,
-            deviceDisguiseUserAgent = currentDeviceDisguiseConfig
-                ?.takeIf { it.enabled }
-                ?.generateUserAgent()
-        )
 
     private fun ensureDesktopUaForDeferredChromeExt(webView: WebView): Boolean {
         val config = currentConfig ?: return false
         if (isDesktopUaRequested(config)) return false
-        if (resolveBrowserIdentityFor(config).userAgent != null) return false
+        if (resolvedBrowserIdentity.userAgent != null) return false
         val hasActiveChromeExt = getActivePluginsForCurrentApp().any { plugin ->
             plugin.kind == com.webtoapp.core.plugin.PluginKind.CHROME_EXTENSION &&
                 plugin.chromeExtId.isNotEmpty()

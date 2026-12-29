@@ -147,6 +147,10 @@ data class ShellConfig(
     @SerializedName("htmlUsesFileScheme")
     val htmlUsesFileScheme: Boolean = false,
 
+    @SerializedName("resourceOptimizationEnabled")
+    val resourceOptimizationEnabled: Boolean = false,
+    @SerializedName("resourceOptimizationConfig")
+    val resourceOptimizationConfig: com.webtoapp.data.model.PerformanceOptimizationConfig? = null,
     @SerializedName("appDocuments")
     val appDocuments: com.webtoapp.data.model.AppDocumentsConfig? = null,
     @SerializedName("androidTvMode")
@@ -1640,6 +1644,15 @@ data class WebViewShellConfig(
     @SerializedName("staticAssetPackMaxAgeDays")
     val staticAssetPackMaxAgeDays: Int = 30,
 
+    @SerializedName("staticAssetPackMaxTotalSizeMb")
+    val staticAssetPackMaxTotalSizeMb: Int = 50,
+
+    @SerializedName("staticAssetPackIncludeImages")
+    val staticAssetPackIncludeImages: Boolean = false,
+
+    @SerializedName("staticAssetPackIncludeCdn")
+    val staticAssetPackIncludeCdn: Boolean = true,
+
     @SerializedName("errorPageConfig")
     val errorPageConfig: ErrorPageShellConfig = ErrorPageShellConfig(),
 
@@ -2041,19 +2054,16 @@ data class NotificationShellConfig(
 
     @SerializedName("authToken")
     val authToken: String = "",
-
-    @SerializedName("fcmProjectId")
-    val fcmProjectId: String = "",
-
-    @SerializedName("fcmApplicationId")
-    val fcmApplicationId: String = "",
-
-    @SerializedName("fcmApiKey")
-    val fcmApiKey: String = "",
-
-    @SerializedName("fcmSenderId")
-    val fcmSenderId: String = "",
-
-    @SerializedName("fcmGoogleServicesJson")
-    val fcmGoogleServicesJson: String = ""
+    @SerializedName("background")
+    val background: Boolean = true,
+    @SerializedName("detectUnread")
+    val detectUnread: Boolean = true,
+    @SerializedName("sound")
+    val sound: Boolean = true,
+    @SerializedName("vibration")
+    val vibration: Boolean = true,
+    @SerializedName("badge")
+    val badge: Boolean = true,
+    @SerializedName("openLinks")
+    val openLinks: Boolean = true
 )

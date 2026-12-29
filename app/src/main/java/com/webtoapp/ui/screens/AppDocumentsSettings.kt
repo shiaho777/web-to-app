@@ -1,5 +1,8 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.DiagnosticLogMode
+import com.webtoapp.data.model.diagnosticLogMode
+import com.webtoapp.data.model.withDiagnosticLogMode
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -25,14 +28,50 @@ import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
+internal fun DiagnosticLogRow(
+    options: ApkExportConfig,
+    editable: Boolean = true,
+    desktop: Boolean = false,
+    documentAccess: Boolean = false,
+    logsOnly: Boolean = false,
+    change: (ApkExportConfig) -> Unit
+) {
+    val mode = options.diagnosticLogMode
+    val access = documentAccess && !desktop
+    val choices = buildList {
+        if (!access || !logsOnly) {
+            add(DiagnosticLogMode.OFF to Strings.screenAwakeOff)
+            add(DiagnosticLogMode.SAVE to if (access) Strings.logsSaveOnly else Strings.enable)
+        }
+        if (access) {
+            add(DiagnosticLogMode.EXISTING to Strings.logsExisting)
+            add(DiagnosticLogMode.SAVE_AND_READ to Strings.logsSaveAndRead)
+        }
+    }
+    val selected = if (access) mode else if (mode.record) DiagnosticLogMode.SAVE else DiagnosticLogMode.OFF
+    val description = buildList {
+        if (desktop) add(Strings.logsDesktopHint)
+        if (access || desktop && mode.readable) {
+            add(Strings.logsReadHint + " " + Strings.documentsSensitive)
+        } else if (!desktop) {
+            add(Strings.apkLoggingHint)
+        }
+    }.joinToString("\n")
+    BrowserPolicyRow(Strings.apkLoggingTitle, selected, choices, editable, description) {
+        change(if (access) options.withDiagnosticLogMode(it) else options.copy(loggingEnabled = it.record))
+    }
+}
+
+@Composable
 internal fun AppDocumentsSettings(
     options: ApkExportConfig,
     type: AppType,
     installedPackage: String? = null,
-    update: (AppDocumentsConfig) -> Unit
+    change: (ApkExportConfig) -> Unit
 ) {
     val context = LocalContext.current
     val config = options.appDocuments
+    fun update(documents: AppDocumentsConfig) = change(options.copy(appDocuments = documents))
     val supported = type != AppType.FRONTEND || options.engineType != GodotAndroidRuntime.engineType
     val enabled = supported && config.enabled
     val runtime = AppDocumentsConfig.runtimeProject(type.name) != null
@@ -101,14 +140,6 @@ internal fun AppDocumentsSettings(
                     onCheckedChange = { update(config.copy(runtimeData = it)) }
                 )
             }
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.logs,
-                subtitle = (Strings.agentToolReadOnly + " · " + Strings.documentsSensitive).ifDescriptionsShown(),
-                checked = config.logs,
-                enabled = enabled && (!config.logs || count > 1),
-                onCheckedChange = { update(config.copy(logs = it)) }
-            )
             if (installedPackage != null) {
                 WtaSectionDivider()
                 WtaSettingRow(
@@ -127,4 +158,6 @@ internal fun AppDocumentsSettings(
             }
         }
     }
+    WtaSectionDivider()
+    DiagnosticLogRow(options, documentAccess = enabled, logsOnly = config.logs && !canWrite, change = change)
 }

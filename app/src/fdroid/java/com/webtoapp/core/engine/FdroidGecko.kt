@@ -4,17 +4,10 @@ import android.content.Context
 import com.webtoapp.core.plugin.PluginSession
 import com.webtoapp.data.model.DnsConfig
 
-data class ProxyConfig(
-    val mode: String = "NONE",
-    val host: String = "",
-    val port: Int = 0,
-    val type: String = "HTTP",
-    val pacUrl: String = "",
-    val username: String = "",
-    val password: String = ""
-)
-
 abstract class GeckoViewEngine : BrowserEngine {
+    internal var projectIdentity: com.webtoapp.core.kernel.ProjectBrowserIdentity? = null
+    internal var identityDevice: com.webtoapp.core.appearance.DeviceDisguiseConfig? = null
+    internal var offlineOwner: String = "default"
     internal var loginScope: LoginScope? = null
     abstract var appOriginUrl: String
 

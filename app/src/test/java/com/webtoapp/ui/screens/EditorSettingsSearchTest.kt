@@ -99,6 +99,16 @@ class EditorSettingsSearchTest {
     }
 
     @Test
+    fun `website download control is searchable inside navigation settings`() {
+        Strings.setLanguage(AppLanguage.CHINESE)
+        val entry = search().find("website downloads").first()
+        assertThat(entry.card).isEqualTo(EditorConfigCard.BROWSER_ADVANCED)
+        assertThat(entry.path).containsExactly(
+            Strings.advancedSettings, Strings.sectionNavigation, Strings.allowWebsiteDownloads
+        ).inOrder()
+    }
+
+    @Test
     fun `nested field retains its actual destination`() {
         Strings.setLanguage(AppLanguage.CHINESE)
         val entry = search().find(Strings.proxyPasswordLabel).first()

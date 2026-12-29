@@ -683,6 +683,11 @@ await WtaDirectory.write('exports/image.png', pngBytes);
     }
 
     @JavascriptInterface
+    fun printDocument() {
+        if (capabilities.print) PrintBridge(context, scope, webViewProvider).printPage()
+    }
+
+    @JavascriptInterface
     fun copyToClipboard(text: String): Boolean {
         if (!capabilities.clipboard) return false
         return try {
@@ -792,18 +797,14 @@ await WtaDirectory.write('exports/image.png', pngBytes);
     fun getNotificationPermissionState(): String {
         if (!capabilities.notification) return "denied"
         return try {
-            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-                return "denied"
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val granted = ContextCompat.checkSelfPermission(
                     context,
                     android.Manifest.permission.POST_NOTIFICATIONS
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                if (granted) "granted" else "default"
-            } else {
-                "granted"
+                if (!granted) return "default"
             }
+            if (NotificationManagerCompat.from(context).areNotificationsEnabled()) "granted" else "denied"
         } catch (e: Exception) {
             AppLogger.w("NativeBridge", "Failed to read notification-permission state", e)
             "default"
@@ -833,6 +834,45 @@ await WtaDirectory.write('exports/image.png', pngBytes);
             }
         }
         return getNotificationPermissionState()
+    }
+
+    internal fun allowsNotificationPage(url: String): Boolean {
+        if (!capabilities.notification) return false
+        val page = android.net.Uri.parse(url)
+        val origin = android.net.Uri.parse(appOriginUrl.ifBlank { callerPageUrlProvider?.invoke().orEmpty() })
+        return page.scheme in setOf("http","https") && page.scheme == origin.scheme &&
+            page.host != null && page.host.equals(origin.host,true) && page.port == origin.port
+    }
+
+    @JavascriptInterface
+    fun smartNotificationOptions(): String {
+        if (!capabilities.notification) return "{}"
+        val options = com.webtoapp.core.notification.SmartNotifications.settings()
+        return org.json.JSONObject().put("detectUnread",options?.detectUnread != false)
+            .put("background",options?.background != false).put("badge",options?.badge != false)
+            .put("openLinks",options?.openLinks != false)
+            .put("unreadLabel",com.webtoapp.core.i18n.Strings.smartUnreadLabel).toString()
+    }
+
+    @JavascriptInterface
+    fun smartNotificationSource(url: String) {
+        if (!capabilities.notification || url.length > 2048) return
+        val mode = com.webtoapp.WebToAppApplication.shellMode
+        if (!mode.isShellMode()) return
+        val config = mode.getConfig() ?: return
+        com.webtoapp.core.notification.NotificationSource.discover(context, config, url)
+    }
+
+    @JavascriptInterface
+    fun showSmartNotification(raw: String): Boolean {
+        if (!capabilities.notification || raw.length > 16384 || getNotificationPermissionState() != "granted") return false
+        return try {
+            val item = org.json.JSONObject(raw)
+            com.webtoapp.core.notification.SmartNotifications.post(context,item.optString("title"),item.optString("body"),
+                item.optString("url"),item.optString("id"),item.optString("tag"),unread = item.optBoolean("unread"))
+        } catch (error: org.json.JSONException) {
+            false
+        }
     }
 
     @JavascriptInterface

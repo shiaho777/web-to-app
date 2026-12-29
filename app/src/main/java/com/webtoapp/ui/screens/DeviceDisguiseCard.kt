@@ -31,7 +31,6 @@ fun DeviceDisguiseCard(
     config: DeviceDisguiseConfig,
     onConfigChange: (DeviceDisguiseConfig) -> Unit
 ) {
-    var showCustomUA by remember { mutableStateOf(false) }
     var showCustomDevice by remember { mutableStateOf(false) }
 
     var customModelName by remember { mutableStateOf("") }
@@ -260,38 +259,6 @@ fun DeviceDisguiseCard(
 
                         Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
                     }
-                }
-
-                WtaToggleRow(
-                    title = Strings.deviceCustomUA,
-                    subtitle = Strings.deviceCustomUAHint.ifDescriptionsShown(),
-                    checked = showCustomUA || !config.customUserAgent.isNullOrBlank(),
-                    onCheckedChange = {
-                        showCustomUA = it
-                        if (!it) onConfigChange(config.copy(customUserAgent = null))
-                    }
-                )
-
-                AnimatedVisibility(
-                    visible = showCustomUA || !config.customUserAgent.isNullOrBlank(),
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
-                    WtaTextField(
-                        value = config.customUserAgent ?: "",
-                        onValueChange = {
-                            onConfigChange(config.copy(customUserAgent = it.ifBlank { null }))
-                        },
-                        label = { Text("User-Agent") },
-                        placeholder = { Text("Mozilla/5.0 ...") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = WtaSpacing.RowHorizontal)
-                            .padding(top = WtaSpacing.ContentGap),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 4
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))

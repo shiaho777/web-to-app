@@ -23,14 +23,32 @@ internal object NotificationPolyfillHolder {
                         try {
                             result = NativeBridge.requestNotificationPermission() || getPermission();
                         } catch (e) {}
-                        if (callback) callback(result);
-                        resolve(result);
+                        var deadline = Date.now() + 30000;
+                        var lostFocus = false;
+                        function settle() {
+                            if (!document.hasFocus()) lostFocus = true;
+                            result = getPermission();
+                            if (result === 'default' && Date.now() < deadline && !(lostFocus && document.hasFocus())) {
+                                setTimeout(settle, 250);
+                                return;
+                            }
+                            resolve(result);
+                            if (callback) callback(result);
+                        }
+                        settle();
                     });
+                }
+
+                if (typeof NativeBridge.smartNotificationOptions === 'function') {
+                    (${SmartPageNotifications.script})(JSON.parse(NativeBridge.smartNotificationOptions()),
+                        function(item) { return NativeBridge.showSmartNotification(JSON.stringify(item)); },
+                        function() { return getPermission() === 'granted'; },
+                        function(source) { NativeBridge.smartNotificationSource(source); });
                 }
 
                 function showNativeNotification(title, options) {
                     options = options || {};
-                    var ok = NativeBridge.showWebNotification(
+                    var ok = window.WebToAppNotifications ? window.WebToAppNotifications.show(title, options) : NativeBridge.showWebNotification(
                         String(title || ''),
                         String(options.body || ''),
                         String(options.tag || '')
@@ -167,7 +185,7 @@ internal object NotificationPolyfillHolder {
                         var data = event.data;
                         if (!data || data.__wtaShowNotification !== 1) return;
                         if (window.top !== window) return;
-                        showFromPage(data.title, { body: data.body, tag: data.tag }).catch(function(){});
+                        showFromPage(data.title, data).catch(function(){});
                     });
                 }
 

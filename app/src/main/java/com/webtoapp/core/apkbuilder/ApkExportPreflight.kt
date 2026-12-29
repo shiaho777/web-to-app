@@ -1,8 +1,8 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.host.ProjectProxyInput
 import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.data.model.MixedContentMode
-import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.resolveCleartext
 import android.content.Context
 import com.webtoapp.core.host.AdvancedAppTypes
@@ -56,6 +56,17 @@ object ApkExportPreflight {
                 title = Strings.advancedFeatures,
                 message = Strings.advancedFeaturesOff,
             )
+        }
+        if (webApp.appType.usesWebView && !(webApp.appType == AppType.WEB && webApp.webViewConfig.browserLaunch.external) &&
+            webApp.apkExportConfig?.engineType != com.webtoapp.core.shell.GodotAndroidRuntime.engineType) {
+            ProjectProxyInput(webApp.webViewConfig, desktop = false).problem()?.let { message ->
+                issues += ApkExportPreflightIssue(
+                    severity = ApkExportPreflightSeverity.Error,
+                    key = "proxy",
+                    title = Strings.proxyModeLabel,
+                    message = message
+                )
+            }
         }
         val inputPreflight = BuildInputPreflight.check(webApp.toBuildInputPreflightRequest(context))
 
@@ -147,9 +158,8 @@ object ApkExportPreflight {
     }
 
     private fun MutableList<ApkExportPreflightIssue>.addNetworkTrustWarnings(context: Context, webApp: WebApp) {
-        val networkTrust = webApp.apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
-        val trustUserCa = networkTrust.trustUserCa && !webApp.webViewConfig.antiCapture
-        if (!networkTrust.trustSystemCa && !trustUserCa && networkTrust.customCaCertificates.isEmpty()) {
+        val networkTrust = webApp.androidNetworkTrust()
+        if (!networkTrust.trustSystemCa && !networkTrust.trustUserCa && networkTrust.customCaCertificates.isEmpty()) {
             add(
                 ApkExportPreflightIssue(
                     severity = ApkExportPreflightSeverity.Error,

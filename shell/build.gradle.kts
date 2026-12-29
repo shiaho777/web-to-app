@@ -103,14 +103,6 @@ android {
             res.srcDirs("../app/src/main/res")
             assets.srcDirs("src/main/assets", "build/generated/shellRuntimeAssets")
         }
-        if (isFdroidBuild) {
-            getByName("debug") {
-                manifest.srcFile("src/fdroid/AndroidManifest.xml")
-            }
-            getByName("release") {
-                manifest.srcFile("src/fdroid/AndroidManifest.xml")
-            }
-        }
     }
 
     splits {
@@ -401,6 +393,7 @@ val syncShellRuntimeAssets by tasks.registering(Sync::class) {
         include("sample_projects/ui/*.notice.txt")
         include("php_router_server.php")
         include("webview_login.js")
+        include("desktop/offline.js")
 
         include("web_extensions/**")
     }
@@ -560,13 +553,13 @@ dependencies {
 
     implementation("com.google.code.gson:gson:2.10.1")
 
+    implementation("org.unifiedpush.android:connector:3.3.6") {
+        exclude(group = "com.google.crypto.tink", module = "tink")
+    }
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
+    implementation("org.jsoup:jsoup:1.18.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
-
-    if (!isFdroidBuild) {
-        implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-        implementation("com.google.firebase:firebase-messaging")
-    }
 
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.78.1")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.78.1")

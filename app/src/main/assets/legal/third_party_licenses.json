@@ -27,7 +27,6 @@
     { "name": "GitHub Octicons", "version": "", "spdx": "MIT", "spdxNote": "Copyright (c) 2026 GitHub Inc.", "url": "https://primer.style/octicons/icon/repo-24/", "noticeAsset": "legal/licenses/mit.txt" },
     { "name": "Gson", "version": "2.10.1", "spdx": "Apache-2.0", "url": "https://github.com/google/gson" },
     { "name": "OkHttp (incl. DNS-over-HTTPS)", "version": "4.12.0", "spdx": "Apache-2.0", "url": "https://github.com/square/okhttp" },
-    { "name": "Firebase Cloud Messaging", "version": "24.1.0", "spdx": "Apache-2.0", "spdxNote": "Firebase Messaging SDK. Google Play services have separate terms.", "url": "https://firebase.google.com/docs/cloud-messaging" },
     { "name": "Bouncy Castle (bcprov / bcpkix)", "version": "1.78.1", "spdx": "MIT", "url": "https://www.bouncycastle.org/", "noticeAsset": "legal/licenses/bouncycastle.txt" },
     { "name": "Koin", "version": "3.5.3", "spdx": "Apache-2.0", "url": "https://github.com/InsertKoinIO/koin" },
     { "name": "AndroidX Browser", "version": "1.9.0", "spdx": "Apache-2.0", "url": "https://developer.android.com/jetpack/androidx/releases/browser" },

@@ -54,11 +54,6 @@ internal fun editorSettingsCatalog(
                 rows(s.paddingSideTop, s.paddingSideBottom, s.paddingSideLeft, s.paddingSideRight)
             }
         }
-        group(s.receiveShare) {
-            rows(s.receiveShareImages, s.receiveShareText, s.receiveSharePromptBeforeUse, s.receiveShareShowToast)
-            row(s.receiveShareDeliveryMode)
-        }
-        row(s.openWithTitle)
     }
     card(EditorConfigCard.ORIENTATION, s.orientationModeLabel, "orientation", "landscape") {
         group(s.orientationBasicLabel) { rows(s.orientationLandscape, s.orientationAuto) }
@@ -172,7 +167,6 @@ internal fun editorSettingsCatalog(
         group(s.deviceCustomDevice) {
             rows(s.deviceCustomName, s.deviceCustomModelId, s.deviceCustomWidth, s.deviceCustomHeight, s.deviceCustomDensity)
         }
-        row(s.deviceCustomUA, "UA", "User-Agent")
     }
     card(EditorConfigCard.AUTO_START, s.autoStartSettings, "autostart", "boot") {
         group(s.bootAutoStart) { row(s.bootDelay) }
@@ -181,12 +175,15 @@ internal fun editorSettingsCatalog(
     card(EditorConfigCard.BROWSER_ADVANCED, s.advancedSettings, "advanced") {
         group(s.sectionBrowserIdentity) {
             group(s.userAgentMode, "UA", "User-Agent") {
-                rows(s.mobileVersion, s.desktopVersion, s.userAgentCustom, s.desktopModeLabel, s.currentUserAgent)
+                rows(s.mobileVersion, s.desktopVersion)
+                row(s.userAgentCustom, s.deviceCustomUA)
+                rows(s.desktopModeLabel, s.currentUserAgent)
             }
+            group(s.kernelDisguiseTitle) { row(s.kernelDisguiseLevelLabel) }
         }
         group(s.sectionWebEngine) {
             row("JavaScript", s.enableJavaScript, "JS")
-            rows(s.domStorageSetting, s.crossOriginIsolationSetting, s.zoomSetting, s.pageZoomSettingLabel, s.fullscreenVideoSetting)
+            rows(s.domStorageSetting, s.crossOriginIsolationSetting, s.zoomSetting, s.pageZoomSettingLabel)
             row(s.webTextSize, "font size", "text zoom", "字体")
             group(s.viewportModeTitle, "viewport") { row(s.viewportCustomWidth) }
         }
@@ -198,19 +195,36 @@ internal fun editorSettingsCatalog(
                 row(s.externalLinksOnlyInBrowser, s.externalLinksSetting, s.externalLinksSettingHint)
                 row(s.openAllTappedLinks, s.openTappedLinksInBrowser, s.openTappedLinksInBrowserHint)
             }
-            rows(s.popupBlockerSetting, s.showFloatingBackButtonLabel)
+            group(s.jsCanOpenWindowsTitle, "window.open", s.jsOpenPolicyLabel, s.jsOpenPolicyAllow, s.jsOpenPolicyBlock, s.jsOpenPolicyPrompt) {
+                row(s.popupDestination, s.popupSameWindow, s.popupNewWindow, s.popupBrowser)
+                row(s.popupBlockerSetting)
+            }
+            row(s.showFloatingBackButtonLabel)
             row(s.backButtonBehaviorLabel, s.backButtonGoBack, s.backButtonExitAtRoot, s.backButtonExitApp, s.backButtonRunJs)
-            group(s.forwardVolumeKeysLabel) { row(s.consumeVolumeKeysLabel) }
+            row(s.volumeKeyRouting, s.forwardVolumeKeysLabel, s.consumeVolumeKeysLabel, s.volumeSystemOnly, s.volumeSystemPage, "wta:volume")
             group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
-            row(s.downloadLocationAsk)
-            row(s.openDownloadedApks)
+        }
+        group(s.download) {
+            group(s.allowWebsiteDownloads, "website downloads") {
+                group(s.downloadLocationLabel, s.downloadLocationSystem, s.downloadLocationAppPrivate, s.downloadLocationCustom, s.downloadLocationAsk) {
+                    rows(s.mediaAlbumNameLabel, s.downloadLocationCustomPick)
+                }
+                row(s.openDownloadedApks)
+                group(s.blobDownloadTitle, s.blobInterceptScopeLabel, s.blobInterceptScopeAll, s.blobInterceptScopeOver) {
+                    row(s.blobInterceptThresholdLabel)
+                }
+                row(s.downloadBridgeLabel, s.nativeBridgeCapsDownload, "NativeBridge")
+            }
         }
         group(s.sectionOfflineCache) {
-            row(s.freshSessionModeTitle)
-            group(s.pwaOfflineTitle, "PWA") {
+            rows(s.freshSessionModeTitle, s.cookiePersistenceTitle)
+            if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
+            row(s.cache)
+            group(s.offlineResources, "PWA", s.pwaOfflineTitle, s.staticAssetPackTitle, s.offlineVisited, s.offlineBundled, s.offlineBoth) {
                 row(s.pwaOfflineStrategyLabel, s.pwaStrategyNetworkFirst, s.pwaStrategyCacheFirst, s.pwaStrategyStaleWhileRevalidate)
+                rows(s.staticAssetPackMaxAgeLabel, s.offlineLimits)
+                if (appType == AppType.WEB) rows(s.staticAssetPackIncludeImagesTitle, s.staticAssetPackIncludeCdnTitle)
             }
-            group(s.staticAssetPackTitle) { rows(s.staticAssetPackIncludeImagesTitle, s.staticAssetPackIncludeCdnTitle) }
             group(s.errorPageTitle) { rows(s.errorPageStyleLabel, s.errorPageMiniGameLabel, s.errorPageAutoRetryLabel) }
         }
         group(s.sectionNetworkAccess) {
@@ -224,8 +238,8 @@ internal fun editorSettingsCatalog(
             group(s.hostsMappingTitle, "hosts") { row(s.hostsMappingDescription) }
             group(s.tlsFingerprintTitle, "TLS", "JA3", "JA4") {
                 group(s.tlsFingerprintTemplateLabel) { row(s.tlsFingerprintCustomCiphersLabel) }
-                row(s.forceHttp3Title, "QUIC", "HTTP/3")
             }
+            row(s.forceHttp3Title, "QUIC", "HTTP/3")
         }
         group(s.sectionDeveloper) {
             row(s.keyboardAdjustModeLabel, s.keyboardAdjustResize, s.keyboardAdjustNothing)
@@ -233,9 +247,22 @@ internal fun editorSettingsCatalog(
         }
     }
     card(EditorConfigCard.SPECIAL, s.specialSettingsTitle, "special") {
+        group(s.notificationConfigTitle, s.nativeBridgeCapsNotification) {
+            row(s.nativeBridgeCapsNotificationScheduled, "NativeBridge")
+            row(s.nativeBridgeCapsNotificationPersistent, "NativeBridge")
+            rows(s.smartBackground, s.smartUnread, s.smartSound, s.smartVibrate, s.smartBadge, s.smartLinks)
+            group(s.advancedOptions) {
+                rows(s.notificationClickUrl)
+                group(s.notificationWsUrl) {
+                    rows(s.notificationRegisterUrl, s.notificationWsHeaders, s.notificationRegisterHeaders, s.notificationAuthToken)
+                }
+                group(s.notificationPollUrl) {
+                    rows(s.notificationPollHeaders, s.notificationPollInterval, s.notificationPollMethod)
+                }
+            }
+        }
         group(s.specialBrowsingSectionTitle) {
             rows(s.imageRepairTitle, s.scrollMemoryTitle, s.backStatePreservationTitle)
-            if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
             row(s.followSystemDarkModeTitle, "dark", "night mode", "深色模式", "夜间模式", "暗黑模式")
             row(s.systemAutofillTitle, "Autofill", s.systemAutofillHint)
             row(s.webViewLogins, "WebView", s.webViewLoginsHint)
@@ -243,54 +270,56 @@ internal fun editorSettingsCatalog(
                 row(s.geckoLogins, "GeckoView", s.geckoLoginsHint)
             }
             row(s.manageGeckoLogins, s.savedLoginsTitle)
-            rows(s.cookiePersistenceTitle, s.databaseStorageTitle, s.antiCaptureTitle)
-            group(s.thirdPartyCookiesTitle) {
-                row(s.thirdPartyCookieModeLabel, s.thirdPartyCookieModeNone, s.thirdPartyCookieModeSameSite, s.thirdPartyCookieModeAll)
-            }
+            row(s.databaseStorageTitle)
+            row(s.thirdPartyCookiesTitle, s.thirdPartyCookieModeLabel, s.thirdPartyCookieModeNone, s.thirdPartyCookieModeSameSite, s.thirdPartyCookieModeAll)
+            row(s.antiCaptureTitle)
         }
         group(s.specialMediaSectionTitle) {
-            rows(s.mediaAutoplayTitle, s.enableMediaSessionTitle, s.backgroundMediaPlaybackTitle)
-            if (hasAudioMixing) row(s.audioMixingTitle, "audio focus", "音频焦点")
-            group(s.fullscreenVideoOrientationTitle) {
-                rows(s.fullscreenVideoOrientationModeLabel, s.hideStatusBarInVideoFullscreenTitle)
+            row(s.mediaAutoplayTitle)
+            row(s.playbackMode, s.enableMediaSessionTitle, s.backgroundMediaPlaybackTitle, s.playbackControls, s.playbackBackground, s.playbackPage)
+            if (hasAudioMixing) row(s.engineSelectTitle, s.audioMixingTitle, s.engineGeckoView, s.engineSystemWebView, "audio focus", "音频焦点")
+            group(s.fullscreenVideoSetting, s.fullscreenVideoOrientationTitle, s.fullscreenVideoOrientationModeLabel,
+                s.fullscreenVideoOrientationModeAuto, s.fullscreenVideoOrientationModeForce,
+                s.videoKeepOrientation, s.videoAutoLandscape, s.videoFixedLandscape) {
+                row(s.hideStatusBarInVideoFullscreenTitle)
             }
             group(s.primeUserActivationTitle) { rows(s.primeActivationModeLabel, s.primeActivationTimingLabel) }
         }
         group(s.specialSystemBridgeSectionTitle) {
-            rows(s.clipboardPolyfillTitle, s.notificationPolyfillTitle, s.orientationPolyfillTitle, s.compatPolyfillsTitle)
+            row(s.compatPolyfillsTitle)
             group(s.nativeBridgeTitle, "NativeBridge") {
                 rows(
-                    s.nativeBridgeCapsClipboard, s.nativeBridgeCapsVibration, s.nativeBridgeCapsGeolocation,
-                    s.nativeBridgeCapsBrightness, s.nativeBridgeCapsNotification, s.nativeBridgeCapsNotificationScheduled,
-                    s.nativeBridgeCapsNotificationPersistent, s.nativeBridgeCapsDownload, s.nativeBridgeCapsPrivateNetwork,
+                    s.nativeBridgeCapsVibration,
+                    s.nativeBridgeCapsBrightness, s.nativeBridgeCapsPrivateNetwork,
                     s.nativeBridgeCapsScreenWake, s.nativeBridgeCapsOpenExternal, s.nativeBridgeCapsDeviceInfo,
                     s.nativeBridgeCapsSecurityInfo, s.nativeBridgeCapsNetworkInfo, s.nativeBridgeCapsToast,
-                    s.nativeBridgeCapsLogging, s.nativeBridgeCapsFindInPage, s.nativeBridgeCapsOrientation,
-                    s.nativeBridgeCapsFullscreen, s.nativeBridgeCapsPrint, s.nativeBridgeCapsDirectory
+                    s.nativeBridgeCapsLogging, s.nativeBridgeCapsFindInPage,
+                    s.nativeBridgeCapsFullscreen, s.nativeBridgeCapsDirectory
                 )
                 group(s.nativeBridgeCapsGoogleSignIn) { row(s.googleSignInClientIdLabel, "OAuth") }
+                row(s.nativeBridgeCapsClipboard, s.clipboardPolyfillTitle, "navigator.clipboard", s.bridgeNativeOnly, s.bridgeAndWeb)
+                row(s.nativeBridgeCapsOrientation, s.orientationPolyfillTitle, "screen.orientation", s.bridgeNativeOnly, s.bridgeAndWeb)
             }
-            rows(s.enablePrintBridgeTitle, s.cameraAccessTitle, s.microphoneAccessTitle)
-            group(s.geolocationTitle) { rows(s.geolocationAccuracyLabel, s.geolocationPolicyLabel) }
+            row(s.nativeBridgeCapsPrint, s.enablePrintBridgeTitle, "window.print", "NativeBridge.printDocument", s.bridgeWebOnly, s.bridgeAndWeb)
+            rows(s.cameraAccessTitle, s.microphoneAccessTitle)
+            group(s.geolocationTitle, s.geolocationPolicyLabel, s.geolocationPolicyDeny, s.geolocationPolicyAlwaysAsk, s.geolocationPolicyRemember) {
+                row(s.geolocationAccuracyLabel, s.geolocationAccuracyCoarse, s.geolocationAccuracyFine)
+                row(s.locationBridgeLabel, s.nativeBridgeCapsGeolocation, "NativeBridge")
+            }
         }
         group(s.specialLinksSectionTitle) {
             group(s.appReturnTitle) { row(s.appReturnCustomSchemesLabel) }
             row(s.outboundShareTitle)
+            row(s.receiveShare, s.receiveShareImages, s.receiveShareText, s.shareTextLinks, s.shareAllTypes)
+            row(s.openWithTitle)
+            group(s.receiveShareDeliveryMode, s.receiveShareModeEvent, s.receiveShareModeChooser, s.receiveShareModeBoth, "wta:share") {
+                rows(s.receiveSharePromptBeforeUse, s.receiveShareShowToast)
+            }
             group(s.decodeBase64DeepLinksTitle) { row(s.base64ModeLabel) }
-            group(s.jsCanOpenWindowsTitle, "window.open") {
-                row(s.jsOpenPolicyLabel, s.jsOpenPolicyAllow, s.jsOpenPolicyBlock, s.jsOpenPolicyPrompt)
-            }
-            group(s.blobDownloadTitle) {
-                group(s.downloadLocationLabel, s.downloadLocationSystem, s.downloadLocationAppPrivate, s.downloadLocationCustom) {
-                    rows(s.mediaAlbumNameLabel, s.downloadLocationCustomPick)
-                }
-                rows(s.blobInterceptScopeLabel, s.blobInterceptThresholdLabel)
-            }
         }
         group(s.specialSiteCompatSectionTitle) {
-            group(s.kernelDisguiseTitle) { row(s.kernelDisguiseLevelLabel) }
             group(s.cloudflareCompatTitle) { row(s.cloudflareCompatModeLabel) }
-            group(s.mixedContentTitle) { row(s.mixedContentModeLabel) }
+            row(s.mixedContentTitle, s.mixedContentModeLabel, s.mixedContentModeNever, s.mixedContentModeCompat, s.mixedContentModeAlways)
             group(s.privateNetworkBridgeTitle) { row(s.privateNetworkScopeLabel) }
             row(s.corsBypassTitle, "CORS")
             group(s.failoverTitle) {
@@ -314,11 +343,12 @@ internal fun editorSettingsCatalog(
             if (!external) group(s.deepLinkSetting, "deep link") { row(s.deepLinkCustomHostsLabel) }
         }
         group(s.apkBuildOptionsSection) {
-            rows(s.apkLoggingTitle, s.saepPolicyTitle)
+            row(s.saepPolicyTitle)
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) row(nativeLaunchSceneTitle())
-            if (!external) group(s.performanceOptimization) {
-                rows(s.perfCompressImages, s.perfConvertWebP, s.perfMinifyCode, s.perfRemoveUnused)
-            }
+        }
+        if (!external) group(s.performanceOptimization, s.pageAcceleration, s.perfResourceOptimize) {
+            group(s.perfCompressImages) { rows(s.optimizedImageQuality, s.perfConvertWebP) }
+            rows(s.perfMinifyCode, s.perfMinifySvg, s.perfRemoveUnused)
         }
         group(s.documentsProvider, "DocumentsProvider", "SAF", "MT Manager") {
             row(s.documentsTitle)
@@ -328,15 +358,18 @@ internal fun editorSettingsCatalog(
             if (com.webtoapp.data.model.AppDocumentsConfig.runtimeProject(appType.name) != null) {
                 row(s.documentsData, "WTA_DATA_DIR")
             }
-            row(s.logs)
         }
+        row(s.apkLoggingTitle, s.logs, s.documentsProvider, s.logsSaveOnly, s.logsExisting, s.logsSaveAndRead)
         if (!external) group(s.networkTrustTitle, "CA", "certificate") {
-            rows(s.trustSystemCa, s.trustUserCa, s.clientCertificateAuthTitle)
+            row(s.trustSystemCa, "CA", "TLS")
+            row(s.trustUserCa, s.antiCaptureTitle)
+            row(s.importCustomCa, "CA", "X.509", "PEM", "DER")
+            row(s.clientCertificateAuthTitle, "mTLS")
             group(s.cleartextPolicyTitle, s.cleartextTrafficAllowed, "HTTP", "cleartext") {
                 rows(s.cleartextAuto, s.cleartextNone, s.cleartextCustom, s.cleartextAll)
                 row(s.cleartextHostsLabel, "allowlist")
             }
-            rows(s.importCustomCa, s.saveNetworkPreset)
+            row(s.saveNetworkPreset)
         }
         group(s.signingSectionTitle) {
             rows(s.createKeystore, s.importKeystore, s.exportKeystore, s.viewFingerprints, s.removeCustomKeystore)

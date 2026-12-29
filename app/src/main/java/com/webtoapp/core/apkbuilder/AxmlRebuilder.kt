@@ -141,9 +141,13 @@ class AxmlRebuilder {
             "com.webtoapp.ui.MainActivity",
             "com.webtoapp.ui.shell.ShellActivity",
             "com.webtoapp.core.background.BackgroundRunService",
+            "com.webtoapp.core.notification.SmartPushSettingsActivity",
+            "com.webtoapp.core.notification.SmartPushReceiver",
+            "org.unifiedpush.android.connector.internal.RaiseToForegroundService",
+            "com.webtoapp.core.notification.NotificationNetworkReceiver",
+            "com.webtoapp.core.notification.NotificationJobService",
             "com.webtoapp.core.notification.NotificationPollingService",
             "com.webtoapp.core.notification.NotificationWebSocketService",
-            "com.webtoapp.core.notification.NotificationFcmService",
             "com.webtoapp.core.floatingwindow.FloatingWindowService",
             "com.webtoapp.core.webview.WebMediaPlaybackService",
             "com.webtoapp.core.nodejs.NodeService",
@@ -391,7 +395,8 @@ class AxmlRebuilder {
 
             val componentName = readStringAttribute(parsed, chunk, nameAttrIndex)
             if (componentName != null) missingDocuments.remove(componentName)
-            val optional = componentName in DOCUMENT_COMPONENTS ||
+            val optional = componentName == "com.webtoapp.core.notification.SmartPushSettingsActivity" ||
+                componentName in DOCUMENT_COMPONENTS ||
                 (tagName != "activity" && componentName in DEFAULT_RUNTIME_COMPONENTS)
             if (componentName == null || !optional || componentName in requiredComponents) {
                 i++

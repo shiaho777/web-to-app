@@ -246,6 +246,38 @@
             android:stopWithTask="false" />
 
         
+        <activity
+            android:name=".core.notification.SmartPushSettingsActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+            </intent-filter>
+        </activity>
+        <receiver android:name="org.unifiedpush.android.connector.internal.MessagingReceiverImpl" tools:node="remove" />
+        <receiver
+            android:name=".core.notification.SmartPushReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
+                <action android:name="org.unifiedpush.android.connector.TEMP_UNAVAILABLE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".core.notification.NotificationNetworkReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".core.notification.NotificationJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".core.notification.NotificationPollingService"
             android:enabled="true"
@@ -259,6 +291,8 @@
         
         <service
             android:name=".core.notification.NotificationWebSocketService"
+            android:process=":notifications"
+            android:stopWithTask="false"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -267,13 +301,6 @@
                 android:value="notification_websocket" />
         </service>
         
-        <service
-            android:name=".core.notification.NotificationFcmService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
 
 
         

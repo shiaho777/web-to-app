@@ -50,7 +50,16 @@ data class ApkConfig(
     val runtimePermissions: com.webtoapp.data.model.ApkRuntimePermissions get() = meta.runtimePermissions
     val networkTrustConfig: com.webtoapp.data.model.NetworkTrustConfig get() = meta.networkTrustConfig
     internal val cleartextPolicy get() = networkTrustConfig.resolveCleartext(
-        cleartextTargets(appType, targetUrl, htmlUsesFileScheme, multiWebSites)
+        cleartextTargets(appType, targetUrl, htmlUsesFileScheme, multiWebSites) + buildSet<String> {
+            val item = notificationServer ?: return@buildSet
+            val register = if (item.wsUrl.isNotBlank()) item.registerUrl else ""
+            for (endpoint in listOf(item.pollUrl, item.wsUrl, register)) {
+                if (endpoint.isNotBlank()) {
+                    addAll(com.webtoapp.data.model.CleartextPolicy.targets("WEB",
+                        endpoint.trim().replaceFirst(Regex("^ws:", RegexOption.IGNORE_CASE),"http:"),false))
+                }
+            }
+        }
     )
     val appType: String get() = meta.appType
     val themeType: String get() = meta.themeType
@@ -343,6 +352,11 @@ data class ApkConfig(
     val isolationConfig: com.webtoapp.core.privacy.IsolationConfig? get() = optionalServices.isolationConfig
     val backgroundRunEnabled: Boolean get() = optionalServices.backgroundRunEnabled
     val backgroundRunConfig: BackgroundRunConfig? get() = optionalServices.backgroundRunConfig
+    internal val notificationJob: Boolean get() = notificationEnabled && notificationConfig?.background == true &&
+        (notificationServer != null || appType == "WEB" && !clearBrowsingDataOnLaunch && targetUrl.startsWith("https://", true))
+    internal val notificationServer: NotificationConfig? get() = notificationConfig?.takeIf {
+        notificationEnabled && it.background && (it.wsUrl.isNotBlank() || it.pollUrl.isNotBlank())
+    }
     val notificationEnabled: Boolean get() = optionalServices.notificationEnabled
     val notificationConfig: NotificationConfig? get() = optionalServices.notificationConfig
 
@@ -841,6 +855,8 @@ data class AutoStartBlock(
 )
 
 data class OptionalServicesBlock(
+    val resourceOptimizationEnabled: Boolean = false,
+    val resourceOptimizationConfig: com.webtoapp.data.model.PerformanceOptimizationConfig? = null,
     val isolationEnabled: Boolean = false,
     val isolationConfig: com.webtoapp.core.privacy.IsolationConfig? = null,
     val backgroundRunEnabled: Boolean = false,
@@ -972,11 +988,12 @@ data class NotificationConfig(
     val registerUrl: String = "",
     val registerHeaders: String = "",
     val authToken: String = "",
-    val fcmProjectId: String = "",
-    val fcmApplicationId: String = "",
-    val fcmApiKey: String = "",
-    val fcmSenderId: String = "",
-    val fcmGoogleServicesJson: String = ""
+    val background: Boolean = true,
+    val detectUnread: Boolean = true,
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
+    val badge: Boolean = true,
+    val openLinks: Boolean = true
 )
 
 data class GalleryShellItemConfig(

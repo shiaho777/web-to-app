@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.desktopbuilder.supportsDesktop
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -408,7 +409,8 @@ internal fun HomeProjectSheet(
         } else {
             HomeTool(Strings.btnPreview, Icons.Outlined.PlayArrow, actions.onPreview)
         }
-        val build = HomeTool(Strings.buildDialogTitle, Icons.Outlined.Build, actions.onBuildApk)
+        val title = if (app.supportsDesktop) Strings.buildAppTitle else Strings.buildDialogTitle
+        val build = HomeTool(title, Icons.Outlined.Build, actions.onBuildApk)
         listOf(first, build).chunked(columns).forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),

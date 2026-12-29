@@ -33,8 +33,7 @@ internal class ShellNotificationNavigation {
     }
 
     private fun target(intent: Intent?, config: ShellConfig?): String? {
-        val fallback = config?.notificationConfig?.takeIf { config.notificationEnabled && it.type == "fcm" }?.clickUrl
-        val raw = NotificationClick.fromIntent(intent, fallback) ?: return null
+        val raw = NotificationClick.fromIntent(intent) ?: return null
         return if (config == null) raw else prepare(raw, config)
     }
 

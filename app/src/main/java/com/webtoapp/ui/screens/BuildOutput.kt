@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.hasProjectProxy
+import com.webtoapp.core.apkbuilder.SmartNotificationExport
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,10 +15,8 @@ import com.webtoapp.core.apkbuilder.BuildResult
 import com.webtoapp.core.apkbuilder.ExportRuntimeEnsure
 import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.notification.NotificationFcmManager
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
-import com.webtoapp.data.model.NotificationType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.forBrowserLaunch
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
@@ -27,33 +27,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal fun ApkExportConfig.notificationWarning(): String? {
-    if (!notificationEnabled) return null
-    val config = notificationConfig
-    val missing = when (config.type) {
-        NotificationType.NONE -> return Strings.notificationSelectChannel
-        NotificationType.WEB_API -> return null
-        NotificationType.POLLING -> if (config.pollUrl.isBlank()) Strings.notificationPollUrl else return null
-        NotificationType.WEBSOCKET -> if (config.wsUrl.isBlank()) Strings.notificationWsUrl else return null
-        NotificationType.FCM -> {
-            val resolved = NotificationFcmManager.resolveConfig(NotificationFcmManager.FcmConfig(
-                projectId = config.fcmProjectId,
-                applicationId = config.fcmApplicationId,
-                apiKey = config.fcmApiKey,
-                senderId = config.fcmSenderId,
-                googleServicesJson = config.fcmGoogleServicesJson
-            ))
-            when {
-                resolved.projectId.isBlank() -> Strings.notificationFcmProjectId
-                resolved.applicationId.isBlank() -> Strings.notificationFcmApplicationId
-                resolved.apiKey.isBlank() -> Strings.notificationFcmApiKey
-                resolved.senderId.isBlank() -> Strings.notificationFcmSenderId
-                else -> return null
-            }
-        }
-    }
-    return Strings.notificationFieldMissing(missing)
-}
+internal fun ApkExportConfig.notificationWarning(): String? = SmartNotificationExport(this).problem()
 
 internal fun WebApp.buildInput(config: ApkExportConfig): WebApp {
     val input = copy(apkExportConfig = config)
@@ -167,7 +141,7 @@ internal val WebApp.usesExternalBrowser: Boolean
     get() = appType == AppType.WEB && webViewConfig.browserLaunch.external
 
 internal val WebApp.needsCronet: Boolean
-    get() = !usesExternalBrowser && (webViewConfig.forceHttp3 || webViewConfig.dnsConfig.echEffective)
+    get() = !usesExternalBrowser && !webViewConfig.hasProjectProxy && (webViewConfig.forceHttp3 || webViewConfig.dnsConfig.echEffective)
 
 internal suspend fun WebApp.ensureBuildRuntime(context: Context): Boolean =
     ExportRuntimeEnsure.ensure(context, appType, needsCronet, apkExportConfig?.architecture?.abiFilters)

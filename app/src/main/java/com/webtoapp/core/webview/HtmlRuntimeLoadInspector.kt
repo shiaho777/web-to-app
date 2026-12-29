@@ -43,7 +43,7 @@ object HtmlRuntimeLoadInspector {
 
         return anyProjectFile(rootDir) { file, name ->
             when {
-                name in serviceWorkerFileNames -> true
+                name in serviceWorkerFileNames || name.endsWith("-sw.js") -> true
                 name in manifestFileNames -> true
                 name.endsWith(".webmanifest") -> true
                 name.endsWith(".wasm") -> true
@@ -62,7 +62,7 @@ object HtmlRuntimeLoadInspector {
         if (!rootDir.exists() || !rootDir.isDirectory) return false
         return anyProjectFile(rootDir) { file, name ->
             when {
-                name in serviceWorkerFileNames -> true
+                name in serviceWorkerFileNames || name.endsWith("-sw.js") -> true
                 name in manifestFileNames -> true
                 name.endsWith(".webmanifest") -> true
                 name.endsWith(".wasm") -> true
@@ -118,7 +118,6 @@ object HtmlRuntimeLoadInspector {
         "serviceworker.js",
         "service_worker.js",
         "ngsw-worker.js",
-        "firebase-messaging-sw.js"
     )
     private val manifestFileNames = setOf("manifest.json", "manifest.webmanifest")
     private val localHttpSignals = listOf(

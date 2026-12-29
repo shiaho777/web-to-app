@@ -244,16 +244,6 @@ android {
                 java.srcDir("src/google/java")
             }
         }
-        if (isFdroidBuild) {
-            getByName("debug") {
-                manifest.srcFile("src/fdroid/AndroidManifest.xml")
-            }
-            getByName("release") {
-                manifest.srcFile("src/fdroid/AndroidManifest.xml")
-            }
-        } else {
-            getByName("test").java.srcDir("src/testGoogle/java")
-        }
     }
 }
 
@@ -771,15 +761,14 @@ dependencies {
 
     implementation("com.google.code.gson:gson:2.10.1")
 
+    implementation("org.unifiedpush.android:connector:3.3.6") {
+        exclude(group = "com.google.crypto.tink", module = "tink")
+    }
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
-
-    if (!isFdroidBuild) {
-        implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-        implementation("com.google.firebase:firebase-messaging")
-    }
 
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.78.1")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.78.1")
@@ -793,7 +782,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("androidx.datastore:datastore-preferences-proto:1.2.1")
 
-    implementation("org.apache.commons:commons-compress:1.26.0")
+    implementation("org.apache.commons:commons-compress:1.26.1")
     implementation("org.tukaani:xz:1.9")
 
     implementation("com.android.tools.build:apksig:8.3.0")

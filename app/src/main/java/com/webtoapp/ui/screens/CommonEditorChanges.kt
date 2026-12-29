@@ -1,5 +1,9 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.projectProxyMode
+import com.webtoapp.data.model.ProjectProxyMode
+import com.webtoapp.data.model.playbackMode
+import com.webtoapp.data.model.awakeMode
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.ScreenAwakeMode
 import com.webtoapp.data.model.WebViewConfig
@@ -84,16 +88,89 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
             fullscreenContentPaddingTopDp = it.fullscreenContentPaddingTopDp,
             fullscreenContentPaddingBottomDp = it.fullscreenContentPaddingBottomDp,
             fullscreenContentPaddingStartDp = it.fullscreenContentPaddingStartDp,
-            fullscreenContentPaddingEndDp = it.fullscreenContentPaddingEndDp,
+            fullscreenContentPaddingEndDp = it.fullscreenContentPaddingEndDp
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.volumeKeyRouting) {
+        copy(forwardVolumeKeys = it.forwardVolumeKeys, consumeVolumeKeys = it.consumeVolumeKeys)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.outboundShareTitle) {
+        copy(enableShareBridge = it.enableShareBridge)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.receiveShare) {
+        copy(
             receiveShareImages = it.receiveShareImages, receiveShareText = it.receiveShareText,
             shareDeliveryMode = it.shareDeliveryMode, sharePromptBeforeUse = it.sharePromptBeforeUse,
             shareShowReceivedToast = it.shareShowReceivedToast, openWithEnabled = it.openWithEnabled
         )
     }
+    browser(EditorConfigCard.SPECIAL, Strings.fullscreenVideoSetting) {
+        copy(fullscreenEnabled = it.fullscreenEnabled, fullscreenVideoOrientation = it.fullscreenVideoOrientation,
+            hideStatusBarInVideoFullscreen = it.hideStatusBarInVideoFullscreen)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.nativeBridgeTitle) {
+        copy(enableNativeBridge = it.enableNativeBridge)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.nativeBridgeCapsClipboard) {
+        copy(enableClipboardPolyfill = it.enableClipboardPolyfill,
+            nativeBridgeCapabilities = nativeBridgeCapabilities.copy(clipboard = it.nativeBridgeCapabilities.clipboard))
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.nativeBridgeCapsOrientation) {
+        copy(enableOrientationPolyfill = it.enableOrientationPolyfill,
+            nativeBridgeCapabilities = nativeBridgeCapabilities.copy(orientation = it.nativeBridgeCapabilities.orientation))
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.nativeBridgeCapsPrint) {
+        copy(enablePrintBridge = it.enablePrintBridge,
+            nativeBridgeCapabilities = nativeBridgeCapabilities.copy(print = it.nativeBridgeCapabilities.print))
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.jsCanOpenWindowsTitle) {
+        copy(
+            javaScriptCanOpenWindows = it.javaScriptCanOpenWindows,
+            jsOpenWindowsPolicy = it.jsOpenWindowsPolicy,
+            newWindowBehavior = it.newWindowBehavior,
+            popupBlockerEnabled = it.popupBlockerEnabled
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.allowWebsiteDownloads,
+        if (after.downloadEnabled) after.downloadLocationMode.locationLabel else Strings.hostsSourceDisabled) {
+        copy(
+            downloadEnabled = it.downloadEnabled, downloadLocationMode = it.downloadLocationMode,
+            customDownloadDirUri = it.customDownloadDirUri, mediaAlbumName = it.mediaAlbumName,
+            openDownloadedApks = it.openDownloadedApks, enableBlobDownloadInterception = it.enableBlobDownloadInterception,
+            blobInterceptScope = it.blobInterceptScope, blobInterceptThresholdMb = it.blobInterceptThresholdMb,
+            nativeBridgeCapabilities = nativeBridgeCapabilities.copy(download = it.nativeBridgeCapabilities.download)
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.sectionOfflineCache) {
+        copy(
+            clearBrowsingDataOnLaunch = it.clearBrowsingDataOnLaunch, enableCookiePersistence = it.enableCookiePersistence,
+            cacheEnabled = it.cacheEnabled, resumeLastPageOnLaunch = it.resumeLastPageOnLaunch,
+            pwaOfflineEnabled = it.pwaOfflineEnabled, pwaOfflineStrategy = it.pwaOfflineStrategy,
+            staticAssetPackEnabled = it.staticAssetPackEnabled, staticAssetPackMaxAgeDays = it.staticAssetPackMaxAgeDays,
+            staticAssetPackMaxTotalSizeMb = it.staticAssetPackMaxTotalSizeMb,
+            staticAssetPackIncludeCdn = it.staticAssetPackIncludeCdn, staticAssetPackIncludeImages = it.staticAssetPackIncludeImages
+        )
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.thirdPartyCookiesTitle) {
+        copy(acceptThirdPartyCookies = it.acceptThirdPartyCookies, thirdPartyCookieMode = it.thirdPartyCookieMode)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.mixedContentTitle) {
+        copy(allowMixedContent = it.allowMixedContent, mixedContentMode = it.mixedContentMode)
+    }
     browser(EditorConfigCard.ORIENTATION, Strings.orientationModeLabel) {
         copy(landscapeMode = it.landscapeMode, orientationMode = it.orientationMode)
     }
-    val awake = when (after.screenAwakeMode) {
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.linkOpeningMode, after.linkOpeningMode.title) {
+        copy(openExternalLinks = it.openExternalLinks, openTappedLinksInBrowser = it.openTappedLinksInBrowser)
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.geolocationTitle) {
+        copy(
+            geolocationEnabled = it.geolocationEnabled, geolocationPolicy = it.geolocationPolicy,
+            geolocationAccuracy = it.geolocationAccuracy,
+            nativeBridgeCapabilities = nativeBridgeCapabilities.copy(geolocation = it.nativeBridgeCapabilities.geolocation)
+        )
+    }
+    val awake = when (after.awakeMode) {
         ScreenAwakeMode.OFF -> Strings.screenAwakeOff
         ScreenAwakeMode.ALWAYS -> Strings.screenAwakeAlways
         ScreenAwakeMode.TIMED -> Strings.screenAwakeTimed
@@ -143,14 +220,105 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
             activationRequireEveryTime = it.activationRequireEveryTime, activationDialogConfig = it.activationDialogConfig,
             activationRemoteConfig = it.activationRemoteConfig)
     }
+    browser(EditorConfigCard.SPECIAL, Strings.antiCaptureTitle) { copy(antiCapture = it.antiCapture) }
+    browser(EditorConfigCard.EXPORT, Strings.clientCertificateAuthTitle) {
+        copy(clientCertificateAuthEnabled = it.clientCertificateAuthEnabled)
+    }
+    val trust = draft.apkExportConfig.networkTrustConfig
+    group(EditorConfigCard.EXPORT, Strings.networkTrustTitle) { savedState ->
+        val original = savedState.apkExportConfig.networkTrustConfig
+        copy(apkExportConfig = apkExportConfig.copy(networkTrustConfig = apkExportConfig.networkTrustConfig.copy(
+            trustSystemCa = original.trustSystemCa, trustUserCa = original.trustUserCa,
+            customCaCertificates = original.customCaCertificates
+        )))
+    }
+    group(EditorConfigCard.EXPORT, Strings.cleartextPolicyTitle, trust.trafficMode.title) { savedState ->
+        val original = savedState.apkExportConfig.networkTrustConfig
+        copy(apkExportConfig = apkExportConfig.copy(networkTrustConfig = apkExportConfig.networkTrustConfig.copy(
+            cleartextTrafficPermitted = original.cleartextTrafficPermitted,
+            cleartextMode = original.cleartextMode, cleartextHosts = original.cleartextHosts
+        )))
+    }
+    val route = when (after.projectProxyMode) {
+        ProjectProxyMode.NONE -> Strings.proxyModeNone
+        ProjectProxyMode.STATIC -> Strings.proxyModeStatic
+        ProjectProxyMode.PAC -> Strings.proxyModePac
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.proxyModeLabel, route) {
+        copy(
+            proxyMode = it.proxyMode, proxyType = it.proxyType, proxyHost = it.proxyHost, proxyPort = it.proxyPort,
+            proxyUsername = it.proxyUsername, proxyPassword = it.proxyPassword, pacUrl = it.pacUrl,
+            proxyBypassRules = it.proxyBypassRules
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.hostsMappingTitle) {
+        copy(hostsMappingEnabled = it.hostsMappingEnabled, hostsMappings = it.hostsMappings)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.tlsFingerprintTitle) {
+        copy(tlsFingerprintEnabled = it.tlsFingerprintEnabled, tlsFingerprintTemplate = it.tlsFingerprintTemplate,
+            tlsFingerprintCustomCiphers = it.tlsFingerprintCustomCiphers)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.forceHttp3Title) { copy(forceHttp3 = it.forceHttp3) }
     browser(EditorConfigCard.DNS, Strings.dnsConfigTitle) { copy(dnsMode = it.dnsMode, dnsConfig = it.dnsConfig) }
-    group(EditorConfigCard.DEVICE_DISGUISE, Strings.deviceDisguiseTitle) { copy(deviceDisguiseConfig = it.deviceDisguiseConfig) }
+    fun WebViewConfig.restoreIdentity(saved: WebViewConfig) = copy(
+        userAgent = saved.userAgent, userAgentMode = saved.userAgentMode, customUserAgent = saved.customUserAgent,
+        desktopMode = saved.desktopMode, kernelFlavor = saved.kernelFlavor,
+        enableKernelDisguise = saved.enableKernelDisguise, kernelDisguiseLevel = saved.kernelDisguiseLevel
+    )
+    projections.add { restoreIdentity(it) }
+    group(EditorConfigCard.BROWSER_ADVANCED, Strings.sectionBrowserIdentity) {
+        copy(deviceDisguiseConfig = it.deviceDisguiseConfig, webViewConfig = webViewConfig.restoreIdentity(it.webViewConfig))
+    }
+    browser(EditorConfigCard.SPECIAL, Strings.playbackMode, after.playbackMode.label) {
+        copy(enableMediaSession = it.enableMediaSession, backgroundMediaPlayback = it.backgroundMediaPlayback)
+    }
+    fun WebViewConfig.restoreNotices(source: WebViewConfig) = copy(
+        enableNotificationPolyfill = source.enableNotificationPolyfill,
+        nativeBridgeCapabilities = nativeBridgeCapabilities.copy(
+            notification = source.nativeBridgeCapabilities.notification,
+            notificationScheduled = source.nativeBridgeCapabilities.notificationScheduled,
+            notificationPersistent = source.nativeBridgeCapabilities.notificationPersistent
+        )
+    )
+    projections.add { restoreNotices(it) }
+    group(EditorConfigCard.SPECIAL, Strings.engineSelectTitle) {
+        copy(apkExportConfig = apkExportConfig.copy(engineType = it.apkExportConfig.engineType))
+    }
+    group(EditorConfigCard.SPECIAL, Strings.notificationConfigTitle) {
+        copy(
+            webViewConfig = webViewConfig.restoreNotices(it.webViewConfig),
+            apkExportConfig = apkExportConfig.copy(
+                notificationEnabled = it.apkExportConfig.notificationEnabled,
+                notificationConfig = it.apkExportConfig.notificationConfig
+            )
+        )
+    }
+    projections.add { copy(performanceOptimization = it.performanceOptimization) }
+    group(EditorConfigCard.EXPORT, Strings.performanceOptimization) {
+        copy(
+            webViewConfig = webViewConfig.copy(performanceOptimization = it.webViewConfig.performanceOptimization),
+            apkExportConfig = apkExportConfig.copy(
+                performanceOptimization = it.apkExportConfig.performanceOptimization,
+                performanceConfig = it.apkExportConfig.performanceConfig
+            )
+        )
+    }
     group(EditorConfigCard.AUTO_START, Strings.autoStartSettings) { copy(autoStartConfig = it.autoStartConfig) }
     group(EditorConfigCard.BROWSER_ADVANCED, Strings.editorOtherBrowser) { baseline ->
         copy(webViewConfig = projections.fold(baseline.webViewConfig) { config, project -> config.project(webViewConfig) })
     }
+    group(EditorConfigCard.EXPORT, Strings.documentsProvider + " · " + Strings.apkLoggingTitle) {
+        copy(apkExportConfig = apkExportConfig.copy(
+            appDocuments = it.apkExportConfig.appDocuments, loggingEnabled = it.apkExportConfig.loggingEnabled
+        ))
+    }
     group(EditorConfigCard.EXPORT, Strings.apkExportConfig) {
         copy(apkExportConfig = it.apkExportConfig.copy(
+            networkTrustConfig = apkExportConfig.networkTrustConfig,
+            appDocuments = apkExportConfig.appDocuments, loggingEnabled = apkExportConfig.loggingEnabled,
+            engineType = apkExportConfig.engineType,
+            notificationEnabled = apkExportConfig.notificationEnabled, notificationConfig = apkExportConfig.notificationConfig,
+            performanceOptimization = apkExportConfig.performanceOptimization, performanceConfig = apkExportConfig.performanceConfig,
             iconBackgroundColor = apkExportConfig.iconBackgroundColor, preserveIconShape = apkExportConfig.preserveIconShape
         ))
     }

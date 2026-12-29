@@ -116,19 +116,6 @@ class MediumImpactFixesTest {
             .that(wp).contains("error = Strings.wpInstallFailed")
     }
 
-    @Test
-    fun `fcm start reports failure and shell logs the incomplete config honestly`() {
-        val manager = readSanitized("com/webtoapp/core/notification/NotificationFcmManager.kt")
-        val start = manager.substringAfter("fun start(context: Context, config: FcmConfig)")
-            .substringBefore("fun restoreIfNeeded")
-        assertWithMessage("start must return whether FCM actually started")
-            .that(start).contains("return false")
-        val init = readSanitized("com/webtoapp/ui/shell/ShellActivityInit.kt")
-        assertWithMessage("shell init must branch on the start result")
-            .that(init).contains("val started = com.webtoapp.core.notification.NotificationFcmManager.start")
-        assertWithMessage("incomplete FCM config must log a warning, not claim started")
-            .that(init).contains("if (started)")
-    }
 
     @Test
     fun `site rule installation is scoped to the originating browser and feed article`() {

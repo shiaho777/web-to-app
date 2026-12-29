@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.data.model.asDownloadLocation
 import com.webtoapp.core.engine.BrowserSurface
 import com.webtoapp.core.engine.EngineType
 
@@ -61,7 +62,7 @@ class ShellActivity : AppCompatActivity() {
     private val readyBrowsers = java.util.WeakHashMap<View, String>()
     private var deepLinkUrl = mutableStateOf<String?>(null)
 
-    val permissionDelegate = ShellPermissionDelegate(this) { shellConfig?.webViewConfig?.openDownloadedApks == true }
+    val permissionDelegate = ShellPermissionDelegate(this) { shellConfig?.webViewConfig }
     private val directoryPickerHost = com.webtoapp.core.webview.DirectoryPickerHost(this)
     private val startupPermissions = ShellStartupPermissions(this)
 
@@ -363,11 +364,7 @@ class ShellActivity : AppCompatActivity() {
             try { body.close() } catch (e: Exception) { }
             return
         }
-        val mode = try {
-            com.webtoapp.data.model.DownloadLocationMode.valueOf(config.webViewConfig.downloadLocationMode)
-        } catch (e: Exception) {
-            com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD
-        }
+        val mode = config.webViewConfig.downloadLocationMode.asDownloadLocation()
         val filename = com.webtoapp.util.DownloadHelper.parseFileName(url, contentDisposition, mimeType)
         com.webtoapp.core.webview.DownloadBridge(
             this,
@@ -549,7 +546,7 @@ class ShellActivity : AppCompatActivity() {
         } else {
             resumeStore.clearReadingPage(SHELL_RESUME_SESSION_KEY)
         }
-        notificationPolyfillEnabled = config.webViewConfig.enableNotificationPolyfill
+        notificationPolyfillEnabled = config.webViewConfig.enableNotificationPolyfill && config.notificationConfig?.background != false
         backgroundMedia.enabled = config.webViewConfig.backgroundMediaPlayback
         com.webtoapp.core.engine.GeckoViewEngine.applyEnterpriseRootsEnabled(
             config.networkTrustConfig.trustUserCa
@@ -769,11 +766,7 @@ class ShellActivity : AppCompatActivity() {
                             wv.addJavascriptInterface(translateBridge!!, TranslateBridge.JS_INTERFACE_NAME)
                         }
 
-                        val downloadLocationMode = try {
-                            com.webtoapp.data.model.DownloadLocationMode.valueOf(config.webViewConfig.downloadLocationMode)
-                        } catch (e: Exception) {
-                            com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD
-                        }
+                        val downloadLocationMode = config.webViewConfig.downloadLocationMode.asDownloadLocation()
                         if (config.webViewConfig.downloadEnabled) {
                             val downloadBridge = com.webtoapp.core.webview.DownloadBridge(
                                 this@ShellActivity,
@@ -824,31 +817,7 @@ class ShellActivity : AppCompatActivity() {
                         if (config.webViewConfig.enableNativeBridge || config.webViewConfig.enableNotificationPolyfill) {
                             val capabilities = if (!config.webViewConfig.enableNativeBridge) {
                                 com.webtoapp.data.model.notificationPolyfillOnlyCapabilities()
-                            } else com.webtoapp.data.model.NativeBridgeCapabilities(
-                                clipboard = config.webViewConfig.nativeBridgeClipboard,
-                                vibration = config.webViewConfig.nativeBridgeVibration,
-                                geolocation = config.webViewConfig.nativeBridgeGeolocation,
-                                brightness = config.webViewConfig.nativeBridgeBrightness,
-                                notification = config.webViewConfig.nativeBridgeNotification,
-                                notificationScheduled = config.webViewConfig.nativeBridgeNotificationScheduled,
-                                notificationPersistent = config.webViewConfig.nativeBridgeNotificationPersistent,
-                                download = config.webViewConfig.nativeBridgeDownload,
-                                privateNetwork = config.webViewConfig.nativeBridgePrivateNetwork,
-                                screenWake = config.webViewConfig.nativeBridgeScreenWake,
-                                openExternal = config.webViewConfig.nativeBridgeOpenExternal,
-                                deviceInfo = config.webViewConfig.nativeBridgeDeviceInfo,
-                                securityInfo = config.webViewConfig.nativeBridgeSecurityInfo,
-                                networkInfo = config.webViewConfig.nativeBridgeNetworkInfo,
-                                toast = config.webViewConfig.nativeBridgeToast,
-                                logging = config.webViewConfig.nativeBridgeLogging,
-                                findInPage = config.webViewConfig.nativeBridgeFindInPage,
-                                orientation = config.webViewConfig.nativeBridgeOrientation,
-                                fullscreen = config.webViewConfig.nativeBridgeFullscreen,
-                                print = config.webViewConfig.nativeBridgePrint,
-                                googleSignIn = config.webViewConfig.nativeBridgeGoogleSignIn,
-                                googleSignInClientId = config.webViewConfig.nativeBridgeGoogleSignInClientId,
-                                directory = config.webViewConfig.nativeBridgeDirectory,
-                            ).withNotificationPolyfill(config.webViewConfig.enableNotificationPolyfill)
+                            } else config.bridgeCapabilities().withNotificationPolyfill(config.webViewConfig.enableNotificationPolyfill)
                             val nativeBridge = com.webtoapp.core.webview.NativeBridge(
                                 context = this@ShellActivity,
                                 scope = lifecycleScope,
@@ -1021,6 +990,10 @@ class ShellActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             backgroundMedia.onFocusGained()
+            shellConfig?.takeIf { it.notificationEnabled }?.let {
+                com.webtoapp.core.notification.SmartPushReceiver.resume(this, it)
+                com.webtoapp.core.notification.SmartNotifications.resumeStream(this, it)
+            }
         } else {
             backgroundMedia.onFocusLost(!isFinishing && !isChangingConfigurations)
         }
@@ -1109,9 +1082,7 @@ class ShellActivity : AppCompatActivity() {
                     "收到分享内容: ${accepted.map { "${it.name}(${it.mimeType}, ${it.size}B)" }}"
                 )
 
-                if (accepted.any { !it.isText }) {
-                    maybeShowShareReceivedToast()
-                }
+                if (accepted.isNotEmpty()) maybeShowShareReceivedToast()
 
                 deliverPendingShares()
             } catch (e: Exception) {

@@ -37,21 +37,31 @@ import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.util.AppConstants
 import com.webtoapp.util.ConfigPresetStorage
-import com.webtoapp.util.NetworkTrustStorage
 import com.webtoapp.util.SavedNetworkTrustPreset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
 private val PACKAGE_NAME_REGEX = AppConstants.PACKAGE_NAME_REGEX
 
+@Composable
+internal fun ApkSaepPolicyRow(checked: Boolean, change: (Boolean) -> Unit) {
+    WtaToggleRow(
+        title = Strings.saepPolicyTitle,
+        icon = Icons.Outlined.VerifiedUser,
+        checked = checked,
+        subtitle = Strings.saepPolicyHint.ifDescriptionsShown(),
+        onCheckedChange = change
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ApkExportSection(
     config: ApkExportConfig,
+    antiCapture: Boolean,
     onConfigChange: (ApkExportConfig) -> Unit,
     clientCertificateAuthEnabled: Boolean,
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
-    onOpenPermissionConfig: (() -> Unit)? = null,
     appType: AppType,
     externalBrowser: Boolean = false
 ) {
@@ -59,34 +69,6 @@ fun ApkExportSection(
     val packageNameBringIntoViewRequester = remember { BringIntoViewRequester() }
     val versionNameBringIntoViewRequester = remember { BringIntoViewRequester() }
     val versionCodeBringIntoViewRequester = remember { BringIntoViewRequester() }
-
-    val context = LocalContext.current
-    var caImportError by remember { mutableStateOf<String?>(null) }
-    val caPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            NetworkTrustStorage.importCertificates(context, uri)
-        }.onSuccess { certs ->
-            if (certs.isEmpty()) {
-                caImportError = Strings.invalidCertificate
-            } else {
-                val next = config.networkTrustConfig.copy(
-                    customCaCertificates = config.networkTrustConfig.customCaCertificates + certs
-                )
-                caImportError = null
-                onConfigChange(config.copy(networkTrustConfig = next))
-            }
-        }.onFailure { error ->
-            val reason = (error as? NetworkTrustStorage.InvalidCertificateException)?.reason
-            caImportError = when (reason) {
-                NetworkTrustStorage.InvalidReason.PRIVATE_KEY -> Strings.invalidCertificatePrivateKey
-                NetworkTrustStorage.InvalidReason.UNRECOGNIZED -> Strings.invalidCertificateUnrecognized
-                null -> error.message ?: Strings.invalidCertificate
-            }
-        }
-    }
 
     val packageName = config.customPackageName ?: ""
     val isPackageNameInvalid = packageName.isNotBlank() &&
@@ -317,63 +299,24 @@ fun ApkExportSection(
             collapsible = true,
             initiallyExpanded = false
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                WtaToggleRow(
-                    title = Strings.apkLoggingTitle,
-                    subtitle = Strings.apkLoggingHint.ifDescriptionsShown(),
-                    icon = Icons.Outlined.Description,
-                    checked = config.loggingEnabled,
-                    onCheckedChange = { onConfigChange(config.copy(loggingEnabled = it)) }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.saepPolicyTitle,
-                    subtitle = Strings.saepPolicyHint.ifDescriptionsShown(),
-                    checked = config.saepEnabled,
-                    onCheckedChange = { onConfigChange(config.copy(saepEnabled = it)) }
-                )
-            }
+            ApkSaepPolicyRow(config.saepEnabled) { onConfigChange(config.copy(saepEnabled = it)) }
             if (appType == AppType.WEB || appType == AppType.MULTI_WEB) {
                 NativeLaunchScenePicker(config.nativeLaunchSceneJson) {
                     onConfigChange(config.copy(nativeLaunchSceneJson = it))
                 }
             }
-            if (!externalBrowser) PerformanceOptimizationSection(
-                config = config,
-                onConfigChange = onConfigChange
-            )
         }
 
         WtaSettingCard {
-            AppDocumentsSettings(config, appType) { onConfigChange(config.copy(appDocuments = it)) }
-        }
-
-        if (onOpenPermissionConfig != null) {
-            PermissionSummaryCard(
-                permissions = config.runtimePermissions,
-                onClick = onOpenPermissionConfig
-            )
+            AppDocumentsSettings(config, appType, change = onConfigChange)
         }
 
         if (!externalBrowser) NetworkTrustConfigPanel(
             config = config.networkTrustConfig,
             clientCertificateAuthEnabled = clientCertificateAuthEnabled,
-            importError = caImportError,
-            onConfigChange = { networkTrustConfig ->
-                onConfigChange(config.copy(networkTrustConfig = networkTrustConfig))
-            },
-            onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
-            onImportCertificate = {
-                caPickerLauncher.launch(
-                    arrayOf(
-                        "application/x-x509-ca-cert",
-                        "application/x-pem-file",
-                        "application/octet-stream",
-                        "text/plain",
-                        "*/*"
-                    )
-                )
-            }
+            antiCapture = antiCapture,
+            onConfigChange = { onConfigChange(config.copy(networkTrustConfig = it)) },
+            onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange
         )
 
         WtaSection(
@@ -390,161 +333,12 @@ fun ApkExportSection(
 }
 
 @Composable
-private fun PerformanceOptimizationSection(
-    config: ApkExportConfig,
-    onConfigChange: (ApkExportConfig) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.performanceOptimization,
-            subtitle = if (config.performanceOptimization) Strings.perfEnabled else Strings.perfDisabled,
-            icon = Icons.Outlined.Speed,
-            checked = config.performanceOptimization,
-            onCheckedChange = { onConfigChange(config.copy(performanceOptimization = it)) }
-        )
-    }
-
-        AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.performanceOptimization, config.performanceOptimization),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = Strings.perfResourceOptimize,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        )
-                    )
-                        WtaToggleRow(
-                            title = Strings.perfCompressImages,
-                            subtitle = Strings.perfCompressImagesHint.ifDescriptionsShown(),
-                            checked = config.performanceConfig.compressImages,
-                            onCheckedChange = {
-                                onConfigChange(config.copy(performanceConfig = config.performanceConfig.copy(compressImages = it)))
-                            }
-                        )
-                        WtaSectionDivider()
-                        WtaToggleRow(
-                            title = Strings.perfConvertWebP,
-                            subtitle = Strings.perfConvertWebPHint.ifDescriptionsShown(),
-                            checked = config.performanceConfig.convertToWebP,
-                            onCheckedChange = {
-                                onConfigChange(config.copy(performanceConfig = config.performanceConfig.copy(convertToWebP = it)))
-                            }
-                        )
-                        WtaSectionDivider()
-                        WtaToggleRow(
-                            title = Strings.perfMinifyCode,
-                            subtitle = Strings.perfMinifyCodeHint.ifDescriptionsShown(),
-                            checked = config.performanceConfig.minifyCode,
-                            onCheckedChange = {
-                                onConfigChange(config.copy(performanceConfig = config.performanceConfig.copy(minifyCode = it)))
-                            }
-                        )
-                        WtaSectionDivider()
-                        WtaToggleRow(
-                            title = Strings.perfRemoveUnused,
-                            subtitle = Strings.perfRemoveUnusedHint.ifDescriptionsShown(),
-                            checked = config.performanceConfig.removeUnusedResources,
-                            onCheckedChange = {
-                                onConfigChange(config.copy(performanceConfig = config.performanceConfig.copy(removeUnusedResources = it)))
-                            }
-                        )
-                }
-
-            }
-        }
-    }
-
-private val CleartextMode.title: String
-    get() = when (this) {
-        CleartextMode.AUTO -> Strings.cleartextAuto
-        CleartextMode.BLOCK -> Strings.cleartextNone
-        CleartextMode.CUSTOM -> Strings.cleartextCustom
-        CleartextMode.ALLOW_ALL -> Strings.cleartextAll
-    }
-
-@Composable
-private fun CleartextPolicyRow(config: NetworkTrustConfig, onChange: (NetworkTrustConfig) -> Unit) {
-    val mode = config.trafficMode
-    val hosts = config.trafficHosts
-    var expanded by rememberWtaSettingExpansion(Strings.cleartextPolicyTitle)
-    WtaChoiceRow(
-        title = Strings.cleartextPolicyTitle,
-        icon = Icons.Outlined.Http,
-        value = "",
-        subtitle = mode.title,
-        isExpanded = expanded,
-        onClick = { expanded = !expanded }
-    )
-    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-        ) {
-            CleartextMode.entries.forEach { option ->
-                WtaSelectableRow(
-                    title = option.title,
-                    selected = mode == option,
-                    onClick = {
-                        onChange(config.copy(cleartextMode = option, cleartextTrafficPermitted = null, cleartextHosts = hosts))
-                    }
-                )
-            }
-            if (LocalShowDescriptions.current) {
-                Text(
-                    text = when (mode) {
-                        CleartextMode.AUTO -> Strings.cleartextAutoHint
-                        CleartextMode.BLOCK -> Strings.cleartextNoneHint
-                        CleartextMode.CUSTOM -> Strings.cleartextHostsHint
-                        CleartextMode.ALLOW_ALL -> Strings.cleartextRisk
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = WtaSpacing.ContentGap)
-                )
-            }
-            val custom = mode == CleartextMode.CUSTOM
-            AnimatedVisibility(custom || wtaSettingRequested(Strings.cleartextHostsLabel),
-                enter = CardExpandTransition, exit = CardCollapseTransition) {
-                val invalid = custom && CleartextPolicy.parseHosts(hosts) == null
-                WtaTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = Strings.cleartextHostsLabel,
-                    value = hosts,
-                    enabled = custom,
-                    isError = invalid,
-                    minLines = 2,
-                    maxLines = 6,
-                    supportingText = when {
-                        invalid -> Strings.cleartextInvalid
-                        !custom -> Strings.cleartextCustom
-                        else -> null
-                    },
-                    onValueChange = {
-                        onChange(config.copy(cleartextMode = CleartextMode.CUSTOM, cleartextTrafficPermitted = null, cleartextHosts = it))
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun NetworkTrustConfigPanel(
     config: NetworkTrustConfig,
     clientCertificateAuthEnabled: Boolean,
-    importError: String?,
+    antiCapture: Boolean,
     onConfigChange: (NetworkTrustConfig) -> Unit,
-    onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
-    onImportCertificate: () -> Unit
+    onClientCertificateAuthEnabledChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     var presets by remember { mutableStateOf<List<SavedNetworkTrustPreset>>(emptyList()) }
@@ -561,48 +355,14 @@ internal fun NetworkTrustConfigPanel(
         initiallyExpanded = false
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            WtaToggleRow(
-                title = Strings.trustSystemCa,
-                subtitle = Strings.trustSystemCaHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.Security,
-                checked = config.trustSystemCa,
-                onCheckedChange = { onConfigChange(config.copy(trustSystemCa = it)) }
+            ProjectTrustRows(
+                config = config,
+                desktop = false,
+                antiCapture = antiCapture,
+                clientCertificateAuthEnabled = clientCertificateAuthEnabled,
+                onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
+                change = onConfigChange
             )
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.trustUserCa,
-                subtitle = Strings.trustUserCaHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.AdminPanelSettings,
-                checked = config.trustUserCa,
-                onCheckedChange = { onConfigChange(config.copy(trustUserCa = it)) }
-            )
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.clientCertificateAuthTitle,
-                subtitle = Strings.clientCertificateAuthDescription.ifDescriptionsShown(),
-                icon = Icons.Outlined.Badge,
-                checked = clientCertificateAuthEnabled,
-                onCheckedChange = onClientCertificateAuthEnabledChange
-            )
-            WtaSectionDivider()
-            CleartextPolicyRow(config, onConfigChange)
-            WtaSectionDivider()
-            WtaSettingRow(
-                title = Strings.importCustomCa,
-                subtitle = if (config.customCaCertificates.isEmpty()) {
-                    Strings.importCustomCaHint
-                } else {
-                    Strings.importedCertificatesCount.replace("%d", config.customCaCertificates.size.toString())
-                },
-                icon = Icons.Outlined.UploadFile,
-                onClick = onImportCertificate
-            ) {
-                Text(
-                    text = Strings.btnImport,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
             WtaSectionDivider()
             WtaSettingRow(
                 title = Strings.saveNetworkPreset,
@@ -618,32 +378,6 @@ internal fun NetworkTrustConfigPanel(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-            }
-        }
-
-        if (!importError.isNullOrBlank()) {
-            Text(importError, color = MaterialTheme.colorScheme.error)
-        }
-
-        config.customCaCertificates.forEach { cert ->
-            Column(modifier = Modifier.fillMaxWidth()) {
-                WtaSettingRow(
-                    title = cert.displayName,
-                    subtitle = "${Strings.sha256Prefix} ${cert.sha256.chunked(2).take(8).joinToString(":").uppercase()}...",
-                    icon = Icons.Outlined.Badge
-                ) {
-                    TextButton(
-                        onClick = {
-                            onConfigChange(
-                                config.copy(
-                                    customCaCertificates = config.customCaCertificates.filterNot { it.id == cert.id }
-                                )
-                            )
-                        }
-                    ) {
-                        Text(Strings.btnDelete)
-                    }
-                }
             }
         }
 

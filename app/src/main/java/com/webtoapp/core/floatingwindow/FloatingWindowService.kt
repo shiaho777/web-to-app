@@ -1,5 +1,6 @@
 package com.webtoapp.core.floatingwindow
 
+import com.webtoapp.data.model.asDownloadLocation
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -137,13 +138,7 @@ class FloatingWindowService : Service() {
                     null
                 }
 
-                val downloadLocationMode = try {
-                    com.webtoapp.data.model.DownloadLocationMode.valueOf(
-                        shellConfig?.webViewConfig?.downloadLocationMode ?: "SYSTEM_DOWNLOAD"
-                    )
-                } catch (e: Exception) {
-                    com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD
-                }
+                val downloadLocationMode = shellConfig?.webViewConfig?.downloadLocationMode.asDownloadLocation()
                 val customDownloadDirUri = shellConfig?.webViewConfig?.customDownloadDirUri ?: ""
                 val mediaAlbumName = shellConfig?.webViewConfig?.mediaAlbumName ?: ""
                 val downloadBridgeFactory: (WebView) -> Unit = { webView ->
@@ -261,15 +256,9 @@ class FloatingWindowService : Service() {
         shellConfig: com.webtoapp.core.shell.ShellConfig
     ): (WebView) -> Unit {
         val webViewConfig = com.webtoapp.ui.shell.buildWebViewConfig(shellConfig)
-        val downloadLocationMode = try {
-            com.webtoapp.data.model.DownloadLocationMode.valueOf(
-                shellConfig.webViewConfig.downloadLocationMode
-            )
-        } catch (e: Exception) {
-            com.webtoapp.data.model.DownloadLocationMode.SYSTEM_DOWNLOAD
-        }
-        val customDownloadDirUri = shellConfig.webViewConfig.customDownloadDirUri
-        val mediaAlbumName = shellConfig.webViewConfig.mediaAlbumName
+        val downloadLocationMode = webViewConfig.downloadLocationMode
+        val customDownloadDirUri = webViewConfig.customDownloadDirUri
+        val mediaAlbumName = webViewConfig.mediaAlbumName
         val adBlocker = try {
             com.webtoapp.WebToAppApplication.adBlock
         } catch (e: Exception) {
@@ -279,73 +268,7 @@ class FloatingWindowService : Service() {
         val webViewManager = com.webtoapp.core.webview.WebViewManager(this, adBlocker)
 
         val callbacks = object : com.webtoapp.core.webview.WebViewCallbacks {
-            override fun onPageStarted(url: String?) {
-
-                floatingWindowManager.getWebView()?.let { webView ->
-                    if (shellConfig.webViewConfig.enableNativeBridge || shellConfig.webViewConfig.enableNotificationPolyfill) {
-                        val capabilities = if (!shellConfig.webViewConfig.enableNativeBridge) {
-                            com.webtoapp.data.model.notificationPolyfillOnlyCapabilities()
-                        } else com.webtoapp.data.model.NativeBridgeCapabilities(
-                            clipboard = shellConfig.webViewConfig.nativeBridgeClipboard,
-                            vibration = shellConfig.webViewConfig.nativeBridgeVibration,
-                            geolocation = shellConfig.webViewConfig.nativeBridgeGeolocation,
-                            brightness = shellConfig.webViewConfig.nativeBridgeBrightness,
-                            notification = shellConfig.webViewConfig.nativeBridgeNotification,
-                            notificationScheduled = shellConfig.webViewConfig.nativeBridgeNotificationScheduled,
-                            notificationPersistent = shellConfig.webViewConfig.nativeBridgeNotificationPersistent,
-                            download = shellConfig.webViewConfig.nativeBridgeDownload,
-                            privateNetwork = shellConfig.webViewConfig.nativeBridgePrivateNetwork,
-                            screenWake = shellConfig.webViewConfig.nativeBridgeScreenWake,
-                            openExternal = shellConfig.webViewConfig.nativeBridgeOpenExternal,
-                            deviceInfo = shellConfig.webViewConfig.nativeBridgeDeviceInfo,
-                            securityInfo = shellConfig.webViewConfig.nativeBridgeSecurityInfo,
-                            networkInfo = shellConfig.webViewConfig.nativeBridgeNetworkInfo,
-                            toast = shellConfig.webViewConfig.nativeBridgeToast,
-                            logging = shellConfig.webViewConfig.nativeBridgeLogging,
-                            findInPage = shellConfig.webViewConfig.nativeBridgeFindInPage,
-                            orientation = shellConfig.webViewConfig.nativeBridgeOrientation,
-                            fullscreen = shellConfig.webViewConfig.nativeBridgeFullscreen,
-                            googleSignIn = shellConfig.webViewConfig.nativeBridgeGoogleSignIn,
-                            googleSignInClientId = shellConfig.webViewConfig.nativeBridgeGoogleSignInClientId,
-                            directory = shellConfig.webViewConfig.nativeBridgeDirectory,
-                        ).withNotificationPolyfill(shellConfig.webViewConfig.enableNotificationPolyfill)
-                        val nativeBridge = com.webtoapp.core.webview.NativeBridge(
-                            context = this@FloatingWindowService,
-                            scope = serviceScope,
-                            webViewProvider = { webView },
-                            capabilities = capabilities,
-                            corsBypass = shellConfig.webViewConfig.enableCorsBypass,
-                            downloadLocationMode = downloadLocationMode,
-                            customDownloadDirUri = customDownloadDirUri,
-                            mediaAlbumName = shellConfig.webViewConfig.mediaAlbumName,
-                            appOriginUrl = shellConfig.targetUrl,
-                            localMediaKinds = if (shellConfig.webViewConfig.enableNativeBridge) shellConfig.localMediaKinds.orEmpty() else emptyList(),
-                            directoryGrantKey = shellConfig.packageName
-                        )
-                        webView.addJavascriptInterface(
-                            nativeBridge,
-                            com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
-                        )
-                        nativeBridge.installDirectoryHelper(webView)
-                    } else if (shellConfig.webViewConfig.enablePrivateNetworkBridge || shellConfig.webViewConfig.enableCorsBypass) {
-                        val privateNetworkBridge = com.webtoapp.core.webview.PrivateNetworkNativeBridgeAdapter(
-                            context = this@FloatingWindowService,
-                            scope = serviceScope,
-                            webViewProvider = { webView },
-                            corsBypass = shellConfig.webViewConfig.enableCorsBypass,
-                            appOriginUrl = shellConfig.targetUrl
-                        )
-                        webView.addJavascriptInterface(
-                            privateNetworkBridge,
-                            com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
-                        )
-                    } else {
-                        webView.removeJavascriptInterface(
-                            com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
-                        )
-                    }
-                }
-            }
+            override fun onPageStarted(url: String?) {}
 
             override fun onPageFinished(url: String?) {
                 val webView = floatingWindowManager.getWebView() ?: return
@@ -413,6 +336,7 @@ class FloatingWindowService : Service() {
                 contentLength: Long,
                 referrer: String?
             ) {
+                if (!webViewConfig.downloadEnabled) return
                 AppLogger.d(TAG, "悬浮窗下载请求: url=$url, mime=$mimeType")
                 com.webtoapp.util.DownloadHelper.handleDownload(
                     context = this@FloatingWindowService,
@@ -451,6 +375,51 @@ class FloatingWindowService : Service() {
                 browserDisguiseConfig = shellConfig.browserDisguiseConfig,
                 deviceDisguiseConfig = shellConfig.deviceDisguiseConfig
             )
+            if (webViewConfig.enablePrintBridge) {
+                webView.addJavascriptInterface(
+                    com.webtoapp.core.webview.PrintBridge(this@FloatingWindowService, serviceScope) { webView },
+                    com.webtoapp.core.webview.PrintBridge.JS_INTERFACE_NAME
+                )
+            }
+            if (shellConfig.webViewConfig.enableNativeBridge || shellConfig.webViewConfig.enableNotificationPolyfill) {
+                val capabilities = if (!shellConfig.webViewConfig.enableNativeBridge) {
+                    com.webtoapp.data.model.notificationPolyfillOnlyCapabilities()
+                } else webViewConfig.nativeBridgeCapabilities.withNotificationPolyfill(shellConfig.webViewConfig.enableNotificationPolyfill)
+                val nativeBridge = com.webtoapp.core.webview.NativeBridge(
+                    context = this@FloatingWindowService,
+                    scope = serviceScope,
+                    webViewProvider = { webView },
+                    capabilities = capabilities,
+                    corsBypass = shellConfig.webViewConfig.enableCorsBypass,
+                    downloadLocationMode = downloadLocationMode,
+                    customDownloadDirUri = customDownloadDirUri,
+                    mediaAlbumName = shellConfig.webViewConfig.mediaAlbumName,
+                    appOriginUrl = shellConfig.targetUrl,
+                    localMediaKinds = if (shellConfig.webViewConfig.enableNativeBridge) shellConfig.localMediaKinds.orEmpty() else emptyList(),
+                    directoryGrantKey = shellConfig.packageName
+                )
+                webView.addJavascriptInterface(
+                    nativeBridge,
+                    com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
+                )
+                nativeBridge.installDirectoryHelper(webView)
+            } else if (shellConfig.webViewConfig.enablePrivateNetworkBridge || shellConfig.webViewConfig.enableCorsBypass) {
+                val privateNetworkBridge = com.webtoapp.core.webview.PrivateNetworkNativeBridgeAdapter(
+                    context = this@FloatingWindowService,
+                    scope = serviceScope,
+                    webViewProvider = { webView },
+                    corsBypass = shellConfig.webViewConfig.enableCorsBypass,
+                    appOriginUrl = shellConfig.targetUrl
+                )
+                webView.addJavascriptInterface(
+                    privateNetworkBridge,
+                    com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
+                )
+            } else {
+                webView.removeJavascriptInterface(
+                    com.webtoapp.core.webview.NativeBridge.JS_INTERFACE_NAME
+                )
+            }
         }
     }
 

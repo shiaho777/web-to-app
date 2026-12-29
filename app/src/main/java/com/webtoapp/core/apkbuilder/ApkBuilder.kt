@@ -106,9 +106,7 @@ class ApkBuilder(private val context: Context) {
 
         internal fun cronetNeededForExport(config: ApkConfig): Boolean {
             if (!(config.tlsFingerprint.forceHttp3 || config.dns.config.echEffective)) return false
-            val socksUpstream = config.proxyMode == "STATIC" &&
-                (config.proxyType == "SOCKS5" || config.proxyType == "SOCKS")
-            return !socksUpstream
+            return config.proxyMode == "NONE"
         }
 
         private fun injectedNativeLibNames(appType: String): Set<String> = when (appType) {
@@ -3275,7 +3273,7 @@ builtins.__import__ = _w2a_import
                 network = needsNetwork,
                 mediaPlayback = config.enableMediaSession || config.backgroundMediaPlayback,
                 specialUse = config.backgroundRunEnabled ||
-                    config.notificationEnabled ||
+                    config.notificationJob ||
                     config.floatingWindowEnabled,
                 scheduledExactAlarm = config.scheduledStartEnabled,
                 activationBiometric = config.activationEnabled,
@@ -3283,6 +3281,8 @@ builtins.__import__ = _w2a_import
             ),
             downloadWithoutNotification = config.downloadEnabled
         )
+        if (config.notificationJob) return (permissions + android.Manifest.permission.RECEIVE_BOOT_COMPLETED +
+            android.Manifest.permission.ACCESS_NETWORK_STATE).distinct()
         return if (!needsNetwork && config.engineType == "GECKOVIEW") {
             permissions + android.Manifest.permission.ACCESS_NETWORK_STATE
         } else {
@@ -3310,12 +3310,19 @@ builtins.__import__ = _w2a_import
             components += "com.webtoapp.core.background.BackgroundRunService"
         }
 
-        if (config.notificationEnabled) {
-            components += "com.webtoapp.core.notification.NotificationPollingService"
-            components += "com.webtoapp.core.notification.NotificationWebSocketService"
-            if (!com.webtoapp.BuildConfig.FDROID) {
-                components += "com.webtoapp.core.notification.NotificationFcmService"
+        if (config.notificationJob) {
+            if (config.appType == "WEB" && config.targetUrl.startsWith("https://", true) && !config.clearBrowsingDataOnLaunch) {
+                components += "com.webtoapp.core.notification.SmartPushSettingsActivity"
+                components += "com.webtoapp.core.notification.SmartPushReceiver"
+                components += "org.unifiedpush.android.connector.internal.RaiseToForegroundService"
             }
+            components += "com.webtoapp.core.notification.NotificationNetworkReceiver"
+            components += "com.webtoapp.core.notification.NotificationJobService"
+            if (config.notificationServer == null) components += "com.webtoapp.core.notification.NotificationWebSocketService"
+        }
+        config.notificationServer?.let { item ->
+            components += if (item.wsUrl.isNotBlank()) "com.webtoapp.core.notification.NotificationWebSocketService"
+                else "com.webtoapp.core.notification.NotificationPollingService"
         }
 
         if (config.enableNativeBridge && config.webViewBehavior.nativeBridgeNotificationScheduled) {
@@ -3330,7 +3337,7 @@ builtins.__import__ = _w2a_import
             components += "com.webtoapp.core.webview.WebMediaPlaybackService"
         }
 
-        if (config.bootStartEnabled || config.scheduledStartEnabled) {
+        if (config.bootStartEnabled || config.scheduledStartEnabled || config.notificationJob) {
             components += "com.webtoapp.core.autostart.BootReceiver"
         }
 
@@ -3356,6 +3363,7 @@ builtins.__import__ = _w2a_import
     }
 
     private fun ApkConfig.requiresNetworkPermissions(): Boolean {
+        if (notificationServer != null) return true
         if (appType != "HTML" && appType != "FRONTEND") return true
         if (!htmlUsesFileScheme) return true
         if ((targetUrl.startsWith("http://", ignoreCase = true) ||

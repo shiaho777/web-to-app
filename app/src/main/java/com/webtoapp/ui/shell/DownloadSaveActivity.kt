@@ -36,8 +36,8 @@ class DownloadSaveActivity : AppCompatActivity() {
         if (launched) return
         val folder = intent.getStringExtra(EXTRA_FOLDER)
         val retry = intent.getBooleanExtra(EXTRA_RETRY, false)
-        if (folder == null && !retry) {
-            saveAs()
+        if (!retry) {
+            if (folder == null) saveAs() else launchPicker { tree.launch(initialFolder(folder)) }
             return
         }
         val actions = mutableListOf<Pair<String, () -> Unit>>()

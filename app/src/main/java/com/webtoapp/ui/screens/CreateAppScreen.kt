@@ -1,5 +1,12 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.withSmartNotifications
+import com.webtoapp.data.model.withoutLegacyNotifications
+import com.webtoapp.data.model.awakeMode
+import com.webtoapp.data.model.withAwakeMode
+import com.webtoapp.core.kernel.selectBrowser
+import com.webtoapp.core.kernel.KernelFlavor
+import com.webtoapp.data.model.hasServer
 import com.webtoapp.data.model.featurePermissionReasons
 
 import com.webtoapp.data.model.WebViewConfig
@@ -218,11 +225,12 @@ fun CreateAppScreen(
             }
         }
     } else null
-    val hasAudioMixing = appType !in listOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY)
+    val canSelectBrowser = appType.usesWebView && com.webtoapp.core.engine.EngineType.GECKOVIEW.supported &&
+        editState.apkExportConfig.engineType != com.webtoapp.core.shell.GodotAndroidRuntime.engineType
     val launch = editState.webViewConfig.browserLaunch
     val external = appType == AppType.WEB && launch.external
-    val search = remember(language, appType, hasAudioMixing, launch.mode) {
-        lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, hasAudioMixing, launch.mode)) }
+    val search = remember(language, appType, canSelectBrowser, launch.mode) {
+        lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, canSelectBrowser, launch.mode)) }
     }
     var selection by remember { mutableStateOf<EditorSearchSelection?>(null) }
     val hasError = uiState is UiState.Error
@@ -252,7 +260,7 @@ fun CreateAppScreen(
     LaunchedEffect(pendingSetting) {
         val target = pendingSetting ?: return@LaunchedEffect
         pendingSetting = null
-        editorSettingsCatalog(appType, hasAudioMixing, launch.mode).firstOrNull { it.key == target }?.let(::revealSetting)
+        editorSettingsCatalog(appType, canSelectBrowser, launch.mode).firstOrNull { it.key == target }?.let(::revealSetting)
     }
 
     fun submitSearch() {
@@ -559,13 +567,10 @@ fun CreateAppScreen(
 
             editorCard(EditorConfigCard.KEEP_SCREEN_ON, selection, external) {
                 KeepScreenOnCard(
-                    screenAwakeMode = editState.webViewConfig.screenAwakeMode,
+                    screenAwakeMode = editState.webViewConfig.awakeMode,
                     onScreenAwakeModeChange = { mode ->
                         viewModel.updateEditState {
-                            copy(webViewConfig = webViewConfig.copy(
-                                screenAwakeMode = mode,
-                                keepScreenOn = mode != com.webtoapp.data.model.ScreenAwakeMode.OFF
-                            ))
+                            copy(webViewConfig = webViewConfig.withAwakeMode(mode))
                         }
                     },
                     screenAwakeTimeoutMinutes = editState.webViewConfig.screenAwakeTimeoutMinutes,
@@ -761,7 +766,10 @@ fun CreateAppScreen(
                     config = editState.deviceDisguiseConfig,
                     onConfigChange = { newConfig ->
                         viewModel.updateEditState {
-                            copy(deviceDisguiseConfig = newConfig)
+                            val web = if (newConfig.enabled && !deviceDisguiseConfig.enabled) {
+                                webViewConfig.selectBrowser(KernelFlavor.SYSTEM_DEFAULT)
+                            } else webViewConfig
+                            copy(deviceDisguiseConfig = newConfig, webViewConfig = web)
                         }
                     }
                 )
@@ -776,31 +784,63 @@ fun CreateAppScreen(
 
             editorCard(EditorConfigCard.BROWSER_ADVANCED, selection, external) {
                 BrowserAdvancedConfigCard(
+                    supportsReadingResume = editState.appType == AppType.WEB,
+                    device = editState.deviceDisguiseConfig,
+                    isolation = editState.apkExportConfig.isolationConfig,
+                    onIdentityChange = { browser, device ->
+                        viewModel.updateEditState {
+                            copy(webViewConfig = browser, deviceDisguiseConfig = device ?: deviceDisguiseConfig)
+                        }
+                    },
                     config = editState.webViewConfig,
                     onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } }
                 )
             }
 
             editorCard(EditorConfigCard.SPECIAL, selection, external) {
-                SpecialSettingsCard(
-                    project = current,
-                    supportsReadingResume = editState.appType == AppType.WEB,
-                    config = editState.webViewConfig,
-                    onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } },
-                    runtimePermissions = editState.apkExportConfig?.runtimePermissions
-                        ?: com.webtoapp.data.model.ApkRuntimePermissions(),
-                    onRuntimePermissionsTransform = viewModel::updateRuntimePermissions,
-                    audioMixingEngine = when (editState.appType) {
-                        AppType.IMAGE, AppType.VIDEO, AppType.GALLERY -> null
-                        else -> com.webtoapp.core.engine.EngineType.fromString(editState.apkExportConfig.engineType)
-                    },
-                    onAudioMixingEngineSelected = { engine ->
-                        viewModel.updateEditState {
-                            copy(apkExportConfig = apkExportConfig.copy(engineType = engine.name))
-                        }
-                    },
-                    onOpenBrowserKernel = onOpenBrowserKernel
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(com.webtoapp.ui.design.WtaSpacing.SectionGap)) {
+                    val options = editState.apkExportConfig.withSmartNotifications(editState.webViewConfig)
+                    var details by rememberSaveable { mutableStateOf(false) }
+                    com.webtoapp.ui.components.NotificationConfigCard(
+                        enabled = options.notificationEnabled,
+                        config = options.notificationConfig,
+                        onEnabledChange = { enabled ->
+                            viewModel.updateEditState {
+                                copy(
+                                    webViewConfig = webViewConfig.withoutLegacyNotifications(),
+                                    apkExportConfig = options.copy(notificationEnabled = enabled)
+                                )
+                            }
+                        },
+                        onConfigChange = { value -> viewModel.updateEditState {
+                            copy(webViewConfig = webViewConfig.withoutLegacyNotifications(),
+                                apkExportConfig = options.copy(notificationConfig = value))
+                        } },
+                        bridgeSettings = {
+                            NotificationBridgeRows(editState.webViewConfig, options.notificationEnabled) { web ->
+                                viewModel.updateEditState { copy(webViewConfig = web) }
+                            }
+                        },
+                        showAdvanced = details,
+                        onShowAdvancedChange = { details = it }
+                    )
+                    SpecialSettingsCard(
+                        project = current,
+                        config = editState.webViewConfig,
+                        onConfigChange = { viewModel.updateEditState { copy(webViewConfig = it) } },
+                        runtimePermissions = editState.apkExportConfig?.runtimePermissions
+                            ?: com.webtoapp.data.model.ApkRuntimePermissions(),
+                        onRuntimePermissionsTransform = viewModel::updateRuntimePermissions,
+                        browserEngine = if (canSelectBrowser) com.webtoapp.core.engine.EngineType.fromString(options.engineType) else null,
+                        architecture = options.architecture,
+                        onBrowserEngineSelected = { engine ->
+                            viewModel.updateEditState {
+                                copy(apkExportConfig = apkExportConfig.copy(engineType = engine.name))
+                            }
+                        },
+                        onOpenBrowserKernel = onOpenBrowserKernel
+                    )
+                }
             }
 
             item(key = EditorConfigSection.EXPORT) { EditorSectionHeader(Strings.editorSectionExport) }
@@ -810,6 +850,9 @@ fun CreateAppScreen(
                     listState = listState,
                     exportConfig = editState.apkExportConfig,
                     onExportConfigChange = { viewModel.updateEditState { copy(apkExportConfig = it) } },
+                    onOptimizationChange = { web, export ->
+                        viewModel.updateEditState { copy(webViewConfig = web, apkExportConfig = export) }
+                    },
                     onRuntimePermissionsTransform = viewModel::updateRuntimePermissions,
                     webViewConfig = editState.webViewConfig,
                     onClientCertificateAuthEnabledChange = { enabled ->
@@ -825,7 +868,7 @@ fun CreateAppScreen(
                         htmlLoadMode = editState.htmlConfig?.loadMode,
                         enableMediaSession = editState.webViewConfig.enableMediaSession,
                         backgroundRunEnabled = editState.apkExportConfig?.backgroundRunEnabled == true,
-                        notificationEnabled = editState.apkExportConfig?.notificationEnabled == true,
+                        notificationEnabled = editState.apkExportConfig.let { it.notificationEnabled && it.notificationConfig.hasServer() },
                         floatingWindowEnabled = editState.webViewConfig.floatingWindowConfig.enabled,
                         scheduledStartEnabled = editState.autoStartConfig?.scheduledStartEnabled == true,
                         activationEnabled = editState.activationEnabled,
@@ -1019,6 +1062,7 @@ private fun ExportAndPermissionDrawer(
     listState: LazyListState,
     exportConfig: ApkExportConfig,
     onExportConfigChange: (ApkExportConfig) -> Unit,
+    onOptimizationChange: (WebViewConfig, ApkExportConfig) -> Unit,
     onRuntimePermissionsTransform: ((ApkRuntimePermissions) -> ApkRuntimePermissions) -> Unit,
     webViewConfig: WebViewConfig,
     onClientCertificateAuthEnabledChange: (Boolean) -> Unit,
@@ -1086,16 +1130,21 @@ private fun ExportAndPermissionDrawer(
                         ),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
                 ) {
-                    ApkExportSettingsCard(
+                    ApkExportSection(
                         config = exportConfig,
+                        antiCapture = webViewConfig.antiCapture,
                         onConfigChange = onExportConfigChange,
                         clientCertificateAuthEnabled = webViewConfig.clientCertificateAuthEnabled,
                         onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
-                        onOpenPermissionConfig = null,
                         appType = appType,
                         externalBrowser = externalBrowser
                     )
 
+                    if (!externalBrowser) OptimizationSettings(
+                        webViewConfig, exportConfig,
+                        page = appType.usesWebView && webViewConfig.javaScriptEnabled,
+                        change = onOptimizationChange
+                    )
                     if (!externalBrowser) WtaSection(
                         title = Strings.capabilityPermissions,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
