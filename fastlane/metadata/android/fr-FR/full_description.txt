@@ -2,6 +2,6 @@ WebToApp est un atelier sur l’appareil pour transformer des sites et projets w
 
 Vous pouvez encapsuler une URL, empaqueter du HTML ou un frontend, livrer une galerie ou un lecteur, ou exécuter un serveur local Node.js, PHP, Python, Go ou WordPress dans l’application générée. La version F-Droid utilise Android System WebView.
 
-Cette compilation F-Droid omet Firebase Cloud Messaging, la connexion Google et AdMob. Les notifications passent toujours par le polyfill Web Notification, le polling HTTP et WebSocket. Les téléchargements de moteurs et d’environnements d’exécution sont explicites.
+Cette compilation F-Droid omet la connexion Google et AdMob. Les notifications passent toujours par le polyfill Web Notification, le polling HTTP et WebSocket. Les téléchargements de moteurs et d’environnements d’exécution sont explicites.
 
 Licence : Unlicense.
