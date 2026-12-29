@@ -4,7 +4,7 @@
 
 1. 创建并保存项目。在“我的应用”里点项目右侧的“更多”，选择“构建应用”。
 2. 点“桌面应用”，选择 Windows、macOS 或 Linux，再选择系统内核或 Gecko。页面会显示本次还需下载的模板和运行包大小。
-3. 点“导出”。WebToApp 自动从[公开模板仓库](https://github.com/shiaho777/webtoapp-desktop-templates/releases/tag/v9.2.0)获取缺少的文件。只有在需要编译原生扩展时才会额外下载编译器和开发包。无需登录 GitHub、创建仓库或准备运行包。
+3. 点“导出”。WebToApp 自动从[公开模板仓库](https://github.com/shiaho777/webtoapp-desktop-templates/releases/tag/v9.10.0)获取启动器，按需从 [v9.2.0](https://github.com/shiaho777/webtoapp-desktop-templates/releases/tag/v9.2.0) 获取运行包和工具链。只有在需要编译原生扩展时才会额外下载编译器和开发包。无需登录 GitHub、创建仓库或准备运行包。
 4. 导出的归档保存在“我的文件”。点“保存”可以再存一份，点“分享”可以发送给其他应用。删除模板缓存会保留导出结果。项目额外的 npm、Python、Composer 和 Go 依赖可能仍需联网获取。
 
 | 目标 | 解压与运行 |
@@ -17,7 +17,7 @@
 
 ## 调整桌面构建选项
 
-以下设置需要使用包含本轮改动的 WebToApp 重新导出。只下载 v9.2.0 模板不会改变已导出的程序。桌面页上的临时修改仅用于本次导出。
+以下设置需要使用包含本轮改动的 WebToApp 重新导出。已经导出的程序不会自动更换启动器。桌面构建页中的“项目设置”会自动保存，“桌面选项”仅在当前构建会话内生效。
 
 - **图标样式**。选择保留原图时，按原始比例缩放并保留透明区域。选择自适应时，图标居中放在圆角底板上。未指定底色时会从图标边缘取色。
 - **资源优化**。可对静态前端中的 JS、CSS、SVG 和图片进行压缩。JS 压缩需要手机端的 esbuild。含完整性校验标记的页面会让整个静态目录保留原始资源。静态文件保持原有名称和图片格式，启动图、相册等由 WebToApp 管理的图片可按设置转为 WebP。带 EXIF 标记的 JPEG 和动画 PNG 会保留原文件。
@@ -168,7 +168,7 @@ APK 固定压缩包及解压文件各自的长度和 SHA-256。校验通过后�
 
 ## 配置桌面登录和文件关联
 
-这两项使用 v9.2.0 的启动器和配套 APK 清单。
+这两项使用 v9.10.0 的启动器和配套 APK 清单。
 
 ### Google 登录
 
@@ -202,7 +202,7 @@ APK 固定压缩包及解压文件各自的长度和 SHA-256。校验通过后�
 
 ## 导出本地服务和 Godot 项目
 
-v9.2.0 的清单按目标平台固定了运行包的长度和 SHA-256。项目源码、数据库和环境变量只在手机上组装。
+v9.10.0 的清单通过 `runtimeRelease` 指向 v9.2.0，按目标平台固定运行包的长度和 SHA-256。项目源码、数据库和环境变量只在手机上组装。
 
 | 项目 | 随包内容和启动方式 |
 | --- | --- |
@@ -424,13 +424,13 @@ python3 scripts/desktop/prepare-runtimes.py portable build/desktop/prepared --ar
 
 ### 只更新启动器
 
-运行包和交叉编译工具没有变化时，可在保留已发布的 v9.2.0 原始启动器及清单的前提下，单独生成三端启动器。下面的命令将完整的新启动器写入输出目录，同时为手机生成三个增量补丁。
+运行包和交叉编译工具没有变化时，可在保留已发布的 v9.2.0 原始启动器及清单的前提下，单独生成三端启动器。下面的命令生成完整的启动器和清单。发布后将清单复制到 `app/src/main/assets/desktop/templates.json`，并移除该目录下三个旧的 `.bsdiff` 文件。
 
 ```sh
-uv run --with bsdiff4 python scripts/desktop/launcher-update.py build/desktop24/templates desktop-distribution build/desktop24/dist v9.9.0 --local-delta
+python3 scripts/desktop/launcher-update.py build/desktop/v9.10.0/templates desktop-distribution build/desktop/v9.10.0/dist v9.10.0
 ```
 
-使用增量方式时，安卓资源目录中的 `templates.json` 与三个 `.bsdiff` 必须一同更新。手机先使用已有缓存或下载旧启动器，再校验补丁与重建结果的 SHA-256，最后原子替换缓存。输出目录的完整清单供单独发布启动器使用，其中 `runtimeRelease` 指向已有运行包。新启动器未发布前，不能用输出目录的完整清单覆盖安卓资源中的增量清单。
+需要在启动器发布前使用增量方式时，安装 `bsdiff4` 并在命令末尾加上 `--local-delta`。安卓资源目录中的 `templates.json` 与三个 `.bsdiff` 必须一同更新。手机先使用已有缓存或下载旧启动器，再校验补丁与重建结果的 SHA-256，最后原子替换缓存。输出目录的完整清单供单独发布启动器使用，其中 `runtimeRelease` 指向已有运行包。新启动器未发布前，不能用输出目录的完整清单覆盖安卓资源中的增量清单。
 
 ### 准备按需下载的发布文件
 

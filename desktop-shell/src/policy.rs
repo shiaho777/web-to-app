@@ -171,7 +171,7 @@ impl Policy {
         };
         use webkit2gtk::SettingsExt;
         let view = platform.inner();
-        let settings = view.settings().ok_or("Missing WebKit settings")?;
+        let settings = WebViewExt::settings(&view).ok_or("Missing WebKit settings")?;
         settings.set_media_playback_requires_user_gesture(!self.autoplay);
         let policy = self.clone();
         view.connect_permission_request(move |web, request| {
