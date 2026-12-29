@@ -2,15 +2,32 @@ package com.webtoapp.core.apkbuilder
 
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.NotificationExportConfig
 import com.webtoapp.data.model.smart
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
 internal class SmartNotificationExport(options: ApkExportConfig?) {
-    private val config = options?.takeIf { it.notificationEnabled }?.notificationConfig?.smart()
+    val config: NotificationExportConfig? = options?.takeIf { it.notificationEnabled }?.notificationConfig?.smart()?.let {
+        val socket = it.background && it.wsUrl.isNotBlank()
+        val poll = it.background && it.pollUrl.isNotBlank()
+        val register = socket && it.registerUrl.isNotBlank()
+        it.copy(
+            wsUrl = if (socket) it.wsUrl.trim() else "",
+            wsHeaders = if (socket) it.wsHeaders else "",
+            authToken = if (socket) it.authToken.trim() else "",
+            registerUrl = if (register) it.registerUrl.trim() else "",
+            registerHeaders = if (register) it.registerHeaders else "",
+            pollUrl = if (poll) it.pollUrl.trim() else "",
+            pollHeaders = if (poll) it.pollHeaders else "",
+            pollIntervalMinutes = it.pollIntervalMinutes.coerceIn(5, 1440),
+            pollMethod = if (it.pollMethod.equals("POST", true)) "POST" else "GET",
+            clickUrl = if (it.openLinks) it.clickUrl.trim() else ""
+        )
+    }
     val webApi = config != null
-    private val socket = config?.background == true && config.wsUrl.isNotBlank()
-    private val poll = config?.background == true && config.pollUrl.isNotBlank()
+    private val socket = !config?.wsUrl.isNullOrBlank()
+    private val poll = !config?.pollUrl.isNullOrBlank()
     val native = socket || poll
 
     fun endpoints(): List<String> = buildList {
@@ -25,7 +42,7 @@ internal class SmartNotificationExport(options: ApkExportConfig?) {
     fun behavior(): JSONObject? = config?.let {
         JSONObject().put("detectUnread",it.detectUnread).put("background",it.background)
             .put("badge",it.badge).put("sound",it.sound).put("openLinks",it.openLinks)
-            .put("click",if (it.openLinks) it.clickUrl.trim() else "")
+            .put("click", it.clickUrl)
             .put("unreadLabel",Strings.smartUnreadLabel)
     }
 
@@ -92,8 +109,8 @@ internal class SmartNotificationExport(options: ApkExportConfig?) {
             .put("socket", socket)
             .put("url", address(if (socket) item.wsUrl else item.pollUrl, socket))
             .put("headers", headers(if (socket) item.wsHeaders else item.pollHeaders))
-            .put("click", item.clickUrl.trim())
-            .put("minutes", item.pollIntervalMinutes.coerceIn(5, 1440))
+            .put("click", item.clickUrl)
+            .put("minutes", item.pollIntervalMinutes)
             .put("post", item.pollMethod.equals("POST", true))
         if (socket && poll) {
             result.put("fallback",address(item.pollUrl)).put("fallbackHeaders",headers(item.pollHeaders))

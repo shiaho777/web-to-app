@@ -47,7 +47,8 @@ fun featureRequiredRuntimePermissions(
     apkExportConfig: ApkExportConfig? = null,
     webViewConfig: WebViewConfig = WebViewConfig(),
     autoStartConfig: AutoStartConfig? = null,
-    bgmEnabled: Boolean = false
+    bgmEnabled: Boolean = false,
+    notificationDiscovery: Boolean = true
 ): ApkRuntimePermissions {
     var required = ApkRuntimePermissions()
     val webView = webViewConfig
@@ -64,8 +65,11 @@ fun featureRequiredRuntimePermissions(
     }
     if (export?.notificationEnabled == true) {
         required = required.copy(notifications = true, vibration = required.vibration || export.notificationConfig.vibration)
-        if (export.notificationConfig.hasServer() || export.notificationConfig.background && !webView.clearBrowsingDataOnLaunch) {
-            required = required.copy(bootCompleted = true, foregroundService = true, wakeLock = true)
+        if (export.needsNotificationJob(webView, notificationDiscovery)) {
+            required = required.copy(bootCompleted = true)
+        }
+        if (export.needsNotificationService(webView, notificationDiscovery)) {
+            required = required.copy(foregroundService = true, wakeLock = true)
         }
     }
     if (autoStartConfig?.bootStartEnabled == true) {
@@ -110,7 +114,8 @@ fun WebApp.featureRequiredRuntimePermissions(): ApkRuntimePermissions =
         apkExportConfig = apkExportConfig,
         webViewConfig = webViewConfig,
         autoStartConfig = autoStartConfig,
-        bgmEnabled = bgmEnabled
+        bgmEnabled = bgmEnabled,
+        notificationDiscovery = supportsNotificationDiscovery(appType, url)
     )
 
 fun WebApp.withRuntimePermissionsSyncedFromFeatures(): WebApp = unifyNotifications().syncFeaturePermissions()
@@ -129,13 +134,15 @@ private fun WebApp.syncFeaturePermissions(): WebApp {
 fun ApkExportConfig.withRuntimePermissionsSyncedFromFeatures(
     webViewConfig: WebViewConfig = WebViewConfig(),
     autoStartConfig: AutoStartConfig? = null,
-    bgmEnabled: Boolean = false
+    bgmEnabled: Boolean = false,
+    notificationDiscovery: Boolean = true
 ): ApkExportConfig {
     val required = featureRequiredRuntimePermissions(
         apkExportConfig = this,
         webViewConfig = webViewConfig,
         autoStartConfig = autoStartConfig,
-        bgmEnabled = bgmEnabled
+        bgmEnabled = bgmEnabled,
+        notificationDiscovery = notificationDiscovery
     )
     val manual = runtimePermissions.manualBeyond(autoEnabledPermissions)
     val merged = manual.enableFrom(required)
@@ -162,7 +169,8 @@ fun featurePermissionReasons(
     apkExportConfig: ApkExportConfig? = null,
     webViewConfig: WebViewConfig = WebViewConfig(),
     autoStartConfig: AutoStartConfig? = null,
-    bgmEnabled: Boolean = false
+    bgmEnabled: Boolean = false,
+    notificationDiscovery: Boolean = true
 ): Map<String, List<PermissionFeatureReason>> {
     val map = linkedMapOf<String, MutableList<PermissionFeatureReason>>()
 
@@ -185,8 +193,10 @@ fun featurePermissionReasons(
     if (export?.notificationEnabled == true) {
         add("notifications", PermissionFeatureReason.NOTIFICATION)
         if (export.notificationConfig.vibration) add("vibration", PermissionFeatureReason.NOTIFICATION)
-        if (export.notificationConfig.hasServer() || export.notificationConfig.background && !webView.clearBrowsingDataOnLaunch) {
+        if (export.needsNotificationJob(webView, notificationDiscovery)) {
             add("bootCompleted", PermissionFeatureReason.NOTIFICATION)
+        }
+        if (export.needsNotificationService(webView, notificationDiscovery)) {
             add("foregroundService", PermissionFeatureReason.NOTIFICATION)
             add("wakeLock", PermissionFeatureReason.NOTIFICATION)
         }
@@ -231,6 +241,7 @@ fun WebApp.featurePermissionReasons(): Map<String, List<PermissionFeatureReason>
         apkExportConfig = apkExportConfig,
         webViewConfig = webViewConfig,
         autoStartConfig = autoStartConfig,
-        bgmEnabled = bgmEnabled
+        bgmEnabled = bgmEnabled,
+        notificationDiscovery = supportsNotificationDiscovery(appType, url)
     )
 
