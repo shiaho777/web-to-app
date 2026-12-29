@@ -1,0 +1,320 @@
+{
+  "release": "v9.2.0",
+  "schema": 9,
+  "templates": {
+    "MACOS_ARM64": {
+      "serverRuntime": true,
+      "engines": {
+        "node": {
+          "sha256": "cce6935b00ae5d82c7f559d053298b95786ccaa0213e679dc47a546557d5678e",
+          "bytes": 43736889,
+          "expanded": 142110637,
+          "bindings": [],
+          "nodeAbi": 137,
+          "napi": 10,
+          "runtimeVersion": "24.24.0"
+        },
+        "python": {
+          "sha256": "365b4e1def37c5717acbed84fccc5b2814a26b3025bba9d669cbf1eba3c63ad8",
+          "bytes": 42001611,
+          "expanded": 126975035,
+          "bindings": [
+            "packages/charset_normalizer/cd.cpython-312-darwin.so",
+            "packages/charset_normalizer/md.cpython-312-darwin.so",
+            "packages/markupsafe/_speedups.cpython-312-darwin.so",
+            "packages/pydantic_core/_pydantic_core.cpython-312-darwin.so"
+          ],
+          "python": "3.12"
+        },
+        "php": {
+          "sha256": "1b9a5a5be45eda022dc88dce1701d441aacc8c47208fc440c36d70d659b57646",
+          "bytes": 36181475,
+          "expanded": 96782190,
+          "bindings": [],
+          "runtimeVersion": "8.4-nts"
+        },
+        "go": {
+          "sha256": "945ff076cfe1c1477c052f138718d9a4106e98da68164b962d36536ecec30393",
+          "bytes": 59616219,
+          "expanded": 212643837
+        },
+        "gecko": {
+          "sha256": "7395146110bb6f96f2253bbdbaa908fcdb8e51095b0540206817182881998c45",
+          "bytes": 129016584,
+          "expanded": 378896088
+        },
+        "godot": {
+          "sha256": "d8ba39727cc6c62cd1a9c0bd29dc9734f37cb196000c40022f70da698cb10f00",
+          "bytes": 167205737,
+          "expanded": 349933430
+        },
+        "llvm-arm64": {
+          "sha256": "41b592e05d94b8a96fa4c83f695304553027be3abbc7daadb9c4429e4e42d174",
+          "bytes": 93846327,
+          "expanded": 254151579
+        },
+        "llvm-x64": {
+          "sha256": "0bef097449b4d1753ee3ae6c25f0ed574aa1a98efa716d8855d3ec64f90b83fb",
+          "bytes": 102945603,
+          "expanded": 282948603
+        },
+        "sdk-node": {
+          "sha256": "8d7000ffd348071964c530bdec756fd7dd4d604c7fcd71167938384752503379",
+          "bytes": 15144738,
+          "expanded": 75354950,
+          "bindings": []
+        },
+        "sdk-php": {
+          "sha256": "7a2ce1daa91431353f3dcb3a55ce7d43232e7f4a83cb8f5f21371901d74c70de",
+          "bytes": 4606381,
+          "expanded": 22132159,
+          "bindings": [
+            "apcu",
+            "igbinary",
+            "msgpack",
+            "redis",
+            "xdebug"
+          ]
+        },
+        "sdk-python": {
+          "sha256": "26199bde56f6c44389d5b430e5dd331d567b0dca75883b0bfc27324a22e0fd8b",
+          "bytes": 3445739,
+          "expanded": 15522061,
+          "bindings": []
+        }
+      },
+      "bytes": 14908264,
+      "compressed": 5290017,
+      "compressedSha256": "18576d0823fa084b36ffc68d12b57309e1e0507ca529ad69fc9be8ce6d0e5dc0",
+      "sha256": "cac90d59723a71eab4df0d51ef6ae6b47036806569156182e8ac245fc827fd05",
+      "webPolicy": 6,
+      "delta": {
+        "sha256": "33e0786efd0acc0b152925be838ad224cc18352ed16e9c7940489e7f746d1d86",
+        "bytes": 18673624,
+        "result": "d6f5bc4a833f6b9e9cc75149ec23605ba521f03f7d699a9f48baeb7a7bf0883a"
+      }
+    },
+    "WINDOWS_X64": {
+      "serverRuntime": true,
+      "engines": {
+        "node": {
+          "sha256": "4600f499cf136cf6b6e04e55f753c89541e32189801c8c70b8fa875c958f477d",
+          "bytes": 39166467,
+          "expanded": 109447791,
+          "bindings": [],
+          "nodeAbi": 137,
+          "napi": 10,
+          "runtimeVersion": "24.24.0"
+        },
+        "python": {
+          "sha256": "4d169806adde27a08a2ad1ab70c48b80f3b298db2f3093d44afd59ac8354d9b4",
+          "bytes": 28182852,
+          "expanded": 95598685,
+          "bindings": [
+            "packages/charset_normalizer/cd.cp312-win_amd64.pyd",
+            "packages/charset_normalizer/md.cp312-win_amd64.pyd",
+            "packages/markupsafe/_speedups.cp312-win_amd64.pyd",
+            "packages/pydantic_core/_pydantic_core.cp312-win_amd64.pyd"
+          ],
+          "python": "3.12"
+        },
+        "php": {
+          "sha256": "83b2036ff9a50528426c6d7df12fcbeb10570f5430a74faae2360d4c7b35de06",
+          "bytes": 36450938,
+          "expanded": 96271834,
+          "bindings": [
+            "ext/php_bz2.dll",
+            "ext/php_com_dotnet.dll",
+            "ext/php_curl.dll",
+            "ext/php_dba.dll",
+            "ext/php_dl_test.dll",
+            "ext/php_enchant.dll",
+            "ext/php_exif.dll",
+            "ext/php_ffi.dll",
+            "ext/php_fileinfo.dll",
+            "ext/php_ftp.dll",
+            "ext/php_gd.dll",
+            "ext/php_gettext.dll",
+            "ext/php_gmp.dll",
+            "ext/php_intl.dll",
+            "ext/php_ldap.dll",
+            "ext/php_mbstring.dll",
+            "ext/php_mysqli.dll",
+            "ext/php_odbc.dll",
+            "ext/php_opcache.dll",
+            "ext/php_openssl.dll",
+            "ext/php_pdo_firebird.dll",
+            "ext/php_pdo_mysql.dll",
+            "ext/php_pdo_odbc.dll",
+            "ext/php_pdo_pgsql.dll",
+            "ext/php_pdo_sqlite.dll",
+            "ext/php_pgsql.dll",
+            "ext/php_shmop.dll",
+            "ext/php_snmp.dll",
+            "ext/php_soap.dll",
+            "ext/php_sockets.dll",
+            "ext/php_sodium.dll",
+            "ext/php_sqlite3.dll",
+            "ext/php_sysvshm.dll",
+            "ext/php_tidy.dll",
+            "ext/php_xsl.dll",
+            "ext/php_zend_test.dll",
+            "ext/php_zip.dll"
+          ],
+          "runtimeVersion": "8.4-nts"
+        },
+        "go": {
+          "sha256": "782408541c1497073da8d8ad827ce18facdeaaf4ebca5d355e84c7fffcafa565",
+          "bytes": 63185477,
+          "expanded": 219821053
+        },
+        "gecko": {
+          "sha256": "9503f47dbdbedcc63381825cc892506cfe6447ab4fc3cd5be15c400d0b9b6227",
+          "bytes": 142658986,
+          "expanded": 385087923
+        },
+        "godot": {
+          "sha256": "7f4edd9929dc5c56ca4e179bc72032b86679e35fce94c49775867137282eb93c",
+          "bytes": 84366521,
+          "expanded": 179098513
+        },
+        "llvm-arm64": {
+          "sha256": "41b592e05d94b8a96fa4c83f695304553027be3abbc7daadb9c4429e4e42d174",
+          "bytes": 93846327,
+          "expanded": 254151579
+        },
+        "llvm-x64": {
+          "sha256": "0bef097449b4d1753ee3ae6c25f0ed574aa1a98efa716d8855d3ec64f90b83fb",
+          "bytes": 102945603,
+          "expanded": 282948603
+        },
+        "sdk-node": {
+          "sha256": "1e67280a379b5f6ede83e07fc4a527f337e99ea02580e0f693fc593033692d47",
+          "bytes": 31862704,
+          "expanded": 197039233,
+          "bindings": []
+        },
+        "sdk-php": {
+          "sha256": "4d9f199fb4c8dbcba883e0a82c65b4371b791d35f8ad7f504f3a65b86a77e2b0",
+          "bytes": 21274210,
+          "expanded": 142267262,
+          "bindings": [
+            "apcu",
+            "igbinary",
+            "msgpack",
+            "redis",
+            "xdebug"
+          ]
+        },
+        "sdk-python": {
+          "sha256": "8419a710fc0e7fd79b01f59902aa2a83845001d4ab44412537125a225f34d761",
+          "bytes": 19836686,
+          "expanded": 134561534,
+          "bindings": []
+        }
+      },
+      "bytes": 13602129,
+      "compressed": 5177067,
+      "compressedSha256": "f41dda241592815f8f7d4c8d473ff52bfa7ab499570dfd601c1c111015d90cd9",
+      "sha256": "f721557d2addc970d735050eee0044ed5db39980192ee910ec551348c9b2d5a5",
+      "webPolicy": 6,
+      "delta": {
+        "sha256": "71627f24dc151e2e470bdd4441a709a3c90a99fa9a95b22f9b3ba2c6c39581c3",
+        "bytes": 16741201,
+        "result": "b3972800ad0e4c1da29a6488c4d3c896ec5f6b9bbaff32b68a4d336bacffdfdf"
+      }
+    },
+    "LINUX_X64": {
+      "serverRuntime": true,
+      "engines": {
+        "node": {
+          "sha256": "a8702a57c082b3188390e3a106dbc9204311cebaa55138464b793842cc412faa",
+          "bytes": 49166763,
+          "expanded": 146219421,
+          "bindings": [],
+          "nodeAbi": 137,
+          "napi": 10,
+          "runtimeVersion": "24.24.0"
+        },
+        "python": {
+          "sha256": "d9ee85f7af93e718fc3969f32ee1ca875b3f97154cf8e0f6cffe0b2a6fdfa1d0",
+          "bytes": 61653803,
+          "expanded": 197634625,
+          "bindings": [
+            "packages/charset_normalizer/cd.cpython-312-x86_64-linux-gnu.so",
+            "packages/charset_normalizer/md.cpython-312-x86_64-linux-gnu.so",
+            "packages/markupsafe/_speedups.cpython-312-x86_64-linux-gnu.so",
+            "packages/pydantic_core/_pydantic_core.cpython-312-x86_64-linux-gnu.so"
+          ],
+          "python": "3.12"
+        },
+        "php": {
+          "sha256": "5f6b0c9bd739e6c55b9108ea33aa478ac944525f2b2cc9ba06716366776028ee",
+          "bytes": 31024817,
+          "expanded": 31741010,
+          "bindings": [],
+          "runtimeVersion": "8.4-nts"
+        },
+        "go": {
+          "sha256": "071ea186b113309d3d23424af4915bcf03a9c004f4a46652a9f6b4576a54e8ab",
+          "bytes": 62249049,
+          "expanded": 216793349
+        },
+        "gecko": {
+          "sha256": "6e589209a410a0a0da1c0c8f81b689213710c3005abb81ee56fc503778dd07da",
+          "bytes": 125033687,
+          "expanded": 346619374
+        },
+        "godot": {
+          "sha256": "78cd8c8094ac5ce5f5b04ec4bd42128ae959ad2ab9e8046a8f6593a87d2a6fc5",
+          "bytes": 76255924,
+          "expanded": 144684761
+        },
+        "llvm-arm64": {
+          "sha256": "41b592e05d94b8a96fa4c83f695304553027be3abbc7daadb9c4429e4e42d174",
+          "bytes": 93846327,
+          "expanded": 254151579
+        },
+        "llvm-x64": {
+          "sha256": "0bef097449b4d1753ee3ae6c25f0ed574aa1a98efa716d8855d3ec64f90b83fb",
+          "bytes": 102945603,
+          "expanded": 282948603
+        },
+        "sdk-node": {
+          "sha256": "69f0915e19763954115da9ed4c29a38dcb5c2ed78868969d700cad1cb0c78574",
+          "bytes": 19016817,
+          "expanded": 85069914,
+          "bindings": []
+        },
+        "sdk-php": {
+          "sha256": "751d20944e22e445900f859793188b842feca74e61fc212ce6fedf91843739e1",
+          "bytes": 8526612,
+          "expanded": 31937267,
+          "bindings": [
+            "apcu",
+            "igbinary",
+            "msgpack",
+            "redis",
+            "xdebug"
+          ]
+        },
+        "sdk-python": {
+          "sha256": "f353e9aa0036a226b05bf24b926af5e9c8889b6414b8648ff0cb6ae51ef5ff90",
+          "bytes": 7317751,
+          "expanded": 25236850,
+          "bindings": []
+        }
+      },
+      "bytes": 22476472,
+      "compressed": 7862640,
+      "compressedSha256": "9875935f9a709b462c23e90e3a4776e8a3a1afdad84e6b70eb3a0d6444c59e7b",
+      "sha256": "d1b1fd1a68fc2f886d714702ee634fbe07e919e7b6c1d754c67a2e193877b689",
+      "webPolicy": 6,
+      "delta": {
+        "sha256": "a3281423c8d84c0914a4369cc67d354d61c0e965f1081823f7eb0c977cff0709",
+        "bytes": 26432440,
+        "result": "913edce7214145ddbd84a358d1d6eddb35c567a236ff34b9cd460a83eb931ffe"
+      }
+    }
+  }
+}
