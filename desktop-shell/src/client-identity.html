@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src ipc: http://ipc.localhost; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+:root{font:15px/1.45 system-ui,sans-serif;color-scheme:light dark}
+body{margin:0;padding:26px}
+small{font-weight:600;letter-spacing:.12em;color:#26977b}
+h1{font-size:20px;margin:10px 0}
+p{overflow-wrap:anywhere;font-family:monospace;user-select:all}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+button,input,select{font:inherit;border-radius:9px;border:1px solid #8886;padding:10px;min-width:0}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+nav{display:flex;gap:8px}
+nav button{flex:1}
+button[aria-pressed=true],button[type=submit]{background:#146753;color:white}
+footer{display:flex;gap:12px;justify-content:flex-end}
+output{color:#d35b47;min-height:23px}
+</style>
+</head>
+<body>
+<small>WEBTOAPP · mTLS</small>
+<h1></h1><p dir="ltr"></p>
+<form autocomplete="off">
+<nav><button type="button" id="file" aria-pressed="true">PKCS#12</button><button type="button" id="device" aria-pressed="false"></button></nav>
+<select dir="auto" hidden disabled></select>
+<input type="file" accept=".p12,.pfx" required>
+<input type="password" autocomplete="off">
+<output role="alert"></output>
+<footer><button id="reload" hidden type="button"></button><button id="cancel" type="button"></button><button type="submit"></button></footer>
+</form>
+<script>
+const [origin,title,password,confirmText,cancel,error,systemTitle,emptyText,refresh,deviceError]=__MODEL__
+const q=s=>document.querySelector(s)
+const file=q('[type=file]'),secret=q('[type=password]'),submit=q('[type=submit]'),select=q('select')
+const invoke=(name,args)=>window.__TAURI_INTERNALS__.invoke(name,args)
+let devices=[],system=false
+q('h1').textContent=title
+q('p').textContent=origin
+secret.placeholder=password
+submit.textContent=confirmText
+q('#device').textContent=systemTitle
+q('#device').hidden=!systemTitle
+q('#reload').textContent=refresh
+q('#cancel').textContent=cancel
+q('#cancel').onclick=()=>invoke('choose_client_identity',{data:null,password:''})
+function busy(value){
+    for(const element of [submit,q('#file'),q('#device'),q('#reload')]) element.disabled=value
+    select.disabled=!system||value
+    file.disabled=system||value
+}
+select.onchange=()=>{
+    secret.value=''
+    select.title=devices[select.selectedIndex]?.[0]||''
+    secret.hidden=!devices[select.selectedIndex]?.[1]
+    secret.required=!secret.hidden
+}
+async function change(useDevice){
+    system=useDevice
+    busy(true)
+    file.hidden=system
+    file.value=''
+    select.hidden=q('#reload').hidden=!system
+    secret.value=''
+    secret.hidden=system
+    secret.required=false
+    secret.placeholder=system?'PIN':password
+    q('#device').setAttribute('aria-pressed',String(system))
+    q('#file').setAttribute('aria-pressed',String(!system))
+    q('output').textContent=''
+    if(system){
+        devices=[]
+        select.options.length=0
+        try {
+            devices=await invoke('list_client_identities',{})
+            devices.forEach(([label],i)=>select.add(new Option(label,String(i))))
+            if(!devices.length) q('output').textContent=emptyText
+            select.onchange()
+        } catch {q('output').textContent=error}
+    }
+    busy(false)
+    submit.disabled=system&&!devices.length
+}
+q('#file').onclick=()=>change(false)
+q('#device').onclick=q('#reload').onclick=()=>change(true)
+q('form').onsubmit=async event=>{
+    event.preventDefault()
+    if(submit.disabled)return
+    busy(true)
+    q('output').textContent=''
+    try {
+        if(system){
+            const pin=secret.hidden?'':secret.value
+            secret.value=''
+            await invoke('choose_system_identity',{index:select.selectedIndex,pin})
+        }else{
+            const input=file.files[0]
+            if(!input||input.size>2097152)throw Error()
+            const bytes=new Uint8Array(await input.arrayBuffer())
+            let data=''
+            for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192))
+            bytes.fill(0)
+            await invoke('choose_client_identity',{data:btoa(data),password:secret.value})
+        }
+    } catch {
+        q('output').textContent=system?deviceError:error
+        busy(false)
+        if(system)submit.disabled=true
+    } finally {secret.value=''}
+}
+</script>
+</body>
+</html>
