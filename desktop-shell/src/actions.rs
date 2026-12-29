@@ -1,11 +1,103 @@
 use super::Project;
 use ring::rand::{SecureRandom, SystemRandom};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::Url;
+
+#[derive(Clone, Copy)]
+enum BackMode {
+    Exit,
+    ExitAtRoot,
+    ConfirmAtRoot,
+}
+
+#[derive(Clone)]
+struct BackNavigation {
+    mode: BackMode,
+    prompted: Arc<Mutex<Option<Instant>>>,
+}
+
+impl BackNavigation {
+    fn new(value: &str) -> Option<Self> {
+        let mode = match value {
+            "EXIT" => BackMode::Exit,
+            "GO_BACK_EXIT" => BackMode::ExitAtRoot,
+            "GO_BACK" | "JS" => BackMode::ConfirmAtRoot,
+            _ => return None,
+        };
+        Some(Self { mode, prompted: Arc::default() })
+    }
+
+    fn handle(self, window: tauri::WebviewWindow) -> Result<(), ()> {
+        if matches!(self.mode, BackMode::Exit) {
+            return window.close().map_err(|_| ());
+        }
+        let host = window.clone();
+        window.with_webview(move |view| {
+            let navigated = match navigate_back(view) {
+                Ok(done) => done,
+                Err(error) => {
+                    eprintln!("Back navigation: {error}");
+                    return;
+                }
+            };
+            let mut prompted = self.prompted.lock().unwrap_or_else(|e| e.into_inner());
+            let confirmed = prompted.take().is_some_and(|at| at.elapsed() <= Duration::from_millis(2500));
+            if navigated {
+                return;
+            }
+            if matches!(self.mode, BackMode::ConfirmAtRoot) && !confirmed {
+                *prompted = Some(Instant::now());
+                if let Err(error) = host.eval("document.dispatchEvent(new Event('wta:confirm-back'))") {
+                    *prompted = None;
+                    eprintln!("Back prompt: {error}");
+                }
+            } else {
+                drop(prompted);
+                if let Err(error) = host.close() {
+                    eprintln!("Close window: {error}");
+                }
+            }
+        }).map_err(|_| ())
+    }
+}
+
+fn navigate_back(platform: tauri::webview::PlatformWebview) -> Result<bool, Box<dyn std::error::Error>> {
+    #[cfg(windows)]
+    unsafe {
+        let view = platform.controller().CoreWebView2()?;
+        let mut available = Default::default();
+        view.CanGoBack(&mut available)?;
+        if available.as_bool() {
+            view.GoBack()?;
+        }
+        Ok(available.as_bool())
+    }
+    #[cfg(target_os = "macos")]
+    unsafe {
+        let view = &*platform.inner().cast::<objc2_web_kit::WKWebView>();
+        if !view.canGoBack() {
+            return Ok(false);
+        }
+        view.goBack().ok_or("WKWebView declined navigation")?;
+        Ok(true)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::WebViewExt;
+        let view = platform.inner();
+        let available = view.can_go_back();
+        if available {
+            view.go_back();
+        }
+        Ok(available)
+    }
+}
 
 pub struct DesktopAccess {
     key: Option<String>,
     hosts: Option<Vec<String>>,
-    exit: bool,
+    back: Option<BackNavigation>,
     background: bool,
     orientation: bool,
     original: std::sync::Mutex<Option<tauri::PhysicalSize<u32>>>,
@@ -14,10 +106,10 @@ pub struct DesktopAccess {
 impl DesktopAccess {
     pub fn prepare(project: &mut Project) -> Result<Self, &'static str> {
         let options = &project.page["desktop"];
-        let exit = matches!(options["back"].as_str(), Some("EXIT" | "GO_BACK_EXIT"));
+        let back = options["back"].as_str().and_then(BackNavigation::new);
         let orientation = options["bridge"]["orientation"] == true;
         let background = options["bridge"]["notificationPersistent"] == true && project.page["power"].is_object();
-        let enabled = project.java_script && options.is_object() && (project.page["staticPack"].is_object() || project.google.is_some() || options["smart"]["native"]==true || options["inbox"]["system"]==true || exit || background || orientation
+        let enabled = project.java_script && options.is_object() && (project.page["staticPack"].is_object() || project.google.is_some() || options["smart"]["native"]==true || options["inbox"]["system"]==true || back.is_some() || background || orientation
             || options["openExternal"] == true
             || options["openTapped"] == true
             || options["popup"] == "EXTERNAL_BROWSER"
@@ -31,8 +123,11 @@ impl DesktopAccess {
         } else {
             None
         };
+        if enabled && back.is_some() {
+            project.page["desktop"]["nativeBack"] = serde_json::json!(true);
+        }
         project.page["desktopKey"] = serde_json::json!(key);
-        Ok(Self { key, hosts: project.cleartext_hosts.clone(), exit, background, orientation, original:std::sync::Mutex::new(None) })
+        Ok(Self { key, hosts: project.cleartext_hosts.clone(), back, background, orientation, original:std::sync::Mutex::new(None) })
     }
 
     pub fn enabled(&self) -> bool {
@@ -97,7 +192,10 @@ pub fn desktop_action(
             Ok(())
         }
         "open" => launch(&access.address(url.as_deref().ok_or(())?)?),
-        "exit" if access.exit => window.close().map_err(|_| ()),
+        "back" => access.back.clone().ok_or(())?.handle(window),
+        "exit" if access.back.as_ref().is_some_and(|b| !matches!(b.mode, BackMode::ConfirmAtRoot)) => {
+            window.close().map_err(|_| ())
+        }
         _ => Err(()),
     }
 }

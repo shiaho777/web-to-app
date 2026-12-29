@@ -5,6 +5,22 @@
 
 extern bool wta_session_certificate(const char *name,const unsigned char *der,size_t len);
 
+@interface WTAGestureConfiguration : WKWebViewConfiguration
+@end
+
+@implementation WTAGestureConfiguration
+- (void)setMediaTypesRequiringUserActionForPlayback:(WKAudiovisualMediaTypes)types {
+    [super setMediaTypesRequiringUserActionForPlayback:WKAudiovisualMediaTypeAll];
+}
+@end
+
+void *wta_gesture_configuration(bool ephemeral) {
+    WKWebViewConfiguration *config = [WTAGestureConfiguration new];
+    if (ephemeral) config.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
+    config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeAll;
+    return (__bridge_retained void *)config;
+}
+
 bool wta_public_proxy(void) {
     if (@available(macOS 14.0, *)) {
         return [WKWebsiteDataStore instancesRespondToSelector:@selector(setProxyConfigurations:)];

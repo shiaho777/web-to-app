@@ -53,7 +53,8 @@ opt-level = "s"
 strip = "symbols"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-web-kit = { version = "0.3.2", default-features = false, features = ["WKWebView", "WKPreferences", "WKWebViewConfiguration"] }
+objc2 = "0.6"
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["WKWebView", "WKNavigation", "WKPreferences", "WKWebViewConfiguration"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 cryptoki = "0.12.1"

@@ -15,6 +15,8 @@ pub struct Policy {
     pack: Option<Arc<super::static_pack::Pack>>,
     #[cfg(target_os = "linux")]
     labels: serde_json::Value,
+    #[cfg(target_os = "linux")]
+    autoplay: bool,
     #[cfg(windows)]
     verifier: Option<Arc<rustls::client::WebPkiServerVerifier>>,
     #[cfg(target_os = "macos")]
@@ -78,6 +80,8 @@ impl Policy {
             pack: _pack,
             #[cfg(target_os = "linux")]
             labels: desktop["labels"].clone(),
+            #[cfg(target_os = "linux")]
+            autoplay: project.autoplay,
             #[cfg(windows)]
             verifier,
             #[cfg(target_os = "macos")]
@@ -165,7 +169,10 @@ impl Policy {
             GeolocationPermissionRequest, NotificationPermissionRequest, PermissionRequestExt,
             UserMediaPermissionRequest, UserMediaPermissionRequestExt, WebViewExt,
         };
+        use webkit2gtk::SettingsExt;
         let view = platform.inner();
+        let settings = view.settings().ok_or("Missing WebKit settings")?;
+        settings.set_media_playback_requires_user_gesture(!self.autoplay);
         let policy = self.clone();
         view.connect_permission_request(move |web, request| {
             let mut labels = Vec::new();

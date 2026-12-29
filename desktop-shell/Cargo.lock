@@ -5849,6 +5849,7 @@ dependencies = [
  "hyper-util",
  "mime_guess",
  "notify-rust",
+ "objc2",
  "objc2-web-kit",
  "openssl",
  "p12-keystore",
