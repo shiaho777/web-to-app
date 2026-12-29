@@ -1,6 +1,18 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.ViewportMode
+import com.webtoapp.data.model.individualPadding
+import com.webtoapp.data.model.pageScale
+import com.webtoapp.data.model.activeViewport
+import com.webtoapp.data.model.unifyBrowserContent
+import com.webtoapp.data.model.hasToolbarControls
+import com.webtoapp.data.model.preserveBackState
+import com.webtoapp.data.model.BackButtonPosition
+import com.webtoapp.data.model.backButtonPosition
 import com.webtoapp.core.apkbuilder.androidNetworkTrust
+import com.webtoapp.data.model.readingPolicy
+import com.webtoapp.data.model.legacyNotifications
+import com.webtoapp.data.model.notificationCapabilities
 import com.webtoapp.data.model.hasProjectProxy
 import com.webtoapp.data.model.activeHostsMapping
 import com.webtoapp.data.model.activeHttp3
@@ -182,21 +194,30 @@ internal fun compatibleProjects(
 }
 
 private fun WebApp.settingState(setting: EditorSetting): Boolean? {
-    val config = webViewConfig
+    val config = unifyBrowserContent().webViewConfig
+    val notifications = config.legacyNotifications || apkExportConfig?.notificationEnabled == true
     return when (setting.title) {
         Strings.followSystemDarkModeTitle -> config.followSystemDarkMode
         Strings.systemAutofillTitle -> config.systemAutofillEnabled
         Strings.webViewLogins -> config.webViewLoginsEnabled
         Strings.geckoLogins -> config.geckoLoginsEnabled
-        Strings.scrollMemoryTitle -> config.enableScrollMemory
+        readingPositionTitle() -> config.readingPolicy(appType == AppType.WEB).mode != com.webtoapp.data.model.ReadingMode.OFF
         Strings.cookiePersistenceTitle -> config.enableCookiePersistence && !config.clearBrowsingDataOnLaunch
         Strings.antiCaptureTitle -> config.antiCapture
         Strings.trustSystemCa -> androidNetworkTrust().trustSystemCa
         Strings.trustUserCa -> androidNetworkTrust().trustUserCa
         Strings.importCustomCa -> androidNetworkTrust().customCaCertificates.isNotEmpty()
+        backPositionTitle() -> config.backButtonPosition != BackButtonPosition.HIDDEN
+        Strings.backStatePreservationTitle -> config.preserveBackState
+        Strings.autoRefreshShowCountdownLabel -> config.autoRefreshEnabled && config.autoRefreshShowCountdown
         Strings.swipeRefreshSetting -> config.swipeRefreshEnabled
-        Strings.resumeLastPageOnLaunchTitle -> config.resumeLastPageOnLaunch && !config.clearBrowsingDataOnLaunch
-        Strings.zoomSetting -> config.zoomEnabled
+        manualZoomTitle() -> config.zoomEnabled
+        Strings.pageZoomSettingLabel -> config.pageScale != 10000
+        Strings.viewportModeDefault -> config.pageScale == 10000 && config.activeViewport == ViewportMode.DEFAULT
+        Strings.viewportModeFitScreen -> config.activeViewport == ViewportMode.FIT_SCREEN
+        Strings.viewportModeDesktop -> config.activeViewport == ViewportMode.DESKTOP
+        Strings.viewportCustomWidth -> config.activeViewport == ViewportMode.CUSTOM
+        Strings.fullscreenPaddingPerSide -> config.hideToolbar && config.individualPadding
         Strings.domStorageSetting -> config.domStorageEnabled
         Strings.crossOriginIsolationSetting -> config.enableCrossOriginIsolation
         Strings.databaseStorageTitle -> config.databaseEnabled
@@ -235,10 +256,11 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
         ).desktop
         Strings.popupBlockerSetting -> config.popupPolicy != JsOpenWindowsPolicy.BLOCK && config.popupBlockerEnabled
         Strings.autoRefreshSettingLabel -> config.autoRefreshEnabled
-        Strings.hostsMappingTitle -> config.hostsMappingEnabled
         Strings.mediaAutoplayTitle -> config.mediaAutoplayEnabled
         Strings.enableMediaSessionTitle -> config.enableMediaSession
-        Strings.notificationConfigTitle -> config.enableNotificationPolyfill || apkExportConfig?.notificationEnabled == true
+        Strings.notificationConfigTitle -> notifications
+        Strings.nativeBridgeCapsNotificationScheduled -> config.notificationCapabilities(notifications).notificationScheduled
+        Strings.nativeBridgeCapsNotificationPersistent -> config.notificationCapabilities(notifications).notificationPersistent
         Strings.showStatusBar -> config.showStatusBarInFullscreen
         Strings.showNavigationBar -> config.showNavigationBarInFullscreen
         Strings.clientCertificateAuthTitle -> config.clientCertificateAuthEnabled
@@ -248,7 +270,7 @@ private fun WebApp.settingState(setting: EditorSetting): Boolean? {
             EditorConfigCard.CONTROL_ACCENT -> config.controlAccent.enabled || config.controlAccent.selectionEnabled
             EditorConfigCard.CONTROLLER -> config.virtualController.enabled
             EditorConfigCard.FULLSCREEN -> config.hideToolbar
-            EditorConfigCard.BROWSER_TOOLBAR -> config.browserToolbarEnabled
+            EditorConfigCard.BROWSER_TOOLBAR -> config.browserToolbarEnabled && config.hasToolbarControls
             EditorConfigCard.ACTIVATION -> activationEnabled
             EditorConfigCard.AD_BLOCK -> adBlockEnabled
             EditorConfigCard.SPLASH -> splashEnabled

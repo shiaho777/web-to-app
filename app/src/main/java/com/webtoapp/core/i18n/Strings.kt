@@ -3231,6 +3231,9 @@ object Strings {
     val videoKeepOrientation: String get() = StringsE.videoKeepOrientation
     val videoAutoLandscape: String get() = StringsE.videoAutoLandscape
     val videoFixedLandscape: String get() = StringsE.videoFixedLandscape
+    val desktopSessionSettings: String get() = StringsE.desktopSessionSettings
+    val desktopProjectSettings: String get() = StringsE.desktopProjectSettings
+    val desktopSavedOnDevice: String get() = StringsE.desktopSavedOnDevice
     val desktopSharedOptionsHint: String get() = StringsE.desktopSharedOptionsHint
     val shareTextLinks: String get() = StringsE.shareTextLinks
     val shareAllTypes: String get() = StringsE.shareAllTypes

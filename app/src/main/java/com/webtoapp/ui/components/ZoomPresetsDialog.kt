@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.data.model.ViewportMode
+import com.webtoapp.data.model.withViewport
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,7 +40,7 @@ private val pageZoomPattern = Regex("""[0-9]{1,3}([.][0-9]{1,2})?""")
 internal fun WebViewConfig.withPageZoom(basisPoints: Int): WebViewConfig {
     require(basisPoints in pageZoomRange)
     val percent = (basisPoints + 50) / 100
-    return copy(
+    return withViewport(ViewportMode.DEFAULT).copy(
         pageZoomPercent = percent,
         pageZoomBasisPoints = basisPoints.takeUnless { it == percent * 100 && percent in PAGE_ZOOM_PRESETS }
     )

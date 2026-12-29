@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.SharedBrowserSettings
+import com.webtoapp.data.model.NotificationAccess
 import com.webtoapp.data.model.hasProjectProxy
 import com.webtoapp.core.apkbuilder.SmartNotificationExport
 import android.content.Context
@@ -67,6 +69,8 @@ internal sealed interface BuildStatus {
 internal class BuildSession : ViewModel() {
     var project by mutableStateOf<WebApp?>(null)
     var draft by mutableStateOf<ApkExportConfig?>(null)
+    var browserSettingsDraft by mutableStateOf<SharedBrowserSettings?>(null)
+    var notificationAccessDraft by mutableStateOf<NotificationAccess?>(null)
     var status by mutableStateOf<BuildStatus?>(null)
         private set
 

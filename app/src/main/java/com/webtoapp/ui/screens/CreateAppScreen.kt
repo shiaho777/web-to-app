@@ -1,12 +1,14 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.data.model.withSmartNotifications
 import com.webtoapp.data.model.withoutLegacyNotifications
 import com.webtoapp.data.model.awakeMode
 import com.webtoapp.data.model.withAwakeMode
 import com.webtoapp.core.kernel.selectBrowser
 import com.webtoapp.core.kernel.KernelFlavor
-import com.webtoapp.data.model.hasServer
+import com.webtoapp.data.model.needsNotificationService
+import com.webtoapp.data.model.supportsNotificationDiscovery
 import com.webtoapp.data.model.featurePermissionReasons
 
 import com.webtoapp.data.model.WebViewConfig
@@ -77,7 +79,6 @@ import com.webtoapp.ui.components.BgmCard
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.viewmodel.EditState
 import com.webtoapp.ui.viewmodel.hasPreviewableContent
-import com.webtoapp.ui.viewmodel.withBrowserToolbarEnabled
 import com.webtoapp.ui.viewmodel.MainViewModel
 import com.webtoapp.ui.viewmodel.UiState
 import androidx.compose.ui.platform.LocalContext
@@ -488,20 +489,9 @@ fun CreateAppScreen(
             item(key = EditorConfigSection.BROWSING) { EditorSectionHeader(Strings.editorSectionBrowsing) }
 
             editorCard(EditorConfigCard.BROWSER_TOOLBAR, selection, external) {
-                BrowserToolbarCard(
-                    enabled = editState.webViewConfig.browserToolbarEnabled,
-                    webViewConfig = editState.webViewConfig,
-                    onEnabledChange = { enabled ->
-                        viewModel.updateEditState {
-                            copy(webViewConfig = webViewConfig.withBrowserToolbarEnabled(enabled))
-                        }
-                    },
-                    onWebViewConfigChange = { newConfig ->
-                        viewModel.updateEditState {
-                            copy(webViewConfig = newConfig)
-                        }
-                    }
-                )
+                BrowserToolbarCard(editState.webViewConfig, editable = true) { next ->
+                    viewModel.updateEditState { copy(webViewConfig = next) }
+                }
             }
 
             editorCard(EditorConfigCard.FULLSCREEN, selection, external) {
@@ -816,9 +806,10 @@ fun CreateAppScreen(
                             copy(webViewConfig = webViewConfig.withoutLegacyNotifications(),
                                 apkExportConfig = options.copy(notificationConfig = value))
                         } },
-                        bridgeSettings = {
-                            NotificationBridgeRows(editState.webViewConfig, options.notificationEnabled) { web ->
-                                viewModel.updateEditState { copy(webViewConfig = web) }
+                        web = editState.webViewConfig,
+                        onAccessChange = { access ->
+                            viewModel.updateEditState {
+                                copy(webViewConfig = webViewConfig.withNotificationAccess(access))
                             }
                         },
                         showAdvanced = details,
@@ -846,8 +837,10 @@ fun CreateAppScreen(
             item(key = EditorConfigSection.EXPORT) { EditorSectionHeader(Strings.editorSectionExport) }
 
             editorCard(EditorConfigCard.EXPORT, selection, external) {
+                val discovery = supportsNotificationDiscovery(editState.appType, editState.url)
                 ExportAndPermissionDrawer(
                     listState = listState,
+                    notificationDiscovery = discovery,
                     exportConfig = editState.apkExportConfig,
                     onExportConfigChange = { viewModel.updateEditState { copy(apkExportConfig = it) } },
                     onOptimizationChange = { web, export ->
@@ -868,7 +861,7 @@ fun CreateAppScreen(
                         htmlLoadMode = editState.htmlConfig?.loadMode,
                         enableMediaSession = editState.webViewConfig.enableMediaSession,
                         backgroundRunEnabled = editState.apkExportConfig?.backgroundRunEnabled == true,
-                        notificationEnabled = editState.apkExportConfig.let { it.notificationEnabled && it.notificationConfig.hasServer() },
+                        notificationEnabled = editState.apkExportConfig.needsNotificationService(editState.webViewConfig, discovery),
                         floatingWindowEnabled = editState.webViewConfig.floatingWindowConfig.enabled,
                         scheduledStartEnabled = editState.autoStartConfig?.scheduledStartEnabled == true,
                         activationEnabled = editState.activationEnabled,
@@ -1060,6 +1053,7 @@ private fun EditorSettingsResults(
 @Composable
 private fun ExportAndPermissionDrawer(
     listState: LazyListState,
+    notificationDiscovery: Boolean,
     exportConfig: ApkExportConfig,
     onExportConfigChange: (ApkExportConfig) -> Unit,
     onOptimizationChange: (WebViewConfig, ApkExportConfig) -> Unit,
@@ -1093,12 +1087,14 @@ private fun ExportAndPermissionDrawer(
     }
 
     val featureReasons = remember(
+        notificationDiscovery,
         exportConfig,
         webViewConfig,
         autoStartConfig,
         bgmEnabled
     ) {
         featurePermissionReasons(
+            notificationDiscovery = notificationDiscovery,
             apkExportConfig = exportConfig,
             webViewConfig = webViewConfig,
             autoStartConfig = autoStartConfig,

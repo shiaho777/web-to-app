@@ -3108,17 +3108,53 @@ object StringsE {
         AppLanguage.JAPANESE -> "横向き固定"
         AppLanguage.KOREAN -> "가로 고정"
     }
+    val desktopSessionSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面选项 · 仅本次构建会话"
+        AppLanguage.ENGLISH -> "Desktop options · This build session only"
+        AppLanguage.ARABIC -> "خيارات سطح المكتب · لجلسة الإنشاء الحالية فقط"
+        AppLanguage.PORTUGUESE -> "Opções de desktop · Só nesta sessão de compilação"
+        AppLanguage.SPANISH -> "Opciones de escritorio · Solo en esta sesión de compilación"
+        AppLanguage.FRENCH -> "Options de bureau · Session de compilation en cours"
+        AppLanguage.GERMAN -> "Desktop-Optionen · Nur für diese Build-Sitzung"
+        AppLanguage.RUSSIAN -> "Параметры ПК · Только для текущего сеанса сборки"
+        AppLanguage.JAPANESE -> "デスクトップ設定 · 今回のビルドセッションのみ"
+        AppLanguage.KOREAN -> "데스크톱 옵션 · 현재 빌드 세션에서만 사용"
+    }
+    val desktopProjectSettings: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "项目设置 · 自动保存"
+        AppLanguage.ENGLISH -> "Project settings · Auto-save"
+        AppLanguage.ARABIC -> "إعدادات المشروع · حفظ تلقائي"
+        AppLanguage.PORTUGUESE -> "Configurações do projeto · Salvamento automático"
+        AppLanguage.SPANISH -> "Ajustes del proyecto · Guardado automático"
+        AppLanguage.FRENCH -> "Paramètres du projet · Enregistrement automatique"
+        AppLanguage.GERMAN -> "Projekteinstellungen · Automatisch gespeichert"
+        AppLanguage.RUSSIAN -> "Параметры проекта · Автосохранение"
+        AppLanguage.JAPANESE -> "プロジェクト設定 · 自動保存"
+        AppLanguage.KOREAN -> "프로젝트 설정 · 자동 저장"
+    }
+    val desktopSavedOnDevice: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "保存在本机"
+        AppLanguage.ENGLISH -> "Saved on this device"
+        AppLanguage.ARABIC -> "محفوظ على هذا الجهاز"
+        AppLanguage.PORTUGUESE -> "Salvo neste dispositivo"
+        AppLanguage.SPANISH -> "Guardado en este dispositivo"
+        AppLanguage.FRENCH -> "Enregistré sur cet appareil"
+        AppLanguage.GERMAN -> "Auf diesem Gerät gespeichert"
+        AppLanguage.RUSSIAN -> "Сохранено на устройстве"
+        AppLanguage.JAPANESE -> "この端末に保存"
+        AppLanguage.KOREAN -> "이 기기에 저장"
+    }
     val desktopSharedOptionsHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "图标样式、环境隔离、后台运行、诊断日志和智能通知与 APK 共用，修改会自动保存到项目。"
-        AppLanguage.ENGLISH -> "Icon style, isolation, background activity, diagnostic logging and smart notifications are shared with APK builds and saved to the project automatically."
-        AppLanguage.ARABIC -> "يُحفظ نمط الأيقونة والعزل والتشغيل في الخلفية والتسجيل التشخيصي والإشعارات الذكية تلقائيًا في المشروع وتُستخدم أيضًا في APK."
-        AppLanguage.PORTUGUESE -> "O estilo do ícone, o isolamento, a execução em segundo plano, os logs de diagnóstico e as notificações inteligentes são compartilhados com o APK e salvos automaticamente no projeto."
-        AppLanguage.SPANISH -> "El estilo del icono, el aislamiento, la ejecución en segundo plano, los registros de diagnóstico y las notificaciones inteligentes se comparten con el APK y se guardan automáticamente en el proyecto."
-        AppLanguage.FRENCH -> "Le style de l’icône, l’isolation, l’exécution en arrière-plan, les journaux de diagnostic et les notifications intelligentes sont communs à l’APK et enregistrés automatiquement dans le projet."
-        AppLanguage.GERMAN -> "Symbolstil, Isolation, Hintergrundbetrieb, Diagnoseprotokolle und intelligente Benachrichtigungen gelten auch für das APK und werden automatisch im Projekt gespeichert."
-        AppLanguage.RUSSIAN -> "Стиль значка, изоляция, фоновая работа, диагностические журналы и умные уведомления общие с APK. Изменения автоматически сохраняются в проекте."
-        AppLanguage.JAPANESE -> "アイコンのスタイル、環境の分離、バックグラウンド動作、診断ログ、スマート通知は APK と共通で、プロジェクトに自動保存されます。"
-        AppLanguage.KOREAN -> "아이콘 스타일, 격리, 백그라운드 실행, 진단 로그, 스마트 알림은 APK와 공유되며 프로젝트에 자동 저장됩니다."
+        AppLanguage.CHINESE -> "下方设置与 APK、Windows、macOS 和 Linux 共用。修改后，各平台下次构建都会读取项目里的新设置。"
+        AppLanguage.ENGLISH -> "These settings are shared across APK, Windows, macOS and Linux builds. Each platform reads the updated project settings on the next build."
+        AppLanguage.ARABIC -> "تُستخدم الإعدادات التالية في APK وWindows وmacOS وLinux. يقرأ كل نظام إعدادات المشروع المحدّثة عند الإنشاء التالي."
+        AppLanguage.PORTUGUESE -> "As configurações abaixo são compartilhadas entre APK, Windows, macOS e Linux. Cada plataforma lê as alterações na próxima compilação."
+        AppLanguage.SPANISH -> "Los siguientes ajustes se comparten entre APK, Windows, macOS y Linux. Cada plataforma lee los cambios en la próxima compilación."
+        AppLanguage.FRENCH -> "Les paramètres ci-dessous sont communs aux versions APK, Windows, macOS et Linux. Chaque plateforme lit les modifications à la prochaine compilation."
+        AppLanguage.GERMAN -> "Die folgenden Einstellungen gelten für APK, Windows, macOS und Linux. Jede Plattform liest die Änderungen beim nächsten Build."
+        AppLanguage.RUSSIAN -> "Эти параметры общие для APK, Windows, macOS и Linux. Каждая платформа считывает изменения при следующей сборке."
+        AppLanguage.JAPANESE -> "以下は APK、Windows、macOS、Linux で共通の設定です。各プラットフォームの次回ビルド時に変更内容を読み込みます。"
+        AppLanguage.KOREAN -> "아래 설정은 APK, Windows, macOS, Linux에서 공유됩니다. 각 플랫폼은 다음 빌드 시 변경된 프로젝트 설정을 읽습니다."
     }
     val shareTextLinks: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "文本和链接"
@@ -14153,8 +14189,30 @@ object StringsE {
     val nativeBridgeCapsGeolocation: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "定位"; AppLanguage.ENGLISH -> "Geolocation"; AppLanguage.ARABIC -> "الموقع الجغرافي"; AppLanguage.PORTUGUESE -> "Geolocalização"; AppLanguage.SPANISH -> "Geolocalización"; AppLanguage.FRENCH -> "Géolocalisation"; AppLanguage.GERMAN -> "Geolokalisierung"; AppLanguage.RUSSIAN -> "Геолокация"; AppLanguage.JAPANESE -> "位置情報"; AppLanguage.KOREAN -> "지오로케이션"; }
     val nativeBridgeCapsBrightness: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "亮度"; AppLanguage.ENGLISH -> "Brightness"; AppLanguage.ARABIC -> "السطوع"; AppLanguage.PORTUGUESE -> "Brilho"; AppLanguage.SPANISH -> "Brillo"; AppLanguage.FRENCH -> "Luminosité"; AppLanguage.GERMAN -> "Helligkeit"; AppLanguage.RUSSIAN -> "Яркость"; AppLanguage.JAPANESE -> "明るさ"; AppLanguage.KOREAN -> "밝기"; }
     val nativeBridgeCapsNotification: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "通知"; AppLanguage.ENGLISH -> "Notification"; AppLanguage.ARABIC -> "الإشعارات"; AppLanguage.PORTUGUESE -> "Notificação"; AppLanguage.SPANISH -> "Notificación"; AppLanguage.FRENCH -> "Notification"; AppLanguage.GERMAN -> "Benachrichtigung"; AppLanguage.RUSSIAN -> "Уведомление"; AppLanguage.JAPANESE -> "通知"; AppLanguage.KOREAN -> "알림"; }
-    val nativeBridgeCapsNotificationScheduled: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "定时通知"; AppLanguage.ENGLISH -> "Scheduled Notification"; AppLanguage.ARABIC -> "إشعار مجدول"; AppLanguage.PORTUGUESE -> "Notificação Agendada"; AppLanguage.SPANISH -> "Notificación Programada"; AppLanguage.FRENCH -> "Notification programmée"; AppLanguage.GERMAN -> "Geplante Benachrichtigung"; AppLanguage.RUSSIAN -> "Запланированное уведомление"; AppLanguage.JAPANESE -> "予約通知"; AppLanguage.KOREAN -> "예약 알림"; }
-    val nativeBridgeCapsNotificationPersistent: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "持久通知/后台"; AppLanguage.ENGLISH -> "Persistent/Bg Notification"; AppLanguage.ARABIC -> "إشعار دائم/خلفية"; AppLanguage.PORTUGUESE -> "Notificação Persistente/Segundo Plano"; AppLanguage.SPANISH -> "Notificación Persistente/Segundo Plano"; AppLanguage.FRENCH -> "Notification persistante/arrière-plan"; AppLanguage.GERMAN -> "Persistente/Hintergrund-Benachrichtigung"; AppLanguage.RUSSIAN -> "Постоянное/фоновое уведомление"; AppLanguage.JAPANESE -> "常駐/バックグラウンド通知"; AppLanguage.KOREAN -> "지속/백그라운드 알림"; }
+    val nativeBridgeCapsNotificationScheduled: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许网页定时发送通知"
+        AppLanguage.ENGLISH -> "Allow pages to schedule notifications"
+        AppLanguage.ARABIC -> "السماح للصفحات بجدولة الإشعارات"
+        AppLanguage.PORTUGUESE -> "Permitir que páginas agendem notificações"
+        AppLanguage.SPANISH -> "Permitir que las páginas programen notificaciones"
+        AppLanguage.FRENCH -> "Autoriser les pages à programmer des notifications"
+        AppLanguage.GERMAN -> "Webseiten dürfen Benachrichtigungen planen"
+        AppLanguage.RUSSIAN -> "Разрешить страницам планировать уведомления"
+        AppLanguage.JAPANESE -> "ページによる通知の予約を許可"
+        AppLanguage.KOREAN -> "웹페이지의 알림 예약 허용"
+    }
+    val nativeBridgeCapsNotificationPersistent: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "允许网页显示常驻通知和控制后台运行"
+        AppLanguage.ENGLISH -> "Allow pages to show ongoing notifications and control background activity"
+        AppLanguage.ARABIC -> "السماح للصفحات بعرض إشعارات مستمرة والتحكم في التشغيل في الخلفية"
+        AppLanguage.PORTUGUESE -> "Permitir que páginas exibam notificações persistentes e controlem a atividade em segundo plano"
+        AppLanguage.SPANISH -> "Permitir que las páginas muestren notificaciones persistentes y controlen la actividad en segundo plano"
+        AppLanguage.FRENCH -> "Autoriser les pages à afficher des notifications persistantes et à contrôler l’activité en arrière-plan"
+        AppLanguage.GERMAN -> "Webseiten dürfen dauerhafte Benachrichtigungen anzeigen und Hintergrundaktivitäten steuern"
+        AppLanguage.RUSSIAN -> "Разрешить страницам показывать постоянные уведомления и управлять работой в фоне"
+        AppLanguage.JAPANESE -> "ページによる常駐通知とバックグラウンド動作の制御を許可"
+        AppLanguage.KOREAN -> "웹페이지의 상시 알림 표시 및 백그라운드 실행 제어 허용"
+    }
     val nativeBridgeCapsDownload: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "下载"; AppLanguage.ENGLISH -> "Download"; AppLanguage.ARABIC -> "التنزيل"; AppLanguage.PORTUGUESE -> "Download"; AppLanguage.SPANISH -> "Descarga"; AppLanguage.FRENCH -> "Téléchargement"; AppLanguage.GERMAN -> "Download"; AppLanguage.RUSSIAN -> "Загрузка"; AppLanguage.JAPANESE -> "ダウンロード"; AppLanguage.KOREAN -> "다운로드"; }
     val nativeBridgeCapsPrivateNetwork: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "私网请求"; AppLanguage.ENGLISH -> "Private Network"; AppLanguage.ARABIC -> "الشبكة الخاصة"; AppLanguage.PORTUGUESE -> "Rede Privada"; AppLanguage.SPANISH -> "Red Privada"; AppLanguage.FRENCH -> "Réseau privé"; AppLanguage.GERMAN -> "Privates Netzwerk"; AppLanguage.RUSSIAN -> "Частная сеть"; AppLanguage.JAPANESE -> "プライベートネットワーク"; AppLanguage.KOREAN -> "프라이빗 네트워크"; }
     val nativeBridgeCapsScreenWake: String get() = when (Strings.lang) { AppLanguage.CHINESE -> "屏幕常亮"; AppLanguage.ENGLISH -> "Screen Wake"; AppLanguage.ARABIC -> "إيقاظ الشاشة"; AppLanguage.PORTUGUESE -> "Manter Tela Acesa"; AppLanguage.SPANISH -> "Mantener Pantalla Encendida"; AppLanguage.FRENCH -> "Maintien écran allumé"; AppLanguage.GERMAN -> "Bildschirm wachhalten"; AppLanguage.RUSSIAN -> "Пробуждение экрана"; AppLanguage.JAPANESE -> "画面常時点灯"; AppLanguage.KOREAN -> "화면 켜짐 유지"; }

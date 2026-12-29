@@ -39,8 +39,6 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.BuildConfig
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.webview.formatPageZoom
-import com.webtoapp.core.webview.pageZoomValue
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
@@ -1031,19 +1029,7 @@ fun BrowserAdvancedConfigCard(
                         initiallyExpanded = false
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = "JavaScript",
-                                subtitle = Strings.enableJavaScript,
-                                checked = config.javaScriptEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(javaScriptEnabled = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.domStorageSetting,
-                                subtitle = Strings.domStorageSettingHint.ifDescriptionsShown(),
-                                checked = config.domStorageEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(domStorageEnabled = it)) }
-                            )
+                            BrowserContentRows(config, true, onConfigChange)
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.crossOriginIsolationSetting,
@@ -1052,45 +1038,8 @@ fun BrowserAdvancedConfigCard(
                                 onCheckedChange = { onConfigChange(config.copy(enableCrossOriginIsolation = it)) }
                             )
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.zoomSetting,
-                                checked = config.zoomEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(zoomEnabled = it)) }
-                            )
-                            WtaSectionDivider()
-                            val pageZoom = pageZoomValue(config.pageZoomPercent, config.pageZoomBasisPoints)
-                            var pageZoomDialogOpen by remember { mutableStateOf(false) }
-                            WtaChoiceRow(
-                                title = Strings.pageZoomSettingLabel,
-                                subtitle = Strings.pageZoomSettingHint.ifDescriptionsShown(),
-                                value = "${formatPageZoom(pageZoom)}%",
-                                onClick = { pageZoomDialogOpen = true }
-                            )
-                            if (pageZoomDialogOpen) {
-                                com.webtoapp.ui.components.ZoomPresetsDialog(
-                                    currentZoom = pageZoom,
-                                    onSelect = { onConfigChange(config.withPageZoom(it)) },
-                                    onDismiss = { pageZoomDialogOpen = false }
-                                )
-                            }
-                            WtaSectionDivider()
-                            val textZoom = com.webtoapp.core.webview.supportedTextZoom(config.textZoomPercent)
-                            var textZoomDialogOpen by remember { mutableStateOf(false) }
-                            WtaChoiceRow(
-                                title = Strings.webTextSize,
-                                subtitle = Strings.webTextSizeHint.ifDescriptionsShown(),
-                                value = textZoom?.let { "$it%" } ?: Strings.previewValueDefault,
-                                onClick = { textZoomDialogOpen = true }
-                            )
-                            if (textZoomDialogOpen) {
-                                com.webtoapp.ui.components.WebTextSizeDialog(
-                                    currentZoom = textZoom,
-                                    onSelect = { onConfigChange(config.copy(textZoomPercent = it)) },
-                                    onDismiss = { textZoomDialogOpen = false }
-                                )
-                            }
+                            BrowserDisplayRows(config, true, onConfigChange)
                         }
-                        ViewportModeSelector(config = config, onConfigChange = onConfigChange)
                     }
 
                     WtaSection(
@@ -1100,50 +1049,7 @@ fun BrowserAdvancedConfigCard(
                         initiallyExpanded = false
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.swipeRefreshSetting,
-                                checked = config.swipeRefreshEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(swipeRefreshEnabled = it)) }
-                            )
-
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.swipeRefreshSetting, config.swipeRefreshEnabled),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    )
-                                ) {
-                                    Text(
-                                        text = Strings.swipeRefreshZoneLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.swipeRefreshZoneLabel)
-                                    )
-                                    WtaSegmentedRow(
-                                        options = listOf(
-                                            Strings.swipeRefreshZoneTopEdge,
-                                            Strings.swipeRefreshZoneAnywhere
-                                        ),
-                                        selectedIndex = if (config.swipeRefreshZone == com.webtoapp.data.model.SwipeRefreshZone.TOP_EDGE) 0 else 1,
-                                        onSelect = { index ->
-                                            onConfigChange(
-                                                config.copy(
-                                                    swipeRefreshZone = if (index == 0) {
-                                                        com.webtoapp.data.model.SwipeRefreshZone.TOP_EDGE
-                                                    } else {
-                                                        com.webtoapp.data.model.SwipeRefreshZone.ANYWHERE
-                                                    }
-                                                )
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-
+                            RefreshRows(config, true, onConfigChange)
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.overscrollEffectSetting,
@@ -1156,117 +1062,9 @@ fun BrowserAdvancedConfigCard(
                             WtaSectionDivider()
                             PopupPolicyRows(config, true, onConfigChange)
                             WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.showFloatingBackButtonLabel,
-                                subtitle = Strings.showFloatingBackButtonHint.ifDescriptionsShown(),
-                                checked = config.showFloatingBackButton,
-                                onCheckedChange = { onConfigChange(config.copy(showFloatingBackButton = it)) }
-                            )
-                            WtaSectionDivider()
-                            Text(
-                                text = Strings.backButtonBehaviorLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(
-                                    horizontal = WtaSpacing.RowHorizontal,
-                                    vertical = WtaSpacing.ContentGap
-                                ).wtaSettingAnchor(Strings.backButtonBehaviorLabel)
-                            )
-                            AnimatedVisibility(
-                                visible = LocalShowDescriptions.current,
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Text(
-                                    text = Strings.backButtonBehaviorHint,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    ),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                WtaChip(
-                                    selected = config.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_GO_BACK,
-                                    onClick = { onConfigChange(config.copy(backButtonBehavior = com.webtoapp.data.model.WebViewConfig.BACK_GO_BACK)) },
-                                    label = Strings.backButtonGoBack,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = config.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_GO_BACK_EXIT,
-                                    onClick = { onConfigChange(config.copy(backButtonBehavior = com.webtoapp.data.model.WebViewConfig.BACK_GO_BACK_EXIT)) },
-                                    label = Strings.backButtonExitAtRoot,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = config.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_EXIT,
-                                    onClick = { onConfigChange(config.copy(backButtonBehavior = com.webtoapp.data.model.WebViewConfig.BACK_EXIT)) },
-                                    label = Strings.backButtonExitApp,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = config.backButtonBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS,
-                                    onClick = { onConfigChange(config.copy(backButtonBehavior = com.webtoapp.data.model.WebViewConfig.BACK_JS)) },
-                                    label = Strings.backButtonRunJs,
-                                    showSelectedCheck = false
-                                )
-                            }
+                            BackNavigationRows(config, true, onConfigChange)
                             WtaSectionDivider()
                             VolumeKeyRow(config, true, false, onConfigChange)
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.autoRefreshSettingLabel,
-                                checked = config.autoRefreshEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(autoRefreshEnabled = it)) }
-                            )
-
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.autoRefreshSettingLabel, config.autoRefreshEnabled),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column {
-                                    WtaSectionDivider()
-                                    WtaSliderRow(
-                                        title = Strings.autoRefreshIntervalLabel,
-                                        value = config.autoRefreshIntervalSec.toFloat(),
-                                        onValueChange = { onConfigChange(config.copy(autoRefreshIntervalSec = it.toInt())) },
-                                        valueLabel = Strings.autoRefreshIntervalValue(config.autoRefreshIntervalSec),
-                                        valueRange = 5f..600f
-                                    )
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState())
-                                            .padding(horizontal = WtaSpacing.RowHorizontal),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        listOf(30, 60, 120, 300).forEach { sec ->
-                                            WtaChip(
-                                                selected = config.autoRefreshIntervalSec == sec,
-                                                onClick = { onConfigChange(config.copy(autoRefreshIntervalSec = sec)) },
-                                                label = Strings.autoRefreshIntervalValue(sec),
-                                                showSelectedCheck = false
-                                            )
-                                        }
-                                    }
-                                    WtaSectionDivider()
-                                    WtaToggleRow(
-                                        title = Strings.autoRefreshShowCountdownLabel,
-                                        subtitle = Strings.autoRefreshShowCountdownDesc.ifDescriptionsShown(),
-                                        checked = config.autoRefreshShowCountdown,
-                                        onCheckedChange = { onConfigChange(config.copy(autoRefreshShowCountdown = it)) }
-                                    )
-                                }
-                            }
                         }
                     }
 
@@ -1423,223 +1221,6 @@ fun BrowserAdvancedConfigCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ViewportModeSelector(
-    config: WebViewConfig,
-    onConfigChange: (WebViewConfig) -> Unit
-) {
-    Column(
-        modifier = Modifier.padding(
-            horizontal = WtaSpacing.RowHorizontal,
-            vertical = WtaSpacing.ContentGap
-        ),
-        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-    ) {
-        Text(
-            text = Strings.viewportModeTitle,
-            modifier = Modifier.wtaSettingAnchor(Strings.viewportModeTitle),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        AnimatedVisibility(
-            visible = LocalShowDescriptions.current,
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            Text(
-                text = Strings.viewportModeDescription,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-            val viewportOptions = listOf(
-                ViewportMode.DEFAULT to Pair(Strings.viewportModeDefault, Icons.Outlined.Web),
-                ViewportMode.FIT_SCREEN to Pair(Strings.viewportModeFitScreen, Icons.Outlined.Fullscreen),
-                ViewportMode.DESKTOP to Pair(Strings.viewportModeDesktop, Icons.Outlined.DesktopWindows),
-                ViewportMode.CUSTOM to Pair(Strings.viewportModeCustom, Icons.Outlined.Tune)
-            )
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                viewportOptions.forEach { (mode, pair) ->
-                    val (label, icon) = pair
-                    val selected = config.viewportMode == mode
-                    WtaChip(
-                        selected = selected,
-                        onClick = { onConfigChange(config.copy(viewportMode = mode)) },
-                        label = label,
-                        leadingIcon = if (selected) icon else null,
-                        showSelectedCheck = false
-                    )
-                }
-            }
-
-            AnimatedVisibility(
-                visible = config.viewportMode == ViewportMode.CUSTOM || wtaSettingRequested(Strings.viewportCustomWidth),
-                enter = CardExpandTransition,
-                exit = CardCollapseTransition
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                    Text(
-                        text = Strings.viewportCustomWidthPresets,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    val presets = listOf(
-                        320 to "Mobile S",
-                        375 to "Mobile",
-                        414 to "Mobile L",
-                        768 to "Tablet",
-                        1024 to "iPad Pro",
-                        1280 to "Laptop",
-                        1920 to "Desktop"
-                    )
-                    val currentWidth = config.customViewportWidth.coerceIn(0, 3840)
-                    val displayWidth = if (currentWidth == 0) 0 else currentWidth
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
-                    ) {
-                        presets.forEach { (px, label) ->
-                            val isSelected = displayWidth == px
-                            WtaChip(
-                                selected = isSelected,
-                                onClick = {
-                                    onConfigChange(config.copy(customViewportWidth = px))
-                                },
-                                label = "$label ($px)",
-                                showSelectedCheck = false
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
-                        value = if (displayWidth == 0) "" else displayWidth.toString(),
-                        onValueChange = { input ->
-                            val width = input.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0
-                            val clamped = width.coerceIn(0, 3840)
-                            onConfigChange(config.copy(customViewportWidth = clamped))
-                        },
-                        label = { Text(Strings.viewportCustomWidth, modifier = Modifier.wtaSettingAnchor(Strings.viewportCustomWidth)) },
-                        placeholder = { Text("320-3840") },
-                        suffix = { Text("px") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                        ),
-                        supportingText = {
-                            Text(
-                                if (displayWidth in 1..3840) "${Strings.viewportCustomWidth}: ${displayWidth}px"
-                                else Strings.viewportCustomWidthHint
-                            )
-                        },
-                        isError = displayWidth > 0 && (displayWidth < 320 || displayWidth > 3840),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun BrowserToolbarCard(
-    enabled: Boolean,
-    webViewConfig: WebViewConfig = WebViewConfig(),
-    onEnabledChange: (Boolean) -> Unit,
-    onWebViewConfigChange: (WebViewConfig) -> Unit = {}
-) {
-    WtaSettingCard {
-        WtaToggleRow(
-            icon = Icons.Outlined.WebAsset,
-            title = Strings.browserToolbarLabel,
-            checked = enabled,
-            onCheckedChange = onEnabledChange
-        )
-
-        AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.browserToolbarLabel, enabled),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            Column {
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowTitleLabel,
-                    subtitle = Strings.toolbarShowTitleHint.ifDescriptionsShown(),
-                    checked = webViewConfig.toolbarShowTitle,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowTitle = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowUrlLabel,
-                    subtitle = Strings.toolbarShowUrlHint.ifDescriptionsShown(),
-                    checked = webViewConfig.toolbarShowUrl,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowUrl = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowBackLabel,
-                    checked = webViewConfig.toolbarShowBack,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowBack = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowForwardLabel,
-                    checked = webViewConfig.toolbarShowForward,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowForward = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowRefreshLabel,
-                    checked = webViewConfig.toolbarShowRefresh,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowRefresh = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowConsoleLabel,
-                    checked = webViewConfig.toolbarShowConsole,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowConsole = it))
-                    }
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.toolbarShowFindLabel,
-                    checked = webViewConfig.toolbarShowFind,
-                    onCheckedChange = {
-                        onWebViewConfigChange(webViewConfig.copy(toolbarShowFind = it))
-                    }
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun FullscreenModeCard(
     enabled: Boolean,
@@ -1652,7 +1233,6 @@ fun FullscreenModeCard(
     onWebViewConfigChange: (WebViewConfig) -> Unit = {}
 ) {
     var statusBarConfigExpanded by rememberWtaSettingExpansion(Strings.statusBarCustomizeLabel)
-    var perSidePaddingExpanded by rememberWtaSettingExpansion(Strings.fullscreenPaddingPerSide)
     var statusBarModeTab by remember { mutableStateOf(0) }
 
     WtaSettingCard {
@@ -1714,82 +1294,7 @@ fun FullscreenModeCard(
                     }
                 }
 
-                WtaSectionDivider()
-                WtaSliderRow(
-                    title = Strings.fullscreenContentPadding,
-                    subtitle = Strings.fullscreenContentPaddingHint.ifDescriptionsShown(),
-                    value = webViewConfig.fullscreenContentPaddingDp.toFloat(),
-                    onValueChange = {
-                        onWebViewConfigChange(
-                            webViewConfig.copy(fullscreenContentPaddingDp = it.toInt())
-                        )
-                    },
-                    valueLabel = "${webViewConfig.fullscreenContentPaddingDp}dp",
-                    valueRange = 0f..48f,
-                    presets = listOf("0dp" to 0f, "8dp" to 8f, "16dp" to 16f, "24dp" to 24f)
-                )
-
-                WtaSectionDivider()
-                WtaChoiceRow(
-                    title = Strings.fullscreenPaddingPerSide,
-                    icon = Icons.Outlined.Padding,
-                    value = if (perSidePaddingExpanded) Strings.collapse else Strings.expand,
-                    isExpanded = perSidePaddingExpanded,
-                    onClick = { perSidePaddingExpanded = !perSidePaddingExpanded }
-                )
-                AnimatedVisibility(
-                    visible = perSidePaddingExpanded,
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
-                    Column {
-                        val uniform = webViewConfig.fullscreenContentPaddingDp
-                        WtaSliderRow(
-                            title = Strings.paddingSideTop,
-                            value = (webViewConfig.fullscreenContentPaddingTopDp ?: uniform).toFloat(),
-                            onValueChange = {
-                                onWebViewConfigChange(
-                                    webViewConfig.copy(fullscreenContentPaddingTopDp = it.toInt())
-                                )
-                            },
-                            valueLabel = "${webViewConfig.fullscreenContentPaddingTopDp ?: uniform}dp",
-                            valueRange = 0f..48f
-                        )
-                        WtaSliderRow(
-                            title = Strings.paddingSideBottom,
-                            value = (webViewConfig.fullscreenContentPaddingBottomDp ?: uniform).toFloat(),
-                            onValueChange = {
-                                onWebViewConfigChange(
-                                    webViewConfig.copy(fullscreenContentPaddingBottomDp = it.toInt())
-                                )
-                            },
-                            valueLabel = "${webViewConfig.fullscreenContentPaddingBottomDp ?: uniform}dp",
-                            valueRange = 0f..48f
-                        )
-                        WtaSliderRow(
-                            title = Strings.paddingSideLeft,
-                            value = (webViewConfig.fullscreenContentPaddingStartDp ?: uniform).toFloat(),
-                            onValueChange = {
-                                onWebViewConfigChange(
-                                    webViewConfig.copy(fullscreenContentPaddingStartDp = it.toInt())
-                                )
-                            },
-                            valueLabel = "${webViewConfig.fullscreenContentPaddingStartDp ?: uniform}dp",
-                            valueRange = 0f..48f
-                        )
-                        WtaSliderRow(
-                            title = Strings.paddingSideRight,
-                            value = (webViewConfig.fullscreenContentPaddingEndDp ?: uniform).toFloat(),
-                            onValueChange = {
-                                onWebViewConfigChange(
-                                    webViewConfig.copy(fullscreenContentPaddingEndDp = it.toInt())
-                                )
-                            },
-                            valueLabel = "${webViewConfig.fullscreenContentPaddingEndDp ?: uniform}dp",
-                            valueRange = 0f..48f
-                        )
-                    }
-                }
+                FullscreenPaddingRows(webViewConfig, enabled, onWebViewConfigChange)
 
                 AnimatedVisibility(
                     visible = wtaSettingChildrenVisible(Strings.showStatusBar, showStatusBar),
@@ -2562,22 +2067,6 @@ fun SpecialSettingsCard(
                                 icon = Icons.Outlined.Image,
                                 checked = config.enableImageRepair,
                                 onCheckedChange = { onConfigChange(config.copy(enableImageRepair = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.scrollMemoryTitle,
-                                subtitle = Strings.scrollMemoryDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.BookmarkBorder,
-                                checked = config.enableScrollMemory,
-                                onCheckedChange = { onConfigChange(config.copy(enableScrollMemory = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.backStatePreservationTitle,
-                                subtitle = Strings.backStatePreservationDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.History,
-                                checked = config.enableBackStatePreservation,
-                                onCheckedChange = { onConfigChange(config.copy(enableBackStatePreservation = it)) }
                             )
                             WtaSectionDivider()
                             WtaToggleRow(
