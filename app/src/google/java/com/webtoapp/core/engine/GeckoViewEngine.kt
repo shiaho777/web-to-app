@@ -1,9 +1,16 @@
 package com.webtoapp.core.engine
 
+import com.webtoapp.core.webview.viewportDocumentScript
+import com.webtoapp.data.model.pageScale
+import com.webtoapp.data.model.resolvedDisplaySettings
+import com.webtoapp.data.model.ViewportMode
+import com.webtoapp.data.model.activeViewport
 import com.webtoapp.core.webview.LocalHttpToSocksBridge
 import com.webtoapp.core.webview.LocalProxyHosts
 import com.webtoapp.core.kernel.pageScript
 import com.webtoapp.data.model.offlinePolicy
+import com.webtoapp.data.model.readingPolicy
+import com.webtoapp.core.webview.ScrollMemoryScript
 import com.webtoapp.core.kernel.runtimeBrowserIdentity
 import android.net.Uri
 import com.webtoapp.data.model.geckoBrowserPolicy
@@ -465,7 +472,7 @@ class GeckoViewEngine(
         }
 
         @Volatile
-        private var autoplayAllowed: Boolean = true
+        private var autoplayAllowed: Boolean = false
 
         fun applyAutoplayPolicy(allowed: Boolean) {
             autoplayAllowed = allowed
@@ -602,7 +609,7 @@ class GeckoViewEngine(
             if (policy.laxByDefault) prefs["network.cookie.sameSite.laxByDefault"] = true
             prefs["security.mixed_content.block_active_content"] = policy.blockActiveContent
             prefs["security.mixed_content.block_display_content"] = policy.blockDisplayContent
-            prefs["media.autoplay.default"] = if (autoplayAllowed) 0 else 1
+            prefs["media.autoplay.default"] = if (autoplayAllowed) 0 else 5
             prefs["apz.overscroll.enabled"] = overscrollEffectEnabled
 
             if (antiCaptureActive) {
@@ -736,7 +743,7 @@ class GeckoViewEngine(
     private var lastGeckoViewportMode: Int = GeckoSessionSettings.VIEWPORT_MODE_MOBILE
     private var lastAllowJavascript: Boolean = true
     private var lastUserAgentOverride: String? = null
-    private var pageZoomInjectedUrl: String? = null
+    private var layoutInjectedUrl: String? = null
     private var backgroundMediaInjectedUrl: String? = null
 
     private var displayDetached = false
@@ -764,8 +771,8 @@ class GeckoViewEngine(
         proxyClient?.close()
         proxyClient = if (LocalHttpToSocksBridge.isRunning()) LocalHttpToSocksBridge.requestedHosts.attach() else null
         this.callback = callback
-        this.lastConfig = config
-        pageZoomInjectedUrl = null
+        this.lastConfig = config.resolvedDisplaySettings()
+        layoutInjectedUrl = null
 
         val echInfo = if (config.dnsMode != "SYSTEM") {
             applyDnsConfig(config.dnsConfig)
@@ -810,12 +817,12 @@ class GeckoViewEngine(
             else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
         this.lastGeckoUaMode = geckoUaMode
 
-        val geckoViewportMode = when {
-            browser.desktop -> GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
-            config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN ||
-                config.viewportMode == com.webtoapp.data.model.ViewportMode.DESKTOP ->
+        val geckoViewportMode = when (config.activeViewport) {
+            ViewportMode.DESKTOP -> GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
+            ViewportMode.CUSTOM, ViewportMode.FIT_SCREEN -> GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+            ViewportMode.DEFAULT -> if (browser.desktop && config.pageScale == 10000) {
                 GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
-            else -> GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+            } else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
         }
         this.lastGeckoViewportMode = geckoViewportMode
         this.lastAllowJavascript = config.javaScriptEnabled
@@ -2101,13 +2108,17 @@ class GeckoViewEngine(
         evaluateJavascript(com.webtoapp.core.webview.BackgroundMediaScript.INSTALL, null)
     }
 
-    private fun injectPageZoomIfNeeded(url: String?) {
+    private fun injectLayoutIfNeeded(url: String?) {
         val cfg = lastConfig ?: return
         if (!cfg.javaScriptEnabled) return
-        val script = com.webtoapp.core.webview.pageZoomDocumentScript(cfg.pageZoomPercent, cfg.pageZoomBasisPoints) ?: return
+        val script = listOfNotNull(
+            com.webtoapp.core.webview.pageZoomDocumentScript(cfg.pageZoomPercent, cfg.pageZoomBasisPoints),
+            viewportDocumentScript(cfg)
+        ).joinToString("\n")
+        if (script.isBlank()) return
         if (url.isNullOrBlank() || url.startsWith("javascript:") || url.startsWith("about:")) return
-        if (pageZoomInjectedUrl == url) return
-        pageZoomInjectedUrl = url
+        if (layoutInjectedUrl == url) return
+        layoutInjectedUrl = url
         evaluateJavascript(script, null)
     }
 
@@ -2116,7 +2127,7 @@ class GeckoViewEngine(
             override fun onPageStart(session: GeckoSession, url: String) {
                 if (!url.startsWith("javascript:")) {
                     if (this@GeckoViewEngine.session === session) logins?.loading(url)
-                    pageZoomInjectedUrl = null
+                    layoutInjectedUrl = null
                     backgroundMediaInjectedUrl = null
                     pluginInjectedUrl = null
                 }
@@ -2132,6 +2143,9 @@ class GeckoViewEngine(
                     }
                     if (this@GeckoViewEngine.session === session) {
                         if (identityScript.isNotBlank()) evaluateJavascript(identityScript, null)
+                        if (lastConfig?.readingPolicy(website = false)?.mode?.onReturn == true) {
+                            evaluateJavascript(ScrollMemoryScript.INSTALL + "window.__wtaScrollMemory.scheduleRestore();", null)
+                        }
                         lastConfig?.offlinePolicy()?.takeIf { it.mode.runtime }?.let { policy ->
                             val settings = org.json.JSONObject()
                                 .put("id", offlineOwner)
@@ -2143,7 +2157,7 @@ class GeckoViewEngine(
                         }
                     }
                     injectBackgroundMediaScript(currentUrl)
-                    injectPageZoomIfNeeded(currentUrl)
+                    injectLayoutIfNeeded(currentUrl)
                     injectPagePluginsIfNeeded(currentUrl)
                 }
             }

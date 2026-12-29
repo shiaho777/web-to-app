@@ -1,5 +1,11 @@
 package com.webtoapp.ui.webview
 
+import com.webtoapp.data.model.unifyBrowserContent
+import com.webtoapp.ui.shell.ShellActivityInit
+import com.webtoapp.data.model.refreshIntervalSeconds
+import com.webtoapp.data.model.BackButtonPosition
+import com.webtoapp.data.model.backButtonPosition
+import com.webtoapp.data.model.backAtRoot
 import com.webtoapp.core.shell.cleartextPolicy
 import com.webtoapp.core.apkbuilder.previewCleartextPolicy
 import com.webtoapp.data.model.mediaReadKinds
@@ -121,13 +127,12 @@ import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.WindowHelper
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
 import com.webtoapp.ui.shared.stableTopForeground
-import com.webtoapp.ui.shared.effectiveBottomContentPadding
+import com.webtoapp.ui.shared.browserContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.ui.shell.ConsoleLevel
 import com.webtoapp.ui.shell.ConsoleLogEntry
 import com.webtoapp.ui.shell.ConsolePanel
-import com.webtoapp.ui.shell.ShellWebViewNavigation
 import com.webtoapp.ui.shell.GeolocationPermissionsSingleton
 import java.io.File
 import com.webtoapp.core.stats.AppUsageTracker
@@ -308,7 +313,6 @@ open class WebViewActivity : AppCompatActivity() {
     internal var geolocationPolicy: String = "ALWAYS_ASK"
     internal var geolocationAccuracy: String = "COARSE"
 
-    internal var enableBackStatePreservation: Boolean = false
 
     private var activeFollowSystemDarkMode: Boolean? = null
 
@@ -1111,7 +1115,6 @@ open class WebViewActivity : AppCompatActivity() {
             isTest = !testUrl.isNullOrBlank()
         )
 
-        enableBackStatePreservation = previewApp?.webViewConfig?.enableBackStatePreservation ?: false
         backgroundMedia.enabled = previewApp?.webViewConfig?.backgroundMediaPlayback == true
         activeFollowSystemDarkMode = previewApp?.webViewConfig?.followSystemDarkMode
         com.webtoapp.core.engine.GeckoViewEngine.applyEnterpriseRootsEnabled(
@@ -1143,7 +1146,6 @@ open class WebViewActivity : AppCompatActivity() {
                     resolvedSavedApp = app
                     if (app.name.isNotBlank()) applySeparateTaskDescription(app.name, app.iconPath)
                     if (previewApp == null) {
-                        enableBackStatePreservation = app.webViewConfig.enableBackStatePreservation
                         backgroundMedia.enabled = app.webViewConfig.backgroundMediaPlayback
                         activeFollowSystemDarkMode = app.webViewConfig.followSystemDarkMode
                         com.webtoapp.core.engine.GeckoViewEngine.applyEnterpriseRootsEnabled(
@@ -1225,69 +1227,15 @@ open class WebViewActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                when {
-                    customView != null -> hideCustomView()
-                    else -> {
-
-                        val wv = webView
-                        val backBehavior = (previewApp ?: resolvedSavedApp)?.webViewConfig?.backButtonBehavior
-                        if (backBehavior == com.webtoapp.data.model.WebViewConfig.BACK_EXIT) {
-                            finish()
-                            return
-                        }
-                        val confirmExit = backBehavior != com.webtoapp.data.model.WebViewConfig.BACK_GO_BACK_EXIT
-                        if (backBehavior == com.webtoapp.data.model.WebViewConfig.BACK_JS) {
-                            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, browserSurface) { prevented ->
-                                if (prevented) return@dispatchBack
-                                if (wv != null) {
-                                    ShellWebViewNavigation.goBackOrFinish(
-                                        this@WebViewActivity,
-                                        wv,
-                                        useJsHistoryBack = enableBackStatePreservation,
-                                        confirmExit = confirmExit,
-                                    )
-                                } else {
-                                    ShellWebViewNavigation.goBackOrFinish(
-                                        this@WebViewActivity,
-                                        browserSurface,
-                                        confirmExit = confirmExit,
-                                    )
-                                }
-                            }
-                            return
-                        }
-                        if (wv != null) {
-                            wv.evaluateJavascript("""
-                                (function() {
-                                    var evt = new KeyboardEvent('keydown', {
-                                        key: 'Escape', code: 'Escape',
-                                        keyCode: 27, which: 27,
-                                        bubbles: true, cancelable: true
-                                    });
-                                    return !document.dispatchEvent(evt);
-                                })();
-                            """.trimIndent()) { result ->
-                                if (result == "true") {
-
-                                    return@evaluateJavascript
-                                }
-
-                                ShellWebViewNavigation.goBackOrFinish(
-                                    this@WebViewActivity,
-                                    wv,
-                                    useJsHistoryBack = enableBackStatePreservation,
-                                    confirmExit = confirmExit,
-                                )
-                            }
-                        } else {
-                            ShellWebViewNavigation.goBackOrFinish(
-                                this@WebViewActivity,
-                                browserSurface,
-                                confirmExit = confirmExit,
-                            )
-                        }
-                    }
+                if (customView != null) {
+                    hideCustomView()
+                    return
                 }
+                val web = (previewApp ?: resolvedSavedApp)?.unifyBrowserContent()?.webViewConfig
+                ShellActivityInit.handleBrowserBack(
+                    this@WebViewActivity, webView, browserSurface, web?.backButtonBehavior,
+                    web?.javaScriptEnabled != false, web?.enableBackStatePreservation == true
+                )
             }
         })
     }
@@ -1815,7 +1763,7 @@ fun WebViewScreen(
         enabled = autoRefreshConfig?.autoRefreshEnabled == true &&
             (webApp?.activationEnabled != true || isActivated) &&
             (browserSurfaceRef != null || webViewRef != null),
-        intervalSec = autoRefreshConfig?.autoRefreshIntervalSec ?: 60,
+        intervalSec = autoRefreshConfig?.refreshIntervalSeconds ?: 60,
         sessionKey = webApp?.id,
         onReload = { reloadBrowser() }
     )
@@ -2712,7 +2660,8 @@ fun WebViewScreen(
 
     val toolbarEnabled = !isTestMode && webApp?.webViewConfig?.browserToolbarEnabled == true
 
-    val toolbarCfg = webApp?.webViewConfig
+    val toolbarCfg = webApp?.unifyBrowserContent()?.webViewConfig
+    val backAvailable = canGoBack || (!isTestMode && toolbarCfg?.backAtRoot == true)
     val hasAnyToolbarItem = toolbarCfg?.let {
         hasAnyToolbarItem(
             toolbarShowTitle = it.toolbarShowTitle,
@@ -2828,15 +2777,11 @@ fun WebViewScreen(
                     showForward = isTestMode || browserToolbarVisibility?.showForward == true,
                     showRefresh = isTestMode || browserToolbarVisibility?.showRefresh == true ||
                         chromeHost.refreshAction != null,
-                    canGoBack = canGoBack,
+                    canGoBack = backAvailable,
                     canGoForward = canGoForward,
                     onBack = {
                         (context as? AppCompatActivity)?.let { activity ->
-                            if (browserSurfaceRef != null) {
-                                ShellWebViewNavigation.goBackOrFinish(activity, browserSurfaceRef)
-                            } else {
-                                ShellWebViewNavigation.goBackOrFinish(activity, webViewRef)
-                            }
+                            activity.onBackPressedDispatcher.onBackPressed()
                         }
                     },
                     onForward = { browserSurfaceRef?.goForward() ?: webViewRef?.goForward() },
@@ -2881,28 +2826,11 @@ fun WebViewScreen(
         val barOverlaysContent = previewBgType?.name == "IMAGE" ||
             previewMode == com.webtoapp.data.model.StatusBarColorMode.TRANSPARENT
 
-        val padTop = (webApp?.webViewConfig?.fullscreenPadTop ?: 0).dp
-        val padStart = (webApp?.webViewConfig?.fullscreenPadStart ?: 0).dp
-        val padEnd = (webApp?.webViewConfig?.fullscreenPadEnd ?: 0).dp
-        val padBottom = effectiveBottomContentPadding(
-            (toolbarCfg?.fullscreenPadBottom ?: 0).dp,
-            toolbarCfg?.keyboardAdjustMode
+        val contentPadding = browserContentPadding(
+            padding, toolbarCfg, hideToolbar, shouldShowTopBar, actualStatusBarPadding, barOverlaysContent
         )
-        val bottomBandPx = with(density) { padBottom.toPx() }
+        val bottomBandPx = with(density) { contentPadding.calculateBottomPadding().toPx() }
         val bands = Modifier.pageEdgeBands(appearance, bottomBandPx)
-
-        val contentPadding = when {
-            !hideToolbar || shouldShowTopBar -> padding
-            webApp?.webViewConfig?.showStatusBarInFullscreen == true -> {
-                PaddingValues(
-                    top = (if (barOverlaysContent) 0.dp else actualStatusBarPadding) + padTop,
-                    start = padStart,
-                    end = padEnd,
-                    bottom = padBottom
-                )
-            }
-            else -> PaddingValues(top = padTop, start = padStart, end = padEnd, bottom = padBottom)
-        }
         val bandModifier = if (hideToolbar && !shouldShowTopBar) bands else Modifier
         val contentModifier = bandModifier.fillMaxSize().padding(contentPadding).then(
             if (isMultiWeb) {
@@ -3297,9 +3225,6 @@ fun WebViewScreen(
                                             allowFileAccessFromFileURLs = currentApp.webViewConfig.allowFileAccessFromFileURLs
                                             @Suppress("DEPRECATION")
                                             allowUniversalAccessFromFileURLs = currentApp.webViewConfig.allowUniversalAccessFromFileURLs
-                                            javaScriptEnabled = currentApp.htmlConfig?.enableJavaScript ?: true
-                                            domStorageEnabled = currentApp.htmlConfig?.enableLocalStorage ?: true
-                                            mediaPlaybackRequiresUserGesture = false
                                         }
                                     }
 
@@ -3475,10 +3400,7 @@ fun WebViewScreen(
 
             ServerPreviewOverlay(previewState) { previewRetry++ }
 
-            if (webApp?.webViewConfig?.showFloatingBackButton == true &&
-                !shouldShowTopBar &&
-                canGoBack
-            ) {
+            if (!isTestMode && toolbarCfg?.backButtonPosition == BackButtonPosition.FLOATING && backAvailable) {
                 var fabAlpha by remember { mutableFloatStateOf(0.9f) }
                 var fadeKey by remember { mutableIntStateOf(0) }
 
@@ -3498,11 +3420,7 @@ fun WebViewScreen(
                     onClick = {
                         fadeKey++
                         (context as? AppCompatActivity)?.let { activity ->
-                            if (browserSurfaceRef != null) {
-                                ShellWebViewNavigation.goBackOrFinish(activity, browserSurfaceRef)
-                            } else {
-                                ShellWebViewNavigation.goBackOrFinish(activity, webViewRef)
-                            }
+                            activity.onBackPressedDispatcher.onBackPressed()
                         }
                     },
                     modifier = Modifier

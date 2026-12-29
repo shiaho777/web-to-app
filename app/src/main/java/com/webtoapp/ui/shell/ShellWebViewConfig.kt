@@ -121,7 +121,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         decodeBase64Mode = try {
             com.webtoapp.data.model.Base64DeepLinkMode.valueOf(config.webViewConfig.decodeBase64Mode)
         } catch (e: Exception) { com.webtoapp.data.model.Base64DeepLinkMode.GESTURE_ONLY },
-        mediaAutoplayEnabled = config.webViewConfig.mediaAutoplayEnabled || isLocalFileApp,
+        mediaAutoplayEnabled = config.webViewConfig.mediaAutoplayEnabled,
         mediaAutoplayScope = try {
             com.webtoapp.data.model.MediaAutoplayScope.valueOf(config.webViewConfig.mediaAutoplayScope)
         } catch (e: Exception) { com.webtoapp.data.model.MediaAutoplayScope.VIDEO_ONLY },

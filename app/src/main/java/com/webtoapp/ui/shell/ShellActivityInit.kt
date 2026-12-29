@@ -1,5 +1,8 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.core.webview.PageKeyEvents
+import com.webtoapp.core.engine.BrowserSurface
+import com.webtoapp.data.model.backBehavior
 import android.view.KeyEvent
 import android.webkit.WebView
 import android.widget.Toast
@@ -143,48 +146,54 @@ object ShellActivityInit {
                 val config = getShellConfig()
                 val webView = getWebView()
                 val surface = getBrowserSurface()
-                val behavior = config?.webViewConfig?.backButtonBehavior ?: WebViewConfig.BACK_GO_BACK
-
-                fun navigate() {
-                    val confirmExit = behavior != WebViewConfig.BACK_GO_BACK_EXIT
-                    if (webView != null) {
-                        ShellWebViewNavigation.goBackOrFinish(
-                            activity,
-                            webView,
-                            useJsHistoryBack = config?.webViewConfig?.enableBackStatePreservation == true,
-                            confirmExit = confirmExit
-                        )
-                    } else {
-                        ShellWebViewNavigation.goBackOrFinish(activity, surface, confirmExit = confirmExit)
-                    }
-                }
-
+                val web = config?.webViewConfig
                 withTvCursorBack(config?.androidTvMode == true, webView) {
-                    when {
-                        behavior == WebViewConfig.BACK_EXIT -> activity.finish()
-                        behavior == WebViewConfig.BACK_JS -> {
-                            com.webtoapp.core.webview.PageKeyEvents.dispatchBack(webView, surface) { prevented ->
-                                if (!prevented) navigate()
-                            }
-                        }
-                        webView != null -> {
-                            webView.evaluateJavascript("""
-                                (function() {
-                                    var evt = new KeyboardEvent('keydown', {
-                                        key: 'Escape', code: 'Escape',
-                                        keyCode: 27, which: 27,
-                                        bubbles: true, cancelable: true
-                                    });
-                                    return !document.dispatchEvent(evt);
-                                })();
-                            """.trimIndent()) { result ->
-                                if (result != "true") navigate()
-                            }
-                        }
-                        else -> navigate()
-                    }
+                    handleBrowserBack(
+                        activity, webView, surface, web?.backButtonBehavior,
+                        web?.javaScriptEnabled != false, web?.enableBackStatePreservation == true
+                    )
                 }
             }
+        }
+    }
+
+    fun handleBrowserBack(
+        activity: AppCompatActivity,
+        webView: WebView?,
+        surface: BrowserSurface?,
+        behavior: String?,
+        scripts: Boolean,
+        preserve: Boolean
+    ) {
+        val action = backBehavior(behavior, scripts)
+        fun navigate() {
+            if (activity.isFinishing || activity.isDestroyed) return
+            val confirm = action != WebViewConfig.BACK_GO_BACK_EXIT
+            if (webView != null) {
+                ShellWebViewNavigation.goBackOrFinish(activity, webView, scripts && preserve, confirm)
+            } else {
+                ShellWebViewNavigation.goBackOrFinish(activity, surface, confirmExit = confirm)
+            }
+        }
+
+        when {
+            action == WebViewConfig.BACK_EXIT -> activity.finish()
+            action == WebViewConfig.BACK_JS -> PageKeyEvents.dispatchBack(webView, surface) { prevented ->
+                if (!prevented) navigate()
+            }
+            scripts && webView != null -> webView.evaluateJavascript("""
+                (function() {
+                    var evt = new KeyboardEvent('keydown', {
+                        key: 'Escape', code: 'Escape',
+                        keyCode: 27, which: 27,
+                        bubbles: true, cancelable: true
+                    });
+                    return !document.dispatchEvent(evt);
+                })();
+            """.trimIndent()) { result ->
+                if (result != "true") navigate()
+            }
+            else -> navigate()
         }
     }
 }

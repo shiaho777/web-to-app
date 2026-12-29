@@ -3,7 +3,12 @@ package com.webtoapp.ui.shared
 import android.app.Activity
 import android.view.View
 import android.view.ViewTreeObserver
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.webtoapp.data.model.WebViewConfig
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
@@ -78,6 +83,29 @@ internal fun webViewScaffoldInsets(
     } else {
         systemInsets
     }
+}
+
+@Composable
+internal fun browserContentPadding(
+    scaffold: PaddingValues,
+    web: WebViewConfig?,
+    fullscreen: Boolean,
+    toolbar: Boolean,
+    statusBar: Dp,
+    overlay: Boolean
+): PaddingValues {
+    if (!fullscreen || web == null) return scaffold
+    val direction = LocalLayoutDirection.current
+    val base = if (toolbar) scaffold else PaddingValues(
+        top = if (web.showStatusBarInFullscreen && !overlay) statusBar else 0.dp
+    )
+    val bottom = effectiveBottomContentPadding(web.fullscreenPadBottom.coerceIn(0, 48).dp, web.keyboardAdjustMode)
+    return PaddingValues(
+        start = base.calculateStartPadding(direction) + web.fullscreenPadStart.coerceIn(0, 48).dp,
+        top = base.calculateTopPadding() + web.fullscreenPadTop.coerceIn(0, 48).dp,
+        end = base.calculateEndPadding(direction) + web.fullscreenPadEnd.coerceIn(0, 48).dp,
+        bottom = base.calculateBottomPadding() + bottom
+    )
 }
 
 @Composable
