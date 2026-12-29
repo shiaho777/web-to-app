@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import com.webtoapp.core.ai.ApiKeyRotation
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
@@ -49,7 +48,6 @@ private fun AiEditorFrame(
     title: String,
     valid: Boolean,
     save: () -> Unit,
-    secure: Boolean = false,
     check: AiCheck? = null,
     button: String = Strings.btnSave,
     extra: @Composable RowScope.() -> Unit = {},
@@ -58,8 +56,7 @@ private fun AiEditorFrame(
     Dialog(
         onDismissRequest = { vm.open(null) },
         properties = DialogProperties(
-            usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
-            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
+            usePlatformDefaultWidth = false, decorFitsSystemWindows = false
         )
     ) {
         val view = LocalView.current
@@ -129,7 +126,7 @@ internal fun ServiceEditor(target: AiEditor.Service, data: AiSettings, vm: AiSet
     val testing = status.value?.success == null && status.value != null
     AiEditorFrame(
         vm, if (initial == null) Strings.aiAddService else Strings.aiEditService,
-        valid && !duplicate, { vm.saveKeys(target, configs) }, secure = secret.isNotEmpty(), check = status.value,
+        valid && !duplicate, { vm.saveKeys(target, configs) }, check = status.value,
         extra = {
             WtaButton({
                 val first = configs.first()

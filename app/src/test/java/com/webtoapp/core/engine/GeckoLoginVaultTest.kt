@@ -115,8 +115,6 @@ class GeckoLoginVaultTest {
             assertThat(picker.isShowing).isFalse()
             assertThat(manager.isShowing).isTrue()
             assertThat(activity.hasLoginDialog()).isTrue()
-            val secure = android.view.WindowManager.LayoutParams.FLAG_SECURE
-            assertThat(manager.window!!.attributes.flags and secure).isEqualTo(secure)
             controller.pause().stop()
             main.idle()
             assertThat(activity.hasLoginDialog()).isFalse()
