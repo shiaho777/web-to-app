@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import android.os.Build
 import android.text.InputType
 import android.view.View
-import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -31,7 +30,6 @@ internal fun AlertDialog.showPrivate(activity: ComponentActivity) {
     loginDialogs[activity]?.get()?.takeIf { it.isShowing }?.cancel()
     loginDialogs[activity] = WeakReference(this)
     window?.apply {
-        addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT >= 26) {
             decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
