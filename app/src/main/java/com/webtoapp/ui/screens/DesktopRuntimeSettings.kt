@@ -30,6 +30,7 @@ internal fun DesktopRuntimeSettings(
     draft: WebApp,
     busy: Boolean,
     javaScript: Boolean,
+    storage: Boolean,
     offline: OfflinePolicy,
     gecko: Boolean,
     update: (WebApp) -> Unit
@@ -66,26 +67,22 @@ internal fun DesktopRuntimeSettings(
                 BrowserDownloads(web, desktop = true, javaScript = javaScript, enabled = !busy, change = ::change)
                 WtaSectionDivider()
                 PopupPolicyRows(web, !busy && javaScript, ::change)
-                setting(Strings.zoomSetting, web.zoomEnabled) { change(web.copy(zoomEnabled = it)) }
                 if (gecko) {
                     WtaSectionDivider()
                     CookiePolicyRow(web, !busy, ::change)
                     WtaSectionDivider()
                     MixedContentPolicyRow(web, !busy, ::change)
                 }
-                setting(Strings.domStorageSetting, web.domStorageEnabled) { change(web.copy(domStorageEnabled = it)) }
                 WtaSectionDivider()
                 WtaSection(
                     title = Strings.sectionOfflineCache, headerStyle = WtaSectionHeaderStyle.Quiet,
                     collapsible = true, initiallyExpanded = false
                 ) {
-                    BrowserStorageRows(web, offline, draft.appType == AppType.WEB && javaScript,
+                    BrowserStorageRows(web, offline, draft.appType == AppType.WEB,
+                        scripts = javaScript, storage = storage,
                         desktop = true, enabled = !busy, change = ::change)
                 }
                 if (javaScript) {
-                    setting(Strings.scrollMemoryTitle, web.enableScrollMemory, web.domStorageEnabled) {
-                        change(web.copy(enableScrollMemory = it))
-                    }
                     val options = draft.apkExportConfig ?: ApkExportConfig()
                     val permissions = options.runtimePermissions
                     setting(Strings.cameraAccessTitle, permissions.camera) {
@@ -97,7 +94,6 @@ internal fun DesktopRuntimeSettings(
                     WtaSectionDivider()
                     BrowserLocationRows(web, !busy, ::change)
                     setting(Strings.compatPolyfillsTitle, web.enableCompatPolyfills) { change(web.copy(enableCompatPolyfills = it)) }
-                    setting(Strings.backStatePreservationTitle, web.enableBackStatePreservation) { change(web.copy(enableBackStatePreservation = it)) }
                     setting(Strings.imageRepairTitle, web.enableImageRepair) { change(web.copy(enableImageRepair = it)) }
                     setting(Strings.followSystemDarkModeTitle, web.followSystemDarkMode) { change(web.copy(followSystemDarkMode = it)) }
                     WtaSectionDivider()
@@ -121,23 +117,8 @@ internal fun DesktopRuntimeSettings(
             }
             AnimatedVisibility(visible = controls) {
                 Column {
-                    if (web.browserToolbarEnabled) {
-                        setting(Strings.toolbarShowTitleLabel, web.toolbarShowTitle) { change(web.copy(toolbarShowTitle = it)) }
-                        setting(Strings.toolbarShowUrlLabel, web.toolbarShowUrl) { change(web.copy(toolbarShowUrl = it)) }
-                        setting(Strings.toolbarShowBackLabel, web.toolbarShowBack) { change(web.copy(toolbarShowBack = it)) }
-                        setting(Strings.toolbarShowForwardLabel, web.toolbarShowForward) { change(web.copy(toolbarShowForward = it)) }
-                        setting(Strings.toolbarShowRefreshLabel, web.toolbarShowRefresh) { change(web.copy(toolbarShowRefresh = it)) }
-                        setting(Strings.toolbarShowFindLabel, web.toolbarShowFind) { change(web.copy(toolbarShowFind = it)) }
-                        setting(Strings.toolbarShowConsoleLabel, web.toolbarShowConsole) { change(web.copy(toolbarShowConsole = it)) }
-                    }
                     WtaSectionDivider()
                     VolumeKeyRow(web, !busy, true, ::change)
-                    setting(Strings.showFloatingBackButtonLabel, web.showFloatingBackButton) { change(web.copy(showFloatingBackButton = it)) }
-                    setting(Strings.swipeRefreshSetting, web.swipeRefreshEnabled) { change(web.copy(swipeRefreshEnabled = it)) }
-                    setting(Strings.autoRefreshSettingLabel, web.autoRefreshEnabled) { change(web.copy(autoRefreshEnabled = it)) }
-                    if (web.autoRefreshEnabled) {
-                        setting(Strings.autoRefreshShowCountdownLabel, web.autoRefreshShowCountdown) { change(web.copy(autoRefreshShowCountdown = it)) }
-                    }
                     setting(Strings.virtualController, web.virtualController.enabled) {
                         change(web.copy(virtualController = web.virtualController.copy(enabled = it)))
                     }
@@ -188,7 +169,6 @@ internal fun DesktopRuntimeSettings(
                             update(draft.copy(announcementEnabled = it, announcement = announcement.copy(enabled = it)))
                         }
                     }
-                    setting(Strings.mediaAutoplayTitle, web.mediaAutoplayEnabled, javaScript) { change(web.copy(mediaAutoplayEnabled = it)) }
                     WtaSectionDivider()
                     PlaybackRow(web, !busy && javaScript, ::change)
                     WtaSectionDivider()

@@ -224,24 +224,6 @@ internal fun OptimizationSettings(
 }
 
 @Composable
-internal fun NotificationBridgeRows(web: WebViewConfig, enabled: Boolean, change: (WebViewConfig) -> Unit) {
-    val caps = web.nativeBridgeCapabilities
-    if (!web.enableNativeBridge && !wtaSettingRequested(Strings.nativeBridgeCapsNotificationScheduled) &&
-        !wtaSettingRequested(Strings.nativeBridgeCapsNotificationPersistent)) return
-    val active = enabled && web.enableNativeBridge
-    WtaSectionDivider()
-    WtaToggleRow(
-        title = Strings.nativeBridgeCapsNotificationScheduled, checked = active && caps.notificationScheduled,
-        enabled = active, onCheckedChange = { change(web.copy(nativeBridgeCapabilities = caps.copy(notificationScheduled = it))) }
-    )
-    WtaSectionDivider()
-    WtaToggleRow(
-        title = Strings.nativeBridgeCapsNotificationPersistent, checked = active && caps.notificationPersistent,
-        enabled = active, onCheckedChange = { change(web.copy(nativeBridgeCapabilities = caps.copy(notificationPersistent = it))) }
-    )
-}
-
-@Composable
 internal fun BrowserBridgeRows(web: WebViewConfig, enabled: Boolean, change: (WebViewConfig) -> Unit) {
     val off = BridgeAccess.OFF to Strings.screenAwakeOff
     val both = BridgeAccess.BOTH to Strings.bridgeAndWeb

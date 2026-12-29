@@ -39,8 +39,9 @@ internal fun editorSettingsCatalog(
         }
     }
     card(EditorConfigCard.BROWSER_TOOLBAR, s.browserToolbarLabel, "toolbar") {
+        row(backPositionTitle(), s.toolbarShowBackLabel, s.showFloatingBackButtonLabel)
         rows(
-            s.toolbarShowTitleLabel, s.toolbarShowUrlLabel, s.toolbarShowBackLabel,
+            s.toolbarShowTitleLabel, s.toolbarShowUrlLabel,
             s.toolbarShowForwardLabel, s.toolbarShowRefreshLabel, s.toolbarShowConsoleLabel, s.toolbarShowFindLabel
         )
     }
@@ -49,10 +50,9 @@ internal fun editorSettingsCatalog(
             group(s.statusBarCustomizeLabel) { rows(s.statusBarLightModeLabel, s.statusBarDarkModeLabel) }
         }
         row(s.showNavigationBar)
-        group(s.fullscreenContentPadding) {
-            group(s.fullscreenPaddingPerSide) {
-                rows(s.paddingSideTop, s.paddingSideBottom, s.paddingSideLeft, s.paddingSideRight)
-            }
+        row(s.fullscreenContentPadding)
+        group(s.fullscreenPaddingPerSide) {
+            rows(s.paddingSideTop, s.paddingSideBottom, s.paddingSideLeft, s.paddingSideRight)
         }
     }
     card(EditorConfigCard.ORIENTATION, s.orientationModeLabel, "orientation", "landscape") {
@@ -183,12 +183,18 @@ internal fun editorSettingsCatalog(
         }
         group(s.sectionWebEngine) {
             row("JavaScript", s.enableJavaScript, "JS")
-            rows(s.domStorageSetting, s.crossOriginIsolationSetting, s.zoomSetting, s.pageZoomSettingLabel)
+            rows(s.domStorageSetting, s.crossOriginIsolationSetting)
+            group(pageLayoutTitle(), s.viewportModeTitle, "viewport") {
+                rows(s.viewportModeDefault, s.viewportModeFitScreen, s.viewportModeDesktop)
+                row(s.viewportCustomWidth, s.viewportModeCustom, s.viewportCustomWidthPresets)
+                row(s.pageZoomSettingLabel, s.pageZoomLabel)
+            }
+            row(manualZoomTitle(), s.zoomSetting)
             row(s.webTextSize, "font size", "text zoom", "字体")
-            group(s.viewportModeTitle, "viewport") { row(s.viewportCustomWidth) }
         }
         group(s.sectionNavigation) {
             group(s.swipeRefreshSetting) { row(s.swipeRefreshZoneLabel, s.swipeRefreshZoneTopEdge, s.swipeRefreshZoneAnywhere) }
+            group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
             row(s.overscrollEffectSetting)
             group(s.linkOpeningMode) {
                 row(s.openLinksInApp)
@@ -199,10 +205,9 @@ internal fun editorSettingsCatalog(
                 row(s.popupDestination, s.popupSameWindow, s.popupNewWindow, s.popupBrowser)
                 row(s.popupBlockerSetting)
             }
-            row(s.showFloatingBackButtonLabel)
             row(s.backButtonBehaviorLabel, s.backButtonGoBack, s.backButtonExitAtRoot, s.backButtonExitApp, s.backButtonRunJs)
+            row(s.backStatePreservationTitle)
             row(s.volumeKeyRouting, s.forwardVolumeKeysLabel, s.consumeVolumeKeysLabel, s.volumeSystemOnly, s.volumeSystemPage, "wta:volume")
-            group(s.autoRefreshSettingLabel) { rows(s.autoRefreshIntervalLabel, s.autoRefreshShowCountdownLabel) }
         }
         group(s.download) {
             group(s.allowWebsiteDownloads, "website downloads") {
@@ -218,7 +223,8 @@ internal fun editorSettingsCatalog(
         }
         group(s.sectionOfflineCache) {
             rows(s.freshSessionModeTitle, s.cookiePersistenceTitle)
-            if (appType == AppType.WEB) row(s.resumeLastPageOnLaunchTitle)
+            if (appType == AppType.WEB) row(readingPositionTitle(), s.scrollMemoryTitle, s.resumeLastPageOnLaunchTitle)
+            else row(readingPositionTitle(), s.scrollMemoryTitle)
             row(s.cache)
             group(s.offlineResources, "PWA", s.pwaOfflineTitle, s.staticAssetPackTitle, s.offlineVisited, s.offlineBundled, s.offlineBoth) {
                 row(s.pwaOfflineStrategyLabel, s.pwaStrategyNetworkFirst, s.pwaStrategyCacheFirst, s.pwaStrategyStaleWhileRevalidate)
@@ -248,8 +254,8 @@ internal fun editorSettingsCatalog(
     }
     card(EditorConfigCard.SPECIAL, s.specialSettingsTitle, "special") {
         group(s.notificationConfigTitle, s.nativeBridgeCapsNotification) {
-            row(s.nativeBridgeCapsNotificationScheduled, "NativeBridge")
-            row(s.nativeBridgeCapsNotificationPersistent, "NativeBridge")
+            row(s.nativeBridgeCapsNotificationScheduled, "NativeBridge", "定时通知", "scheduleNotification")
+            row(s.nativeBridgeCapsNotificationPersistent, "NativeBridge", "持久通知", "常驻通知", "startBackgroundService")
             rows(s.smartBackground, s.smartUnread, s.smartSound, s.smartVibrate, s.smartBadge, s.smartLinks)
             group(s.advancedOptions) {
                 rows(s.notificationClickUrl)
@@ -262,7 +268,7 @@ internal fun editorSettingsCatalog(
             }
         }
         group(s.specialBrowsingSectionTitle) {
-            rows(s.imageRepairTitle, s.scrollMemoryTitle, s.backStatePreservationTitle)
+            row(s.imageRepairTitle)
             row(s.followSystemDarkModeTitle, "dark", "night mode", "深色模式", "夜间模式", "暗黑模式")
             row(s.systemAutofillTitle, "Autofill", s.systemAutofillHint)
             row(s.webViewLogins, "WebView", s.webViewLoginsHint)

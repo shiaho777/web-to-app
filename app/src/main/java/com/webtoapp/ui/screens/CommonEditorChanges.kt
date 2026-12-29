@@ -66,6 +66,7 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
     browser(EditorConfigCard.BROWSER_TOOLBAR, Strings.browserToolbarLabel,
         toggle(before.browserToolbarEnabled, after.browserToolbarEnabled)) {
         copy(
+            showFloatingBackButton = it.showFloatingBackButton,
             browserToolbarEnabled = it.browserToolbarEnabled, toolbarShowTitle = it.toolbarShowTitle,
             toolbarShowUrl = it.toolbarShowUrl, toolbarShowBack = it.toolbarShowBack,
             toolbarShowForward = it.toolbarShowForward, toolbarShowRefresh = it.toolbarShowRefresh,
@@ -89,6 +90,35 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
             fullscreenContentPaddingBottomDp = it.fullscreenContentPaddingBottomDp,
             fullscreenContentPaddingStartDp = it.fullscreenContentPaddingStartDp,
             fullscreenContentPaddingEndDp = it.fullscreenContentPaddingEndDp
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, pageLayoutTitle(), after.layoutLabel) {
+        copy(
+            initialScale = it.initialScale, pageZoomPercent = it.pageZoomPercent,
+            pageZoomBasisPoints = it.pageZoomBasisPoints, viewportMode = it.viewportMode,
+            customViewportWidth = it.customViewportWidth
+        )
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, manualZoomTitle(), toggle(before.zoomEnabled, after.zoomEnabled)) {
+        copy(zoomEnabled = it.zoomEnabled)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.webTextSize) { copy(textZoomPercent = it.textZoomPercent) }
+    browser(EditorConfigCard.BROWSER_ADVANCED, "JavaScript") {
+        copy(javaScriptEnabled = it.javaScriptEnabled)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.domStorageSetting) {
+        copy(domStorageEnabled = it.domStorageEnabled)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.backButtonBehaviorLabel) {
+        copy(backButtonBehavior = it.backButtonBehavior, enableBackStatePreservation = it.enableBackStatePreservation)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.swipeRefreshSetting) {
+        copy(swipeRefreshEnabled = it.swipeRefreshEnabled, swipeRefreshZone = it.swipeRefreshZone)
+    }
+    browser(EditorConfigCard.BROWSER_ADVANCED, Strings.autoRefreshSettingLabel) {
+        copy(
+            autoRefreshEnabled = it.autoRefreshEnabled, autoRefreshIntervalSec = it.autoRefreshIntervalSec,
+            autoRefreshShowCountdown = it.autoRefreshShowCountdown
         )
     }
     browser(EditorConfigCard.BROWSER_ADVANCED, Strings.volumeKeyRouting) {
@@ -141,10 +171,13 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
             nativeBridgeCapabilities = nativeBridgeCapabilities.copy(download = it.nativeBridgeCapabilities.download)
         )
     }
+    browser(EditorConfigCard.BROWSER_ADVANCED, readingPositionTitle()) {
+        copy(enableScrollMemory = it.enableScrollMemory, resumeLastPageOnLaunch = it.resumeLastPageOnLaunch)
+    }
     browser(EditorConfigCard.BROWSER_ADVANCED, Strings.sectionOfflineCache) {
         copy(
             clearBrowsingDataOnLaunch = it.clearBrowsingDataOnLaunch, enableCookiePersistence = it.enableCookiePersistence,
-            cacheEnabled = it.cacheEnabled, resumeLastPageOnLaunch = it.resumeLastPageOnLaunch,
+            cacheEnabled = it.cacheEnabled,
             pwaOfflineEnabled = it.pwaOfflineEnabled, pwaOfflineStrategy = it.pwaOfflineStrategy,
             staticAssetPackEnabled = it.staticAssetPackEnabled, staticAssetPackMaxAgeDays = it.staticAssetPackMaxAgeDays,
             staticAssetPackMaxTotalSizeMb = it.staticAssetPackMaxTotalSizeMb,

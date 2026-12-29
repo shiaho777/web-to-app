@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
+import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.design.*
@@ -123,11 +124,80 @@ private fun DownloadHandlingRows(web: WebViewConfig, enabled: Boolean, change: (
     }
 }
 
+internal fun readingPositionTitle(): String = when (Strings.lang) {
+    AppLanguage.CHINESE -> "阅读位置"
+    AppLanguage.ENGLISH -> "Reading position"
+    AppLanguage.ARABIC -> "موضع القراءة"
+    AppLanguage.PORTUGUESE -> "Posição de leitura"
+    AppLanguage.SPANISH -> "Posición de lectura"
+    AppLanguage.FRENCH -> "Position de lecture"
+    AppLanguage.GERMAN -> "Leseposition"
+    AppLanguage.RUSSIAN -> "Позиция чтения"
+    AppLanguage.JAPANESE -> "読書位置"
+    AppLanguage.KOREAN -> "읽던 위치"
+}
+
+private fun onPageReturn(): String = when (Strings.lang) {
+    AppLanguage.CHINESE -> "返回时"
+    AppLanguage.ENGLISH -> "On back"
+    AppLanguage.ARABIC -> "عند الرجوع"
+    AppLanguage.PORTUGUESE -> "Ao voltar"
+    AppLanguage.SPANISH -> "Al volver"
+    AppLanguage.FRENCH -> "Au retour"
+    AppLanguage.GERMAN -> "Zurück"
+    AppLanguage.RUSSIAN -> "При возврате"
+    AppLanguage.JAPANESE -> "戻る時"
+    AppLanguage.KOREAN -> "뒤로 갈 때"
+}
+
+private fun onAppReopen(): String = when (Strings.lang) {
+    AppLanguage.CHINESE -> "重开时"
+    AppLanguage.ENGLISH -> "On launch"
+    AppLanguage.ARABIC -> "عند التشغيل"
+    AppLanguage.PORTUGUESE -> "Ao abrir"
+    AppLanguage.SPANISH -> "Al abrir"
+    AppLanguage.FRENCH -> "Au démarrage"
+    AppLanguage.GERMAN -> "Beim Start"
+    AppLanguage.RUSSIAN -> "При запуске"
+    AppLanguage.JAPANESE -> "起動時"
+    AppLanguage.KOREAN -> "시작할 때"
+}
+
+@Composable
+private fun ReadingPositionRow(
+    web: WebViewConfig,
+    policy: ReadingPolicy,
+    enabled: Boolean,
+    change: (WebViewConfig) -> Unit
+) {
+    val choices = buildList {
+        add(ReadingMode.OFF to Strings.offlineDisabled)
+        if (policy.canReturn) add(ReadingMode.RETURN to onPageReturn())
+        if (policy.canLaunch) add(ReadingMode.LAUNCH to onAppReopen())
+        if (policy.canReturn && policy.canLaunch) add(ReadingMode.BOTH to Strings.offlineBoth)
+    }
+    val hint = when (policy.mode) {
+        ReadingMode.OFF -> null
+        ReadingMode.RETURN -> Strings.scrollMemoryDesc
+        ReadingMode.LAUNCH -> Strings.resumeLastPageOnLaunchDesc
+        ReadingMode.BOTH -> Strings.scrollMemoryDesc + "\n" + Strings.resumeLastPageOnLaunchDesc
+    }
+    BrowserPolicyRow(
+        readingPositionTitle(), policy.mode,
+        if (choices.size > 1) choices else choices + (ReadingMode.RETURN to onPageReturn()),
+        enabled && choices.size > 1, hint
+    ) {
+        change(policy.applyTo(web, it))
+    }
+}
+
 @Composable
 internal fun BrowserStorageRows(
     web: WebViewConfig,
     policy: OfflinePolicy,
     showResume: Boolean,
+    scripts: Boolean = web.javaScriptEnabled,
+    storage: Boolean = web.domStorageEnabled,
     desktop: Boolean = false,
     enabled: Boolean = true,
     change: (WebViewConfig) -> Unit
@@ -148,17 +218,8 @@ internal fun BrowserStorageRows(
         checked = persistent && web.enableCookiePersistence,
         onCheckedChange = { change(web.copy(enableCookiePersistence = it)) }
     )
-    if (showResume) {
-        val canResume = persistent && (!desktop || web.domStorageEnabled && web.enableCookiePersistence)
-        WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.resumeLastPageOnLaunchTitle,
-            subtitle = Strings.resumeLastPageOnLaunchDesc.ifDescriptionsShown(),
-            enabled = enabled && canResume,
-            checked = canResume && web.resumeLastPageOnLaunch,
-            onCheckedChange = { change(web.copy(resumeLastPageOnLaunch = it)) }
-        )
-    }
+    WtaSectionDivider()
+    ReadingPositionRow(web, web.readingPolicy(showResume, desktop, scripts, storage), enabled, change)
     WtaSectionDivider()
     WtaToggleRow(
         title = Strings.cache,

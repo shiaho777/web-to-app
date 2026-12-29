@@ -1,5 +1,14 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.privacy.IsolationConfig
+import com.webtoapp.data.model.ApkRuntimePermissions
+import com.webtoapp.data.model.backButtonPosition
+import com.webtoapp.data.model.withProjectBrowser
+import com.webtoapp.data.model.SharedBrowserSettings
+import com.webtoapp.data.model.sharedBrowserSettings
+import com.webtoapp.data.model.NotificationAccess
+import com.webtoapp.data.model.notificationAccess
+import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.ui.components.BackgroundRunConfigCard
 import com.webtoapp.data.dao.withSharedBuildOptions
 import com.webtoapp.data.model.playbackMode
@@ -42,10 +51,8 @@ import com.webtoapp.core.desktopbuilder.TemplateProgress
 import com.webtoapp.core.desktopbuilder.TemplateState
 import com.webtoapp.core.host.files.DocumentSource
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.viewmodel.withBrowserToolbarEnabled
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.logging.AppLogger
-import com.webtoapp.core.webview.formatPageZoom
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
@@ -61,7 +68,7 @@ import kotlinx.coroutines.launch
 
 internal class DesktopBuildSession(app: Application) : AndroidViewModel(app) {
     val exporter = DesktopExporter(app)
-    val defaults = ApkExportConfig(isolationConfig = com.webtoapp.core.privacy.IsolationConfig.DISABLED)
+    val defaults = ApkExportConfig(isolationConfig = IsolationConfig.DISABLED)
     var edits by mutableStateOf<WebApp?>(null)
     var selectedEngine by mutableStateOf<String?>(null)
     var target by mutableStateOf(DesktopTarget.WINDOWS_X64)
@@ -83,9 +90,26 @@ internal class DesktopBuildSession(app: Application) : AndroidViewModel(app) {
         private set
     private var job: Job? = null
 
+    private fun WebApp.desktopInput(): WebApp {
+        val options = apkExportConfig ?: defaults
+        return copy(
+            updatedAt = 0L,
+            apkExportConfig = options.copy(
+                isolationConfig = options.isolationConfig.takeIf { it.enabled } ?: IsolationConfig.DISABLED,
+                runtimePermissions = ApkRuntimePermissions(
+                    camera = options.runtimePermissions.camera,
+                    microphone = options.runtimePermissions.microphone
+                ),
+                autoEnabledPermissions = ApkRuntimePermissions()
+            )
+        )
+    }
+
     fun result(project: DesktopProject, target: DesktopTarget): DocumentSource? = output?.takeIf {
-        exportedTarget == target && source?.app == project.app && source?.dependencyArchive == project.dependencyArchive &&
-            source?.autoDependencies == project.autoDependencies && source?.inputs == project.inputs
+        val built = source ?: return@takeIf false
+        exportedTarget == target && built.dependencyArchive == project.dependencyArchive &&
+            built.autoDependencies == project.autoDependencies && built.inputs == project.inputs &&
+            built.app.desktopInput() == project.app.desktopInput()
     }
 
     fun reset() {
@@ -143,6 +167,8 @@ internal fun DesktopBuildScreen(
     source: WebApp,
     onBack: () -> Unit,
     select: (BuildSurface) -> Unit,
+    onNotificationAccess: (NotificationAccess) -> Unit,
+    onBrowserSettings: (SharedBrowserSettings) -> Unit,
     onSharedOptions: (ApkExportConfig) -> Unit
 ) {
     val context = LocalContext.current
@@ -159,13 +185,17 @@ internal fun DesktopBuildScreen(
     val draft = remember(source, session.edits, session.selectedEngine, session.encryptionSource) {
         val local = session.edits ?: source
         val options = local.apkExportConfig ?: projectOptions
-        local.copy(apkExportConfig = options.withSharedBuildOptions(projectOptions).copy(
-            engineType = session.selectedEngine ?: defaultEngine,
-            appDocuments = projectOptions.appDocuments,
-            encryptionConfig = if (session.encryptionSource == projectOptions.encryptionConfig) {
-                options.encryptionConfig
-            } else projectOptions.encryptionConfig
-        ))
+        val shared = source.sharedBrowserSettings.applyTo(local)
+        val browser = shared.webViewConfig.withNotificationAccess(source.webViewConfig.notificationAccess)
+        shared.withProjectBrowser(browser).copy(
+            apkExportConfig = options.withSharedBuildOptions(projectOptions).copy(
+                engineType = session.selectedEngine ?: defaultEngine,
+                appDocuments = projectOptions.appDocuments,
+                encryptionConfig = if (session.encryptionSource == projectOptions.encryptionConfig) {
+                    options.encryptionConfig
+                } else projectOptions.encryptionConfig
+            )
+        )
     }
     val app = draft
     val buildOptions = requireNotNull(draft.apkExportConfig)
@@ -177,6 +207,8 @@ internal fun DesktopBuildScreen(
         if (projectOptions.withSharedBuildOptions(options) != projectOptions) {
             onSharedOptions(options)
         }
+        val browserSettings = next.sharedBrowserSettings
+        if (browserSettings != draft.sharedBrowserSettings) onBrowserSettings(browserSettings)
         session.edits = next
         session.encryptionSource = projectOptions.encryptionConfig
         session.reset()
@@ -280,9 +312,6 @@ internal fun DesktopBuildScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!busy) BuildModeRow(source, BuildSurface.Desktop, select)
-            if (showDescriptions) {
-                Text(Strings.desktopSharedOptionsHint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
             WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,7 +344,7 @@ internal fun DesktopBuildScreen(
                         Text(Strings.desktopServerDependencies + " · " + components.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                     }
                     if (!godot) {
-                        Text("JavaScript ${if (project.javaScript) "✓" else "✕"} · ${Strings.pageZoomSettingLabel} ${formatPageZoom(project.zoom)}%",
+                        Text("JavaScript ${if (project.javaScript) "✓" else "✕"} · ${pageLayoutTitle()} · ${project.web.layoutLabel}",
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         val settings = buildList {
                             if (project.scripts.isNotEmpty()) add("${Strings.userScripts} ${project.scripts.size}")
@@ -327,7 +356,7 @@ internal fun DesktopBuildScreen(
                                 (project.entry != null || app.splashEnabled || app.announcementEnabled || app.bgmEnabled)) {
                                 add(Strings.perfResourceOptimize)
                             }
-                            if (project.floatingBack) add("${Strings.showFloatingBackButtonLabel} ✓")
+                            if (project.javaScript) add("${backPositionTitle()} · ${project.web.backButtonPosition.label}")
                             if (!project.overscroll) add("${Strings.overscrollEffectSetting} ✕")
                             if (project.offline.mode.runtime) add(Strings.offlineVisited)
                             if (project.offline.mode.bundled) add(Strings.offlineBundled)
@@ -345,6 +374,7 @@ internal fun DesktopBuildScreen(
                     }
                 }
             }
+            Text(Strings.desktopSessionSettings, style = MaterialTheme.typography.titleSmall, color = colors.primary)
             WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                     WtaSegmentedRow(options = targets.map { it.platform }, selectedIndex = targets.indexOf(target),
@@ -384,49 +414,12 @@ internal fun DesktopBuildScreen(
                     if (gecko && cache != null) Text(if (cache?.bundledGecko == true) "${Strings.desktopServerDependencies} · Gecko" else Strings.desktopFirefoxRequired, style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant)
                 }
-                WtaSectionDivider()
-                WtaToggleRow(title = Strings.fullscreenMode, checked = draft.webViewConfig.hideToolbar, enabled = !busy,
-                    onCheckedChange = { editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(hideToolbar = it))) })
-                if (!godot) {
-                    WtaSectionDivider()
-                    WtaToggleRow(title = Strings.browserToolbarLabel, checked = draft.webViewConfig.browserToolbarEnabled,
-                        enabled = !busy && project.javaScript,
-                        onCheckedChange = {
-                            editDraft(draft.copy(webViewConfig = draft.webViewConfig.withBrowserToolbarEnabled(it)))
-                        })
-                }
             }
             if (!godot) {
                 DesktopTrustSettings(app.id, buildOptions.networkTrustConfig, busy, draft.webViewConfig, gecko, project.proxyTls, { web ->
                     editDraft(draft.copy(webViewConfig = web))
                 }) {
                     editOptions(buildOptions.copy(networkTrustConfig = it))
-                }
-            }
-            if (!app.iconPath.isNullOrBlank()) {
-                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    com.webtoapp.ui.components.AppIconStyleSelector(
-                        preserveIconShape = buildOptions.preserveIconShape,
-                        onChange = { editOptions(buildOptions.copy(preserveIconShape = it)) },
-                        enabled = !busy
-                    )
-                }
-            }
-            if (!godot && project.javaScript && !busy) {
-                com.webtoapp.ui.components.IsolationConfigCard(
-                    config = buildOptions.isolationConfig,
-                    onConfigChange = { editOptions(buildOptions.copy(isolationConfig = it)) }
-                )
-            }
-            if (!godot) {
-                val mediaAssets = app.splashEnabled || app.announcementEnabled || app.bgmEnabled
-                OptimizationSettings(
-                    draft.webViewConfig, buildOptions, page = project.javaScript,
-                    resources = project.entry != null || mediaAssets,
-                    code = project.entry != null && (!project.generated || app.appType == AppType.MULTI_WEB),
-                    webP = project.generated || mediaAssets, enabled = !busy
-                ) { web, options ->
-                    editDraft(draft.copy(webViewConfig = web, apkExportConfig = options))
                 }
             }
             if (project.server != null) {
@@ -465,13 +458,61 @@ internal fun DesktopBuildScreen(
             }
             if (project.google) {
                 WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    WtaTextField(value = fields.googleId, label = Strings.desktopGoogleId, singleLine = true,
+                    WtaTextField(value = fields.googleId, label = Strings.desktopGoogleId + " · " + Strings.desktopSavedOnDevice, singleLine = true,
                         enabled = !busy, modifier = Modifier.fillMaxWidth(),
                         onValueChange = { update(fields.copy(googleId = it.trim())) })
                     WtaTextField(value = fields.googleSecret, label = Strings.desktopGoogleSecret, singleLine = true,
                         enabled = !busy, modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         onValueChange = { update(fields.copy(googleSecret = it.trim())) })
+                }
+            }
+            DesktopFeatureSettings(source, draft, busy, godot) {
+                editDraft(it)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                Text(Strings.desktopProjectSettings, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                if (showDescriptions) {
+                    Text(Strings.desktopSharedOptionsHint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            if (godot) {
+                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+                    WtaToggleRow(title = Strings.fullscreenMode, checked = draft.webViewConfig.hideToolbar, enabled = !busy,
+                        onCheckedChange = { editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(hideToolbar = it))) })
+                }
+            } else {
+                BuildBrowserCard(
+                    draft.webViewConfig, editable = !busy, desktop = true, generated = project.generated,
+                    webMedia = project.webMedia
+                ) {
+                    editDraft(draft.copy(webViewConfig = it))
+                }
+            }
+            if (!app.iconPath.isNullOrBlank()) {
+                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+                    com.webtoapp.ui.components.AppIconStyleSelector(
+                        preserveIconShape = buildOptions.preserveIconShape,
+                        onChange = { editOptions(buildOptions.copy(preserveIconShape = it)) },
+                        enabled = !busy
+                    )
+                }
+            }
+            if (!godot && project.javaScript && !busy) {
+                com.webtoapp.ui.components.IsolationConfigCard(
+                    config = buildOptions.isolationConfig,
+                    onConfigChange = { editOptions(buildOptions.copy(isolationConfig = it)) }
+                )
+            }
+            if (!godot) {
+                val mediaAssets = app.splashEnabled || app.announcementEnabled || app.bgmEnabled
+                OptimizationSettings(
+                    draft.webViewConfig, buildOptions, page = project.javaScript,
+                    resources = project.entry != null || mediaAssets,
+                    code = project.entry != null && (!project.generated || app.appType == AppType.MULTI_WEB),
+                    webP = project.generated || mediaAssets, enabled = !busy
+                ) { web, options ->
+                    editDraft(draft.copy(webViewConfig = web, apkExportConfig = options))
                 }
             }
             if (cache?.serverRuntime == true) {
@@ -515,17 +556,18 @@ internal fun DesktopBuildScreen(
                     showAdvanced = advanced,
                     onShowAdvancedChange = { advanced = it },
                     desktop = true,
-                    bridgeSettings = {
-                        NotificationBridgeRows(draft.webViewConfig, options.notificationEnabled && !busy) { next ->
-                            editDraft(draft.copy(webViewConfig = next))
+                    editable = !busy,
+                    web = draft.webViewConfig,
+                    scripts = project.javaScript,
+                    onAccessChange = { access ->
+                        if (!busy) {
+                            onNotificationAccess(access)
+                            session.reset()
                         }
                     }
                 )
             }
-            if (!godot) DesktopRuntimeSettings(draft, busy, project.javaScript, project.offline, gecko) {
-                editDraft(it)
-            }
-            DesktopFeatureSettings(source, draft, busy, godot) {
+            if (!godot) DesktopRuntimeSettings(draft, busy, project.javaScript, project.storage, project.offline, gecko) {
                 editDraft(it)
             }
             WtaSettingCard(contentPadding = PaddingValues(16.dp)) {

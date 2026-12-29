@@ -1,5 +1,12 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.unifyBrowserContent
+import com.webtoapp.data.model.withProjectBrowser
+import com.webtoapp.data.model.SharedBrowserSettings
+import com.webtoapp.data.model.sharedBrowserSettings
+import com.webtoapp.data.model.NotificationAccess
+import com.webtoapp.data.model.notificationAccess
+import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.data.dao.withSharedBuildOptions
 import com.webtoapp.data.model.unifyNotifications
 import androidx.activity.compose.BackHandler
@@ -131,8 +138,14 @@ fun BuildApkScreen(
     var resolved by remember(appId) { mutableStateOf(false) }
     LaunchedEffect(appId, session) {
         repository.getWebAppById(appId).collect { project ->
-            val current = project?.unifyNotifications()
+            val current = project?.unifyBrowserContent()?.unifyNotifications()
             session.project = current
+            if (current?.webViewConfig?.notificationAccess == session.notificationAccessDraft) {
+                session.notificationAccessDraft = null
+            }
+            if (current?.sharedBrowserSettings == session.browserSettingsDraft) {
+                session.browserSettingsDraft = null
+            }
             val saved = current?.apkExportConfig
             val draft = session.draft
             if (saved != null && draft != null && saved.withBuildOptions(draft) == saved) {
@@ -141,7 +154,13 @@ fun BuildApkScreen(
             resolved = true
         }
     }
-    val app = session.project?.takeIf { it.id == appId }
+    val savedApp = session.project?.takeIf { it.id == appId }
+    val app = remember(savedApp, session.notificationAccessDraft, session.browserSettingsDraft) {
+        savedApp?.let { project ->
+            val updated = session.browserSettingsDraft?.applyTo(project) ?: project
+            updated.withProjectBrowser(updated.webViewConfig.withNotificationAccess(session.notificationAccessDraft))
+        }
+    }
     if (app == null) {
         WtaScreen(
             title = Strings.buildDialogTitle,
@@ -152,16 +171,22 @@ fun BuildApkScreen(
         return
     }
 
-    LaunchedEffect(session.draft) {
-        val pending = session.draft ?: return@LaunchedEffect
+    LaunchedEffect(session.draft, session.notificationAccessDraft, session.browserSettingsDraft) {
+        val pending = session.draft
+        val access = session.notificationAccessDraft
+        val browserSettings = session.browserSettingsDraft
+        if (pending == null && access == null && browserSettings == null) return@LaunchedEffect
         delay(400)
-        persistBuildScreenExportConfig(repository, app.id, pending)
+        persistBuildScreenExportConfig(repository, app.id, pending, access, browserSettings)
     }
     DisposableEffect(app.id) {
         onDispose {
-            session.draft?.let { pending ->
+            val pending = session.draft
+            val access = session.notificationAccessDraft
+            val browserSettings = session.browserSettingsDraft
+            if (pending != null || access != null || browserSettings != null) {
                 CoroutineScope(Dispatchers.IO).launch {
-                    persistBuildScreenExportConfig(repository, app.id, pending)
+                    persistBuildScreenExportConfig(repository, app.id, pending, access, browserSettings)
                 }
             }
         }
@@ -175,7 +200,10 @@ fun BuildApkScreen(
     }
     if (mode == BuildSurface.Desktop && app.supportsDesktop) {
         val options = session.draft?.let { (app.apkExportConfig ?: ApkExportConfig()).withBuildOptions(it) }
-        DesktopBuildScreen(options?.let { app.copy(apkExportConfig = it) } ?: app, onBack, select) { changed ->
+        DesktopBuildScreen(options?.let { app.copy(apkExportConfig = it) } ?: app, onBack, select,
+            onNotificationAccess = { session.notificationAccessDraft = it },
+            onBrowserSettings = { session.browserSettingsDraft = it }
+        ) { changed ->
             val current = session.draft ?: app.apkExportConfig ?: ApkExportConfig()
             session.draft = current.withSharedBuildOptions(changed)
         }
@@ -647,6 +675,13 @@ private fun BuildApkContent(
                                     webApp = webApp,
                                     options = options,
                                     edit = ::edit,
+                                    onBrowserSettings = {
+                                        if (!isBuilding && !exportingAab) session.browserSettingsDraft = it
+                                    },
+                                    onNotificationAccess = {
+                                        if (!isBuilding && !exportingAab) session.notificationAccessDraft = it
+                                    },
+                                    editable = !isBuilding && !exportingAab,
                                     advancedNotifications = advancedNotifications,
                                     onAdvancedChange = { advancedNotifications = it }
                                 )
@@ -741,7 +776,7 @@ private fun BuildApkContent(
                     exportingAab = true
                     scope.launch {
                         try {
-                            persistBuildScreenExportConfig(repository, webApp.id, options)
+                            persistBuildScreenExportConfig(repository, webApp.id, options, session.notificationAccessDraft, session.browserSettingsDraft)
                             val project = repository.getWebApp(webApp.id)
                             if (project == null) toast(Strings.appNotFound) else onExportAab(project)
                         } catch (cancelled: CancellationException) {
@@ -807,9 +842,11 @@ private fun BuildApkContent(
 internal suspend fun persistBuildScreenExportConfig(
     repository: WebAppRepository,
     appId: Long,
-    exportConfig: ApkExportConfig
+    exportConfig: ApkExportConfig?,
+    access: NotificationAccess? = null,
+    browserSettings: SharedBrowserSettings? = null
 ) {
-    repository.updateBuildOptions(appId, exportConfig)
+    repository.updateBuildOptions(appId, exportConfig, access, browserSettings)
 }
 
 private fun WebApp.browserLaunchTitle(): String = when (webViewConfig.browserLaunch.mode) {
@@ -823,6 +860,9 @@ private fun BuildFeatureSettings(
     webApp: WebApp,
     options: ApkExportConfig,
     edit: (ApkExportConfig.() -> ApkExportConfig) -> Unit,
+    onBrowserSettings: (SharedBrowserSettings) -> Unit,
+    onNotificationAccess: (NotificationAccess) -> Unit,
+    editable: Boolean,
     advancedNotifications: Boolean,
     onAdvancedChange: (Boolean) -> Unit
 ) {
@@ -834,6 +874,12 @@ private fun BuildFeatureSettings(
     if (webApp.usesExternalBrowser) {
         WtaSettingCard { WtaSettingRow(title = Strings.webLaunchMode, subtitle = webApp.browserLaunchTitle()) }
     } else {
+        if (webApp.appType.usesWebView && options.engineType != com.webtoapp.core.shell.GodotAndroidRuntime.engineType) {
+            BuildBrowserCard(webApp.webViewConfig, editable, desktop = false, generated = false) {
+                onBrowserSettings(webApp.withProjectBrowser(it).sharedBrowserSettings)
+            }
+        }
+
         IsolationConfigCard(
             config = options.isolationConfig,
             onConfigChange = { value -> edit { copy(isolationConfig = value) } }
@@ -847,6 +893,9 @@ private fun BuildFeatureSettings(
         )
 
         NotificationConfigCard(
+            web = webApp.webViewConfig,
+            onAccessChange = onNotificationAccess,
+            editable = editable,
             showAdvanced = advancedNotifications,
             onShowAdvancedChange = onAdvancedChange,
             enabled = options.notificationEnabled,
