@@ -92,7 +92,7 @@ object WebViewPool {
             domStorageEnabled = true
             databaseEnabled = true
 
-            mediaPlaybackRequiresUserGesture = false
+            mediaPlaybackRequiresUserGesture = true
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             @Suppress("DEPRECATION")
             setRenderPriority(android.webkit.WebSettings.RenderPriority.HIGH)

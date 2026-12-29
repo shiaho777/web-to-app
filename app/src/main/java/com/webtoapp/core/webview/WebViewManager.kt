@@ -1,8 +1,12 @@
 package com.webtoapp.core.webview
 
+import com.webtoapp.data.model.ViewportMode
+import com.webtoapp.data.model.resolvedDisplaySettings
+import com.webtoapp.data.model.preserveBackState
 import com.webtoapp.data.model.resolvedNetworkSettings
 import com.webtoapp.data.model.blobLimitBytes
 import com.webtoapp.data.model.offlinePolicy
+import com.webtoapp.data.model.readingPolicy
 import com.webtoapp.core.kernel.runtimeBrowserIdentity
 import com.webtoapp.data.model.popupPolicy
 import com.webtoapp.data.model.JsOpenWindowsPolicy
@@ -355,83 +359,6 @@ class WebViewManager(
 
 
         private val PLUGIN_EXTERNAL_SCHEMES = setOf("http", "https")
-
-        private const val VIEWPORT_FIT_SCREEN_JS = """(function(){
-            'use strict';
-            if(window.__wtaViewportFitApplied)return;
-            window.__wtaViewportFitApplied=true;
-
-            var meta=document.querySelector('meta[name="viewport"]');
-            if(!meta){
-                meta=document.createElement('meta');
-                meta.name='viewport';
-                document.head.appendChild(meta);
-            }
-            meta.content='width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no';
-
-            function fitContent(){
-                var vw=window.innerWidth;
-                var vh=window.innerHeight;
-                if(!vw||!vh)return;
-
-                var targets=[
-                    document.getElementById('unity-container'),
-                    document.getElementById('unity-canvas'),
-                    document.getElementById('gameContainer'),
-                    document.getElementById('game-container'),
-                    document.getElementById('canvas'),
-                    document.querySelector('canvas')
-                ];
-
-                for(var i=0;i<targets.length;i++){
-                    var el=targets[i];
-                    if(!el)continue;
-                    var w=el.offsetWidth||parseInt(el.style.width)||el.width||0;
-                    var h=el.offsetHeight||parseInt(el.style.height)||el.height||0;
-                    if(w>vw*1.1||h>vh*1.1){
-                        var scaleX=vw/w;
-                        var scaleY=vh/h;
-                        var s=Math.min(scaleX,scaleY);
-                        el.style.transformOrigin='0 0';
-                        el.style.transform='scale('+s+')';
-                        el.style.position='absolute';
-                        el.style.left=((vw-w*s)/2)+'px';
-                        el.style.top=((vh-h*s)/2)+'px';
-                        document.documentElement.style.overflow='hidden';
-                        document.body.style.overflow='hidden';
-                        break;
-                    }
-                }
-            }
-
-            if(document.readyState==='loading'){
-                document.addEventListener('DOMContentLoaded',function(){
-                    setTimeout(fitContent,300);
-                    setTimeout(fitContent,1000);
-                    setTimeout(fitContent,3000);
-                });
-            }else{
-                setTimeout(fitContent,300);
-                setTimeout(fitContent,1000);
-                setTimeout(fitContent,3000);
-            }
-
-            window.addEventListener('resize',function(){setTimeout(fitContent,200);});
-        })();"""
-
-        private const val VIEWPORT_CUSTOM_JS = """(function(){
-            'use strict';
-            if(window.__wtaViewportCustomApplied)return;
-            window.__wtaViewportCustomApplied=true;
-
-            var meta=document.querySelector('meta[name="viewport"]');
-            if(!meta){
-                meta=document.createElement('meta');
-                meta.name='viewport';
-                document.head.appendChild(meta);
-            }
-            meta.content='width=CUSTOM_WIDTH_PLACEHOLDER,initial-scale=1.0,maximum-scale=1.0,user-scalable=no';
-        })();"""
 
         private const val SCROLL_RESTORE_JS = """(function(){
             'use strict';
@@ -913,7 +840,8 @@ class WebViewManager(
 
         val preferLandscapeEmbeddedViewport = config.landscapeMode && !isDesktopModeRequested
 
-        val zoomPlan = planPageZoom(config.pageZoomPercent, config.initialScale, config.pageZoomBasisPoints)
+        val displayConfig = config.resolvedDisplaySettings()
+        val zoomPlan = planPageZoom(displayConfig.pageZoomPercent, displayConfig.initialScale, displayConfig.pageZoomBasisPoints)
         val zoomLabel = zoomPlan.preciseZoom?.let(::formatPageZoom) ?: zoomPlan.initialScalePercent.toString()
         if (webView is WtaWebView) webView.pageZoomCorrection = null
 
@@ -940,29 +868,10 @@ class WebViewManager(
                 builtInZoomControls = config.zoomEnabled
                 displayZoomControls = false
 
-                useWideViewPort = true
-                loadWithOverviewMode = if (zoomPlan.zoomActive) {
-                    false
-                } else {
-                    !preferLandscapeEmbeddedViewport
-                }
-
-                if (zoomPlan.zoomActive) {
-                    AppLogger.d("WebViewManager", "Page zoom active: viewport modes deferred ($zoomLabel%)")
-                } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN) {
-                    useWideViewPort = true
-                    loadWithOverviewMode = true
-                    AppLogger.d("WebViewManager", "ViewportMode.FIT_SCREEN applied: overview fit + JS adaptation")
-                } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.DESKTOP) {
-                    useWideViewPort = true
-                    loadWithOverviewMode = true
-                    textZoom = 100
-                    AppLogger.d("WebViewManager", "ViewportMode.DESKTOP applied")
-                } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.CUSTOM) {
-                    useWideViewPort = true
-                    loadWithOverviewMode = true
-                    AppLogger.d("WebViewManager", "ViewportMode.CUSTOM applied: width=${config.customViewportWidth}")
-                }
+                useWideViewPort = !zoomPlan.zoomActive
+                loadWithOverviewMode = !zoomPlan.zoomActive &&
+                    (!preferLandscapeEmbeddedViewport || displayConfig.viewportMode != ViewportMode.DEFAULT)
+                if (displayConfig.viewportMode == ViewportMode.DESKTOP) textZoom = 100
 
                 val identity = resolvedBrowserIdentity
                 if (identity.userAgent != null) {
@@ -1009,10 +918,6 @@ class WebViewManager(
                 }
 
                 if (isDesktopModeRequested) {
-                    useWideViewPort = true
-                    if (!zoomPlan.zoomActive) {
-                        loadWithOverviewMode = true
-                    }
                     textZoom = 100
                 } else if (preferLandscapeEmbeddedViewport) {
                     AppLogger.d(
@@ -1027,11 +932,7 @@ class WebViewManager(
                     com.webtoapp.data.model.MixedContentMode.ALWAYS -> WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 }
 
-                mediaPlaybackRequiresUserGesture = if (!config.mediaAutoplayEnabled) {
-                    true
-                } else {
-                    false
-                }
+                mediaPlaybackRequiresUserGesture = !config.mediaAutoplayEnabled
 
                 @Suppress("DEPRECATION")
                 setGeolocationEnabled(config.geolocationEnabled)
@@ -1063,17 +964,6 @@ class WebViewManager(
             if (zoomPlan.zoomActive) {
                 applySystemPageZoom(zoomPlan.initialScalePercent, zoomPlan.preciseZoom)
                 AppLogger.d("WebViewManager", "Set system page zoom: $zoomLabel%")
-            } else if (config.initialScale > 0) {
-                setInitialScale(config.initialScale)
-                AppLogger.d("WebViewManager", "Set initial scale: ${config.initialScale}%")
-            } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN) {
-
-                setInitialScale(1)
-                AppLogger.d("WebViewManager", "FIT_SCREEN: forced initial scale to 1 (override DPI scaling)")
-            } else if (config.viewportMode == com.webtoapp.data.model.ViewportMode.CUSTOM) {
-
-                setInitialScale(1)
-                AppLogger.d("WebViewManager", "ViewportMode.CUSTOM: forced initial scale to 1 (custom width=${config.customViewportWidth})")
             } else {
                 setInitialScale(0)
             }
@@ -1090,7 +980,7 @@ class WebViewManager(
                 tappedPopupHandoffs.remove(this)?.remove(this)
             }
 
-            webViewClient = createWebViewClient(config, callbacks, zoomPlan, proxyRequests)
+            webViewClient = createWebViewClient(displayConfig, callbacks, zoomPlan, proxyRequests)
 
             webChromeClient = createWebChromeClient(config, callbacks)
 
@@ -1118,7 +1008,7 @@ class WebViewManager(
             if (config.enableCloudflareCompat) {
                 documentScripts.install(this, DocumentScript.CLOUDFLARE) { CloudflareCompat.generateCompatJs() }
             }
-            if (config.enableBackStatePreservation) {
+            if (config.preserveBackState) {
                 documentScripts.install(this, DocumentScript.BACK_STATE) { BACK_STATE_GUARD_JS }
             }
             if (config.backgroundMediaPlayback) {
@@ -1405,7 +1295,8 @@ class WebViewManager(
         zoomPlan: PageZoomPlan,
         proxyRequests: WebViewProxyRequests
     ): WebViewClient {
-        val applyViewportMode = !zoomPlan.zoomActive
+        val viewportScript = if (zoomPlan.zoomActive) null else viewportDocumentScript(config)
+        val rememberScroll = config.readingPolicy(website = false).mode.onReturn
         var diagPageStartTime = 0L
         var diagRequestCount = 0
         var diagBlockedCount = 0
@@ -1782,7 +1673,7 @@ class WebViewManager(
 
                 view?.let { injectPrivateNetworkApiBridgeFallback(it, url) }
 
-                if (config.enableScrollMemory) {
+                if (rememberScroll) {
                     startBatch.append("try{").append(ScrollMemoryScript.INSTALL).append("}catch(e){};\n")
                 }
 
@@ -1791,13 +1682,7 @@ class WebViewManager(
                     startBatch.append("try{").append(WasmStreamCompat.SCRIPT).append("}catch(e){};\n")
                 }
 
-                if (applyViewportMode && config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN) {
-                    startBatch.append("try{").append(VIEWPORT_FIT_SCREEN_JS).append("}catch(e){};\n")
-                } else if (applyViewportMode && config.viewportMode == com.webtoapp.data.model.ViewportMode.CUSTOM) {
-                    val customWidth = config.customViewportWidth.coerceIn(320, 3840)
-                    val customJs = VIEWPORT_CUSTOM_JS.replace("CUSTOM_WIDTH_PLACEHOLDER", customWidth.toString())
-                    startBatch.append("try{").append(customJs).append("}catch(e){};\n")
-                }
+                if (viewportScript != null) startBatch.append(viewportScript).append('\n')
 
                 if (startBatch.isNotEmpty()) {
                     view?.evaluateJavascript(startBatch.toString(), null)
@@ -1818,7 +1703,7 @@ class WebViewManager(
 
                 if (view != null) cancelFailoverTimeout(view)
 
-                if (isNavigatingBack) {
+                if (isNavigatingBack && rememberScroll) {
                     view?.evaluateJavascript(SCROLL_RESTORE_JS, null)
                 }
 
@@ -1869,14 +1754,7 @@ class WebViewManager(
 
                 view?.let { injectScripts(it, config.injectScripts, ScriptRunTime.DOCUMENT_END, url) }
 
-                if (applyViewportMode && config.viewportMode == com.webtoapp.data.model.ViewportMode.FIT_SCREEN) {
-
-                    view?.evaluateJavascript("window.__wtaViewportFitApplied=false;\n$VIEWPORT_FIT_SCREEN_JS", null)
-                } else if (applyViewportMode && config.viewportMode == com.webtoapp.data.model.ViewportMode.CUSTOM) {
-                    val customWidth = config.customViewportWidth.coerceIn(320, 3840)
-                    val customJs = VIEWPORT_CUSTOM_JS.replace("CUSTOM_WIDTH_PLACEHOLDER", customWidth.toString())
-                    view?.evaluateJavascript("window.__wtaViewportCustomApplied=false;\n$customJs", null)
-                }
+                if (viewportScript != null) view?.evaluateJavascript(viewportScript, null)
 
                 if (view != null && url != null && (url.startsWith("http://") || url.startsWith("https://")) &&
                     config.javaScriptEnabled && config.enableImageRepair &&
@@ -1904,7 +1782,7 @@ class WebViewManager(
                     )
                 }
 
-                if (config.enableScrollMemory) {
+                if (rememberScroll) {
                     view?.evaluateJavascript(SCROLL_RESTORE_JS, null)
                 }
 
@@ -3333,6 +3211,7 @@ class WebViewManager(
         popup.settings.javaScriptEnabled = parent.settings.javaScriptEnabled
         popup.settings.javaScriptCanOpenWindowsAutomatically = parent.settings.javaScriptCanOpenWindowsAutomatically
         popup.settings.mixedContentMode = parent.settings.mixedContentMode
+        popup.settings.mediaPlaybackRequiresUserGesture = parent.settings.mediaPlaybackRequiresUserGesture
         CookieManager.getInstance().apply { setAcceptThirdPartyCookies(popup, acceptThirdPartyCookies(parent)) }
         popup.settings.setSupportMultipleWindows(true)
         popup.settings.domStorageEnabled = parent.settings.domStorageEnabled

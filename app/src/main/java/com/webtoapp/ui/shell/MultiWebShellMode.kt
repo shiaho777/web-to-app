@@ -1,5 +1,9 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.core.webview.PageKeyEvents
+import com.webtoapp.data.model.preserveBackState
+import com.webtoapp.data.model.effectiveBackBehavior
+import com.webtoapp.core.engine.BrowserSurface
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -1078,6 +1082,30 @@ internal fun MultiWebTabStrip(
     }
 }
 
+private fun navigateDetailBack(
+    tv: Boolean,
+    config: WebViewConfig,
+    web: WebView?,
+    surface: BrowserSurface?,
+    close: () -> Unit
+) {
+    fun navigate() {
+        when {
+            web != null && web.canGoBack() -> {
+                if (config.preserveBackState) web.evaluateJavascript("history.back()", null)
+                else web.goBack()
+            }
+            web == null && surface != null && surface.canGoBack() -> surface.goBack()
+            else -> close()
+        }
+    }
+    withTvCursorBack(tv, web) {
+        if (config.effectiveBackBehavior == WebViewConfig.BACK_JS) {
+            PageKeyEvents.dispatchBack(web, surface) { prevented -> if (!prevented) navigate() }
+        } else navigate()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CardsMode(
@@ -1115,26 +1143,11 @@ private fun CardsMode(
         webViewCallbacks.onTitleChanged(config.appName)
     }
 
-    BackHandler(enabled = openSite != null) {
+    BackHandler(enabled = openSite != null && webViewConfig.effectiveBackBehavior != WebViewConfig.BACK_EXIT) {
         val site = openSite
         val wv = site?.let { registry.webViews[it.id] }
         val surface = site?.let { registry.surfaces[it.id] }
-        fun fallback() {
-            when {
-                wv != null && wv.canGoBack() -> wv.goBack()
-                wv == null && surface != null && surface.canGoBack() -> surface.goBack()
-                else -> closeSite()
-            }
-        }
-        withTvCursorBack(config.androidTvMode, wv) {
-            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
-                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                    if (!prevented) fallback()
-                }
-            } else {
-                fallback()
-            }
-        }
+        navigateDetailBack(config.androidTvMode, webViewConfig, wv, surface, ::closeSite)
     }
 
     if (openSite != null) {
@@ -1420,25 +1433,10 @@ private fun FeedMode(
         webViewCallbacks.onTitleChanged(config.appName)
     }
 
-    BackHandler(enabled = openUrl != null) {
+    BackHandler(enabled = openUrl != null && webViewConfig.effectiveBackBehavior != WebViewConfig.BACK_EXIT) {
         val wv = articleWebView
         val surface = articleSurface
-        fun fallback() {
-            when {
-                wv != null && wv.canGoBack() -> wv.goBack()
-                wv == null && surface != null && surface.canGoBack() -> surface.goBack()
-                else -> closeArticle()
-            }
-        }
-        withTvCursorBack(config.androidTvMode, wv) {
-            if (webViewConfig.backButtonBehavior == WebViewConfig.BACK_JS) {
-                com.webtoapp.core.webview.PageKeyEvents.dispatchBack(wv, surface) { prevented ->
-                    if (!prevented) fallback()
-                }
-            } else {
-                fallback()
-            }
-        }
+        navigateDetailBack(config.androidTvMode, webViewConfig, wv, surface, ::closeArticle)
     }
 
     if (openUrl != null) {

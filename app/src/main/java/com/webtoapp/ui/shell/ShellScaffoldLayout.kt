@@ -1,5 +1,9 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.data.model.refreshIntervalSeconds
+import com.webtoapp.data.model.BackButtonPosition
+import com.webtoapp.data.model.backButtonPosition
+import com.webtoapp.data.model.backAtRoot
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
@@ -26,7 +30,7 @@ import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.StatusBarAppearance
 import com.webtoapp.ui.shared.VisibleTabs
-import com.webtoapp.ui.shared.effectiveBottomContentPadding
+import com.webtoapp.ui.shared.browserContentPadding
 import com.webtoapp.ui.shared.pageEdgeBands
 import com.webtoapp.ui.shared.webViewScaffoldInsets
 import com.webtoapp.core.webview.WebViewCallbacks
@@ -90,13 +94,14 @@ fun BoxScope.ShellScaffoldLayout(
     val autoRefreshController = rememberAutoRefreshController(
         enabled = webViewConfig.autoRefreshEnabled && isActivationChecked &&
             (isActivated || !config.activationEnabled) && (browserSurface != null || webViewRef != null),
-        intervalSec = webViewConfig.autoRefreshIntervalSec,
+        intervalSec = webViewConfig.refreshIntervalSeconds,
         sessionKey = webViewRecreationKey,
         onReload = { browserSurface?.reload() ?: webViewRef?.reload() }
     )
     val autoRefreshRemaining = autoRefreshController?.remainingSeconds?.collectAsStateWithLifecycle()?.value ?: 0
 
     val toolbarCfg = config.webViewConfig
+    val backAvailable = canGoBack || webViewConfig.backAtRoot
     val toolbarEnabled = toolbarCfg.browserToolbarEnabled
     val chromeHost = remember { BrowserChromeHost() }
 
@@ -132,7 +137,7 @@ fun BoxScope.ShellScaffoldLayout(
                     showForward = toolbarVisibility.showForward,
                     showRefresh = toolbarVisibility.showRefresh || chromeHost.refreshAction != null,
                     onRefresh = { chromeHost.refreshAction?.invoke() ?: browserSurface?.reload() ?: webViewRef?.reload() },
-                    canGoBack = canGoBack,
+                    canGoBack = backAvailable,
                     canGoForward = canGoForward,
                     webViewRef = webViewRef,
                     browserSurface = browserSurface,
@@ -174,37 +179,20 @@ fun BoxScope.ShellScaffoldLayout(
 
         val actualStatusBarPadding = if (statusBarHeightDp >= 0) statusBarHeightDp.dp else systemStatusBarHeightDp
 
-        val padTop = config.webViewConfig.fullscreenPadTop.dp
-        val padStart = config.webViewConfig.fullscreenPadStart.dp
-        val padEnd = config.webViewConfig.fullscreenPadEnd.dp
-        val padBottom = effectiveBottomContentPadding(
-            config.webViewConfig.fullscreenPadBottom.dp,
-            webViewConfig.keyboardAdjustMode
-        )
-
         val shellDark = androidx.compose.foundation.isSystemInDarkTheme()
         val shellBgType = if (shellDark) config.webViewConfig.statusBarBackgroundTypeDark else config.webViewConfig.statusBarBackgroundType
         val shellMode = if (shellDark) config.webViewConfig.statusBarColorModeDark else config.webViewConfig.statusBarColorMode
         val shellOverlaysContent = shellBgType == "IMAGE" ||
             shellMode == com.webtoapp.data.model.StatusBarColorMode.TRANSPARENT.name
 
-        val contentPadding = when {
-            !hideToolbar || showToolbar -> padding
-            config.webViewConfig.showStatusBarInFullscreen -> {
-                PaddingValues(
-                    top = (if (shellOverlaysContent) 0.dp else actualStatusBarPadding) + padTop,
-                    start = padStart,
-                    end = padEnd,
-                    bottom = padBottom
-                )
-            }
-            else -> PaddingValues(top = padTop, start = padStart, end = padEnd, bottom = padBottom)
-        }
+        val contentPadding = browserContentPadding(
+            padding, webViewConfig, hideToolbar, showToolbar, actualStatusBarPadding, shellOverlaysContent
+        )
         val contentModifier = Modifier.fillMaxSize().padding(contentPadding).then(
             if (appType == "MULTI_WEB") Modifier.consumeWindowInsets(contentPadding) else Modifier
         )
 
-        val bottomBandPx = with(density) { padBottom.toPx() }
+        val bottomBandPx = with(density) { contentPadding.calculateBottomPadding().toPx() }
         val bands = Modifier.pageEdgeBands(appearance, bottomBandPx)
         val bandedModifier = if (hideToolbar && !showToolbar) bands.then(contentModifier) else contentModifier
 
@@ -245,7 +233,7 @@ fun BoxScope.ShellScaffoldLayout(
             )
             BgmOverlays(bgmState)
 
-            if (webViewConfig.showFloatingBackButton && !showToolbar && canGoBack) {
+            if (webViewConfig.backButtonPosition == BackButtonPosition.FLOATING && backAvailable) {
                 var fabAlpha by remember { mutableFloatStateOf(0.9f) }
                 var fadeKey by remember { mutableIntStateOf(0) }
 
@@ -264,11 +252,7 @@ fun BoxScope.ShellScaffoldLayout(
                     onClick = {
                         fadeKey++
                         (context as? AppCompatActivity)?.let { activity ->
-                            if (browserSurface != null) {
-                                ShellWebViewNavigation.goBackOrFinish(activity, browserSurface)
-                            } else {
-                                ShellWebViewNavigation.goBackOrFinish(activity, webViewRef)
-                            }
+                            activity.onBackPressedDispatcher.onBackPressed()
                         }
                     },
                     modifier = Modifier
@@ -387,11 +371,7 @@ private fun ShellTopAppBar(
         canGoForward = canGoForward,
         onBack = {
             (context as? AppCompatActivity)?.let { activity ->
-                if (browserSurface != null) {
-                    ShellWebViewNavigation.goBackOrFinish(activity, browserSurface)
-                } else {
-                    ShellWebViewNavigation.goBackOrFinish(activity, webViewRef)
-                }
+                activity.onBackPressedDispatcher.onBackPressed()
             }
         },
         onForward = { browserSurface?.goForward() ?: webViewRef?.goForward() },
