@@ -1,0 +1,61 @@
+name: macOS desktop validation
+on:
+  workflow_dispatch:
+    inputs:
+      archive:
+        required: true
+        type: string
+      sha256:
+        required: true
+        type: string
+      scenario:
+        required: true
+        type: choice
+        options: [DNS, FOX, BOARD]
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check APK export
+        env:
+          ARCHIVE: ${{ inputs.archive }}
+          SHA: ${{ inputs.sha256 }}
+          SCENARIO: ${{ inputs.scenario }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          [[ "$ARCHIVE" =~ ^macos-[a-z0-9-]+\.zip$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]]
+          mkdir evidence
+          gh release download macos-validation --pattern "$ARCHIVE"
+          test "$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)" = "$SHA"
+          mv "$ARCHIVE" evidence/macos.zip
+          python3 -c 'import json,os; print(json.dumps(dict(title=os.environ["SCENARIO"],artifacts=[dict(sha256=os.environ["SHA"])])))' >evidence/android.json
+      - name: Run signed macOS application
+        run: |
+          set -euo pipefail
+          python3 -m pip install --only-binary=:all: cryptography
+          export WTA_FIREFOX_BIN=/Applications/Firefox.app/Contents/MacOS/firefox
+          if [[ ! -x "$WTA_FIREFOX_BIN" ]]; then brew install --cask firefox; fi
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Firefox.app/Contents/Info.plist
+          bash scripts/desktop/verify-macos.sh evidence 2>&1 | tee evidence/macos.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-evidence
+          path: |
+            evidence/*.png
+            evidence/*.txt
+            evidence/*.json
+            evidence/macos.log
+          retention-days: 7
