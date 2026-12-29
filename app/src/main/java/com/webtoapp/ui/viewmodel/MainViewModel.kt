@@ -667,6 +667,7 @@ class MainViewModel(
         try {
             val iconPath = files.saveIcon(iconUri)
             val app = files.buildApp(iconPath, getCurrentThemeType(), _selectedCategoryId.value?.takeIf { it > 0 })
+                .unifyBrowserContent()
             withContext(NonCancellable) {
                 check(repository.createWebApp(app) > 0)
                 committed = true
@@ -1259,6 +1260,8 @@ class MainViewModel(
     ) = updateApp(appId, "Frontend", iconUri) { existingApp, savedIconPath ->
         val context = getApplication<Application>()
 
+        val previousProject = existingApp.unifyBrowserContent()
+        val previousBrowser = previousProject.webViewConfig
         val htmlConfig = if (!outputPath.isNullOrEmpty()) {
             val projectId = newHtmlProject()
             val savedFiles = copyBuildOutputToStorage(context, outputPath, projectId)
@@ -1269,14 +1272,14 @@ class MainViewModel(
             HtmlConfig(
                 projectId = projectId,
                 files = savedFiles,
-                enableJavaScript = true,
-                enableLocalStorage = true
+                enableJavaScript = previousBrowser.javaScriptEnabled,
+                enableLocalStorage = previousBrowser.domStorageEnabled
             )
         } else {
-            existingApp.htmlConfig
+            previousProject.htmlConfig
         }
 
-        existingApp.copy(
+        previousProject.copy(
             name = name.ifBlank { existingApp.name },
             iconPath = savedIconPath,
             htmlConfig = htmlConfig,
@@ -1384,7 +1387,14 @@ class MainViewModel(
         update: HtmlUpdate? = null,
         applyUpdate: suspend EditorSaveFiles.(WebApp, String?) -> WebApp
     ) = HtmlHistory.lock.withLock {
-        updateApp(appId, "HTML", iconUri, update, applyUpdate)
+        updateApp(appId, "HTML", iconUri, update) { current, icon ->
+            val changed = this.applyUpdate(current.unifyBrowserContent(), icon)
+            val html = changed.htmlConfig
+            if (html == null) changed else changed.withProjectBrowser(changed.webViewConfig.copy(
+                javaScriptEnabled = html.enableJavaScript,
+                domStorageEnabled = html.enableLocalStorage
+            ))
+        }
     }
 
     internal suspend fun replaceHtmlProject(

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.viewmodel
 
+import com.webtoapp.data.model.unifyBrowserContent
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -131,7 +132,7 @@ internal class HtmlEditorDraft(
     importProjectName: String?,
     handle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
-    private val config = existingApp?.htmlConfig
+    private val config = existingApp?.unifyBrowserContent()?.htmlConfig
     private val store = HtmlDraftStore(context, handle)
     private val directory = store.directory
     private val project = listOf(existingApp?.id, existingApp?.updatedAt, config?.projectId, importDir).joinToString("|")

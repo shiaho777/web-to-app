@@ -1,5 +1,7 @@
 package com.webtoapp.ui.viewmodel
 
+import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.withBrowserContent
 import com.webtoapp.data.model.ActivationDialogConfig
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.WebApp
@@ -75,7 +77,9 @@ fun EditState.toDraftPayload(
         iconPath = iconPath,
         appType = appType,
         mediaConfig = mediaConfig,
-        htmlConfig = htmlConfig,
+        htmlConfig = if (appType == AppType.HTML || appType == AppType.FRONTEND) {
+            htmlConfig?.withBrowserContent(externalizedWebViewConfig)
+        } else htmlConfig,
         splashConfig = resolvedSplashConfig,
         bgmConfig = resolvedBgmConfig,
         apkExportConfig = resolvedApkExportConfig,

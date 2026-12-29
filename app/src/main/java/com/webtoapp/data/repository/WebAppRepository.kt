@@ -1,5 +1,7 @@
 package com.webtoapp.data.repository
 
+import com.webtoapp.data.model.SharedBrowserSettings
+import com.webtoapp.data.model.NotificationAccess
 import android.content.Context
 import com.webtoapp.core.apkbuilder.BuildMetadataWriter
 import com.webtoapp.core.host.files.EditorScriptFiles
@@ -75,8 +77,13 @@ class WebAppRepository(
     internal suspend fun insertEditorApp(draft: WebApp, prepare: (WebApp) -> WebApp): WebApp =
         webAppDao.insertEditorApp(draft.withProjectIdentity(), prepare)
 
-    suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
-        webAppDao.updateBuildOptions(id, options)
+    suspend fun updateBuildOptions(
+        id: Long,
+        options: ApkExportConfig?,
+        access: NotificationAccess? = null,
+        browserSettings: SharedBrowserSettings? = null
+    ) {
+        webAppDao.updateBuildOptions(id, options, access, browserSettings)
     }
 
     suspend fun updateWebApp(webApp: WebApp) {
