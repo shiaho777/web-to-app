@@ -1,6 +1,10 @@
 package com.webtoapp.core.webview
 
 import com.webtoapp.core.logging.AppLogger
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -27,8 +31,11 @@ object LocalHttpToSocksBridge {
         val host: String,
         val port: Int,
         val username: String = "",
-        val password: String = ""
-    )
+        val password: String = "",
+        val type: String = "SOCKS5"
+    ) {
+        override fun toString() = "Upstream(type=$type)"
+    }
 
     internal val requestedHosts = LocalProxyHosts()
 
@@ -41,10 +48,6 @@ object LocalHttpToSocksBridge {
 
     @Synchronized
     fun start(upstream: Upstream): Int {
-        if (upstream.host.isBlank() || upstream.port <= 0) {
-            AppLogger.w(TAG, "Invalid upstream SOCKS5 host=${upstream.host} port=${upstream.port}")
-            return -1
-        }
         val current = this.upstream
         if (running && current == upstream && listenPort > 0) {
             return listenPort
@@ -72,11 +75,11 @@ object LocalHttpToSocksBridge {
 
             AppLogger.i(
                 TAG,
-                "Local HTTP -> SOCKS5 bridge listening 127.0.0.1:$listenPort upstream=${upstream.host}:${upstream.port} auth=${upstream.username.isNotEmpty()}"
+                "Local HTTP proxy bridge listening 127.0.0.1:$listenPort upstream=${upstream.host}:${upstream.port} auth=${upstream.username.isNotEmpty()}"
             )
             return listenPort
         } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to start local HTTP -> SOCKS5 bridge", e)
+            AppLogger.e(TAG, "Failed to start local HTTP proxy bridge", e)
             stopInternal()
             return -1
         }
@@ -85,7 +88,7 @@ object LocalHttpToSocksBridge {
     @Synchronized
     fun stop() {
         if (!running && serverSocket == null) return
-        AppLogger.d(TAG, "Stopping local HTTP -> SOCKS5 bridge on port $listenPort")
+        AppLogger.d(TAG, "Stopping local HTTP proxy bridge on port $listenPort")
         stopInternal()
     }
 
@@ -136,6 +139,12 @@ object LocalHttpToSocksBridge {
         } catch (_: Exception) {}
 
         try {
+            val remote = upstream
+            if (remote == null || remote.host.isBlank() || remote.port !in 1..65535) {
+                sendStatus(client.getOutputStream(), 502, "Bad Gateway")
+                safeClose(client)
+                return
+            }
             val input = client.getInputStream()
             val output = client.getOutputStream()
 
@@ -169,8 +178,66 @@ object LocalHttpToSocksBridge {
                 handleHttpForward(client, output, method, target, headerLines)
             }
         } catch (e: Exception) {
-            AppLogger.w(TAG, "client error: ${e.message}")
+            AppLogger.w(TAG, "Proxy connection failed: ${e.javaClass.simpleName}")
             safeClose(client)
+        }
+    }
+
+    private fun connectProxy(up: Upstream): Socket {
+        val host = up.host.removeSurrounding("[", "]")
+        val socket = Socket()
+        try {
+            socket.connect(InetSocketAddress(host, up.port), SOCKS_CONNECT_TIMEOUT_MS)
+            socket.soTimeout = SOCKS_CONNECT_TIMEOUT_MS
+            socket.tcpNoDelay = true
+            if (up.type == "HTTP") return socket
+            require(up.type == "HTTPS")
+            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+            val tls = factory.createSocket(socket, host, up.port, true) as SSLSocket
+            tls.startHandshake()
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.session)) {
+                throw SSLPeerUnverifiedException("Invalid proxy hostname")
+            }
+            return tls
+        } catch (error: Exception) {
+            safeClose(socket)
+            throw error
+        }
+    }
+
+    private fun forwardProxy(client: Socket, up: Upstream, method: String, target: String, headers: List<String>) {
+        val tunnel = method.equals("CONNECT", true)
+        val upstreamSocket = connectProxy(up)
+        try {
+            val request = buildString {
+                append(method).append(' ').append(target).append(" HTTP/1.1\r\n")
+                if (tunnel) {
+                    append("Host: ").append(target).append("\r\n")
+                } else {
+                    val upgrade = headers.any { it.startsWith("Upgrade:", true) }
+                    for (header in headers) {
+                        when (header.substringBefore(':').trim().lowercase()) {
+                            "proxy-authorization", "proxy-connection", "keep-alive", "connection" -> continue
+                        }
+                        append(header).append("\r\n")
+                    }
+                    append(if (upgrade) "Connection: Upgrade\r\n" else "Connection: close\r\n")
+                }
+                if (up.username.isNotBlank()) {
+                    append("Proxy-Authorization: ")
+                    append(okhttp3.Credentials.basic(up.username, up.password, StandardCharsets.UTF_8))
+                    append("\r\n")
+                }
+                append("\r\n")
+            }
+            upstreamSocket.getOutputStream().apply {
+                write(request.toByteArray(StandardCharsets.ISO_8859_1))
+                flush()
+            }
+            upstreamSocket.soTimeout = CLIENT_READ_TIMEOUT_MS
+            bridge(client, upstreamSocket)
+        } finally {
+            safeClose(upstreamSocket)
         }
     }
 
@@ -199,6 +266,10 @@ object LocalHttpToSocksBridge {
             safeClose(client); return
         }
 
+        if (up.type != "SOCKS5") {
+            forwardProxy(client, up, "CONNECT", hostPort, emptyList())
+            return
+        }
         val target: Socket = try {
             Socks5Connector.connect(up.host, up.port, host, port, up.username, up.password)
         } catch (e: Exception) {
@@ -248,6 +319,10 @@ object LocalHttpToSocksBridge {
             safeClose(client); return
         }
 
+        if (up.type != "SOCKS5") {
+            forwardProxy(client, up, method, target, headers)
+            return
+        }
         val targetSocket: Socket = try {
             Socks5Connector.connect(up.host, up.port, host, port, up.username, up.password)
         } catch (e: Exception) {
