@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{font:15px system-ui,sans-serif;color-scheme:light dark;line-height:1.55}
+body{margin:28px}h1{font-size:21px;margin:0}p{margin:14px 0}
+code{display:block;padding:12px 16px;background:#869b9b21;border-radius:12px;overflow-wrap:anywhere;max-height:62px;overflow:auto}
+footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+button{border:none;border-radius:22px;background:#869b9b26;padding:10px 20px;font:inherit;cursor:pointer;color:inherit}
+button:last-child{background:#12645a;color:white}strong{color:#de6351}
+</style></head><body><h1></h1><p></p><code></code><footer></footer><strong role="alert"></strong><script>
+const model=__MODEL__
+const [title,periodic,enable,disable,cancel,failed,realtime,push,web,local]=model.labels
+const hint=[model.pushOnly?"":model.live?realtime:periodic,model.subscription?push:""].filter(Boolean).join(" ")
+document.querySelector('h1').textContent=title
+const footer=document.querySelector('footer')
+function render(browser) {
+    footer.replaceChildren()
+    document.querySelector('p').textContent=browser?web.replace('{browser}',model.browser):hint.replace('{minutes}',model.minutes)
+    document.querySelector('code').textContent=browser?model.web:[model.pushOnly?'':model.host,model.subscription?.url].filter(Boolean).join(' · ')
+    function add(text,onclick) {
+        const button=document.createElement('button')
+        button.textContent=text
+        button.onclick=onclick
+        footer.append(button)
+    }
+    if (model.web && web && (!model.enrolled || model.live)) {
+        if (browser) add(local,()=>render(false))
+        else add(model.browser+' · Web Push',()=>render(true))
+    }
+    async function apply(choice,dismiss=false) {
+        for(const control of footer.children)control.disabled=true
+        const message=document.querySelector('strong')
+        message.textContent=browser?model.browser+'…':''
+        try {
+            await window.__TAURI_INTERNALS__.invoke('notification_schedule',{enable:choice,browser,dismiss})
+        } catch {
+            message.textContent=failed
+            for(const control of footer.children)control.disabled=false
+        }
+    }
+    if (model.enabled && model.enrolled !== browser) add(cancel,()=>apply(false,true))
+    else add(model.enabled?disable:cancel,()=>apply(false))
+    add(enable,()=>apply(true))
+}
+render(Boolean(model.enrolled && model.web && web))
+</script></body></html>
