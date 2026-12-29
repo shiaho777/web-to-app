@@ -1,5 +1,5 @@
 {
-  "release": "v9.2.0",
+  "release": "v9.10.0",
   "schema": 9,
   "templates": {
     "MACOS_ARM64": {
@@ -83,16 +83,11 @@
           "bindings": []
         }
       },
-      "bytes": 14908264,
-      "compressed": 5290017,
-      "compressedSha256": "18576d0823fa084b36ffc68d12b57309e1e0507ca529ad69fc9be8ce6d0e5dc0",
-      "sha256": "cac90d59723a71eab4df0d51ef6ae6b47036806569156182e8ac245fc827fd05",
-      "webPolicy": 6,
-      "delta": {
-        "sha256": "33e0786efd0acc0b152925be838ad224cc18352ed16e9c7940489e7f746d1d86",
-        "bytes": 18673624,
-        "result": "d6f5bc4a833f6b9e9cc75149ec23605ba521f03f7d699a9f48baeb7a7bf0883a"
-      }
+      "bytes": 18657528,
+      "compressed": 6684145,
+      "compressedSha256": "c7f319e23dea20ff0d03671b6c71377e91954aa8224adb62da6f53917a806804",
+      "sha256": "c6a6397dd4d3a593214eadf31059af8aa2ae08b598aa21e0bb6364f1a8757fc2",
+      "webPolicy": 6
     },
     "WINDOWS_X64": {
       "serverRuntime": true,
@@ -213,16 +208,11 @@
           "bindings": []
         }
       },
-      "bytes": 13602129,
-      "compressed": 5177067,
-      "compressedSha256": "f41dda241592815f8f7d4c8d473ff52bfa7ab499570dfd601c1c111015d90cd9",
-      "sha256": "f721557d2addc970d735050eee0044ed5db39980192ee910ec551348c9b2d5a5",
-      "webPolicy": 6,
-      "delta": {
-        "sha256": "71627f24dc151e2e470bdd4441a709a3c90a99fa9a95b22f9b3ba2c6c39581c3",
-        "bytes": 16741201,
-        "result": "b3972800ad0e4c1da29a6488c4d3c896ec5f6b9bbaff32b68a4d336bacffdfdf"
-      }
+      "bytes": 16762705,
+      "compressed": 6471053,
+      "compressedSha256": "2f08b76bb61094c4bdfed8a9f61ff35d36f1c373ef6a9dbd31b1f7984b560be0",
+      "sha256": "374c87adb1a22e876b8f6a7f4b5bbf87e2ad1b97f21a471abf540603134297bc",
+      "webPolicy": 6
     },
     "LINUX_X64": {
       "serverRuntime": true,
@@ -305,16 +295,12 @@
           "bindings": []
         }
       },
-      "bytes": 22476472,
-      "compressed": 7862640,
-      "compressedSha256": "9875935f9a709b462c23e90e3a4776e8a3a1afdad84e6b70eb3a0d6444c59e7b",
-      "sha256": "d1b1fd1a68fc2f886d714702ee634fbe07e919e7b6c1d754c67a2e193877b689",
-      "webPolicy": 6,
-      "delta": {
-        "sha256": "a3281423c8d84c0914a4369cc67d354d61c0e965f1081823f7eb0c977cff0709",
-        "bytes": 26432440,
-        "result": "913edce7214145ddbd84a358d1d6eddb35c567a236ff34b9cd460a83eb931ffe"
-      }
+      "bytes": 26438840,
+      "compressed": 9370118,
+      "compressedSha256": "d4960e91a0435af3e15b84d0168c540aa4b3933e0c5e7c41d39aecf4da31f812",
+      "sha256": "9911e9742a1c923410cbc18300679e0f8249e5b7a178bdb520991163ef03b70b",
+      "webPolicy": 6
     }
-  }
+  },
+  "runtimeRelease": "v9.2.0"
 }
