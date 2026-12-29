@@ -1,0 +1,8 @@
+{
+  "name": "webtoapp-smart-notifications",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "engines": { "node": ">=18" },
+  "dependencies": { "web-push": "^3.6.7" }
+}
