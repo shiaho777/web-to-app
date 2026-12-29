@@ -106,6 +106,62 @@ struct UserScript {
     code: String,
 }
 
+fn viewport_width(project: &Project) -> Option<u32> {
+    if project.zoom != 10000 {
+        return None;
+    }
+    project.page["viewportWidth"].as_u64()
+        .filter(|width| (320..=3840).contains(width))
+        .map(|width| width as u32)
+}
+
+fn install_page_layout(window: &tauri::WebviewWindow, project: &Project) -> Result<(), tauri::Error> {
+    let Some(target) = viewport_width(project) else {
+        if project.zoom != 10000 {
+            window.set_zoom(f64::from(project.zoom) / 10000.0)?;
+        }
+        return Ok(());
+    };
+    let fit = move |width: u32, scale: f64| {
+        (f64::from(width) / scale / f64::from(target)).clamp(0.25, 5.0)
+    };
+    let initial = window.inner_size()?.width;
+    if initial > 0 {
+        window.set_zoom(fit(initial, window.scale_factor()?))?;
+    }
+    let app = window.app_handle().clone();
+    let previous = std::sync::Mutex::new((initial, window.scale_factor()?));
+    window.on_window_event(move |event| {
+        if !matches!(event, tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
+            return;
+        }
+        let Some(window) = app.get_webview_window("main") else { return };
+        let (width, scale) = match event {
+            tauri::WindowEvent::Resized(size) => match window.scale_factor() {
+                Ok(scale) => (size.width, scale),
+                Err(error) => {
+                    eprintln!("Window scale: {error}");
+                    return;
+                }
+            },
+            tauri::WindowEvent::ScaleFactorChanged { scale_factor, new_inner_size, .. } => {
+                (new_inner_size.width, *scale_factor)
+            }
+            _ => return,
+        };
+        let mut last = previous.lock().unwrap_or_else(|e| e.into_inner());
+        if width == 0 || *last == (width, scale) {
+            return;
+        }
+        *last = (width, scale);
+        drop(last);
+        if let Err(error) = window.set_zoom(fit(width, scale)) {
+            eprintln!("Viewport width: {error}");
+        }
+    });
+    Ok(())
+}
+
 fn initialization(target: &WebviewUrl, project: &Project) -> Result<Vec<String>, Box<dyn Error>> {
     let mut scripts = Vec::new();
     if !project.java_script {
@@ -132,6 +188,9 @@ fn initialization(target: &WebviewUrl, project: &Project) -> Result<Vec<String>,
         let mut page = project.page.clone();
         if let Some(data) = page.as_object_mut() {
             data.remove("network");
+            if viewport_width(project).is_some() {
+                data.insert("nativeViewport".into(), serde_json::json!(true));
+            }
             if project.gecko {
                 if let Some(recovery) = data.get_mut("recovery").and_then(|v| v.as_object_mut()) {
                     recovery.insert("nativeNavigation".into(), serde_json::json!(true));
@@ -169,7 +228,8 @@ const entry = {entry};
 const key = 'webtoapp:reading:' + new URL(entry).pathname;
 const eligible = url => url.origin === location.origin && !url.username && !url.password &&
   !url.search && !url.hash && !url.pathname.startsWith('//');
-const first = !sessionStorage.getItem(key);
+const state = sessionStorage.getItem(key);
+const first = !state;
 sessionStorage.setItem(key, 'active');
 let previous;
 try {{
@@ -182,10 +242,12 @@ if (previous && typeof previous.path === 'string' && previous.path.startsWith('/
   const saved = new URL(previous.path, location.origin);
   if (eligible(saved)) {{
     if (first && location.href === entry && saved.href !== entry) {{
+      sessionStorage.setItem(key, 'opening:' + saved.pathname);
       location.replace(saved.href);
       return;
     }}
-    if (location.href === saved.href && Number.isFinite(previous.y) && previous.y > 0) {{
+    const opening = (first && location.href === entry) || state === 'opening:' + saved.pathname;
+    if (opening && location.href === saved.href && Number.isFinite(previous.y) && previous.y > 0) {{
       window.addEventListener('load', () => window.scrollTo(0, previous.y), {{once:true}});
     }}
   }}
@@ -468,15 +530,27 @@ fn configure_window<'a, M: Manager<tauri::Wry>>(
             media::serve(&request, response, isolate);
         });
     }
-    #[cfg(not(target_os="macos"))]
+    #[cfg(target_os = "linux")]
     if let Some(proxy) = &project.proxy {
-        {builder = builder.proxy_url(proxy.clone());}
-        #[cfg(windows)]
-        if project.page["network"]["systemTrust"]==false || project.page["network"]["clientIdentity"].is_array() || project.page["network"]["http3"]==true {
-            let args=format!("--proxy-server={} --proxy-bypass-list=<-loopback> --disable-quic{}",proxy.as_str().trim_end_matches('/'),
-                if project.autoplay {" --autoplay-policy=no-user-gesture-required"} else {""});
-            builder=builder.additional_browser_args(&args);
+        builder = builder.proxy_url(proxy.clone());
+    }
+    #[cfg(windows)]
+    {
+        let mut args = String::from("--disable-features=msWebOOUI,msPdfOOUI");
+        args.push_str(if project.autoplay {
+            " --autoplay-policy=no-user-gesture-required"
+        } else {
+            " --autoplay-policy=document-user-activation-required"
+        });
+        if let Some(proxy) = &project.proxy {
+            args.push_str(" --proxy-server=");
+            args.push_str(proxy.as_str().trim_end_matches('/'));
+            let network = &project.page["network"];
+            if network["systemTrust"] == false || network["clientIdentity"].is_array() || network["http3"] == true {
+                args.push_str(" --proxy-bypass-list=<-loopback> --disable-quic");
+            }
         }
+        builder = builder.additional_browser_args(&args);
     }
     if let Some(ua) = &project.user_agent {
         builder = builder.user_agent(ua);
@@ -863,6 +937,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             downloads::menu(app, project.clone())?;
             let first=match &target {
                 WebviewUrl::External(address)=>Some(address.clone()),
+                #[cfg(target_os = "linux")]
+                WebviewUrl::App(entry) => {
+                    let mut address = tauri::Url::parse("tauri://localhost/")?;
+                    address.set_path(entry.to_str().ok_or("Invalid website entry")?);
+                    Some(address)
+                }
                 _=>None
             };
             let start=if first.is_some() {WebviewUrl::External("about:blank".parse()?)} else {target};
@@ -872,6 +952,18 @@ fn main() -> Result<(), Box<dyn Error>> {
                 project.clone(),
                 policy.clone(),
             )?;
+            #[cfg(target_os = "macos")]
+            if !project.autoplay {
+                extern "C" {
+                    fn wta_gesture_configuration(ephemeral: bool) -> *mut objc2_web_kit::WKWebViewConfiguration;
+                }
+                let config = unsafe {
+                    objc2::rc::Retained::from_raw(wta_gesture_configuration(
+                        project.fresh_session || !project.persist_cookies
+                    ))
+                }.ok_or("Cannot configure media playback")?;
+                builder = builder.with_webview_configuration(config);
+            }
             let recovery = &project.page["recovery"];
             let timeout = recovery["timeout"].as_u64().unwrap_or(0).min(300);
             if timeout > 0 && project.url.is_some() {
@@ -931,8 +1023,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             #[cfg(any(target_os = "macos", target_os = "linux"))]
             {
                 #[cfg(target_os = "linux")]
-                let autoplay = project.autoplay;
-                #[cfg(target_os = "linux")]
                 let storage = project.dom_storage;
                 let allowed = !project.block_popups && project.java_script;
                 #[cfg(target_os = "linux")]
@@ -954,16 +1044,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                         }
                         if let Some(settings) = platform.inner().settings() {
                             settings.set_javascript_can_open_windows_automatically(allowed);
-                            settings.set_media_playback_requires_user_gesture(!autoplay);
                             settings.set_enable_html5_local_storage(storage);
                         }
                     }
                 })?;
             }
             if let Some(address)=first {window.navigate(address)?;}
-            if project.zoom != 10000 {
-                window.set_zoom(f64::from(project.zoom) / 10000.0)?;
-            }
+            install_page_layout(&window, &project)?;
             Ok(())
         });
     builder.build(context)?.run(move |_app,event| {
