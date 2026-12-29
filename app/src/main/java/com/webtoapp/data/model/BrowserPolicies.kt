@@ -148,7 +148,13 @@ fun WebViewConfig.resolvedBrowserSettings(): WebViewConfig {
     val mixed = contentMode
     val offline = offlinePolicy()
     val location = locationPolicy != GeolocationPolicy.DENY_ALL
-    return resolvedNetworkSettings().withAwakeMode(awakeMode).copy(
+    return resolvedNetworkSettings().resolvedDisplaySettings().withAwakeMode(awakeMode).copy(
+        browserToolbarEnabled = browserToolbarEnabled && hasToolbarControls,
+        showFloatingBackButton = backButtonPosition == BackButtonPosition.FLOATING,
+        backButtonBehavior = effectiveBackBehavior,
+        enableBackStatePreservation = preserveBackState,
+        autoRefreshIntervalSec = refreshIntervalSeconds,
+        autoRefreshShowCountdown = autoRefreshEnabled && autoRefreshShowCountdown,
         consumeVolumeKeys = volumeKeyMode == VolumeKeyMode.PAGE,
         enableClipboardPolyfill = bridgeAccess(BridgeFeature.CLIPBOARD) == BridgeAccess.BOTH,
         enableOrientationPolyfill = bridgeAccess(BridgeFeature.ORIENTATION) == BridgeAccess.BOTH,
