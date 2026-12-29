@@ -6,6 +6,7 @@
 *.class
 *.kotlin_module
 *.so
+!app/src/main/jniLibs/arm64-v8a/libwta_macos_sign.so
 *.tar.gz
 
 .gradle/
@@ -40,6 +41,7 @@ rule.md
 CLAUDE.md
 
 captures/
+/desktop-distribution/
 *.log
 bugreport-*.zip
 tmp_apk_inspect/
