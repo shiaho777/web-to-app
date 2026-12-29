@@ -1,13 +1,14 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.data.model.unifyBrowserContent
 import com.webtoapp.data.model.resolvedNetworkSettings
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.legacyNotifications
 import com.webtoapp.data.model.unifyNotifications
 import com.webtoapp.data.model.awakeMode
 import com.webtoapp.data.model.ScreenAwakeMode
+import com.webtoapp.data.model.readingPolicy
 import com.webtoapp.data.model.resolvedBrowserSettings
-import com.webtoapp.data.model.smart
 import android.content.Context
 import com.webtoapp.core.announcement.enabledAnnouncement
 import com.webtoapp.core.i18n.Strings
@@ -26,7 +27,7 @@ import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.data.model.getActivationCodeStrings
 import com.webtoapp.data.model.resolveCleartext
-import com.webtoapp.data.model.withNotificationPolyfill
+import com.webtoapp.data.model.notificationCapabilities
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.ui.components.announcement.toUiTemplate
 import com.webtoapp.ui.shell.buildPackagedHtmlShellEntryUrl
@@ -54,7 +55,7 @@ internal fun WebApp.previewCleartextPolicy(fileScheme: Boolean = false): Clearte
 }
 
 fun WebApp.toApkConfig(packageName: String, context: Context? = null): ApkConfig =
-    unifyNotifications().mappedApkConfig(packageName, context)
+    unifyBrowserContent().unifyNotifications().mappedApkConfig(packageName, context)
 
 internal fun WebApp.androidNetworkTrust(): NetworkTrustConfig {
     val trust = apkExportConfig?.networkTrustConfig ?: NetworkTrustConfig()
@@ -385,11 +386,12 @@ private fun WebApp.buildWebViewBlock(context: Context?): WebViewBlock {
 }
 
 internal fun WebApp.withPreviewBrowserSettings(): WebApp {
-    val notification = exportsWebNotificationPolyfill()
-    val webViewConfig = this.webViewConfig.resolvedBrowserSettings()
-    return copy(webViewConfig = webViewConfig.copy(
+    val project = unifyBrowserContent()
+    val notification = project.exportsWebNotificationPolyfill()
+    val webViewConfig = project.webViewConfig.resolvedBrowserSettings()
+    return project.copy(webViewConfig = webViewConfig.copy(
         enableNotificationPolyfill = notification,
-        nativeBridgeCapabilities = webViewConfig.nativeBridgeCapabilities.withNotificationPolyfill(notification),
+        nativeBridgeCapabilities = webViewConfig.notificationCapabilities(notification),
         injectScripts = buildExportInjectScripts(webViewConfig, null)
     ))
 }
@@ -400,6 +402,8 @@ private fun WebApp.exportsWebNotificationPolyfill(): Boolean =
 private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     val webNotificationPolyfill = exportsWebNotificationPolyfill()
     val webViewConfig = this.webViewConfig.resolvedBrowserSettings()
+    val reading = webViewConfig.readingPolicy(appType == AppType.WEB).mode
+    val notices = webViewConfig.notificationCapabilities(webNotificationPolyfill)
     return WebViewBehaviorBlock(
     initialScale = webViewConfig.initialScale,
     pageZoomPercent = webViewConfig.pageZoomPercent,
@@ -423,9 +427,9 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     kernelDisguiseLevel = webViewConfig.kernelDisguiseLevel.name,
     kernelFlavor = webViewConfig.kernelFlavor.name,
     enableImageRepair = webViewConfig.enableImageRepair,
-    enableScrollMemory = webViewConfig.enableScrollMemory,
+    enableScrollMemory = reading.onReturn,
     enableBackStatePreservation = webViewConfig.enableBackStatePreservation,
-    resumeLastPageOnLaunch = webViewConfig.resumeLastPageOnLaunch,
+    resumeLastPageOnLaunch = reading.onLaunch,
     followSystemDarkMode = webViewConfig.followSystemDarkMode,
     enableClipboardPolyfill = webViewConfig.enableClipboardPolyfill,
     enableNotificationPolyfill = webNotificationPolyfill,
@@ -439,11 +443,9 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     nativeBridgeVibration = webViewConfig.nativeBridgeCapabilities.vibration,
     nativeBridgeGeolocation = webViewConfig.nativeBridgeCapabilities.geolocation,
     nativeBridgeBrightness = webViewConfig.nativeBridgeCapabilities.brightness,
-    nativeBridgeNotification = webViewConfig.nativeBridgeCapabilities
-        .withNotificationPolyfill(webNotificationPolyfill)
-        .notification,
-    nativeBridgeNotificationScheduled = webNotificationPolyfill && webViewConfig.nativeBridgeCapabilities.notificationScheduled,
-    nativeBridgeNotificationPersistent = webNotificationPolyfill && webViewConfig.nativeBridgeCapabilities.notificationPersistent,
+    nativeBridgeNotification = notices.notification,
+    nativeBridgeNotificationScheduled = notices.notificationScheduled,
+    nativeBridgeNotificationPersistent = notices.notificationPersistent,
     nativeBridgeDownload = webViewConfig.nativeBridgeCapabilities.download,
     nativeBridgePrivateNetwork = webViewConfig.nativeBridgeCapabilities.privateNetwork,
     nativeBridgeScreenWake = webViewConfig.nativeBridgeCapabilities.screenWake,
@@ -804,15 +806,15 @@ private fun WebApp.buildOptionalServicesBlock(): OptionalServicesBlock = Optiona
         )
     },
     notificationEnabled = exportsWebNotificationPolyfill(),
-    notificationConfig = (apkExportConfig?.notificationConfig ?: com.webtoapp.data.model.NotificationExportConfig()).takeIf { exportsWebNotificationPolyfill() }?.smart()?.let {
+    notificationConfig = SmartNotificationExport(apkExportConfig).config?.let {
         NotificationConfig(
-            type = apkExportConfig?.notificationConfig?.type?.key?.takeUnless { key -> key == "none" } ?: "smart",
-            pollUrl = it.pollUrl.trim(),
+            type = "smart",
+            pollUrl = it.pollUrl,
             pollIntervalMinutes = it.pollIntervalMinutes,
             pollMethod = it.pollMethod,
             pollHeaders = it.pollHeaders,
             clickUrl = it.clickUrl,
-            wsUrl = it.wsUrl.trim(),
+            wsUrl = it.wsUrl,
             wsHeaders = it.wsHeaders,
             registerUrl = it.registerUrl,
             registerHeaders = it.registerHeaders,

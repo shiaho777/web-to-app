@@ -1,5 +1,6 @@
 package com.webtoapp.ui.viewmodel
 
+import com.webtoapp.data.model.unifyBrowserContent
 import com.webtoapp.data.model.withoutLegacyNotifications
 import com.webtoapp.data.model.withSmartNotifications
 import com.webtoapp.data.model.hasToolbarControls
@@ -13,6 +14,7 @@ import com.webtoapp.data.model.ActivationDialogConfig
 import com.webtoapp.data.model.Announcement
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
+import com.webtoapp.data.model.supportsNotificationDiscovery
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.AutoStartConfig
 import com.webtoapp.data.model.BgmConfig
@@ -61,7 +63,7 @@ data class EditState(
 )
 
 fun WebApp.toEditState(): EditState {
-    val synced = withRuntimePermissionsSyncedFromFeatures()
+    val synced = unifyBrowserContent().withRuntimePermissionsSyncedFromFeatures()
     return EditState(
         name = synced.name,
         url = synced.url,
@@ -103,7 +105,8 @@ fun EditState.withRuntimePermissionsSyncedFromFeatures(): EditState {
     val syncedExport = apkExportConfig.withSmartNotifications(webViewConfig).withRuntimePermissionsSyncedFromFeatures(
         webViewConfig = web,
         autoStartConfig = autoStartConfig,
-        bgmEnabled = bgmEnabled
+        bgmEnabled = bgmEnabled,
+        notificationDiscovery = supportsNotificationDiscovery(appType, url)
     )
     return if (web === webViewConfig && syncedExport == apkExportConfig) {
         this
@@ -114,12 +117,17 @@ fun EditState.withRuntimePermissionsSyncedFromFeatures(): EditState {
 
 
 fun WebViewConfig.withBrowserToolbarEnabled(enabled: Boolean): WebViewConfig {
-    if (!enabled || hasToolbarControls) return copy(browserToolbarEnabled = enabled)
+    if (!enabled) return copy(
+        browserToolbarEnabled = false,
+        showFloatingBackButton = showFloatingBackButton && !(browserToolbarEnabled && toolbarShowBack)
+    )
+    val controls = copy(browserToolbarEnabled = true, toolbarShowBack = toolbarShowBack && !showFloatingBackButton)
+    if (controls.hasToolbarControls) return controls
     return copy(
         browserToolbarEnabled = true,
         toolbarShowTitle = true,
         toolbarShowUrl = true,
-        toolbarShowBack = true,
+        toolbarShowBack = !showFloatingBackButton,
         toolbarShowForward = true,
         toolbarShowRefresh = true,
         toolbarShowConsole = true,

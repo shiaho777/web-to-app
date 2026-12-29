@@ -1,5 +1,12 @@
 package com.webtoapp.data.dao
 
+import com.webtoapp.data.model.unifyBrowserContent
+import com.webtoapp.data.model.withProjectBrowser
+import com.webtoapp.data.model.SharedBrowserSettings
+import com.webtoapp.data.model.supportsNotificationDiscovery
+import com.webtoapp.data.model.NotificationAccess
+import com.webtoapp.data.model.withNotificationAccess
+import com.webtoapp.data.model.withSmartNotifications
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.data.model.withoutLegacyNotifications
 import androidx.room.*
@@ -37,6 +44,12 @@ data class WebAppStartupCandidate(
 
 internal fun ApkExportConfig.withSharedBuildOptions(options: ApkExportConfig) = copy(
     preserveIconShape = options.preserveIconShape,
+    performanceOptimization = options.performanceOptimization,
+    performanceConfig = options.performanceConfig,
+    runtimePermissions = runtimePermissions.copy(
+        camera = options.runtimePermissions.camera,
+        microphone = options.runtimePermissions.microphone
+    ),
     loggingEnabled = options.loggingEnabled,
     isolationConfig = options.isolationConfig,
     backgroundRunEnabled = options.backgroundRunEnabled,
@@ -168,13 +181,25 @@ interface WebAppDao {
     }
 
     @Transaction
-    suspend fun updateBuildOptions(id: Long, options: ApkExportConfig) {
+    suspend fun updateBuildOptions(
+        id: Long,
+        options: ApkExportConfig?,
+        access: NotificationAccess? = null,
+        browserSettings: SharedBrowserSettings? = null
+    ) {
         val current = getWebAppById(id) ?: return
-        val web = current.webViewConfig.withoutLegacyNotifications()
-        val merged = (current.apkExportConfig ?: ApkExportConfig()).withBuildOptions(options)
-            .withRuntimePermissionsSyncedFromFeatures(web, current.autoStartConfig, current.bgmEnabled)
-        if (merged != current.apkExportConfig || web !== current.webViewConfig) {
-            update(current.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis(), webViewConfig = web))
+        val original = current.unifyBrowserContent()
+        val updated = browserSettings?.applyTo(original) ?: original
+        val web = updated.webViewConfig.withoutLegacyNotifications().withNotificationAccess(access)
+        val saved = (current.apkExportConfig ?: ApkExportConfig()).withSmartNotifications(current.webViewConfig)
+        val merged = (if (options == null) saved else saved.withBuildOptions(options))
+            .withRuntimePermissionsSyncedFromFeatures(
+                web, updated.autoStartConfig, updated.bgmEnabled,
+                notificationDiscovery = supportsNotificationDiscovery(current.appType, current.url)
+            )
+        val project = updated.withProjectBrowser(web)
+        if (merged != current.apkExportConfig || project != current) {
+            update(project.copy(apkExportConfig = merged, updatedAt = System.currentTimeMillis()))
         }
     }
 
