@@ -2,6 +2,6 @@ WebToApp ورشة على الجهاز لتحويل المواقع ومشاريع
 
 يمكنك تغليف رابط، أو حزم ملفات HTML أو الواجهة الأمامية، أو إنشاء معرض أو مشغّل وسائط، أو تشغيل خادم Node.js أو PHP أو Python أو Go أو WordPress داخل التطبيق المُنشأ. يستخدم إصدار F-Droid محرك Android System WebView.
 
-هذا الإصدار من F-Droid لا يتضمن Firebase Cloud Messaging ولا تسجيل الدخول عبر Google ولا AdMob. تبقى الإشعارات عبر تعويض Web Notification والاستعلام عبر HTTP وWebSocket. تنزيلات المحركات وبيئات التشغيل اختيارية وصريحة.
+هذا الإصدار من F-Droid لا يتضمن تسجيل الدخول عبر Google ولا AdMob. تبقى الإشعارات عبر تعويض Web Notification والاستعلام عبر HTTP وWebSocket. تنزيلات المحركات وبيئات التشغيل اختيارية وصريحة.
 
 الرخصة: Unlicense.

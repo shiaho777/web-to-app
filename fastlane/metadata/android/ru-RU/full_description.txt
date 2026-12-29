@@ -2,6 +2,6 @@ WebToApp — мастерская на устройстве: сайты и ло�
 
 Можно обернуть URL, упаковать HTML или фронтенд, сделать галерею или плеер либо запустить локальный Node.js, PHP, Python, Go или WordPress внутри собранного приложения. Версия для F-Droid использует Android System WebView.
 
-Эта сборка F-Droid без Firebase Cloud Messaging, входа Google и AdMob. Уведомления по-прежнему идут через polyfill Web Notification, HTTP-опрос и WebSocket. Загрузки движков и рантаймов — только по явному выбору.
+Эта сборка F-Droid без входа Google и AdMob. Уведомления по-прежнему идут через polyfill Web Notification, HTTP-опрос и WebSocket. Загрузки движков и рантаймов — только по явному выбору.
 
 Лицензия: Unlicense.

@@ -33,7 +33,6 @@ Builds:
       from pathlib import Path
 
       markers = (
-          "com.google.firebase:",
           "androidx.credentials:credentials-play-services-auth:",
           "com.google.android.libraries.identity.googleid:",
       )
