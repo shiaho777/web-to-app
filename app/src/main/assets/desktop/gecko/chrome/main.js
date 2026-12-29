@@ -180,8 +180,9 @@ window.addEventListener('load', async () => {
     if (options.background) view.style.backgroundColor = 'rgb(' + options.background.join(',') + ')'
     if (options.desktopKey) {
         let previousBounds
+        let confirmUntil=0
         const command=message=>{
-            if (message.target!==view || view.currentURI.prePath!==entry.origin || message.data.key!==options.desktopKey ||
+            if (message.target!==view || view.currentURI.prePath!==(options.trusted||entry.origin) || message.data.key!==options.desktopKey ||
                 Services.focus.activeWindow!==window) return
             if (options.orientation && ['portrait','landscape','auto'].includes(message.data.action)) {
                 if (message.data.action==='auto') {
@@ -202,6 +203,18 @@ window.addEventListener('load', async () => {
             if (options.powerFile && ['background-start','background-stop'].includes(message.data.action)) {
                 IOUtils.writeUTF8(options.powerFile,message.data.action==='background-start'?'1':'0',
                     {tmpPath:options.powerFile+'.part'}).catch(error=>console.error(error))
+                return
+            }
+            if (message.data.action==='back' && ['GO_BACK','GO_BACK_EXIT','EXIT','JS'].includes(options.back)) {
+                if (options.back!=='EXIT' && view.canGoBack) {
+                    confirmUntil=0
+                    view.goBack()
+                } else if (options.back==='EXIT' || options.back==='GO_BACK_EXIT' || performance.now()<confirmUntil) {
+                    window.close()
+                } else {
+                    confirmUntil=performance.now()+2500
+                    view.messageManager.sendAsyncMessage('WebToAppConfirmBack')
+                }
                 return
             }
             if (message.data.action==='exit'  && ['EXIT','GO_BACK_EXIT'].includes(options.back)) {
@@ -265,8 +278,11 @@ window.addEventListener('load', async () => {
     view.addEventListener('pagetitlechanged', () => {
         document.title = view.contentTitle ? options.name + ' — ' + view.contentTitle : options.name
     })
+    const pageScale = () => options.viewportWidth && view.clientWidth
+        ? Math.min(5, Math.max(.25, view.clientWidth / options.viewportWidth))
+        : options.zoom / 10000
     const zoom = step => {
-        view.fullZoom = step === 0 ? options.zoom / 10000 : Math.min(5, Math.max(.25, view.fullZoom + step * .1))
+        view.fullZoom = step === 0 ? pageScale() : Math.min(5, Math.max(.25, view.fullZoom + step * .1))
     }
     window.addEventListener('keydown', event => {
         if (event.isComposing || event.defaultPrevented) return
@@ -274,7 +290,7 @@ window.addEventListener('load', async () => {
         const command = event.ctrlKey || event.metaKey
         if (key === 'f11') window.fullScreen = !window.fullScreen
         else if (key === 'escape' && window.fullScreen) window.fullScreen = false
-        else if (((event.altKey && key === 'arrowleft') || (event.metaKey && key === '[')) && view.canGoBack && (!options.back || view.currentURI.prePath!==entry.origin)) view.goBack()
+        else if (((event.altKey && key === 'arrowleft') || (event.metaKey && key === '[')) && view.canGoBack && (!options.back || view.currentURI.prePath!==(options.trusted||entry.origin))) view.goBack()
         else if (((event.altKey && key === 'arrowright') || (event.metaKey && key === ']')) && view.canGoForward) view.goForward()
         else if (key === 'f5' || (command && key === 'r')) {
             if (event.shiftKey || (event.ctrlKey && key === 'f5')) {
@@ -286,6 +302,16 @@ window.addEventListener('load', async () => {
         event.preventDefault()
     },true)
     if (options.fullscreen) window.fullScreen = true
-    view.fullZoom = options.zoom / 10000
+    view.fullZoom = pageScale()
+    if (options.viewportWidth) {
+        let width = view.clientWidth
+        const resize = new ResizeObserver(() => {
+            if (!view.clientWidth || width === view.clientWidth) return
+            width = view.clientWidth
+            view.fullZoom = pageScale()
+        })
+        resize.observe(view)
+        window.addEventListener('unload', () => resize.disconnect(), {once:true})
+    }
     view.loadURI(Services.io.newURI(entry.href), {triggeringPrincipal:principal})
 }, {once:true})

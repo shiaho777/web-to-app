@@ -1,10 +1,14 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.data.model.unifyBrowserContent
+import com.webtoapp.data.model.refreshIntervalSeconds
 import com.webtoapp.core.host.ProjectProxyInput
 import com.webtoapp.data.model.unifyNotifications
 import com.webtoapp.data.model.desktopOfflinePolicy
 import com.webtoapp.core.kernel.browserIdentity
 import com.webtoapp.core.kernel.projectUserAgent
+import com.webtoapp.data.model.notificationCapabilities
+import com.webtoapp.data.model.readingPolicy
 import com.webtoapp.data.model.resolvedBrowserSettings
 import com.webtoapp.data.model.hasToolbarControls
 import com.webtoapp.data.model.isBrowserToolbarVisible
@@ -18,8 +22,8 @@ import okio.ByteString.Companion.decodeHex
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.shell.GodotAndroidRuntime
-import com.webtoapp.core.webview.pageZoomRange
-import com.webtoapp.core.webview.pageZoomValue
+import com.webtoapp.data.model.pageScale
+import com.webtoapp.data.model.fixedViewportWidth
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.data.model.CleartextMode
@@ -55,17 +59,18 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
         (it + List((3 - it.size).coerceAtLeast(0)) { "0" }).joinToString(".")
     }
     val code = app.apkExportConfig?.customVersionCode ?: 1
-    internal val web = app.webViewConfig.resolvedBrowserSettings()
     val server = DesktopServer.forApp(app)
     val godot = app.appType == AppType.FRONTEND && app.apkExportConfig?.engineType == GodotAndroidRuntime.engineType
     val engine = if (godot) "godot" else server?.engine
     val generated = app.appType in setOf(AppType.IMAGE, AppType.VIDEO, AppType.GALLERY, AppType.MULTI_WEB)
+    val webMedia = !generated || app.appType == AppType.MULTI_WEB
     private val local = app.htmlConfig.takeIf { app.appType == AppType.HTML || app.appType == AppType.FRONTEND }
     val sites = app.multiWebConfig?.sites.orEmpty().filter { it.enabled }.sortedBy { it.sortIndex }
-    val storage = web.domStorageEnabled && local?.enableLocalStorage != false
-    val javaScript = generated || !godot && (web.javaScriptEnabled && local?.enableJavaScript != false)
-    val persistentNotification = javaScript && !godot && web.enableNativeBridge &&
-        notifications.webApi && web.nativeBridgeCapabilities.notificationPersistent
+    private val projectWeb = app.unifyBrowserContent().webViewConfig
+    val javaScript = generated || !godot && projectWeb.javaScriptEnabled
+    internal val web = projectWeb.copy(javaScriptEnabled = javaScript).resolvedBrowserSettings()
+    val storage = web.domStorageEnabled
+    val persistentNotification = !godot && web.notificationCapabilities(notifications.webApi, javaScript).notificationPersistent
     val google = javaScript && web.enableNativeBridge && web.nativeBridgeCapabilities.googleSignIn && !godot
     val camera = javaScript && !godot && app.apkExportConfig?.runtimePermissions?.camera == true
     val microphone = javaScript && !godot && app.apkExportConfig?.runtimePermissions?.microphone == true
@@ -156,8 +161,9 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
     val overscroll = !javaScript || web.overscrollEffectEnabled
     val freshSession = web.clearBrowsingDataOnLaunch
     val persistCookies = web.enableCookiePersistence
-    val resumeLastPage = app.appType == AppType.WEB && persistCookies && javaScript && web.domStorageEnabled && web.resumeLastPageOnLaunch
-    val refreshSeconds = web.autoRefreshIntervalSec.coerceIn(5, 600).takeIf { javaScript && web.autoRefreshEnabled }
+    val reading = web.readingPolicy(app.appType == AppType.WEB, desktop = true, scripts = javaScript, storage = storage)
+    val resumeLastPage = reading.mode.onLaunch
+    val refreshSeconds = web.refreshIntervalSeconds.takeIf { javaScript && web.autoRefreshEnabled }
     val showCountdown = refreshSeconds != null && web.autoRefreshShowCountdown
     private val backgroundColor = when (app.appType) {
         AppType.IMAGE, AppType.VIDEO -> app.mediaConfig?.backgroundColor
@@ -168,9 +174,8 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
         ?.takeIf { it.length == 6 || it.length == 8 }
         ?.takeLast(6)?.takeIf { it.matches(Regex("[0-9a-fA-F]{6}")) }
         ?.chunked(2)?.map { it.toInt(16) }
-    val zoom = pageZoomValue(web.pageZoomPercent, web.pageZoomBasisPoints).let { value ->
-        if (value == 10000 && web.initialScale > 0) web.initialScale.coerceAtMost(500) * 100 else value
-    }.coerceIn(pageZoomRange)
+    private val framedSites = app.appType == AppType.MULTI_WEB
+    val zoom = if (framedSites) 10000 else web.pageScale
     val browser = web.browserIdentity(app.deviceDisguiseConfig, app.apkExportConfig?.isolationConfig.projectUserAgent())
     val userAgent = browser.identity.userAgent
     val url = if (app.appType == AppType.WEB) app.url.toHttpUrlOrNull() else null
@@ -247,7 +252,7 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
         .put("cacheEnabled", web.cacheEnabled)
         .put("domStorage", storage)
         .put("thirdPartyCookies", web.acceptThirdPartyCookies)
-        .put("autoplay", web.mediaAutoplayEnabled)
+        .put("autoplay", if (webMedia) web.mediaAutoplayEnabled else true)
         .put("proxy", proxy.takeUnless { godot })
         .put("routing", if (godot || web.proxyMode == "NONE") null else JSONObject()
             .put("pac", pac?.toString())
@@ -279,7 +284,11 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
         .put("entry", entry)
 
     private fun pageSettings(): JSONObject {
-        if (!javaScript) return JSONObject().put("network", networkSettings()).put("recovery", recovery())
+        val page = JSONObject()
+            .put("network", networkSettings())
+            .put("recovery", recovery())
+            .put("viewportWidth", web.fixedViewportWidth.takeUnless { framedSites })
+        if (!javaScript) return page
         val controls = if (toolbar) JSONObject()
             .put("title", web.toolbarShowTitle)
             .put("url", web.toolbarShowUrl)
@@ -308,16 +317,14 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
                 .put("minutes", it.triggerIntervalMinutes.coerceIn(0, 35791))
                 .put("includeLaunch", it.triggerIntervalIncludeLaunch)
         }
-        return JSONObject()
-            .put("network", networkSettings())
-            .put("recovery", recovery())
+        return page
             .put("offline", if (offline.mode.runtime) JSONObject()
                 .put("id", identifier).put("version", version)
                 .put("strategy", offline.strategy.name)
                 .put("days", offline.maxDays)
                 .put("megabytes", offline.megabytes) else null)
             .put("environment", app.apkExportConfig?.isolationConfig?.desktopEnvironment())
-            .put("desktop", desktopOptions(app, web)
+            .put("desktop", desktopOptions(app, web, javaScript)
                 .put("camera", camera)
                 .put("microphone", microphone)
                 .put("cleartext", if (cleartext.allowAll) null else JSONArray(cleartext.hosts.toList().sorted()))
@@ -327,14 +334,11 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
             .put("announcement", announcement)
             .put("domStorage", storage)
             .put("cache", web.cacheEnabled)
-            .put("rememberScroll", web.enableScrollMemory && storage && !resumeLastPage)
+            .put("rememberScroll", reading.mode.onReturn)
             .put("swipe", web.swipeRefreshZone.name.takeIf { web.swipeRefreshEnabled })
-            .put("textZoom", web.textZoomPercent?.coerceIn(25, 500))
-            .put("viewport", if (browser.desktop && web.viewportMode.name == "DEFAULT") "DESKTOP" else web.viewportMode.name)
-            .put("width", web.customViewportWidth.coerceIn(0, 10000))
+            .put("textZoom", web.textZoomPercent.takeUnless { framedSites })
             .put("padding", if (fullscreen) JSONArray(listOf(web.fullscreenPadTop, web.fullscreenPadEnd,
-                web.fullscreenPadBottom, web.fullscreenPadStart).map { it.coerceIn(0, 512) }) else null)
-            .put("autoplay", web.mediaAutoplayScope.name.takeIf { web.mediaAutoplayEnabled })
+                web.fullscreenPadBottom, web.fullscreenPadStart)) else null)
             .put("blockPopups", blockPopups)
             .put("downloads", downloads)
             .put("filters", if (app.adBlockEnabled) JSONArray(app.adBlockRules) else null)

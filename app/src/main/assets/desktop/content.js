@@ -496,15 +496,29 @@ function desktopContent(settings) {
             item.sandbox = policy.join(' ')
             item.allowFullscreen = true
             if (feed) item.loading = 'lazy'
-            if (site.zoom!==100) {
-                item.style.transform='scale('+(site.zoom/100)+')'
-                item.style.transformOrigin='top left'
-                item.style.width=item.style.height=(10000/site.zoom)+'%'
+            if (site.viewportWidth || site.zoom!==100) {
+                const fitFrame = () => {
+                    const width = container.clientWidth
+                    if (!width) return
+                    const scale = site.viewportWidth
+                        ? Math.max(.25, Math.min(5, width / site.viewportWidth))
+                        : site.zoom / 100
+                    item.style.transform='scale('+scale+')'
+                    item.style.transformOrigin='top left'
+                    item.style.width=item.style.height=(100/scale)+'%'
+                }
+                fitFrame()
+                if (site.viewportWidth) new ResizeObserver(fitFrame).observe(container)
+                item.addEventListener('wta:visible',fitFrame)
             }
             item.onload=()=>{
                 const doc=item.contentDocument
                 if (!doc?.documentElement) return
-                if (site.text) doc.documentElement.style.fontSize=site.text+'%'
+                if (site.text && site.text!==100) {
+                    const root=doc.documentElement
+                    const size=parseFloat(doc.defaultView.getComputedStyle(root).fontSize)
+                    root.style.setProperty('font-size', size*site.text/100+'px', 'important')
+                }
             }
             item.src = site.src
             frames.set(site,item)

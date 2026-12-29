@@ -1,4 +1,10 @@
 function installPageHooks() {
+    addMessageListener('WebToAppConfirmBack',()=>{
+        const config=Services.cpmm.sharedData.get('webtoapp')
+        if (config?.desktopKey && content.location.origin===config.origin) {
+            content.document.dispatchEvent(new content.Event('wta:confirm-back'))
+        }
+    })
     const inject = doc => {
         if (doc !== content.document || doc.nodePrincipal.isSystemPrincipal) return
         const config = Services.cpmm.sharedData.get('webtoapp')
@@ -25,7 +31,7 @@ function installPageHooks() {
                 if (doc!==content.document || doc.location.origin!==config.origin || !content.navigator.userActivation.isActive ||
                     typeof event.detail!=='string' || event.detail.length>20000) return
                 const data=JSON.parse(event.detail)
-                if (!['open','exit','background-start','background-stop','landscape','portrait','auto'].includes(data.action)) return
+                if (!['open','exit','back','background-start','background-stop','landscape','portrait','auto'].includes(data.action)) return
                 sendAsyncMessage('WebToAppDesktop',{key:config.desktopKey,action:data.action,url:data.url})
             },true,true)
         }
