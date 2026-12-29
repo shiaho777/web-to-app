@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   if (window.wrappedJSObject.__wta_gecko_bridge_installed__) return;
 
   function isPrivateHost(host) {
@@ -503,16 +503,11 @@
     }
   };
 
-  let bridgeScope = 'CORS_BYPASS';
-  function currentBridgeScope() { return bridgeScope; }
-  try {
-    browser.runtime.sendNativeMessage(NATIVE_APP, JSON.stringify({ op: 'scope' }), (response) => {
-      try {
-        const parsed = JSON.parse(String(response || '{}'));
-        if (parsed && typeof parsed.scope === 'string' && parsed.scope) bridgeScope = parsed.scope;
-      } catch (e) {}
-    });
-  } catch (e) {}
+  const reply = await browser.runtime.sendNativeMessage(NATIVE_APP, JSON.stringify({op:'scope'})).catch(()=>null)
+  if (!reply) return
+  const bridgeScope = JSON.parse(String(reply)).scope
+  if (!bridgeScope) return
+  function currentBridgeScope() { return bridgeScope }
 
   try {
     if (typeof exportFunction === 'function') {
