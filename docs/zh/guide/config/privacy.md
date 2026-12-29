@@ -18,4 +18,3 @@
 ## 加密与加固
 
 - **资源加密** 与 **运行时加固**(反调试、反 Frida、DEX 篡改)—— 构建时选择;见 [APK导出配置](/zh/guide/app-actions/edit-common-config/apk-export)和[构建 APK](/zh/guide/app-actions/build-apk)。
-- **防截屏** —— 在[特殊设置](/zh/guide/app-actions/edit-common-config/special-settings)中。

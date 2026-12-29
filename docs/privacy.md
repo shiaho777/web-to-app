@@ -38,7 +38,7 @@ A feature sends data only when you use it, and it sends that data to the service
 | DNS-over-HTTPS, a proxy, or the TLS bridge | DNS lookups or proxied traffic | The resolver or proxy you selected |
 | Ad-block list updates | The request for the list you enabled | The list's URL |
 | Remote activation | The check your app is configured to make | The HTTPS endpoint you entered |
-| Push notifications | Messages for a Firebase project | Firebase, and only after you supply that project's own configuration |
+| Push notifications | Polling requests, WebSocket connections and registration data | The notification server you configure for the project |
 | Share or export | The file you chose | The app or folder you pick in the system share sheet |
 
 Any network request also carries the usual connection data, such as an IP address. We do not use that data to build an advertising profile.
