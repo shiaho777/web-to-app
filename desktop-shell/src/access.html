@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#18322c;font:15px/1.4 system-ui,sans-serif}main{max-width:425px;margin:auto;padding:34px 28px}small{letter-spacing:1.4px;font-weight:600;color:#46786c}h1{font-size:25px;margin:12px 0 0;overflow-wrap:anywhere}p{color:#506961;margin:5px 0 18px}label{display:block;margin:14px 0 4px;font-weight:550}input,button{width:100%;height:46px;border-radius:11px;font:inherit;padding:0 13px;border:1px solid #b5c6bf;background:white;color:inherit}input:focus{outline:2px solid #0a7669}button{margin-top:21px;background:#116254;color:white;font-weight:600;cursor:pointer;border:0}button:disabled{opacity:.6}footer{color:#a73727;font-size:14px;margin:8px 0}[hidden]{display:none}
+</style></head><body><main><small>WEBTOAPP</small><h1></h1><p></p><form autocomplete="off"><label for="code"></label><input type="password" id="code" autocomplete="off" maxlength="256"><label for="password"></label><input type="password" id="password" autocomplete="off" maxlength="512"><button></button><footer role="alert"></footer></form></main><script>
+const model=__MODEL__
+const [title,description,activation,password,action,error]=model.labels
+const get=s=>document.querySelector(s)
+get('h1').textContent=title||model.name
+get('p').textContent=description
+get('button').textContent=action
+for (const [id,label,enabled] of [['code',activation,model.activation],['password',password,model.password]]) {
+  const element=get('#'+id)
+  element.hidden=!enabled
+  element.required=enabled
+  element.previousElementSibling.hidden=!enabled
+  element.previousElementSibling.textContent=label
+}
+const first=get('input:not([hidden])')
+first.focus()
+get('form').onsubmit=async event=>{
+  event.preventDefault()
+  if(get('button').disabled)return
+  get('button').disabled=true
+  get('footer').textContent=''
+  try{
+    await window.__TAURI_INTERNALS__.invoke('unlock',{code:get('#code').value,password:get('#password').value})
+  }catch{
+    get('footer').textContent=error
+    get('form').reset()
+    get('button').disabled=false
+    first.focus()
+  }
+}
+</script></body></html>
