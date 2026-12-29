@@ -1,0 +1,9 @@
+beforeProject { project ->
+    if (project.path == ":app") {
+        project.pluginManager.withPlugin("com.android.application") {
+            project.androidComponents.finalizeDsl { android ->
+                android.buildTypes.debug.applicationIdSuffix = ".desktopprobe"
+            }
+        }
+    }
+}
