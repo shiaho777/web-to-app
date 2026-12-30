@@ -25,6 +25,7 @@ internal class DesktopExporter(private val context: Context) {
     ): DocumentSource = withContext(Dispatchers.IO) {
         val app = project.app
         project.problem()?.let { throw IllegalArgumentException(it) }
+        com.webtoapp.core.host.html.LegacyHtml.repair(context, app)
         if (project.godot) DesktopGodot.source(context, app, target)
         val options = app.apkExportConfig
         val token = UUID.randomUUID().toString()

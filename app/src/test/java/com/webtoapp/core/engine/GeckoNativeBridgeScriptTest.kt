@@ -59,8 +59,10 @@ class GeckoNativeBridgeScriptTest {
         assertThat(manifest).contains("\"nativeMessaging\"")
         assertThat(manifest).contains("\"nativeMessagingFromContent\"")
         assertThat(manifest).contains("\"geckoViewAddons\"")
-        assertWithMessage("version must move so an already-installed 1.0 extension updates")
-            .that(manifest).contains("\"version\": \"1.3\"")
+        val version = com.google.gson.JsonParser.parseString(manifest).asJsonObject["version"].asString
+            .split('.').map(String::toInt)
+        assertWithMessage("installed extensions must upgrade to the async scope handshake")
+            .that(version.first() > 1 || version.first() == 1 && version.getOrElse(1) { 0 } >= 4).isTrue()
 
         val engine = repoFile("app/src/google/java/com/webtoapp/core/engine/GeckoViewEngine.kt").readText()
         assertThat(engine).contains("wta-native-bridge@webtoapp")
@@ -100,8 +102,12 @@ class GeckoNativeBridgeScriptTest {
         assertThat(page).contains("if (!isHttpUrl(payload.url) || !shouldBridge(payload.url))")
 
         val engine = repoFile("app/src/google/java/com/webtoapp/core/engine/GeckoViewEngine.kt").readText()
-        val onMessage = engine.substringAfter("override fun onMessage(")
-            .substringBefore("dispatchGeckoNativeHttp")
+        assertThat(src).contains("await browser.runtime.sendNativeMessage")
+        assertThat(src).contains("if (!bridgeScope) return")
+        val onMessage = engine.substringAfter("private val nativeBridgeMessageDelegate")
+            .substringAfter("override fun onMessage(")
+            .substringBeforeLast("return dispatchGeckoNativeHttp(nativeBridgeHttpScope)")
+        assertThat(onMessage).contains("it in httpSessions")
         assertThat(onMessage).contains("op == \"scope\"")
         assertThat(onMessage).contains("networkBridgeScope()")
         assertThat(onMessage).doesNotContain("httpRequest")

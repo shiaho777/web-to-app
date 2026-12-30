@@ -25,6 +25,7 @@
     { "name": "kotlinx.coroutines", "version": "1.9.0", "spdx": "Apache-2.0", "url": "https://github.com/Kotlin/kotlinx.coroutines" },
     { "name": "Coil", "version": "2.5.0", "spdx": "Apache-2.0", "url": "https://github.com/coil-kt/coil" },
     { "name": "GitHub Octicons", "version": "", "spdx": "MIT", "spdxNote": "Copyright (c) 2026 GitHub Inc.", "url": "https://primer.style/octicons/icon/repo-24/", "noticeAsset": "legal/licenses/mit.txt" },
+    { "name": "UnifiedPush Android Connector", "version": "3.3.6", "spdx": "Apache-2.0", "url": "https://codeberg.org/UnifiedPush/android-connector" },
     { "name": "Gson", "version": "2.10.1", "spdx": "Apache-2.0", "url": "https://github.com/google/gson" },
     { "name": "OkHttp (incl. DNS-over-HTTPS)", "version": "4.12.0", "spdx": "Apache-2.0", "url": "https://github.com/square/okhttp" },
     { "name": "Bouncy Castle (bcprov / bcpkix)", "version": "1.78.1", "spdx": "MIT", "url": "https://www.bouncycastle.org/", "noticeAsset": "legal/licenses/bouncycastle.txt" },

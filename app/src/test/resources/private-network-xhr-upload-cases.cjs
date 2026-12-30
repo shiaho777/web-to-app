@@ -22,7 +22,7 @@ const crossOriginUrl = 'http://127.0.0.1:4124/upload';
 const nextTurn = () => new Promise(resolve => setImmediate(resolve));
 const responseJson = JSON.stringify({ok: true, status: 200, headers: {}, bodyBase64: 'b2s='});
 
-function harness(engine, source) {
+async function harness(engine, source) {
     const browserRequests = [];
     const bridgeRequests = [];
     class BrowserXHR extends EventTarget {
@@ -79,9 +79,9 @@ function harness(engine, source) {
     };
     window.wrappedJSObject = window;
     const browser = {runtime: {
-        sendNativeMessage(name, raw, callback) {
+        async sendNativeMessage(name, raw) {
             assert.equal(JSON.parse(raw).op, 'scope');
-            callback(JSON.stringify({scope: 'CORS_BYPASS'}));
+            return JSON.stringify({scope: 'CORS_BYPASS'});
         },
         connectNative(name) {
             assert.equal(name, 'wta_native_bridge');
@@ -100,7 +100,7 @@ function harness(engine, source) {
             };
         }
     }};
-    vm.runInNewContext(source, {
+    await vm.runInNewContext(source, {
         window, browser, URL, URLSearchParams, performance, console, DOMException, ProgressEvent,
         AbortController, setTimeout, clearTimeout, Response, FormData, Blob, Uint8Array, ArrayBuffer,
         TextEncoder, TextDecoder, btoa, atob
@@ -207,7 +207,7 @@ async function test({engine, create, browserRequests, bridgeRequests}) {
 
 (async () => {
     for (const [i, engine] of ['webview', 'gecko'].entries()) {
-        await test(harness(engine, readFileSync(process.argv[i + 2], 'utf8')));
+        await test(await harness(engine, readFileSync(process.argv[i + 2], 'utf8')));
     }
 })().catch(error => {
     console.error(error);

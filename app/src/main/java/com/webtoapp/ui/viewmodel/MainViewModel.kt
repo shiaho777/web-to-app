@@ -786,12 +786,16 @@ class MainViewModel(
     private suspend fun processAndSaveHtmlFiles(
         context: Context,
         files: List<HtmlFile>,
-        projectId: String
+        projectId: String,
+        entry: String,
+        previous: List<HtmlFile> = emptyList()
     ): List<HtmlFile> {
-        val saved = HtmlProjectHelper.processAndSaveFiles(context, files, projectId)
-        val savedNames = saved.mapTo(hashSetOf()) { it.name }
-        if (files.any { it.name !in savedNames }) throw EditorSaveException(Strings.saveFailedCannotProcessHtml)
-        return saved
+        return try {
+            HtmlProjectHelper.processAndSaveFiles(context, files, projectId, entry, previous)
+        } catch (error: java.io.IOException) {
+            AppLogger.e("MainViewModel", "Could not save HTML project", error)
+            throw EditorSaveException(Strings.saveFailedCannotProcessHtml)
+        }
     }
 
     private suspend fun copyBuildOutputToStorage(
@@ -818,7 +822,7 @@ class MainViewModel(
         val context = getApplication<Application>()
         val projectId = newHtmlProject()
         val sourceFiles = htmlConfig?.files.orEmpty()
-        val savedHtmlFiles = processAndSaveHtmlFiles(context, sourceFiles, projectId)
+        val savedHtmlFiles = processAndSaveHtmlFiles(context, sourceFiles, projectId, htmlConfig?.getValidEntryFile() ?: "index.html")
         cleanupHtmlDraftOnSuccess(sourceFiles)
 
         if (savedHtmlFiles.none { it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) }) {
@@ -1351,7 +1355,9 @@ class MainViewModel(
             AppLogger.d("MainViewModel", "HTML files changed, re-processing...")
 
             val projectId = newHtmlProject()
-            val savedHtmlFiles = processAndSaveHtmlFiles(context, htmlConfig.files, projectId)
+            val savedHtmlFiles = processAndSaveHtmlFiles(
+                context, htmlConfig.files, projectId, htmlConfig.getValidEntryFile(), previous?.files.orEmpty()
+            )
             cleanupHtmlDraftOnSuccess(htmlConfig.files)
 
             if (savedHtmlFiles.none { it.type == HtmlFileType.HTML || it.name.endsWith(".html", ignoreCase = true) }) {

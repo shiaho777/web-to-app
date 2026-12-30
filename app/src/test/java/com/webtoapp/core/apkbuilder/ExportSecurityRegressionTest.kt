@@ -306,7 +306,6 @@ class ExportSecurityRegressionTest {
             "com.webtoapp.ui.MainActivity",
             "com.webtoapp.ui.shell.ShellActivity",
             "androidx.core.content.FileProvider",
-            "com.webtoapp.core.notification.BridgeAlarmReceiver",
             "com.webtoapp.core.webview.WebMediaPlaybackService"
         ).inOrder()
     }
@@ -355,7 +354,11 @@ class ExportSecurityRegressionTest {
             ),
             apkExportConfig = ApkExportConfig(
                 backgroundRunEnabled = true,
-                notificationEnabled = true
+                notificationEnabled = true,
+                notificationConfig = com.webtoapp.data.model.NotificationExportConfig(
+                    type = com.webtoapp.data.model.NotificationType.POLLING,
+                    pollUrl = "https://example.com/events"
+                )
             ),
             autoStartConfig = AutoStartConfig(
                 bootStartEnabled = true,

@@ -52,7 +52,6 @@ class ApkBuilder(private val context: Context) {
 
     companion object {
         private val PACKAGE_NAME_REGEX = AppConstants.PACKAGE_NAME_REGEX
-        private val CHARSET_REGEX = AppConstants.CHARSET_REGEX
         private const val FLOATING_WINDOW_MINIMIZED_ICON_ASSET = "floating_window_minimized_icon.png"
 
         private val buildLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
@@ -503,6 +502,7 @@ class ApkBuilder(private val context: Context) {
             }
             logger.logKeyValue("finalPackageName", packageName)
 
+            com.webtoapp.core.host.html.LegacyHtml.repair(context, webApp)
             val config = webApp.toApkConfigWithModules(packageName, context)
             if (godotNative) {
                 require(webApp.appType == com.webtoapp.data.model.AppType.FRONTEND) { Strings.godotNativeProjectRequired }
@@ -1455,7 +1455,9 @@ class ApkBuilder(private val context: Context) {
                         projectDir = projectDir,
                         secondaryProjectDir = inputs.multiWebProjectDir,
                         fnAddMediaContent = ::addMediaContentToAssets,
-                        fnAddHtmlFiles = ::addHtmlFilesToAssets,
+                        fnAddHtmlFiles = { zo, files, enc, ec ->
+                            addHtmlFilesToAssets(zo, files, config.htmlEntryFile, enc, ec)
+                        },
                         fnAddGalleryItems = ::addGalleryItemsToAssets,
                         fnAddWordPressFiles = { zo, dir -> addWordPressFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
                         fnAddNodeJsFiles = { zo, dir -> addNodeJsFilesToAssets(zo, dir, abiFilters, alignDir, logger) },
@@ -2768,287 +2770,26 @@ builtins.__import__ = _w2a_import
     private fun addHtmlFilesToAssets(
         zipOut: ZipOutputStream,
         htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
-        encryptor: AssetEncryptor? = null,
-        encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED
+        entry: String,
+        encryptor: AssetEncryptor?,
+        encryptionConfig: EncryptionConfig
     ): Int {
-        AppLogger.d("ApkBuilder", "Preparing to embed ${htmlFiles.size} HTML project files")
-
-        val project = com.webtoapp.util.HtmlProjectHelper.ProjectFiles(htmlFiles)
-        val htmlFilesList = project.html
-        val cssFilesList = project.css
-        val jsFilesList = project.js
-        val otherFiles = project.other
-        val isComplexProject = project.hasModules || project.exceedsInlineLimit() ||
-            isComplexHtmlProject(htmlFiles, htmlFilesList, jsFilesList)
-
-        if (isComplexProject) {
-            AppLogger.i("ApkBuilder", "Complex/large project detected (React/WASM/ES modules/size limit) — using PRESERVE mode (no inlining)")
-            return addHtmlFilesPreserveStructure(zipOut, htmlFiles, encryptor, encryptionConfig)
-        }
-
-        AppLogger.d("ApkBuilder", "Simple project — using INLINE mode")
-
-        var successCount = 0
-
-        val cssContent = cssFilesList.mapNotNull { cssFile ->
-            try {
-                val file = File(cssFile.path)
-                if (file.exists() && file.canRead()) {
-                    val encoding = detectFileEncoding(file)
-                    com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(file, encoding)
-                } else null
-            } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to read CSS file: ${cssFile.path}", e)
-                null
-            }
-        }.joinToString("\n\n")
-
-        val jsContent = jsFilesList.mapNotNull { jsFile ->
-            try {
-                val file = File(jsFile.path)
-                if (file.exists() && file.canRead()) {
-                    val encoding = detectFileEncoding(file)
-                    com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(file, encoding)
-                } else null
-            } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to read JS file: ${jsFile.path}", e)
-                null
-            }
-        }.joinToString("\n\n")
-
-        AppLogger.d("ApkBuilder", "CSS content length: ${cssContent.length}, JS content length: ${jsContent.length}")
-
-        htmlFilesList.forEach { htmlFile ->
-            try {
-                val sourceFile = File(htmlFile.path)
-                AppLogger.d("ApkBuilder", "Processing HTML file: ${htmlFile.path}")
-
-                if (!sourceFile.exists()) {
-                    AppLogger.e("ApkBuilder", "HTML file does not exist: ${htmlFile.path}")
-                    return@forEach
-                }
-
-                if (!sourceFile.canRead()) {
-                    AppLogger.e("ApkBuilder", "HTML file cannot be read: ${htmlFile.path}")
-                    return@forEach
-                }
-
-                val encoding = detectFileEncoding(sourceFile)
-                var htmlContent = com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(sourceFile, encoding)
-
-                if (htmlContent.isEmpty()) {
-                    AppLogger.w("ApkBuilder", "HTML file content is empty: ${htmlFile.path}")
-                    return@forEach
-                }
-
-                htmlContent = com.webtoapp.util.HtmlProjectProcessor.processHtmlContent(
-                    htmlContent = htmlContent,
-                    cssContent = cssContent.takeIf { it.isNotBlank() },
-                    jsContent = jsContent.takeIf { it.isNotBlank() },
-                    fixPaths = true
-                )
-
-                val assetPath = "assets/html/${htmlFile.name}"
-                val htmlBytes = htmlContent.toByteArray(Charsets.UTF_8)
-
-                if (encryptionConfig.enabled && encryptor != null) {
-
-                    val encryptedData = encryptor.encrypt(htmlBytes, "html/${htmlFile.name}")
-                    writeEncryptedEntry(zipOut, assetPath, encryptedData)
-                    AppLogger.d("ApkBuilder", "HTML file encrypted and embedded: ${assetPath}.enc (${encryptedData.size} bytes)")
-                } else {
-                    writeEntryDeflated(zipOut, assetPath, htmlBytes)
-                    AppLogger.d("ApkBuilder", "HTML file embedded(inline CSS/JS): $assetPath (${htmlContent.length} bytes)")
-                }
-                successCount++
-            } catch (e: Exception) {
-                AppLogger.e("ApkBuilder", "Failed to embed HTML file: ${htmlFile.path}", e)
-            }
-        }
-
-        otherFiles.forEach { otherFile ->
-            try {
-                val sourceFile = File(otherFile.path)
-                if (sourceFile.exists() && sourceFile.canRead() && sourceFile.length() > 0L) {
-                    writeFileAsset(
-                        zipOut, "html/${otherFile.name}", sourceFile, encryptor, encryptionConfig,
-                        deflate = sourceFile.length() <= 2L * 1024 * 1024 || isTextFile(otherFile.name)
-                    )
-                    successCount++
-                }
-            } catch (e: Exception) {
-                throw IOException("Failed to embed other file: ${otherFile.path}", e)
-            }
-        }
-
-        AppLogger.d("ApkBuilder", "HTML files embedding complete: $successCount/${htmlFiles.size} successful")
-        return successCount
-    }
-
-    private fun isComplexHtmlProject(
-        allFiles: List<com.webtoapp.data.model.HtmlFile>,
-        htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
-        jsFiles: List<com.webtoapp.data.model.HtmlFile>
-    ): Boolean {
-
-        val hasWasm = allFiles.any { it.name.endsWith(".wasm", ignoreCase = true) }
-        if (hasWasm) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: WASM files detected")
-            return true
-        }
-
-        if (jsFiles.size > 3) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: ${jsFiles.size} JS files (>3)")
-            return true
-        }
-
-        val chunkPattern = Regex("""(chunk|vendor|main|runtime|polyfill)[.\-][a-f0-9]{6,}\.js""", RegexOption.IGNORE_CASE)
-        val hasChunkedJs = jsFiles.any { chunkPattern.containsMatchIn(it.name) }
-        if (hasChunkedJs) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: chunked JS filenames detected")
-            return true
-        }
-
-        val htmlUsesModules = htmlFiles.any { htmlFile ->
-            try {
-                val file = File(htmlFile.path)
-                if (file.exists() && file.length() < 1024 * 1024) {
-                    val content = file.readText(Charsets.UTF_8)
-                    content.contains("type=\"module\"", ignoreCase = true) ||
-                    content.contains("type='module'", ignoreCase = true)
-                } else false
-            } catch (_: Exception) { false }
-        }
-        if (htmlUsesModules) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: ES module (type=\"module\") detected in HTML")
-            return true
-        }
-
-        val hasSourceMaps = allFiles.any { it.name.endsWith(".map", ignoreCase = true) }
-
-        val hasManifest = allFiles.any {
-            it.name.equals("asset-manifest.json", ignoreCase = true) ||
-            it.name.equals("manifest.json", ignoreCase = true) ||
-            it.name.equals(".vite-manifest.json", ignoreCase = true)
-        }
-        if (hasManifest) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: build manifest detected")
-            return true
-        }
-
-        if (allFiles.size > 10 && hasSourceMaps) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: ${allFiles.size} files with source maps")
-            return true
-        }
-
-        val jsUsesModules = jsFiles.take(2).any { jsFile ->
-            try {
-                val file = File(jsFile.path)
-                if (file.exists() && file.length() < 512 * 1024) {
-                    val content = file.readText(Charsets.UTF_8).take(5000)
-                    content.contains("import ", ignoreCase = false) &&
-                    (content.contains(" from ", ignoreCase = false) || content.contains("import(", ignoreCase = false))
-                } else false
-            } catch (_: Exception) { false }
-        }
-        if (jsUsesModules) {
-            AppLogger.d("ApkBuilder", "Complex project indicator: ES import/export syntax in JS files")
-            return true
-        }
-
-        return false
-    }
-
-    private fun addHtmlFilesPreserveStructure(
-        zipOut: ZipOutputStream,
-        htmlFiles: List<com.webtoapp.data.model.HtmlFile>,
-        encryptor: AssetEncryptor? = null,
-        encryptionConfig: EncryptionConfig = EncryptionConfig.DISABLED
-    ): Int {
-        var successCount = 0
-
-        htmlFiles.forEach { htmlFile ->
-            try {
-                val sourceFile = File(htmlFile.path)
-                if (!sourceFile.exists() || !sourceFile.canRead()) {
-                    AppLogger.w("ApkBuilder", "File not accessible: ${htmlFile.path}")
-                    return@forEach
-                }
-
-                if (sourceFile.length() == 0L) {
-                    AppLogger.w("ApkBuilder", "File is empty: ${htmlFile.path}")
-                    return@forEach
-                }
-
-                val assetPath = "assets/html/${htmlFile.name}"
-                val assetName = "html/${htmlFile.name}"
-                val isHtml = htmlFile.name.endsWith(".html", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".htm", ignoreCase = true)
-                val isText = isHtml ||
-                             htmlFile.name.endsWith(".js", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".mjs", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".css", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".json", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".svg", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".xml", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".map", ignoreCase = true) ||
-                             htmlFile.name.endsWith(".txt", ignoreCase = true)
-
-                if (!isHtml) {
-                    writeFileAsset(zipOut, assetName, sourceFile, encryptor, encryptionConfig, deflate = isText)
-                    successCount++
-                    return@forEach
-                }
-
-                val encoding = detectFileEncoding(sourceFile)
-                val content = com.webtoapp.util.HtmlProjectProcessor.readFileWithEncoding(sourceFile, encoding)
-                val processed = if (!content.contains("viewport", ignoreCase = true)) {
-                    com.webtoapp.util.HtmlProjectProcessor.processHtmlContent(
-                        htmlContent = content,
-                        cssContent = null,
-                        jsContent = null,
-                        fixPaths = false,
-                        removeLocalRefs = false
-                    )
-                } else {
-                    com.webtoapp.util.HtmlProjectProcessor.rewriteCharsetDeclaration(content)
-                }
-                val bytes = processed.toByteArray(Charsets.UTF_8)
+        val pages = com.webtoapp.core.host.html.HtmlAssetLinks(htmlFiles, entry).prepare()
+        for (file in htmlFiles) {
+            val name = "html/${file.name}"
+            val content = pages[file.name]
+            if (content == null) {
+                writeFileAsset(zipOut, name, File(file.path), encryptor, encryptionConfig, deflate = isTextFile(file.name))
+            } else {
+                val bytes = content.toByteArray(Charsets.UTF_8)
                 if (encryptionConfig.enabled) {
-                    writeEncryptedEntry(zipOut, assetPath, checkNotNull(encryptor).encrypt(bytes, assetName))
+                    writeEncryptedEntry(zipOut, "assets/$name", checkNotNull(encryptor).encrypt(bytes, name))
                 } else {
-                    writeEntryDeflated(zipOut, assetPath, bytes)
-                }
-                successCount++
-            } catch (e: Exception) {
-                throw IOException("Failed to embed file: ${htmlFile.path}", e)
-            }
-        }
-
-        AppLogger.d("ApkBuilder", "PRESERVE mode complete: $successCount/${htmlFiles.size} files embedded")
-        return successCount
-    }
-
-    private fun detectFileEncoding(file: File): String {
-        return try {
-            val bytes = ByteArray(1024)
-            val read = file.inputStream().buffered().use { it.read(bytes) }.let { if (it < 0) 0 else it }
-            val head = bytes.copyOf(read)
-
-            when {
-                head.size >= 3 && head[0] == 0xEF.toByte() && head[1] == 0xBB.toByte() && head[2] == 0xBF.toByte() -> "UTF-8"
-                head.size >= 2 && head[0] == 0xFE.toByte() && head[1] == 0xFF.toByte() -> "UTF-16BE"
-                head.size >= 2 && head[0] == 0xFF.toByte() && head[1] == 0xFE.toByte() -> "UTF-16LE"
-                else -> {
-
-                    val content = String(head, Charsets.ISO_8859_1)
-                    val charsetMatch = CHARSET_REGEX.find(content)
-                    charsetMatch?.groupValues?.get(1)?.uppercase() ?: "UTF-8"
+                    writeEntryDeflated(zipOut, "assets/$name", bytes)
                 }
             }
-        } catch (e: Exception) {
-            "UTF-8"
         }
+        return htmlFiles.size
     }
 
     private fun debugApkStructure(apkFile: File): Boolean {

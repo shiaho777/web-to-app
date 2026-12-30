@@ -99,12 +99,12 @@ class EditorSettingsSearchTest {
     }
 
     @Test
-    fun `website download control is searchable inside navigation settings`() {
+    fun `website download control is searchable inside download settings`() {
         Strings.setLanguage(AppLanguage.CHINESE)
         val entry = search().find("website downloads").first()
         assertThat(entry.card).isEqualTo(EditorConfigCard.BROWSER_ADVANCED)
         assertThat(entry.path).containsExactly(
-            Strings.advancedSettings, Strings.sectionNavigation, Strings.allowWebsiteDownloads
+            Strings.advancedSettings, Strings.download, Strings.allowWebsiteDownloads
         ).inOrder()
     }
 

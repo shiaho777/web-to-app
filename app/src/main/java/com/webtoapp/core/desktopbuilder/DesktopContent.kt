@@ -169,8 +169,7 @@ internal class DesktopContent(
     private suspend fun optimize(name: String, data: ByteArray, allowWebP: Boolean): ByteArray {
         val options = optimizer ?: return data
         if (name.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg")) {
-            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+            val bounds = com.webtoapp.util.BoundedBitmaps.imageBounds(data)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
                 bounds.outWidth.toLong() * bounds.outHeight > Runtime.getRuntime().maxMemory() / 24) return data
             val header = String(data, 0, minOf(data.size, 65536), Charsets.ISO_8859_1)

@@ -7,8 +7,12 @@ import org.junit.Test
 class BrowserToolbarToggleTest {
 
     @Test
-    fun `enabling the toolbar flips every item flag on`() {
-        val config = WebViewConfig(toolbarShowFind = false)
+    fun `enabling an empty toolbar restores all controls`() {
+        val config = WebViewConfig(
+            toolbarShowTitle = false, toolbarShowUrl = false, toolbarShowBack = false,
+            toolbarShowForward = false, toolbarShowRefresh = false, toolbarShowConsole = false,
+            toolbarShowFind = false, showFloatingBackButton = false
+        )
         val result = config.withBrowserToolbarEnabled(true)
 
         assertThat(result.browserToolbarEnabled).isTrue()
@@ -22,17 +26,11 @@ class BrowserToolbarToggleTest {
     }
 
     @Test
-    fun `disabling the toolbar flips every item flag off`() {
-        val config = WebViewConfig(browserToolbarEnabled = true)
-        val result = config.withBrowserToolbarEnabled(false)
-
-        assertThat(result.browserToolbarEnabled).isFalse()
-        assertThat(result.toolbarShowTitle).isFalse()
-        assertThat(result.toolbarShowUrl).isFalse()
-        assertThat(result.toolbarShowBack).isFalse()
-        assertThat(result.toolbarShowForward).isFalse()
-        assertThat(result.toolbarShowRefresh).isFalse()
-        assertThat(result.toolbarShowConsole).isFalse()
-        assertThat(result.toolbarShowFind).isFalse()
+    fun `disabling and reopening the toolbar preserves individual choices`() {
+        val config = WebViewConfig(browserToolbarEnabled = true, toolbarShowFind = false, toolbarShowUrl = true,
+            toolbarShowBack = false, showFloatingBackButton = true)
+        val hidden = config.withBrowserToolbarEnabled(false)
+        assertThat(hidden).isEqualTo(config.copy(browserToolbarEnabled = false))
+        assertThat(hidden.withBrowserToolbarEnabled(true)).isEqualTo(config)
     }
 }

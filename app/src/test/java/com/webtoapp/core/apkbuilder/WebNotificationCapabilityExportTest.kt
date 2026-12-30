@@ -51,7 +51,7 @@ class WebNotificationCapabilityExportTest {
     }
 
     @Test
-    fun `polling export leaves the bridge capability off`() {
+    fun `polling and web notifications coexist under the shared switch`() {
         val config = exported(
             WebApp(
                 name = "Chat",
@@ -61,13 +61,14 @@ class WebNotificationCapabilityExportTest {
                 ),
                 apkExportConfig = ApkExportConfig(
                     notificationEnabled = true,
-                    notificationConfig = NotificationExportConfig(type = NotificationType.POLLING)
+                    notificationConfig = NotificationExportConfig(type = NotificationType.POLLING, pollUrl = "https://chat.example.com/events")
                 )
             )
         )
 
-        assertThat(config.enableNotificationPolyfill).isFalse()
-        assertThat(config.webViewBehavior.nativeBridgeNotification).isFalse()
+        assertThat(config.notificationServer?.pollUrl).isEqualTo("https://chat.example.com/events")
+        assertThat(config.enableNotificationPolyfill).isTrue()
+        assertThat(config.webViewBehavior.nativeBridgeNotification).isTrue()
     }
 
     @Test

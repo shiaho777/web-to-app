@@ -8,16 +8,6 @@ object HtmlRuntimeLoadInspector {
         return !requiresLocalHttp(rootDir)
     }
 
-    /**
-     * Decides whether an HTML/FRONTEND project can load from file://.
-     *
-     * LOCAL_HTTP always uses the loopback server. AUTO keeps the broad signal
-     * scan (fetch, storage, modules, WASM, isolation). FILE stays on file://
-     * for plain pages, but a page that references a CDN, an ES module, WASM,
-     * a service worker, or a web manifest cannot run from an opaque file
-     * origin, so it is promoted to the local server. A missing directory keeps
-     * the old fallback: FILE stays file://, AUTO uses HTTP.
-     */
     fun useFileScheme(
         mode: HtmlLoadMode,
         rootDir: File?,
@@ -41,36 +31,25 @@ object HtmlRuntimeLoadInspector {
         if (!rootDir.exists() || !rootDir.isDirectory) return true
         if (LocalHttpServer.shouldEnableCrossOriginIsolation(rootDir)) return true
 
-        return anyProjectFile(rootDir) { file, name ->
-            when {
-                name in serviceWorkerFileNames || name.endsWith("-sw.js") -> true
-                name in manifestFileNames -> true
-                name.endsWith(".webmanifest") -> true
-                name.endsWith(".wasm") -> true
-                file.extension.lowercase() in textExtensions -> fileRequiresLocalHttp(file)
-                else -> false
-            }
-        }
+        return anyProjectFile(rootDir) { file, name -> needsServer(file, name, localHttpSignals) }
     }
 
-    /**
-     * True only for things an opaque file:// origin cannot run. Weaker signals
-     * such as fetch() and localStorage stay on file:// when the user picked FILE,
-     * so an explicit file override still wins for those pages.
-     */
     fun requiresRealOrigin(rootDir: File): Boolean {
         if (!rootDir.exists() || !rootDir.isDirectory) return false
-        return anyProjectFile(rootDir) { file, name ->
-            when {
-                name in serviceWorkerFileNames || name.endsWith("-sw.js") -> true
-                name in manifestFileNames -> true
-                name.endsWith(".webmanifest") -> true
-                name.endsWith(".wasm") -> true
-                name.endsWith(".mjs") -> true
-                file.extension.lowercase() in textExtensions -> fileRequiresRealOrigin(file)
-                else -> false
-            }
-        }
+        return anyProjectFile(rootDir, ::requiresRealOrigin)
+    }
+
+    fun requiresRealOrigin(file: File, name: String): Boolean =
+        needsServer(file, name.lowercase(), realOriginSignals)
+
+    private fun needsServer(file: File, name: String, signals: List<String>): Boolean {
+        if (name in serviceWorkerFileNames || name.endsWith("-sw.js") ||
+            name in manifestFileNames || name.endsWith(".webmanifest") ||
+            name.endsWith(".wasm") || name.endsWith(".mjs")) return true
+        if (name.substringAfterLast('.', "") !in textExtensions) return false
+        val lower = readPrefixLower(file) ?: return false
+        return signals.any { lower.contains(it) } ||
+            moduleScriptRegex.containsMatchIn(lower) || mjsScriptRegex.containsMatchIn(lower)
     }
 
     private fun anyProjectFile(rootDir: File, predicate: (File, String) -> Boolean): Boolean {
@@ -79,20 +58,6 @@ object HtmlRuntimeLoadInspector {
             .filter { it.isFile }
             .take(2000)
             .any { file -> predicate(file, file.name.lowercase()) }
-    }
-
-    private fun fileRequiresLocalHttp(file: File): Boolean {
-        val lower = readPrefixLower(file) ?: return false
-        return localHttpSignals.any { lower.contains(it) } ||
-            moduleScriptRegex.containsMatchIn(lower) ||
-            mjsScriptRegex.containsMatchIn(lower)
-    }
-
-    private fun fileRequiresRealOrigin(file: File): Boolean {
-        val lower = readPrefixLower(file) ?: return false
-        return realOriginSignals.any { lower.contains(it) } ||
-            moduleScriptRegex.containsMatchIn(lower) ||
-            mjsScriptRegex.containsMatchIn(lower)
     }
 
     private fun readPrefixLower(file: File): String? {
@@ -146,7 +111,7 @@ object HtmlRuntimeLoadInspector {
         ".wasm",
         ".mjs"
     )
-    private val moduleScriptRegex = Regex("<script\\b[^>]*\\btype\\s*=\\s*[\"']module[\"']")
-    private val mjsScriptRegex = Regex("<script\\b[^>]*\\bsrc\\s*=\\s*[\"'][^\"']+\\.mjs[\"']")
+    private val moduleScriptRegex = Regex("""<script\b[^>]*\stype\s*=\s*(?:"\s*module\s*"|'\s*module\s*'|module(?=[\s/>]))""")
+    private val mjsScriptRegex = Regex("""<script\b[^>]*\ssrc\s*=\s*["']?[^"'<>]+?\.mjs(?=["'\s>?#])""")
     private const val MAX_SCAN_BYTES = 3 * 1024 * 1024
 }

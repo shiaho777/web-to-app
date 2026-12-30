@@ -115,41 +115,8 @@ class HtmlProjectProcessorTest {
     }
 
     @Test
-    fun `reprocessing already-inlined html does not stack duplicate style or script blocks`() {
-        val css = "body { color: red; }"
-        val js = "console.log('hello');"
-        val first = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = "<html><head></head><body><script src=\"app.js\"></script></body></html>",
-            cssContent = css,
-            jsContent = js,
-            fixPaths = false
-        )
-
-        // Simulate a second save where the HTML now already contains the inlined blocks.
-        val second = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = first,
-            cssContent = css,
-            jsContent = js,
-            fixPaths = false
-        )
-
-        val openStyles = Regex("<style>", RegexOption.IGNORE_CASE).findAll(second).count()
-        val inlineScripts = Regex("""<script>\s*/\* Inlined JS \*/""", RegexOption.IGNORE_CASE)
-            .findAll(second).count()
-        assertThat(openStyles).isEqualTo(1)
-        assertThat(inlineScripts).isEqualTo(1)
-        assertThat(second).contains("body { color: red; }")
-        assertThat(second).contains("console.log('hello');")
-    }
-
-    @Test
     fun `injected default viewport allows pinch zoom`() {
-        val result = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = "<html><head></head><body><p>hi</p></body></html>",
-            cssContent = null,
-            jsContent = null,
-            fixPaths = false
-        )
+        val result = HtmlProjectProcessor.processHtmlContent("<html><head></head><body><p>hi</p></body></html>")
 
         assertThat(result).contains("""<meta name="viewport" content="width=device-width, initial-scale=1.0">""")
         assertThat(result).doesNotContain("user-scalable=no")
@@ -162,12 +129,7 @@ class HtmlProjectProcessorTest {
             """<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">""" +
             "\n</head><body></body></html>"
 
-        val result = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = legacy,
-            cssContent = null,
-            jsContent = null,
-            fixPaths = false
-        )
+        val result = HtmlProjectProcessor.processHtmlContent(legacy)
 
         assertThat(result).contains("""<meta name="viewport" content="width=device-width, initial-scale=1.0">""")
         assertThat(result).doesNotContain("user-scalable=no")
@@ -179,12 +141,7 @@ class HtmlProjectProcessorTest {
     fun `author viewport is preserved untouched`() {
         val authored = """<html><head><meta name="viewport" content="width=1200, user-scalable=no"></head><body></body></html>"""
 
-        val result = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = authored,
-            cssContent = null,
-            jsContent = null,
-            fixPaths = false
-        )
+        val result = HtmlProjectProcessor.processHtmlContent(authored)
 
         assertThat(result).contains("""content="width=1200, user-scalable=no"""")
         assertThat(Regex("""<meta[^>]*name\s*=\s*["']viewport["']""", RegexOption.IGNORE_CASE).findAll(result).count())
@@ -192,22 +149,12 @@ class HtmlProjectProcessorTest {
     }
 
     @Test
-    fun `re-inlining picks up edited css content instead of the stale copy`() {
-        val first = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = "<html><head></head><body></body></html>",
-            cssContent = "body { color: red; }",
-            jsContent = null,
-            fixPaths = false
-        )
-        val second = HtmlProjectProcessor.processHtmlContent(
-            htmlContent = first,
-            cssContent = "body { color: blue; }",
-            jsContent = null,
-            fixPaths = false
-        )
-
-        assertThat(second).contains("color: blue;")
-        assertThat(second).doesNotContain("color: red;")
-        assertThat(Regex("<style>", RegexOption.IGNORE_CASE).findAll(second).count()).isEqualTo(1)
+    fun `parser edits only real metadata and leaves script data comments and templates intact`() {
+        val script = """<script>const x = '<meta charset="gbk"><img src="/old.png"></body>';</script>"""
+        val source = """<!doctype html><html><head lang="en">$script</head><body><template><meta name="viewport" content="test"></template></body></html>"""
+        val result = HtmlProjectProcessor.processHtmlContent(source)
+        assertThat(result).isEqualTo(source.replace("""<head lang="en">""",
+            """<head lang="en"><meta name="viewport" content="width=device-width, initial-scale=1.0">"""))
+        assertThat(HtmlProjectProcessor.processHtmlContent(result)).isEqualTo(result)
     }
 }

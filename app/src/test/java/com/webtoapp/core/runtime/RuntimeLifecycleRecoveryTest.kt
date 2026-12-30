@@ -88,13 +88,13 @@ class RuntimeLifecycleRecoveryTest {
     @Test
     fun `polling notifications dedupe by content fingerprint`() {
         val service = readSanitized("com/webtoapp/core/notification/NotificationPollingService.kt")
-        assertWithMessage("a bounded seen-set must exist")
-            .that(service).contains("seenNotificationFingerprints")
-        val showFn = service.substringAfter("private fun showPollNotification")
-        assertWithMessage("already-seen content must be skipped")
-            .that(showFn).contains("if (seenNotificationFingerprints.containsKey(fingerprint)) return")
-        assertWithMessage("the notification id must be content-stable, not time-derived")
-            .that(showFn).doesNotContain("System.currentTimeMillis()")
+        assertWithMessage("polling must request persistent deduplication")
+            .that(service).contains("SmartNotifications.receive(this, result, appName, clickUrl, true)")
+        val policy = readSanitized("com/webtoapp/core/notification/SmartNotifications.kt")
+        assertWithMessage("deduplication without an id must use the content fingerprint")
+            .that(policy).contains("val stable = if (id.isBlank()) fingerprint")
+        assertWithMessage("already-seen content must be skipped").that(policy).contains("if (digest in seen ||")
+        assertWithMessage("persisted history must be bounded").that(policy).contains("seen.takeLast(255) + digest")
     }
 
     @Test

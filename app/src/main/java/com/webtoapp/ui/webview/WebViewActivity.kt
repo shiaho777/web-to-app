@@ -1031,6 +1031,7 @@ open class WebViewActivity : AppCompatActivity() {
                     else -> emptyList()
                 }
                 try {
+                    if (app != null) com.webtoapp.core.host.html.LegacyHtml.repair(this@WebViewActivity, app)
                     for (project in projects) {
                         if (project.isNotBlank()) SampleColors.refresh(this@WebViewActivity, File(filesDir, "html_projects/$project"))
                     }

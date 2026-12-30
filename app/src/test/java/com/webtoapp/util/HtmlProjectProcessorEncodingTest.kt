@@ -50,7 +50,7 @@ class HtmlProjectProcessorEncodingTest {
         }
 
         val content = HtmlProjectProcessor.readFileWithEncoding(file, null)
-        val processed = HtmlProjectProcessor.processHtmlContent(content, null, null, fixPaths = false)
+        val processed = HtmlProjectProcessor.processHtmlContent(content)
 
         assertThat(processed).contains("你好世界")
         assertThat(processed.lowercase()).contains("charset=\"utf-8\"")

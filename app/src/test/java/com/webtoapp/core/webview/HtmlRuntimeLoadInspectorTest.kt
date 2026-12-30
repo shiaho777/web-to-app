@@ -78,4 +78,13 @@ class HtmlRuntimeLoadInspectorTest {
         val comment = project("index.html" to "<html><script>// keep this offline\n</script></html>")
         assertThat(HtmlRuntimeLoadInspector.useFileScheme(HtmlLoadMode.FILE, comment)).isTrue()
     }
+
+    @Test
+    fun `unquoted module and mjs source with parameters use a real origin`() {
+        for (tag in listOf("<script type=module src=main.js>", "<script src=./main.mjs?v=1>")) {
+            val root = project("index.html" to "$tag</script>")
+            assertThat(HtmlRuntimeLoadInspector.useFileScheme(HtmlLoadMode.AUTO, root)).isFalse()
+            assertThat(HtmlRuntimeLoadInspector.useFileScheme(HtmlLoadMode.FILE, root)).isFalse()
+        }
+    }
 }

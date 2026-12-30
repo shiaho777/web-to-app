@@ -101,7 +101,9 @@ class WebViewRuntimeParityTest {
             for (config in listOf(preview, exported(multi), exported(single))) {
                 val runtime = buildWebViewConfig(config)
                 assertThat(runtime).isEqualTo(single.withPreviewBrowserSettings().webViewConfig)
-                assertThat(runtime.pageZoomPercent).isEqualTo(zoom)
+                assertThat(runtime.enableScrollMemory).isFalse()
+                assertThat(runtime.pageZoomPercent).isEqualTo(if (zoom == 100) 82 else zoom)
+                assertThat(runtime.initialScale).isEqualTo(0)
             }
         }
     }
@@ -150,11 +152,15 @@ class WebViewRuntimeParityTest {
         val preview = app.buildMultiWebPreview(null)
         val shell = exported(app)
         assertThat(preview.webViewConfig).isEqualTo(shell.webViewConfig)
-        val expected = app.copy(appType = AppType.WEB).withPreviewBrowserSettings().webViewConfig
-        val runtime = buildWebViewConfig(preview)
-        for (field in WebViewConfig::class.java.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }) {
-            field.isAccessible = true
-            assertWithMessage(field.name).that(field.get(runtime)).isEqualTo(field.get(expected))
+        val single = app.copy(appType = AppType.WEB, multiWebConfig = null)
+        for ((source, config) in listOf(app to preview, single to exported(single))) {
+            val expected = source.withPreviewBrowserSettings().webViewConfig
+            val runtime = buildWebViewConfig(config)
+            assertThat(runtime.resumeLastPageOnLaunch).isEqualTo(source.appType == AppType.WEB)
+            for (field in WebViewConfig::class.java.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }) {
+                field.isAccessible = true
+                assertWithMessage("${source.appType} ${field.name}").that(field.get(runtime)).isEqualTo(field.get(expected))
+            }
         }
     }
 

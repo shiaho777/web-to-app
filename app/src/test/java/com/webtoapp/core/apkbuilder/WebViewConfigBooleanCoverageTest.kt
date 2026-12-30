@@ -72,11 +72,22 @@ class WebViewConfigBooleanCoverageTest {
         val defaultShellWv = shellWvOf(defaultShell)
 
         val flippedWv = flipAllBooleans(defaultApp.webViewConfig)
-        val flippedApp = defaultApp.copy(webViewConfig = flippedWv)
-        val flippedShell = roundTrip(flippedApp)
-        val flippedShellWv = shellWvOf(flippedShell)
+        val cases = listOf(
+            flippedWv,
+            WebViewConfig(
+                browserToolbarEnabled = true,
+                popupBlockerEnabled = true,
+                openExternalLinks = true,
+                openDownloadedApks = true,
+                resumeLastPageOnLaunch = true,
+                enableMediaSession = false,
+                autoRefreshEnabled = true,
+                autoRefreshShowCountdown = true,
+                pwaOfflineEnabled = true
+            )
+        ).map { shellWvOf(roundTrip(defaultApp.copy(webViewConfig = it))) }
 
-        val shellWvFields = flippedShellWv.javaClass.declaredFields.associateBy { it.name }
+        val shellWvFields = defaultShellWv.javaClass.declaredFields.associateBy { it.name }
 
         val knownDerivedOrIntentional = setOf(
             "allowFileAccess", "cacheEnabled",
@@ -99,9 +110,8 @@ class WebViewConfigBooleanCoverageTest {
                 continue
             }
             shellField.isAccessible = true
-            val flippedValue = readBool(shellField, flippedShellWv)
             val defaultValue = readBool(shellField, defaultShellWv)
-            if (flippedValue == defaultValue) {
+            if (cases.none { readBool(shellField, it) != defaultValue }) {
                 notFlipped.add(name)
             }
         }
