@@ -1,5 +1,8 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.engine.download.EngineFileManager
+import com.webtoapp.core.engine.download.GeckoEngineDownloader
+import com.webtoapp.core.engine.download.GeckoOmni
 import com.webtoapp.data.model.GalleryItem
 import com.webtoapp.data.model.GalleryItemType
 import com.webtoapp.data.model.HtmlFile
@@ -21,7 +24,8 @@ internal data class ApkArtifactVerificationRequest(
     val goAppProjectDir: File? = null,
     val frontendProjectDir: File? = null,
     val multiWebProjectDir: File? = null,
-    val multiWebSiteSourceDirs: Map<String, File> = emptyMap()
+    val multiWebSiteSourceDirs: Map<String, File> = emptyMap(),
+    val abiFilters: List<String> = emptyList()
 )
 
 internal data class ApkArtifactVerificationResult(
@@ -85,6 +89,23 @@ internal object ApkArtifactVerifier {
                         path = "${ApkTemplate.CONFIG_PATH}.enc",
                         label = "encrypted app config"
                     )
+                }
+
+                if (request.config.engineType == "GECKOVIEW") {
+                    val selected = request.abiFilters.ifEmpty { GeckoEngineDownloader.SUPPORTED_ABIS }
+                    val packaged = entries.keys.filter { it.startsWith("lib/") && it.endsWith(".so") }
+                        .map { it.substringAfter("lib/").substringBefore('/') }.toSet()
+                    val omni = "assets/omni.ja"
+                    issues.requireEntry(entries, checkedEntries, "geckoRuntime", omni, "GeckoView")
+                    val resources = entries[omni]?.let { zip.getInputStream(it).use(GeckoOmni::packaged) }.orEmpty()
+                    for (abi in selected.toSet() + packaged) {
+                        for (lib in EngineFileManager.requiredGeckoLibraries) {
+                            issues.requireEntry(entries, checkedEntries, "geckoRuntime", "lib/$abi/$lib", "GeckoView $abi")
+                        }
+                        if (abi !in resources) {
+                            issues += ApkArtifactIssue("geckoRuntime", "Missing GeckoView preferences for $abi", omni)
+                        }
+                    }
                 }
 
                 when (request.config.appType) {

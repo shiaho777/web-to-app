@@ -3,7 +3,6 @@ package com.webtoapp.core.engine
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import android.util.Log
 import com.webtoapp.core.engine.download.EngineFileManager
 import dalvik.system.BaseDexClassLoader
@@ -18,7 +17,6 @@ object GeckoRuntimeProvisioner {
 
     private const val TAG = "GeckoRuntimeProvisioner"
 
-    /** Container zip inside the engine dir, holding `assets/omni.ja`. */
     private const val OMNI_CONTAINER = "omni_container.zip"
     private const val OMNI_CONTAINER_META = "omni_container.meta"
     private const val OMNI_ENTRY = "assets/omni.ja"
@@ -54,7 +52,7 @@ object GeckoRuntimeProvisioner {
                 return
             }
             val injected = try {
-                injectLibraryDir(classLoader, context.applicationInfo.sourceDir, libDir)
+                injectLibraryDir(classLoader, libDir)
             } catch (t: Throwable) {
                 logE("Failed to graft Gecko lib dir ${libDir.absolutePath}", t)
                 false
@@ -211,23 +209,14 @@ object GeckoRuntimeProvisioner {
     private fun resolveAbiLibDir(context: Context): File? {
         val fileManager = EngineFileManager(context)
         if (!fileManager.isEngineDownloaded(EngineType.GECKOVIEW)) return null
-        val libRoot = File(fileManager.getEngineDir(EngineType.GECKOVIEW), "lib")
-        for (abi in Build.SUPPORTED_ABIS) {
-            val dir = File(libRoot, abi)
-            if (dir.isDirectory && dir.listFiles()?.any { it.isFile && it.extension == "so" } == true) {
-                return dir
-            }
-        }
-        logW("Gecko engine marked downloaded but no ABI lib dir present")
-        return null
+        return fileManager.getAbiDir(EngineType.GECKOVIEW, fileManager.getDevicePrimaryAbi())
     }
 
     private fun injectLibraryDir(
         classLoader: BaseDexClassLoader,
-        dexPath: String,
         libDir: File
     ): Boolean {
-        val helper = PathClassLoader(dexPath, libDir.absolutePath, classLoader)
+        val helper = PathClassLoader("", libDir.absolutePath, classLoader)
 
         val pathListField = BaseDexClassLoader::class.java
             .getDeclaredField("pathList").apply { isAccessible = true }

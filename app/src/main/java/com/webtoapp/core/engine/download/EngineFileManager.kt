@@ -17,7 +17,11 @@ class EngineFileManager(private val context: Context) {
         private const val GECKO_ENGINE_DIR = "gecko_engine"
 
         const val GECKO_OMNI_JA = "omni.ja"
-        internal val requiredGeckoLibraries = listOf("libxul.so", "libmozglue.so")
+        internal val requiredGeckoLibraries = listOf(
+            "libxul.so", "libmozglue.so", "libnss3.so", "libfreebl3.so", "libsoftokn3.so",
+            "libgkcodecs.so", "liblgpllibs.so", "libmozavcodec.so", "libmozavutil.so",
+            "libplugin-container.so", "libcrashhelper.so", "libminidump_analyzer.so"
+        )
     }
 
     private val prefs: SharedPreferences by lazy {
@@ -39,8 +43,7 @@ class EngineFileManager(private val context: Context) {
     fun isEngineDownloaded(type: EngineType, requiredVersion: String? = null): Boolean {
         if (!type.requiresDownload) return true
         if (requiredVersion != null && getDownloadedVersion(type) != requiredVersion) return false
-        if (!isOmniJaDownloaded(type)) return false
-        return File(getEngineDir(type), "lib").listFiles()?.any { it.name in GeckoEngineDownloader.SUPPORTED_ABIS && validLibraries(it) } == true
+        return isAbiDownloaded(type, getDevicePrimaryAbi())
     }
 
     private fun validLibraries(dir: File): Boolean = requiredGeckoLibraries.all { name ->
@@ -50,7 +53,10 @@ class EngineFileManager(private val context: Context) {
 
     fun isAbiDownloaded(type: EngineType, abi: String): Boolean {
         val abiDir = File(getEngineDir(type), "lib/$abi")
-        if (type == EngineType.GECKOVIEW) return validLibraries(abiDir) && isOmniJaDownloaded(type)
+        if (type == EngineType.GECKOVIEW) {
+            return abi in GeckoEngineDownloader.SUPPORTED_ABIS && validLibraries(abiDir) &&
+                abi in GeckoOmni.installed(getOmniJaFile(type))
+        }
         return abiDir.listFiles()?.any { it.isFile && it.extension == "so" && it.length() > 0 } == true
     }
 
@@ -63,7 +69,8 @@ class EngineFileManager(private val context: Context) {
     }
 
     fun getDevicePrimaryAbi(): String {
-        return Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        val processAbis = if (android.os.Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS
+        return processAbis.firstOrNull() ?: Build.SUPPORTED_ABIS.first()
     }
 
     fun getDownloadedVersion(type: EngineType): String? {
@@ -104,7 +111,7 @@ class EngineFileManager(private val context: Context) {
         libDir.listFiles()?.filter { it.isDirectory }?.forEach { abiDir ->
             if (type == EngineType.GECKOVIEW &&
                 (abiDir.name !in GeckoEngineDownloader.SUPPORTED_ABIS || !validLibraries(abiDir))) return@forEach
-            val soFiles = abiDir.listFiles()?.filter { it.extension == "so" } ?: emptyList()
+            val soFiles = abiDir.listFiles().orEmpty().filter { it.isFile && it.extension == "so" }.sortedBy { it.name }
             if (soFiles.isNotEmpty()) {
                 result[abiDir.name] = soFiles
             }
