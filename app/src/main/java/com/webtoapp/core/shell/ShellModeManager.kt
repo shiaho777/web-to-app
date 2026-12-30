@@ -1190,6 +1190,8 @@ data class WebViewShellConfig(
         val toolbarShowConsole: Boolean = true,
         @SerializedName("toolbarShowFind")
         val toolbarShowFind: Boolean = true,
+        @SerializedName("hidePluginFloatingButton")
+        val hidePluginFloatingButton: Boolean = false,
 
     @SerializedName("showStatusBarInFullscreen")
     val showStatusBarInFullscreen: Boolean = false,

@@ -323,6 +323,7 @@ fun BoxScope.ShellScaffoldLayout(
                     entryStyle = com.webtoapp.core.plugin.PluginEntryStyle.parse(config.pluginEntryStyle),
                     keyboardAdjustMode = webViewConfig.keyboardAdjustMode,
                     toolbarVisible = showToolbar,
+                    hidePluginFloatingButton = toolbarCfg.hidePluginFloatingButton,
                     floatingHandleModifier = if (appType == "MULTI_WEB") Modifier else Modifier.consumeWindowInsets(contentPadding),
                     pluginsUnsupported = pluginsUnsupported
                 )

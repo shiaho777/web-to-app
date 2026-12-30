@@ -3494,6 +3494,7 @@ fun WebViewScreen(
                     entryStyle = previewPluginEntryStyle,
                     keyboardAdjustMode = pluginWebConfig.keyboardAdjustMode,
                     toolbarVisible = shouldShowTopBar,
+                    hidePluginFloatingButton = !isTestMode && pluginWebConfig.hidePluginFloatingButton,
                     floatingHandleModifier = if (isMultiWeb) Modifier else Modifier.consumeWindowInsets(contentPadding),
                     pluginsUnsupported = pluginsUnsupported
                 )

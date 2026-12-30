@@ -17,6 +17,12 @@ Built-in plugins, custom HCJ packages, userscripts, and MV3 Chrome extensions �
 - **Import / export** — `.hcj` packages, `.user.js` userscripts, `.zip`/`.crx` extensions.
 - **AI developer** — jump to [Agent](/guide/more-features/agent) to generate a plugin.
 
+## Hide the floating plugin button
+
+For plugins that run automatically, open **Plugins** in the project editor and turn on **Hide floating plugin button**. This option is off by default. When the toolbar is hidden, the puzzle button disappears in the preview and the exported Android app. Plugins keep running. In a multi-site app, the setting applies to all sites.
+
+To open a plugin panel manually, turn the option off or show the browser toolbar. Buttons that plugins add to the page are unaffected. Rebuild and reinstall any existing APK to apply the change.
+
 ## Related
 
 - [Userscripts](/extensions/userscript) — the `GM_*` / `GM.*` API reference.

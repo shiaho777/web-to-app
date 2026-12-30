@@ -129,6 +129,7 @@ data class ApkConfig(
     val toolbarShowRefresh: Boolean get() = webView.toolbarShowRefresh
     val toolbarShowConsole: Boolean get() = webView.toolbarShowConsole
     val toolbarShowFind: Boolean get() = webView.toolbarShowFind
+    val hidePluginFloatingButton: Boolean get() = webView.hidePluginFloatingButton
     val showStatusBarInFullscreen: Boolean get() = webView.showStatusBarInFullscreen
     val showNavigationBarInFullscreen: Boolean get() = webView.showNavigationBarInFullscreen
     val showToolbarInFullscreen: Boolean get() = webView.showToolbarInFullscreen
@@ -526,6 +527,7 @@ data class WebViewBlock(
     val toolbarShowRefresh: Boolean = true,
     val toolbarShowConsole: Boolean = true,
     val toolbarShowFind: Boolean = true,
+    val hidePluginFloatingButton: Boolean = false,
     val showStatusBarInFullscreen: Boolean = false,
     val hideStatusBarInVideoFullscreen: Boolean = true,
     val showNavigationBarInFullscreen: Boolean = false,

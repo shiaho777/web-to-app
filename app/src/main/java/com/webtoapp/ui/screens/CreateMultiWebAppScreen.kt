@@ -97,6 +97,7 @@ fun CreateMultiWebAppScreen(
         systemAutofillEnabled: Boolean,
         webViewLoginsEnabled: Boolean,
         geckoLoginsEnabled: Boolean,
+        hidePluginFloatingButton: Boolean,
     ) -> Unit
 ) {
     val isEdit = existingApp != null
@@ -107,6 +108,7 @@ fun CreateMultiWebAppScreen(
     var nativeLaunchSceneJson by remember { mutableStateOf<String?>(null) }
     var injectScripts by remember { mutableStateOf<List<com.webtoapp.data.model.UserScript>>(emptyList()) }
     var pluginsEnabled by remember { mutableStateOf(false) }
+    var hidePluginFloatingButton by remember { mutableStateOf(false) }
     var pluginIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var draftReady by remember { mutableStateOf(existingApp == null) }
 
@@ -228,6 +230,7 @@ fun CreateMultiWebAppScreen(
             geckoLoginsEnabled = field(geckoLoginsEnabled) { it.webViewConfig.geckoLoginsEnabled }
             injectScripts = field(injectScripts) { it.webViewConfig.injectScripts }
             pluginsEnabled = field(pluginsEnabled) { it.pluginsEnabled }
+            hidePluginFloatingButton = field(hidePluginFloatingButton) { it.webViewConfig.hidePluginFloatingButton }
             pluginIds = field(pluginIds) { it.pluginIds.toSet() }
             baseline = app
             draftReady = true
@@ -265,6 +268,7 @@ fun CreateMultiWebAppScreen(
             systemAutofillEnabled,
             webViewLoginsEnabled,
             geckoLoginsEnabled,
+            hidePluginFloatingButton,
         )
     }
     if (savingAfterIcons) {
@@ -621,6 +625,9 @@ fun CreateMultiWebAppScreen(
                             selectedPluginIds = pluginIds,
                             onEnabledChange = { pluginsEnabled = it },
                             onPluginIdsChange = { pluginIds = it },
+                            hidePluginFloatingButton = hidePluginFloatingButton,
+                            onHidePluginFloatingButtonChange = { hidePluginFloatingButton = it },
+                            sitesUseOwnConfig = !sitesInheritConfig
                         )
 
                         WtaCreateFlowSection(title = Strings.multiWebCustomCodeSection) {

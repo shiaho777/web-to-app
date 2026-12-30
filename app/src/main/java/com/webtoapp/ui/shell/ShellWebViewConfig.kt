@@ -54,6 +54,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         toolbarShowRefresh = config.webViewConfig.toolbarShowRefresh,
         toolbarShowConsole = config.webViewConfig.toolbarShowConsole,
         toolbarShowFind = config.webViewConfig.toolbarShowFind,
+        hidePluginFloatingButton = config.webViewConfig.hidePluginFloatingButton,
         showStatusBarInFullscreen = config.webViewConfig.showStatusBarInFullscreen,
         hideStatusBarInVideoFullscreen = config.webViewConfig.hideStatusBarInVideoFullscreen,
         showNavigationBarInFullscreen = config.webViewConfig.showNavigationBarInFullscreen,

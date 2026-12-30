@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.core.plugin.Plugin
 import com.webtoapp.core.plugin.PluginStore
 import com.webtoapp.core.plugin.localizedDescription
@@ -38,6 +39,9 @@ fun PluginPickerCard(
     selectedPluginIds: Set<String>,
     onEnabledChange: (Boolean) -> Unit,
     onPluginIdsChange: (Set<String>) -> Unit,
+    hidePluginFloatingButton: Boolean,
+    onHidePluginFloatingButtonChange: (Boolean) -> Unit,
+    sitesUseOwnConfig: Boolean = false,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val store = remember { PluginStore.getInstance(context) }
@@ -110,6 +114,21 @@ fun PluginPickerCard(
                     }
                 }
                 WtaSwitch(checked = enabled, onCheckedChange = onEnabledChange)
+            }
+            AnimatedVisibility(
+                visible = wtaSettingChildrenVisible(Strings.pluginsTitle, enabled || sitesUseOwnConfig),
+                enter = CardExpandTransition,
+                exit = CardCollapseTransition
+            ) {
+                Column {
+                    WtaSectionDivider()
+                    WtaToggleRow(
+                        title = Strings.hidePluginFloatingButton,
+                        subtitle = Strings.hidePluginFloatingButtonHint.ifDescriptionsShown(),
+                        checked = hidePluginFloatingButton,
+                        onCheckedChange = onHidePluginFloatingButtonChange
+                    )
+                }
             }
 
             AnimatedVisibility(

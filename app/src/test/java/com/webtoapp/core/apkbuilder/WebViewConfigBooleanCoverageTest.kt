@@ -1,6 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
 import com.google.common.truth.Truth.assertThat
+import com.webtoapp.core.backup.toRestoredWebApp
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.WebApp
@@ -9,6 +10,23 @@ import java.lang.reflect.Field
 import org.junit.Test
 
 class WebViewConfigBooleanCoverageTest {
+
+    @Test
+    fun pluginButtonIsVisibleByDefaultAndSurvivesExportAndRestore() {
+        val old = GsonProvider.gson.fromJson("""{"webViewConfig":{}}""", ShellConfig::class.java)
+        assertThat(old.webViewConfig.hidePluginFloatingButton).isFalse()
+        assertThat(WebViewConfig().hidePluginFloatingButton).isFalse()
+        val app = WebApp(
+            name = "Plugin test",
+            url = "https://test.example",
+            pluginsEnabled = true,
+            webViewConfig = WebViewConfig(hidePluginFloatingButton = true)
+        )
+        val shell = roundTrip(app)
+        assertThat(shell.pluginsEnabled).isTrue()
+        assertThat(com.webtoapp.ui.shell.buildWebViewConfig(shell).hidePluginFloatingButton).isTrue()
+        assertThat(shell.toRestoredWebApp().webViewConfig.hidePluginFloatingButton).isTrue()
+    }
 
     @Test
     fun `flipAllBooleans covers every declared Boolean field in WebViewConfig`() {
@@ -24,6 +42,7 @@ class WebViewConfigBooleanCoverageTest {
             "browserToolbarEnabled", "hideToolbar", "toolbarShowTitle", "toolbarShowUrl",
             "toolbarShowBack", "toolbarShowForward", "toolbarShowRefresh",
             "toolbarShowConsole", "toolbarShowFind",
+            "hidePluginFloatingButton",
             "showStatusBarInFullscreen",
             "hideStatusBarInVideoFullscreen",
             "showNavigationBarInFullscreen", "showToolbarInFullscreen", "landscapeMode",
@@ -332,6 +351,7 @@ class WebViewConfigBooleanCoverageTest {
             toolbarShowRefresh = bool("toolbarShowRefresh"),
             toolbarShowConsole = bool("toolbarShowConsole"),
             toolbarShowFind = bool("toolbarShowFind"),
+            hidePluginFloatingButton = bool("hidePluginFloatingButton"),
             showStatusBarInFullscreen = bool("showStatusBarInFullscreen"),
             hideStatusBarInVideoFullscreen = bool("hideStatusBarInVideoFullscreen"),
             showNavigationBarInFullscreen = bool("showNavigationBarInFullscreen"),

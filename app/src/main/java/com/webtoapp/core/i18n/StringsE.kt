@@ -23749,6 +23749,32 @@ object StringsE {
         AppLanguage.KOREAN -> "따로 선택하지 않음. 설치된 모든 플러그인 실행"
     }
 
+    val hidePluginFloatingButton: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "隐藏插件悬浮按钮"
+        AppLanguage.ENGLISH -> "Hide floating plugin button"
+        AppLanguage.ARABIC -> "إخفاء زر الإضافات العائم"
+        AppLanguage.PORTUGUESE -> "Ocultar botão flutuante de plugins"
+        AppLanguage.SPANISH -> "Ocultar el botón flotante de complementos"
+        AppLanguage.FRENCH -> "Masquer le bouton flottant des extensions"
+        AppLanguage.GERMAN -> "Schwebende Plugin-Schaltfläche ausblenden"
+        AppLanguage.RUSSIAN -> "Скрыть плавающую кнопку плагинов"
+        AppLanguage.JAPANESE -> "プラグインのフローティングボタンを隠す"
+        AppLanguage.KOREAN -> "플러그인 플로팅 버튼 숨기기"
+    }
+
+    val hidePluginFloatingButtonHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "工具栏不可见时隐藏按钮。插件仍会运行，但无法通过此按钮打开面板。"
+        AppLanguage.ENGLISH -> "When the toolbar is hidden, plugins still run, but you can’t use this button to open their panels."
+        AppLanguage.ARABIC -> "عند إخفاء شريط الأدوات، تستمر الإضافات في العمل، لكن لا يمكنك فتح لوحاتها بهذا الزر."
+        AppLanguage.PORTUGUESE -> "Com a barra de ferramentas oculta, os plugins continuam ativos, mas não é possível abrir os painéis por este botão."
+        AppLanguage.SPANISH -> "Si la barra de herramientas está oculta, los complementos siguen funcionando, pero no podrás abrir sus paneles con este botón."
+        AppLanguage.FRENCH -> "Quand la barre d’outils est masquée, les extensions restent actives, mais ce bouton ne permet plus d’ouvrir leurs panneaux."
+        AppLanguage.GERMAN -> "Bei ausgeblendeter Symbolleiste laufen die Plugins weiter. Ihre Panels lassen sich dann nicht über diese Schaltfläche öffnen."
+        AppLanguage.RUSSIAN -> "Когда панель инструментов скрыта, плагины продолжают работать, но открыть их панели этой кнопкой нельзя."
+        AppLanguage.JAPANESE -> "ツールバーが非表示でもプラグインは動作しますが、このボタンからパネルを開けなくなります。"
+        AppLanguage.KOREAN -> "도구 모음이 숨겨져 있어도 플러그인은 계속 실행되지만 이 버튼으로 패널을 열 수 없습니다."
+    }
+
     val pluginAttachHint: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "开启后默认运行全部已安装插件；单独选择后只运行所选。"
         AppLanguage.ENGLISH -> "When on, all installed plugins run by default; pick a list to run only those."

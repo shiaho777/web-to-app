@@ -14,6 +14,16 @@ class EditorSettingsSearchTest {
     private val previousLanguage = Strings.lang
 
     @Test
+    fun pluginButtonSearchRevealsPluginSettingsInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val title = Strings.hidePluginFloatingButton
+            val entry = search().find(title).single { it.title == title }
+            assertThat(entry.path).containsExactly(Strings.pluginsTitle, title).inOrder()
+        }
+    }
+
+    @Test
     fun faviconSearchRevealsIconControlsInEveryLanguage() {
         for (language in AppLanguage.entries) {
             Strings.setLanguage(language)
