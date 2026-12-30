@@ -770,7 +770,8 @@ data class SplashBlock(
     val fillScreen: Boolean = true,
     val enableAudio: Boolean = false,
     val mediaPath: String? = null,
-    val showCountdown: Boolean = true
+    val showCountdown: Boolean = true,
+    val lottie: com.webtoapp.data.model.LottieSplashOptions = com.webtoapp.data.model.LottieSplashOptions()
 )
 
 data class MediaBlock(

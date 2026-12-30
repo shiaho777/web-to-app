@@ -61,6 +61,10 @@ fun SplashOverlay(
         contentAlignment = Alignment.Center
     ) {
         when (splashConfig.type) {
+            SplashType.LOTTIE -> {
+                com.webtoapp.ui.shared.LottieSplashOverlay(splashConfig.lottie, mediaPath, splashConfig.showCountdown, onSkip, onComplete)
+                return
+            }
             SplashType.IMAGE -> {
 
                 Image(

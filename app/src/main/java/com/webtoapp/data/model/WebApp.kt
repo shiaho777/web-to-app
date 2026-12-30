@@ -632,12 +632,21 @@ data class SplashConfig(
     val videoStartMs: Long = 0,
     val videoEndMs: Long = 5000,
     val videoDurationMs: Long = 0,
-    val showCountdown: Boolean = true
+    val showCountdown: Boolean = true,
+    val lottie: LottieSplashOptions = LottieSplashOptions()
 )
 
-enum class SplashType {
-    IMAGE,
-    VIDEO
+enum class SplashType(val extension: String) {
+    IMAGE("png"),
+    VIDEO("mp4"),
+    LOTTIE("json");
+
+    companion object {
+        fun assetPath(type: String): String {
+            val media = entries.firstOrNull { it.name == type } ?: IMAGE
+            return "splash_media.${media.extension}"
+        }
+    }
 }
 
 enum class SplashOrientation {

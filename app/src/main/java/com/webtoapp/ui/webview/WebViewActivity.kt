@@ -2059,7 +2059,7 @@ fun WebViewScreen(
 
     LaunchedEffect(showSplash, splashCountdown) {
 
-        if (webApp?.splashConfig?.type == SplashType.VIDEO) return@LaunchedEffect
+        if (webApp?.splashConfig?.type != SplashType.IMAGE) return@LaunchedEffect
 
         if (showSplash && splashCountdown > 0) {
             delay(1000L)

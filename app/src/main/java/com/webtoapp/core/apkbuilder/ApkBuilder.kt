@@ -535,6 +535,16 @@ class ApkBuilder(private val context: Context) {
             currentStage = BuildStage.RESOURCE_PREP
 
             val inputs = ApkBuildInputs(context, webApp)
+            if (webApp.splashEnabled && webApp.splashConfig?.type == com.webtoapp.data.model.SplashType.LOTTIE) {
+                val path = requireNotNull(inputs.splashMediaPath) { Strings.lottieInvalid }
+                try {
+                    com.webtoapp.util.SplashAnimation.load(context, path)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    throw IllegalArgumentException(Strings.lottieInvalid, e)
+                }
+            }
             data class PreparedResources(val templateApk: File?, val encryptionKey: SecretKey?, val staticPackDir: File?)
 
             val prepared = coroutineScope {
@@ -1556,11 +1566,10 @@ class ApkBuilder(private val context: Context) {
             return
         }
 
-        val extension = if (splashType == "VIDEO") "mp4" else "png"
-        val assetPath = "splash_media.$extension"
+        val assetPath = com.webtoapp.data.model.SplashType.assetPath(splashType)
         val isVideo = splashType == "VIDEO"
 
-        writeFileAsset(zipOut, assetPath, mediaFile, encryptor, encryptionConfig, indexedVideo = isVideo)
+        writeFileAsset(zipOut, assetPath, mediaFile, encryptor, encryptionConfig, deflate = splashType == "LOTTIE", indexedVideo = isVideo)
     }
 
     private fun addAnnouncementIconToAssets(

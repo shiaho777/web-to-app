@@ -569,7 +569,8 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             enableAudio = splashEnableAudio,
             videoStartMs = splashVideoStartMs,
             videoEndMs = splashVideoEndMs,
-            showCountdown = splashShowCountdown
+            showCountdown = splashShowCountdown,
+            lottie = splashLottie
         ),
         bgmEnabled = bgmEnabled,
         bgmConfig = BgmConfig(

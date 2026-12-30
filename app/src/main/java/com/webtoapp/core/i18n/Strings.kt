@@ -4980,6 +4980,15 @@ object Strings {
     val pluginShowEntry: String get() = StringsE.pluginShowEntry
     val pluginNameRequired: String get() = StringsE.pluginNameRequired
     val pluginAttachEmpty: String get() = StringsE.pluginAttachEmpty
+    val selectLottie: String get() = StringsE.selectLottie
+    val lottieScale: String get() = StringsE.lottieScale
+    val lottiePlays: String get() = StringsE.lottiePlays
+    val lottieReplay: String get() = StringsE.lottieReplay
+    val lottieInvalid: String get() = StringsE.lottieInvalid
+    val lottieAsset: String get() = StringsE.lottieAsset
+    val lottieExpressions: String get() = StringsE.lottieExpressions
+    val lottieSize: String get() = StringsE.lottieSize
+    val lottieDesktop: String get() = StringsE.lottieDesktop
     val pluginAttachHint: String get() = StringsE.pluginAttachHint
     val hidePluginFloatingButton: String get() = StringsE.hidePluginFloatingButton
     val hidePluginFloatingButtonHint: String get() = StringsE.hidePluginFloatingButtonHint

@@ -117,8 +117,7 @@ fun ShellScreen(
 
     val splashMediaExists = remember {
         if (config.splashEnabled) {
-            val extension = if (config.splashType == "VIDEO") "mp4" else "png"
-            val assetPath = "splash_media.$extension"
+            val assetPath = com.webtoapp.data.model.SplashType.assetPath(config.splashType)
             val encryptedPath = "$assetPath.enc"
 
             val hasEncrypted = try {
@@ -314,7 +313,7 @@ fun ShellScreen(
 
     LaunchedEffect(showSplash, splashCountdown) {
 
-        if (config.splashType == "VIDEO") return@LaunchedEffect
+        if (config.splashType != "IMAGE") return@LaunchedEffect
 
         if (showSplash && splashCountdown > 0) {
             delay(1000L)
@@ -713,6 +712,7 @@ fun ShellScreen(
     ) {
         ShellSplashOverlay(
             splashType = config.splashType,
+            lottie = config.splashLottie,
             countdown = splashCountdown,
             videoStartMs = config.splashVideoStartMs,
             videoEndMs = config.splashVideoEndMs,

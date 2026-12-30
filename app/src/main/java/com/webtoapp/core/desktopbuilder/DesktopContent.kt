@@ -384,6 +384,7 @@ internal class DesktopContent(
         val splash = app.splashConfig
         val splashPath = inputs.splashMediaPath
         if (splash != null && !splashPath.isNullOrBlank()) {
+            require(splash.type != SplashType.LOTTIE) { Strings.lottieDesktop }
             val video = splash.type == SplashType.VIDEO
             page.put("splash", JSONObject().put("video", video).put("src", media(splashPath, if (video) "video" else "image"))
                 .put("duration", splash.duration.coerceAtLeast(1)).put("skip", splash.clickToSkip)

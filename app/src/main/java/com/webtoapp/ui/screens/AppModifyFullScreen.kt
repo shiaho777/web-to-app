@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.data.model.SplashType
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -306,10 +308,10 @@ private fun ShortcutOptions(model: AppModifierModel) {
     val editState = model.draft
     fun update(transform: AppModifierEditState.() -> AppModifierEditState) = model.update(transform)
     val splashImagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) model.selectMedia(uri, false)
+        if (uri != null) model.selectMedia(uri, SplashType.IMAGE)
     }
     val splashVideoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) model.selectMedia(uri, true)
+        if (uri != null) model.selectMedia(uri, SplashType.VIDEO)
     }
     WtaCreateFlowSection(title = Strings.appConfig) {
         ActivationCodeCard(
@@ -340,6 +342,8 @@ private fun ShortcutOptions(model: AppModifierModel) {
             onEnabledChange = { update { copy(splashEnabled = it) } },
             onSelectImage = { splashImagePickerLauncher.launch("image/*") },
             onSelectVideo = { splashVideoPickerLauncher.launch("video/*") },
+            onSelectLottie = { model.selectMedia(it, SplashType.LOTTIE) },
+            onLottieChange = { options -> update { copy(splashConfig = splashConfig.copy(lottie = options)) } },
             onDurationChange = { duration ->
                 update { copy(splashConfig = splashConfig.copy(duration = duration)) }
             },
@@ -374,6 +378,7 @@ private fun ShortcutOptions(model: AppModifierModel) {
                     copy(
                         splashEnabled = false,
                         splashConfig = splashConfig.copy(
+                            type = SplashType.IMAGE,
                             mediaPath = null,
                             videoStartMs = 0L,
                             videoEndMs = 5000L,

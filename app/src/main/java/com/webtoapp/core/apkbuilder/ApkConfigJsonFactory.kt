@@ -106,6 +106,7 @@ internal object ApkConfigJsonFactory {
         "splashDuration" to splash.duration,
         "splashClickToSkip" to splash.clickToSkip,
         "splashShowCountdown" to splash.showCountdown,
+        "splashLottie" to splash.lottie,
         "splashVideoStartMs" to splash.videoStartMs,
         "splashVideoEndMs" to splash.videoEndMs,
         "splashLandscape" to splash.landscape,

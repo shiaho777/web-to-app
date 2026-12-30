@@ -100,6 +100,7 @@ internal fun editorSettingsCatalog(
         )
     }
     card(EditorConfigCard.SPLASH, s.splashScreen, "splash") {
+        row(s.selectLottie, "Lottie", "JSON", s.lottieScale, s.lottiePlays, s.mediaPlaybackSpeed, s.backgroundColor)
         rows(
             s.selectImage, s.selectVideo, s.displayDuration, s.allowSkip, s.splashShowCountdownLabel,
             s.landscapeDisplay, s.fillScreen, s.enableAudio

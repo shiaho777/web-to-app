@@ -728,6 +728,7 @@ protobuf {
 apply(from = rootProject.file("gradle/third-party-notices.gradle"))
 
 dependencies {
+    implementation("com.airbnb.android:lottie:6.7.1")
 
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
