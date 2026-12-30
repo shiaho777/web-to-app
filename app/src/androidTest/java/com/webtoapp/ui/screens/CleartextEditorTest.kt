@@ -47,7 +47,9 @@ class CleartextEditorTest {
         val deadline = SystemClock.uptimeMillis() + 12000
         while (SystemClock.uptimeMillis() < deadline) {
             find(text)?.let { return it }
-            SystemClock.sleep(100)
+            automation.rootInActiveWindow?.nodes()?.firstOrNull { it.isScrollable }
+                ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+            SystemClock.sleep(250)
         }
         error("Missing setting $text")
     }
@@ -79,7 +81,13 @@ class CleartextEditorTest {
                             ) {
                                 Surface(Modifier.fillMaxSize()) {
                                     Column(Modifier.systemBarsPadding().verticalScroll(rememberScrollState())) {
-                                        NetworkTrustConfigPanel(config.value, false, null, { config.value = it }, {}, {})
+                                        NetworkTrustConfigPanel(
+                                            config = config.value,
+                                            clientCertificateAuthEnabled = false,
+                                            antiCapture = false,
+                                            onConfigChange = { config.value = it },
+                                            onClientCertificateAuthEnabledChange = {}
+                                        )
                                     }
                                 }
                             }
