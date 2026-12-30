@@ -27,6 +27,15 @@
     "html_url": "https://github.com/shiaho777/turn-mcp"
   },
   {
+    "name": "qsyy",
+    "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
+    "stargazers_count": 32,
+    "forks_count": 5,
+    "language": "JavaScript",
+    "pushed_at": "2026-12-24T14:23:50Z",
+    "html_url": "https://github.com/shiaho777/qsyy"
+  },
+  {
     "name": "jseek",
     "description": "The fastest way to pull values out of JSON in Go — zero allocations, no structs, no full parse",
     "stargazers_count": 32,
@@ -36,21 +45,12 @@
     "html_url": "https://github.com/shiaho777/jseek"
   },
   {
-    "name": "qsyy",
-    "description": "汽水音乐第三方 Web 播放器 · 全端可用 · 本地缓存直读 / 在线播放 / 逐字歌词 / 音效 / 下载",
-    "stargazers_count": 31,
-    "forks_count": 4,
-    "language": "JavaScript",
-    "pushed_at": "2026-12-24T14:23:50Z",
-    "html_url": "https://github.com/shiaho777/qsyy"
-  },
-  {
     "name": "andmx",
     "description": "Android-native AI coding agent (AndMX)",
     "stargazers_count": 18,
     "forks_count": 9,
     "language": "Kotlin",
-    "pushed_at": "2026-12-29T11:57:40Z",
+    "pushed_at": "2026-12-29T14:45:38Z",
     "html_url": "https://github.com/shiaho777/andmx"
   },
   {
@@ -66,7 +66,7 @@
     "name": "pneuma-android",
     "description": "Pneuma · 一部会呼吸的 AI 虚拟手机：拟真桌面、聊天、朋友圈、查手机、地图定位、语音/视频通话、日记日历。AI 角色有作息、日程、位置和长期记忆，会主动发消息、发帖互动。数据全在设备本地，联网只调你自己配置的 LLM/生图/语音 API。",
     "stargazers_count": 18,
-    "forks_count": 31,
+    "forks_count": 32,
     "language": "TypeScript",
     "pushed_at": "2026-11-12T10:06:27Z",
     "html_url": "https://github.com/shiaho777/pneuma-android"
@@ -113,7 +113,7 @@
     "stargazers_count": 5,
     "forks_count": 0,
     "language": "Kotlin",
-    "pushed_at": "2026-12-29T12:09:17Z",
+    "pushed_at": "2026-12-29T15:35:13Z",
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
@@ -122,7 +122,7 @@
     "stargazers_count": 4,
     "forks_count": 0,
     "language": "Swift",
-    "pushed_at": "2026-12-29T01:44:58Z",
+    "pushed_at": "2026-12-29T15:24:43Z",
     "html_url": "https://github.com/shiaho777/MacBottle"
   },
   {
