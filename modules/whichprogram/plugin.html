@@ -21,13 +21,24 @@
   function show(state, name = 'whichprogram') {
     hcj.toast(name + ' · ' + labels[state]);
   }
+  function validLabel(part, protocol) {
+    if (!part || part.length > 63) return false;
+    if (!part.startsWith('xn--')) return true;
+    if (part.endsWith('-')) return false;
+    try {
+      const probe = new URL(protocol + '//' + part + '\u3002invalid');
+      return probe.hostname === part + '.invalid';
+    } catch {
+      return false;
+    }
+  }
   hcj.on('action', () => {
     const { protocol, hostname } = window.location;
     if (protocol !== 'https:' && protocol !== 'http:') return show('invalid');
     if (hostname.startsWith('[')) return show('missing');
     const host = hostname.toLowerCase().replace(/\.$/, '');
     if (host.length > 253 || /[^a-z0-9._-]/.test(host) ||
-        host.split('.').some(part => !part || part.length > 63)) {
+        !host.split('.').every(part => validLabel(part, protocol))) {
       return show('invalid');
     }
     if (!catalog) catalog = buildCatalog();
