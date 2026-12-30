@@ -1,0 +1,18 @@
+{
+  "id": "whichprogram",
+  "name": "whichprogram",
+  "version": "1.0.3",
+  "description": "Tap whichprogram to check the current domain for an affiliate program. The lookup is local. No match means the domain is missing from the catalog of 7,743 domains dated 24 December 2026. English and German.",
+  "icon": "search",
+  "permissions": [],
+  "author": "whichprogram",
+  "homepage": "https://www.whichprogram.com/",
+  "matches": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "excludeMatches": [],
+  "runAt": "document_end",
+  "toolbar": true,
+  "noframes": true
+}
