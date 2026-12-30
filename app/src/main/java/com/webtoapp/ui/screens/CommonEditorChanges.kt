@@ -242,8 +242,16 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
     group(EditorConfigCard.TRANSLATION, Strings.autoTranslate, toggle(saved.translateEnabled, draft.translateEnabled)) {
         copy(translateEnabled = it.translateEnabled, translateConfig = it.translateConfig)
     }
+    val pluginDisplay: WebViewConfig.(WebViewConfig) -> WebViewConfig = {
+        copy(hidePluginFloatingButton = it.hidePluginFloatingButton)
+    }
+    projections.add(pluginDisplay)
     group(EditorConfigCard.PLUGINS, Strings.pluginsTitle, toggle(saved.pluginsEnabled, draft.pluginsEnabled)) {
-        copy(pluginsEnabled = it.pluginsEnabled, pluginIds = it.pluginIds)
+        copy(
+            pluginsEnabled = it.pluginsEnabled,
+            pluginIds = it.pluginIds,
+            webViewConfig = webViewConfig.pluginDisplay(it.webViewConfig)
+        )
     }
     group(EditorConfigCard.AD_BLOCK, Strings.adBlocking, toggle(saved.adBlockEnabled, draft.adBlockEnabled)) {
         copy(adBlockEnabled = it.adBlockEnabled, adBlockRules = it.adBlockRules, adBlockSubscriptions = it.adBlockSubscriptions)

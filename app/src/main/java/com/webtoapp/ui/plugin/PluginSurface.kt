@@ -481,11 +481,18 @@ private fun PluginMenuCommandRow(
     }
 }
 
+internal fun shouldShowPluginHandle(
+    toolbarVisible: Boolean,
+    hidePluginFloatingButton: Boolean,
+    floatingRequested: Boolean
+): Boolean = if (toolbarVisible) floatingRequested else !hidePluginFloatingButton
+
 @Composable
 fun PluginSurfaceHost(
     entryStyle: PluginEntryStyle,
     keyboardAdjustMode: KeyboardAdjustMode,
-    toolbarVisible: Boolean = true,
+    toolbarVisible: Boolean,
+    hidePluginFloatingButton: Boolean,
     floatingHandleModifier: Modifier = Modifier,
     onManage: (() -> Unit)? = null,
     pluginsUnsupported: Boolean = false
@@ -512,8 +519,9 @@ fun PluginSurfaceHost(
         )
     }
 
-    val wantsHandle = entries.any { it.entryStyle == PluginEntryStyle.FLOATING_HANDLE }
-    if (entryStyle == PluginEntryStyle.FLOATING_HANDLE || wantsHandle || !toolbarVisible) {
+    val floatingRequested = entryStyle == PluginEntryStyle.FLOATING_HANDLE ||
+        entries.any { it.entryStyle == PluginEntryStyle.FLOATING_HANDLE }
+    if (shouldShowPluginHandle(toolbarVisible, hidePluginFloatingButton, floatingRequested)) {
         PluginHandleCluster(entries, keyboardAdjustMode, floatingHandleModifier)
     }
 }

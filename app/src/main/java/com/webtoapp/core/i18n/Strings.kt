@@ -4981,6 +4981,8 @@ object Strings {
     val pluginNameRequired: String get() = StringsE.pluginNameRequired
     val pluginAttachEmpty: String get() = StringsE.pluginAttachEmpty
     val pluginAttachHint: String get() = StringsE.pluginAttachHint
+    val hidePluginFloatingButton: String get() = StringsE.hidePluginFloatingButton
+    val hidePluginFloatingButtonHint: String get() = StringsE.hidePluginFloatingButtonHint
     val pluginHideBuiltIn: String get() = StringsE.pluginHideBuiltIn
     val pluginHideBuiltInConfirmTitle: String get() = StringsE.pluginHideBuiltInConfirmTitle
     val pluginExcludeMatches: String get() = StringsE.pluginExcludeMatches

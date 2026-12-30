@@ -222,6 +222,7 @@ internal object ApkConfigJsonFactory {
         "toolbarShowRefresh" to webView.toolbarShowRefresh,
         "toolbarShowConsole" to webView.toolbarShowConsole,
         "toolbarShowFind" to webView.toolbarShowFind,
+        "hidePluginFloatingButton" to webView.hidePluginFloatingButton,
         "showStatusBarInFullscreen" to webView.showStatusBarInFullscreen,
         "hideStatusBarInVideoFullscreen" to webView.hideStatusBarInVideoFullscreen,
         "showNavigationBarInFullscreen" to webView.showNavigationBarInFullscreen,

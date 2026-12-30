@@ -127,6 +127,7 @@ internal fun editorSettingsCatalog(
         rows(s.translateTargetLanguage, s.translateEngine, s.showTranslateButton, s.autoTranslateOnLoad)
     }
     card(EditorConfigCard.PLUGINS, s.pluginsTitle, "plugin") {
+        row(s.hidePluginFloatingButton, s.hidePluginFloatingButtonHint)
         row(s.pluginAdd, s.pluginSelectTitle)
     }
     card(EditorConfigCard.AD_BLOCK, s.adBlocking, "adblock", "广告拦截") {

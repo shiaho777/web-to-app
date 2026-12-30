@@ -706,7 +706,13 @@ fun CreateAppScreen(
                     enabled = editState.pluginsEnabled,
                     selectedPluginIds = editState.pluginIds,
                     onEnabledChange = { viewModel.updateEditState { copy(pluginsEnabled = it) } },
-                    onPluginIdsChange = { viewModel.updateEditState { copy(pluginIds = it) } }
+                    onPluginIdsChange = { viewModel.updateEditState { copy(pluginIds = it) } },
+                    hidePluginFloatingButton = editState.webViewConfig.hidePluginFloatingButton,
+                    onHidePluginFloatingButtonChange = { hidden ->
+                        viewModel.updateEditState {
+                            copy(webViewConfig = webViewConfig.copy(hidePluginFloatingButton = hidden))
+                        }
+                    }
                 )
             }
 

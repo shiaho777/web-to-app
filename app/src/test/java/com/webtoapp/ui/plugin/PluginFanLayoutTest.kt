@@ -10,6 +10,22 @@ import org.junit.Test
 class PluginFanLayoutTest {
 
     @Test
+    fun hiddenToolbarRespectsProjectChoiceEvenWhenAPluginRequestsFloating() {
+        for (requested in listOf(false, true)) {
+            assertThat(shouldShowPluginHandle(toolbarVisible = false, hidePluginFloatingButton = false, floatingRequested = requested)).isTrue()
+            assertThat(shouldShowPluginHandle(toolbarVisible = false, hidePluginFloatingButton = true, floatingRequested = requested)).isFalse()
+        }
+    }
+
+    @Test
+    fun visibleToolbarPreservesPluginEntryPreference() {
+        for (hidden in listOf(false, true)) {
+            assertThat(shouldShowPluginHandle(toolbarVisible = true, hidePluginFloatingButton = hidden, floatingRequested = false)).isFalse()
+            assertThat(shouldShowPluginHandle(toolbarVisible = true, hidePluginFloatingButton = hidden, floatingRequested = true)).isTrue()
+        }
+    }
+
+    @Test
     fun `one plugin activates directly and many fan out`() {
         assertThat(pluginHandleClickAction(0)).isEqualTo(PluginHandleClick.OPEN_SHEET)
         assertThat(pluginHandleClickAction(1)).isEqualTo(PluginHandleClick.ACTIVATE_ONLY)

@@ -337,6 +337,7 @@ internal fun ShellConfig.toRestoredWebApp(): WebApp {
             toolbarShowRefresh = wv.toolbarShowRefresh,
             toolbarShowConsole = wv.toolbarShowConsole,
             toolbarShowFind = wv.toolbarShowFind,
+            hidePluginFloatingButton = wv.hidePluginFloatingButton,
             hideToolbar = wv.hideToolbar,
             showStatusBarInFullscreen = wv.showStatusBarInFullscreen,
             hideStatusBarInVideoFullscreen = wv.hideStatusBarInVideoFullscreen,

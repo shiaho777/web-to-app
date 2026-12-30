@@ -330,6 +330,7 @@ private fun com.webtoapp.data.model.WebViewConfig.toWebViewBlock(context: Contex
         toolbarShowRefresh = toolbarShowRefresh,
         toolbarShowConsole = toolbarShowConsole,
         toolbarShowFind = toolbarShowFind,
+        hidePluginFloatingButton = hidePluginFloatingButton,
         showStatusBarInFullscreen = showStatusBarInFullscreen,
         hideStatusBarInVideoFullscreen = hideStatusBarInVideoFullscreen,
         showNavigationBarInFullscreen = showNavigationBarInFullscreen,

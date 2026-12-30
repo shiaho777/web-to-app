@@ -303,6 +303,7 @@ data class WebViewConfig(
     val toolbarShowRefresh: Boolean = true,
     val toolbarShowConsole: Boolean = true,
     val toolbarShowFind: Boolean = true,
+    val hidePluginFloatingButton: Boolean = false,
     val hideToolbar: Boolean = false,
     val showStatusBarInFullscreen: Boolean = false,
     val hideStatusBarInVideoFullscreen: Boolean = true,

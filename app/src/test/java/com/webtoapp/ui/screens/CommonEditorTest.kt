@@ -11,6 +11,16 @@ import com.webtoapp.ui.viewmodel.withBrowserToolbarEnabled
 import org.junit.Test
 
 class CommonEditorTest {
+
+    @Test
+    fun pluginButtonChangeBelongsOnlyToPluginsAndRestoresIndependently() {
+        val saved = EditState(appType = AppType.WEB, pluginsEnabled = true, pluginIds = setOf("reader"))
+        val draft = saved.copy(webViewConfig = saved.webViewConfig.copy(hidePluginFloatingButton = true))
+        val change = commonChanges(saved, draft).single()
+        assertThat(change.card).isEqualTo(EditorConfigCard.PLUGINS)
+        val edited = draft.copy(webViewConfig = draft.webViewConfig.copy(textZoomPercent = 125))
+        assertThat(change.restore(edited, saved)).isEqualTo(saved.copy(webViewConfig = saved.webViewConfig.copy(textZoomPercent = 125)))
+    }
     @Test
     fun undoSelectionOnlyDoesNotResetZoomOrEnableTheAccent() {
         val original = EditState(appType = AppType.WEB)

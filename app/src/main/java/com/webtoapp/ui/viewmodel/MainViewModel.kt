@@ -1099,6 +1099,7 @@ class MainViewModel(
         systemAutofillEnabled: Boolean,
         webViewLoginsEnabled: Boolean,
         geckoLoginsEnabled: Boolean,
+        hidePluginFloatingButton: Boolean,
     ) = createApp("Multi-Site", iconUri) { savedIconPath, currentThemeType, categoryId ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig)
         WebApp(
@@ -1111,7 +1112,8 @@ class MainViewModel(
                 injectScripts = injectScripts,
                 systemAutofillEnabled = systemAutofillEnabled,
                 webViewLoginsEnabled = webViewLoginsEnabled,
-                geckoLoginsEnabled = geckoLoginsEnabled
+                geckoLoginsEnabled = geckoLoginsEnabled,
+                hidePluginFloatingButton = hidePluginFloatingButton
             ),
             apkExportConfig = if (preserveIconShape || nativeLaunchSceneJson != null) {
                 com.webtoapp.data.model.ApkExportConfig(
@@ -1140,6 +1142,7 @@ class MainViewModel(
         systemAutofillEnabled: Boolean,
         webViewLoginsEnabled: Boolean,
         geckoLoginsEnabled: Boolean,
+        hidePluginFloatingButton: Boolean,
     ) = updateApp(appId, "Multi-Site", iconUri) { existingApp, savedIconPath ->
         val storedConfig = materializeMultiWebConfig(multiWebConfig, existingApp.multiWebConfig?.projectId)
         existingApp.copy(
@@ -1151,7 +1154,8 @@ class MainViewModel(
                 injectScripts = injectScripts,
                 systemAutofillEnabled = systemAutofillEnabled,
                 webViewLoginsEnabled = webViewLoginsEnabled,
-                geckoLoginsEnabled = geckoLoginsEnabled
+                geckoLoginsEnabled = geckoLoginsEnabled,
+                hidePluginFloatingButton = hidePluginFloatingButton
             ),
             apkExportConfig = existingApp.apkExportConfig?.copy(
                 preserveIconShape = preserveIconShape,
