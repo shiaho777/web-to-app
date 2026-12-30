@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun ShellSplashOverlay(
     splashType: String,
+    lottie: com.webtoapp.data.model.LottieSplashOptions = com.webtoapp.data.model.LottieSplashOptions(),
     countdown: Int,
     videoStartMs: Long = 0,
     videoEndMs: Long = 5000,
@@ -50,8 +51,12 @@ fun ShellSplashOverlay(
     onComplete: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val extension = if (splashType == "VIDEO") "mp4" else "png"
-    val assetPath = "splash_media.$extension"
+    val assetPath = com.webtoapp.data.model.SplashType.assetPath(splashType)
+    if (splashType == "LOTTIE") {
+        val preview = remember(mediaPath) { mediaPath?.takeIf { java.io.File(it).isFile } }
+        com.webtoapp.ui.shared.LottieSplashOverlay(lottie, preview, showCountdown, onSkip, onComplete)
+        return
+    }
     val videoDurationMs = videoEndMs - videoStartMs
     val contentScaleMode = if (fillScreen) ContentScale.Crop else ContentScale.Fit
 

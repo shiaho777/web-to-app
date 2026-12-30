@@ -23775,6 +23775,123 @@ object StringsE {
         AppLanguage.KOREAN -> "도구 모음이 숨겨져 있어도 플러그인은 계속 실행되지만 이 버튼으로 패널을 열 수 없습니다."
     }
 
+    val selectLottie: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "选择 Lottie"
+        AppLanguage.ENGLISH -> "Lottie JSON"
+        AppLanguage.ARABIC -> "اختيار Lottie"
+        AppLanguage.PORTUGUESE -> "Lottie JSON"
+        AppLanguage.SPANISH -> "Lottie JSON"
+        AppLanguage.FRENCH -> "Lottie JSON"
+        AppLanguage.GERMAN -> "Lottie JSON"
+        AppLanguage.RUSSIAN -> "Lottie JSON"
+        AppLanguage.JAPANESE -> "Lottie を選択"
+        AppLanguage.KOREAN -> "Lottie 선택"
+    }
+
+    val lottieScale: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "动画缩放"
+        AppLanguage.ENGLISH -> "Animation scaling"
+        AppLanguage.ARABIC -> "تحجيم الحركة"
+        AppLanguage.PORTUGUESE -> "Escala da animação"
+        AppLanguage.SPANISH -> "Escala de la animación"
+        AppLanguage.FRENCH -> "Taille de l’animation"
+        AppLanguage.GERMAN -> "Animationsgröße"
+        AppLanguage.RUSSIAN -> "Масштаб анимации"
+        AppLanguage.JAPANESE -> "アニメーションの拡大縮小"
+        AppLanguage.KOREAN -> "애니메이션 크기"
+    }
+
+    val lottiePlays: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "播放次数"
+        AppLanguage.ENGLISH -> "Play count"
+        AppLanguage.ARABIC -> "عدد مرات التشغيل"
+        AppLanguage.PORTUGUESE -> "Reproduções"
+        AppLanguage.SPANISH -> "Reproducciones"
+        AppLanguage.FRENCH -> "Nombre de lectures"
+        AppLanguage.GERMAN -> "Wiedergaben"
+        AppLanguage.RUSSIAN -> "Число воспроизведений"
+        AppLanguage.JAPANESE -> "再生回数"
+        AppLanguage.KOREAN -> "재생 횟수"
+    }
+
+    val lottieReplay: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "重新播放"
+        AppLanguage.ENGLISH -> "Replay"
+        AppLanguage.ARABIC -> "إعادة التشغيل"
+        AppLanguage.PORTUGUESE -> "Reproduzir novamente"
+        AppLanguage.SPANISH -> "Volver a reproducir"
+        AppLanguage.FRENCH -> "Rejouer"
+        AppLanguage.GERMAN -> "Erneut abspielen"
+        AppLanguage.RUSSIAN -> "Повторить"
+        AppLanguage.JAPANESE -> "最初から再生"
+        AppLanguage.KOREAN -> "다시 재생"
+    }
+
+    val lottieInvalid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法播放此动画，请选择有效的 Lottie JSON 文件"
+        AppLanguage.ENGLISH -> "Cannot play this animation. Choose a valid Lottie JSON file."
+        AppLanguage.ARABIC -> "تعذر تشغيل الحركة. اختر ملف Lottie JSON صالحًا."
+        AppLanguage.PORTUGUESE -> "Não foi possível reproduzir. Escolha um arquivo Lottie JSON válido."
+        AppLanguage.SPANISH -> "No se puede reproducir. Elige un archivo Lottie JSON válido."
+        AppLanguage.FRENCH -> "Lecture impossible. Choisissez un fichier Lottie JSON valide."
+        AppLanguage.GERMAN -> "Wiedergabe fehlgeschlagen. Wähle eine gültige Lottie-JSON-Datei."
+        AppLanguage.RUSSIAN -> "Не удалось воспроизвести. Выберите корректный файл Lottie JSON."
+        AppLanguage.JAPANESE -> "再生できません。有効な Lottie JSON ファイルを選んでください。"
+        AppLanguage.KOREAN -> "재생할 수 없습니다. 올바른 Lottie JSON 파일을 선택하세요."
+    }
+
+    val lottieAsset: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "动画缺少素材，请将图片和其他资源嵌入同一个 JSON 文件"
+        AppLanguage.ENGLISH -> "Missing assets. Embed all images and assets in one JSON file."
+        AppLanguage.ARABIC -> "موارد مفقودة. ضمّن الصور والموارد في ملف JSON واحد."
+        AppLanguage.PORTUGUESE -> "Faltam recursos. Incorpore imagens e recursos no mesmo JSON."
+        AppLanguage.SPANISH -> "Faltan recursos. Integra las imágenes y los recursos en un solo JSON."
+        AppLanguage.FRENCH -> "Ressources manquantes. Intégrez les images et ressources dans un seul fichier JSON."
+        AppLanguage.GERMAN -> "Dateien fehlen. Bette alle Bilder und Ressourcen in eine JSON-Datei ein."
+        AppLanguage.RUSSIAN -> "Не хватает ресурсов. Встройте все изображения и ресурсы в один файл JSON."
+        AppLanguage.JAPANESE -> "素材が不足しています。すべての画像と素材を同じ JSON に埋め込んでください。"
+        AppLanguage.KOREAN -> "리소스가 없습니다. 이미지와 리소스를 하나의 JSON에 포함하세요."
+    }
+
+    val lottieExpressions: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "不支持表达式，请先将表达式转换为关键帧"
+        AppLanguage.ENGLISH -> "Expressions are unsupported. Convert them to keyframes first."
+        AppLanguage.ARABIC -> "التعبيرات غير مدعومة. حوّلها إلى إطارات رئيسية."
+        AppLanguage.PORTUGUESE -> "Expressões não são aceitas. Converta-as em quadros-chave."
+        AppLanguage.SPANISH -> "No se admiten expresiones. Conviértelas en fotogramas clave."
+        AppLanguage.FRENCH -> "Expressions non prises en charge. Convertissez-les en images clés."
+        AppLanguage.GERMAN -> "Ausdrücke werden nicht unterstützt. Wandle sie in Keyframes um."
+        AppLanguage.RUSSIAN -> "Выражения не поддерживаются. Преобразуйте их в ключевые кадры."
+        AppLanguage.JAPANESE -> "式には非対応です。キーフレームに変換してください。"
+        AppLanguage.KOREAN -> "표현식은 지원되지 않습니다. 키프레임으로 변환하세요."
+    }
+
+    val lottieSize: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "动画过大。JSON 文件限 8 MiB，内嵌图片合计限 419 万像素"
+        AppLanguage.ENGLISH -> "Animation too large. Limit the JSON to 8 MiB and embedded images to 4.19 MP total."
+        AppLanguage.ARABIC -> "الحركة كبيرة جدًا. الحد 8 MiB لملف JSON و4.19 ميغابكسل للصور مجتمعة."
+        AppLanguage.PORTUGUESE -> "Animação muito grande. Limite de 8 MiB para JSON e 4,19 MP para as imagens juntas."
+        AppLanguage.SPANISH -> "Animación demasiado grande. Máximo de 8 MiB para el JSON y 4,19 MP para todas las imágenes."
+        AppLanguage.FRENCH -> "Animation trop volumineuse. Limites de 8 Mio pour le JSON et de 4,19 Mpx pour toutes les images."
+        AppLanguage.GERMAN -> "Animation zu groß. Maximal 8 MiB für JSON und insgesamt 4,19 MP für Bilder."
+        AppLanguage.RUSSIAN -> "Слишком большая анимация. Лимит JSON 8 МиБ, всех изображений вместе 4,19 Мп."
+        AppLanguage.JAPANESE -> "容量が大きすぎます。JSON は 8 MiB、埋め込み画像は合計 419 万画素までです。"
+        AppLanguage.KOREAN -> "애니메이션이 너무 큽니다. JSON은 8 MiB, 포함된 이미지는 총 419만 화소까지 허용됩니다."
+    }
+
+    val lottieDesktop: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "桌面版暂不支持 Lottie 启动画面。请改用图片、视频或关闭启动画面。"
+        AppLanguage.ENGLISH -> "Desktop builds do not support Lottie splashes yet. Choose an image or video, or turn off the splash screen."
+        AppLanguage.ARABIC -> "إصدارات سطح المكتب لا تدعم Lottie بعد. اختر صورة أو فيديو أو عطّل شاشة البدء."
+        AppLanguage.PORTUGUESE -> "A versão para computador ainda não aceita Lottie. Use imagem ou vídeo ou desative a tela inicial."
+        AppLanguage.SPANISH -> "La versión de escritorio aún no admite Lottie. Usa una imagen o un vídeo o desactiva la pantalla de inicio."
+        AppLanguage.FRENCH -> "La version de bureau ne prend pas encore en charge Lottie. Choisissez une image ou une vidéo ou désactivez l’écran de démarrage."
+        AppLanguage.GERMAN -> "Die Desktopversion unterstützt Lottie noch nicht. Wähle ein Bild oder Video oder deaktiviere den Startbildschirm."
+        AppLanguage.RUSSIAN -> "Версия для ПК пока не поддерживает Lottie. Выберите изображение или видео либо отключите заставку."
+        AppLanguage.JAPANESE -> "デスクトップ版は Lottie に未対応です。画像か動画を選ぶか、起動画面をオフにしてください。"
+        AppLanguage.KOREAN -> "데스크톱에서는 아직 Lottie를 지원하지 않습니다. 이미지나 동영상을 선택하거나 시작 화면을 끄세요."
+    }
+
     val pluginAttachHint: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "开启后默认运行全部已安装插件；单独选择后只运行所选。"
         AppLanguage.ENGLISH -> "When on, all installed plugins run by default; pick a list to run only those."

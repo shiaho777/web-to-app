@@ -438,22 +438,22 @@ class MainViewModel(
         }
     }
 
-    fun handleSplashMediaSelected(uri: Uri, isVideo: Boolean) {
+    fun handleSplashMediaSelected(uri: Uri, type: SplashType) {
         prepareEdit {
-            val path = withContext(Dispatchers.IO) { SplashStorage.saveMediaFromUri(getApplication(), uri, isVideo) }
+            val path = withContext(Dispatchers.IO) { SplashStorage.saveMediaFromUri(getApplication(), uri, type) }
                 ?: throw EditorSaveException(Strings.failedSaveSplash)
             updateEditState {
                 copy(
                     splashMediaUri = Uri.parse(path),
                     savedSplashPath = path,
-                    splashConfig = splashConfig.copy(type = if (isVideo) SplashType.VIDEO else SplashType.IMAGE)
+                    splashConfig = splashConfig.copy(type = type, videoStartMs = 0L, videoEndMs = 5000L, videoDurationMs = 0L)
                 )
             }
         }
     }
 
     fun clearSplashMedia() {
-        updateEditState { copy(splashMediaUri = null, savedSplashPath = null) }
+        updateEditState { copy(splashMediaUri = null, savedSplashPath = null, splashConfig = splashConfig.copy(type = SplashType.IMAGE, mediaPath = null)) }
     }
 
     private suspend fun deleteReplacedIconIfUnused(previousPath: String?, currentPath: String?) {

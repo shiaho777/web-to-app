@@ -1,12 +1,47 @@
 package com.webtoapp.ui.shared
 
-/**
- * The splash corner chip is the black pill behind the countdown and the skip
- * label. An empty pill is still visible, so it is drawn only when at least
- * one of those is actually shown.
- */
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.webtoapp.core.i18n.Strings
+
 fun splashCornerChipVisible(
     showCountdown: Boolean,
     displayTimeSeconds: Int,
     skipAvailable: Boolean,
 ): Boolean = (showCountdown && displayTimeSeconds > 0) || skipAvailable
+
+@Composable
+internal fun SplashCornerChip(
+    showCountdown: Boolean,
+    seconds: Int,
+    onSkip: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    if (!splashCornerChipVisible(showCountdown, seconds, onSkip != null)) return
+    val tones = MaterialTheme.colorScheme
+    val label: @Composable () -> Unit = {
+        Row(
+            Modifier.heightIn(min = if (onSkip == null) 36.dp else 44.dp).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showCountdown && seconds > 0) {
+                Text(Strings.autoRefreshIntervalValue(seconds), style = MaterialTheme.typography.labelLarge)
+                if (onSkip != null) VerticalDivider(Modifier.height(14.dp), color = tones.onPrimary.copy(.4f))
+            }
+            if (onSkip != null) Text(Strings.skip, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (onSkip == null) {
+        Surface(modifier, CircleShape, tones.primaryContainer, tones.onPrimaryContainer, content = label)
+    } else {
+        Surface(onClick = onSkip, modifier = modifier, shape = CircleShape,
+            color = tones.primary, contentColor = tones.onPrimary, content = label)
+    }
+}

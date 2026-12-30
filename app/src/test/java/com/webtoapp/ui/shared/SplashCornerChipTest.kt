@@ -37,8 +37,11 @@ class SplashCornerChipTest {
             "app/src/main/java/com/webtoapp/ui/webview/WebViewSplashOverlay.kt",
             "app/src/main/java/com/webtoapp/ui/shell/ShellMediaContent.kt",
             "app/src/main/java/com/webtoapp/ui/splash/SplashLauncherActivity.kt",
+            "app/src/main/java/com/webtoapp/ui/shared/LottieSplash.kt",
         ).forEach { path ->
-            assertThat(source(path)).contains("splashCornerChipVisible(")
+            assertThat(source(path)).containsMatch("""\b(SplashCornerChip|splashCornerChipVisible)\(""")
         }
+        val shared = source("app/src/main/java/com/webtoapp/ui/shared/SplashCornerChip.kt")
+        assertThat(shared).contains("if (!splashCornerChipVisible(")
     }
 }

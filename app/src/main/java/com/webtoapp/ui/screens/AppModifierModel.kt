@@ -84,13 +84,13 @@ internal class AppModifierModel(private val context: Context, private val packag
         name == packageName || provider.isAppInstalled(name)
     }
 
-    fun selectMedia(uri: Uri, video: Boolean) {
+    fun selectMedia(uri: Uri, type: SplashType) {
         if (progress != null) return
         progress = ModifierProgress(Strings.appModifierWorking)
         viewModelScope.launch {
             try {
                 val path = withContext(Dispatchers.IO) {
-                    SplashStorage.saveMediaFromUri(context, uri, video)?.takeIf { File(it).length() > 0 }
+                    SplashStorage.saveMediaFromUri(context, uri, type)?.takeIf { File(it).length() > 0 }
                 }
                 if (path == null) {
                     result = AppModifyResult.Error(Strings.failedSaveSplash)
@@ -98,12 +98,16 @@ internal class AppModifierModel(private val context: Context, private val packag
                     draft = draft.copy(
                         splashEnabled = true,
                         splashConfig = draft.splashConfig.copy(
-                            type = if (video) SplashType.VIDEO else SplashType.IMAGE,
+                            type = type,
                             mediaPath = path, videoStartMs = 0L, videoEndMs = 5000L, videoDurationMs = 0L
                         ),
                         splashMediaUri = Uri.fromFile(File(path))
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                result = AppModifyResult.Error(e.message ?: Strings.failedSaveSplash)
             } finally {
                 progress = null
             }

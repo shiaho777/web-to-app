@@ -89,8 +89,7 @@ class EncryptedApkBuilder(private val context: Context) {
         encryptionConfig: EncryptionConfig,
         secretKey: SecretKey
     ) {
-        val extension = if (splashType == "VIDEO") "mp4" else "png"
-        val assetPath = "splash_media.$extension"
+        val assetPath = com.webtoapp.data.model.SplashType.assetPath(splashType)
 
         if (encryptionConfig.enabled) {
             AppLogger.d(TAG, "加密启动画面: $assetPath")

@@ -1,25 +1,23 @@
-# Splash Animation
+# Splash screen
 
-Shows an image or video splash screen when the app launches.
+Enable **Splash screen** in [Edit Common Config](/guide/app-actions/edit-common-config/). Choose an image, video or Lottie animation to preview it in the editor. The APK includes the media and can encrypt it with your other assets.
 
-**Where:** the **Splash screen** card in the [Edit Common Config](/guide/app-actions/edit-common-config/) editor.
+## Use a Lottie animation
 
-## Options
+1. Select **Lottie JSON** and open a local `.json` file. Embed all images in the file and convert expressions to keyframes when exporting the animation.
+2. Pause, resume or replay the preview. Choose a background color. The default is white.
+3. Choose **Center** to keep the original size, **Fit screen** to show the entire animation or **Fill Screen** to cover the display and crop the edges.
+4. Set the playback speed (0.25× to 3×) and play count (1 to 10). Check the total duration below the sliders. A three-second animation played twice at 1.5× lasts four seconds.
+5. Save and launch the app to check the result on your device. If import fails, the editor keeps your previous media.
 
-- **Enable** — turn the splash on (`splashEnabled`).
-- **Media** — pick an image (`image/*`) or a video (`video/*`).
-- **Duration** — how long the splash shows (`splashConfig.duration`).
-- **Click to skip** — allow tapping to skip (`clickToSkip`).
-- **Show countdown** — show the remaining-seconds countdown independently (`showCountdown`).
-- **Orientation** — splash orientation (`orientation`).
-- **Fill screen** — crop to fill vs fit (`fillScreen`).
-- **Enable audio** — for video splashes (`enableAudio`).
-- **Video trim** — set start/end trim range for a video splash (`videoStartMs`/`videoEndMs`).
-- **Clear media** — remove the selected splash media.
+Android supports a single JSON file up to 8 MiB, with a source duration of up to five minutes and up to 4,194,304 pixels across all embedded images. External images, ZIP archives and .lottie packages are unsupported. For desktop builds, choose an image or video or disable the splash screen.
 
-## Notes
+## Use an image or video
 
-- When the status bar is visible, the countdown/skip chip automatically sits below it so it is never covered; in pure fullscreen it stays at the top corner.
-- The corner chip is drawn only when it has a countdown or a Skip label. With both off, that corner stays empty.
-- The skip label follows the generated app's language. It uses one of the builder's 10 languages, not a fixed English "Skip".
-- Splash media is packaged into the exported APK (and can be encrypted).
+- For images, choose a display duration from one to five seconds.
+- For videos, trim the playback range and choose whether to play audio.
+- Turn on **Fill Screen** to crop the edges or leave it off to show the entire frame.
+
+## Skipping, countdown and orientation
+
+All three media types support landscape display. Allow skipping to let users tap the splash to enter the app early. You can hide the countdown independently. With both options off, the corner stays empty and the app opens automatically when playback finishes.

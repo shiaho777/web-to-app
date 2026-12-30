@@ -14,6 +14,18 @@ class EditorSettingsSearchTest {
     private val previousLanguage = Strings.lang
 
     @Test
+    fun lottieControlsLeadToSplashImportInEveryLanguage() {
+        for (language in AppLanguage.entries) {
+            Strings.setLanguage(language)
+            val catalog = search()
+            for (query in listOf("Lottie", Strings.lottieScale, Strings.lottiePlays)) {
+                val entry = catalog.find(query).single { it.title == Strings.selectLottie }
+                assertThat(entry.path).containsExactly(Strings.splashScreen, Strings.selectLottie).inOrder()
+            }
+        }
+    }
+
+    @Test
     fun pluginButtonSearchRevealsPluginSettingsInEveryLanguage() {
         for (language in AppLanguage.entries) {
             Strings.setLanguage(language)

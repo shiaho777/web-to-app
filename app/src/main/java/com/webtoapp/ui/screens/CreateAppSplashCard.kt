@@ -52,6 +52,8 @@ fun SplashScreenCard(
     onEnabledChange: (Boolean) -> Unit,
     onSelectImage: () -> Unit,
     onSelectVideo: () -> Unit,
+    onSelectLottie: (Uri) -> Unit,
+    onLottieChange: (LottieSplashOptions) -> Unit,
     onDurationChange: (Int) -> Unit,
     onClickToSkipChange: (Boolean) -> Unit,
     onShowCountdownChange: (Boolean) -> Unit,
@@ -69,6 +71,8 @@ fun SplashScreenCard(
         onEnabledChange = onEnabledChange,
         onSelectImage = onSelectImage,
         onSelectVideo = onSelectVideo,
+        onSelectLottie = onSelectLottie,
+        onLottieChange = onLottieChange,
         onDurationChange = onDurationChange,
         onClickToSkipChange = onClickToSkipChange,
         onShowCountdownChange = onShowCountdownChange,
@@ -89,6 +93,8 @@ fun SplashScreenCard(
     onEnabledChange: (Boolean) -> Unit,
     onSelectImage: () -> Unit,
     onSelectVideo: () -> Unit,
+    onSelectLottie: (Uri) -> Unit,
+    onLottieChange: (LottieSplashOptions) -> Unit,
     onDurationChange: (Int) -> Unit,
     onClickToSkipChange: (Boolean) -> Unit,
     onShowCountdownChange: (Boolean) -> Unit,
@@ -99,6 +105,9 @@ fun SplashScreenCard(
     onClearMedia: () -> Unit
 ) {
     val context = LocalContext.current
+    val lottiePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { it?.let(onSelectLottie) }
 
     val mediaExists = remember(splashMediaUri, savedSplashPath) {
         checkMediaExists(context, splashMediaUri, savedSplashPath)
@@ -132,7 +141,9 @@ fun SplashScreenCard(
               ) {
                 Spacer(Modifier.height(WtaSpacing.ContentGap))
                 if (splashMediaUri != null && mediaExists) {
-                    if (splashConfig.type == SplashType.VIDEO) {
+                    if (splashConfig.type == SplashType.LOTTIE) {
+                        LottieSplashSettings(savedSplashPath ?: splashConfig.mediaPath.orEmpty(), splashConfig.lottie, onLottieChange, onClearMedia)
+                    } else if (splashConfig.type == SplashType.VIDEO) {
 
                         Column {
                             Row(
@@ -226,7 +237,7 @@ fun SplashScreenCard(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = Strings.clickToSelectImageOrVideo,
+                                text = Strings.splashPreview,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -260,6 +271,15 @@ fun SplashScreenCard(
                     }
                 }
 
+                WtaButton(
+                    onClick = { lottiePicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    variant = WtaButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Outlined.Animation, null, modifier = Modifier.size(WtaSize.IconSmall))
+                    Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
+                    Text(Strings.selectLottie, modifier = Modifier.wtaSettingAnchor(Strings.selectLottie))
+                }
                 AnimatedVisibility(
                     visible = splashMediaUri != null && mediaExists,
                     enter = CardExpandTransition,
@@ -312,7 +332,7 @@ fun SplashScreenCard(
                             }
                         )
 
-                        WtaToggleRow(
+                        if (splashConfig.type != SplashType.LOTTIE) WtaToggleRow(
                             title = Strings.fillScreen,
                             subtitle = Strings.fillScreenHint.ifDescriptionsShown(),
                             icon = Icons.Outlined.AspectRatio,

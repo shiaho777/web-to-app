@@ -335,7 +335,7 @@ fun CreateAppScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
-            viewModel.handleSplashMediaSelected(it, isVideo = false)
+            viewModel.handleSplashMediaSelected(it, SplashType.IMAGE)
         }
     }
 
@@ -343,7 +343,7 @@ fun CreateAppScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
-            viewModel.handleSplashMediaSelected(it, isVideo = true)
+            viewModel.handleSplashMediaSelected(it, SplashType.VIDEO)
         }
     }
 
@@ -630,6 +630,8 @@ fun CreateAppScreen(
                     onEnabledChange = { viewModel.updateEditState { copy(splashEnabled = it) } },
                     onSelectImage = { splashImagePickerLauncher.launch("image/*") },
                     onSelectVideo = { splashVideoPickerLauncher.launch("video/*") },
+                    onSelectLottie = { viewModel.handleSplashMediaSelected(it, SplashType.LOTTIE) },
+                    onLottieChange = { options -> viewModel.updateEditState { copy(splashConfig = splashConfig.copy(lottie = options)) } },
                     onDurationChange = {
                         viewModel.updateEditState {
                             copy(splashConfig = splashConfig.copy(duration = it))

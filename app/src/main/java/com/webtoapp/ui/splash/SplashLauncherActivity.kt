@@ -265,6 +265,7 @@ fun SplashLauncherScreen(
         ) {
             SplashContent(
                 splashType = splashType,
+                lottie = splashConfig.lottie,
                 splashPath = splashPath!!,
                 countdown = countdown,
                 clickToSkip = clickToSkip,
@@ -387,6 +388,7 @@ fun AnnouncementDialog(
 @Composable
 fun SplashContent(
     splashType: SplashType,
+    lottie: com.webtoapp.data.model.LottieSplashOptions = com.webtoapp.data.model.LottieSplashOptions(),
     splashPath: String,
     countdown: Int,
     clickToSkip: Boolean,
@@ -420,6 +422,10 @@ fun SplashContent(
         contentAlignment = Alignment.Center
     ) {
         when (splashType) {
+            SplashType.LOTTIE -> {
+                com.webtoapp.ui.shared.LottieSplashOverlay(lottie, splashPath, showCountdown, onSkip.takeIf { clickToSkip }, onSkip)
+                return
+            }
             SplashType.IMAGE -> {
                 Image(
                     painter = rememberAsyncImagePainter(

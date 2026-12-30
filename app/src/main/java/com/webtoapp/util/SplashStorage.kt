@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import com.webtoapp.core.i18n.Strings
+import com.webtoapp.data.model.SplashType
 import com.webtoapp.core.logging.AppLogger
 import java.io.File
 import java.io.FileOutputStream
@@ -20,12 +22,36 @@ object SplashStorage {
 
     private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
 
-    fun saveMediaFromUri(context: Context, uri: Uri, isVideo: Boolean): String? {
+    fun saveMediaFromUri(context: Context, uri: Uri, type: SplashType): String? {
+        if (type == SplashType.LOTTIE) {
+            val bytes = try {
+                val data = context.contentResolver.openInputStream(uri)?.use(SplashAnimation::read) ?: return null
+                SplashAnimation.parse(data)
+                data
+            } catch (e: SplashAnimation.Invalid) {
+                throw IllegalArgumentException(when (e.problem) {
+                    SplashAnimation.Problem.SIZE -> Strings.lottieSize
+                    SplashAnimation.Problem.ASSET -> Strings.lottieAsset
+                    SplashAnimation.Problem.EXPRESSION -> Strings.lottieExpressions
+                    SplashAnimation.Problem.INVALID -> Strings.lottieInvalid
+                }, e)
+            } catch (e: Exception) {
+                throw IllegalArgumentException(Strings.lottieInvalid, e)
+            }
+            val file = File(getSplashDir(context), "splash_${UUID.randomUUID()}.json")
+            try {
+                file.writeBytes(bytes)
+                return file.absolutePath
+            } catch (e: java.io.IOException) {
+                file.delete()
+                throw IllegalArgumentException(Strings.failedSaveSplash, e)
+            }
+        }
         return try {
 
             val splashDir = getSplashDir(context)
 
-            if (isVideo) {
+            if (type == SplashType.VIDEO) {
                 saveVideoFromUri(context, uri, splashDir)
             } else {
                 saveImageFromUri(context, uri, splashDir)
@@ -171,14 +197,19 @@ object SplashStorage {
         val files = splashDir.listFiles() ?: emptyArray()
         var imageCount = 0
         var videoCount = 0
+        var animationCount = 0
         var totalSize = 0L
 
         files.forEach { file ->
             totalSize += file.length()
-            if (isVideoFile(file.name)) videoCount++ else imageCount++
+            when {
+                isVideoFile(file.name) -> videoCount++
+                file.extension.equals(SplashType.LOTTIE.extension, ignoreCase = true) -> animationCount++
+                else -> imageCount++
+            }
         }
 
-        return StorageStats(imageCount, videoCount, totalSize)
+        return StorageStats(imageCount, videoCount, totalSize, animationCount)
     }
 
     fun cleanupUnusedMedia(context: Context, usedMediaPaths: Set<String>): Int {
@@ -221,9 +252,10 @@ object SplashStorage {
     data class StorageStats(
         val imageCount: Int,
         val videoCount: Int,
-        val totalSizeBytes: Long
+        val totalSizeBytes: Long,
+        val animationCount: Int = 0
     ) {
-        val totalCount: Int get() = imageCount + videoCount
+        val totalCount: Int get() = imageCount + videoCount + animationCount
         val totalSizeMB: Float get() = totalSizeBytes / (1024f * 1024f)
     }
 }

@@ -304,6 +304,10 @@ data class ShellConfig(
     @SerializedName("splashShowCountdown")
     val splashShowCountdown: Boolean = true,
 
+    @SerializedName("splashLottie")
+    val splashLottie: com.webtoapp.data.model.LottieSplashOptions = com.webtoapp.data.model.LottieSplashOptions(),
+
+
     @SerializedName("splashVideoStartMs")
     val splashVideoStartMs: Long = 0,
 

@@ -644,7 +644,8 @@ private fun WebApp.buildSplashBlock(): SplashBlock = SplashBlock(
     landscape = splashConfig?.orientation == com.webtoapp.data.model.SplashOrientation.LANDSCAPE,
     fillScreen = splashConfig?.fillScreen ?: true,
     enableAudio = splashConfig?.enableAudio ?: false,
-    showCountdown = splashConfig?.showCountdown ?: true
+    showCountdown = splashConfig?.showCountdown ?: true,
+    lottie = splashConfig?.lottie ?: com.webtoapp.data.model.LottieSplashOptions()
 )
 
 private fun WebApp.buildMediaBlock(): MediaBlock = MediaBlock(
