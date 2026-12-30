@@ -56,12 +56,17 @@ class BuildOutputTest {
     }
 
     @Test
-    fun `only active channels with missing runtime inputs show a warning`() {
+    fun `only active notification endpoints with invalid addresses show a warning`() {
         assertThat(options.copy(notificationEnabled = false).notificationWarning()).isNull()
-        assertThat(options.notificationWarning()).isEqualTo(Strings.notificationSelectChannel)
+        assertThat(options.notificationWarning()).isNull()
         for (type in listOf(NotificationType.POLLING, NotificationType.WEBSOCKET)) {
             val channel = NotificationExportConfig(type = type, pollUrl = " ", wsUrl = " ")
-            assertThat(options.copy(notificationConfig = channel).notificationWarning()).isNotNull()
+            assertThat(options.copy(notificationConfig = channel).notificationWarning()).isNull()
+            val polling = type == NotificationType.POLLING
+            val invalid = if (polling) channel.copy(pollUrl = "invalid") else channel.copy(wsUrl = "invalid")
+            assertThat(options.copy(notificationConfig = invalid).notificationWarning())
+                .isEqualTo(if (polling) Strings.notificationPollUrl else Strings.notificationWsUrl)
+            assertThat(options.copy(notificationConfig = invalid.copy(background = false)).notificationWarning()).isNull()
             val filled = channel.copy(pollUrl = "https://example.org", wsUrl = "wss://example.org")
             assertThat(options.copy(notificationConfig = filled).notificationWarning()).isNull()
         }

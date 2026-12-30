@@ -8,6 +8,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
 internal class SmartNotificationExport(options: ApkExportConfig?) {
+    companion object {
+        const val TYPE = "smart"
+    }
+
     val config: NotificationExportConfig? = options?.takeIf { it.notificationEnabled }?.notificationConfig?.smart()?.let {
         val socket = it.background && it.wsUrl.isNotBlank()
         val poll = it.background && it.pollUrl.isNotBlank()

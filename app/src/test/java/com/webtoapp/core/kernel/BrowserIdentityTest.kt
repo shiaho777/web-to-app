@@ -5,15 +5,6 @@ import com.webtoapp.data.model.UserAgentMode
 import com.webtoapp.data.model.UserAgentVersions
 import org.junit.Test
 
-/**
- * Guards [BrowserIdentityResolver]: a page must never see a `User-Agent` that contradicts the
- * client hints describing the same request.
- *
- * A `User-Agent` string and its `Sec-CH-UA*` metadata used to be produced by two independent
- * settings (`userAgentMode` chose the string, `kernelFlavor` chose the metadata). Setting them
- * inconsistently made the engine advertise its real brands while the UA claimed a different
- * browser — a contradiction anti-bot systems read as spoofing. These tests pin the pair together.
- */
 class BrowserIdentityTest {
 
     private fun resolve(
@@ -45,9 +36,6 @@ class BrowserIdentityTest {
 
     @Test
     fun `every resolved identity pairs its UA with metadata describing that same UA`() {
-        // The invariant that matters, exercised across the whole input matrix: for any identity
-        // that disguises at all, the UA actually sent and the metadata that generates the client
-        // hints must come from one and the same description.
         for (flavor in KernelFlavor.entries) {
             for (mode in UserAgentMode.entries) {
                 for (custom in listOf(null, "leftover-custom-ua")) {
@@ -55,8 +43,13 @@ class BrowserIdentityTest {
                     if (identity.isNoOp) continue
 
                     val profile = identity.profile
-                    assertThat(profile).isNotNull()
-                    assertThat(profile!!.userAgent).isEqualTo(identity.userAgent)
+                    if (mode == UserAgentMode.CUSTOM && custom != null) {
+                        assertThat(identity.userAgent).isEqualTo(custom)
+                        assertThat(profile).isNull()
+                    } else {
+                        assertThat(profile).isNotNull()
+                        assertThat(profile!!.userAgent).isEqualTo(identity.userAgent)
+                    }
                 }
             }
         }
@@ -110,8 +103,6 @@ class BrowserIdentityTest {
             val identity = resolve(legacyMode = mode)
 
             when (mode) {
-                // These two carry no identity of their own: DEFAULT means "no disguise", and
-                // CUSTOM only acts when a string is actually supplied below.
                 UserAgentMode.DEFAULT, UserAgentMode.CUSTOM -> assertThat(identity.isNoOp).isTrue()
 
                 else -> {
@@ -132,8 +123,6 @@ class BrowserIdentityTest {
 
     @Test
     fun `a leftover custom UA does not override an explicitly chosen flavor`() {
-        // A string left behind in the custom field must not silently win once the user has
-        // picked a flavor — that is how the old two-setting arrangement drifted apart.
         val identity = resolve(
             flavor = KernelFlavor.BLINK_CHROME,
             legacyMode = UserAgentMode.DEFAULT,
@@ -165,8 +154,6 @@ class BrowserIdentityTest {
 
     @Test
     fun `the reported desktop Chrome custom UA wins over a leftover mobile flavor`() {
-        // Issue #1204: a Windows Chrome string saved as CUSTOM must describe Windows client
-        // hints, even when an earlier mobile flavor is still stored on the config.
         val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
@@ -204,15 +191,14 @@ class BrowserIdentityTest {
     }
 
     @Test
-    fun `an unrecognisable custom UA falls back to the engine default, not a mismatched pair`() {
-        // Deriv: unknown platform means we cannot describe the UA. Emitting it alone would
-        // reintroduce the very contradiction this resolver exists to remove, so skip it.
+    fun `a custom UA without a known platform keeps its value without invented metadata`() {
         val identity = resolve(
             legacyMode = UserAgentMode.CUSTOM,
             customUserAgent = "TotallyUnknownAgent/9.9 (MysteryBox)"
         )
 
-        assertThat(identity.isNoOp).isTrue()
+        assertThat(identity.userAgent).isEqualTo("TotallyUnknownAgent/9.9 (MysteryBox)")
+        assertThat(identity.profile).isNull()
     }
 
     @Test

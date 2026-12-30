@@ -65,13 +65,16 @@ class ScreenEdgePaddingTest {
         ).forEach { path ->
             assertWithMessage(path)
                 .that(readSanitized(path))
-                .contains("effectiveBottomContentPadding(")
+                .contains("browserContentPadding(")
         }
-        // TabsMode is already inside that padded box. A second call doubles
-        // the gap under top and bottom tabs (#1220).
+        assertWithMessage("browser padding must respect the fullscreen inset")
+            .that(readSanitized("com/webtoapp/ui/shared/ScreenEdgePadding.kt").substringAfter("fun browserContentPadding"))
+            .contains("effectiveBottomContentPadding(")
         assertWithMessage("MultiWebShellMode must not pad the screen edge again")
             .that(readSanitized("com/webtoapp/ui/shell/MultiWebShellMode.kt"))
             .doesNotContain("effectiveBottomContentPadding(")
+        assertWithMessage("the browser inset must be applied only once")
+            .that(readSanitized("com/webtoapp/ui/shell/MultiWebShellMode.kt")).doesNotContain("browserContentPadding(")
     }
 
     private fun readSanitized(relativePath: String): String {

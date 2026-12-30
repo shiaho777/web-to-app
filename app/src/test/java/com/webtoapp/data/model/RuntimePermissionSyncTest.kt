@@ -189,7 +189,7 @@ class RuntimePermissionSyncTest {
     }
 
     @Test
-    fun `custom download location auto enables write storage`() {
+    fun `only absolute legacy custom download paths require write storage`() {
         val app = WebApp(
             name = "Dl",
             url = "https://example.com",
@@ -198,7 +198,10 @@ class RuntimePermissionSyncTest {
                 downloadLocationMode = DownloadLocationMode.CUSTOM
             )
         )
-        assertThat(app.featureRequiredRuntimePermissions().writeExternalStorage).isTrue()
+        for (path in listOf("", "content://example/tree/downloads", "/storage/emulated/0/Download")) {
+            val project = app.copy(webViewConfig = app.webViewConfig.copy(customDownloadDirUri = path))
+            assertThat(project.featureRequiredRuntimePermissions().writeExternalStorage).isEqualTo(path.startsWith("/"))
+        }
     }
 
     @Test
@@ -237,7 +240,7 @@ class RuntimePermissionSyncTest {
     }
 
     @Test
-    fun `location permission implies geolocation enabled`() {
+    fun `manual location permission cannot enable site geolocation`() {
         val app = WebApp(
             name = "Loc",
             url = "https://example.com",
@@ -246,7 +249,9 @@ class RuntimePermissionSyncTest {
             )
         )
         val synced = app.withRuntimePermissionsSyncedFromFeatures()
-        assertThat(synced.webViewConfig.geolocationEnabled).isTrue()
+        assertThat(synced.apkExportConfig!!.runtimePermissions.location).isTrue()
+        assertThat(synced.webViewConfig.geolocationEnabled).isFalse()
+        assertThat(synced.webViewConfig.locationPolicy).isEqualTo(GeolocationPolicy.DENY_ALL)
     }
 
     @Test

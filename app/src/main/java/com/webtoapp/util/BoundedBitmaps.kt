@@ -49,11 +49,16 @@ object BoundedBitmaps {
         }
     }
 
+    fun imageBounds(data: ByteArray): BitmapFactory.Options {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+        return bounds
+    }
+
     fun decodeBoundedBitmapBytes(data: ByteArray, maxDimension: Int = DEFAULT_MAX_DIMENSION): Bitmap? {
         return try {
             if (data.isEmpty() || data.size > MAX_DECODE_BYTES) return null
-            val bounds = BitmapFactory.Options().also { it.inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+            val bounds = imageBounds(data)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
             val opts = BitmapFactory.Options().also {
                 it.inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxDimension)

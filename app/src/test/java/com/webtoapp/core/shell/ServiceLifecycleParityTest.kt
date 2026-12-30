@@ -34,10 +34,12 @@ class ServiceLifecycleParityTest {
         val init = read("com/webtoapp/ui/shell/ShellActivityInit.kt")
         val fn = init.substringAfter("fun initNotificationService")
             .substringBefore("fun setTaskDescription", "")
+        assertWithMessage("the shell must apply notification policy").that(fn).contains("SmartNotifications.start(activity, config)")
+        val policy = read("com/webtoapp/core/notification/SmartNotifications.kt")
         assertWithMessage("polling service must be stopped unless the active type is polling")
-            .that(fn).contains("NotificationPollingService.stop(activity)")
+            .that(policy).contains("if (!polling) NotificationPollingService.stop(context)")
         assertWithMessage("websocket service must be stopped unless the active type is websocket")
-            .that(fn).contains("NotificationWebSocketService.stop(activity)")
+            .that(policy).contains("if (!realtime) NotificationWebSocketService.stop(context)")
     }
 
     @Test

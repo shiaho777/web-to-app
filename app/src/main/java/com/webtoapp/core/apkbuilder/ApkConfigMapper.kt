@@ -392,23 +392,28 @@ private fun WebApp.buildWebViewBlock(context: Context?): WebViewBlock {
 
 internal fun WebApp.withPreviewBrowserSettings(): WebApp {
     val project = unifyBrowserContent()
-    val notification = project.exportsWebNotificationPolyfill()
-    val webViewConfig = project.webViewConfig.resolvedBrowserSettings()
-    return project.copy(webViewConfig = webViewConfig.copy(
+    val web = project.runtimeBrowserSettings()
+    return project.copy(webViewConfig = web.copy(injectScripts = buildExportInjectScripts(web, null)))
+}
+
+private fun WebApp.runtimeBrowserSettings(): WebViewConfig {
+    val web = webViewConfig.resolvedBrowserSettings()
+    val notification = exportsWebNotificationPolyfill()
+    val reading = web.readingPolicy(appType == AppType.WEB).mode
+    return web.copy(
+        enableScrollMemory = reading.onReturn,
+        resumeLastPageOnLaunch = reading.onLaunch,
         enableNotificationPolyfill = notification,
-        nativeBridgeCapabilities = webViewConfig.notificationCapabilities(notification),
-        injectScripts = buildExportInjectScripts(webViewConfig, null)
-    ))
+        nativeBridgeCapabilities = web.notificationCapabilities(notification)
+    )
 }
 
 private fun WebApp.exportsWebNotificationPolyfill(): Boolean =
     webViewConfig.legacyNotifications || apkExportConfig?.notificationEnabled == true
 
 private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
-    val webNotificationPolyfill = exportsWebNotificationPolyfill()
-    val webViewConfig = this.webViewConfig.resolvedBrowserSettings()
-    val reading = webViewConfig.readingPolicy(appType == AppType.WEB).mode
-    val notices = webViewConfig.notificationCapabilities(webNotificationPolyfill)
+    val webViewConfig = runtimeBrowserSettings()
+    val notices = webViewConfig.nativeBridgeCapabilities
     return WebViewBehaviorBlock(
     initialScale = webViewConfig.initialScale,
     pageZoomPercent = webViewConfig.pageZoomPercent,
@@ -432,12 +437,12 @@ private fun WebApp.buildWebViewBehaviorBlock(): WebViewBehaviorBlock {
     kernelDisguiseLevel = webViewConfig.kernelDisguiseLevel.name,
     kernelFlavor = webViewConfig.kernelFlavor.name,
     enableImageRepair = webViewConfig.enableImageRepair,
-    enableScrollMemory = reading.onReturn,
+    enableScrollMemory = webViewConfig.enableScrollMemory,
     enableBackStatePreservation = webViewConfig.enableBackStatePreservation,
-    resumeLastPageOnLaunch = reading.onLaunch,
+    resumeLastPageOnLaunch = webViewConfig.resumeLastPageOnLaunch,
     followSystemDarkMode = webViewConfig.followSystemDarkMode,
     enableClipboardPolyfill = webViewConfig.enableClipboardPolyfill,
-    enableNotificationPolyfill = webNotificationPolyfill,
+    enableNotificationPolyfill = webViewConfig.enableNotificationPolyfill,
     geolocationEnabled = webViewConfig.geolocationEnabled,
     geolocationAccuracy = webViewConfig.geolocationAccuracy.name,
     geolocationPolicy = webViewConfig.geolocationPolicy.name,
@@ -813,7 +818,7 @@ private fun WebApp.buildOptionalServicesBlock(): OptionalServicesBlock = Optiona
     notificationEnabled = exportsWebNotificationPolyfill(),
     notificationConfig = SmartNotificationExport(apkExportConfig).config?.let {
         NotificationConfig(
-            type = "smart",
+            type = SmartNotificationExport.TYPE,
             pollUrl = it.pollUrl,
             pollIntervalMinutes = it.pollIntervalMinutes,
             pollMethod = it.pollMethod,

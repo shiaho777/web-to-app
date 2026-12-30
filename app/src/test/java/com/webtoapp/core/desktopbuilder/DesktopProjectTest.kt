@@ -115,8 +115,11 @@ class DesktopProjectTest {
     @Test
     fun popupRestrictionsAreNotSilentlyOpened() {
         assertThat(DesktopProject(app).blockPopups).isFalse()
-        for (config in listOf(WebViewConfig(popupBlockerEnabled = true),
-            WebViewConfig(jsOpenWindowsPolicy = JsOpenWindowsPolicy.PROMPT),
+        val prompt = DesktopProject(app.copy(webViewConfig = WebViewConfig(jsOpenWindowsPolicy = JsOpenWindowsPolicy.PROMPT)))
+        assertThat(prompt.blockPopups).isFalse()
+        assertThat(prompt.web.jsOpenWindowsPolicy).isEqualTo(JsOpenWindowsPolicy.PROMPT)
+        for (config in listOf(WebViewConfig(newWindowBehavior = NewWindowBehavior.BLOCK),
+            WebViewConfig(jsOpenWindowsPolicy = JsOpenWindowsPolicy.BLOCK),
             WebViewConfig(javaScriptCanOpenWindows = false))) {
             assertThat(DesktopProject(app.copy(webViewConfig = config)).blockPopups).isTrue()
         }
@@ -179,7 +182,8 @@ class DesktopProjectTest {
                 autoRefreshIntervalSec = 5, autoRefreshShowCountdown = false
             )))
             assertThat(project.downloads).isEqualTo(enabled)
-            assertThat(project.blockPopups).isEqualTo(enabled)
+            assertThat(project.blockPopups).isFalse()
+            assertThat(project.web.popupBlockerEnabled).isEqualTo(enabled)
             assertThat(project.freshSession).isEqualTo(!enabled)
             assertThat(project.refreshSeconds).isEqualTo(5)
             assertThat(project.showCountdown).isFalse()
@@ -279,7 +283,8 @@ class DesktopProjectTest {
             downloadLocationMode = DownloadLocationMode.APP_PRIVATE, resumeLastPageOnLaunch = true)
         fun project(config: WebViewConfig) = DesktopProject(app.copy(webViewConfig = config))
         assertThat(project(web).privateDownloads).isTrue()
-        assertThat(project(web).toolbar).isFalse()
+        assertThat(project(web).toolbar).isTrue()
+        assertThat(project(web.copy(browserToolbarEnabled = false)).toolbar).isFalse()
         assertThat(project(web.copy(showToolbarInFullscreen = true)).toolbar).isTrue()
         assertThat(project(web.copy(fullscreenEnabled = false)).toolbar).isTrue()
         assertThat(project(web.copy(fullscreenEnabled = false, javaScriptEnabled = false)).toolbar).isFalse()

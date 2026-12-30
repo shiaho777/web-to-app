@@ -66,6 +66,15 @@ class ShellConfigRestoreTest {
         return shell.toRestoredWebApp()
     }
 
+    @Test
+    fun customViewportAndHttp3SurviveWithoutConflictingZoomOrProxy() {
+        val web = WebViewConfig(viewportMode = ViewportMode.CUSTOM, customViewportWidth = 1280, forceHttp3 = true)
+        val restored = roundTrip(baseApp().copy(webViewConfig = web)).webViewConfig
+        assertThat(restored.viewportMode).isEqualTo(ViewportMode.CUSTOM)
+        assertThat(restored.customViewportWidth).isEqualTo(1280)
+        assertThat(restored.forceHttp3).isTrue()
+    }
+
     private fun baseApp() = WebApp(name = "Legacy", url = "https://legacy.example.com")
 
     @Test
@@ -167,9 +176,9 @@ class ShellConfigRestoreTest {
         assertThat(restored.pageZoomPercent).isEqualTo(80)
         assertThat(restored.pageZoomBasisPoints).isEqualTo(8001)
         assertThat(restored.textZoomPercent).isEqualTo(125)
-        assertThat(restored.viewportMode).isEqualTo(ViewportMode.CUSTOM)
-        assertThat(restored.customViewportWidth).isEqualTo(1280)
-        assertThat(restored.initialScale).isEqualTo(90)
+        assertThat(restored.viewportMode).isEqualTo(ViewportMode.DEFAULT)
+        assertThat(restored.customViewportWidth).isEqualTo(0)
+        assertThat(restored.initialScale).isEqualTo(0)
         assertThat(restored.fullscreenContentPaddingDp).isEqualTo(12)
         assertThat(restored.fullscreenContentPaddingTopDp).isEqualTo(20)
         assertThat(restored.statusBarColorMode).isEqualTo(StatusBarColorMode.CUSTOM)
@@ -185,12 +194,12 @@ class ShellConfigRestoreTest {
         assertThat(restored.consumeVolumeKeys).isTrue()
         assertThat(restored.mediaAlbumName).isEqualTo("LegacyAlbum")
         assertThat(restored.antiCapture).isTrue()
-        assertThat(restored.forceHttp3).isTrue()
+        assertThat(restored.forceHttp3).isFalse()
         assertThat(restored.tlsFingerprintEnabled).isTrue()
-        assertThat(restored.proxyMode).isEqualTo("MANUAL")
+        assertThat(restored.proxyMode).isEqualTo("STATIC")
         assertThat(restored.proxyHost).isEqualTo("127.0.0.1")
         assertThat(restored.proxyPort).isEqualTo(8888)
-        assertThat(restored.proxyType).isEqualTo("SOCKS")
+        assertThat(restored.proxyType).isEqualTo("SOCKS5")
         assertThat(restored.proxyUsername).isEqualTo("user")
         assertThat(restored.proxyPassword).isEqualTo("pass")
         assertThat(restored.dnsMode).isEqualTo("DOH")
@@ -356,7 +365,8 @@ class ShellConfigRestoreTest {
         assertThat(restored.apkExportConfig?.backgroundRunConfig?.notificationTitle).isEqualTo("Running")
         assertThat(restored.apkExportConfig?.backgroundRunConfig?.keepCpuAwake).isFalse()
         assertThat(restored.apkExportConfig?.notificationEnabled).isTrue()
-        assertThat(restored.apkExportConfig?.notificationConfig?.type).isEqualTo(NotificationType.POLLING)
+        assertThat(restored.apkExportConfig?.notificationConfig?.type).isEqualTo(NotificationType.NONE)
+        assertThat(restored.apkExportConfig?.notificationConfig?.pollUrl).isEqualTo("https://poll.example.com")
         assertThat(restored.apkExportConfig?.notificationConfig?.pollIntervalMinutes).isEqualTo(5)
         assertThat(restored.apkExportConfig?.encryptionConfig?.enabled).isTrue()
         assertThat(restored.apkExportConfig?.encryptionConfig?.threatResponse).isEqualTo(ApkEncryptionConfig.ThreatResponse.SILENT_EXIT)

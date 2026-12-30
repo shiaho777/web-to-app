@@ -12,6 +12,7 @@ import com.webtoapp.data.model.ApkEncryptionConfig
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
 import com.webtoapp.data.repository.WebAppRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -62,7 +63,7 @@ class BuildApkExportConfigPersistTest {
         persistBuildScreenExportConfig(repository, id, merged)
 
         val stored = dao.getWebAppById(id)!!
-        assertThat(stored.apkExportConfig).isEqualTo(merged)
+        assertThat(stored.apkExportConfig).isEqualTo(merged.withRuntimePermissionsSyncedFromFeatures())
     }
 
     @Test
@@ -99,7 +100,7 @@ class BuildApkExportConfigPersistTest {
 
     @Test
     fun `persist skips the write when the stored config already matches`() = runTest {
-        val config = ApkExportConfig(engineType = "GECKOVIEW", forceFullRebuild = true)
+        val config = ApkExportConfig(engineType = "GECKOVIEW", forceFullRebuild = true).withRuntimePermissionsSyncedFromFeatures()
         val id = dao.insert(
             WebApp(
                 name = "A",
@@ -124,7 +125,7 @@ class BuildApkExportConfigPersistTest {
 
     @Test
     fun `SAEP selection survives reopening and can be disabled without affecting another app`() = runTest {
-        val config = ApkExportConfig(customVersionCode = 7)
+        val config = ApkExportConfig(customVersionCode = 7).withRuntimePermissionsSyncedFromFeatures()
         val first = dao.insert(WebApp(name = "A", url = "https://a.com", apkExportConfig = config))
         val second = dao.insert(WebApp(name = "B", url = "https://b.com", apkExportConfig = config))
 

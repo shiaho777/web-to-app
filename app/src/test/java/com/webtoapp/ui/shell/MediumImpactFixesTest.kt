@@ -2,9 +2,15 @@ package com.webtoapp.ui.shell
 
 import com.google.common.truth.Truth.assertWithMessage
 import com.webtoapp.core.webview.PwaOfflineSupport
+import android.app.Application
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class MediumImpactFixesTest {
 
     private fun javaRoot(): File = listOf("app/src/main/java", "src/main/java").asSequence()
@@ -55,7 +61,7 @@ class MediumImpactFixesTest {
         val bodyA = PwaOfflineSupport.generateSwScriptBody(base)
         val bodyB = PwaOfflineSupport.generateSwScriptBody(base.copy(strategy = PwaOfflineSupport.CacheStrategy.CACHE_FIRST))
         val bodyC = PwaOfflineSupport.generateSwScriptBody(base.copy(maxAgeHours = base.maxAgeHours + 1))
-        val nameRegex = Regex("const CACHE_NAME = '([^']+)'")
+        val nameRegex = Regex("const CACHE_NAME = CACHE_PREFIX [+] '([^']+)'")
         val nameA = nameRegex.find(bodyA)!!.groupValues[1]
         val nameB = nameRegex.find(bodyB)!!.groupValues[1]
         val nameC = nameRegex.find(bodyC)!!.groupValues[1]
@@ -70,11 +76,14 @@ class MediumImpactFixesTest {
         val body = PwaOfflineSupport.generateSwScriptBody(
             PwaOfflineSupport.OfflineConfig(enabled = true, strategy = PwaOfflineSupport.CacheStrategy.CACHE_FIRST)
         )
-        assertWithMessage("cache reads must check x-wta-cached-at against MAX_AGE_MS")
-            .that(body).contains("async function freshCached(request)")
-        assertWithMessage("cache-first must use the freshness check").that(body).contains("const cached = await freshCached(request)")
-        assertWithMessage("cache writes must periodically trim to honor the size cap")
-            .that(body).contains("if (cacheWriteCount % 25 === 0) trimCache()")
+        assertWithMessage("cache entries expire at the earlier of server and user limits")
+            .that(body).contains("Math.min(server, now + MAX_AGE_MS)")
+        assertWithMessage("cache reads must check expiry")
+            .that(body).contains("Number(response.headers.get('x-wta-expires')) > Date.now()")
+        assertWithMessage("only fresh hits can be returned").that(body).contains("if (fresh(cached)) return cached")
+        assertWithMessage("cache-first must use the freshness check").that(body).contains("const cached = freshCached(request)")
+        assertWithMessage("cache writes must honor the size cap").that(body).contains("if (bytes <= MAX_CACHE_BYTES) break")
+        assertWithMessage("only evicted bytes count").that(body).contains("if (await cache.delete(entry.key)) bytes -= entry.size")
     }
 
     @Test
