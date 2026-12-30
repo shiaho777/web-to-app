@@ -21,8 +21,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal fun EngineFileManager.geckoForExport(architecture: ApkArchitecture): Boolean =
-    isEngineDownloaded(EngineType.GECKOVIEW, GeckoEngineDownloader.DEFAULT_VERSION) &&
-        architecture.abiFilters.any { isAbiDownloaded(EngineType.GECKOVIEW, it) }
+    getDownloadedVersion(EngineType.GECKOVIEW) == GeckoEngineDownloader.DEFAULT_VERSION &&
+        (isAbiDownloaded(EngineType.GECKOVIEW, getDevicePrimaryAbi()) ||
+            architecture.abiFilters.any { isAbiDownloaded(EngineType.GECKOVIEW, it) })
 
 @Composable
 internal fun ProjectEngineRow(

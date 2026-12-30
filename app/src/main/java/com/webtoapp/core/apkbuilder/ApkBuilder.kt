@@ -648,6 +648,10 @@ class ApkBuilder(private val context: Context) {
                 )
             }
 
+            if (config.engineType == "GECKOVIEW") {
+                GeckoExport.ensure(context, abiFilters, onProgress)
+            }
+
             logger.section("Incremental Build Plan")
             val compiledAdBlock = config.compileAdBlockAssets { subscriptions ->
                 WebToAppApplication.adBlock.compileRulesText(context, subscriptionUrls = subscriptions)
@@ -791,7 +795,7 @@ class ApkBuilder(private val context: Context) {
             logger.section("Verify APK Artifact")
             currentStage = BuildStage.ARTIFACT_VERIFY
             val artifactVerification = ApkArtifactVerifier.verify(
-                inputs.verification(unsignedApk, config, encryptionConfig.enabled)
+                inputs.verification(unsignedApk, config, encryptionConfig.enabled).copy(abiFilters = abiFilters)
             )
             logger.logKeyValue("artifactEntryCount", artifactVerification.entryCount)
             logger.logKeyValue("artifactCheckedEntryCount", artifactVerification.checkedEntryCount)
@@ -1045,12 +1049,7 @@ class ApkBuilder(private val context: Context) {
         val alignDir = File(outputApk.parentFile ?: tempDir, "elf16k")
 
         val geckoEngineFiles = if (mode == ModifyApkMode.FULL && config.engineType == "GECKOVIEW") {
-            val manager = com.webtoapp.core.engine.download.EngineFileManager(context)
-            val engineType = com.webtoapp.core.engine.EngineType.GECKOVIEW
-            GeckoRuntimeFiles(
-                nativeLibs = manager.listEngineNativeLibs(engineType),
-                omniJa = manager.getOmniJaFile(engineType)
-            )
+            GeckoExport.resolve(context, abiFilters)
         } else null
         val geckoRuntimeEntries = geckoEngineFiles?.let { runtime ->
             geckoRuntimeEntryNames(
@@ -1510,7 +1509,7 @@ class ApkBuilder(private val context: Context) {
                 if (mode == ModifyApkMode.FULL && config.engineType == "GECKOVIEW") {
                     onProgress(98, "Injecting native runtime...")
                     logger.section("Inject GeckoView Runtime (native libs + omni.ja)")
-                    injectGeckoViewRuntime(zipOut, abiFilters, checkNotNull(geckoEngineFiles), logger)
+                    checkNotNull(geckoEngineFiles).write(zipOut, logger)
                 }
 
                 if (mode == ModifyApkMode.FULL && cronetNeededForExport(config)) {
@@ -1529,67 +1528,6 @@ class ApkBuilder(private val context: Context) {
             AppLogger.d("ApkBuilder", "APK slim: stripped ${savedMb} MB of unused native libraries")
         }
 
-    }
-
-    private data class GeckoRuntimeFiles(
-        val nativeLibs: Map<String, List<File>>,
-        val omniJa: File
-    )
-
-    private fun injectGeckoViewRuntime(
-        zipOut: ZipOutputStream,
-        abiFilters: List<String>,
-        runtimeFiles: GeckoRuntimeFiles,
-        logger: BuildLogger = logDirectory
-    ) {
-        try {
-            val nativeLibs = runtimeFiles.nativeLibs
-
-            if (nativeLibs.isEmpty()) {
-                throw IllegalStateException(
-                    "GeckoView native libraries were not found. Download the Firefox engine before building."
-                )
-            }
-
-            var totalInjected = 0
-            nativeLibs.forEach { (abi, soFiles) ->
-
-                if (abiFilters.isNotEmpty() && !abiFilters.contains(abi)) {
-                    logger.log("Skipping GeckoView ABI: $abi (not in abiFilters)")
-                    return@forEach
-                }
-
-                soFiles.forEach { soFile ->
-                    val entryPath = "lib/$abi/" + soFile.name
-                    logger.log("Injecting: $entryPath (" + (soFile.length() / 1024) + " KB)")
-                    ZipUtils.writeEntryDeflatedStreaming(zipOut, entryPath, soFile)
-                    totalInjected++
-                }
-            }
-
-            if (totalInjected == 0) {
-                throw IllegalStateException(
-                    "GeckoView has no downloaded native libraries for the selected APK architectures: ${abiFilters.ifEmpty { listOf("all") }}"
-                )
-            }
-            logger.logKeyValue("geckoNativeLibsInjected", totalInjected)
-
-            val omniJa = runtimeFiles.omniJa
-            if (omniJa.exists() && omniJa.length() > 0) {
-                ZipUtils.writeEntryDeflatedStreaming(zipOut, "assets/omni.ja", omniJa)
-                logger.log("Injecting: assets/omni.ja (" + (omniJa.length() / 1024) + " KB)")
-                logger.logKeyValue("geckoOmniJaInjected", true)
-            } else {
-
-                logger.error("GeckoView omni.ja missing at ${omniJa.absolutePath} — engine not fully downloaded")
-                throw IllegalStateException(
-                    "GeckoView omni.ja not found. The Firefox engine must be fully downloaded before building."
-                )
-            }
-        } catch (e: Exception) {
-            logger.error("Failed to inject GeckoView runtime", e)
-            throw e
-        }
     }
 
     private fun addSplashMediaToAssets(
@@ -2078,12 +2016,12 @@ class ApkBuilder(private val context: Context) {
             parts += "cronet=${libFingerprint(cronet ?: File(context.cacheDir, "cronet-missing"))}"
         }
         if (engineType == "GECKOVIEW") {
-            val manager = com.webtoapp.core.engine.download.EngineFileManager(context)
-            val gecko = com.webtoapp.core.engine.EngineType.GECKOVIEW
-            manager.listEngineNativeLibs(gecko).forEach { (abi, files) ->
+            val runtime = GeckoExport.resolve(context, abiFilters)
+            parts += "geckoRuntime=2"
+            runtime.nativeLibs.forEach { (abi, files) ->
                 files.forEach { parts += "gecko[$abi/${it.name}]=${libFingerprint(it)}" }
             }
-            parts += "omni=${libFingerprint(manager.getOmniJaFile(gecko))}"
+            parts += "omni=${libFingerprint(runtime.omniJa)}"
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString("|")
     }

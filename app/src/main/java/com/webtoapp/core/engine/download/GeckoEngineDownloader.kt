@@ -48,6 +48,21 @@ class GeckoEngineDownloader(
     @Volatile private var request: Call? = null
     private val type = EngineType.GECKOVIEW
 
+    internal suspend fun migrateLegacyOmni() = installLock.withLock {
+        val existing = fileManager.getOmniJaFile(type)
+        if (fileManager.getDownloadedVersion(type) != DEFAULT_VERSION ||
+            !existing.isFile || existing.length() < 50 || !GeckoOmni.optimized(existing)) return@withLock
+        val abi = GeckoOmni.installed(existing).firstOrNull() ?: return@withLock
+        val combined = File.createTempFile("gecko-", ".ja", context.cacheDir)
+        try {
+            GeckoOmni.merge(null, existing, abi, combined, DEFAULT_VERSION)
+            checkActive()
+            if (!combined.renameTo(existing)) throw IOException(existing.name)
+        } finally {
+            combined.delete()
+        }
+    }
+
     suspend fun download(abi: String? = null, version: String = DEFAULT_VERSION): Boolean {
         if (!type.supported) return false
         val target = abi ?: fileManager.getDevicePrimaryAbi()
@@ -156,7 +171,7 @@ class GeckoEngineDownloader(
             if (!stage.delete() || !stage.mkdir()) throw IOException(stage.name)
             val libs = File(stage, "lib/$abi")
             if (!libs.mkdirs()) throw IOException(libs.name)
-            val omni = File(stage, EngineFileManager.GECKO_OMNI_JA)
+            val omni = File(stage, "incoming.ja")
             val prefix = "jni/$abi/"
             val guard = SafeZip.EntryGuard()
             ZipInputStream(archive.inputStream().buffered()).use { zip ->
@@ -168,7 +183,7 @@ class GeckoEngineDownloader(
                     val name = entry.name
                     val destination = when {
                         entry.isDirectory -> null
-                        name == "assets/${omni.name}" -> omni
+                        name == "assets/${EngineFileManager.GECKO_OMNI_JA}" -> omni
                         name.startsWith(prefix) && name.endsWith(".so") -> {
                             val leaf = name.removePrefix(prefix)
                             if ('/' in leaf || '\\' in leaf) throw IOException(name)
@@ -197,7 +212,14 @@ class GeckoEngineDownloader(
             }
             checkActive()
             val engine = fileManager.getEngineDir(type)
-            if (fileManager.getDownloadedVersion(type) == version && fileManager.isOmniJaDownloaded(type)) {
+            val existing = fileManager.getOmniJaFile(type)
+            val adding = fileManager.getDownloadedVersion(type) == version
+            val combined = File(stage, EngineFileManager.GECKO_OMNI_JA)
+            GeckoOmni.merge(existing.takeIf { adding }, omni, abi, combined, version)
+            if (!omni.delete()) throw IOException(omni.name)
+            checkActive()
+            if (adding) {
+                if (!combined.renameTo(existing)) throw IOException(existing.name)
                 replace(libs, File(engine, "lib/$abi"))
             } else {
                 replace(stage, engine)

@@ -39,8 +39,9 @@ object EngineViewFactory {
 
     private fun isBundledGeckoAvailable(context: Context): Boolean {
         return try {
-            context.assets.open("omni.ja").close()
-            true
+            val loader = context.classLoader as? dalvik.system.BaseDexClassLoader ?: return false
+            if (loader.findLibrary("mozglue") == null || loader.findLibrary("xul") == null) return false
+            context.assets.open("omni.ja").use { it.read() >= 0 }
         } catch (_: Exception) {
             false
         }

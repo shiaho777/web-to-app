@@ -1269,7 +1269,7 @@ fun EngineSelectionCard(
             Text(
                 when (selectedEngine) {
                     "SYSTEM_WEBVIEW" -> Strings.engineSystemWebViewDesc
-                    "GECKOVIEW" -> Strings.engineGeckoViewDesc
+                    "GECKOVIEW" -> Strings.engineGeckoViewDesc + "\n" + Strings.kernelAbiHint + "\n" + Strings.audioMixingDesc
                     else -> Strings.godotNativeEngineDesc
                 },
                 style = MaterialTheme.typography.bodySmall,

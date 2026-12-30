@@ -655,6 +655,9 @@ androidComponents {
     onVariants { variant ->
         val capName = variant.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         val variantBuildTypeName = variant.buildType ?: "release"
+        if (!isFdroidBuild && variantBuildTypeName == "debug") {
+            variant.packaging.dex.useLegacyPackaging.set(false)
+        }
         val cxxBuildType = if (variantBuildTypeName.equals("debug", ignoreCase = true)) "Debug" else "RelWithDebInfo"
         val nativeBuildTaskName = "buildCMake$cxxBuildType"
 

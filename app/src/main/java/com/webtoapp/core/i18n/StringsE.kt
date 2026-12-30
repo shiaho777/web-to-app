@@ -15325,16 +15325,16 @@ object StringsE {
     }
 
     val kernelAbiHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "为其他设备导出 APK 时，按需下载对应架构。每个架构会额外占用空间。"
-        AppLanguage.ENGLISH -> "Download the target architecture for other devices. Each one needs additional storage."
-        AppLanguage.ARABIC -> "نزّل المعمارية المناسبة للأجهزة الأخرى. كل معمارية تحتاج إلى مساحة إضافية."
-        AppLanguage.PORTUGUESE -> "Baixe a arquitetura para outros dispositivos. Cada uma ocupa espaço extra."
-        AppLanguage.SPANISH -> "Descarga la arquitectura de otros dispositivos según necesites. Cada una ocupa espacio adicional."
-        AppLanguage.FRENCH -> "Téléchargez l’architecture des appareils ciblés. Chacune occupe de l’espace supplémentaire."
-        AppLanguage.GERMAN -> "Lade die Architektur anderer Zielgeräte herunter. Jede benötigt zusätzlichen Speicher."
-        AppLanguage.RUSSIAN -> "Загрузите архитектуру целевого устройства. Каждая занимает дополнительное место."
-        AppLanguage.JAPANESE -> "他の端末向けに必要なアーキテクチャを追加できます。追加ごとに空き容量が必要です。"
-        AppLanguage.KOREAN -> "다른 기기용 APK에 필요한 아키텍처를 다운로드하세요. 각각 추가 공간이 필요합니다."
+        AppLanguage.CHINESE -> "导出时会自动下载缺少的架构，每个约 80–90 MB。离线导出前可在「浏览器内核设置」提前下载。"
+        AppLanguage.ENGLISH -> "Export downloads any missing architectures automatically (about 80–90 MB each). Download them in Browser Kernel Settings for offline builds."
+        AppLanguage.ARABIC -> "يُنزّل التصدير المعماريات الناقصة تلقائيًا (حوالي 80–90 م.ب لكل منها). نزّلها مسبقًا من إعدادات نواة المتصفح للتصدير دون اتصال."
+        AppLanguage.PORTUGUESE -> "A exportação baixa as arquiteturas ausentes automaticamente (cerca de 80–90 MB cada). Baixe-as nas configurações do motor do navegador antes de exportar offline."
+        AppLanguage.SPANISH -> "Al exportar se descargan las arquitecturas que faltan (unos 80–90 MB cada una). Descárgalas en los ajustes del motor del navegador antes de exportar sin conexión."
+        AppLanguage.FRENCH -> "L’export télécharge les architectures manquantes (environ 80 à 90 Mo chacune). Téléchargez-les dans les paramètres du moteur du navigateur pour exporter hors ligne."
+        AppLanguage.GERMAN -> "Beim Export werden fehlende Architekturen automatisch heruntergeladen (je ca. 80–90 MB). Für den Offline-Export kannst du sie in den Browser-Engine-Einstellungen vorab laden."
+        AppLanguage.RUSSIAN -> "При экспорте недостающие архитектуры загружаются автоматически (около 80–90 МБ каждая). Для экспорта без сети скачайте их заранее в настройках движка браузера."
+        AppLanguage.JAPANESE -> "エクスポート時に不足しているアーキテクチャを自動でダウンロードします（各約 80～90 MB）。オフラインで使う場合は事前にブラウザエンジン設定でダウンロードしてください。"
+        AppLanguage.KOREAN -> "내보낼 때 누락된 아키텍처를 자동으로 다운로드합니다(각각 약 80~90MB). 오프라인으로 내보내려면 브라우저 엔진 설정에서 미리 다운로드하세요."
     }
 
     val kernelRemoveAll: String get() = when (Strings.lang) {

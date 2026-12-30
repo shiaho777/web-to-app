@@ -64,4 +64,11 @@ GeckoView is a complete second engine independent of the system WebView, not a W
 - Apps that rely on ad blocking, userscripts, Chrome extensions, the NativeBridge API, or encrypted resource packaging → choose the **system WebView**.
 - Apps that want a genuine Firefox fingerprint or Gecko engine behavior → choose **GeckoView** and accept the gaps listed above.
 - ECH / SNI encryption works on both engines; if you also need TLS fingerprint spoofing or forced HTTP/3, choose the **system WebView**.
-- Download the GeckoView runtime on this page first: the Build APK dialog will not offer the engine until it is installed, and host previews silently fall back to the system WebView when the runtime is missing.
+
+## Exporting GeckoView apps for other devices
+
+Download GeckoView for your device in **Browser Kernel Settings**, then select it in your project. Preview uses the local architecture. If that runtime is missing, preview uses the system WebView.
+
+APK and AAB exports automatically download missing runtimes for the selected architectures, about 80–90 MB each. **Universal** includes both 32-bit and 64-bit ARM and x86. **32-bit only** and **64-bit only** each include two architectures.
+
+For offline builds, download the runtimes in **Additional APK architectures** first. If a download stops, export again when online. Completed installations are reused. Rebuild and install an update for apps you already exported.

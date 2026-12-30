@@ -42,21 +42,31 @@ class EngineFileManagerTest {
 
     @Test
     fun `isEngineDownloaded and isAbiDownloaded reflect extracted so files`() {
-        val abi = "arm64-v8a"
-        val abiDir = manager.getAbiDir(EngineType.GECKOVIEW, abi)
-        File(abiDir, "libxul.so").writeBytes(byteArrayOf(1, 2, 3))
+        val abi = manager.getDevicePrimaryAbi()
+        val type = EngineType.GECKOVIEW
+        val dir = manager.getAbiDir(type, abi)
+        val omni = manager.getOmniJaFile(type)
+        val other = GeckoEngineDownloader.SUPPORTED_ABIS.first { it != abi }
+        for (name in EngineFileManager.requiredGeckoLibraries) File(dir, name).writeBytes(byteArrayOf(1))
+        omni.writeBytes(geckoPrefs(other, 1))
+        assertThat(manager.isAbiDownloaded(type, abi)).isFalse()
+        assertThat(manager.isEngineDownloaded(type)).isFalse()
+        omni.writeBytes(geckoPrefs(abi, 1))
+        assertThat(manager.isEngineDownloaded(type)).isTrue()
+        File(dir, "libnss3.so").delete()
+        assertThat(manager.isEngineDownloaded(type)).isFalse()
+        assertThat(manager.isAbiDownloaded(type, abi)).isFalse()
+    }
 
-        assertThat(manager.isAbiDownloaded(EngineType.GECKOVIEW, abi)).isFalse()
-        assertThat(manager.isEngineDownloaded(EngineType.GECKOVIEW)).isFalse()
-
-        manager.getOmniJaFile(EngineType.GECKOVIEW).writeBytes(byteArrayOf(4, 5, 6))
-
-        assertThat(manager.isAbiDownloaded(EngineType.GECKOVIEW, abi)).isFalse()
-        assertThat(manager.isEngineDownloaded(EngineType.GECKOVIEW)).isFalse()
-        File(abiDir, "libmozglue.so").writeBytes(byteArrayOf(1))
-
-        assertThat(manager.isAbiDownloaded(EngineType.GECKOVIEW, abi)).isTrue()
-        assertThat(manager.isEngineDownloaded(EngineType.GECKOVIEW)).isTrue()
+    @Test
+    fun `a foreign runtime cannot enable preview`() {
+        val type = EngineType.GECKOVIEW
+        val abi = GeckoEngineDownloader.SUPPORTED_ABIS.first { it != manager.getDevicePrimaryAbi() }
+        val dir = manager.getAbiDir(type, abi)
+        for (name in EngineFileManager.requiredGeckoLibraries) File(dir, name).writeBytes(byteArrayOf(1))
+        manager.getOmniJaFile(type).writeBytes(geckoPrefs(abi, 1))
+        assertThat(manager.isAbiDownloaded(type, abi)).isTrue()
+        assertThat(manager.isEngineDownloaded(type)).isFalse()
     }
 
     @Test
@@ -82,18 +92,14 @@ class EngineFileManagerTest {
     fun `listEngineNativeLibs and size include downloaded files`() {
         val abiDirA = manager.getAbiDir(EngineType.GECKOVIEW, "arm64-v8a")
         val abiDirB = manager.getAbiDir(EngineType.GECKOVIEW, "x86_64")
-        File(abiDirA, "libxul.so").writeBytes(byteArrayOf(1, 2, 3, 4))
-        File(abiDirA, "libmozglue.so").writeBytes(byteArrayOf(9))
-        File(abiDirB, "libxul.so").writeBytes(byteArrayOf(5, 6))
-
+        for (name in EngineFileManager.requiredGeckoLibraries) File(abiDirA, name).writeBytes(byteArrayOf(1))
+        for (name in EngineFileManager.requiredGeckoLibraries.dropLast(1)) File(abiDirB, name).writeBytes(byteArrayOf(1))
         assertThat(manager.listEngineNativeLibs(EngineType.GECKOVIEW).keys).containsExactly("arm64-v8a")
-        File(abiDirB, "libmozglue.so").writeBytes(byteArrayOf(9))
-
+        File(abiDirB, EngineFileManager.requiredGeckoLibraries.last()).writeBytes(byteArrayOf(1))
         val libs = manager.listEngineNativeLibs(EngineType.GECKOVIEW)
-
         assertThat(libs.keys).containsExactly("arm64-v8a", "x86_64")
         assertThat(libs["arm64-v8a"]!!.map { it.name }).containsAtLeast("libxul.so", "libmozglue.so")
-        assertThat(manager.getEngineSize(EngineType.GECKOVIEW)).isEqualTo(8L)
+        assertThat(manager.getEngineSize(EngineType.GECKOVIEW)).isEqualTo(2L * EngineFileManager.requiredGeckoLibraries.size)
     }
 
     @Test
