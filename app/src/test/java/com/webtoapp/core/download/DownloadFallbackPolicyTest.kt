@@ -106,7 +106,8 @@ class DownloadFallbackPolicyTest {
                 .build()
         }.build()
 
-        val outcome = engine().downloadFileEx("https://mirror/pkg.zip", destFile, "Unit", client = client)
+        val outcome = engine().downloadFileEx("https://mirror/pkg.zip", destFile, "Unit",
+            expectedSha256 = "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5", client = client)
 
         assertThat(outcome).isEqualTo(DependencyDownloadEngine.Outcome.SUCCESS)
         assertThat(ranges).containsExactly("bytes=7-", null).inOrder()

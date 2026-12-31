@@ -50,7 +50,14 @@
 
 1. 通过 `PortManager` 以配置的冲突策略分配端口;实现真正的停止处理器。
 2. 当 fork+exec 进程需要宿主 DNS/proxy 环境时,接入 `LocalDnsBridgeProxy`。
-3. 大型依赖 / 引擎 / 运行时下载使用 `NetworkModule.downloadClient`。
+3. 大文件 GET 下载通过 `ArtifactDownload.fetch` 使用 `NetworkModule.downloadClient`。指定稳定的目标路径和大小上限，有 SHA-256 和准确大小时一并传入。Android 依赖仍由 `DependencyDownloadEngine` 处理下载确认、暂停和慢速换源。
+
+### 验证大文件断点续传
+
+- 按优先级列出同一文件的下载地址。GeckoView 使用 Mozilla Maven 和 [仓库配置](https://maven.mozilla.org/config.js) 公布的源站。升级版本时，逐个架构核对 AAR 大小和对应的 `.sha256`，同步更新代码中的校验值。
+- 断点文件应放在导出临时目录之外。固定 SHA-256 的文件可以跨站续传。没有固定摘要时，只有同一地址提供强 ETag 才能用 `If-Range` 续传。长度和格式检查无法证明文件来源。
+- 下载器逐段核对起点、终点和总长度。服务器返回完整文件时从头写入，校验通过后才替换目标。网页下载按来源隔离 Cookie 和请求头，POST 下载沿用浏览器收到的响应。
+- 运行 `ArtifactDownloadTest`、`DownloadFallbackPolicyTest`、`UpdateRoutesTest`、`TemplateDownloaderTest` 和 `WebDownloadTransferTest`。验证通用包时，把四个固定版本的 AAR 以 `<abi>.aar` 命名，放入可写目录。将 `WTA_GECKO_FIXTURES` 指向该目录，运行 `GeckoExportTest`。测试会模拟每个架构下载中断、从另一地址续传，并检查 APK 和 AAB 内容。
 
 ## 验证 Android 网页下载
 

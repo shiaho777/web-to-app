@@ -50,7 +50,14 @@ Run `python3 scripts/desktop/verify-pages.py build/page-runtimes` on the target 
 
 1. Allocate ports through `PortManager` with the configured conflict policy; implement real stop handlers.
 2. Wire fork+exec processes into `LocalDnsBridgeProxy` when they need host DNS/proxy env.
-3. Use `NetworkModule.downloadClient` for large dependency / engine / runtime downloads.
+3. Use `ArtifactDownload.fetch` with `NetworkModule.downloadClient` for large GET downloads. Pass a stable destination, a size limit, a SHA-256 digest and the expected size when available. For Android dependencies, keep the consent prompt, pause controls and slow-source handling in `DependencyDownloadEngine`.
+
+### Recover interrupted downloads
+
+- Supply ordered URLs for the same artifact. GeckoView uses Mozilla Maven and the origin published in [Mozilla’s repository configuration](https://maven.mozilla.org/config.js). When upgrading, check the size and SHA-256 of each ABI against the corresponding Maven AAR and its `.sha256` file. Update the pins with the version.
+- Keep partial files outside export staging directories. A pinned SHA-256 allows reuse across hosts. Without a pin, resume only on the same URL with a strong ETag and `If-Range`. Length and format checks alone cannot establish authenticity.
+- The downloader checks the start, end and total of each range, truncates on a full response and replaces the destination after verification. For web content keep cookies and request headers scoped to their origins. Preserve browser responses for POST downloads.
+- Run `ArtifactDownloadTest`, `DownloadFallbackPolicyTest`, `UpdateRoutesTest`, `TemplateDownloaderTest` and `WebDownloadTransferTest`. To exercise a universal export, set `WTA_GECKO_FIXTURES` to a writable directory containing the four pinned AARs named `<abi>.aar` and run `GeckoExportTest`. It simulates an interrupted download of each archive, resumes on the other host and checks APK and AAB contents.
 
 ## Verify Android web downloads
 

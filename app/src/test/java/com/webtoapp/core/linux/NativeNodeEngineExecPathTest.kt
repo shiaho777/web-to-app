@@ -28,7 +28,9 @@ class NativeNodeEngineExecPathTest {
             .substringAfter("internal suspend fun downloadFile", "")
             .substringBefore("private suspend fun extractTarGz")
         assertWithMessage("downloadFile must use NetworkModule.downloadClient")
-            .that(download).contains("NetworkModule.downloadClient.newCall(")
+            .that(download).contains("ArtifactDownload.fetch(NetworkModule.downloadClient,")
+        assertWithMessage("build tools require a pinned archive digest")
+            .that(download).contains("sha256 = tarballHashes.getValue(")
         assertWithMessage("esbuild downloads must not open raw HttpURLConnections")
             .that(esbuild + download).doesNotContain("HttpURLConnection")
     }

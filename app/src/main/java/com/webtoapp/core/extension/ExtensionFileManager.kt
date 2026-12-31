@@ -1,5 +1,6 @@
 package com.webtoapp.core.extension
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
 import android.net.Uri
 import com.webtoapp.core.i18n.Strings
@@ -153,6 +154,8 @@ class ExtensionFileManager(private val context: Context) {
                 return@withContext ImportResult.Error(downloadError)
             }
             importChromeExtensionFromFile(crxFile, cleanId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to install Chrome extension from store: $cleanId", e)
             ImportResult.Error("Install failed: ${e.message}")
@@ -161,71 +164,39 @@ class ExtensionFileManager(private val context: Context) {
         }
     }
 
-    private fun downloadCrxFromStore(
+    private suspend fun downloadCrxFromStore(
         storeId: String,
         dest: File,
         onProgress: (DownloadProgress) -> Unit
     ): String? {
         val prodVersions = listOf("132.0.0.0", "138.0.0.0", "124.0.0.0")
+        var invalid = false
         for (pv in prodVersions) {
             try {
                 val url = "https://clients2.google.com/service/update2/crx" +
                     "?response=redirect&acceptformat=crx2,crx3&prodversion=$pv" +
                     "&x=id%3D$storeId%26installsource%3Dondemand%26uc"
-                val request = Request.Builder()
-                    .url(url)
-                    .header("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/$pv Safari/537.36")
-                    .build()
-                NetworkModule.downloadClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        AppLogger.w(TAG, "CRX download HTTP ${response.code} for $storeId (prodversion=$pv)")
-                        return@use
-                    }
-                    val body = response.body ?: return@use
-                    val reportedTotal = body.contentLength().coerceAtLeast(0L)
-                    dest.outputStream().use { out ->
-                        var total = 0L
-                        var lastEmit = 0L
-                        var startTime = 0L
-                        val buffer = ByteArray(64 * 1024)
-                        body.byteStream().use { input ->
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read == -1) break
-                                if (startTime == 0L) startTime = System.currentTimeMillis()
-                                total += read
-                                if (total > MAX_EXTENSION_SIZE) {
-                                    AppLogger.w(TAG, "CRX exceeds max size, aborting: $storeId")
-                                    return "Extension too large (max 50MB)"
-                                }
-                                out.write(buffer, 0, read)
-                                val now = System.currentTimeMillis()
-                                if (now - lastEmit > 150) {
-                                    lastEmit = now
-                                    val elapsedSec = ((now - startTime).coerceAtLeast(1L)) / 1000.0
-                                    val speed = if (elapsedSec > 0) (total / elapsedSec).toLong() else 0L
-                                    onProgress(
-                                        DownloadProgress(
-                                            phase = Strings.cwsDlModule,
-                                            downloadedBytes = total,
-                                            totalBytes = reportedTotal,
-                                            speedBytesPerSec = speed
-                                        )
-                                    )
-                                }
-                            }
-                        }
+                var lastEmit = 0L
+                ArtifactDownload.fetch(
+                    NetworkModule.downloadClient, listOf(url), dest, limit = MAX_EXTENSION_SIZE,
+                    partial = File(tempDir, "store_${storeId}_$pv.part"), attempts = 2,
+                    validate = { ChromeExtensionParser.isCrxFile(it) }
+                ) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastEmit > 150 || it.received == it.total) {
+                        lastEmit = now
+                        onProgress(DownloadProgress(Strings.cwsDlModule, it.received, it.total.coerceAtLeast(0), it.speed))
                     }
                 }
-                if (dest.exists() && dest.length() > 0 && ChromeExtensionParser.isCrxFile(dest)) {
-                    AppLogger.i(TAG, "Downloaded CRX for $storeId (${dest.length() / 1024} KB, prodversion=$pv)")
-                    return null
-                }
+                return null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
+                if (e is ArtifactDownload.Corrupt) invalid = true
                 AppLogger.w(TAG, "CRX download attempt failed (prodversion=$pv): $storeId", e)
             }
         }
-        return if (dest.exists() && dest.length() > 0 && !ChromeExtensionParser.isCrxFile(dest)) {
+        return if (invalid) {
             "Downloaded file is not a valid Chrome extension (CRX). " +
                 "The store may have restricted this extension, or the download was interrupted."
         } else {

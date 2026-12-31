@@ -1,5 +1,7 @@
 package com.webtoapp.core.frontend
 
+import com.webtoapp.core.download.ArtifactDownload
+import okio.ByteString.Companion.encodeUtf8
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.network.NetworkModule
@@ -8,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
@@ -74,13 +75,15 @@ class GitHubRepoFetcher(private val context: Context) {
         var lastError: String? = null
         for (br in branchCandidates) {
             val zipUrl = "https://github.com/${spec.owner}/${spec.repo}/archive/refs/heads/$br.zip"
-            val candidates = listOf(zipUrl)
+            val candidates = listOf(zipUrl, "https://codeload.github.com/${spec.owner}/${spec.repo}/zip/refs/heads/$br")
             log("Trying branch: $br (${candidates.size} url candidate(s))")
 
             for (candidate in candidates) {
                 log("Download: $candidate")
                 val download = try {
                     downloadToTempFile(candidate)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     log("Download error: ${e.message}")
                     AppLogger.w(TAG, "Download failed: $candidate", e)
@@ -119,39 +122,20 @@ class GitHubRepoFetcher(private val context: Context) {
         fail(lastError ?: "Failed to download repository (check URL and branch)")
     }
 
-    private fun downloadToTempFile(url: String): File? {
-        val req = Request.Builder().url(url).get().build()
-        NetworkModule.downloadClient.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) {
-                log("HTTP ${resp.code}")
-                return null
+    private suspend fun downloadToTempFile(url: String): File {
+        val target = File.createTempFile("gh_repo_", ".zip", context.cacheDir)
+        val key = url.encodeUtf8().sha256().hex()
+        try {
+            ArtifactDownload.fetch(NetworkModule.downloadClient, listOf(url), target,
+                limit = MAX_DOWNLOAD_SIZE, partial = File(context.cacheDir, "gh_repo_$key.part"),
+                validate = { file -> java.util.zip.ZipFile(file).use { it.size() > 0 } }
+            ) {
+                _state.value = GitHubFetchState.Downloading(it.fraction, url)
             }
-            val body = resp.body ?: return null
-            val total = body.contentLength()
-            val tempFile = File(context.cacheDir, "gh_repo_${System.currentTimeMillis()}.zip")
-            try {
-                body.byteStream().use { input ->
-                    FileOutputStream(tempFile).use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var totalRead = 0L
-                        var read: Int
-                        _state.value = GitHubFetchState.Downloading(0f, url)
-                        while (input.read(buf).also { read = it } != -1) {
-                            out.write(buf, 0, read)
-                            totalRead += read
-                            if (totalRead > MAX_DOWNLOAD_SIZE) {
-                                throw IllegalStateException("Archive larger than ${MAX_DOWNLOAD_SIZE / 1024 / 1024} MB")
-                            }
-                            val progress = if (total > 0) (totalRead.toFloat() / total).coerceIn(0f, 1f) else 0f
-                            _state.value = GitHubFetchState.Downloading(progress, url)
-                        }
-                    }
-                }
-                return tempFile
-            } catch (e: Exception) {
-                tempFile.delete()
-                throw e
-            }
+            return target
+        } catch (error: Exception) {
+            target.delete()
+            throw error
         }
     }
 
@@ -184,7 +168,6 @@ class GitHubRepoFetcher(private val context: Context) {
                     }
 
                     val target = File(extractDir, entryName).canonicalFile
-                    // + File.separator: a bare prefix match lets sibling directories through.
                     if (!target.path.startsWith(extractDir.canonicalPath + File.separator)) {
                         AppLogger.w(TAG, "Skip unsafe zip entry: $entryName")
                         zis.closeEntry()

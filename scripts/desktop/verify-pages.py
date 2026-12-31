@@ -18,7 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-from runtime_pack import digest, native_target
+from artifact_download import pinned
+from runtime_pack import native_target
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,13 +82,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def fetch(cache, name, sha, tag):
-    file = cache / name
-    if not file.exists():
-        subprocess.run(["gh", "release", "download", tag, "--repo", "shiaho777/webtoapp-desktop-templates",
-                        "--pattern", name, "--dir", cache], check=True)
-    if digest(file) != sha:
-        raise ValueError(f"Unexpected digest for {name}")
-    return file
+    return pinned(cache / name, {"repo": "shiaho777/webtoapp-desktop-templates", "tag": tag, "sha256": sha})
 
 
 def launcher(work, cache, identifier):

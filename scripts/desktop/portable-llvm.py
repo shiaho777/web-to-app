@@ -5,19 +5,12 @@ import io
 import json
 import re
 import shutil
-import subprocess
 import tarfile
 import tempfile
 import zlib
 from pathlib import Path
 
-
-def download(url, path):
-    if not path.exists():
-        tmp = path.with_suffix(".part")
-        subprocess.run(["curl", "--proto", "=https", "--proto-redir", "=https", "-fsSL", "--retry", "4", url, "-o", tmp], check=True)
-        tmp.replace(path)
-    return path.read_bytes()
+from artifact_download import download
 
 
 def member(data):
@@ -45,7 +38,14 @@ def prepare(base, arch):
     cache = base / "alpine" / arch
     cache.mkdir(parents=True, exist_ok=True)
     url = f"https://dl-cdn.alpinelinux.org/alpine/v3.21/main/{arch}/"
-    index = download(url + "APKINDEX.tar.gz", cache / "APKINDEX.tar.gz")
+    def valid_index(path):
+        try:
+            with tarfile.open(path, mode="r:gz") as apk:
+                return bool(apk.extractfile("APKINDEX").read())
+        except (tarfile.TarError, OSError, EOFError, KeyError):
+            return False
+
+    index = download(cache / "APKINDEX.tar.gz", [url + "APKINDEX.tar.gz"], valid_index).read_bytes()
     with tarfile.open(fileobj=io.BytesIO(index), mode="r:gz") as apk:
         rows = apk.extractfile("APKINDEX").read().decode().strip().split("\n\n")
     records = {}
@@ -78,7 +78,15 @@ def prepare(base, arch):
         for name, info in sorted(packages.items()):
             asset = name + "-" + info["V"] + ".apk"
             print(arch, asset, flush=True)
-            data = download(url + asset, cache / asset)
+            def valid_package(path):
+                try:
+                    with package(path.read_bytes(), info["C"]):
+                        return True
+                except (ValueError, tarfile.TarError, zlib.error, OSError, EOFError, KeyError):
+                    return False
+
+            mirror = url.replace("dl-cdn.alpinelinux.org", "dl-2.alpinelinux.org")
+            data = download(cache / asset, [url + asset, mirror + asset], valid_package).read_bytes()
             info["sha256"] = hashlib.sha256(data).hexdigest()
             with package(data, info["C"]) as archive:
                 for entry in archive:

@@ -1,5 +1,6 @@
 package com.webtoapp.core.linux
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
 import com.google.gson.JsonObject
 import com.webtoapp.core.download.DependencyDownloadEngine
@@ -15,18 +16,13 @@ import com.webtoapp.util.GsonProvider
 import com.webtoapp.util.destroyForciblyCompat
 import com.webtoapp.util.waitForCompat
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Request
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -191,17 +187,14 @@ object LocalBuildEnvironment {
 
         target.parentFile?.mkdirs()
         com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("Composer $COMPOSER_VERSION")
-        val staged = File.createTempFile("composer-", ".phar", target.parentFile)
+        val staged = File(target.parentFile, "composer-$COMPOSER_VERSION.phar")
         try {
             var lastError: IOException? = null
             for (url in composerPharUrls(DownloadMirrorPreference.prefersChina(context))) {
                 val sourceLabel = if (url == COMPOSER_OFFICIAL_URL) Strings.localBuildComposerSourceOfficial else Strings.localBuildComposerSourceMirror
                 onProgress(Strings.localBuildDownloadComposer.format(COMPOSER_VERSION, sourceLabel), 0.5f)
                 try {
-                    downloadFile(url, staged)
-                    if (DependencyDownloadEngine.sha256Of(staged) != COMPOSER_SHA256) {
-                        throw IOException(Strings.downloadIntegrityFailed.replaceFirst("%s", url.toHttpUrl().host))
-                    }
+                    ArtifactDownload.fetch(NetworkModule.downloadClient, listOf(url), staged, COMPOSER_SHA256, attempts = 2)
                 } catch (e: IOException) {
                     lastError = e
                     AppLogger.w(TAG, "Composer download from $url failed: ${e.message}")
@@ -834,7 +827,7 @@ object LocalBuildEnvironment {
         targetDir.parentFile?.mkdirs()
         com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload(displayName)
         val staged = File(targetDir.parentFile, ".${targetDir.name}.install")
-        val tempFile = File.createTempFile("wta-tool", ".tgz", context.cacheDir)
+        val tempFile = File(context.cacheDir, "wta-tool-${targetDir.name}.tgz")
         try {
             var lastError: Exception? = null
             for (url in tarballUrls) {
@@ -876,47 +869,23 @@ object LocalBuildEnvironment {
         }
     }.getOrDefault(false)
 
+    private val tarballHashes = mapOf(
+        "android-arm-0.20.0.tgz" to "d1b39e8ece98edf1dba325786b9394e2c1aaf784300dad167f9a3b869bf51694",
+        "android-arm64-0.20.0.tgz" to "d2614f63b7401e2d8af5774adab24256ee24c6b79fe63e90c4590491cb0153cc",
+        "android-x64-0.20.0.tgz" to "175b4a564075d38319388f133cb7c7ab8ca0219d5ffe16cbfda5c8fcc20a3aa1",
+        "npm-10.9.0.tgz" to "c12def16fe3efdc80b1e652d60903d807ac4b78b9e7c3e76f633f4b13a32897c",
+        "pnpm-9.15.9.tgz" to "cf86a7ad764406395d4286a6d09d730711720acc6d93e9dce9ac7ac4dc4a28a7",
+        "yarn-1.22.22.tgz" to "c17d3797fb9a9115bf375e31bfd30058cac6bc9c3b8807a3d8cb2094794b51ca",
+    )
+
     internal suspend fun downloadFile(
         url: String,
         targetFile: File,
         onProgress: (Float) -> Unit = {}
-    ) = coroutineScope {
-        ensureActive()
-        val request = Request.Builder().url(url).build()
-        val call = NetworkModule.downloadClient.newCall(request)
-        val watcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                call.cancel()
-            }
-        }
-        try {
-            call.execute().use { response ->
-                if (!response.isSuccessful) throw IOException("${response.request.url.host} HTTP ${response.code}")
-                val body = response.body ?: throw IOException(Strings.downloadReturnedEmpty)
-                val total = body.contentLength()
-                var downloaded = 0L
-                body.byteStream().use { input ->
-                    targetFile.outputStream().use { output ->
-                        val buffer = ByteArray(32 * 1024)
-                        while (true) {
-                            ensureActive()
-                            val count = input.read(buffer)
-                            if (count == -1) break
-                            output.write(buffer, 0, count)
-                            downloaded += count
-                            if (total > 0) onProgress(downloaded.toFloat() / total)
-                        }
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            ensureActive()
-            throw e
-        } finally {
-            watcher.cancel()
-        }
+    ) {
+        ArtifactDownload.fetch(NetworkModule.downloadClient, listOf(url), targetFile,
+            sha256 = tarballHashes.getValue(url.substringAfterLast('/')), attempts = 2,
+            validate = ::isGzipFile) { onProgress(it.fraction) }
     }
 
     private suspend fun extractTarGz(archive: File, destinationDir: File) {

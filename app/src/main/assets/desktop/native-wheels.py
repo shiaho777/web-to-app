@@ -10,7 +10,6 @@ import tarfile
 import zipfile
 from email.parser import BytesParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlsplit
 from pip._vendor import requests
 from pip._vendor.packaging.requirements import Requirement
 from pip._vendor.packaging.specifiers import SpecifierSet
@@ -24,23 +23,19 @@ plan = root / "plan.json"
 limit = 128 * 1024 * 1024
 
 
-def fetch(url, maximum, dest=None):
-    parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname not in ("pypi.org", "files.pythonhosted.org"):
-        raise ValueError("PyPI URL")
-    with requests.get(url, stream=True, timeout=(12, 45), allow_redirects=False) as response:
-        if response.status_code != 200:
-            raise ValueError(f"PyPI HTTP {response.status_code}")
-        size = 0
-        checksum = hashlib.sha256()
-        with dest.open("wb") if dest else io.BytesIO() as stream:
+def releases_for(name):
+    url = f"https://pypi.org/pypi/{name}/json"
+    with requests.Session() as session:
+        session.mount("https://", requests.adapters.HTTPAdapter(max_retries=2))
+        with session.get(url, stream=True, timeout=(12, 45), allow_redirects=False) as response:
+            if response.status_code != 200:
+                raise ValueError(f"PyPI HTTP {response.status_code}")
+            body = bytearray()
             for chunk in response.iter_content(65536):
-                size += len(chunk)
-                if size > maximum:
+                body.extend(chunk)
+                if len(body) > 32 * 1024 * 1024:
                     raise ValueError("PyPI size")
-                checksum.update(chunk)
-                stream.write(chunk)
-            return checksum.hexdigest() if dest else json.loads(stream.getvalue())
+            return json.loads(body)["releases"]
 
 
 def unpack(archive):
@@ -99,12 +94,12 @@ def extensions():
     return output
 
 
-def prepare():
+def resolve():
     req = Requirement(requested)
     if req.url:
         raise ValueError("PyPI requirement")
     name = canonicalize_name(req.name)
-    releases = fetch(f"https://pypi.org/pypi/{name}/json", 32 * 1024 * 1024)["releases"]
+    releases = releases_for(name)
     versions = [version for version in releases if re.fullmatch(r"[0-9]+(?:[.][0-9]+)*(?:(?:a|b|rc|[.]post|[.]dev)[0-9]+)?", version)]
     for version in sorted(req.specifier.filter(versions), key=Version, reverse=True):
         asset = next((item for item in releases[version] if item["packagetype"] == "sdist"
@@ -114,9 +109,14 @@ def prepare():
             break
     else:
         raise ValueError(f"{requested} · sdist")
+    (root / "asset.json").write_text(json.dumps(dict(name=name, version=version, url=asset["url"],
+                                                     size=asset["size"], sha256=asset["digests"]["sha256"])))
+
+
+def prepare():
+    asset = json.loads((root / "asset.json").read_text())
+    name, version = asset["name"], asset["version"]
     archive = root / "source.tar.gz"
-    if fetch(asset["url"], limit, archive) != asset["digests"]["sha256"]:
-        raise ValueError("sdist SHA-256")
     unpack(archive)
     info = BytesParser().parsebytes((source / "PKG-INFO").read_bytes())
     if canonicalize_name(info["Name"]) != name or Version(info["Version"]) != Version(version):
@@ -163,7 +163,9 @@ def wheel():
         archive.writestr(f"{dist}/RECORD", record.getvalue())
 
 
-if operation == "prepare":
+if operation == "resolve":
+    resolve()
+elif operation == "prepare":
     prepare()
 else:
     wheel()

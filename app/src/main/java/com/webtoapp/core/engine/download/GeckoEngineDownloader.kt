@@ -1,5 +1,6 @@
 package com.webtoapp.core.engine.download
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
 import com.webtoapp.core.engine.EngineType
 import com.webtoapp.core.logging.AppLogger
@@ -31,13 +32,21 @@ sealed class DownloadState {
 
 class GeckoEngineDownloader(
     private val context: Context,
-    private val fileManager: EngineFileManager
+    private val fileManager: EngineFileManager,
+    private val client: Call.Factory = NetworkModule.downloadClient
 ) {
     companion object {
         private const val TAG = "GeckoEngineDownloader"
+        private const val MAVEN_ORIGIN = "https://maven-default-s3-serving-bucket-7i7fa3jmv07w.s3.amazonaws.com"
         private const val MAVEN_BASE_URL = "https://maven.mozilla.org/maven2/org/mozilla/geckoview"
         const val DEFAULT_VERSION = "142.0.20250827004350"
-        val SUPPORTED_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        private val artifacts = mapOf(
+            "arm64-v8a" to (83122688L to "d888c4e1671a398025c247498175660ba37c4e4940023e20ac63a04f8741b3c5"),
+            "armeabi-v7a" to (80593176L to "3ef34a457f8ef80fc5572598571296011084a5063dd00680c3a892c137b32010"),
+            "x86_64" to (88241030L to "19d3360ae5907fac173fa3dc46d81004d0b8bbe58786eaf88a46c15fa22ff20f"),
+            "x86" to (92639074L to "521f992320a55ffb469bdcb20deaa44ec905b8de2cceadc24f7a399e6818d397")
+        )
+        val SUPPORTED_ABIS = artifacts.keys.toList()
         private val installLock = Mutex()
     }
 
@@ -79,9 +88,9 @@ class GeckoEngineDownloader(
                             state.value = DownloadState.Completed
                             return@withLock true
                         }
-                        val archive = File.createTempFile("geckoview-", ".aar", context.cacheDir)
+                        val archive = File(context.cacheDir, "geckoview-$target.aar")
                         try {
-                            fetch(getDownloadUrl(target, candidate), archive)
+                            fetch(target, candidate, archive)
                             checkActive()
                             state.value = DownloadState.Extracting
                             installArchive(archive, target, candidate)
@@ -130,38 +139,24 @@ class GeckoEngineDownloader(
         if (cancelRequested) throw CancellationException()
     }
 
-    private suspend fun fetch(url: String, archive: File) {
-        val call = NetworkModule.downloadClient.newCall(Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build())
-        request = call
-        checkActive()
-        call.execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val body = response.body ?: throw IOException("HTTP ${response.code}")
-            val total = body.contentLength()
-            val started = System.nanoTime()
-            var last = started
-            var received = 0L
-            state.value = DownloadState.Downloading(0, total, 0)
-            archive.outputStream().buffered().use { output ->
-                val input = body.byteStream()
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    checkActive()
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    output.write(buffer, 0, n)
-                    received += n
-                    val now = System.nanoTime()
-                    if (now - last >= 200_000_000L || received == total) {
-                        val speed = (received * 1e9 / (now - started).coerceAtLeast(1)).toLong()
-                        state.value = DownloadState.Downloading(received, total, speed)
-                        last = now
-                    }
-                }
+    private suspend fun fetch(abi: String, version: String, archive: File) {
+        val pin = artifacts[abi].takeIf { version == DEFAULT_VERSION }
+        val direct = getDownloadUrl(abi, version)
+        val routes = if (pin == null) listOf(direct) else listOf(
+            direct, MAVEN_ORIGIN + direct.removePrefix("https://maven.mozilla.org")
+        )
+        var last = 0L
+        ArtifactDownload.fetch(
+            client, routes, archive,
+            sha256 = pin?.second, size = pin?.first, limit = 256L * 1024 * 1024,
+            onCall = { request = it }, checkActive = ::checkActive
+        ) {
+            val now = System.nanoTime()
+            if (now - last >= 200_000_000L || it.received == it.total) {
+                state.value = DownloadState.Downloading(it.received, it.total, it.speed)
+                last = now
             }
-            if (received == 0L || total > 0 && received != total) throw IOException("$received / $total B")
         }
-        request = null
     }
 
     internal suspend fun installArchive(archive: File, abi: String, version: String) {

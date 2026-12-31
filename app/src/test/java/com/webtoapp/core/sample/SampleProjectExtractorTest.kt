@@ -1,5 +1,6 @@
 package com.webtoapp.core.sample
 
+import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import com.webtoapp.ui.appearance.AppearanceStore
 import com.webtoapp.ui.appearance.Palette
@@ -21,7 +22,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = Application::class)
 class SampleProjectExtractorTest {
 
     @Rule @JvmField
