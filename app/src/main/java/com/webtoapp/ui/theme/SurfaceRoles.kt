@@ -24,8 +24,5 @@ internal fun ColorScheme.tonalSurfaces(): ColorScheme {
     )
 }
 
-internal val ColorScheme.toolbarSurface: Color
-    get() = lerp(surfaceContainer, primary, if (surface.luminance() < onSurface.luminance()) .048f else .042f)
-
 internal val ColorScheme.raisedSurface: Color
     get() = lerp(surfaceContainer, primary, if (surface.luminance() < onSurface.luminance()) .082f else .035f)

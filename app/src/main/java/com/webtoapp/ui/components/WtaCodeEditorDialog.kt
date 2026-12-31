@@ -1,6 +1,5 @@
 package com.webtoapp.ui.components
 
-import com.webtoapp.ui.theme.toolbarSurface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -313,66 +312,64 @@ fun WtaCodeEditorDialog(
             shape = RectangleShape
         ) {
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
-                Surface(color = colors.toolbarSurface) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Tiny),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Tiny),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WtaIconButton(
+                        onClick = requestDismiss,
+                        enabled = !saving,
+                        icon = Icons.Rounded.Close,
+                        contentDescription = Strings.close
+                    )
+                    Text(
+                        text = Strings.codeEditorTitle,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AnimatedVisibility(
+                        visible = isModified,
+                        enter = WtaPopIn,
+                        exit = WtaPopOut
                     ) {
-                        WtaIconButton(
-                            onClick = requestDismiss,
-                            enabled = !saving,
-                            icon = Icons.Rounded.Close,
-                            contentDescription = Strings.close
-                        )
-                        Text(
-                            text = Strings.codeEditorTitle,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = colors.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AnimatedVisibility(
-                            visible = isModified,
-                            enter = WtaPopIn,
-                            exit = WtaPopOut
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(end = WtaSpacing.Tiny)
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.primary)
-                            )
-                        }
-                        WtaIconButton(
-                            onClick = { softWrap = !softWrap },
-                            icon = Icons.AutoMirrored.Rounded.WrapText,
-                            contentDescription = Strings.codeEditorSoftWrap,
-                            tonal = softWrap
-                        )
-                        WtaIconButton(
-                            onClick = { toggleSearch() },
-                            icon = Icons.Rounded.Search,
-                            contentDescription = Strings.codeEditorFind,
-                            tonal = showSearch
-                        )
-                        val canSave = canSaveEmpty || codeText.isNotBlank()
-                        WtaButton(
-                            onClick = { onSave(codeText) },
-                            text = if (saving) Strings.saving else Strings.btnSave,
-                            variant = WtaButtonVariant.Primary,
-                            size = WtaButtonSize.Small,
-                            enabled = canSave && !saving,
-                            leadingIcon = Icons.Rounded.Save,
+                        Box(
                             modifier = Modifier
-                                .padding(start = WtaSpacing.Tiny)
-                                .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                                .padding(end = WtaSpacing.Tiny)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(colors.primary)
                         )
                     }
+                    WtaIconButton(
+                        onClick = { softWrap = !softWrap },
+                        icon = Icons.AutoMirrored.Rounded.WrapText,
+                        contentDescription = Strings.codeEditorSoftWrap,
+                        tonal = softWrap
+                    )
+                    WtaIconButton(
+                        onClick = { toggleSearch() },
+                        icon = Icons.Rounded.Search,
+                        contentDescription = Strings.codeEditorFind,
+                        tonal = showSearch
+                    )
+                    val canSave = canSaveEmpty || codeText.isNotBlank()
+                    WtaButton(
+                        onClick = { onSave(codeText) },
+                        text = if (saving) Strings.saving else Strings.btnSave,
+                        variant = WtaButtonVariant.Primary,
+                        size = WtaButtonSize.Small,
+                        enabled = canSave && !saving,
+                        leadingIcon = Icons.Rounded.Save,
+                        modifier = Modifier
+                            .padding(start = WtaSpacing.Tiny)
+                            .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 notice?.invoke()

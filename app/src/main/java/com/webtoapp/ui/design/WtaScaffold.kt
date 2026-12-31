@@ -1,14 +1,10 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -23,15 +19,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CornerSize
-import com.webtoapp.ui.theme.toolbarSurface
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
@@ -45,7 +36,6 @@ fun WtaScreen(
     snackbarHostState: SnackbarHostState? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-
     titleContent: (@Composable () -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
@@ -53,17 +43,9 @@ fun WtaScreen(
     contentPadding: PaddingValues = PaddingValues(),
     content: @Composable BoxScope.(PaddingValues) -> Unit
 ) {
-
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val tonal = LocalTonalControls.current
-    val colors = MaterialTheme.colorScheme
-    val panel = if (tonal) Modifier.clip(MaterialTheme.shapes.extraLarge.copy(
-        bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)
-    )) else Modifier
-
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = colors.background,
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = {
             snackbarHostState?.let { state ->
                 SnackbarHost(hostState = state) { data ->
@@ -84,8 +66,7 @@ fun WtaScreen(
                 subtitle = subtitle,
                 onBack = onBack,
                 actions = actions,
-                titleContent = titleContent,
-                scrollBehavior = scrollBehavior
+                titleContent = titleContent
             )
         },
         bottomBar = bottomBar,
@@ -96,9 +77,7 @@ fun WtaScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(if (tonal) colors.toolbarSurface else colors.background)
-                .then(panel)
-                .background(colors.background)
+                .clipToBounds()
                 .padding(contentPadding)
         ) {
             content(padding)
@@ -150,73 +129,55 @@ fun WtaTopBar(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-
-    titleContent: (@Composable () -> Unit)? = null,
-    scrollBehavior: TopAppBarScrollBehavior? = null
+    titleContent: (@Composable () -> Unit)? = null
 ) {
-    val tonal = LocalTonalControls.current
     val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier) {
-        TopAppBar(
-            title = {
-                if (titleContent != null) {
-                    titleContent()
-                } else if (subtitle.isNullOrBlank()) {
+    TopAppBar(
+        modifier = modifier,
+        title = {
+            if (titleContent != null) {
+                titleContent()
+            } else if (subtitle.isNullOrBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Column(horizontalAlignment = Alignment.Start) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                } else {
-                    Column(horizontalAlignment = Alignment.Start) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            },
-            navigationIcon = {
-                if (onBack != null) {
-                    WtaIconButton(
-                        onClick = onBack,
-                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = Strings.back
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            },
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = if (tonal) colors.toolbarSurface else colors.background,
-                scrolledContainerColor = if (tonal) colors.surfaceContainerHigh else colors.surfaceContainer,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            scrollBehavior = scrollBehavior
+            }
+        },
+        navigationIcon = {
+            if (onBack != null) {
+                WtaIconButton(
+                    onClick = onBack,
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = Strings.back
+                )
+            }
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.background,
+            scrolledContainerColor = colors.background,
+            titleContentColor = colors.onSurface,
+            navigationIconContentColor = colors.onSurface,
+            actionIconContentColor = colors.onSurfaceVariant
         )
-
-        val fraction = if (tonal) 0f else scrollBehavior?.state?.overlappedFraction ?: 0f
-        val dividerAlpha = (fraction * 2f).coerceIn(0f, 1f)
-        if (!tonal && dividerAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(0.5.dp)
-                    .background(
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha * 0.7f)
-                    )
-            )
-        }
-    }
+    )
 }
