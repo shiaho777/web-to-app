@@ -2,6 +2,8 @@
 
 如果预览生效，安装导出的 APK 后却恢复默认值，可以沿导出路径逐步检查。Gson 会忽略不认识的键。即使字段名只差一个字母，构建也可能成功，运行时却读不到期望的值。
 
+这里的检查覆盖 Android。通用配置还需沿 [DesktopProject 到启动器](/zh/developer/desktop-export) 追踪桌面 JSON 字段、默认值和脚本或原生读取方。参见[下载位置示例](/zh/developer/standards)。
+
 ## 添加一个影响生成 APK 的设置
 
 以「网页字体大小」为例，在 `app/src/main/java/com/webtoapp/` 下搜索 `textZoomPercent`。

@@ -8,6 +8,8 @@ On [My Apps](/guide/main-screen/my-apps), tap **Select apps**, choose projects, 
 
 Before upgrading or changing devices, open [⋮ → Data Backup](/guide/main-screen/more), choose **Export Data** and save the ZIP file off the device.
 
+To keep publishing updates, include the signing keys and keep the backup password safe. After restoring, check the package name and signing identity and confirm an in-place update before deleting the original copy.
+
 ## Restore projects
 
 1. In **Data Backup → Import Data**, select the ZIP file. **Review import** lists new and duplicate projects. WebToApp skips duplicates and their source files.

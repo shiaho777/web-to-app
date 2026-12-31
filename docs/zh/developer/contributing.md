@@ -4,10 +4,16 @@ Android 环境搭建、代码规范和评审流程见[仓库贡献指南](https:
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 报告问题或提出建议 | 在 [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) 写明复现步骤、预期和实际结果。运行问题还要注明发生在预览还是导出的 APK 中。 |
+| 报告问题或提出建议 | 在 [GitHub Issues](https://github.com/shiaho777/web-to-app/issues) 写明复现步骤、预期和实际结果。注明预览、轻入口、独立 APK 或桌面归档。桌面问题请附系统、架构、内核和启动器版本。 |
 | 新增或调整界面 | [编辑器卡片与设置搜索](/zh/developer/editor-ui)、[界面国际化](/zh/developer/i18n) |
-| 修改导出行为 | [配置字段检查](/zh/developer/config-drift)、[Shell 同步](/zh/developer/shell-sync)、[验证命令](/zh/developer/recipes#验证命令) |
+| 修改通用设置或界面交互 | [开发规范](/zh/developer/standards)、[四平台架构](/zh/developer/architecture) |
+| 修改桌面应用 | [桌面导出管线](/zh/developer/desktop-export)，注明需要更新的构建器资源、启动器或运行包 |
+| 修改 Android 导出行为 | [配置字段检查](/zh/developer/config-drift)、[Shell 同步](/zh/developer/shell-sync)、[验证命令](/zh/developer/recipes#验证命令) |
 | 发布插件 | [插件投稿指南](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md) |
+
+## 提供复现信息
+
+给出最小项目类型、设置值和操作步骤。说明预期与实际结果，区分模拟器、真机和目标电脑。记录使用的构建器及新导出应用的版本。不要上传登录信息、项目密钥、私人路径或含敏感数据的归档。
 
 ## 修改文档
 

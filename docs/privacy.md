@@ -2,7 +2,7 @@
 
 **Effective date:** October 8, 2026
 
-This policy describes the **WebToApp** Android app, the on-device builder published by **shiaho**. It covers the app you install from Google Play or from GitHub. It does not cover a website, server, or APK that you create with WebToApp. If you publish one of those, it needs its own privacy policy.
+This policy describes the **WebToApp** Android app, the on-device builder published by **shiaho**. It covers the app you install from Google Play or from GitHub. It does not cover a website, server, APK or desktop app that you create with WebToApp. If you publish one of those, it needs its own privacy policy.
 
 Contact: [GitHub Issues](https://github.com/shiaho777/web-to-app/issues)
 
@@ -27,6 +27,7 @@ A feature sends data only when you use it, and it sends that data to the service
 
 | You use | What is sent | Who receives it |
 | --- | --- | --- |
+| Desktop export | Target platform, template version, names and versions of requested packs or project dependencies, and the request IP address. Assembly runs on the phone without uploading the project to the template repository | GitHub, download mirrors, CDNs or the relevant package registries |
 | Update check, module catalog, and the default runtime downloads | The request itself, including your IP address | GitHub (`api.github.com`, `github.com`) and the download host for that runtime |
 | Preview, or a page you open in the built-in browser | The address you open, and whatever that site asks the browser to send | That website |
 | Import or scrape a site | The URL you ask the app to fetch | That website |

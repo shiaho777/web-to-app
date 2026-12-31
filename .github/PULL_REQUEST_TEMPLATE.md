@@ -2,7 +2,11 @@
 
 <!-- What does this PR change, and why? Link the issue it resolves. -->
 
-Fixes #
+Fixes https://github.com/shiaho777/web-to-app/issues/N
+
+## Affected outputs
+
+List the project types, build modes, operating systems and engines affected. For desktop changes, identify the builder assets, launcher or runtime packs involved.
 
 ## Verification
 
@@ -11,11 +15,14 @@ Fixes #
 - [ ] `:app:compileStandardDebugKotlin` (or the targeted compile for the touched module)
 - [ ] Relevant unit tests run and green (name them)
 - [ ] UI changes verified on a device/emulator, not just compiled (screenshot or uiautomator check)
-- [ ] Export/shell changes: template rebuilt (`:shell:assembleRelease :app:syncShellTemplateApk`) and an exported APK exercised
+- [ ] Android shell changes: template rebuilt (`:shell:assembleRelease :app:syncShellTemplateApk`) and an exported APK exercised
+- [ ] Desktop changes traced through the packaged configuration to the script or native reader. Record target architecture, launcher release and behavior observed in each affected app.
+
+State which checks are inapplicable or still pending. Distinguish device, emulator and desktop results.
 
 ## Checklist
 
-- [ ] Issue filed first and linked with `Fixes #N` (delivery loop: Issue → PR → CI green → squash merge)
+- [ ] Issue filed first and linked with its full URL (delivery loop: Issue → PR → CI green → squash merge)
 - [ ] New user-visible strings cover all 10 languages in inline `when (Strings.lang)` blocks, no `else ->`, no `R.string`
 - [ ] Editor settings that must affect exported APKs flow through model → ApkConfig JSON → shell config → runtime, with coverage tests updated (`WebViewConfigBooleanCoverageTest`, `ShellUiParityTest`)
 - [ ] `checkConfigFieldDrift` passes if config fields changed

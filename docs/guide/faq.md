@@ -8,6 +8,10 @@ For your first app, see [Getting started](/guide/getting-started). For an existi
 
 ## Basics
 
+### Can I build a desktop app on my phone?
+
+Yes. Open **Build app → Desktop** to export for Windows x64, macOS ARM64 or Linux x64. The first template download requires a connection. Exporting for macOS requires an ARM64 Android device. See [instructions and requirements](/guide/app-actions/export-desktop).
+
 ### Is WebToApp free?
 
 Yes. WebToApp is open source under [The Unlicense](https://github.com/shiaho777/web-to-app/blob/main/LICENSE).

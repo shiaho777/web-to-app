@@ -1,8 +1,23 @@
 # AGENTS.md
 
-Instructions for coding agents working in this repository.
+Instructions for coding agents working in this repository. Use `gh` for GitHub operations. The Android host builds for Android, Windows, macOS and Linux. Keep the two language versions of developer guidance in sync.
 
-## Facing a problem
+[Architecture](docs/developer/architecture.md) · [Standards](docs/developer/standards.md) · [Desktop export](docs/developer/desktop-export.md) · [Contributing](.github/CONTRIBUTING.md)
+
+中文开发入口：[四平台架构](docs/zh/developer/architecture.md) · [开发规范](docs/zh/developer/standards.md) · [桌面导出](docs/zh/developer/desktop-export.md) · [贡献流程](.github/CONTRIBUTING.md#贡献-webtoapp中文)
+
+## Start with the affected outputs / 先确定受影响的产物
+
+- Trace shared features from the saved project to each applicable consumer. Include preview, launcher APK, standalone APK, Windows x64, macOS ARM64 and Linux x64. Check system engines and Gecko separately where the implementation differs. Keep host-only preferences in the builder.
+- 通用功能从项目保存值追到实际使用处。逐项判断预览、轻入口 APK、独立 APK、Windows x64、macOS ARM64 和 Linux x64 是否受影响。系统内核和 Gecko 有独立实现时分别处理。宿主偏好留在构建器。
+- Preserve the user's request about testing and delivery. When validation is paused, document what remains unverified. Keep evidence for compilation, archive integrity, emulator use, physical devices and target OS execution separate.
+- 遵守用户对测试和交付范围的要求。暂停测试时说明尚未验证的部分。分别记录编译、归档完整性、模拟器、真机和目标系统运行结果。
+- Keep implementation in the owning module. Avoid explanatory source comments. Record design decisions in documentation or the PR. Update paired developer pages, navigation and relevant contribution instructions together.
+- 在负责该行为的模块中实现功能。源码不写解释性注释，设计决策写进文档或 PR。同步维护中英文开发页面、导航及相关贡献说明。
+
+## Facing a problem / 解决问题
+
+先研究能直接解决问题的机制。平台现有 API 无法直接满足需求时，检查底层行为和可行的实现，再根据证据判断成本与效果。定位到根因，避免用吞掉异常、隐藏控件或未经证实的回退掩盖问题。
 
 Do not start by looking for a way around the problem. Start by looking for the best direct solution.
 
@@ -23,7 +38,12 @@ Then judge, from the evidence, whether the problem is worth solving and worth th
 | Path | Role |
 |------|------|
 | `app/` | Full builder host: editor UI, export pipeline, runtimes, preview. |
-| `shell/` | Runtime template. Built to `app/src/main/assets/template/webview_shell.apk` via `:shell:assembleRelease` + `:app:syncShellTemplateApk`. |
+| `app/src/main/java/com/webtoapp/core/desktopbuilder/` | Android-side desktop configuration, dependencies, template cache, archive assembly and signing. |
+| `app/src/main/assets/desktop/` | Pinned manifest, injected page scripts, Gecko integration and dependency helpers. |
+| `desktop-shell/src/` | Rust/Tauri launcher, native OS integration and embedded resources. |
+| `desktop-shell/signer/` | Android native library used to sign macOS bundles on the phone. |
+| `scripts/desktop/` | [Maintainer guide](scripts/desktop/README.md), launchers, runtime and compiler packs, target-specific verification tools. |
+| `shell/` | Android runtime template. Built to `app/src/main/assets/template/webview_shell.apk` via `:shell:assembleRelease` + `:app:syncShellTemplateApk`. |
 | `app/clone-host/` | Host-side APK clone / identity reshape support library. Its DEX asset generation (`syncCloneHostDex`) is deliberately disabled (`enabled = false`, AV false-positive mitigation, e0d2d4d6) — `AppCloner` runs fail-soft without the asset. |
 | `modules/` | Module Market catalog (`registry.json` + per-module folders). |
 | `sample-bundles/` | Heavy sample dependency packs (`python-*-shared.zip` + sha256-pinned `manifest.json`) fetched on demand by `SampleSharedPackManager` — deliberately NOT in `app/assets` (saves ~30MB raw / ~7MB compressed from the host APK). Regenerate via `scripts/build_sample_bundles.py`. |
@@ -34,29 +54,40 @@ Runtime Kotlin is authored under `app/` and synced into `shell` by `syncShellRun
 
 User-facing product docs: `README.md`, `.github/docs/README_CN.md`, `.github/CONTRIBUTING.md`, `modules/README.md`. The published documentation site is https://shiaho777.github.io/web-to-app/ (source: `docs/`, deployed by `.github/workflows/docs-deploy.yml`).
 
-## How the main pieces connect
+## How the main pieces connect / 项目与产物
 
 ```text
-Editor (Compose screens in app/)
-  ↔ data models (WebApp, configs)
-  ↔ export factory (ApkConfig / ApkConfigJsonFactory)
-  ↔ ApkBuilder / ApkBuildCache  →  signed generated APK
-
-app/ sources
-  → syncShellRuntimeSources  →  shell DEX  →  webview_shell.apk (template)
-
-Generated APK runtime
-  WebToAppApplication → ShellModeManager → load assets JSON config
-  → WebViewManager / runtime servers (Node/PHP/Python/Go/WordPress)
+Compose → WebAppRepository ↔ Room → saved WebApp
+  ├─ Preview → host activities
+  ├─ EntryBuilder → launcher APK → installed WebToApp
+  ├─ ApkBuilder → ApkConfigJsonFactory → webview_shell.apk → ShellModeManager
+  └─ DesktopProject → DesktopExporter → DesktopTemplates → DesktopBuilder
+       → archive with project data + target launcher + optional runtime packs
+       → desktop-shell/src/main.rs → system webview, Gecko or Godot
 ```
 
-Mental model:
+The launcher APK opens the saved project through the installed host. Standalone Android and desktop apps carry a snapshot. A new builder or template release does not update an existing export.
 
-- **Host preview** runs `:app` with all classes on the main classpath.
-- **Generated APK** runs the shell template classes (full runtime synced from `app/`), reading config from assets JSON via `ShellModeManager`.
-- A flag in the editor is useless at export unless it flows through **model → ApkConfig JSON → shell config → runtime code**.
+轻入口 APK 调用已安装的宿主打开保存的项目。独立 APK 和电脑端应用使用构建时的副本。构建器或模板升级后，已有独立应用需要重新导出。
 
-## i18n
+### Desktop change rules / 桌面开发约定
+
+1. **Eligibility.** Follow `HomeProjectCard` → `BuildApkScreen` → `BuildModeRow` → `DesktopBuildScreen`. Keep `AppType.supportsDesktop`, `WebAppSummary.supportsDesktop`, `WebApp.supportsDesktop`, `DesktopProject.problem()` and the actual packaging path aligned. A visible tab alone does not establish support.
+   **入口。** 项目类型决定菜单名称，项目配置决定是否提供桌面选项，构建前还要检查输入和目标能力。新增类型时同步处理列表摘要、完整项目、入口、校验、打包与目标运行时。
+2. **Mapping.** Check saved values, old defaults, disabled states and temporary build inputs. Follow `DesktopProject.config()` and `pageSettings()` through `DesktopBuilder.writeProject` to scripts, Rust and Gecko consumers. Never pass a phone file grant as a desktop directory. Keep bridge origins and capability checks intact.
+   **映射。** 区分项目保存值和单次构建输入，保留旧值与关闭状态。沿桌面配置、内容组装追到脚本、Rust 和 Gecko 的具体读取方。手机目录授权不能带到电脑。保留网页来源和能力校验。
+3. **Build boundary.** Changes to injected assets require a new builder and export. Changes compiled into the launcher require rebuilding the affected targets. Changes to the Android macOS signer follow the Android library build. Rebuild the Android shell for shared Android runtime changes. Check both paths for a shared setting.
+   **重建范围。** 改注入脚本要更新构建器并重新导出。改启动器内嵌代码要重建对应目标。改手机端 macOS 签名库走 Android 原生库构建。改 Android 共享运行时重建 Shell。通用设置同时追踪两条导出路径。
+4. **Runtime packs.** Resolve server or game runtime, browser and native dependencies separately. Reuse compatible binaries before local compilation. Keep SDK ABI, target OS and phone compiler architecture distinct. Preserve cancellation and integrity checks across cache and mirror paths.
+   **运行包。** 分开解析服务端或游戏运行包、浏览器和原生依赖。优先匹配预编译文件，再在手机上编译支持的依赖。区分目标系统、SDK ABI 和手机编译器架构。缓存和镜像路径都要支持取消与完整性校验。
+5. **Compatibility.** Read [templates.json](app/src/main/assets/desktop/templates.json). Align `schema` with `DesktopProject.SCHEMA` and the Rust reader. Resolve launchers via `release`, engines and toolchains via `runtimeRelease` with the documented fallback. Preserve previous tags and existing builders. Never embed the full pack collection in the APK.
+   **兼容性。** 以构建器内置清单为准，格式版本必须与 Kotlin 和 Rust 一致。启动器读 `release`，运行包与工具链读 `runtimeRelease`，缺省时沿用前者。保留旧标签和旧版下载能力，按需获取组件。
+6. **Publication.** Only publish with authorization. Use the [template repository](https://github.com/shiaho777/webtoapp-desktop-templates) for generic launchers, corresponding sources, notices, checksums and reusable packs. Verify public downloads and the tagged mirror before changing builder pins. Keep credentials, user projects, private validation artifacts and local paths out. The single standard APK release rule applies to the main repository.
+   **发布。** 仅在获得授权后发布。通用模板、配套源码、许可声明、校验信息和通用运行包放到独立模板仓库。先核对公开下载和标签镜像，再更新构建器清单。不得包含凭据、用户项目、私有验证产物或本机路径。主仓库发行版仍然只上传签名标准版 APK。
+
+## i18n / 国际化
+
+宿主界面文案统一使用 `core/i18n/` 下的 `Strings` 和分拆对象，覆盖中、英、阿、葡、西、法、德、俄、日、韩十种语言。`when (Strings.lang)` 不写 `else`，不用 Android 字符串资源承载本地化文案。Shell 的精简文案按引用生成，勿直接编辑生成文件。注入桌面页面的文案沿配置传递，确认启动器实际使用了该值。
 
 - Host UI strings live under `app/src/main/java/com/webtoapp/core/i18n/` (facade `object Strings` in `Strings.kt`, delegating to `StringsA` … `StringsE`, one file per split object).
 - **All** user-visible strings must be inline `when (Strings.lang)` blocks covering all 10 languages: Chinese, English, Arabic, Portuguese, Spanish, French, German, Russian, Japanese, Korean. `when(lang)` blocks may never use `else ->` — `AppStringsResourceConsistencyTest` and `StringsKtTranslationParityTest` enforce this.
@@ -65,12 +96,14 @@ Mental model:
 - Prefer adding properties on the existing split objects (`StringsA` … `StringsE`, one object per file); match surrounding style.
 - **Shell gets generated string subsets, not the synced files.** `syncShellRuntimeSources` excludes `core/i18n/Strings*.kt`; `generateShellStrings` (→ `scripts/generate_shell_strings.py`) scans the synced runtime sources for `Strings.x` / `StringsX.y` references (aliases `val S = Strings` handled) and emits reduced `Strings.kt` / `StringsA-E.kt` under `shell/build/generated/shellStrings` carrying only referenced members plus the facade infrastructure — editor-only strings never reach the shell template or generated APKs (~0.75 MB compressed saved per APK). Missing references fail the shell compile loudly; nothing fails silently. Author strings in `app/` exactly as before — no extra step needed.
 
-## Android and packaging constraints
+## Android and packaging constraints / Android 打包约束
+
+宿主、轻入口和独立 APK 具有不同职责。宿主与独立 APK 分别维护最低和目标 API。共享运行时在 `app/` 修改，由 Shell 选取源文件。保留签名、R8、JNI、原生库对齐和权限策略。不要把宿主工具、下载的桌面运行包或第二个 APK 模板放入 Shell。Android 产物的详细限制见下文及[导出管线](docs/zh/developer/export-pipeline.md)。
 
 - Generated apps ship `minSdk` 23 / `targetSdk` 35 (the shell template). `ApkExportConfig.targetSdk` can pin another target (whitelist chips; process-exec types stay 28) and the AAB path forces `DEFAULT_PLAY_TARGET_SDK` (36). `ApkExportConfig.minSdk` can raise the floor only (`23..effectiveTargetSdk`); lowering below 23 is rejected because the packed DEX requires API 23. The shell runtime is already adapted to 35 (POST_NOTIFICATIONS gating, FGS types, exact-alarm fallback, `enableEdgeToEdge`) — keep those paths working if the value moves again.
 - The host app targets SDK 36 (antivirus reputation) and floors at `minSdk` 24 — Play rejects a bundle below 24, and both the `standard` and `gplay` flavors share that floor, so the sideloaded APK needs Android 7.0 too. The host floor and the generated-app floor (23) are independent: do not let a generated-app `minSdk` change move the host, or vice versa. If the host floor moves, update the builder requirement in `README.md`, `.github/docs/README_CN.md`, and `docs/{,zh/}guide/{getting-started,faq}.md` in the same change — raising 23 → 24 in #1385 (v81) left all of them stale at "Android 6.0 (API 23)". Host-side exec of app-data binaries is SELinux W^X-blocked, so downloaded toolchains (esbuild, via `NativeNodeEngine`) must launch through `HostProcessLauncher` (`core/linux`) — it picks ProcessBuilder where exec is allowed or the memfd static exec bridge (`StaticExecProcess`/`RuntimeExecPolicy`) on W^X hosts, and returns a clear error when neither is available. A raw `Runtime.exec`/`ProcessBuilder` on a downloaded binary fails on the host (#795). The exec bridge is host-only — generated APKs exec nothing, and the bridge classes are excluded from the shell sync.
 - Avoid new third-party dependencies unless strongly justified (`app/build.gradle.kts` / `shell/build.gradle.kts`). Prefer platform APIs and existing modules.
-- Notification push channels: Web Notification polyfill, polling, WebSocket. Do not add OEM vendor push SDKs by default.
+- Keep Smart Notifications as one project feature. Resolve sources and background capabilities per platform. Keep FCM out of this path and avoid OEM SDKs by default.
 - Foreground services and notification helpers must use `SafeNotificationChannels` (or equivalent fail-soft create). Channel creation failures must not crash FGS startup.
 - **One shell template:** `webview_shell.apk` from `:shell` release. Do not introduce a second template APK.
 - **Feature stacks (optional deps, #1115):** the grafting machinery remains but no stacks ship today — the AdMob stack was removed (#1605) and the `feature-stacks/` directory no longer exists. `FeatureStacks.enabledFor(config)` gates inclusion (currently returns nothing), `FeatureStackGrafter` appends `classesN.dex` + namespaced `res/` + merges the manifest fragment (`AxmlRebuilder.mergeManifestFragment`) + grafts the stack's `resources.arsc` package (`ArscPackageGrafter`, package-id ≥ 0x80). Stack bundles are read from host assets `stacks/<id>.zip`; disabled stacks cost zero bytes. Rules for new stacks:
@@ -96,12 +129,14 @@ Mental model:
 - **Host release APKs need v1 as well as v2.** `minSdk` 24 makes AGP skip JAR signing, so a release built without `enableV1Signing` carries only the v2 block and no `META-INF/*.SF` or `*.RSA` entry. Android 7+ installs it fine, but installers that read the certificate out of `META-INF` — QQ's, several vendor stores — refuse the package ("该安装包未包含任何证书", `安装失败(-103)`). `app/build.gradle.kts` sets `enableV1Signing = true` on the release config: keep it, and before publishing an asset run `apksigner verify -v --min-sdk-version 21 <apk>` — v1 must report `true`. This is the host APK only; the shell template stays unsigned and generated APKs are signed at export.
 - Gradle custom tasks (`syncCloneHostDex`, etc.) must be configuration-cache safe: capture `File`/`Provider` values at configuration time, do not reference `Project`/`android.sdkDirectory` inside task closures.
 
-## Workflow
+## Workflow / 工作流程
+
+只在用户要求提交或交付时操作 Git。当前工作区只在本地 `main` 创建提交。纯文档交付按下文直接推送，外部贡献者仍走 PR。代码、构建配置或版本元数据按常规 PR 流程处理。GitHub 操作用 `gh`，Issue、PR 和评审留言用英文，引用时使用完整网址。标准交付在 `check` 通过后压缩合并，核对关联 Issue 已关闭、远端临时分支已清理。尊重用户对本次交付的明确要求，不把单次例外变成默认流程。
 
 - Do not commit secrets, `local.properties`, keystores, or IDE/cache junk.
 - Create commits only when the user asks to commit or deliver the work. Create every commit in this repository on the local `main` branch. Do not commit in temporary repositories, separate worktrees, or other local branches. If you cannot commit on `main` here, report the blocker and leave the changes in the original working tree.
 - Push, open PRs, or file Issues only when the user asks for delivery or the specific action.
-- When changing export or shell packaging, rebuild the template you touched.
+- Use the rebuild rules above for export changes. Rebuild the Android template when its inputs change.
 - When changing config fields, run `checkConfigFieldDrift` to catch model ↔ shell config name drift.
 
 ### Delivery (Issue + PR + CI)
@@ -139,9 +174,11 @@ Name remote PR head branches `type/slug`, using a prefix such as `fix/`, `feat/`
 
 ---
 
-## Shell template and runtime sync
+## Android shell template and runtime sync / Android 模板与运行时同步
 
-### Dual runtime (preview vs export)
+预览从宿主读取模型，独立 APK 从资源读取配置。通用设置沿模型、映射、JSON、Shell 读取方和实际运行界面逐层检查。新增布尔字段时同步覆盖 `flipAllBooleans()`。画廊和媒体播放器需要分别核对宿主、Shell 与桌面脚本。详见[字段检查](docs/zh/developer/config-drift.md)、[模板同步](docs/zh/developer/shell-sync.md)和[常见开发任务](docs/zh/developer/recipes.md)。
+
+### Android preview and standalone export
 
 | | Host `:app` | Generated APK |
 |--|-------------|---------------|
@@ -235,7 +272,8 @@ Missing any step usually yields: editor shows the switch, export ignores it, or 
 
 ### 6. Change notifications / engines / network hardening
 
-1. Prefer existing channel abstractions (polyfill / polling / WebSocket).
+1. 智能通知共用一份项目设置。区分前台、用户同意的后台任务与进程退出，保留 Android 通知渠道创建失败时的容错。
+   Trace the unified project setting through `unifyNotifications`, `SmartNotificationExport`, Android receivers and the desktop launcher. Keep transport selection internal. Distinguish foreground delivery, opt-in background tasks and delivery after process exit.
 2. Do not add OEM push SDKs by default.
 3. FGS channel create paths must tolerate OEM/channel failures.
 
@@ -303,7 +341,17 @@ Key paths:
 | Permission prompt (Channel-based) | `app/.../agent/permission/PermissionPrompter.kt` |
 | LLM provider (SSE streaming) | `app/.../agent/llm/OpenAiCompatProvider.kt` |
 
-### 12. Change editor config-card UI (Compose)
+### 12. Change UI and interaction / 界面与交互
+
+Use Material 3 Expressive across screens, dialogs, nested controls and runtime UI. Follow the hierarchy of [Mochi](https://github.com/feice11/mochi-compose) with existing project components. Prefer native behavior, tonal surfaces, typography and spacing. Avoid gradients, decorative strokes and repeated separators. Keep focus, selection and error indicators visible. Use `WtaCategoryTabs` for categories, `WtaSelectionStrip` for compact modes and `HorizontalFloatingToolbar` for persistent editor actions. Keep the last item reachable. Use `MaterialTheme.motionScheme`, respect reduced motion and avoid duplicate gesture feedback.
+
+全局页面、弹窗、展开后的控件和用户实际看到的运行界面都要考虑。参考 Mochi 的层次处理，优先复用项目组件与 Material 3 Expressive 原生交互。统一表面色，用字级、间距和选中态组织内容。避免渐变、装饰性描边和多余分隔线。保留焦点、选择和错误反馈。分类导航、模式切换和悬浮工具栏使用上面的对应组件，确保末项可操作。动效遵循主题，支持减少动态效果，避免重复触感反馈。
+
+Preserve dynamic and custom Android themes. Desktop scripts receive exported light/dark roles and a mode through `DesktopProject` and `appearance.js`. Check both standalone launcher HTML and injected controls when changing the user-facing palette.
+
+保留 Android 动态取色和自定义主题。桌面脚本读取导出的明暗配色及模式，跟随系统时使用电脑的明暗偏好。调整配色时也要覆盖启动器独立 HTML 页面和注入网页的控件。
+
+#### Editor cards
 
 Use the [component guide](app/src/main/java/com/webtoapp/ui/design/README.md) and [editor walkthrough](docs/developer/editor-ui.md) ([中文](docs/zh/developer/editor-ui.md)). Open the matching implementation in `CreateAppWebViewCards.kt` before changing a card.
 
@@ -315,12 +363,14 @@ Use the [component guide](app/src/main/java/com/webtoapp/ui/design/README.md) an
 | Show dependent inputs | Proxy MANUAL/PAC controls | `WtaTextField` and `AnimatedVisibility` with `CardExpandTransition` and `CardCollapseTransition`. |
 | Manage a list | `AdBlockSubscriptionSelectorDialog` | `Dialog` + `WtaCard` + embedded `TopAppBar`. |
 
-1. **Layout.** Keep the header to icon, title and control. Use full-width rows separated by `WtaSectionDivider()`. Rows own their insets. Put other content in a `Column` with horizontal `WtaSpacing.RowHorizontal` and vertical `WtaSpacing.ContentGap` padding. Space controls by `ContentGap` and sections by `SectionGap`. Nested rows retain their own padding.
+1. **Layout.** Keep the header to icon, title and control. Use full-width rows with group spacing. In tonal layouts `WtaSectionDivider()` supplies spacing. Do not add a line between every row. Rows own their insets. Put other content in a `Column` with horizontal `WtaSpacing.RowHorizontal` and vertical `WtaSpacing.ContentGap` padding. Space controls by `ContentGap` and sections by `SectionGap`. Nested rows retain their own padding.
 2. **Groups.** Use primary `labelMedium` for option labels and `bodySmall` for the selected description. Reserve `WtaSection` for sections. Apply the host description rule below to all new helper copy.
 3. **Search.** Update `EditorSettingsCatalog.kt` with matching localized titles and paths. Keep `EditorConfigCard` order and visibility aligned with `CreateAppScreen.kt`. Cover nested results in `EditorSettingsSearchTest`. Search and disclosure must never enable a feature or overwrite a value.
 4. **Verification.** Build and install on an emulator. Compare row heights and content edges with adjacent cards using `uiautomator dump` and screenshots. Exercise manual expansion and search with the parent switched off. Check hidden descriptions and RTL.
 
 ### Host UI descriptions (About → 显示说明文字)
+
+宿主中的辅助文案遵循「显示说明文字」。使用 `ifDescriptionsShown()` 或 `LocalShowDescriptions`，保留标题、当前值、错误、确认操作和必要状态。导出应用不读取宿主的说明文字开关。
 
 The About screen switch `Strings.showDescriptions` stores `ThemeManager.showDescriptions` and is read in Compose as `LocalShowDescriptions`. It hides helper copy. The default is on, so a missed gate still looks fine until the user turns descriptions off.
 
@@ -330,7 +380,9 @@ After every host UI change — editor cards, dialogs, About, home, not only conf
 - **Do not gate** titles, the control's current value, errors, confirmation buttons, or status that is the only feedback the user has. `ifDescriptionsShown` exists so important status stays visible.
 - **Shell / generated-APK UI does not read this preference.** It is a host display setting. Do not thread it into shell-synced screens.
 
-### 13. Bump the release version
+### 13. Bump the release version / 版本与发行
+
+主项目发布时同步宿主、Shell、F-Droid 元数据、贡献指南两种语言的版本行和 Fastlane 更新记录。中英文发行说明覆盖上个版本以来的改动和同一份贡献者名单。主仓库仅上传签名标准版 APK，核对文件名和远端 SHA-256。桌面启动器与运行包在独立仓库维护，版本独立管理。
 
 A release bump is never a one-line edit. `versionCode` / `versionName` are duplicated across several files, but successive releases updated only `app/build.gradle.kts`: the shell template stayed at `71 / 2.6.9` while the host reached `86 / 2.8.7`, and both CONTRIBUTING language sections stayed on 2.6.9 too. Nothing breaks at runtime — `ApkBuilder` rewrites `versionCode` / `versionName` from `ApkConfig` when it patches the exported manifest — which is exactly why the drift survives unnoticed. Treat it as release metadata that must agree.
 
@@ -385,7 +437,7 @@ After the bump, rebuild the shell template: `./gradlew :shell:assembleRelease :a
 
 - Second shell template APK
 - Excluding a shell-synced class but leaving imports/constructors in shell-synced sources
-- Re-enabling shell R8 obfuscation / aggressive shrink without testing exported apps
+- Changing shell R8 shrinking, obfuscation or keep rules without checking exported apps
 - Putting host-only tools back into shell sync for convenience
 - OEM push SDKs or unjustified heavy dependencies in shell
 - Feeding signed/renamed APKs into template/modify paths
@@ -398,6 +450,12 @@ After the bump, rebuild the shell template: `./gradlew :shell:assembleRelease :a
 - Inventing editor card layout/spacing/animations instead of copying the neighbouring cards' patterns, or shipping card UI verified only by compilation
 
 ---
+
+## Verification scope / 验证范围
+
+`checkConfigFieldDrift` and `ShellUiParityTest` cover Android. For desktop settings, inspect `DesktopProjectTest` and `TemplateDownloaderTest`, then follow [the target-specific workflow](scripts/desktop/README.md) when testing is requested. Record OS, architecture, engine, project type and launcher version. A successful archive check alone cannot establish runtime behavior.
+
+Android 字段检查和播放器一致性检查不覆盖桌面。桌面配置与下载逻辑有独立的 Kotlin 检查。实际运行记录要包含系统、架构、内核、项目类型和启动器版本。归档正确不代表所有运行行为都已验证。
 
 ## Verify commands
 
@@ -419,13 +477,13 @@ Related focused tests often worth running after nearby edits: `ApkBuildCacheTest
 
 ---
 
-## Implementation snapshot
+## Android implementation notes
 
 Landed:
 
 - Single shell template (`webview_shell.apk`) from `:shell` release, full runtime synced from `app/`
 - Incremental `ApkBuildCache` (`FULL` / `CONTENT_OVERLAY` / `REUSE_UNSIGNED`); encrypted builds always full
-- Notification channels: polyfill, polling, WebSocket via existing abstractions
+- Smart Notifications share project configuration across Android and desktop exports
 - `SafeNotificationChannels` fail-soft path for FGS
 - `PortManager` conflict policies + real stop handlers across Node/PHP/Python/Go/WordPress
 - `LocalDnsBridgeProxy` wiring for local server runtimes (including Node.js)

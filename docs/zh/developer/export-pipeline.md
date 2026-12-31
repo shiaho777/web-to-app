@@ -1,6 +1,8 @@
-# 导出管线
+# Android 导出管线
 
 导出管线把 `WebApp` 模型变成已签名的 APK。它位于 `app/src/main/java/com/webtoapp/core/apkbuilder/`。
+
+Windows、macOS 和 Linux 使用单独的[桌面导出管线](/zh/developer/desktop-export)。两条管线从同一个项目读取设置，配置格式和模板各自维护。
 
 ## 关键类
 

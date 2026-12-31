@@ -1,16 +1,21 @@
 # Developer guide
 
-Choose a starting point by the behavior you want to change. Package paths are relative to `app/src/main/java/com/webtoapp/`.
+Choose a starting point by the behavior you want to change. Kotlin package paths start at `app/src/main/java/com/webtoapp/`. Other paths start at the repository root.
 
+- **Plan a shared feature or review a change**<br>
+  [Architecture across four platforms](/developer/architecture) · [Development standards](/developer/standards)
+- **Change a Windows, macOS or Linux export**<br>
+  `core/desktopbuilder/`, `app/src/main/assets/desktop/`, `desktop-shell/src/`<br>
+  [Desktop export pipeline](/developer/desktop-export) · [Template maintenance](https://github.com/shiaho777/web-to-app/blob/main/scripts/desktop/README.md)
 - **Change a screen or add a setting**<br>
   `ui/design/`, `ui/screens/`, `core/i18n/`<br>
   [Editor cards and settings search](/developer/editor-ui) · [Localization](/developer/i18n)
 - **Trace project storage and preview**<br>
   `data/model/WebApp.kt`, `data/repository/`, `ui/navigation/`<br>
   [Architecture](/developer/architecture)
-- **Diagnose behavior missing from an export**<br>
+- **Diagnose behavior missing from a standalone APK**<br>
   `core/apkbuilder/`, `core/shell/`, `ui/shell/`<br>
-  [Export pipeline](/developer/export-pipeline) · [Config field checks](/developer/config-drift)
+  [Android export pipeline](/developer/export-pipeline) · [Config field checks](/developer/config-drift)
 - **Change shared runtime or packaging rules**<br>
   `core/webview/` and the root project’s `shell/build.gradle.kts`<br>
   [Shell sync and template](/developer/shell-sync) · [F-Droid](/developer/fdroid)
@@ -20,7 +25,8 @@ Choose a starting point by the behavior you want to change. Package paths are re
 [Builder source map](https://github.com/shiaho777/web-to-app/tree/main/app) · [Developer tools](https://github.com/shiaho777/web-to-app/tree/main/scripts)
 
 - `:app` is the builder. It uses Compose, Room and Koin, requires API 24 and targets API 36.
-- `:shell` supplies the export template. It requires API 23 and targets API 35 by default. Shared runtime sources live in `app/` and are selected at build time.
+- `:shell` supplies the Android export template. It requires API 23 and targets API 35 by default. Shared runtime sources live in `app/` and are selected at build time.
+- `desktop-shell/` contains the native launchers and the Android macOS signer. `scripts/desktop/` maintains launchers, runtimes and toolchains.
 - `app/clone-host/` (`:clone-host`) contains app cloning support. The build disables `syncCloneHostDex`, so it does not automatically generate the DEX asset.
 - `modules/` holds the plugin catalog, `sample-bundles/` contains on-demand sample dependencies and `scripts/` provides build and verification tools.
 

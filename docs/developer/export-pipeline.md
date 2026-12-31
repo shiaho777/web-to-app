@@ -1,6 +1,8 @@
-# Export Pipeline
+# Android export pipeline
 
 The export pipeline turns a `WebApp` model into a signed APK. It lives in `app/src/main/java/com/webtoapp/core/apkbuilder/`.
+
+Windows, macOS and Linux use a separate [desktop export pipeline](/developer/desktop-export). Both pipelines start from the same project and maintain distinct configuration formats and templates.
 
 ## Key classes
 

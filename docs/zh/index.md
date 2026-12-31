@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: WebToApp
-  text: 在手机上构建 Android APK
-  tagline: 从一个网址、一份 HTML 或一个服务端项目开始。在手机上预览、签名和安装，无需电脑。
+  text: 在手机上构建四个平台的应用
+  tagline: 把网站、本地文件或服务端项目打包为 Android、Windows、macOS 和 Linux 应用。
   image:
     src: /logo.png
     alt: WebToApp
@@ -12,6 +12,9 @@ hero:
     - theme: brand
       text: 快速开始
       link: /zh/guide/getting-started
+    - theme: alt
+      text: 导出桌面应用
+      link: /zh/guide/app-actions/export-desktop
     - theme: alt
       text: 开发者文档
       link: /zh/developer/

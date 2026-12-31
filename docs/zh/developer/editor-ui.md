@@ -4,6 +4,12 @@
 
 下面的示例来自 [CreateAppWebViewCards.kt](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/screens/CreateAppWebViewCards.kt)。其他页面的组件选型见 [UI 组件指南](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/README.md)。
 
+## 先安排页面与操作
+
+标题和分类共用一层主题背景，正文用相邻的表面色。长分类使用 `WtaCategoryTabs`，只突出当前项。构建模式、桌面目标等短选项参考 `WtaSelectionStrip`。保存与预览参考 `CreateAppScreen` 的悬浮工具栏，避免额外的整宽底色，给末项留出滚动空间。
+
+展开后优先显示当前值和必要操作。将低频选项按用途分组，避免每一层都加卡片。输入框、弹窗、选中态和动画遵循[开发规范](/zh/developer/standards)。
+
 ## 先确定点击卡头的行为
 
 - **启用或关闭功能**时，参考 `FullscreenModeCard`。将 `WtaToggleRow` 的 `checked` 绑定到功能开关，由回调更新模型。
@@ -30,7 +36,6 @@ WtaSettingCard {
         exit = CardCollapseTransition
     ) {
         Column {
-            WtaSectionDivider()
             WtaToggleRow(
                 title = Strings.showStatusBar,
                 subtitle = Strings.showStatusBarHint
@@ -45,7 +50,7 @@ WtaSettingCard {
 
 ## 对齐卡片内容
 
-- 设置行直接放进 `WtaSettingCard`。行组件已包含两侧的 `WtaSpacing.RowHorizontal`，相邻行之间用 `WtaSectionDivider()` 分隔。
+- 设置行直接放进 `WtaSettingCard`。行组件已包含两侧的 `WtaSpacing.RowHorizontal`。用间距组织同组内容。启用色调控件时 `WtaSectionDivider()` 会留出小段间距，无需再画线。
 - 普通输入和带自定义标签、前后缀的输入都用 `WtaTextField`。编辑操作选用相应的 `WtaButton` 样式，按压形变交给 Material 处理。`WtaToggleRow` 将整行作为一个开关，不要再给子控件绑定点击事件或震动。
 - 输入框、标签、按钮和选项组放进 `Column`，水平内边距用 `RowHorizontal`，垂直内边距用 `ContentGap`。控件之间用 `ContentGap`，分区之间用 `SectionGap`。嵌在分组里的子开关保留行组件自己的缩进。
 - 选项组标题用主色和 `labelMedium`。两到四个固定短选项用 `WtaSegmentedRow`，长标签或动态列表用 `WtaSelectableRow`。当前选项的说明用 `bodySmall`。
@@ -67,3 +72,5 @@ WtaSettingCard {
 ```
 
 将更新后的构建器安装到模拟器。先手动展开卡片，再关闭父开关并搜索子项。检查高亮位置，保存并重新打开，确认父开关仍然关闭。用 `adb shell uiautomator dump` 对比相邻卡片的内容起点和行高，再用截图检查间距和文字截断。关闭说明文字、增大字号、切换到阿拉伯语后分别复查。若改动影响导出行为，还要重建 [Shell 模板](/zh/developer/shell-sync)，导出新 APK 验证。
+
+涉及桌面功能时，参照[桌面导出管线](/zh/developer/desktop-export)确认实际运行界面也读取了这些设置。

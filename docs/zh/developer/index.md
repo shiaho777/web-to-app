@@ -1,16 +1,21 @@
 # 开发者文档
 
-先根据你要改的行为选择入口。下列包路径相对于 `app/src/main/java/com/webtoapp/`。
+先根据你要改的行为选择入口。Kotlin 包路径相对于 `app/src/main/java/com/webtoapp/`，其余路径从仓库根目录开始。
 
+- **规划通用功能或评审改动**<br>
+  [四平台架构](/zh/developer/architecture) · [开发规范](/zh/developer/standards)
+- **修改 Windows、macOS 或 Linux 应用**<br>
+  `core/desktopbuilder/`、`app/src/main/assets/desktop/`、`desktop-shell/src/`<br>
+  [桌面导出管线](/zh/developer/desktop-export) · [模板维护说明](https://github.com/shiaho777/web-to-app/blob/main/scripts/desktop/README.md)
 - **调整界面、添加设置**<br>
   `ui/design/`、`ui/screens/`、`core/i18n/`<br>
   [编辑器卡片与设置搜索](/zh/developer/editor-ui) · [国际化](/zh/developer/i18n)
 - **追踪项目保存和预览**<br>
   `data/model/WebApp.kt`、`data/repository/`、`ui/navigation/`<br>
   [架构](/zh/developer/architecture)
-- **排查预览正常、导出失效**<br>
+- **排查预览正常、独立 APK 失效**<br>
   `core/apkbuilder/`、`core/shell/`、`ui/shell/`<br>
-  [导出管线](/zh/developer/export-pipeline) · [配置字段检查](/zh/developer/config-drift)
+  [Android 导出管线](/zh/developer/export-pipeline) · [配置字段检查](/zh/developer/config-drift)
 - **修改共享运行时或打包规则**<br>
   `core/webview/`、仓库根目录下的 `shell/build.gradle.kts`<br>
   [Shell 同步与模板](/zh/developer/shell-sync) · [F-Droid](/zh/developer/fdroid)
@@ -20,7 +25,8 @@
 [构建器源码导航](https://github.com/shiaho777/web-to-app/tree/main/app) · [开发工具](https://github.com/shiaho777/web-to-app/tree/main/scripts)
 
 - `:app` 是构建器，使用 Compose、Room 和 Koin。最低 API 24，目标 API 36。
-- `:shell` 提供导出模板，最低 API 23，默认目标 API 35。共享运行时代码在 `app/` 维护，构建时按需同步。
+- `:shell` 提供 Android 导出模板，最低 API 23，默认目标 API 35。共享运行时代码在 `app/` 维护，构建时按需同步。
+- `desktop-shell/` 提供目标平台启动器和手机端 macOS 签名库。`scripts/desktop/` 维护启动器、运行包和工具链。
 - `app/clone-host/`（`:clone-host`）提供应用克隆辅助代码。当前构建禁用了 `syncCloneHostDex`，不会自动生成该 DEX 资源。
 - `modules/` 保存插件目录，`sample-bundles/` 存放按需下载的样例依赖，`scripts/` 提供构建和检查工具。
 

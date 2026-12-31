@@ -1,8 +1,8 @@
-WebToApp is an on-device workshop for turning websites and local web projects into Android apps. It runs on your phone: no PC and no remote build server.
+Build Android, Windows, macOS and Linux apps from websites and local projects on your Android phone. WebToApp downloads templates on demand and assembles each app locally without a remote build server.
 
 You can wrap a URL, package HTML or frontend files, ship a gallery or media player, or run a local Node.js, PHP, Python, Go, or WordPress server inside the generated app. The F-Droid edition uses Android System WebView.
 
-This F-Droid build omits Google Sign-In. Push still works through the Web Notification polyfill, HTTP polling, and WebSocket.
+This F-Droid build omits Google Sign-In. Smart Notifications can use web notifications, HTTP polling and WebSocket.
 
 Features include:
 

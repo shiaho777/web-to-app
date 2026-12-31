@@ -1,0 +1,5 @@
+- Export Windows x64, macOS ARM64 and Linux x64 apps on your phone. Download templates and runtimes on demand.
+- Add HTML history, folder sharing, automatic icons and Android Lottie splash screens.
+- Refresh the editor, library, tools and build screens. Share browser settings and use Smart Notifications.
+- Fix Android 9 Gecko startup, missing HTML resources, Python startup and false offline reports.
+- Restore APK signing keys from password-protected backups.
