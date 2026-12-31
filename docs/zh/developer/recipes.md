@@ -46,6 +46,14 @@
 2. 当 fork+exec 进程需要宿主 DNS/proxy 环境时,接入 `LocalDnsBridgeProxy`。
 3. 大型依赖 / 引擎 / 运行时下载使用 `NetworkModule.downloadClient`。
 
+## 验证 Android 网页下载
+
+下载附件时优先保存浏览器已收到的响应。Gecko 通过 `onExternalResponse` 提供输入流。系统 WebView 支持 `DOWNLOAD_HANDLER` 时，由内核写入暂存文件，再按项目的保存位置发布。Shell 仍支持 API 23，因此使用现有 AndroidX WebKit 的提供程序接口探测能力，避免把要求 API 24 的新版库引入模板。
+
+旧版 WebView 的下载回调没有请求体。启用 JavaScript 时，`FormDownloads` 在页面内处理同源、有下载标记的 POST 表单和提交后立即移除的临时隐藏表单。保留浏览器的 Cookie、重复字段和表单编码。跨域、密码、文件上传以及没有下载标记的普通表单仍由浏览器提交。不要在下载回调中重放 POST，也不要把表单内容放进日志或下载地址。
+
+在专用模拟器上安装标准 Debug 宿主和对应的 AndroidTest APK，授予通知权限。运行 `python3 scripts/device/browser_downloads.py SERIAL system`，再将 `system` 换成 `gecko`。Gecko 构建需要 ARM64 和 x86_64 运行包。测试会构建并安装独立 APK，对预览和导出分别检查单站点公共下载、多站点系统保存弹窗、请求次数和文件字节。测试服务使用本机 18215 端口。
+
 ## Node.js / Go 导出
 
 1. **Node.js:** 确保 `injectNodeJsNativeLibs` 嵌入 `libnode_bridge.so` + `libnode.so`(经 `ElfAligner16k` 16KB 对齐)+ `libc++_shared.so`。Node 二进制解析优先 `nativeLibraryDir`,回退到下载缓存。

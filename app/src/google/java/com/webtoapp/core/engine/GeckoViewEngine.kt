@@ -905,7 +905,7 @@ class GeckoViewEngine(
 
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
                 if (lastConfig?.downloadEnabled == false) {
-                    AppLogger.d(TAG, "Download suppressed (downloadEnabled=false): ${response.uri}")
+                    response.body?.close()
                     return
                 }
                 val metadata = com.webtoapp.core.engine.download.GeckoDownloadResponse.metadata(response.headers)

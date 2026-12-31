@@ -11,7 +11,8 @@ object GeckoDownloadResponse {
     private const val DEFAULT_MIME = "application/octet-stream"
 
     fun isStreamed(uri: String): Boolean =
-        uri.startsWith("blob:", ignoreCase = true) || uri.startsWith("data:", ignoreCase = true)
+        uri.startsWith("http://", true) || uri.startsWith("https://", true) ||
+            uri.startsWith("blob:", ignoreCase = true) || uri.startsWith("data:", ignoreCase = true)
 
     fun metadata(headers: Map<String, String>): GeckoDownloadMetadata {
         val filename = header(headers, "webresponseinfo-filename")

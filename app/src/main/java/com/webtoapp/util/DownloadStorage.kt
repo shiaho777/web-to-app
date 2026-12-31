@@ -27,6 +27,7 @@ internal class DownloadStorage(
     private val configured: String,
     private val album: String = ""
 ) {
+    private val owner = DownloadSavePrompter.owner(context)
     private val app = context.applicationContext
     private val resolver = app.contentResolver
     private val preferences get() = app.getSharedPreferences("download_folders", Context.MODE_PRIVATE)
@@ -58,7 +59,7 @@ internal class DownloadStorage(
         }
         val target = when {
             chosen != null -> SaveChoice.Document(chosen)
-            mode == DownloadLocationMode.ASK -> DownloadSavePrompter.choose(app, name, type) ?: return null
+            mode == DownloadLocationMode.ASK -> DownloadSavePrompter.choose(owner.get() ?: app, name, type) ?: return null
             else -> null
         }
         try {
@@ -81,7 +82,7 @@ internal class DownloadStorage(
         } catch (e: Exception) {
             if (!replayable) throw e
             AppLogger.w(TAG, "Save failed, offering another location", e)
-            val alternative = DownloadSavePrompter.choose(app, name, type, retry = true) ?: return null
+            val alternative = DownloadSavePrompter.choose(owner.get() ?: app, name, type, retry = true) ?: return null
             return saveChoice(alternative, name, type, write)
         }
     }
@@ -106,7 +107,7 @@ internal class DownloadStorage(
             }
         }
         while (true) {
-            val choice = DownloadSavePrompter.choose(app, name, mime, folder, retry) ?: return null
+            val choice = DownloadSavePrompter.choose(owner.get() ?: app, name, mime, folder, retry) ?: return null
             try {
                 val artifact = saveChoice(choice, name, mime, write)
                 if (choice is SaveChoice.Folder) {
