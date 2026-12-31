@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.webtoapp.core.backup.BackupReview
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.*
+import com.webtoapp.ui.screens.ToolReading
+import com.webtoapp.ui.screens.ToolSecondary
+import com.webtoapp.ui.screens.toolAccentSurface
 import com.webtoapp.ui.screens.BackupNotice
 import com.webtoapp.ui.screens.backupDate
 import com.webtoapp.ui.screens.homeTypePresentation
@@ -98,43 +101,32 @@ internal fun BackupProjectList(
                 }
             }
             if (projects.size >= 6 || query.isNotEmpty()) item(key = "search") {
-                WtaTextField(
-                    label = null,
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(Strings.searchApps) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                    trailingIcon = if (query.isEmpty()) null else {
-                        { WtaIconButton(onClick = { query = "" }, icon = Icons.Outlined.Close, contentDescription = Strings.clear) }
-                    }
-                )
+                WtaSearchField(query, { query = it }, placeholder = Strings.searchApps)
             }
             if (hidden > 0) item(key = "hidden") {
-                WtaButton(
+                ToolSecondary(
                     onClick = { onSelection(selected.intersect(choices)) },
                     text = Strings.backupDeselectHidden.format(hidden),
-                    variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
+                    size = WtaButtonSize.Small
                 )
             }
             if (selective && !allExist && choices.isNotEmpty()) item(key = "select") {
                 val allSelected = selected.containsAll(choices)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    ToolReading(
                         Strings.selectedCount2.format(selected.size),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    WtaButton(
+                    ToolSecondary(
                         onClick = { onSelection(if (allSelected) selected - choices else selected + choices) },
                         text = when {
                             !allSelected -> Strings.selectAll
                             query.isNotBlank() -> Strings.deselectVisible.format(choices.size)
                             else -> Strings.deselectAll
                         },
-                        variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
+                        size = WtaButtonSize.Small
                     )
                 }
             }
@@ -152,9 +144,14 @@ internal fun BackupProjectList(
                 }
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.Large, vertical = WtaSpacing.Small),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 3.dp
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(WtaSpacing.Medium),
+                modifier = Modifier.fillMaxWidth().padding(WtaSpacing.Small),
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -189,15 +186,16 @@ private fun BackupReviewRow(
     val enabled = selective && !project.duplicate
     val colors = MaterialTheme.colorScheme
     val (icon, type) = project.type.homeTypePresentation()
-    val tone = if (enabled && checked) colors.onPrimaryContainer else colors.onSurfaceVariant
+    val selected = enabled && checked
+    val tone = colors.onSurfaceVariant
     val background by animateColorAsState(
-        if (enabled && checked) colors.primaryContainer else colors.surface,
+        if (selected) colors.toolAccentSurface else colors.surfaceContainer,
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "backupSelection"
     )
     Row(
         modifier = modifier.fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.large)
             .background(background)
             .then(
                 if (enabled) Modifier.toggleable(
@@ -212,7 +210,10 @@ private fun BackupReviewRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
     ) {
-        Icon(icon, null, tint = tone, modifier = Modifier.size(22.dp))
+        WtaIconPlate(Modifier.size(WtaSize.IconPlate),
+            containerColor = if (selected) colors.primary else colors.toolAccentSurface) {
+            Icon(icon, null, tint = if (selected) colors.onPrimary else colors.primary, modifier = Modifier.size(WtaSize.Icon))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 project.name,
@@ -224,6 +225,7 @@ private fun BackupReviewRow(
             Text(
                 listOfNotNull(type, project.category, project.address).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
+                color = tone,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

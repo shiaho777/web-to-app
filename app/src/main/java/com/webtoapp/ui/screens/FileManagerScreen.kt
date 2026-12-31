@@ -275,17 +275,9 @@ fun FileManagerScreen(onBack: () -> Unit) {
             Column(Modifier.fillMaxSize()) {
                 if (searching && !model.selecting) {
                     val focus = remember { FocusRequester() }
-                    val keyboard = LocalFocusManager.current
                     LaunchedEffect(Unit) { focus.requestFocus() }
-                    WtaTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal).focusRequester(focus),
-                        placeholder = Strings.fileManagerSearchHint, singleLine = true, leadingIcon = Icons.Outlined.Search,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { keyboard.clearFocus() }),
-                        trailingIcon = {
-                            ToolbarIcon(if (query.isEmpty()) Strings.close else Strings.clearText, Icons.Outlined.Close) {
-                                if (query.isEmpty()) searching = false else query = ""
-                            }
-                        })
+                    WtaSearchField(query, { query = it }, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal).focusRequester(focus),
+                        placeholder = Strings.fileManagerSearchHint, onClose = { searching = false })
                     if (canSearchTree) {
                         WtaToggleRow(Strings.fileLibraryDeepSearch, recursive, { recursive = it }, enabled = !model.busy)
                     }
@@ -296,41 +288,37 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                     ) {
                         item {
-                            WtaButton(
+                            ToolSecondary(
                                 onClick = { dialog = LibraryDialog.Transfer(selected.map { it.file }, false) },
                                 enabled = selected.isNotEmpty(),
                                 text = Strings.fileLibraryCopyTo,
                                 leadingIcon = Icons.Outlined.ContentCopy,
-                                variant = WtaButtonVariant.Tonal
                             )
                         }
                         if (selected.isNotEmpty() && selected.all { it.area == LibraryArea.PERSONAL }) {
                             item {
-                                WtaButton(
+                                ToolSecondary(
                                     onClick = { dialog = LibraryDialog.Transfer(selected.map { it.file }, true) },
                                     text = Strings.galleryMoveToFolder,
                                     leadingIcon = Icons.AutoMirrored.Outlined.DriveFileMove,
-                                    variant = WtaButtonVariant.Tonal
                                 )
                             }
                         }
                         if (selected.none { it.directory }) {
                             item {
-                                WtaButton(
+                                ToolSecondary(
                                     onClick = { send(selected.map { it.file }, true) },
                                     enabled = selected.isNotEmpty(),
                                     text = Strings.share,
                                     leadingIcon = Icons.Outlined.Share,
-                                    variant = WtaButtonVariant.Tonal
                                 )
                             }
                             selected.singleOrNull()?.let { entry ->
                                 item {
-                                    WtaButton(
+                                    ToolSecondary(
                                         onClick = { saveDocument(DocumentSource(entry)) },
                                         text = Strings.fileLibrarySaveAs,
                                         leadingIcon = Icons.Outlined.SaveAlt,
-                                        variant = WtaButtonVariant.Tonal
                                     )
                                 }
                             }
@@ -348,8 +336,8 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal))
                 }
                 if (model.busy) {
-                    if (model.total == 1) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    else LinearProgressIndicator(progress = { model.progress.toFloat() / model.total }, modifier = Modifier.fillMaxWidth())
+                    if (model.total == 1) TaskProgressBar(null)
+                    else TaskProgressBar(model.progress.toFloat() / model.total)
                 }
                 when {
                     listing.error != null -> WtaFullEmptyState(listing.error, icon = Icons.Outlined.ErrorOutline,

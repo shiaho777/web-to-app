@@ -227,6 +227,13 @@ private fun HostsSource.summary(): String {
 
 @Composable
 fun HostsAdBlockScreen(onBack: () -> Unit) {
+    CompositionLocalProvider(LocalTonalControls provides true) {
+        HostsLibraryContent(onBack)
+    }
+}
+
+@Composable
+private fun HostsLibraryContent(onBack: () -> Unit) {
     val model: HostsLibraryModel = viewModel()
     val snackbar = remember { SnackbarHostState() }
     val lists = model.lists
@@ -284,11 +291,11 @@ fun HostsAdBlockScreen(onBack: () -> Unit) {
         }
     }
     WtaScreen(title = Strings.hostsAdBlock, onBack = ::back, snackbarHostState = snackbar, actions = {
-        WtaIconButton({ if (searching) closeSearch() else searching = true },
+        ToolIconButton({ if (searching) closeSearch() else searching = true },
             if (searching) Icons.Outlined.Close else Icons.Outlined.Search,
             if (searching) Strings.close else Strings.search)
         Box {
-            WtaIconButton({ menu = true }, Icons.Outlined.MoreVert, Strings.moreOptions, enabled = !busy && model.loaded)
+            ToolIconButton({ menu = true }, Icons.Outlined.MoreHoriz, Strings.moreOptions, enabled = !busy && model.loaded)
             WtaDropdownMenu(menu, { menu = false }) {
                 WtaDropdownMenuItem(Strings.hostsRefreshEnabled, {
                     menu = false
@@ -323,22 +330,18 @@ fun HostsAdBlockScreen(onBack: () -> Unit) {
                         }, { showUrl = true }, { check = true })
                     }
                     item("filters") {
-                        WtaSettingCard {
-                            Row(Modifier.fillMaxWidth().padding(start = WtaSpacing.RowHorizontal, end = WtaSpacing.Tiny),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text(Strings.adBlockSubscriptions, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Text(filtered.size.toString(), style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                WtaIconButton({ model.download(refreshable) }, Icons.Outlined.Refresh,
-                                    Strings.hostsRefreshEnabled, enabled = !busy && refreshable.isNotEmpty())
-                            }
-                            WtaSegmentedRow(
-                                options = listOf(Strings.all, Strings.hostsFilterDownloaded, Strings.hostsFilterNotDownloaded),
-                                selectedIndex = filter.ordinal,
-                                onSelect = { filter = HostsFilter.entries[it]; expanded = null },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.Small).padding(bottom = WtaSpacing.Small)
-                            )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(Strings.adBlockSubscriptions, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text(filtered.size.toString(), style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ToolIconButton({ model.download(refreshable) }, Icons.Outlined.Refresh,
+                                Strings.hostsRefreshEnabled, enabled = !busy && refreshable.isNotEmpty())
                         }
+                        WtaCategoryTabs(
+                            labels = listOf(Strings.all, Strings.hostsFilterDownloaded, Strings.hostsFilterNotDownloaded),
+                            index = filter.ordinal, embedded = true,
+                            onSelect = { filter = HostsFilter.entries[it]; expanded = null }
+                        )
                     }
                     if (filtered.isEmpty()) item("empty") {
                         WtaEmptyState(
@@ -409,12 +412,12 @@ private fun HostsOverview(
     val formatter = remember(Strings.lang) { NumberFormat.getIntegerInstance(Strings.lang.locale) }
     WtaCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val tint = if (active.isNotEmpty()) WtaColors.semantic.success else colors.primary
+            val tint = colors.primary
             Icon(Icons.Outlined.Shield, null, Modifier.size(WtaSize.Icon), tint = tint)
             Spacer(Modifier.width(WtaSpacing.Small))
             Text(if (lists.isEmpty()) Strings.adBlockNoSubscriptionSelected else Strings.hostsSourcesEnabledSummary.format(active.size, lists.size),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = tint)
-            TextButton(onCheck, enabled = enabled && lists.isNotEmpty()) {
+            if (lists.isNotEmpty()) TextButton(onCheck, enabled = enabled) {
                 Icon(Icons.Outlined.Policy, null, Modifier.size(WtaSize.IconSmall))
                 Spacer(Modifier.width(WtaSpacing.Tiny))
                 Text(Strings.hostsCheck)
@@ -422,15 +425,10 @@ private fun HostsOverview(
         }
         if (lists.isNotEmpty()) {
             Spacer(Modifier.height(WtaSpacing.Small))
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                listOf(Strings.hostsEnabledRules to active, Strings.hostsImportedRules to lists).forEachIndexed { i, (label, sources) ->
-                    if (i == 1) {
-                        VerticalDivider(Modifier.padding(vertical = WtaSpacing.Tiny), color = colors.outlineVariant)
-                        Spacer(Modifier.width(WtaSpacing.Large))
-                    }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                listOf(Strings.hostsEnabledRules to active, Strings.hostsImportedRules to lists).forEach { (label, sources) ->
                     Column(Modifier.weight(1f)) {
-                        Text(formatter.format(sources.sumOf { it.count.toLong() }), style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold)
+                        ToolReading(formatter.format(sources.sumOf { it.count.toLong() }), style = MaterialTheme.typography.headlineMediumEmphasized)
                         Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
@@ -440,12 +438,13 @@ private fun HostsOverview(
             Spacer(Modifier.height(WtaSpacing.Medium))
             Text(if (lists.isEmpty()) Strings.hostsStartHint else Strings.hostsScope, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        Spacer(Modifier.height(WtaSpacing.Large))
-        Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            WtaButton(onFile, Strings.importFromFile, modifier = Modifier.weight(1f), enabled = enabled,
-                leadingIcon = Icons.Outlined.FileOpen, contentPadding = PaddingValues(WtaSpacing.Small))
-            WtaButton(onUrl, Strings.importFromUrl, modifier = Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
-                enabled = enabled, leadingIcon = Icons.Outlined.Link, contentPadding = PaddingValues(WtaSpacing.Small))
+        Spacer(Modifier.height(WtaSpacing.Small))
+        FlowRow(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            ToolSecondary(onFile, Strings.importFromFile, Modifier.weight(1f), enabled, Icons.Outlined.FileOpen)
+            ToolSecondary(onUrl, Strings.importFromUrl, Modifier.weight(1f), enabled, Icons.Outlined.Link)
         }
     }
 }
@@ -455,13 +454,8 @@ private fun SearchHosts(value: String, onChange: (String) -> Unit) {
     val requester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { requester.requestFocus() }
-    WtaTextField(value, onChange, Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal).focusRequester(requester),
-        placeholder = Strings.hostsSearchHint, leadingIcon = Icons.Outlined.Search, singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        trailingIcon = {
-            if (value.isNotBlank()) WtaIconButton({ onChange("") }, Icons.Outlined.Clear, Strings.clearText)
-        })
+    WtaSearchField(value, onChange, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal).focusRequester(requester),
+        placeholder = Strings.hostsSearchHint)
 }
 
 @Composable
@@ -471,26 +465,24 @@ private fun HostsListRow(
     onToggle: (Boolean) -> Unit, onPreview: () -> Unit, onRemove: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val palette = WtaColors.semantic
-    val (icon, tint) = when {
-        item?.remote == false -> Icons.Outlined.Description to palette.warning
-        source.url !in presetUrls -> Icons.Outlined.Link to palette.info
-        source.name in regionalLanguages -> Icons.Outlined.Language to palette.info
-        source.name.contains("Privacy") || source.name.contains("Tracking") -> Icons.Outlined.PrivacyTip to palette.info
-        source.name.startsWith("uBlock") -> Icons.Outlined.Security to colors.tertiary
-        source.name.contains("AdGuard") -> Icons.Outlined.VerifiedUser to palette.success
-        source.name == "EasyList" -> Icons.Outlined.Shield to palette.success
-        else -> Icons.Outlined.Dns to palette.warning
+    val icon = when {
+        item?.remote == false -> Icons.Outlined.Description
+        source.url !in presetUrls -> Icons.Outlined.Link
+        source.name in regionalLanguages -> Icons.Outlined.Language
+        source.name.contains("Privacy") || source.name.contains("Tracking") -> Icons.Outlined.PrivacyTip
+        source.name.startsWith("uBlock") -> Icons.Outlined.Security
+        source.name.contains("AdGuard") -> Icons.Outlined.VerifiedUser
+        source.name == "EasyList" -> Icons.Outlined.Shield
+        else -> Icons.Outlined.Dns
     }
-    WtaCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+    WtaCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp),
+        tone = WtaCardTone.Surface) {
         Row(Modifier.fillMaxWidth()
             .clickable(interactionSource = null, indication = wtaControlIndication(), onClickLabel = Strings.details,
                 onClick = rememberHapticClick(onExpand))
             .padding(start = WtaSpacing.RowHorizontal, end = WtaSpacing.Small, top = WtaSpacing.Medium, bottom = WtaSpacing.Medium),
             verticalAlignment = Alignment.CenterVertically) {
-            WtaIconPlate(Modifier.size(WtaSize.IconPlate), containerColor = tint.copy(alpha = .13f)) {
-                Icon(icon, null, Modifier.size(WtaSize.Icon), tint = tint)
-            }
+            ToolGlyph(icon)
             Spacer(Modifier.width(WtaSpacing.IconTextGap))
             Column(Modifier.weight(1f).padding(end = WtaSpacing.Small)) {
                 Text(source.name, style = MaterialTheme.typography.titleSmall, maxLines = if (expanded) 6 else 2,
@@ -499,22 +491,24 @@ private fun HostsListRow(
                     val status = if (item.enabled) Strings.hostsSourceEnabled else Strings.hostsSourceDisabled
                     Text(status + " · " + Strings.hostsSourceRuleCount.format(item.count),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (item.enabled) palette.success else colors.onSurfaceVariant)
+                        color = if (item.enabled) colors.primary else colors.onSurfaceVariant)
                 }
                 if (LocalShowDescriptions.current && (item == null || expanded)) {
-                    Text(source.summary(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(source.summary(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (item != null) {
                 WtaSwitch(checked = item.enabled, onCheckedChange = onToggle, enabled = enabled)
+            } else if (expanded) {
+                Icon(Icons.Outlined.KeyboardArrowUp, null, Modifier.padding(horizontal = 12.dp), tint = colors.primary)
             } else {
-                WtaIconButton(onDownload, Icons.Outlined.Download, Strings.downloadAndImport + " · " + source.name,
-                    enabled = enabled, tonal = true)
+                ToolIconButton(onDownload, Icons.Outlined.Download, Strings.downloadAndImport + " · " + source.name, tonal = true,
+                    enabled = enabled)
             }
         }
         AnimatedVisibility(visible = expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
             Column(Modifier.fillMaxWidth()) {
-                WtaSectionDivider()
                 Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                     if (item?.remote != false) {
@@ -531,7 +525,7 @@ private fun HostsListRow(
                     if (item?.count == 0) Text(Strings.hostsNoRules, color = colors.error, style = MaterialTheme.typography.bodySmall)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         if (item != null) {
-                            WtaIconButton(onRemove, Icons.Outlined.DeleteOutline, Strings.delete, enabled = enabled,
+                            ToolIconButton(onRemove, Icons.Outlined.DeleteOutline, Strings.delete, enabled = enabled,
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = colors.error))
                             TextButton(onPreview, enabled = enabled, modifier = Modifier.weight(1f, fill = false)) {
                                 Text(Strings.hostsPreview)
@@ -539,8 +533,8 @@ private fun HostsListRow(
                         }
                         Spacer(Modifier.weight(1f))
                         if (item?.remote != false) {
-                            WtaButton(onDownload, if (item == null) Strings.downloadAndImport else Strings.refresh,
-                                enabled = enabled, size = WtaButtonSize.Small, variant = WtaButtonVariant.Tonal,
+                            ToolSecondary(onDownload, if (item == null) Strings.downloadAndImport else Strings.refresh,
+                                enabled = enabled, size = WtaButtonSize.Small,
                                 leadingIcon = if (item == null) Icons.Outlined.Download else Icons.Outlined.Refresh)
                         }
                     }
@@ -562,8 +556,8 @@ private fun OperationPanel(operation: HostsOperation, cancel: () -> Unit) {
             }
             if (progress != null) TextButton(cancel) { Text(Strings.cancel) }
         }
-        if (progress == null || progress.isIndeterminate) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else LinearProgressIndicator({ progress.fraction }, Modifier.fillMaxWidth())
+        if (progress == null || progress.isIndeterminate) TaskProgressBar(null)
+        else TaskProgressBar(progress.fraction)
     }
 }
 
@@ -613,7 +607,7 @@ private fun HostsCheckDialog(dismiss: () -> Unit) {
                     enabled = !running, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 WtaSegmentedRow(listOf(Strings.hostsScript, Strings.image, Strings.appTypeWeb), kind, { kind = it },
                     Modifier.fillMaxWidth(), enabled = !running)
-                if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (running) TaskProgressBar(null)
                 if (failure) Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error)
                 result?.let { blocked ->
                     Text(if (blocked) Strings.hostsCheckBlocked else Strings.hostsCheckAllowed,
@@ -678,51 +672,47 @@ private fun formatEta(seconds: Long): String {
 @Composable
 private fun HostsPreviewDialog(source: HostsSource, dismiss: () -> Unit) {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    var query by rememberSaveable(source.url) { mutableStateOf("") }
     var content by remember(source.url) { mutableStateOf<String?>(null) }
     var missing by remember(source.url) { mutableStateOf(false) }
     LaunchedEffect(source.url) {
         content = AdBlockFilterCache.getSourceContent(app, source.url)
         missing = content == null
     }
-    var lines by remember(content, query) { mutableStateOf<List<IndexedValue<String>>?>(null) }
-    LaunchedEffect(content, query) {
-        val text = content ?: return@LaunchedEffect
-        val term = query.trim()
-        if (term.isNotEmpty()) delay(170)
-        lines = withContext(Dispatchers.Default) {
-            text.lineSequence().withIndex().filter {
-                ensureActive()
-                it.value.isNotBlank() && it.value.contains(term, ignoreCase = true)
-            }.take(201).toList()
+    WtaSelectionSheet(source.name, searchable = true, onDismiss = dismiss) { query ->
+        var lines by remember(content, query) { mutableStateOf<List<IndexedValue<String>>?>(null) }
+        LaunchedEffect(content, query) {
+            val text = content ?: return@LaunchedEffect
+            val term = query.trim()
+            if (term.isNotEmpty()) delay(170)
+            lines = withContext(Dispatchers.Default) {
+                text.lineSequence().withIndex().filter {
+                    ensureActive()
+                    it.value.isNotBlank() && it.value.contains(term, ignoreCase = true)
+                }.take(201).toList()
+            }
         }
-    }
-    WtaAlertDialog(onDismissRequest = dismiss, title = source.name, content = {
-        WtaTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = Strings.codeEditorFind,
-            leadingIcon = Icons.Outlined.Search, singleLine = true, trailingIcon = {
-                if (query.isNotEmpty()) WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clearText)
-            })
-        Spacer(Modifier.height(WtaSpacing.Medium))
-        val matches = lines
-        when {
-            missing -> Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error)
-            matches == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            matches.isEmpty() -> Text(Strings.codeEditorNoMatches)
-            else -> {
-                if (matches.size > 200) Text(Strings.hostsPreviewLimit, style = MaterialTheme.typography.labelSmall)
-                SelectionContainer {
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp)) {
-                        items(matches.take(200), key = { it.index }) { match ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = WtaSpacing.Small)) {
-                                Text((match.index + 1).toString(), style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(WtaSpacing.Small))
-                                Text(match.value, style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            val matches = lines
+            when {
+                missing -> Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error)
+                matches == null -> TaskProgressBar(null)
+                matches.isEmpty() -> Text(Strings.codeEditorNoMatches)
+                else -> {
+                    if (matches.size > 200) Text(Strings.hostsPreviewLimit, style = MaterialTheme.typography.labelSmall)
+                    SelectionContainer {
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                            items(matches.take(200), key = { it.index }) { match ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = WtaSpacing.Small)) {
+                                    Text((match.index + 1).toString(), style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(WtaSpacing.Small))
+                                    Text(match.value, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }, confirmButton = { TextButton(dismiss) { Text(Strings.close) } })
+    }
 }

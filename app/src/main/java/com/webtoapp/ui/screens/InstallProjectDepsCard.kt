@@ -1,20 +1,21 @@
 package com.webtoapp.ui.screens
 
-import android.widget.Toast
+import com.webtoapp.ui.components.RuntimeSectionHeader
+import com.webtoapp.ui.design.WtaSettingCard
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import com.webtoapp.ui.design.WtaShrinkOut
+import com.webtoapp.ui.design.WtaExpandIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,10 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
@@ -33,7 +31,6 @@ import com.webtoapp.core.linux.LinuxEnvironmentManager
 import com.webtoapp.core.linux.LocalBuildEnvironment
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.theme.LocalAppTheme
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import kotlinx.coroutines.launch
 import java.io.File
@@ -44,72 +41,50 @@ enum class DepsKind { PHP, PYTHON, NODE }
 fun InstallProjectDepsCard(
     kind: DepsKind,
     projectDir: String?,
-    accentColor: Color,
     onOpenBuildEnvScreen: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val envManager = remember { LinuxEnvironmentManager.getInstance(context) }
 
-    var phpReady by remember { mutableStateOf(false) }
-    var composerReady by remember { mutableStateOf(false) }
-    var pythonReady by remember { mutableStateOf(false) }
-    var nodeReady by remember { mutableStateOf(false) }
-
-    LaunchedEffect(kind) {
-        when (kind) {
-            DepsKind.PHP -> {
-                phpReady = LocalBuildEnvironment.isPhpReady(context)
-                composerReady = LocalBuildEnvironment.isComposerReady(context)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var checked by remember(kind) { mutableStateOf(false) }
+    var notReadyMessage by remember(kind) { mutableStateOf<String?>(null) }
+    LaunchedEffect(lifecycle, kind) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            notReadyMessage = withContext(Dispatchers.IO) {
+                when (kind) {
+                    DepsKind.PHP -> when {
+                        !LocalBuildEnvironment.isPhpReady(context) -> Strings.phpRuntimeNotReady
+                        !LocalBuildEnvironment.isComposerReady(context) -> Strings.composerNotReady
+                        else -> null
+                    }
+                    DepsKind.PYTHON -> Strings.pythonRuntimeNotReady.takeUnless { LocalBuildEnvironment.isPythonReady(context) }
+                    DepsKind.NODE -> Strings.nodeRuntimeNotReady.takeUnless { LocalBuildEnvironment.isNpmReady(context) }
+                }
             }
-            DepsKind.PYTHON -> {
-                pythonReady = LocalBuildEnvironment.isPythonReady(context)
+            checked = true
+        }
+    }
+    var installing by remember(kind, projectDir) { mutableStateOf(false) }
+    var success by remember(kind, projectDir) { mutableStateOf<Boolean?>(null) }
+    val logs = remember(kind, projectDir) { mutableStateListOf<String>() }
+    var firstLine by remember(kind, projectDir) { mutableLongStateOf(0L) }
+    var logsExpanded by remember(kind, projectDir) { mutableStateOf(false) }
+    fun append(line: String) {
+        if (line.isBlank()) return
+        scope.launch(Dispatchers.Main.immediate) {
+            if (logs.size >= 500) {
+                logs.removeAt(0)
+                firstLine++
             }
-            DepsKind.NODE -> {
-
-                nodeReady = LocalBuildEnvironment.isNpmReady(context)
-            }
+            logs.add(line)
         }
     }
 
-    var installing by remember { mutableStateOf(false) }
-    var success by remember { mutableStateOf<Boolean?>(null) }
-    val logs = remember { mutableStateListOf<String>() }
-    var logsExpanded by remember { mutableStateOf(false) }
-
-    val theme = LocalAppTheme.current
-    val shape = RoundedCornerShape(theme.shapes.cardRadius)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accentColor.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.CloudDownload,
-                        null,
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    Strings.installDepsInAppTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+    WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+        Column {
+            RuntimeSectionHeader(Icons.Outlined.CloudDownload, Strings.installDepsInAppTitle)
             if (LocalShowDescriptions.current) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -121,22 +96,12 @@ fun InstallProjectDepsCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            val notReadyMessage = when (kind) {
-                DepsKind.PHP -> when {
-                    !phpReady -> Strings.phpRuntimeNotReady
-                    !composerReady -> Strings.composerNotReady
-                    else -> null
-                }
-                DepsKind.PYTHON -> if (!pythonReady) Strings.pythonRuntimeNotReady else null
-                DepsKind.NODE -> if (!nodeReady) Strings.nodeRuntimeNotReady else null
+            val hint = notReadyMessage
+            AnimatedVisibility(hint != null, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                if (hint != null) NotReadyHint(message = hint, onClickOpen = onOpenBuildEnvScreen)
             }
-
-            if (notReadyMessage != null) {
-                NotReadyHint(message = notReadyMessage, onClickOpen = onOpenBuildEnvScreen)
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            val canRun = notReadyMessage == null && projectDir != null && !installing
+            if (hint != null) Spacer(Modifier.height(12.dp))
+            val canRun = checked && hint == null && projectDir != null && !installing
             val buttonLabel = when {
                 installing -> Strings.depsInstalling
                 kind == DepsKind.PHP -> Strings.runComposerInstall
@@ -153,6 +118,7 @@ fun InstallProjectDepsCard(
                         logs.add(Strings.noProjectSelected)
                         return@WtaButton
                     }
+                    firstLine = 0L
                     installing = true
                     success = null
                     logs.clear()
@@ -165,19 +131,19 @@ fun InstallProjectDepsCard(
                     scope.launch {
                         val result = when (kind) {
                             DepsKind.PHP -> envManager.installPhpProjectDependencies(File(dirPath)) { line ->
-                                appendLogLine(logs, line)
+                                append(line)
                             }
                             DepsKind.PYTHON -> envManager.installPythonProjectDependencies(File(dirPath)) { line ->
-                                appendLogLine(logs, line)
+                                append(line)
                             }
                             DepsKind.NODE -> envManager.installNodeProjectDependencies(File(dirPath)) { line ->
-                                appendLogLine(logs, line)
+                                append(line)
                             }
                         }
                         installing = false
                         success = result.isSuccess
                         if (result.isFailure) {
-                            appendLogLine(logs, "[error] ${result.exceptionOrNull()?.message.orEmpty()}")
+                            append("[error] ${result.exceptionOrNull()?.message.orEmpty()}")
 
                             logsExpanded = true
                         }
@@ -186,7 +152,7 @@ fun InstallProjectDepsCard(
                 enabled = canRun,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (installing) {
+                if (installing || !checked) {
                     WtaLoadingIndicator(size = 16.dp, color = LocalContentColor.current)
                     Spacer(modifier = Modifier.width(8.dp))
                 }
@@ -210,44 +176,32 @@ fun InstallProjectDepsCard(
 
             if (logs.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                LogsPanel(
-                    logs = logs,
-                    expanded = logsExpanded,
-                    onToggle = { logsExpanded = !logsExpanded },
-                )
+                ProjectLogPanel(logs.toList(), firstLine, logsExpanded) { logsExpanded = !logsExpanded }
             }
         }
     }
 }
 
-private fun appendLogLine(logs: MutableList<String>, line: String) {
-    if (line.isBlank()) return
-    if (logs.size >= 500) {
-        logs.removeAt(0)
-    }
-    logs.add(line)
-}
-
 @Composable
 private fun NotReadyHint(message: String, onClickOpen: () -> Unit) {
-    val theme = LocalAppTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.shapes.cornerRadius * 0.5f))
-            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f))
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.errorContainer)
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Filled.Error,
                 null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
@@ -261,103 +215,20 @@ private fun NotReadyHint(message: String, onClickOpen: () -> Unit) {
 
 @Composable
 private fun StatusChip(success: Boolean) {
-    val color = if (success) com.webtoapp.ui.design.WtaColors.semantic.success
-        else com.webtoapp.ui.design.WtaColors.semantic.warning
+    val colors = MaterialTheme.colorScheme
+    val color = if (success) colors.onPrimaryContainer else colors.onErrorContainer
     val icon = if (success) Icons.Filled.CheckCircle else Icons.Filled.Error
     val label = if (success) Strings.depsInstallSuccess else Strings.depsInstallFailed
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.15f))
+            .clip(MaterialTheme.shapes.large)
+            .background(if (success) colors.primaryContainer else colors.errorContainer)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = color, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun LogsPanel(
-    logs: List<String>,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-) {
-    val theme = LocalAppTheme.current
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.shapes.cornerRadius * 0.5f))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "${Strings.viewLogs} (${logs.size})",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-
-            IconButton(
-                onClick = {
-                    val full = logs.joinToString(separator = "\n")
-                    clipboardManager.setText(AnnotatedString(full))
-                    Toast.makeText(context, Strings.copiedAllLogs, Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.ContentCopy,
-                    contentDescription = Strings.copyAll,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(
-                onClick = onToggle,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        AnimatedVisibility(visible = expanded) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 240.dp)
-                    .background(Color.Black.copy(alpha = 0.05f))
-                    .padding(12.dp)
-            ) {
-                val scroll = rememberScrollState()
-
-                LaunchedEffect(logs.size) {
-                    scroll.animateScrollTo(scroll.maxValue)
-                }
-
-                SelectionContainer {
-                    Column(modifier = Modifier.verticalScroll(scroll)) {
-                        logs.forEach { line ->
-                            Text(
-                                line,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -438,19 +309,18 @@ private fun diagnoseInstallFailure(kind: DepsKind, logs: List<String>): InstallD
 
 @Composable
 private fun DiagnosticBanner(diagnosis: InstallDiagnosis) {
-    val theme = LocalAppTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.shapes.cornerRadius * 0.5f))
-            .background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f))
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Icon(
                 Icons.Outlined.Lightbulb,
                 null,
-                tint = MaterialTheme.colorScheme.tertiary,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))

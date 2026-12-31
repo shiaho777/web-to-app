@@ -317,9 +317,9 @@ private fun BackupOverview(
                 if (LocalShowDescriptions.current) {
                     Text(Strings.backupPreviewHint, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
-                WtaButton(
+                ToolSecondary(
                     onClick = onImport, text = Strings.selectZipFile, modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = Icons.Outlined.FolderOpen, variant = WtaButtonVariant.Tonal
+                    leadingIcon = Icons.Outlined.FolderOpen
                 )
             }
         }
@@ -330,18 +330,16 @@ private fun BackupOverview(
 @Composable
 private fun BackupHeading(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        ToolGlyph(icon)
         Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }
 
 @Composable
 private fun BackupMetric(name: String, count: Int, modifier: Modifier) {
-    Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = WtaSpacing.Large, vertical = WtaSpacing.Medium)) {
-            Text(count.toString(), style = MaterialTheme.typography.headlineMediumEmphasized)
-            Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-        }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
+        ToolReading(count.toString(), style = MaterialTheme.typography.headlineMediumEmphasized)
+        Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
     }
 }
 

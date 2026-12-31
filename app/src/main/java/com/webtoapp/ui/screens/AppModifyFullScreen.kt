@@ -176,7 +176,7 @@ fun AppModifyFullScreen(packageName: String, onBack: () -> Unit) {
                 }
                 if (hint != null) {
                     Spacer(Modifier.height(WtaSpacing.Large))
-                    HorizontalDivider()
+                    WtaSectionDivider()
                     Text(hint, Modifier.padding(top = WtaSpacing.Medium), style = MaterialTheme.typography.bodySmall,
                         color = if (modeIssue != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -267,8 +267,8 @@ private fun ModifierResult(model: AppModifierModel, onBack: () -> Unit) {
         WtaAlertDialog(onDismissRequest = {}, title = state.message, confirmButton = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
             content = {
-                if (state.percent == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                else LinearProgressIndicator({ state.percent / 100f }, Modifier.fillMaxWidth())
+                if (state.percent == null) TaskProgressBar(null)
+                else TaskProgressBar(state.percent / 100f)
             })
     }
     when (val result = model.result) {

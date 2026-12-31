@@ -78,7 +78,7 @@ fun BrowserKernelScreen(onBack: () -> Unit) {
         openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", name, null)))
     }
     WtaScreen(title = Strings.browserKernelTitle, onBack = onBack, snackbarHostState = snackbar, actions = {
-        WtaIconButton({
+        ToolIconButton({
             if (report != null) {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                 clipboard.setPrimaryClip(ClipData.newPlainText(Strings.browserKernelTitle, report.describe()))
@@ -90,7 +90,7 @@ fun BrowserKernelScreen(onBack: () -> Unit) {
                 WtaLoadingIndicator(size = WtaSize.Icon)
             }
         } else {
-            WtaIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = !model.busy)
+            ToolIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = !model.busy)
         }
     }) {
         when {
@@ -122,7 +122,6 @@ fun BrowserKernelScreen(onBack: () -> Unit) {
                         WtaSettingCard {
                             WtaSettingRow(title = Strings.kernelComponents, icon = Icons.Outlined.Apps)
                             report.others.forEach { other ->
-                                WtaSectionDivider()
                                 WtaSettingRow(
                                     title = other.name, subtitle = listOfNotNull(other.version, other.packageName).joinToString(" · "),
                                     iconContent = { ProviderLogo(other) }, showIconPlate = false,
@@ -152,7 +151,7 @@ fun BrowserKernelScreen(onBack: () -> Unit) {
 private fun ProviderLogo(provider: KernelProvider?) {
     val logo = provider?.icon
     if (logo != null) Image(logo, null, Modifier.size(WtaSize.IconPlateLarge))
-    else KernelIcon(Icons.Outlined.WebAsset, WtaColors.semantic.info)
+    else KernelIcon(Icons.Outlined.WebAsset, MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -174,11 +173,11 @@ private fun KernelHeader(
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val palette = WtaColors.semantic
+        val palette = MaterialTheme.colorScheme
         WtaBadge(
             text = status, modifier = Modifier.widthIn(max = 112.dp),
-            containerColor = if (ready) palette.successContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = if (ready) palette.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant
+            containerColor = if (ready) palette.toolAccentSurface else palette.surfaceContainerHighest,
+            contentColor = if (ready) palette.primary else palette.onSurfaceVariant
         )
     }
 }
@@ -209,20 +208,22 @@ private fun SystemKernel(
             Text(Strings.engineSystemWebViewDesc, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(WtaSpacing.Large))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            if (provider != null) WtaButton({ details(provider.packageName) }, Strings.labelAppInfo,
-                Modifier.weight(1f), variant = WtaButtonVariant.Tonal, leadingIcon = Icons.Outlined.Info,
-                contentPadding = PaddingValues(WtaSpacing.Small))
-            WtaButton({ guide = !guide }, Strings.kernelSwitchHelp, Modifier.weight(1f),
-                variant = WtaButtonVariant.Tonal,
-                trailingIcon = if (guide) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentPadding = PaddingValues(WtaSpacing.Small))
+        Spacer(Modifier.height(WtaSpacing.Small))
+        FlowRow(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            if (provider != null) TextButton(onClick = { details(provider.packageName) }) {
+                Icon(Icons.Outlined.Info, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(Strings.labelAppInfo)
+            }
+            ToolSecondary(
+                { guide = !guide }, Strings.kernelSwitchHelp,
+                leadingIcon = Icons.Outlined.ExpandMore, expanded = guide
+            )
         }
         AnimatedVisibility(guide, enter = WtaExpandIn, exit = WtaShrinkOut) {
-            Column(Modifier.fillMaxWidth().padding(top = WtaSpacing.Large)) {
-                WtaSectionDivider()
-                Spacer(Modifier.height(WtaSpacing.Medium))
+            Column(Modifier.fillMaxWidth().padding(top = WtaSpacing.Small)) {
                 KernelGuideStep(Strings.changeWebViewProvider, Strings.kernelSwitchGuide,
                     Strings.kernelDeveloperSettings, developerOptions)
                 Spacer(Modifier.height(WtaSpacing.Small))
@@ -256,7 +257,7 @@ private fun KernelValue(label: String, value: String, tint: Color = MaterialThem
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.widthIn(max = 140.dp))
         Spacer(Modifier.width(WtaSpacing.Medium))
-        Text(value, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge, color = tint)
+        Text(value, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLargeEmphasized, color = tint)
     }
 }
 
@@ -270,11 +271,10 @@ private fun WebViewChecks(report: KernelReport) {
             icon = Icons.AutoMirrored.Outlined.FactCheck, isExpanded = expanded, onClick = { expanded = !expanded })
         AnimatedVisibility(expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
             Column {
-                WtaSectionDivider()
                 Column(Modifier.padding(WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                     checks.forEach { (feature, available) ->
                         KernelValue(feature.label, available.featureStatus(),
-                            if (available == true) WtaColors.semantic.success else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (available == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (LocalShowDescriptions.current) Text(Strings.kernelChecksHint, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -308,9 +308,9 @@ private fun GeckoKernel(
         else -> Strings.downloading
     }
     WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(WtaSpacing.Large)) {
+        Column(Modifier.padding(horizontal = WtaSpacing.Large).padding(top = WtaSpacing.Large)) {
             KernelHeader(Strings.engineGeckoView, GeckoEngineDownloader.DEFAULT_VERSION, status,
-                storage.ready) { KernelIcon(Icons.Outlined.LocalFireDepartment, WtaColors.semantic.warning) }
+                storage.ready) { KernelIcon(Icons.Outlined.LocalFireDepartment, colors.primary) }
             Spacer(Modifier.height(WtaSpacing.Medium))
             Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                 KernelValue(Strings.kernelDevice, storage.abi)
@@ -332,12 +332,12 @@ private fun GeckoKernel(
             }
             if (!enoughSpace && !busy && storage.supported && (!storage.ready || extras)) {
                 Spacer(Modifier.height(WtaSpacing.Medium))
-                Text(Strings.kernelMissingSpace, style = MaterialTheme.typography.bodySmall, color = colors.error)
+                ToolStatus(Strings.kernelMissingSpace, Icons.Outlined.Warning, error = true)
             }
             if (busy) {
                 Spacer(Modifier.height(WtaSpacing.Large))
                 if (target != null) GeckoProgress(target, state, cancel)
-                else LinearProgressIndicator(Modifier.fillMaxWidth())
+                else TaskProgressBar(null)
             } else {
                 if (state is DownloadState.Error) {
                     Spacer(Modifier.height(WtaSpacing.Medium))
@@ -347,24 +347,23 @@ private fun GeckoKernel(
                     }
                 }
                 if (!storage.ready && storage.supported || state is DownloadState.Error || storage.hasFiles) {
-                    Spacer(Modifier.height(WtaSpacing.Large))
+                    Spacer(Modifier.height(WtaSpacing.Small))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small, Alignment.End)) {
                         if (storage.supported && (!storage.ready || state is DownloadState.Error)) {
                             WtaButton({ download(target ?: storage.abi) },
                                 if (state is DownloadState.Error) "${Strings.engineRetry} · ${target ?: storage.abi}" else Strings.engineDownloadBtn,
-                                modifier = Modifier.weight(1f), enabled = canDownload,
+                                modifier = Modifier.weight(1f, fill = false), enabled = canDownload,
                                 leadingIcon = if (state is DownloadState.Error) Icons.Outlined.Refresh else Icons.Outlined.Download)
                         }
                         if (storage.ready && state !is DownloadState.Error) {
-                            WtaButton(remove, modifier = Modifier.weight(1f), enabled = enabled,
-                                variant = WtaButtonVariant.Outlined, colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)) {
+                            TextButton(onClick = remove, enabled = enabled, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
                                 Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(WtaSize.IconSmall))
                                 Spacer(Modifier.width(WtaSpacing.Small))
                                 Text(Strings.engineDeleteBtn)
                             }
                         } else if (storage.hasFiles) {
-                            WtaIconButton(remove, Icons.Outlined.DeleteOutline, Strings.engineDeleteBtn, enabled = enabled,
+                            ToolIconButton(remove, Icons.Outlined.DeleteOutline, Strings.engineDeleteBtn, enabled = enabled,
                                 colors = IconButtonDefaults.iconButtonColors(contentColor = colors.error))
                         }
                     }
@@ -372,10 +371,9 @@ private fun GeckoKernel(
             }
         }
         if (storage.ready) {
-            WtaSectionDivider()
             val others = GeckoEngineDownloader.SUPPORTED_ABIS.filterNot { it == storage.abi }
             WtaChoiceRow(Strings.kernelExtraAbis, "${others.count { it in storage.installed }} / ${others.size}",
-                icon = Icons.Outlined.Memory, isExpanded = extras, onClick = { extras = !extras })
+                isExpanded = extras, onClick = { extras = !extras })
             AnimatedVisibility(extras, enter = WtaExpandIn, exit = WtaShrinkOut) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Small)) {
                     if (LocalShowDescriptions.current) {
@@ -386,10 +384,10 @@ private fun GeckoKernel(
                         Row(Modifier.fillMaxWidth().heightIn(min = WtaSize.TouchTarget), verticalAlignment = Alignment.CenterVertically) {
                             Text(abi, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             when {
-                                abi in storage.installed -> Text(Strings.engineDownloaded, color = WtaColors.semantic.success,
+                                abi in storage.installed -> Text(Strings.engineDownloaded, color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.labelMedium)
                                 target == abi && busy -> WtaLoadingIndicator(size = WtaSize.IconSmall)
-                                else -> WtaIconButton({ download(abi) }, Icons.Outlined.Download,
+                                else -> ToolIconButton({ download(abi) }, Icons.Outlined.Download,
                                     Strings.engineDownloadBtn + " · " + abi, enabled = canDownload, tonal = true)
                             }
                         }
@@ -419,8 +417,8 @@ private fun GeckoProgress(abi: String, state: DownloadState, cancel: () -> Unit)
                 TextButton(cancel) { Text(Strings.engineCancelDownload) }
             }
         }
-        if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
+        if (fraction == null) TaskProgressBar(null)
+        else TaskProgressBar(fraction)
         if (transfer != null && transfer.received > 0) {
             val stats = buildList {
                 if (fraction != null) add("${(fraction * 100).toInt()}%")

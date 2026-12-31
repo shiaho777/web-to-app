@@ -104,23 +104,19 @@ fun PortManagerScreen(onBack: () -> Unit) {
                     WtaLoadingIndicator(size = 22.dp)
                 }
             } else {
-                WtaIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh)
+                ToolIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh)
             }
         }
     ) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            WtaCard(
-                Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
-                contentPadding = PaddingValues(WtaSpacing.Tiny)
-            ) {
-                WtaTabRow(
-                    tabs = listOf(
-                        WtaTab(Strings.portManagerTabThisApp, model.local.items.size),
-                        WtaTab(Strings.portToolsOtherApps, model.other.items.size)
-                    ),
-                    pagerState = pager
-                )
-            }
+            WtaTabRow(
+                tabs = listOf(
+                    WtaTab(Strings.portManagerTabThisApp, model.local.items.size),
+                    WtaTab(Strings.portToolsOtherApps, model.other.items.size)
+                ),
+                pagerState = pager,
+                modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)
+            )
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -216,14 +212,8 @@ private fun PortsPage(
         if (snapshot.items.isNotEmpty() || filtered) {
             item("filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                    WtaTextField(
-                        value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                        placeholder = if (remote) Strings.portToolsSearchApps else Strings.portManagerSearchHint,
-                        leadingIcon = Icons.Outlined.Search, singleLine = true,
-                        trailingIcon = if (query.isEmpty()) null else {
-                            { WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clear) }
-                        }
-                    )
+                    WtaSearchField(query, { query = it },
+                        placeholder = if (remote) Strings.portToolsSearchApps else Strings.portManagerSearchHint)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WtaChip(filter == PortFilter.ALL && type == null, { filter = PortFilter.ALL; type = null }, Strings.all)
                         val active = if (remote) PortFilter.WITH_PORTS else PortFilter.RESPONDING
@@ -246,7 +236,7 @@ private fun PortsPage(
                 item("empty") {
                     WtaSettingCard {
                         WtaSettingRow(Strings.codeEditorNoMatches, icon = Icons.Outlined.SearchOff) {
-                            WtaButton(::reset, Strings.btnReset, variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small)
+                            ToolSecondary(::reset, Strings.btnReset, size = WtaButtonSize.Small)
                         }
                     }
                 }
@@ -292,7 +282,7 @@ private fun PortOverview(
     WtaSettingCard {
         when {
             snapshot.failed -> WtaSettingRow(Strings.portManagerScanFailed, icon = Icons.Outlined.ErrorOutline, tone = WtaRowTone.Danger) {
-                WtaButton(refresh, Strings.retry, variant = WtaButtonVariant.Tonal, enabled = !snapshot.loading)
+                ToolSecondary(refresh, Strings.retry, enabled = !snapshot.loading)
             }
             snapshot.updated == null -> WtaSettingRow(Strings.loading, icon = Icons.Outlined.Sync)
             snapshot.items.isEmpty() -> WtaSettingRow(
@@ -324,7 +314,7 @@ private fun PortOverview(
 @Composable
 private fun RowScope.PortMetric(value: Int, label: String) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        ToolReading(value.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
@@ -341,7 +331,7 @@ private fun PortTool(model: PortManagerViewModel) {
     }
 
     WtaCard(Modifier.fillMaxWidth()) {
-        Text(Strings.portToolsCheck, style = MaterialTheme.typography.titleMedium)
+        Text(Strings.portToolsCheck, style = MaterialTheme.typography.titleMediumEmphasized)
         Strings.portToolsHint.ifDescriptionsShown()?.let {
             Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -357,11 +347,11 @@ private fun PortTool(model: PortManagerViewModel) {
                 enabled = !model.checking, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (valid) check() }),
                 trailingIcon = if (model.input.isEmpty()) null else {
-                    { WtaIconButton({ model.edit("") }, Icons.Outlined.Clear, Strings.clear) }
+                    { ToolIconButton({ model.edit("") }, Icons.Outlined.Clear, Strings.clear) }
                 }
             )
             WtaButton(::check, Strings.healthCheckNow, modifier = Modifier.widthIn(max = 146.dp),
-                enabled = valid && !model.checking, variant = WtaButtonVariant.Tonal)
+                enabled = valid && !model.checking)
         }
         AnimatedVisibility(invalid, enter = CardExpandTransition, exit = CardCollapseTransition) {
             Text(Strings.portRangeHint, Modifier.padding(top = 8.dp),
@@ -376,14 +366,11 @@ private fun PortTool(model: PortManagerViewModel) {
                     it.owner != null -> Strings.portToolsRegistered + " · " + it.owner
                     else -> Strings.portToolsBusy
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (it.available) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
-                        null, Modifier.size(20.dp),
-                        tint = if (it.available) WtaColors.semantic.success else MaterialTheme.colorScheme.primary
-                    )
-                    Text(message, Modifier.weight(1f).padding(horizontal = WtaSpacing.Small),
-                        style = MaterialTheme.typography.bodyMedium)
+                ToolStatus(
+                    message,
+                    if (it.available) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
+                    Modifier.padding(top = WtaSpacing.Small)
+                ) {
                     Text(portTime(it.checkedAt), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (it.port > 0) CopyPort(it.port)
@@ -469,7 +456,7 @@ private fun Context.copyPortValue(label: String, value: String, feedback: String
 @Composable
 private fun CopyPort(port: Int) {
     val context = LocalContext.current
-    WtaIconButton({
+    ToolIconButton({
         context.copyPortValue(Strings.portManagerPort, port.toString(), Strings.portManagerPortCopied)
     }, Icons.Outlined.ContentCopy, Strings.portManagerCopyPort)
 }
@@ -499,7 +486,7 @@ private fun ServiceCard(service: RunningService, canStop: Boolean, stop: () -> U
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(service.url, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                         fontFamily = FontFamily.Monospace)
-                    WtaIconButton({
+                    ToolIconButton({
                         context.copyPortValue(Strings.longPressMenuCopyLink, service.url, Strings.copiedToClipboard)
                     }, Icons.Outlined.ContentCopy, Strings.longPressMenuCopyLink)
                 }
@@ -514,7 +501,7 @@ private fun ServiceCard(service: RunningService, canStop: Boolean, stop: () -> U
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             CopyPort(service.port)
             Spacer(Modifier.weight(1f))
-            WtaButton({ context.openUrl(service.url) }, Strings.portManagerOpen, variant = WtaButtonVariant.Tonal,
+            ToolSecondary({ context.openUrl(service.url) }, Strings.portManagerOpen,
                 size = WtaButtonSize.Small, enabled = service.isResponding, leadingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
             WtaButton(stop, Strings.stop, variant = WtaButtonVariant.Text, size = WtaButtonSize.Small,
                 enabled = canStop, leadingIcon = Icons.Outlined.Stop)

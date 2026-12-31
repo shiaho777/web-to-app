@@ -1,5 +1,6 @@
 package com.webtoapp.core.download
 
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Application
@@ -67,7 +68,7 @@ internal object RuntimeDownloadConsent : Application.ActivityLifecycleCallbacks 
                 if (activity.isFinishing || activity.isDestroyed) return@withLock false
                 suspendCancellableCoroutine { pending ->
                     var accepted = false
-                    val dialog = AlertDialog.Builder(activity)
+                    val dialog = WtaNativeDialog(activity)
                         .setTitle(Strings.download)
                         .setMessage(Strings.fdroidDownloadPrompt.format(component))
                         .setPositiveButton(Strings.download) { _, _ -> accepted = true }
