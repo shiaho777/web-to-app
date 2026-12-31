@@ -1,9 +1,11 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.screens.ToolGlyph
+import com.webtoapp.ui.screens.toolAccentSurface
+import com.webtoapp.ui.design.WtaSpacing
+import androidx.compose.ui.text.input.ImeAction
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -11,30 +13,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.webtoapp.ui.design.WtaDefaults
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaSettingCard
 import java.io.File
 
 @Composable
-private fun runtimeAccentColor(): Color = MaterialTheme.colorScheme.onSurface
-
-@Composable
-private fun runtimeAccentContainer(alpha: Float = 0.08f): Color =
-    MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
-
-@Composable
-private fun runtimeMutedContainer(alpha: Float = 0.35f): Color =
-    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+private fun runtimeAccentColor(): Color = MaterialTheme.colorScheme.primary
 
 @Composable
 fun RuntimeSectionHeader(
@@ -44,19 +35,12 @@ fun RuntimeSectionHeader(
     brandColor: Color = MaterialTheme.colorScheme.primary,
     trailing: @Composable (RowScope.() -> Unit)? = null
 ) {
-    val accent = runtimeAccentColor()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                .background(runtimeAccentContainer()),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        ToolGlyph(icon)
+        Spacer(Modifier.width(WtaSpacing.Medium))
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMediumEmphasized)
         if (trailing != null) {
-            Spacer(modifier = Modifier.weight(weight = 1f, fill = true))
+            Spacer(Modifier.width(8.dp))
             trailing()
         }
     }
@@ -73,66 +57,21 @@ fun RuntimeHeroSection(
     tags: List<Pair<String, Color>> = emptyList(),
     modifier: Modifier = Modifier
 ) {
-    val accent = runtimeAccentColor()
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color.Transparent
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(runtimeAccentContainer(0.10f), runtimeMutedContainer(0.45f))
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .padding(20.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(56.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = runtimeAccentContainer(0.10f)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(icon, null, modifier = Modifier.size(32.dp), tint = accent)
-                    }
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (!subtitle.isNullOrBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (tags.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            tags.forEach { (label, _) ->
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = runtimeAccentContainer(0.08f)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = accent,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
+        ToolGlyph(icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
+            Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            if (tags.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    tags.forEach { (label, _) ->
+                        Surface(shape = MaterialTheme.shapes.large, color = colors.toolAccentSurface) {
+                            Text(label, Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelMedium, color = colors.primary)
                         }
                     }
                 }
@@ -152,7 +91,7 @@ fun RuntimeSuccessCard(
     Card(
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccentSurface)
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CheckCircle, null, tint = accent)
@@ -191,7 +130,7 @@ fun RuntimeBrandedLoadingCard(
     Card(
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccentSurface)
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             WtaLoadingIndicator(size = 24.dp, color = accent)
@@ -211,7 +150,7 @@ fun RuntimeBrandedErrorCard(
     Card(
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccentSurface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,70 +171,33 @@ fun RuntimeBrandedErrorCard(
 fun RuntimeIconPickerCard(
     iconDiscovery: AppIconDiscovery? = null,
     appName: String,
+    onNameChange: (String) -> Unit,
     iconBackgroundColor: String? = null,
     appIcon: Uri?,
     onIconSelected: (Uri) -> Unit,
     iconModifier: Modifier = Modifier,
     preserveIconShape: Boolean = false,
-    onPreserveIconShapeChange: ((Boolean) -> Unit)? = null
+    onPreserveIconShapeChange: ((Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    extraField: (@Composable () -> Unit)? = null
 ) {
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Box(modifier = Modifier.padding(16.dp)) {
-            IconPickerWithLibrary(
-                appName = appName,
-                iconBackgroundColor = iconBackgroundColor,
-                iconUri = appIcon,
-                iconDiscovery = iconDiscovery,
-                iconModifier = iconModifier,
-                preserveIconShape = preserveIconShape,
-                onPreserveIconShapeChange = onPreserveIconShapeChange,
-                onSelectFromLibrary = { onIconSelected(Uri.fromFile(File(it))) }
-            )
-        }
-    }
-}
-
-@Composable
-fun RuntimeEnvVarsCard(
-    envVars: Map<String, String>,
-    newEnvKey: String,
-    newEnvValue: String,
-    onNewKeyChange: (String) -> Unit,
-    onNewValueChange: (String) -> Unit,
-    onAdd: () -> Unit,
-    onRemove: (String) -> Unit
-) {
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Terminal,
-                title = Strings.njsEnvVars
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            envVars.forEach { (key, value) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "$key = $value",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.weight(weight = 1f, fill = true)
-                    )
-                    IconButton(onClick = { onRemove(key) }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(colors = WtaDefaults.outlinedTextFieldColors(), value = newEnvKey, onValueChange = onNewKeyChange, label = { Text("Key") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedTextField(colors = WtaDefaults.outlinedTextFieldColors(), value = newEnvValue, onValueChange = onNewValueChange, label = { Text("Value") }, modifier = Modifier.weight(weight = 1f, fill = true), singleLine = true)
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = onAdd) { Icon(Icons.Default.Add, Strings.njsAddEnvVar) }
+    WtaSettingCard(modifier, contentPadding = PaddingValues(vertical = WtaSpacing.Medium)) {
+        IconPickerWithLibrary(
+            appName = appName,
+            identityField = {
+                AppNameTextField(appName, onNameChange, imeAction = if (extraField == null) ImeAction.Done else ImeAction.Next)
+            },
+            iconBackgroundColor = iconBackgroundColor,
+            iconUri = appIcon,
+            iconDiscovery = iconDiscovery,
+            iconModifier = iconModifier,
+            preserveIconShape = preserveIconShape,
+            onPreserveIconShapeChange = onPreserveIconShapeChange,
+            onSelectFromLibrary = { onIconSelected(Uri.fromFile(File(it))) }
+        )
+        if (extraField != null) {
+            Box(Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(top = WtaSpacing.Small)) {
+                extraField()
             }
         }
     }
@@ -305,10 +207,10 @@ fun RuntimeEnvVarsCard(
 fun RuntimeLoadingCard(creationPhase: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccentSurface)
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            WtaLoadingIndicator(size = 24.dp, color = MaterialTheme.colorScheme.onSurface)
+            WtaLoadingIndicator(size = 24.dp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(12.dp))
             Text(creationPhase, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -324,7 +226,7 @@ fun RuntimeErrorCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = runtimeAccentContainer(0.08f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.toolAccentSurface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

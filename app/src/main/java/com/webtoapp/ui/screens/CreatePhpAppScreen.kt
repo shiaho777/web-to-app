@@ -1,4 +1,8 @@
 package com.webtoapp.ui.screens
+
+import com.webtoapp.ui.screens.create.ProjectImportFeedback
+import com.webtoapp.ui.screens.create.CreateAction
+import com.webtoapp.ui.screens.create.ProjectSourceActions
 import com.webtoapp.core.download.RuntimeDownloadConsent
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.data.model.WebApp
@@ -25,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
@@ -39,12 +42,9 @@ import com.webtoapp.ui.components.*
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.data.model.CustomPhpExtension
 import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
@@ -83,8 +83,6 @@ fun CreatePhpAppScreen(
     var phpPort by remember { mutableStateOf(0) }
     var portConflictMode by remember { mutableStateOf(com.webtoapp.data.model.PortConflictMode.AUTO_KILL) }
     var envVars by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var newEnvKey by remember { mutableStateOf("") }
-    var newEnvValue by remember { mutableStateOf("") }
 
     var selectedProjectDir by remember { mutableStateOf<String?>(null) }
     var localProjectDir by remember { mutableStateOf<String?>(null) }
@@ -97,8 +95,6 @@ fun CreatePhpAppScreen(
 
     var composerDeps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var composerDevDeps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var showAllDeps by remember { mutableStateOf(false) }
-    var showAllDevDeps by remember { mutableStateOf(false) }
 
     var detectedWebDirs by remember { mutableStateOf<List<String>>(emptyList()) }
     var useCustomDocRoot by remember { mutableStateOf(false) }
@@ -369,15 +365,17 @@ fun CreatePhpAppScreen(
         }
     }
 
-    val canCreate = projectId != null
+    val canCreate = projectId != null && !isCreating
 
-    val accentColor = MaterialTheme.colorScheme.onSurface
+    val accentColor = MaterialTheme.colorScheme.primary
 
     WtaCreateFlowScaffold(
         title = Strings.createPhpApp,
         onBack = onBack,
         actions = {
-            TextButton(
+            CreateAction(
+                label = if (isEdit) Strings.btnSave else Strings.btnCreate,
+                small = true,
                 onClick = {
                     projectId?.let { pid ->
                         onCreated(
@@ -400,107 +398,22 @@ fun CreatePhpAppScreen(
                         )
                     }
                 },
-                enabled = canCreate && !isCreating
-            ) {
-                Text(if (isEdit) Strings.btnSave else Strings.btnCreate)
-            }
+                enabled = canCreate
+            )
         }
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            WtaCreateFlowSection(title = Strings.importProject) {
-                PhpHeroSection(
-                    modifier = Modifier.projectCardBounds(existingApp),
-                    detectedFramework = detectedFramework,
-                    accentColor = accentColor,
-                    frameworkVersion = frameworkVersion
-                )
-
-            if (selectedProjectDir == null) {
-                TypedSampleProjectsCard(
-                    title = Strings.sampleProjects,
-                    subtitle = Strings.samplePhpSubtitle.ifDescriptionsShown(),
-                    samples = remember { PhpSampleManager.getSampleProjects() },
-                    onSelectSample = { sample ->
-                        scope.launch {
-                            val result = PhpSampleManager.extractSampleProject(context, sample.id)
-                            result.onSuccess { path ->
-                                selectedProjectDir = path
-                                localProjectDir = null
-                                isCreating = true
-                                creationPhase = Strings.phpFrameworkDetected
-                                try {
-                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        val projectDir = java.io.File(path)
-                                        val runtime = PhpAppRuntime(context)
-                                        val framework = runtime.detectFramework(projectDir)
-                                        detectedFramework = framework
-                                        val detectedDocRoot = runtime.detectDocumentRoot(projectDir, framework)
-                                        if (detectedDocRoot.isNotEmpty()) documentRoot = detectedDocRoot
-                                        entryFile = runtime.detectEntryFile(projectDir, detectedDocRoot)
-                                        appName = sample.name
-                                        creationPhase = Strings.copyingProjectFiles
-                                        val newProjectId = java.util.UUID.randomUUID().toString()
-                                        val importedDir = runtime.createProject(newProjectId, projectDir)
-                                        projectId = newProjectId
-                                        localProjectDir = importedDir.absolutePath
-                                        creationPhase = Strings.phpProjectReady
-                                    }
-                                } catch (e: Exception) {
-                                    errorMessage = e.message
-                                    errorThrowable = e
-                                } finally {
-                                    isCreating = false
-                                }
-                            }
-                        }
-                    }
-                )
-            }
-
-            if (!isEdit) {
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    RuntimeSectionHeader(
-                        icon = Icons.Outlined.Settings,
-                        title = Strings.njsBasicConfig
+            WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PhpHeroSection(
+                        modifier = Modifier.projectCardBounds(existingApp),
+                        detectedFramework = detectedFramework,
+                        accentColor = accentColor,
+                        frameworkVersion = frameworkVersion
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    WtaTextField(
-                        value = appName,
-                        onValueChange = { appName = it },
-                        label = { Text(Strings.labelAppName) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-            }
-
-            RuntimeIconPickerCard(
-                iconDiscovery = iconDiscovery,
-                appName = appName,
-                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
-                appIcon = appIcon,
-                onIconSelected = { appIcon = it }
-            )
-            }
-
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    RuntimeSectionHeader(
-                        icon = Icons.Outlined.Folder,
-                        title = Strings.phpSelectProject
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = Strings.phpSupportedFrameworks,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
                     if (selectedProjectDir != null) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
@@ -525,120 +438,137 @@ fun CreatePhpAppScreen(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
-
-                    WtaButton(
-                        onClick = { folderPickerLauncher.launch(null) },
-                        enabled = !isCreating,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.phpSelectProject)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    WtaButton(
-                        variant = WtaButtonVariant.Outlined,
-                        onClick = { zipPickerLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-                        enabled = !isCreating,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Archive, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.phpImportZip)
-                    }
+                    ProjectSourceActions(
+                        label = Strings.selectProjectFolder,
+                        busy = isCreating,
+                        onFolder = { folderPickerLauncher.launch(null) },
+                        hint = Strings.phpSupportedFrameworks,
+                        onZip = { zipPickerLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+                    )
                 }
             }
-
-            WtaCreateFlowSection(title = Strings.appConfig) {
-            if (projectId != null) {
-
-                if (composerDeps.isNotEmpty() || composerDevDeps.isNotEmpty()) {
-                    PhpComposerDepsCard(
-                        deps = composerDeps,
-                        devDeps = composerDevDeps,
-                        showAllDeps = showAllDeps,
-                        showAllDevDeps = showAllDevDeps,
-                        onToggleDeps = { showAllDeps = !showAllDeps },
-                        onToggleDevDeps = { showAllDevDeps = !showAllDevDeps },
-                        accentColor = accentColor
-                    )
-                }
-
-                if (localProjectDir != null && File(localProjectDir!!, "composer.json").exists()) {
-                    InstallProjectDepsCard(
-                        kind = DepsKind.PHP,
-                        projectDir = localProjectDir,
-                        accentColor = accentColor,
-                        onOpenBuildEnvScreen = onOpenLinuxEnv,
-                    )
-                }
-
-                PhpDocRootCard(
-                    detectedWebDirs = detectedWebDirs,
-                    currentDocRoot = documentRoot,
-                    useCustom = useCustomDocRoot,
-                    onSelectDir = { dir ->
-                        documentRoot = dir
-                        useCustomDocRoot = false
-                    },
-                    onToggleCustom = { useCustomDocRoot = it },
-                    onCustomPathChange = { documentRoot = it },
-                    entryFile = entryFile,
-                    onEntryFileChange = { entryFile = it }
-                )
-
-                PhpExtensionsCard(
-                    extensions = phpExtensions,
-                    onToggle = { ext, enabled ->
-                        phpExtensions = phpExtensions.toMutableMap().apply { put(ext, enabled) }
-                    },
-                    customExtensions = customPhpExtensions,
-                    onCustomExtensionsChange = { customPhpExtensions = it }
-                )
-
-                if (detectedDbFiles.isNotEmpty()) {
-                    PhpDatabaseCard(
-                        detectedDbFiles = detectedDbFiles,
-                        sqlitePath = sqlitePath,
-                        onPathChange = { sqlitePath = it }
-                    )
-                }
-
-                RuntimeEnvVarsCard(
-                    envVars = envVars,
-                    newEnvKey = newEnvKey,
-                    newEnvValue = newEnvValue,
-                    onNewKeyChange = { newEnvKey = it },
-                    onNewValueChange = { newEnvValue = it },
-                    onAdd = {
-                        if (newEnvKey.isNotBlank()) {
-                            envVars = envVars.toMutableMap().apply { put(newEnvKey.trim(), newEnvValue.trim()) }
-                            newEnvKey = ""; newEnvValue = ""
+            ProjectImportFeedback(isCreating, creationPhase, errorMessage, errorThrowable, "PHP app create") {
+                errorMessage = null
+                errorThrowable = null
+            }
+            if (selectedProjectDir == null && !isCreating) {
+                TypedSampleProjectsCard(
+                    title = Strings.sampleProjects,
+                    subtitle = Strings.samplePhpSubtitle.ifDescriptionsShown(),
+                    samples = remember { PhpSampleManager.getSampleProjects() },
+                    onSelectSample = { sample ->
+                        isCreating = true
+                        creationPhase = Strings.importing
+                        errorMessage = null
+                        errorThrowable = null
+                        scope.launch {
+                            val result = PhpSampleManager.extractSampleProject(context, sample.id)
+                            result.onFailure {
+                                errorMessage = it.message ?: Strings.projectImportFailed
+                                errorThrowable = it
+                                isCreating = false
+                            }
+                            result.onSuccess { path ->
+                                selectedProjectDir = path
+                                localProjectDir = null
+                                creationPhase = Strings.phpFrameworkDetected
+                                try {
+                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        val projectDir = java.io.File(path)
+                                        val runtime = PhpAppRuntime(context)
+                                        val framework = runtime.detectFramework(projectDir)
+                                        detectedFramework = framework
+                                        val detectedDocRoot = runtime.detectDocumentRoot(projectDir, framework)
+                                        if (detectedDocRoot.isNotEmpty()) documentRoot = detectedDocRoot
+                                        entryFile = runtime.detectEntryFile(projectDir, detectedDocRoot)
+                                        appName = sample.name
+                                        creationPhase = Strings.copyingProjectFiles
+                                        val newProjectId = java.util.UUID.randomUUID().toString()
+                                        val importedDir = runtime.createProject(newProjectId, projectDir)
+                                        projectId = newProjectId
+                                        localProjectDir = importedDir.absolutePath
+                                        creationPhase = Strings.phpProjectReady
+                                    }
+                                } catch (e: Exception) {
+                                    errorMessage = e.message ?: Strings.projectImportFailed
+                                    errorThrowable = e
+                                } finally {
+                                    isCreating = false
+                                }
+                            }
                         }
-                    },
-                    onRemove = { key -> envVars = envVars.toMutableMap().apply { remove(key) } }
-                )
-
-                com.webtoapp.ui.components.RuntimePortConfigSection(
-                    port = phpPort,
-                    portConflictMode = portConflictMode,
-                    onPortChange = { phpPort = it },
-                    onPortConflictModeChange = { portConflictMode = it }
+                    }
                 )
             }
+            if (!isEdit) {
+                RuntimeIconPickerCard(
+                    iconDiscovery = iconDiscovery,
+                    appName = appName,
+                    onNameChange = { appName = it },
+                    iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
+                    appIcon = appIcon,
+                    onIconSelected = { appIcon = it }
+                )
             }
+            if (projectId != null) {
+                WtaCreateFlowSection(title = Strings.appConfig) {
 
-            if (isCreating || errorMessage != null) {
-                WtaCreateFlowSection(title = Strings.preview) {
-                    if (isCreating) {
-                        RuntimeLoadingCard(creationPhase)
+                    if (composerDeps.isNotEmpty() || composerDevDeps.isNotEmpty()) {
+                        ProjectDependencies(
+                            Strings.phpComposerDeps,
+                            DependencyGroup(Strings.phpRequireDeps, composerDeps.toList()),
+                            DependencyGroup(Strings.phpRequireDevDeps, composerDevDeps.toList())
+                        )
                     }
 
-                    errorMessage?.let { error ->
-                        RuntimeErrorCard(error = error, onDismiss = { errorMessage = null; errorThrowable = null }, scope = "PHP app create", throwable = errorThrowable)
+                    if (localProjectDir != null && File(localProjectDir!!, "composer.json").exists()) {
+                        InstallProjectDepsCard(
+                            kind = DepsKind.PHP,
+                            projectDir = localProjectDir,
+                            onOpenBuildEnvScreen = onOpenLinuxEnv,
+                        )
                     }
+
+                    PhpDocRootCard(
+                        detectedWebDirs = detectedWebDirs,
+                        currentDocRoot = documentRoot,
+                        useCustom = useCustomDocRoot,
+                        onSelectDir = { dir ->
+                            documentRoot = dir
+                            useCustomDocRoot = false
+                        },
+                        onToggleCustom = { useCustomDocRoot = it },
+                        onCustomPathChange = { documentRoot = it },
+                        entryFile = entryFile,
+                        onEntryFileChange = { entryFile = it }
+                    )
+
+                    PhpExtensionsCard(
+                        extensions = phpExtensions,
+                        onToggle = { ext, enabled ->
+                            phpExtensions = phpExtensions.toMutableMap().apply { put(ext, enabled) }
+                        },
+                        customExtensions = customPhpExtensions,
+                        onCustomExtensionsChange = { customPhpExtensions = it }
+                    )
+
+                    if (detectedDbFiles.isNotEmpty()) {
+                        PhpDatabaseCard(
+                            detectedDbFiles = detectedDbFiles,
+                            sqlitePath = sqlitePath,
+                            onPathChange = { sqlitePath = it }
+                        )
+                    }
+
+                    RuntimeEnvVarsCard(envVars) { envVars = it }
+
+                    com.webtoapp.ui.components.RuntimePortConfigSection(
+                        port = phpPort,
+                        portConflictMode = portConflictMode,
+                        onPortChange = { phpPort = it },
+                        onPortConflictModeChange = { portConflictMode = it }
+                    )
                 }
             }
 
@@ -656,12 +586,12 @@ fun CreatePhpAppScreen(
                         is WordPressDependencyManager.DownloadState.Downloading -> {
                             Text(Strings.wpDownloading)
                             Spacer(modifier = Modifier.height(12.dp))
-                            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth(), gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize)
+                            TaskProgressBar(state.progress)
                         }
                         is WordPressDependencyManager.DownloadState.Extracting -> {
                             Text("${Strings.wpExtracting} ${state.fileName}...")
                             Spacer(modifier = Modifier.height(12.dp))
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize)
+                            TaskProgressBar(null)
                         }
                         is WordPressDependencyManager.DownloadState.Complete -> {
                             Text(Strings.wpDepsReady)
@@ -672,7 +602,7 @@ fun CreatePhpAppScreen(
                         else -> {
                             Text(Strings.wpDownloading)
                             Spacer(modifier = Modifier.height(12.dp))
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize)
+                            TaskProgressBar(null)
                         }
                     }
                 }
@@ -689,7 +619,6 @@ fun CreatePhpAppScreen(
             }
         )
     }
-        }
 }
 
 @Composable
@@ -715,88 +644,6 @@ private fun PhpHeroSection(
         brandColor = accentColor,
         tags = tags
     )
-}
-
-@Composable
-private fun PhpComposerDepsCard(
-    deps: Map<String, String>,
-    devDeps: Map<String, String>,
-    showAllDeps: Boolean,
-    showAllDevDeps: Boolean,
-    onToggleDeps: () -> Unit,
-    onToggleDevDeps: () -> Unit,
-    accentColor: Color
-) {
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Extension,
-                title = Strings.phpComposerDeps,
-                brandColor = accentColor
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = accentColor.copy(alpha = 0.1f)
-                ) {
-                    Text(
-                        text = "${deps.size + devDeps.size}",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accentColor,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            if (deps.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("${Strings.phpRequireDeps} (${deps.size})", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-
-                val visibleDeps = if (showAllDeps) deps.entries.toList() else deps.entries.take(5).toList()
-                visibleDeps.forEach { (name, version) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(name, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(weight = 1f, fill = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(version, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                if (deps.size > 5) {
-                    TextButton(onClick = onToggleDeps, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (showAllDeps) Strings.close else "${Strings.more} (${deps.size - 5})")
-                    }
-                }
-            }
-
-            if (devDeps.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("${Strings.phpRequireDevDeps} (${devDeps.size})", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(6.dp))
-
-                val visibleDevDeps = if (showAllDevDeps) devDeps.entries.toList() else devDeps.entries.take(3).toList()
-                visibleDevDeps.forEach { (name, version) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(name, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(weight = 1f, fill = true), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(version, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                if (devDeps.size > 3) {
-                    TextButton(onClick = onToggleDevDeps, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (showAllDevDeps) Strings.close else "${Strings.more} (${devDeps.size - 3})")
-                    }
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -882,177 +729,6 @@ private fun PhpDocRootCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable
-private fun PhpExtensionsCard(
-    extensions: Map<String, Boolean>,
-    onToggle: (String, Boolean) -> Unit,
-    customExtensions: List<CustomPhpExtension> = emptyList(),
-    onCustomExtensionsChange: (List<CustomPhpExtension>) -> Unit = {}
-) {
-    var newExtName by remember { mutableStateOf("") }
-    var newExtSoName by remember { mutableStateOf("") }
-    var newExtKind by remember { mutableStateOf(CustomPhpExtension.Kind.EXTENSION) }
-    var newExtOrder by remember { mutableStateOf("0") }
-
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Extension,
-                title = Strings.phpExtensions,
-                brandColor = MaterialTheme.colorScheme.onSurface
-            )
-            if (LocalShowDescriptions.current) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(Strings.phpExtensionsHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                extensions.forEach { (ext, enabled) ->
-                    WtaChip(
-                        selected = enabled,
-                        onClick = { onToggle(ext, !enabled) }
-                    ) {
-                        Text(ext, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
-
-            if (customExtensions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(Strings.phpCustomExtensions, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(8.dp))
-                customExtensions.sortedBy { it.loadOrder }.forEach { ext ->
-                    CustomPhpExtensionRow(
-                        extension = ext,
-                        onEnabledChange = { enabled ->
-                            onCustomExtensionsChange(
-                                customExtensions.map { if (it.name == ext.name) it.copy(enabled = enabled) else it }
-                            )
-                        },
-                        onRemove = {
-                            onCustomExtensionsChange(customExtensions.filter { it.name != ext.name })
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(Strings.phpAddCustomExtension, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            if (LocalShowDescriptions.current) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(Strings.phpCustomExtensionHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
-            WtaTextField(
-                value = newExtName,
-                onValueChange = { newExtName = it },
-                label = { Text(Strings.phpCustomExtensionName) },
-                placeholder = { Text("ioncube_loader") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            WtaTextField(
-                value = newExtSoName,
-                onValueChange = { newExtSoName = it },
-                label = { Text(Strings.phpCustomExtensionSoName) },
-                placeholder = { Text("ioncube_loader.so") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                WtaTextField(
-                    value = newExtOrder,
-                    onValueChange = { newExtOrder = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text(Strings.phpCustomExtensionOrder) },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-                WtaSegmentedRow(
-                    options = CustomPhpExtension.Kind.entries.map { if (it == CustomPhpExtension.Kind.EXTENSION) "EXT" else "ZEND" },
-                    selectedIndex = newExtKind.ordinal,
-                    onSelect = { newExtKind = CustomPhpExtension.Kind.entries[it] },
-                    modifier = Modifier.weight(1.5f)
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            WtaButton(
-                onClick = {
-                    val name = newExtName.trim()
-                    if (name.isNotBlank() && customExtensions.none { it.name == name }) {
-                        onCustomExtensionsChange(
-                            customExtensions + CustomPhpExtension(
-                                name = name,
-                                soFileName = newExtSoName.trim(),
-                                kind = newExtKind,
-                                loadOrder = newExtOrder.toIntOrNull() ?: 0
-                            )
-                        )
-                        newExtName = ""
-                        newExtSoName = ""
-                        newExtKind = CustomPhpExtension.Kind.EXTENSION
-                        newExtOrder = "0"
-                    }
-                },
-                enabled = newExtName.trim().isNotBlank() && customExtensions.none { it.name == newExtName.trim() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.phpAddCustomExtensionButton)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CustomPhpExtensionRow(
-    extension: CustomPhpExtension,
-    onEnabledChange: (Boolean) -> Unit,
-    onRemove: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Switch(
-            checked = extension.enabled,
-            onCheckedChange = onEnabledChange
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = extension.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "${extension.kind.name.lowercase().replaceFirstChar { it.uppercase() }} · ${extension.effectiveSoName()} · order ${extension.loadOrder}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onRemove) {
-            Icon(Icons.Default.Delete, contentDescription = Strings.btnDelete)
-        }
-    }
-}
-
 @Composable
 private fun PhpDatabaseCard(
     detectedDbFiles: List<String>,
@@ -1064,7 +740,7 @@ private fun PhpDatabaseCard(
             RuntimeSectionHeader(
                 icon = Icons.Outlined.Storage,
                 title = Strings.phpDatabaseConfig,
-                brandColor = MaterialTheme.colorScheme.onSurface
+                brandColor = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(8.dp))
 

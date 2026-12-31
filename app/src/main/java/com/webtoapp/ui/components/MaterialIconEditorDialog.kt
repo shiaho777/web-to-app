@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaFineSlider
+import com.webtoapp.ui.design.WtaSearchField
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -57,7 +59,6 @@ import com.webtoapp.core.iconeditor.MaterialSymbol
 import com.webtoapp.core.iconeditor.MaterialSymbolCatalog
 import com.webtoapp.core.iconeditor.MaterialSymbolOutline
 import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.choiceBorder
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaLoadingIndicator
@@ -211,7 +212,7 @@ internal fun MaterialIconEditor(
                         )
                     }
                     if (!keyboardSearch) {
-                        HorizontalDivider()
+                        WtaSectionDivider()
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -367,17 +368,7 @@ private fun MaterialSymbolGrid(
 ) {
     val focus = LocalFocusManager.current
     Column(modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-        WtaTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            enabled = enabled,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            label = { Text(Strings.iconEditorSearch) },
-            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        WtaSearchField(query, onQueryChange, placeholder = Strings.iconEditorSearch, enabled = enabled)
         Text(
             selected.name.replace('_', ' '),
             style = MaterialTheme.typography.labelMedium,
@@ -422,7 +413,6 @@ private fun MaterialSymbolGrid(
                             .wtaPressScale(interaction, 0.92f)
                             .clip(shape)
                             .background(container)
-                            .border(colors.choiceBorder(active, enabled && !searching), shape)
                             .selectable(
                                 selected = active,
                                 enabled = enabled && !searching,
@@ -502,19 +492,9 @@ private fun IconArtworkSlider(
     enabled: Boolean,
     onChange: (Float) -> Unit
 ) {
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text("${(value * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-        }
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = label }
-        )
-    }
+    val percent = (value * 100).roundToInt()
+    WtaFineSlider(label, percent, (range.start * 100).roundToInt()..(range.endInclusive * 100).roundToInt(),
+        enabled = enabled, display = "$percent%") { onChange((it / 100f).coerceIn(range)) }
 }
 
 private fun colorHex(color: Int): String =

@@ -1,40 +1,30 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.MultiWebAppearance
 import com.webtoapp.ui.design.*
-import kotlin.math.roundToInt
 
 @Composable
 private fun Choice(title: String, value: String, vararg options: Pair<String, String>, change: (String) -> Unit) {
     val labels = options.map { it.second }
     val selected = options.indexOfFirst { it.first == value }.coerceAtLeast(0)
-    val choose: (Int) -> Unit = { change(options[it].first) }
-    if (labels.any { it.length >= 4 } || options.size == 4) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        WtaSegmentedRow(labels, selected, choose)
-    } else WtaLabeledChoices(title, labels, selected, onSelect = choose)
+    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    WtaAdaptiveChoices(labels, selected, true) { change(options[it].first) }
 }
 
 @Composable
 private fun Measure(title: String, value: Int, range: IntRange, unit: String = "dp", change: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text("$value $unit", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-    }
-    Slider(
-        value = value.coerceIn(range).toFloat(),
-        onValueChange = { change(it.roundToInt()) },
-        valueRange = range.first.toFloat()..range.last.toFloat(),
-        steps = if (range.last - range.first <= 12) range.last - range.first - 1 else 0
-    )
+    WtaFineSlider(title, value, range, display = "$value $unit", onChange = change)
 }
 
 @Composable
@@ -51,14 +41,14 @@ internal fun MultiWebTabBehavior(top: Boolean, style: MultiWebAppearance, update
     val enabled = style.canSwipe(top)
     WtaSettingCard {
         WtaToggleRow(Strings.multiWebSwipe, enabled, { update(style.copy(swipeEnabled = it)) })
-        AnimatedVisibility(enabled) {
+        AnimatedVisibility(enabled, enter = WtaExpandIn, exit = WtaShrinkOut) {
             Column {
                 Options {
                     Choice(Strings.multiWebArea, style.swipeArea, "PAGE" to Strings.multiWebFull,
                         "BAR" to Strings.multiWebBar, "EDGE" to Strings.multiWebEdge) {
                         update(style.copy(swipeArea = it))
                     }
-                    if (style.swipeArea != "BAR") {
+                    AnimatedVisibility(style.swipeArea != "BAR", enter = WtaExpandIn, exit = WtaShrinkOut) {
                         WtaLabeledChoices(Strings.multiWebPriority, listOf(Strings.multiWebWebScroll, Strings.multiWebSwitch),
                             if (style.preferSiteSwitch) 1 else 0) { update(style.copy(preferSiteSwitch = it == 1)) }
                     }
@@ -66,7 +56,6 @@ internal fun MultiWebTabBehavior(top: Boolean, style: MultiWebAppearance, update
                 WtaToggleRow(Strings.multiWebLoop, style.loopTabs, { update(style.copy(loopTabs = it)) })
             }
         }
-        WtaSectionDivider()
         Options {
             Choice(Strings.multiWebAnimation, style.animation(top), "SLIDE" to Strings.multiWebSlide,
                 "FADE" to Strings.lrcAnimFade, "NONE" to Strings.lrcAnimNone) { update(style.copy(tabAnimation = it)) }
@@ -100,7 +89,9 @@ internal fun MultiWebTabAppearance(
                 update(style.copy(tabBackground = it, followPageColor = it == "PAGE"))
             }
         }
-        if (style.backgroundMode(top) == "CUSTOM") MultiWebBackgroundFields(style, update)
+        AnimatedVisibility(style.backgroundMode(top) == "CUSTOM", enter = WtaExpandIn, exit = WtaShrinkOut) {
+            Column { MultiWebBackgroundFields(style, update) }
+        }
     }
 }
 
@@ -130,10 +121,17 @@ internal fun MultiWebDrawerOptions(style: MultiWebAppearance, update: (MultiWebA
         Options {
             WtaLabeledChoices(Strings.multiWebDrawerSide, listOf(Strings.multiWebStartEdge, Strings.multiWebEndEdge),
                 if (style.drawerEnd) 1 else 0) { update(style.copy(drawerEnd = it == 1)) }
+            var customWidth by rememberSaveable { mutableIntStateOf(style.drawerWidth.takeIf { it != 0 } ?: 300) }
             WtaLabeledChoices(Strings.multiWebDrawerWidth, listOf(Strings.tagAuto, Strings.customOption),
-                if (style.drawerWidth == 0) 0 else 1) { update(style.copy(drawerWidth = if (it == 0) 0 else 300)) }
-            if (style.drawerWidth != 0) {
-                Measure(Strings.multiWebDrawerWidth, style.drawerWidth, 200..420) { update(style.copy(drawerWidth = it)) }
+                if (style.drawerWidth == 0) 0 else 1) {
+                if (style.drawerWidth != 0) customWidth = style.drawerWidth
+                update(style.copy(drawerWidth = if (it == 0) 0 else customWidth))
+            }
+            AnimatedVisibility(style.drawerWidth != 0, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                Measure(Strings.multiWebDrawerWidth, style.drawerWidth.takeIf { it != 0 } ?: customWidth, 200..420) {
+                    customWidth = it
+                    update(style.copy(drawerWidth = it))
+                }
             }
             Choice(Strings.multiWebDrawerGesture, style.drawerGesture, "OFF" to Strings.multiWebOff,
                 "EDGE" to Strings.multiWebEdge, "FULL" to Strings.multiWebFull) { update(style.copy(drawerGesture = it)) }

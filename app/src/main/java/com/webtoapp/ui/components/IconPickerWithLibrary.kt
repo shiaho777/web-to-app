@@ -3,7 +3,6 @@ package com.webtoapp.ui.components
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -47,6 +46,7 @@ fun IconPickerWithLibrary(
     onPreserveIconShapeChange: ((Boolean) -> Unit)? = null,
     iconModifier: Modifier = Modifier,
     identityField: (@Composable () -> Unit)? = null,
+    addressField: (@Composable () -> Unit)? = null,
     onSelectFromLibrary: (String) -> Unit
 ) {
     var showBackgroundPicker by rememberSaveable { mutableStateOf(false) }
@@ -58,11 +58,7 @@ fun IconPickerWithLibrary(
         iconBackgroundColor?.let { parseColor(it) } ?: Color.White
     }
     val plateFill = if (transparentPlate) {
-        Modifier.background(
-            brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                colors = listOf(Color.White, Color.LightGray)
-            )
-        )
+        transparencyPlate()
     } else {
         Modifier.background(plateColor)
     }
@@ -101,7 +97,7 @@ fun IconPickerWithLibrary(
                 )
             }
         }
-        if (iconDiscovery != null) AppIconControls(iconDiscovery)
+        addressField?.invoke()
 
         val appearance: @Composable () -> Unit = {
             if (hasIcon && onPreserveIconShapeChange != null) {
@@ -147,7 +143,6 @@ fun IconPickerWithLibrary(
                                         .size(14.dp)
                                         .clip(RoundedCornerShape(WtaRadius.SmallBadge))
                                         .then(plateFill)
-                                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.SmallBadge))
                                 )
                             }
                         )
@@ -156,17 +151,19 @@ fun IconPickerWithLibrary(
             }
         }
         if (identityField == null) {
+            if (iconDiscovery != null) AppIconControls(iconDiscovery)
             appearance()
-        } else {
+        } else if (iconDiscovery != null || onIconBackgroundColorChange != null || (hasIcon && onPreserveIconShapeChange != null)) {
             var expanded by rememberWtaSettingExpansion(Strings.labelIcon)
             Spacer(Modifier.height(WtaSpacing.RowVertical))
             WtaSectionDivider()
             WtaChoiceRow(
-                title = if (hasIcon) Strings.appIconStyle else Strings.iconBackground,
+                title = if (iconDiscovery != null) Strings.labelIcon else if (hasIcon) Strings.appIconStyle else Strings.iconBackground,
                 value = when {
                     preserveIconShape -> Strings.preserveAppIcon
                     iconBackgroundColor != null -> iconBackgroundColor.uppercase()
                     hasIcon -> Strings.adaptiveAppIcon
+                    iconDiscovery != null && !iconDiscovery.automatic -> Strings.iconBackground + " · " + Strings.tagAuto
                     else -> Strings.tagAuto
                 },
                 icon = Icons.Outlined.Palette,
@@ -174,7 +171,13 @@ fun IconPickerWithLibrary(
                 onClick = { expanded = !expanded }
             )
             AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
-                Column(inset.padding(bottom = WtaSpacing.Small)) { appearance() }
+                Column(Modifier.fillMaxWidth()) {
+                    if (iconDiscovery != null) {
+                        AppIconControls(iconDiscovery)
+                        WtaSectionDivider()
+                    }
+                    Column(inset.padding(bottom = WtaSpacing.Small)) { appearance() }
+                }
             }
         }
     }
@@ -215,12 +218,6 @@ internal fun IconLibraryButton(
                 if (hasIcon && !showAdaptivePreview) Modifier else Modifier
                     .clip(shape)
                     .then(if (showAdaptivePreview) plateFill else Modifier)
-                    .border(
-                        width = 2.dp,
-                        color = if (hasIcon) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outline,
-                        shape = shape
-                    )
             )
             .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClickLabel = Strings.iconLibrary) {
                 showLibraryDialog = true

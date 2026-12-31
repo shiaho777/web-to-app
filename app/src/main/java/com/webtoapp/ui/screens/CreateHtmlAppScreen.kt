@@ -1,14 +1,25 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaToggleRow
+import com.webtoapp.ui.screens.create.CreateAction
+import com.webtoapp.ui.design.WtaTab
+import com.webtoapp.ui.design.WtaTabRow
+import com.webtoapp.ui.components.AppNameTextField
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import com.webtoapp.ui.design.WtaSelectableRow
+import com.webtoapp.ui.design.WtaChip
+import com.webtoapp.ui.design.WtaSearchField
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.data.model.WebApp
 import android.net.Uri
-import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.core.host.html.HtmlUpdate
-import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSwitch
 import android.provider.DocumentsContract
 import com.webtoapp.core.logging.AppLogger
 import androidx.activity.compose.BackHandler
@@ -22,7 +33,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -61,7 +71,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.linux.HtmlProjectOptimizer
 import com.webtoapp.core.linux.NativeNodeEngine
 import com.webtoapp.data.model.HtmlConfig
-import com.webtoapp.data.model.HtmlFile
 import com.webtoapp.data.model.HtmlFileType
 import com.webtoapp.data.model.HtmlLoadMode
 import com.webtoapp.core.host.icons.IconSource
@@ -80,12 +89,9 @@ import java.io.File
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.data.model.PortConflictMode
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaSegmentedRow
 
 private fun HtmlProjectProcessor.ProjectIssue.isActionableAnalysisIssue(): Boolean {
     return severity == HtmlProjectProcessor.IssueSeverity.ERROR ||
@@ -375,7 +381,16 @@ internal fun CreateHtmlAppScreen(
             if (hasUnsavedChanges) showExitConfirmDialog = true else onBack()
         },
         actions = {
-            TextButton(
+            CreateAction(
+                label = when {
+                    isOptimizing -> Strings.optimizing
+                    draft.action == HtmlFileAction.IMPORT -> Strings.importing
+                    draft.action == HtmlFileAction.READ -> Strings.loading
+                    !isEditMode -> Strings.btnCreate
+                    selectedTabIndex == 0 -> Strings.btnSave
+                    else -> Strings.htmlUpdateProject
+                },
+                small = true, busy = isOptimizing || fileBusy,
                 onClick = {
                     val finalIconUri = appIconPath?.let { Uri.fromFile(File(it)) }
 
@@ -408,7 +423,7 @@ internal fun CreateHtmlAppScreen(
                         }
                         1, 2 -> {
                             val analysis = (if (selectedTabIndex == 1) zipAnalysis else folderAnalysis)
-                                ?: return@TextButton
+                                ?: return@CreateAction
                             val entry = if (selectedTabIndex == 1) zipEntryFile else folderEntryFile
                             fun submitImport() {
                                 if (isEditMode) {
@@ -436,36 +451,8 @@ internal fun CreateHtmlAppScreen(
                         }
                     }
                 },
-                enabled = canCreate && !isOptimizing && !fileBusy
-            ) {
-                val status = when {
-                    isOptimizing -> Strings.optimizing
-                    draft.action == HtmlFileAction.IMPORT -> Strings.importing
-                    draft.action == HtmlFileAction.READ -> Strings.loading
-                    else -> null
-                }
-                val motion = MaterialTheme.motionScheme
-                AnimatedContent(
-                    targetState = status,
-                    transitionSpec = {
-                        (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
-                            .using(SizeTransform { _, _ -> motion.fastSpatialSpec() })
-                    },
-                    label = "htmlFileAction"
-                ) { task ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (task != null) {
-                            WtaLoadingIndicator(size = 16.dp)
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(task ?: when {
-                            !isEditMode -> Strings.btnCreate
-                            selectedTabIndex == 0 -> Strings.btnSave
-                            else -> Strings.htmlUpdateProject
-                        })
-                    }
-                }
-            }
+                enabled = canCreate
+            )
         }
     ) {
         Column(
@@ -485,34 +472,10 @@ internal fun CreateHtmlAppScreen(
                 }
             }
             WtaCreateFlowSection(title = if (isEditMode) Strings.htmlUpdateProject else Strings.importProject) {
-                WtaSettingCard(
-                    modifier = Modifier.projectCardBounds(existingApp),
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
-                        edgePadding = 0.dp
-                    ) {
-                        listOf(
-                            Icons.Outlined.TouchApp to Strings.manualSelectMode,
-                            Icons.Outlined.FolderZip to Strings.zipImportMode,
-                            Icons.Outlined.FolderOpen to Strings.folderImportMode
-                        ).forEachIndexed { index, (icon, title) ->
-                            Tab(
-                                selected = selectedTabIndex == index,
-                                onClick = { selectedTabIndex = index },
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(title)
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
+                WtaTabRow(
+                    listOf(WtaTab(Strings.manualSelectMode), WtaTab(Strings.zipImportMode), WtaTab(Strings.folderImportMode)),
+                    selectedTabIndex, { selectedTabIndex = it }, Modifier.projectCardBounds(existingApp)
+                )
 
                 val motion = MaterialTheme.motionScheme
                 AnimatedContent(
@@ -587,15 +550,11 @@ internal fun CreateHtmlAppScreen(
                                         }
 
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        OutlinedButton(
-                                            onClick = { filePickerLauncher.launch("*/*") },
-                                            enabled = !fileBusy && !isOptimizing,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(Strings.htmlAddFiles)
-                                        }
+                                        CreateAction(
+                                            Strings.htmlAddFiles, !fileBusy && !isOptimizing,
+                                            { filePickerLauncher.launch("*/*") }, Modifier.fillMaxWidth(),
+                                            busy = draft.action == HtmlFileAction.IMPORT, icon = Icons.Outlined.Add
+                                        )
                                     }
                                 }
 
@@ -631,37 +590,16 @@ internal fun CreateHtmlAppScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
 
-                                            WtaButton(
-                                                variant = WtaButtonVariant.Outlined,
-                                                enabled = !fileBusy && !isOptimizing,
-                                                onClick = { draft.open(HtmlFileType.HTML) },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Icon(Icons.Outlined.Code, null, Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text("HTML", maxLines = 1)
-                                            }
-
-                                            WtaButton(
-                                                variant = WtaButtonVariant.Outlined,
-                                                enabled = !fileBusy && !isOptimizing,
-                                                onClick = { draft.open(HtmlFileType.CSS) },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Icon(Icons.Outlined.Palette, null, Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text("CSS", maxLines = 1)
-                                            }
-
-                                            WtaButton(
-                                                variant = WtaButtonVariant.Outlined,
-                                                enabled = !fileBusy && !isOptimizing,
-                                                onClick = { draft.open(HtmlFileType.JS) },
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Icon(Icons.Outlined.Javascript, null, Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text("JS", maxLines = 1)
+                                            listOf(
+                                                Triple(HtmlFileType.HTML, "HTML", Icons.Outlined.Code),
+                                                Triple(HtmlFileType.CSS, "CSS", Icons.Outlined.Palette),
+                                                Triple(HtmlFileType.JS, "JS", Icons.Outlined.Javascript)
+                                            ).forEach { (type, label, icon) ->
+                                                ToolSecondary(
+                                                    { draft.open(type) }, label, Modifier.weight(1f),
+                                                    enabled = !fileBusy && !isOptimizing, leadingIcon = icon,
+                                                    contentPadding = PaddingValues(6.dp)
+                                                )
                                             }
                                         }
                                     }
@@ -705,361 +643,131 @@ internal fun CreateHtmlAppScreen(
             }
 
             WtaCreateFlowSection(title = Strings.appConfig) {
-            if (!isEditMode) {
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = Strings.labelAppInfo,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    AppNameTextFieldSimple(
-                        value = appName,
-                        onValueChange = { appName = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    IconPickerWithLibrary(
-                        appName = appName,
-                        iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
-                        iconPath = appIconPath,
-                        iconDiscovery = iconDiscovery,
-                        onSelectFromLibrary = { appIconPath = it }
-                    )
+                if (!isEditMode) {
+                    WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Medium)) {
+                        IconPickerWithLibrary(
+                            appName = appName,
+                            iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
+                            iconPath = appIconPath,
+                            iconDiscovery = iconDiscovery,
+                            identityField = { AppNameTextField(appName, { appName = it }, imeAction = ImeAction.Done) },
+                            onSelectFromLibrary = { appIconPath = it }
+                        )
+                    }
                 }
-            }
-            }
 
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = Strings.labelAdvancedConfig,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                            Text(Strings.enableJavaScript)
-                            Text(
-                                text = Strings.enableJsHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        WtaSwitch(
-                            checked = enableJavaScript,
-                            onCheckedChange = { enableJavaScript = it }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                            Text(Strings.enableLocalStorage)
-                            Text(
-                                text = Strings.enableLocalStorageHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        WtaSwitch(
-                            checked = enableLocalStorage,
-                            onCheckedChange = { enableLocalStorage = it }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val isLocalServer = loadMode == HtmlLoadMode.LOCAL_HTTP
-                    Text(
-                        text = Strings.htmlLoadModeTitle,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (LocalShowDescriptions.current) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                WtaSettingCard {
+                    WtaToggleRow(Strings.enableJavaScript, enableJavaScript, { enableJavaScript = it },
+                        subtitle = Strings.enableJsHint.ifDescriptionsShown(), icon = Icons.Outlined.Javascript)
+                    WtaToggleRow(Strings.enableLocalStorage, enableLocalStorage, { enableLocalStorage = it },
+                        subtitle = Strings.enableLocalStorageHint.ifDescriptionsShown(), icon = Icons.Outlined.Storage)
+                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Medium)) {
+                        val isLocalServer = loadMode == HtmlLoadMode.LOCAL_HTTP
                         Text(
-                            text = Strings.htmlLoadModeHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = Strings.htmlLoadModeTitle,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    val loadModes = listOf(HtmlLoadMode.AUTO, HtmlLoadMode.FILE, HtmlLoadMode.LOCAL_HTTP)
-                    WtaSegmentedRow(
-                        options = listOf(
-                            Strings.htmlLoadModeAuto,
-                            Strings.htmlLoadModeFile,
-                            Strings.htmlLoadModeServer
-                        ),
-                        selectedIndex = loadModes.indexOf(loadMode).coerceAtLeast(0),
-                        onSelect = { index -> loadMode = loadModes[index] }
-                    )
-
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = isLocalServer,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp)
-                        ) {
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Text(
-                                text = Strings.portConfigTitle,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            var htmlPortInput by remember {
-                                mutableStateOf(if (serverPort > 0) serverPort.toString() else "")
-                            }
-                            androidx.compose.runtime.LaunchedEffect(serverPort == 0) {
-                                if (serverPort > 0 && htmlPortInput.toIntOrNull() != serverPort) {
-                                    htmlPortInput = serverPort.toString()
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = Strings.portAutoAssign,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = Strings.portAutoAssignHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                WtaSwitch(
-                                    checked = serverPort == 0,
-                                    onCheckedChange = { auto ->
-                                        if (auto) {
-                                            serverPort = 0
-                                        } else {
-                                            val restored = htmlPortInput.toIntOrNull()?.takeIf { it in 1024..65535 } ?: 8080
-                                            htmlPortInput = restored.toString()
-                                            serverPort = restored
-                                        }
-                                    }
-                                )
-                            }
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = serverPort > 0,
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = Strings.portDefaultLabel,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        modifier = Modifier.width(100.dp)
-                                    ) {
-                                        BasicTextField(
-                                            value = htmlPortInput,
-                                            onValueChange = { text ->
-                                                val digits = text.filter { it.isDigit() }.take(5)
-                                                htmlPortInput = digits
-                                                val num = digits.toIntOrNull()
-                                                if (num != null && num in 1024..65535) serverPort = num
-                                            },
-                                            singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                textAlign = TextAlign.Center
-                                            ),
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Text(
-                                text = Strings.portConflictTitle,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        if (LocalShowDescriptions.current) {
                             Spacer(modifier = Modifier.height(4.dp))
-
-                            WtaSegmentedRow(
-                                options = listOf(Strings.portConflictAutoKill, Strings.portConflictAlert),
-                                selectedIndex = if (portConflictMode == PortConflictMode.AUTO_KILL) 0 else 1,
-                                onSelect = { index ->
-                                    portConflictMode = if (index == 0) PortConflictMode.AUTO_KILL else PortConflictMode.ALERT
-                                }
-                            )
-                            val conflictHint = if (portConflictMode == PortConflictMode.AUTO_KILL) {
-                                Strings.portConflictAutoKillHint
-                            } else {
-                                Strings.portConflictAlertHint
-                            }
-                            conflictHint.ifDescriptionsShown()?.let { hint ->
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = hint,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(Strings.optimizeCode)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (esbuildAvailable) "esbuild" else "built-in",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (esbuildAvailable)
-                                        MaterialTheme.colorScheme.primary
-                                    else
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .background(
-                                            if (esbuildAvailable)
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            else
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                            MaterialTheme.shapes.extraSmall
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
                             Text(
-                                text = Strings.optimizeCodeHint,
+                                text = Strings.htmlLoadModeHint,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (!esbuildAvailable) {
-                                Text(
-                                    text = Strings.optimizeJsSkippedNoEsbuild,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val loadModes = listOf(HtmlLoadMode.AUTO, HtmlLoadMode.FILE, HtmlLoadMode.LOCAL_HTTP)
+                        WtaTabRow(
+                            listOf(WtaTab(Strings.htmlLoadModeAuto), WtaTab(Strings.htmlLoadModeFile), WtaTab(Strings.htmlLoadModeServer)),
+                            loadModes.indexOf(loadMode).coerceAtLeast(0),
+                            { index -> loadMode = loadModes[index] }
+                        )
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isLocalServer,
+                            enter = CardExpandTransition,
+                            exit = CardCollapseTransition
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                Text(Strings.portConfigTitle, style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary)
+                                RuntimePortFields(serverPort, portConflictMode, { serverPort = it }, { portConflictMode = it })
                             }
                         }
-                        WtaSwitch(
-                            checked = enableOptimize,
-                            onCheckedChange = { enableOptimize = it }
-                        )
-                    }
 
-                    if (optimizeResult != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val result = optimizeResult!!
-                        Card(
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (result.success)
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                else
-                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                if (result.success) {
-                                    Text(
-                                        text = Strings.optimizeComplete,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    if (result.jsFilesOptimized > 0) {
+                    }
+                    WtaToggleRow(
+                        title = "${Strings.optimizeCode} · ${if (esbuildAvailable) "esbuild" else "built-in"}",
+                        checked = enableOptimize,
+                        onCheckedChange = { enableOptimize = it },
+                        icon = Icons.Outlined.AutoFixHigh,
+                        subtitle = if (!esbuildAvailable && enableOptimize) Strings.optimizeJsSkippedNoEsbuild
+                            else Strings.optimizeCodeHint.ifDescriptionsShown()
+                    )
+                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
+                        if (optimizeResult != null) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val result = optimizeResult!!
+                            Card(
+                                shape = MaterialTheme.shapes.large,
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (result.success)
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    else
+                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                )
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    if (result.success) {
                                         Text(
-                                            text = Strings.optimizeResultJs.replace("%d", result.jsFilesOptimized.toString()),
+                                            text = Strings.optimizeComplete,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        if (result.jsFilesOptimized > 0) {
+                                            Text(
+                                                text = Strings.optimizeResultJs.replace("%d", result.jsFilesOptimized.toString()),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (result.cssFilesOptimized > 0) {
+                                            Text(
+                                                text = Strings.optimizeResultCss.replace("%d", result.cssFilesOptimized.toString()),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (result.tsFilesCompiled > 0) {
+                                            Text(
+                                                text = Strings.optimizeResultTs.replace("%d", result.tsFilesCompiled.toString()),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (result.savedBytes > 0) {
+                                            Text(
+                                                text = Strings.optimizeResultSaved.replace("%s", formatFileSize(result.savedBytes)),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = Strings.optimizeFailed.replace("%s", result.error ?: ""),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.error
                                         )
                                     }
-                                    if (result.cssFilesOptimized > 0) {
-                                        Text(
-                                            text = Strings.optimizeResultCss.replace("%d", result.cssFilesOptimized.toString()),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (result.tsFilesCompiled > 0) {
-                                        Text(
-                                            text = Strings.optimizeResultTs.replace("%d", result.tsFilesCompiled.toString()),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (result.savedBytes > 0) {
-                                        Text(
-                                            text = Strings.optimizeResultSaved.replace("%s", formatFileSize(result.savedBytes)),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = Strings.optimizeFailed.replace("%s", result.error ?: ""),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
             }
 
             if (hasIssues) {
@@ -1112,6 +820,7 @@ internal fun CreateHtmlAppScreen(
     if (showFileListDialog && zipAnalysis != null) {
         ZipFileListDialog(
             analysis = zipAnalysis!!,
+            selectedPath = zipEntryFile,
             onDismiss = { showFileListDialog = false }
         )
     }
@@ -1131,6 +840,7 @@ internal fun CreateHtmlAppScreen(
     if (showFolderFileListDialog && folderAnalysis != null) {
         ZipFileListDialog(
             analysis = folderAnalysis!!,
+            selectedPath = folderEntryFile,
             onDismiss = { showFolderFileListDialog = false }
         )
     }
@@ -1491,19 +1201,10 @@ private fun ZipImportSection(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                WtaButton(
-                    variant = WtaButtonVariant.Outlined,
-                    onClick = onSelectZip,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        Icons.Outlined.FolderZip,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(Strings.selectZipFile)
-                }
+                CreateAction(
+                    Strings.selectZipFile, true, onSelectZip, Modifier.fillMaxWidth(),
+                    icon = Icons.Outlined.FolderZip
+                )
 
                 if (zipError != null) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1544,127 +1245,124 @@ private fun ZipEntryFileDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var search by rememberSaveable { mutableStateOf("") }
+    val term = search.trim()
+    val matches = remember(htmlFiles, term) { htmlFiles.distinct().filter { it.contains(term, true) } }
+    val list = rememberLazyListState()
+    LaunchedEffect(term, currentEntry) {
+        val index = if (term.isEmpty()) matches.indexOf(currentEntry).coerceAtLeast(0) else 0
+        list.scrollToItem(index)
+    }
     WtaAlertDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Outlined.Home,
-        iconTint = MaterialTheme.colorScheme.primary,
         title = Strings.zipSelectEntryTitle,
         content = {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                items(htmlFiles, key = { it }) { file ->
-                    val isSelected = file == currentEntry
-                    Row(
-                        modifier = Modifier
-                            .animateItem()
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.small)
-                            .background(
-                                if (isSelected)
-                                    MaterialTheme.colorScheme.primaryContainer
-                                else
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                            )
-                            .clickable { onSelect(file) }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            if (isSelected) Icons.Filled.CheckCircle
-                            else Icons.Outlined.Circle,
-                            contentDescription = null,
-                            tint = if (isSelected)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = file,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isSelected)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
-                        )
-                    }
+            if (htmlFiles.size > 5) WtaSearchField(search, { search = it }, Modifier.fillMaxWidth())
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), state = list) {
+                if (matches.isEmpty()) item {
+                    Text(Strings.noSearchResult, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(matches, key = { it }) { file ->
+                    WtaSelectableRow(
+                        title = file.substringAfterLast('/'),
+                        selected = file == currentEntry,
+                        onClick = { onSelect(file) },
+                        subtitle = file.substringBeforeLast('/', "").ifBlank { null },
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(Strings.gotIt)
-            }
-        }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } }
     )
 }
 
 @Composable
 private fun ZipFileListDialog(
     analysis: ZipProjectImporter.ZipProjectAnalysis,
+    selectedPath: String,
     onDismiss: () -> Unit
 ) {
-    WtaAlertDialog(
-        onDismissRequest = onDismiss,
-        icon = Icons.Outlined.FolderOpen,
-        iconTint = MaterialTheme.colorScheme.primary,
-        title = Strings.zipFileTreeTitle + " (${analysis.totalFileCount})",
-        content = {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-
-                analysis.stats.forEach { stat ->
-                    item {
-                        Text(
-                            text = "${stat.type.label} (${stat.count})",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                        )
-                    }
-
-                    val filesOfType = analysis.allFiles.filter { it.resourceType == stat.type }
-                    items(filesOfType, key = { it.relativePath }) { file ->
-                        Row(
-                            modifier = Modifier
-                                .animateItem()
-                                .fillMaxWidth()
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                                    MaterialTheme.shapes.small
-                                )
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = file.relativePath,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(weight = 1f, fill = true),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = file.size.toFileSizeString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+    var search by rememberSaveable(analysis.extractDir) { mutableStateOf("") }
+    var type by rememberSaveable(analysis.extractDir) { mutableStateOf<ZipProjectImporter.ResourceType?>(null) }
+    val term = search.trim()
+    val grouped = remember(analysis, term) {
+        analysis.allFiles.filter { it.relativePath.contains(term, ignoreCase = true) }.groupBy { it.resourceType }
+    }
+    val files = remember(grouped, type) {
+        if (type == null) grouped.values.flatten() else grouped[type].orEmpty()
+    }
+    val bytes = remember(files) { files.sumOf { it.size } }
+    val colors = MaterialTheme.colorScheme
+    val list = rememberLazyListState()
+    LaunchedEffect(term, type) { list.scrollToItem(0) }
+    WorkspaceDialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(Strings.zipFileTreeTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text("${files.size} · ${bytes.toFileSizeString()}", style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary)
+                ToolIconButton(onDismiss, Icons.Outlined.Close, Strings.close)
+            }
+            WtaSearchField(search, { search = it }, Modifier.fillMaxWidth())
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { WtaChip(type == null, { type = null }, Strings.all, showSelectedCheck = false) }
+                items(analysis.stats, key = { it.type.name }) { stat ->
+                    val count = grouped[stat.type]?.size ?: 0
+                    WtaChip(type == stat.type, { type = if (type == stat.type) null else stat.type },
+                        "${stat.type.label} · $count", showSelectedCheck = false)
+                }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)) {
+                if (files.isEmpty()) item {
+                    Text(Strings.noSearchResult, Modifier.padding(16.dp), color = colors.onSurfaceVariant)
+                }
+                items(files.size) { index ->
+                    val file = files[index]
+                    key(file.relativePath) {
+                        ArchiveFileRow(file.relativePath, file.size.toFileSizeString(), file.relativePath == selectedPath)
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(Strings.gotIt)
+        }
+    }
+}
+
+@Composable
+private fun ArchiveFileRow(path: String, size: String, entry: Boolean) {
+    var expanded by rememberSaveable(path) { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(1500)
+            copied = false
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
+        Column {
+            WtaChoiceRow(path.substringAfterLast('/'), size,
+                icon = if (entry) Icons.Outlined.Home else Icons.AutoMirrored.Outlined.InsertDriveFile,
+                isExpanded = expanded, subtitle = if (expanded) null else path.substringBeforeLast('/', "").ifBlank { null }
+            ) { expanded = !expanded }
+            androidx.compose.animation.AnimatedVisibility(expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SelectionContainer(Modifier.weight(1f)) {
+                        Text(path, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    ToolIconButton({
+                        clipboard.setText(AnnotatedString(path))
+                        copied = true
+                    }, if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                        if (copied) Strings.copied else Strings.copy)
+                }
             }
         }
-    )
+    }
 }
 
 private fun Long.toFileSizeString(): String = when {
@@ -1869,19 +1567,10 @@ private fun FolderImportSection(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                WtaButton(
-                    variant = WtaButtonVariant.Outlined,
-                    onClick = onSelectFolder,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        Icons.Outlined.FolderOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(Strings.folderSelectFolder)
-                }
+                CreateAction(
+                    Strings.folderSelectFolder, true, onSelectFolder, Modifier.fillMaxWidth(),
+                    icon = Icons.Outlined.FolderOpen
+                )
 
                 if (folderError != null) {
                     Spacer(modifier = Modifier.height(12.dp))

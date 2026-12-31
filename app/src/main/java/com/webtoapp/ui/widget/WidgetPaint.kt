@@ -57,7 +57,7 @@ internal fun Canvas.paintCard(
     restore()
 }
 
-internal fun WidgetStore.render(card: DesktopCard, limit: Int): Bitmap {
+internal suspend fun WidgetStore.render(card: DesktopCard, limit: Int): Bitmap {
     val w = (limit * minOf(card.ratio, 1f)).roundToInt()
     val h = (w / card.ratio).roundToInt()
     val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

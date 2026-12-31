@@ -1,13 +1,12 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.screens.ToolIconButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,15 +31,8 @@ fun AppNameTextField(
         placeholder = { Text(placeholder ?: Strings.inputAppName) },
         leadingIcon = { Icon(Icons.Outlined.Badge, null) },
         trailingIcon = {
-            IconButton(
-                onClick = { onValueChange(RandomAppNameGenerator.generate()) }
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Casino,
-                    contentDescription = Strings.randomNameTooltip,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ToolIconButton({ onValueChange(RandomAppNameGenerator.generate()) },
+                Icons.Outlined.Casino, Strings.randomNameTooltip)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = imeAction)
@@ -54,24 +46,5 @@ fun AppNameTextFieldSimple(
     modifier: Modifier = Modifier,
     placeholder: String? = null
 ) {
-    WtaTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(Strings.labelAppName) },
-        placeholder = { Text(placeholder ?: Strings.inputAppName) },
-        leadingIcon = { Icon(Icons.Outlined.Badge, null) },
-        trailingIcon = {
-            IconButton(
-                onClick = { onValueChange(RandomAppNameGenerator.generate()) }
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Casino,
-                    contentDescription = Strings.randomNameTooltip,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        singleLine = true
-    )
+    AppNameTextField(value, onValueChange, modifier, placeholder, ImeAction.Done)
 }

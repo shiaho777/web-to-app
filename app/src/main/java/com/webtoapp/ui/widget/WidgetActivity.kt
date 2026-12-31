@@ -1,5 +1,7 @@
 package com.webtoapp.ui.widget
 
+import com.webtoapp.ui.screens.ToolIconButton
+import com.webtoapp.ui.screens.ToolSecondary
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -281,20 +282,16 @@ internal fun WidgetHint(text: String) {
 private fun WidgetLibrary(model: WidgetEditorModel, back: () -> Unit, choose: (DesktopCard) -> Unit) {
     var deleting by remember { mutableStateOf<DesktopCard?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(Strings.desktopWidget) }, navigationIcon = {
-            WtaIconButton(back, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back)
-        })
-    }) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp),
+    WtaScreen(title = Strings.desktopWidget, onBack = back) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val templates = model.cards.isEmpty() || model.showTemplates
             if (model.cards.isNotEmpty()) item {
-                WtaSegmentedRow(listOf("${Strings.widgetSaved} · ${model.cards.size}", Strings.widgetTemplates),
-                    if (templates) 1 else 0, { model.showTemplates = it == 1 }, Modifier.fillMaxWidth())
+                WtaTabRow(listOf(WtaTab(Strings.widgetSaved, model.cards.size), WtaTab(Strings.widgetTemplates)),
+                    if (templates) 1 else 0, { model.showTemplates = it == 1 })
             }
             item {
-                WtaButton({ model.runTask { model.open(DesktopCard()) } }, Strings.widgetBlank,
+                ToolSecondary({ model.runTask { model.open(DesktopCard()) } }, Strings.widgetBlank,
                     Modifier.fillMaxWidth(), leadingIcon = Icons.Outlined.Add)
             }
             if (templates) {
@@ -311,19 +308,19 @@ private fun WidgetLibrary(model: WidgetEditorModel, back: () -> Unit, choose: (D
                 }
             }
             if (!templates) items(model.cards, key = { it.id }) { card ->
-                val bitmap by produceState<Bitmap?>(null, card, model.previewRevision) {
+                val bitmap by produceState<Bitmap?>(null, card, model.previewRevision, MaterialTheme.colorScheme) {
                     value = withContext(Dispatchers.IO) { WidgetStore(context).render(card, 540) }
                 }
-                WtaSettingCard(contentPadding = PaddingValues(14.dp)) {
+                WtaSettingCard(modifier = Modifier.animateItem(), contentPadding = PaddingValues(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(card.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        WtaIconButton({ model.runTask { model.open(card) } }, Icons.Outlined.Edit, Strings.edit)
-                        WtaIconButton({ deleting = card }, Icons.Outlined.Delete, Strings.delete)
+                        ToolIconButton({ model.runTask { model.open(card) } }, Icons.Outlined.Edit, Strings.edit)
+                        ToolIconButton({ deleting = card }, Icons.Outlined.Delete, Strings.delete)
                     }
                     bitmap?.let {
                         Image(it.asImageBitmap(), card.name, Modifier.fillMaxWidth().heightIn(max = 180.dp))
                     }
-                    WtaButton({ choose(card) }, Strings.widgetPin, Modifier.fillMaxWidth(), variant = WtaButtonVariant.Tonal)
+                    ToolSecondary({ choose(card) }, Strings.widgetPin, Modifier.fillMaxWidth(), leadingIcon = Icons.Outlined.Widgets)
                 }
             }
         }

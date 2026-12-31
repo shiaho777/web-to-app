@@ -1,13 +1,15 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.components
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -161,18 +163,17 @@ internal fun AppIconControls(discovery: AppIconDiscovery) {
         } else if (discovery.choices.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 discovery.choices.forEach { choice ->
-                    val selected = discovery.selected == choice
-                    val shape = MaterialTheme.shapes.small
-                    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    val active = discovery.selected == choice
                     val bitmap = choice.bitmap
-                    Image(
-                        bitmap.asImageBitmap(),
-                        "${Strings.labelIcon} ${choice.name} ${bitmap.width} × ${bitmap.height}",
-                        Modifier.size(48.dp).border(if (selected) 2.dp else 1.dp, color, shape)
-                            .selectable(selected, enabled = !discovery.busy, role = Role.RadioButton) {
-                                discovery.pending = choice
-                            }.padding(6.dp)
-                    )
+                    TonalToggleButton(
+                        checked = active, enabled = !discovery.busy,
+                        onCheckedChange = { discovery.pending = choice },
+                        contentPadding = PaddingValues(8.dp),
+                        modifier = Modifier.size(56.dp).semantics { role = Role.RadioButton }
+                    ) {
+                        Image(bitmap.asImageBitmap(), "${Strings.labelIcon} ${choice.name} ${bitmap.width} × ${bitmap.height}",
+                            Modifier.size(40.dp))
+                    }
                 }
             }
         }

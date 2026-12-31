@@ -1,5 +1,21 @@
 function monitor(title, engine, endpoint, metrics) {
   const panel = div('grid')
+  if (location.protocol === 'file:') {
+    const cards = metrics({}).map(([label, , unit]) => stat(label, unit ? '— ' + unit : '—'))
+    panel.append(...cards)
+    render(
+      title,
+      engine,
+      badge(t('预览', 'Preview', 'معاينة')),
+      panel,
+      card(
+        h(t('等待运行', 'Ready to run', 'جاهز للتشغيل')),
+        sub(t('启动应用后显示实时数据', 'Start the app to see live data', 'شغّل التطبيق لعرض البيانات المباشرة')),
+        el('code', {}, 'GET ' + endpoint)
+      )
+    )
+    return
+  }
   const history = div('bars')
   const raw = el('pre')
   let paused = false,

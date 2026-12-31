@@ -1,6 +1,11 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -111,55 +116,97 @@ internal fun HtmlUpdateDialog(
                 else Strings.saveFailedCannotProcessHtml
         }
     }
-    Dialog(onDismissRequest = close) {
-        WtaCard(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp).imePadding(),
-            contentPadding = PaddingValues(0.dp)
+    var query by rememberSaveable(app.id) { mutableStateOf("") }
+    val historyState = rememberLazyListState()
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        LocalDialogBackdrop.current?.invoke()
+        Surface(
+            modifier = Modifier.imePadding().padding(16.dp).widthIn(max = 600.dp)
+                .fillMaxWidth().heightIn(max = 680.dp).wtaEntrance(),
+            color = WtaDefaults.floatingContainer,
+            shape = MaterialTheme.shapes.extraLarge
         ) {
-            TopAppBar(
-                title = {
-                    Text(if (browsing) Strings.versionHistoryTitle else Strings.htmlUpdateProject,
-                        style = MaterialTheme.typography.titleMedium)
-                },
-                navigationIcon = {
-                    IconButton(onClick = close) { Icon(Icons.Outlined.Close, Strings.close) }
-                },
-                actions = {
-                    if (browsing && !clearing && (!history.isNullOrEmpty() || error != null)) {
-                        IconButton(onClick = { confirmClear = true }) {
-                            Icon(Icons.Outlined.DeleteOutline, Strings.htmlClearHistory)
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(if (browsing) Strings.versionHistoryTitle else Strings.htmlUpdateProject,
+                            style = MaterialTheme.typography.titleMediumEmphasized)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    navigationIcon = {
+                        IconButton(onClick = close) {
+                            if (selected != null) Icon(Icons.AutoMirrored.Outlined.ArrowBack, Strings.back)
+                            else Icon(Icons.Outlined.Close, Strings.close)
                         }
-                    }
-                }
-            )
-            when {
-                error != null -> Text(error.orEmpty(), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-                clearing -> WtaLoadingIndicator(Modifier.padding(24.dp))
-                browsing && history != null -> {
-                    val rows = history.orEmpty()
-                    val date = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-                    if (rows.isEmpty()) Text(Strings.versionHistoryEmpty, Modifier.padding(16.dp))
-                    LazyColumn {
-                        items(rows, key = { it.first.number }) { (item, depth) ->
-                            Column(Modifier.fillMaxWidth().clickable { selected = item }
-                                .padding(start = (16 + depth.coerceAtMost(4) * 10).dp, end = 16.dp)
-                                .padding(vertical = 12.dp)) {
-                                val prefix = item.parent?.let { "#$it → " }.orEmpty()
-                                Text(prefix + item.label(), style = MaterialTheme.typography.titleSmall)
-                                if (item.number == rows.size) {
-                                    Text(Strings.versionHistoryCurrentVersion, color = MaterialTheme.colorScheme.primary)
-                                }
-                                Text(date.format(Date(item.time)), style = MaterialTheme.typography.bodySmall)
-                                Text(Strings.htmlChanges.format(item.added, item.modified, item.removed),
-                                    style = MaterialTheme.typography.bodySmall)
-                                if (item.note.isNotBlank()) Text(item.note)
+                    },
+                    actions = {
+                        if (browsing && !clearing && (!history.isNullOrEmpty() || error != null)) {
+                            IconButton(onClick = { confirmClear = true }) {
+                                Icon(Icons.Outlined.DeleteOutline, Strings.htmlClearHistory)
                             }
-                            WtaSectionDivider()
                         }
                     }
+                )
+                when {
+                    error != null -> Text(error.orEmpty(), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
+                    clearing -> WtaLoadingState(Modifier.padding(24.dp), fillMaxSize = false)
+                    browsing && history != null -> {
+                        val rows = history.orEmpty()
+                        val date = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
+                        val filtered = remember(rows, query) {
+                            val term = query.trim()
+                            rows.filter { (revision, _) ->
+                                revision.label().contains(term, true) || revision.note.contains(term, true)
+                            }
+                        }
+                        if (rows.size > 5 || query.isNotEmpty()) {
+                            WtaSearchField(query, {
+                                query = it
+                                historyState.requestScrollToItem(0)
+                            }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        }
+                        if (filtered.isEmpty()) {
+                            WtaFullEmptyState(
+                                title = if (rows.isEmpty()) Strings.versionHistoryEmpty else Strings.noSearchResults,
+                                icon = Icons.Outlined.History, fillMaxSize = false,
+                                modifier = Modifier.padding(vertical = 24.dp)
+                            )
+                        } else LazyColumn(
+                            modifier = Modifier.weight(1f, fill = false),
+                            state = historyState,
+                            contentPadding = PaddingValues(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(filtered, key = { it.first.number }) { (item, depth) ->
+                                val current = item.number == rows.size
+                                Surface(
+                                    onClick = { selected = item },
+                                    modifier = Modifier.fillMaxWidth().animateItem().padding(start = (depth.coerceAtMost(4) * 10).dp),
+                                    shape = MaterialTheme.shapes.large,
+                                    color = if (current) MaterialTheme.colorScheme.surfaceContainerHighest
+                                        else MaterialTheme.colorScheme.surfaceContainerLow
+                                ) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        val prefix = item.parent?.let { "#$it → " }.orEmpty()
+                                        Text(prefix + item.label(), style = MaterialTheme.typography.titleSmall)
+                                        if (current) Text(Strings.versionHistoryCurrentVersion,
+                                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text(date.format(Date(item.time)), style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(Strings.htmlChanges.format(item.added, item.modified, item.removed),
+                                            style = MaterialTheme.typography.bodySmall)
+                                        if (item.note.isNotBlank()) Text(item.note, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    review != null -> HtmlReviewContent(app, requireNotNull(review), manualChanges, onApply)
+                    else -> WtaLoadingState(Modifier.padding(24.dp), fillMaxSize = false)
                 }
-                review != null -> HtmlReviewContent(app, requireNotNull(review), manualChanges, onApply)
-                else -> WtaLoadingIndicator(Modifier.padding(24.dp))
             }
         }
     }

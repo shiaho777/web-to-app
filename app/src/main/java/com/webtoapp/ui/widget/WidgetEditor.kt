@@ -1,5 +1,19 @@
 package com.webtoapp.ui.widget
 
+import com.webtoapp.ui.screens.ToolIconButton
+import com.webtoapp.ui.screens.ToolSecondary
+import com.webtoapp.ui.screens.create.CreateAction
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.animateContentSize
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,7 +29,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.outlined.*
@@ -24,9 +37,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -66,27 +76,33 @@ internal fun WidgetEditor(
     var arranging by rememberSaveable(card.id) { mutableStateOf(false) }
     val singleTemplate = template != null && card.layers.size == 1
     val showTools = !singleTemplate || arranging
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(Strings.desktopWidget, maxLines = 1) },
-            navigationIcon = { WtaIconButton(back, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back) },
-            actions = {
-                WtaIconButton({ model.undo() }, Icons.AutoMirrored.Outlined.Undo, Strings.undo, enabled = model.canUndo)
-                WtaIconButton({ model.undo(true) }, Icons.AutoMirrored.Outlined.Redo, Strings.redo, enabled = model.canRedo)
+    WtaScreen(
+        title = Strings.desktopWidget, onBack = back,
+        actions = {
+                ToolIconButton({ model.undo() }, Icons.AutoMirrored.Outlined.Undo, Strings.undo, enabled = model.canUndo)
+                ToolIconButton({ model.undo(true) }, Icons.AutoMirrored.Outlined.Redo, Strings.redo, enabled = model.canRedo)
                 if (!configuring) TextButton(onClick = { model.save(null) }, enabled = valid) { Text(Strings.save) }
-            })
-    }, bottomBar = {
-        WtaButton({ model.save(pin) }, if (configuring) Strings.confirm else Strings.widgetPin,
-            Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
-            enabled = valid, leadingIcon = Icons.Outlined.Widgets)
-    }) { insets ->
-        LazyColumn(Modifier.fillMaxSize().padding(insets).imePadding(), contentPadding = PaddingValues(16.dp),
+        },
+        floatingActionButton = {
+            WtaButton(
+                onClick = { model.save(pin) },
+                text = if (configuring) Strings.confirm else Strings.widgetPin,
+                modifier = Modifier.imePadding().shadow(if (valid) 4.dp else 0.dp, androidx.compose.foundation.shape.CircleShape),
+                enabled = valid,
+                leadingIcon = Icons.Outlined.Widgets,
+                size = WtaButtonSize.Large
+            )
+        }
+    ) {
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(
+            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 WtaTextField(card.name, { model.edit(card.copy(name = it.take(80)), "name") },
                     Modifier.fillMaxWidth(), label = Strings.name, placeholder = Strings.desktopWidget, singleLine = true)
             }
-            item {
-                Box(Modifier.fillMaxWidth().heightIn(max = 290.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh,
+            item("canvas") {
+                Box(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).heightIn(max = 290.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh,
                     MaterialTheme.shapes.large).padding(12.dp), contentAlignment = Alignment.Center) {
                     if (card.layers.isNotEmpty()) {
                         WidgetCanvas(model, card, showTools)
@@ -99,7 +115,7 @@ internal fun WidgetEditor(
                     }
                 }
             }
-            if (template != null) item { TemplateControls(model, card, selectedLayer) }
+            if (template != null) item("template") { Box(Modifier.animateItem()) { TemplateControls(model, card, selectedLayer) } }
             if (singleTemplate) item {
                 WtaSettingCard {
                     WtaChoiceRow(Strings.widgetLayers, template!!.type.title, icon = Icons.Outlined.Layers,
@@ -107,12 +123,16 @@ internal fun WidgetEditor(
                 }
             }
             if (showTools && card.layers.isNotEmpty()) {
-                item { WidgetHint(Strings.widgetLayerHint) }
-                item { LayerControls(model, card) }
+                item("layers") {
+                    Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WidgetHint(Strings.widgetLayerHint)
+                        LayerControls(model, card)
+                    }
+                }
             }
-            if (card.layers.size < 8) item { SourceControls(model) }
-            item { CardStyle(model, card) }
-            if (card.dynamic) item { RefreshControls(model, card) }
+            if (card.layers.size < 8) item("source") { Box(Modifier.animateItem()) { SourceControls(model) } }
+            item("style") { Box(Modifier.animateItem()) { CardStyle(model, card) } }
+            if (card.dynamic) item("refresh") { Box(Modifier.animateItem()) { RefreshControls(model, card) } }
         }
     }
 }
@@ -122,6 +142,7 @@ private fun WidgetCanvas(model: WidgetEditorModel, card: DesktopCard, showTools:
     val facts = if (card.layers.any { it.template != null }) {
         rememberWidgetFacts(card.layers.any { it.template?.type == TemplateType.DEVICE })
     } else null
+    val handle = MaterialTheme.colorScheme.onPrimary
     val border = MaterialTheme.colorScheme.primary
     Canvas(Modifier.aspectRatio(card.ratio).pointerInput(card.id, showTools) {
         if (showTools) detectTapGestures { point ->
@@ -154,9 +175,21 @@ private fun WidgetCanvas(model: WidgetEditorModel, card: DesktopCard, showTools:
         val selected = card.layers.find { it.id == model.selected }
         if (showTools && selected != null) {
             val box = selected.frame.bounds(size.width, size.height)
-            drawRect(border, Offset(box.left, box.top), Size(box.width(), box.height()), style = Stroke(2.dp.toPx()))
-            drawCircle(Color.White, 9.dp.toPx(), Offset(box.right, box.bottom))
-            drawCircle(border, 7.dp.toPx(), Offset(box.right, box.bottom))
+            val inset = minOf(3.dp.toPx(), box.width() / 6, box.height() / 6)
+            val arm = minOf(13.dp.toPx(), box.width() / 4, box.height() / 4)
+            fun corner(x: Float, y: Float, dx: Float, dy: Float) {
+                val point = Offset(x + inset * dx, y + inset * dy)
+                drawLine(border, point, point + Offset(arm * dx, 0f), 3.dp.toPx(), StrokeCap.Round)
+                drawLine(border, point, point + Offset(0f, arm * dy), 3.dp.toPx(), StrokeCap.Round)
+            }
+            corner(box.left, box.top, 1f, 1f)
+            corner(box.right, box.top, -1f, 1f)
+            corner(box.left, box.bottom, 1f, -1f)
+            val radius = minOf(11.dp.toPx(), box.width() / 4, box.height() / 4)
+            val grip = Offset(box.right - radius, box.bottom - radius)
+            drawCircle(border, radius, grip)
+            drawLine(handle, grip + Offset(-radius * .32f, radius * .32f),
+                grip + Offset(radius * .32f, -radius * .32f), 2.dp.toPx(), StrokeCap.Round)
         }
     }
 }
@@ -199,29 +232,29 @@ private fun SourceControls(model: WidgetEditorModel) {
             Text(Strings.widgetAddLayer, style = MaterialTheme.typography.labelLarge)
             TextButton(onClick = { showGallery = true }) { Text(Strings.widgetTemplates) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = { showAddress = !showAddress }) {
-                Icon(Icons.Outlined.Language, null)
-                Text(Strings.appTypeWeb)
-            }
-            TextButton(onClick = { htmlPicker.launch(arrayOf("text/html", "application/xhtml+xml", "text/plain")) }) {
-                Icon(Icons.Outlined.Code, null)
-                Text("HTML")
-            }
-            TextButton(onClick = { imagePicker.launch(arrayOf("image/*")) }) {
-                Icon(Icons.Outlined.Image, null)
-                Text(Strings.image)
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ToolSecondary({ showAddress = !showAddress }, Strings.appTypeWeb, Modifier.weight(1f),
+                leadingIcon = Icons.Outlined.Language, contentPadding = PaddingValues(6.dp))
+            ToolSecondary({ htmlPicker.launch(arrayOf("text/html", "application/xhtml+xml", "text/plain")) },
+                "HTML", Modifier.weight(1f), leadingIcon = Icons.Outlined.Code, contentPadding = PaddingValues(6.dp))
+            ToolSecondary({ imagePicker.launch(arrayOf("image/*")) }, Strings.image, Modifier.weight(1f),
+                leadingIcon = Icons.Outlined.Image, contentPadding = PaddingValues(6.dp))
         }
-        if (showAddress) {
-            WtaTextField(model.address, { model.address = it; invalid = false }, Modifier.fillMaxWidth(),
-                label = Strings.websiteUrl, placeholder = "https://", singleLine = true, isError = invalid,
-                supportingText = if (invalid) Strings.pleaseEnterValidUrl else null)
-            WtaButton({
+        AnimatedVisibility(showAddress, enter = WtaExpandIn, exit = WtaShrinkOut) {
+            fun preview() {
                 val address = webAddress(model.address)
                 if (address == null) invalid = true
                 else model.browser = WidgetLayer(kind = SourceKind.WEB, url = address) to null
-            }, Strings.preview, Modifier.fillMaxWidth(), variant = WtaButtonVariant.Tonal)
+            }
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WtaTextField(model.address, { model.address = it; invalid = false }, Modifier.fillMaxWidth(),
+                    label = Strings.websiteUrl, placeholder = "https://", singleLine = true, isError = invalid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { preview() }),
+                    supportingText = if (invalid) Strings.pleaseEnterValidUrl else null)
+                CreateAction(Strings.preview, model.address.isNotBlank(), ::preview, Modifier.fillMaxWidth(),
+                    icon = Icons.Outlined.Visibility)
+            }
         }
     }
 }
@@ -244,27 +277,38 @@ private fun LayerControls(model: WidgetEditorModel, card: DesktopCard) {
         model.change(card.copy(layers = layers))
     }
     WtaSettingCard(contentPadding = PaddingValues(12.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Strings.widgetLayers, style = MaterialTheme.typography.labelLarge)
-            card.layers.forEachIndexed { i, item ->
+        val layerStrip = rememberLazyListState()
+        LaunchedEffect(layer.id, index, card.layers.size) {
+            val layout = layerStrip.layoutInfo
+            val entry = layout.visibleItemsInfo.find { it.key == layer.id }
+            if (entry == null || entry.offset < layout.viewportStartOffset ||
+                entry.offset + entry.size > layout.viewportEndOffset) {
+                layerStrip.animateScrollToItem(index)
+            }
+        }
+        Text(Strings.widgetLayers, style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(Modifier.fillMaxWidth(), state = layerStrip, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            itemsIndexed(card.layers, key = { _, item -> item.id }) { i, item ->
                 val label = when (item.kind) {
                     SourceKind.TEMPLATE -> requireNotNull(item.template).type.title
                     SourceKind.IMAGE -> Strings.image
                     SourceKind.HTML -> "HTML"
                     SourceKind.WEB -> Strings.appTypeWeb
                 }
-                FilterChip(i == index, { model.selected = item.id }, label = { Text("${i + 1} · $label") })
+                WtaChip(i == index, { model.selected = item.id }, "${i + 1} · $label",
+                    modifier = Modifier.animateItem(), showSelectedCheck = false)
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            if (layer.template == null) WtaIconButton({
+            if (layer.template == null) ToolIconButton({
                 model.runTask {
                     val bitmap = withContext(Dispatchers.IO) { WidgetStore(context).read(card.id, layer.id, 1600) }
                     model.capture = LayerCapture(layer, bitmap)
                 }
             }, Icons.Outlined.Crop, Strings.multiWebCrop)
-            if (layer.template == null) WtaIconButton({
+            if (layer.template == null) ToolIconButton({
                 if (layer.kind == SourceKind.IMAGE) {
                     replacement.launch(arrayOf("image/*"))
                 } else {
@@ -277,12 +321,12 @@ private fun LayerControls(model: WidgetEditorModel, card: DesktopCard) {
                     }
                 }
             }, Icons.Outlined.Edit, if (layer.kind == SourceKind.IMAGE) Strings.codeEditorReplace else Strings.edit)
-            WtaIconButton({ move(index + 1) }, Icons.Outlined.KeyboardArrowUp, Strings.moveUp, enabled = index < card.layers.lastIndex)
-            WtaIconButton({ move(index - 1) }, Icons.Outlined.KeyboardArrowDown, Strings.moveDown, enabled = index > 0)
-            WtaIconButton({ model.change(card.change(layer.copy(frame = Region()))) }, Icons.Outlined.AspectRatio, Strings.btnReset)
-            WtaIconButton({ model.change(card.arrange(1)) }, Icons.Outlined.ViewAgenda, Strings.widgetLayers)
-            WtaIconButton({ model.change(card.arrange(2)) }, Icons.Outlined.GridView, Strings.galleryGridColumns)
-            WtaIconButton({
+            ToolIconButton({ move(index + 1) }, Icons.Outlined.KeyboardArrowUp, Strings.moveUp, enabled = index < card.layers.lastIndex)
+            ToolIconButton({ move(index - 1) }, Icons.Outlined.KeyboardArrowDown, Strings.moveDown, enabled = index > 0)
+            ToolIconButton({ model.change(card.change(layer.copy(frame = Region()))) }, Icons.Outlined.AspectRatio, Strings.btnReset)
+            ToolIconButton({ model.change(card.arrange(1)) }, Icons.Outlined.ViewAgenda, Strings.widgetLayers)
+            ToolIconButton({ model.change(card.arrange(2)) }, Icons.Outlined.GridView, Strings.galleryGridColumns)
+            ToolIconButton({
                 val rest = card.layers - layer
                 model.change(card.copy(layers = rest))
                 model.selected = rest.lastOrNull()?.id
@@ -319,15 +363,14 @@ private fun RefreshControls(model: WidgetEditorModel, card: DesktopCard) {
         WtaSegmentedRow(intervals.map { if (it == 0) Strings.multiWebOff else "$it ${Strings.minutesShort}" },
             intervals.indexOf(card.minutes), { model.change(card.copy(minutes = intervals[it])) }, Modifier.fillMaxWidth())
         if (card.hasBrowser) {
-            Text("${Strings.widgetDelay} · ${card.waitSeconds} ${Strings.seconds}", style = MaterialTheme.typography.labelLarge)
-            Slider(card.waitSeconds.toFloat(), { model.edit(card.copy(waitSeconds = it.roundToInt()), "wait") },
-                valueRange = 1f..10f, steps = 8)
+            WtaFineSlider(Strings.widgetDelay, card.waitSeconds, 1..10,
+                display = "${card.waitSeconds} ${Strings.seconds}") { model.edit(card.copy(waitSeconds = it), "wait") }
         }
     }
 }
 
 @Composable
 private fun WidgetSlider(label: String, value: Float, change: (Float) -> Unit) {
-    Text("$label · ${(value * 100).roundToInt()}%", style = MaterialTheme.typography.labelLarge)
-    Slider(value, change)
+    val percent = (value * 100).roundToInt()
+    WtaFineSlider(label, percent, 0..100, display = "$percent%") { change(it / 100f) }
 }

@@ -1,5 +1,10 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.components.parseColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.background
+import kotlin.math.roundToInt
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,11 +63,31 @@ internal fun MultiWebPictureField(
     WtaChoiceRow(title, if (picture == null) Strings.selectImage else Strings.changeImage,
         icon = Icons.Outlined.Image) { picker.launch("image/*") }
     if (picture != null) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MultiWebImage(picture, Modifier.weight(1f).height(if (square) 64.dp else 92.dp)
-                    .clip(MaterialTheme.shapes.medium).then(if (square) Modifier.wrapContentWidth().size(64.dp) else Modifier))
-                IconButton(onClick = { onChange(null) }) { Icon(Icons.Outlined.Delete, Strings.remove) }
+        val latest by rememberUpdatedState(picture)
+        val update by rememberUpdatedState(onChange)
+        Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    val bounds = if (square) Modifier.size(116.dp) else Modifier.fillMaxWidth().height(116.dp)
+                    MultiWebImage(picture, bounds.clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .pointerInput(picture.asset, picture.pickedUri) {
+                            detectDragGestures { change, amount ->
+                                change.consume()
+                                val old = latest
+                                update(old.copy(
+                                    focusX = (old.focusX - amount.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+                                    focusY = (old.focusY - amount.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                ))
+                            }
+                        })
+                }
+                Column {
+                    WtaIconButton({ onChange(picture.copy(focusX = .5f, focusY = .5f)) }, Icons.Outlined.CenterFocusStrong,
+                        Strings.btnReset, enabled = picture.focusX != .5f || picture.focusY != .5f)
+                    WtaIconButton({ onChange(null) }, Icons.Outlined.Delete, Strings.remove)
+                }
             }
             CropPosition(Strings.multiWebFocusX, picture.focusX) { onChange(picture.copy(focusX = it)) }
             CropPosition(Strings.multiWebFocusY, picture.focusY) { onChange(picture.copy(focusY = it)) }
@@ -72,8 +97,8 @@ internal fun MultiWebPictureField(
 
 @Composable
 private fun CropPosition(label: String, value: Float, onChange: (Float) -> Unit) {
-    Text(label, style = MaterialTheme.typography.labelMedium)
-    Slider(value, onChange, modifier = Modifier.semantics { contentDescription = label })
+    val percent = (value * 100).roundToInt().coerceIn(0, 100)
+    WtaFineSlider(label, percent, 0..100, display = "$percent%") { onChange(it / 100f) }
 }
 
 @Composable
@@ -82,8 +107,12 @@ internal fun MultiWebColorField(title: String, value: String, onChange: (String)
     Row(verticalAlignment = Alignment.CenterVertically) {
         WtaChoiceRow(title, value.ifBlank { Strings.defaultLabel }, Modifier.weight(1f),
             icon = Icons.Outlined.Palette) { picker = true }
-        if (value.isNotBlank()) IconButton(onClick = { onChange("") }) {
-            Icon(Icons.Outlined.Clear, Strings.remove)
+        if (value.isNotBlank()) {
+            FilledIconButton(onClick = { picker = true },
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = parseColor(value))) {
+                Icon(Icons.Outlined.Palette, Strings.selectColor, tint = com.webtoapp.ui.shared.controllerInk(parseColor(value)))
+            }
+            WtaIconButton({ onChange("") }, Icons.Outlined.RestartAlt, Strings.btnReset)
         }
     }
     if (picker) ColorPickerDialog(value.takeIf(String::isNotBlank), { onChange(it); picker = false }, { picker = false })
@@ -108,7 +137,7 @@ internal fun MultiWebLayoutPreview(appName: String, config: MultiWebShellConfig)
     WtaSettingCard {
         WtaToggleRow(Strings.multiWebLandscapePreview, landscape, { landscape = it })
         Box(Modifier.fillMaxWidth().padding(WtaSpacing.RowHorizontal), contentAlignment = Alignment.Center) {
-            OutlinedCard(Modifier.widthIn(max = if (landscape) 512.dp else 240.dp).fillMaxWidth()
+            androidx.compose.material3.Card(Modifier.widthIn(max = if (landscape) 512.dp else 240.dp).fillMaxWidth()
                 .aspectRatio(if (landscape) 1.65f else 0.78f)) {
                 SiteActionProvider(actions, config) {
                     if (sites.isEmpty()) {

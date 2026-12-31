@@ -55,7 +55,7 @@ class DesktopWidgetTest {
             assertThat(reopened).isEqualTo(card)
             assertThat(reopened.hasBrowser).isFalse()
             assertThat(reopened.dynamic).isEqualTo(reopened.layers.single().template?.type != TemplateType.NOTE)
-            val image = store.render(reopened, 480)
+            val image = kotlinx.coroutines.runBlocking { store.render(reopened, 480) }
             assertThat(image.getPixel(0, 0)).isEqualTo(Color.TRANSPARENT)
             assertThat(image.getPixel(240, 120)).isNotEqualTo(Color.TRANSPARENT)
         }
@@ -114,7 +114,7 @@ class DesktopWidgetTest {
         val saved = requireNotNull(store.get(requireNotNull(store.binding(3))))
         assertThat(saved).isEqualTo(card)
         assertThat(store.html(saved.id, html.id)).isEqualTo("<h1>42</h1>")
-        val result = store.render(saved, 200)
+        val result = kotlinx.coroutines.runBlocking { store.render(saved, 200) }
         assertThat(result.getPixel(50, 50)).isEqualTo(Color.BLUE)
         assertThat(result.getPixel(150, 50)).isEqualTo(Color.GREEN)
         val edited = saved.copy(name = "Updated")
