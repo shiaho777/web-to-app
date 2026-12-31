@@ -1,7 +1,16 @@
 package com.webtoapp.ui.design
 
+import android.view.WindowManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import com.webtoapp.ui.theme.LocalIsDarkTheme
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +34,24 @@ import androidx.compose.ui.window.DialogProperties
 internal val LocalDialogBackdrop = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
+private fun AlertBackdrop() {
+    LocalDialogBackdrop.current?.invoke()
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val dim = if (LocalIsDarkTheme.current) .56f else .38f
+    DisposableEffect(window, dim) {
+        val flag = WindowManager.LayoutParams.FLAG_DIM_BEHIND
+        val initial = window.attributes.dimAmount
+        val dimmed = window.attributes.flags and flag != 0
+        if (!dimmed) window.addFlags(flag)
+        window.setDimAmount(dim)
+        onDispose {
+            window.setDimAmount(initial)
+            if (!dimmed) window.clearFlags(flag)
+        }
+    }
+}
+
+@Composable
 fun WtaAlertDialog(
     onDismissRequest: () -> Unit,
     confirmButton: @Composable () -> Unit,
@@ -39,15 +66,16 @@ fun WtaAlertDialog(
 ) {
     val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.primary
 
+    val inline = LocalTonalControls.current && icon != null && title != null
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
-            LocalDialogBackdrop.current?.invoke()
+            AlertBackdrop()
             confirmButton()
         },
         modifier = modifier.widthIn(max = 400.dp),
         dismissButton = dismissButton,
-        icon = icon?.let { iconVector ->
+        icon = if (inline) null else icon?.let { iconVector ->
             {
                 Box(
                     modifier = Modifier
@@ -67,11 +95,18 @@ fun WtaAlertDialog(
         },
         title = title?.let { titleText ->
             {
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                    if (inline && icon != null) {
+                        Box(
+                            Modifier.size(42.dp).clip(MaterialTheme.shapes.medium)
+                                .background(resolvedIconTint.copy(alpha = WtaAlpha.MutedContainer)),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(icon, null, Modifier.size(24.dp), tint = resolvedIconTint) }
+                    }
+                    Text(titleText, style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         },
         text = when {
@@ -87,6 +122,7 @@ fun WtaAlertDialog(
             text != null -> {
                 {
                     Text(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
                         text = text,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -96,7 +132,10 @@ fun WtaAlertDialog(
             else -> null
         },
         shape = MaterialTheme.shapes.extraLarge,
-        containerColor = WtaDefaults.floatingContainer,
+        containerColor = with(MaterialTheme.colorScheme) {
+            if (LocalIsDarkTheme.current) lerp(surfaceContainer, onSurface, .025f)
+            else surfaceContainer
+        },
         tonalElevation = WtaElevation.Level0,
         iconContentColor = resolvedIconTint,
         titleContentColor = MaterialTheme.colorScheme.onSurface,

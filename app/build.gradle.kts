@@ -233,7 +233,7 @@ android {
     androidResources {
         ignoreAssetsPattern = "*.po:*.ja"
 
-        localeFilters += listOf("zh", "en", "ar")
+        localeFilters += listOf("zh", "zh-rCN", "en", "ar", "pt", "es", "fr", "de", "ru", "ja", "ko")
     }
 
     sourceSets {

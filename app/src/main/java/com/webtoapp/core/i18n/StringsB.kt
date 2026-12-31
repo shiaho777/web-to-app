@@ -1214,16 +1214,16 @@ object StringsB {
     }
 
     val domStorageSettingHint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "允许网页使用 localStorage / sessionStorage 保存页面状态"
-        AppLanguage.ENGLISH -> "Allow pages to use localStorage / sessionStorage for page state"
-        AppLanguage.ARABIC -> "السماح للصفحات باستخدام localStorage / sessionStorage لحفظ حالة الصفحة"
-        AppLanguage.PORTUGUESE -> "Permitir páginas usar localStorage / sessionStorage para estado da página"
-        AppLanguage.SPANISH -> "Permitir a las páginas usar localStorage / sessionStorage para el estado de la página"
-        AppLanguage.FRENCH -> "Autoriser les pages à utiliser localStorage / sessionStorage pour l'état de la page"
-        AppLanguage.GERMAN -> "Seiten erlauben, localStorage / sessionStorage für Seitenstatus zu verwenden"
-        AppLanguage.RUSSIAN -> "Разрешить страницам использовать localStorage / sessionStorage для состояния"
-        AppLanguage.JAPANESE -> "ページが localStorage / sessionStorage を使用してページ状態を保存することを許可"
-        AppLanguage.KOREAN -> "페이지가 localStorage / sessionStorage를 사용하여 페이지 상태를 저장하도록 허용"
+        AppLanguage.CHINESE -> "允许网页在本地保存页面状态。"
+        AppLanguage.ENGLISH -> "Let sites store page state locally."
+        AppLanguage.ARABIC -> "السماح للمواقع بحفظ حالة الصفحة محليًا."
+        AppLanguage.PORTUGUESE -> "Permitir que os sites salvem o estado da página no dispositivo."
+        AppLanguage.SPANISH -> "Los sitios pueden guardar el estado de la página en el dispositivo."
+        AppLanguage.FRENCH -> "Les sites peuvent enregistrer l’état de la page sur cet appareil."
+        AppLanguage.GERMAN -> "Websites dürfen den Seitenzustand lokal speichern."
+        AppLanguage.RUSSIAN -> "Сайты смогут сохранять состояние страницы на устройстве."
+        AppLanguage.JAPANESE -> "ページの状態を端末に保存します。"
+        AppLanguage.KOREAN -> "페이지 상태를 기기에 저장하도록 허용합니다."
     }
 
     val zoomSetting: String get() = when (Strings.lang) {
@@ -1554,42 +1554,54 @@ object StringsB {
     }
 
     val viewportModeDefault: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "标准模式（适合大多数网页）"
-        AppLanguage.ENGLISH -> "Standard (for most websites)"
-        AppLanguage.ARABIC -> "قياسي (لمعظم المواقع)"
-        AppLanguage.PORTUGUESE -> "Padrão (para a maioria dos sites)"
-        AppLanguage.SPANISH -> "Estándar (para la mayoría de los sitios)"
-        AppLanguage.FRENCH -> "Standard (pour la plupart des sites)"
-        AppLanguage.GERMAN -> "Standard (für die meisten Websites)"
-        AppLanguage.RUSSIAN -> "Стандартный (для большинства сайтов)"
-        AppLanguage.JAPANESE -> "標準（ほとんどのウェブサイト向け）"
-        AppLanguage.KOREAN -> "표준(대부분의 웹사이트용)"
+        AppLanguage.CHINESE -> "标准模式"
+        AppLanguage.ENGLISH -> "Standard"
+        AppLanguage.ARABIC -> "قياسي"
+        AppLanguage.PORTUGUESE -> "Padrão"
+        AppLanguage.SPANISH -> "Estándar"
+        AppLanguage.FRENCH -> "Standard"
+        AppLanguage.GERMAN -> "Standard"
+        AppLanguage.RUSSIAN -> "Обычный"
+        AppLanguage.JAPANESE -> "標準"
+        AppLanguage.KOREAN -> "표준"
     }
 
+    val viewportFitHint: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "推荐用于 Unity 和 Canvas 游戏。"
+        AppLanguage.ENGLISH -> "Recommended for Unity and Canvas games."
+        AppLanguage.ARABIC -> "يُنصح به لألعاب Unity وCanvas."
+        AppLanguage.PORTUGUESE -> "Recomendado para jogos Unity e Canvas."
+        AppLanguage.SPANISH -> "Recomendado para juegos de Unity y Canvas."
+        AppLanguage.FRENCH -> "Conseillé pour les jeux Unity et Canvas."
+        AppLanguage.GERMAN -> "Für Unity- und Canvas-Spiele empfohlen."
+        AppLanguage.RUSSIAN -> "Рекомендуется для игр на Unity и Canvas."
+        AppLanguage.JAPANESE -> "Unity や Canvas のゲームにおすすめです。"
+        AppLanguage.KOREAN -> "Unity 및 Canvas 게임에 권장합니다."
+    }
     val viewportModeFitScreen: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "适配屏幕（Unity/Canvas 游戏推荐）"
-        AppLanguage.ENGLISH -> "Fit Screen (recommended for Unity/Canvas games)"
-        AppLanguage.ARABIC -> "ملاءمة الشاشة (لألعاب Unity/Canvas)"
-        AppLanguage.PORTUGUESE -> "Ajustar à Tela (recomendado para jogos Unity/Canvas)"
-        AppLanguage.SPANISH -> "Ajustar a la Pantalla (recomendado para juegos Unity/Canvas)"
-        AppLanguage.FRENCH -> "Ajuster à l'Écran (recommandé pour les jeux Unity/Canvas)"
-        AppLanguage.GERMAN -> "An Bildschirm anpassen (empfohlen für Unity/Canvas-Spiele)"
-        AppLanguage.RUSSIAN -> "Вписать в экран (рекомендуется для игр Unity/Canvas)"
-        AppLanguage.JAPANESE -> "画面に合わせる（Unity/Canvas ゲームに推奨）"
-        AppLanguage.KOREAN -> "화면에 맞춤(Unity/Canvas 게임 권장)"
+        AppLanguage.CHINESE -> "适配屏幕"
+        AppLanguage.ENGLISH -> "Fit screen"
+        AppLanguage.ARABIC -> "ملاءمة الشاشة"
+        AppLanguage.PORTUGUESE -> "Ajustar à tela"
+        AppLanguage.SPANISH -> "Ajustar a pantalla"
+        AppLanguage.FRENCH -> "Ajuster à l’écran"
+        AppLanguage.GERMAN -> "Einpassen"
+        AppLanguage.RUSSIAN -> "По экрану"
+        AppLanguage.JAPANESE -> "画面に合わせる"
+        AppLanguage.KOREAN -> "화면에 맞춤"
     }
 
     val viewportModeDesktop: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "桌面视口（980px 宽度）"
-        AppLanguage.ENGLISH -> "Desktop Viewport (980px width)"
-        AppLanguage.ARABIC -> "منفذ سطح المكتب (عرض 980 بكسل)"
-        AppLanguage.PORTUGUESE -> "Viewport de Desktop (largura 980px)"
-        AppLanguage.SPANISH -> "Viewport de Escritorio (ancho 980px)"
-        AppLanguage.FRENCH -> "Viewport Bureau (largeur 980px)"
-        AppLanguage.GERMAN -> "Desktop-Viewport (980px Breite)"
-        AppLanguage.RUSSIAN -> "Viewport рабочего стола (ширина 980px)"
-        AppLanguage.JAPANESE -> "デスクトップ Viewport（幅 980px）"
-        AppLanguage.KOREAN -> "데스크톱 Viewport(폭 980px)"
+        AppLanguage.CHINESE -> "桌面视口"
+        AppLanguage.ENGLISH -> "Desktop"
+        AppLanguage.ARABIC -> "سطح المكتب"
+        AppLanguage.PORTUGUESE -> "Desktop"
+        AppLanguage.SPANISH -> "Escritorio"
+        AppLanguage.FRENCH -> "Bureau"
+        AppLanguage.GERMAN -> "Desktop"
+        AppLanguage.RUSSIAN -> "Настольный"
+        AppLanguage.JAPANESE -> "デスクトップ"
+        AppLanguage.KOREAN -> "데스크톱"
     }
 
     val viewportModeCustom: String get() = when (Strings.lang) {
@@ -1775,7 +1787,7 @@ object StringsB {
     }
 
     val randomFingerprint: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "Random fingerprint"
+        AppLanguage.CHINESE -> "随机指纹"
         AppLanguage.ENGLISH -> "Random Fingerprint"
         AppLanguage.ARABIC -> "بصمة عشوائية"
         AppLanguage.PORTUGUESE -> "Impressão Digital Aleatória"
@@ -2464,16 +2476,16 @@ object StringsB {
     }
 
     val lyricsSaved: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "[OK] 歌词已保存"
-        AppLanguage.ENGLISH -> "[OK] Lyrics saved"
-        AppLanguage.ARABIC -> "[OK] تم حفظ كلمات الأغنية"
-        AppLanguage.PORTUGUESE -> "[OK] Letras salvas"
-        AppLanguage.SPANISH -> "[OK] Letras guardadas"
-        AppLanguage.FRENCH -> "[OK] Paroles enregistrées"
-        AppLanguage.GERMAN -> "[OK] Liedtexte gespeichert"
-        AppLanguage.RUSSIAN -> "[OK] Текст песни сохранён"
-        AppLanguage.JAPANESE -> "[OK] 歌詞を保存しました"
-        AppLanguage.KOREAN -> "[OK] 가사가 저장되었습니다"
+        AppLanguage.CHINESE -> "歌词已保存"
+        AppLanguage.ENGLISH -> "Lyrics saved"
+        AppLanguage.ARABIC -> "تم حفظ كلمات الأغنية"
+        AppLanguage.PORTUGUESE -> "Letras salvas"
+        AppLanguage.SPANISH -> "Letras guardadas"
+        AppLanguage.FRENCH -> "Paroles enregistrées"
+        AppLanguage.GERMAN -> "Liedtexte gespeichert"
+        AppLanguage.RUSSIAN -> "Текст песни сохранён"
+        AppLanguage.JAPANESE -> "歌詞を保存しました"
+        AppLanguage.KOREAN -> "가사가 저장되었습니다"
     }
 
     val lines: String get() = when (Strings.lang) {
@@ -2502,17 +2514,17 @@ object StringsB {
         AppLanguage.KOREAN -> "가사 미리보기"
     }
 
-    val aiGenerateLyrics: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "AI生成歌词"
-        AppLanguage.ENGLISH -> "AI Generate Lyrics"
-        AppLanguage.ARABIC -> "إنشاء كلمات بالذكاء الاصطناعي"
-        AppLanguage.PORTUGUESE -> "Gerar Letras com IA"
-        AppLanguage.SPANISH -> "Generar Letras con IA"
-        AppLanguage.FRENCH -> "Générer des Paroles par IA"
-        AppLanguage.GERMAN -> "KI-Liedtexte Generieren"
-        AppLanguage.RUSSIAN -> "Сгенерировать текст песни ИИ"
-        AppLanguage.JAPANESE -> "AIで歌詞を生成"
-        AppLanguage.KOREAN -> "AI로 가사 생성"
+    val manualLyricTiming: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "手动打轴"
+        AppLanguage.ENGLISH -> "Sync lyrics manually"
+        AppLanguage.ARABIC -> "مزامنة الكلمات يدويًا"
+        AppLanguage.PORTUGUESE -> "Sincronizar letra manualmente"
+        AppLanguage.SPANISH -> "Sincronizar letra manualmente"
+        AppLanguage.FRENCH -> "Synchroniser les paroles"
+        AppLanguage.GERMAN -> "Liedtext synchronisieren"
+        AppLanguage.RUSSIAN -> "Ручная синхронизация текста"
+        AppLanguage.JAPANESE -> "歌詞のタイミング調整"
+        AppLanguage.KOREAN -> "가사 수동 동기화"
     }
 
     val editTags: String get() = when (Strings.lang) {
@@ -2737,16 +2749,16 @@ object StringsB {
     }
 
     val lyricsUpdated: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "[OK] 歌词已更新"
-        AppLanguage.ENGLISH -> "[OK] Lyrics updated"
-        AppLanguage.ARABIC -> "[OK] تم تحديث كلمات الأغنية"
-        AppLanguage.PORTUGUESE -> "[OK] Letras atualizadas"
-        AppLanguage.SPANISH -> "[OK] Letras actualizadas"
-        AppLanguage.FRENCH -> "[OK] Paroles mises à jour"
-        AppLanguage.GERMAN -> "[OK] Liedtexte aktualisiert"
-        AppLanguage.RUSSIAN -> "[OK] Текст песни обновлён"
-        AppLanguage.JAPANESE -> "[OK] 歌詞を更新しました"
-        AppLanguage.KOREAN -> "[OK] 가사가 업데이트되었습니다"
+        AppLanguage.CHINESE -> "歌词已更新"
+        AppLanguage.ENGLISH -> "Lyrics updated"
+        AppLanguage.ARABIC -> "تم تحديث كلمات الأغنية"
+        AppLanguage.PORTUGUESE -> "Letras atualizadas"
+        AppLanguage.SPANISH -> "Letras actualizadas"
+        AppLanguage.FRENCH -> "Paroles mises à jour"
+        AppLanguage.GERMAN -> "Liedtexte aktualisiert"
+        AppLanguage.RUSSIAN -> "Текст песни обновлён"
+        AppLanguage.JAPANESE -> "歌詞を更新しました"
+        AppLanguage.KOREAN -> "가사가 업데이트되었습니다"
     }
 
     val backward10s: String get() = when (Strings.lang) {

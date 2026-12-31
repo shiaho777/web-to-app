@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -28,11 +26,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CornerSize
+import com.webtoapp.ui.theme.toolbarSurface
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,10 +55,15 @@ fun WtaScreen(
 ) {
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val tonal = LocalTonalControls.current
+    val colors = MaterialTheme.colorScheme
+    val panel = if (tonal) Modifier.clip(MaterialTheme.shapes.extraLarge.copy(
+        bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)
+    )) else Modifier
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.background,
         snackbarHost = {
             snackbarHostState?.let { state ->
                 SnackbarHost(hostState = state) { data ->
@@ -93,6 +96,9 @@ fun WtaScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .background(if (tonal) colors.toolbarSurface else colors.background)
+                .then(panel)
+                .background(colors.background)
                 .padding(contentPadding)
         ) {
             content(padding)
@@ -111,7 +117,7 @@ private fun WtaSnackbar(
     val colors = MaterialTheme.colorScheme
     Snackbar(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = SnackbarDefaults.shape,
+        shape = if (LocalTonalControls.current) MaterialTheme.shapes.large else SnackbarDefaults.shape,
         containerColor = colors.inverseSurface,
         contentColor = colors.inverseOnSurface,
         actionContentColor = colors.inversePrimary,
@@ -148,6 +154,8 @@ fun WtaTopBar(
     titleContent: (@Composable () -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
+    val tonal = LocalTonalControls.current
+    val colors = MaterialTheme.colorScheme
     Column(modifier = modifier) {
         TopAppBar(
             title = {
@@ -189,8 +197,8 @@ fun WtaTopBar(
             },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = if (tonal) colors.toolbarSurface else colors.background,
+                scrolledContainerColor = if (tonal) colors.surfaceContainerHigh else colors.surfaceContainer,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -198,9 +206,9 @@ fun WtaTopBar(
             scrollBehavior = scrollBehavior
         )
 
-        val fraction = scrollBehavior?.state?.overlappedFraction ?: 0f
+        val fraction = if (tonal) 0f else scrollBehavior?.state?.overlappedFraction ?: 0f
         val dividerAlpha = (fraction * 2f).coerceIn(0f, 1f)
-        if (dividerAlpha > 0f) {
+        if (!tonal && dividerAlpha > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

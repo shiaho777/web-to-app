@@ -4,7 +4,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,38 +18,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.HorizontalDivider
 
 @Composable
 fun ShimmerBrush(target: @Composable (brush: Brush) -> Unit) {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerProgress"
-    )
-    val isDark = com.webtoapp.ui.theme.LocalIsDarkTheme.current
-
-    val baseColor = if (isDark) Color(0x14FFFFFF) else Color(0x14000000)
-    val peakColor = if (isDark) Color(0x2EFFFFFF) else Color(0x1F000000)
-    val brush = Brush.linearGradient(
-        colors = listOf(baseColor, peakColor, baseColor),
-        start = Offset(progress * 600f, 0f),
-        end = Offset(progress * 600f + 300f, 0f)
-    )
-    target(brush)
+    val colors = androidx.compose.material3.MaterialTheme.colorScheme
+    val opacity = if (com.webtoapp.ui.design.progressMotionEnabled()) {
+        val pulse = rememberInfiniteTransition(label = "loading")
+        pulse.animateFloat(
+            initialValue = .07f,
+            targetValue = .14f,
+            animationSpec = infiniteRepeatable(
+                animation = com.webtoapp.ui.design.WtaMotion.standardTween(850),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "loadingOpacity"
+        ).value
+    } else .10f
+    target(androidx.compose.ui.graphics.SolidColor(colors.onSurface.copy(alpha = opacity)))
 }
 
 @Composable
@@ -103,16 +92,7 @@ fun PostCardSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 fun PostCardSkeletonList(count: Int = 4, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        repeat(count) { index ->
-            PostCardSkeleton()
-            if (index < count - 1) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    thickness = 0.5.dp,
-                    color = Color.Transparent
-                )
-            }
-        }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(count) { PostCardSkeleton() }
     }
 }

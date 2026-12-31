@@ -1,6 +1,7 @@
 package com.webtoapp.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,11 +14,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
@@ -36,6 +39,7 @@ import com.webtoapp.core.download.DependencyDownloadEngine.State
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.progressMotionEnabled
+import kotlin.math.roundToInt
 
 internal fun nextBuildPercent(previous: Int?, reported: Int): Int? =
     if (reported <= (previous ?: 0)) previous else reported.coerceAtMost(99)
@@ -102,44 +106,59 @@ internal fun BuildProgress(percent: Int?, stageLabel: String? = null, transfer: 
         RuntimeTaskProgress(transfer)
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        val motion = MaterialTheme.motionScheme
+    ProgressSummary(stageLabel ?: buildPhase(percent), percent?.div(100f), displayPercent = percent)
+}
+
+@Composable
+internal fun RuntimeTaskProgress(progress: RuntimeProgress) {
+    ProgressSummary(progress.label, progress.fraction, progress.paused, progress.details, progress.transferStart)
+}
+
+@Composable
+private fun ProgressSummary(
+    title: String, fraction: Float?, paused: Boolean = false,
+    details: String? = null, transferStart: Long? = null, displayPercent: Int? = null
+) {
+    val motion = MaterialTheme.motionScheme
+    val colors = MaterialTheme.colorScheme
+    val measured = fraction?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
+    Column(
+        modifier = Modifier.fillMaxWidth().animateContentSize(motion.fastSpatialSpec()),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
             AnimatedContent(
-                targetState = stageLabel ?: buildPhase(percent),
+                targetState = title,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 transitionSpec = {
                     (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())).using(null)
                 },
-                label = "buildPhase"
+                label = "taskPhase"
             ) { phase ->
                 Text(phase, style = MaterialTheme.typography.titleSmall)
             }
-            if (percent != null) {
-                Text("$percent%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+            if (measured != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (paused) colors.surfaceContainerHighest else colors.primaryContainer,
+                    contentColor = if (paused) colors.onSurfaceVariant else colors.onPrimaryContainer
+                ) {
+                    Text(
+                        "${displayPercent ?: (measured * 100).roundToInt()}%",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                    )
+                }
             }
         }
-        TaskProgressBar(percent?.div(100f))
-    }
-}
-
-@Composable
-internal fun RuntimeTaskProgress(progress: RuntimeProgress) {
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Text(
-            progress.label,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleSmall
-        )
-        key(progress.transferStart) {
-            TaskProgressBar(progress.fraction, progress.paused)
-        }
-        progress.details?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        key(transferStart) { TaskProgressBar(measured, paused) }
+        if (!details.isNullOrBlank()) {
+            Text(details, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                color = colors.onSurfaceVariant)
         }
     }
 }
@@ -147,6 +166,7 @@ internal fun RuntimeTaskProgress(progress: RuntimeProgress) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TaskProgressBar(fraction: Float?, paused: Boolean = false) {
+    val measured = fraction?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
     val moving = !paused && progressMotionEnabled()
     val track = Modifier.fillMaxWidth()
     Box(
@@ -154,21 +174,21 @@ internal fun TaskProgressBar(fraction: Float?, paused: Boolean = false) {
         contentAlignment = Alignment.Center
     ) {
         when {
-            moving && fraction == null -> LinearWavyProgressIndicator(modifier = track)
-            fraction == null -> Spacer(
+            moving && measured == null -> LinearWavyProgressIndicator(modifier = track)
+            measured == null -> Spacer(
                 track.height(4.dp)
                     .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                     .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }
             )
-            !moving || fraction == 1f -> LinearProgressIndicator(progress = { fraction }, modifier = track)
+            !moving || measured == 1f -> LinearProgressIndicator(progress = { measured }, modifier = track)
             else -> {
                 val animated = animateFloatAsState(
-                    fraction, MaterialTheme.motionScheme.fastEffectsSpec(), label = "taskProgress"
+                    measured, MaterialTheme.motionScheme.fastEffectsSpec(), label = "taskProgress"
                 )
                 LinearWavyProgressIndicator(
                     progress = { animated.value },
                     modifier = track.clearAndSetSemantics {
-                        progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                        progressBarRangeInfo = ProgressBarRangeInfo(measured, 0f..1f)
                     }
                 )
             }

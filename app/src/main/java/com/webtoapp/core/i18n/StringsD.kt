@@ -2672,6 +2672,71 @@ object StringsD {
         AppLanguage.KOREAN -> "재생 위치 기억"
     }
 
+    val galleryInitialLayout: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "默认视图"
+        AppLanguage.ENGLISH -> "Default view"
+        AppLanguage.ARABIC -> "العرض الافتراضي"
+        AppLanguage.PORTUGUESE -> "Visualização padrão"
+        AppLanguage.SPANISH -> "Vista predeterminada"
+        AppLanguage.FRENCH -> "Vue par défaut"
+        AppLanguage.GERMAN -> "Standardansicht"
+        AppLanguage.RUSSIAN -> "Вид по умолчанию"
+        AppLanguage.JAPANESE -> "初期表示"
+        AppLanguage.KOREAN -> "기본 보기"
+    }
+
+    val galleryViewGrid: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "网格"
+        AppLanguage.ENGLISH -> "Grid"
+        AppLanguage.ARABIC -> "شبكة"
+        AppLanguage.PORTUGUESE -> "Grade"
+        AppLanguage.SPANISH -> "Cuadrícula"
+        AppLanguage.FRENCH -> "Grille"
+        AppLanguage.GERMAN -> "Raster"
+        AppLanguage.RUSSIAN -> "Сетка"
+        AppLanguage.JAPANESE -> "グリッド"
+        AppLanguage.KOREAN -> "그리드"
+    }
+
+    val galleryViewList: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "列表"
+        AppLanguage.ENGLISH -> "List"
+        AppLanguage.ARABIC -> "قائمة"
+        AppLanguage.PORTUGUESE -> "Lista"
+        AppLanguage.SPANISH -> "Lista"
+        AppLanguage.FRENCH -> "Liste"
+        AppLanguage.GERMAN -> "Liste"
+        AppLanguage.RUSSIAN -> "Список"
+        AppLanguage.JAPANESE -> "リスト"
+        AppLanguage.KOREAN -> "목록"
+    }
+
+    val galleryViewTimeline: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "时间线"
+        AppLanguage.ENGLISH -> "Timeline"
+        AppLanguage.ARABIC -> "الخط الزمني"
+        AppLanguage.PORTUGUESE -> "Linha do tempo"
+        AppLanguage.SPANISH -> "Cronología"
+        AppLanguage.FRENCH -> "Chronologie"
+        AppLanguage.GERMAN -> "Zeitleiste"
+        AppLanguage.RUSSIAN -> "Хронология"
+        AppLanguage.JAPANESE -> "タイムライン"
+        AppLanguage.KOREAN -> "타임라인"
+    }
+
+    val mediaUseTheme: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "跟随主题"
+        AppLanguage.ENGLISH -> "Use theme"
+        AppLanguage.ARABIC -> "استخدام السمة"
+        AppLanguage.PORTUGUESE -> "Usar tema"
+        AppLanguage.SPANISH -> "Usar tema"
+        AppLanguage.FRENCH -> "Suivre le thème"
+        AppLanguage.GERMAN -> "Design übernehmen"
+        AppLanguage.RUSSIAN -> "Как в теме"
+        AppLanguage.JAPANESE -> "テーマに合わせる"
+        AppLanguage.KOREAN -> "테마 따르기"
+    }
+
     val galleryGridColumns: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "网格列数"
         AppLanguage.ENGLISH -> "Grid Columns"

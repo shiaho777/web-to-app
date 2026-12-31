@@ -1,5 +1,7 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.ui.graphics.lerp
+import com.webtoapp.ui.theme.LocalIsDarkTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,10 +11,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,7 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -47,7 +51,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -79,7 +82,7 @@ fun WtaTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     textStyle: TextStyle = LocalTextStyle.current,
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = if (LocalTonalControls.current) MaterialTheme.shapes.medium else MaterialTheme.shapes.small,
     interactionSource: MutableInteractionSource? = null
 ) {
     WtaTextField(
@@ -130,10 +133,10 @@ fun WtaTextField(
     singleLine: Boolean = false,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = if (LocalTonalControls.current) MaterialTheme.shapes.medium else MaterialTheme.shapes.small,
     interactionSource: MutableInteractionSource? = null
 ) {
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
@@ -156,7 +159,26 @@ fun WtaTextField(
         minLines = minLines,
         interactionSource = interactionSource,
         shape = shape,
-        colors = WtaDefaults.outlinedTextFieldColors()
+        colors = if (LocalTonalControls.current) with(MaterialTheme.colorScheme) {
+            val night = LocalIsDarkTheme.current
+            val resting = if (night) lerp(surface, onSurface, .075f) else surfaceBright
+            val focused = lerp(resting, primary, if (night) .13f else .18f)
+            TextFieldDefaults.colors(
+                focusedContainerColor = focused,
+                unfocusedContainerColor = resting,
+                disabledContainerColor = resting.copy(alpha = .48f),
+                errorContainerColor = errorContainer,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+                focusedLeadingIconColor = primary,
+                focusedLabelColor = primary
+            )
+        } else TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
     )
 }
 
@@ -240,11 +262,11 @@ fun WtaChip(
     val colors = MaterialTheme.colorScheme
     val hapticClick = rememberHapticClick(onClick)
     val source = remember { MutableInteractionSource() }
-    val chipModifier = modifier.wtaPressScale(source, .97f)
+    val chipModifier = modifier
 
     val containerColor by animateColorAsState(
         targetValue = if (selected) selectedContainerColor ?: colors.primaryContainer
-        else colors.surfaceContainerLow,
+        else colors.surfaceContainerHigh,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "chipBg"
     )
@@ -258,7 +280,6 @@ fun WtaChip(
     val leading: (@Composable () -> Unit)? = leadingContent ?: icon?.let { image ->
         { Icon(image, contentDescription = null, modifier = Modifier.size(14.dp)) }
     }
-    val border = colors.choiceBorder(selected, enabled)
     if (onLongClick != null) {
         Surface(
             modifier = chipModifier
@@ -266,13 +287,13 @@ fun WtaChip(
                 .semantics { this.selected = selected }
                 .combinedClickable(
                     interactionSource = source,
-                    indication = wtaControlIndication(leadingMark = false),
+                    indication = wtaControlIndication(),
                     enabled = enabled,
                     onClick = hapticClick,
                     onLongClick = onLongClick
                 ),
             shape = CircleShape,
-            border = border,
+            border = null,
             color = containerColor,
             contentColor = contentColor
         ) {
@@ -304,7 +325,7 @@ fun WtaChip(
             trailingIcon = trailingContent?.let { content ->
                 { Box(Modifier.padding(start = 4.dp)) { content() } }
             },
-            border = border,
+            border = null,
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             colors = FilterChipDefaults.filterChipColors(
@@ -335,6 +356,7 @@ fun WtaCheckbox(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WtaSelectableRow(
     title: String,
@@ -349,87 +371,50 @@ fun WtaSelectableRow(
 ) {
     val hapticClick = rememberHapticClick(onClick)
     val palette = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
     val standard = accent == palette.primary
-    val fill by animateColorAsState(
-        when {
-            !selected -> Color.Transparent
-            !enabled -> palette.onSurface.copy(alpha = .08f)
-            standard -> palette.primaryContainer
-            else -> accent.copy(alpha = WtaAlpha.MutedContainer)
-        }, motion.fastEffectsSpec(), label = "optionSurface"
+    val colors = ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        selectedContainerColor = if (standard) palette.primaryContainer else accent.copy(alpha = WtaAlpha.MutedContainer),
+        selectedContentColor = if (standard) palette.onPrimaryContainer else accent
     )
-    val ink by animateColorAsState(
-        when {
-            !enabled -> palette.onSurface.copy(alpha = WtaAlpha.Disabled)
-            !selected -> palette.onSurface
-            standard -> palette.onPrimaryContainer
-            else -> accent
-        }, motion.fastEffectsSpec(), label = "optionInk"
-    )
-    val indication = wtaControlIndication()
-    val interaction = if (multiple) {
-        Modifier.toggleable(
-            value = selected, enabled = enabled, role = Role.Checkbox,
-            interactionSource = null, indication = indication, onValueChange = { hapticClick() }
-        )
-    } else {
-        Modifier.selectable(
-            selected = selected, enabled = enabled, role = Role.RadioButton,
-            interactionSource = null, indication = indication, onClick = hapticClick
-        )
+    val anchor = modifier.fillMaxWidth().wtaSettingAnchor(title)
+    val support: (@Composable () -> Unit)? = subtitle?.takeIf { it.isNotBlank() }?.let { text ->
+        { Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .wtaSettingAnchor(title)
-            .clip(MaterialTheme.shapes.medium)
-            .background(fill)
-            .then(interaction)
-            .heightIn(min = WtaSize.TouchTarget)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(10.dp))
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (selected || !enabled) ink else palette.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        if (multiple) {
-            Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
-        } else {
-            WtaChoiceMark(selected, enabled, ink)
-        }
+    val headline: @Composable () -> Unit = {
+        Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    if (multiple) {
+        ListItem(
+            checked = selected,
+            onCheckedChange = { hapticClick() },
+            modifier = anchor,
+            enabled = enabled,
+            leadingContent = leading,
+            supportingContent = support,
+            trailingContent = { Checkbox(checked = selected, onCheckedChange = null, enabled = enabled) },
+            colors = colors
+        ) { headline() }
+    } else {
+        ListItem(
+            selected = selected,
+            onClick = hapticClick,
+            modifier = anchor,
+            enabled = enabled,
+            leadingContent = leading,
+            supportingContent = support,
+            trailingContent = { WtaChoiceMark(selected, enabled, androidx.compose.material3.LocalContentColor.current) },
+            colors = colors
+        ) { headline() }
     }
 }
 
 @Composable
 internal fun WtaChoiceMark(selected: Boolean, enabled: Boolean, ink: Color) {
-    val outline = MaterialTheme.colorScheme.outline
     Box(Modifier.size(WtaSize.Icon), contentAlignment = Alignment.Center) {
-        if (!selected) {
-            Spacer(Modifier.size(WtaSize.IconSmall).border(1.5.dp, if (enabled) outline else ink, CircleShape))
-        }
         AnimatedVisibility(visible = selected, enter = WtaPopIn, exit = WtaPopOut) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = ink, modifier = Modifier.size(WtaSize.Icon))
+            Icon(Icons.Default.Check, null, Modifier.size(WtaSize.Icon),
+                tint = if (enabled) ink else ink.copy(alpha = WtaAlpha.Disabled))
         }
     }
 }

@@ -8,6 +8,24 @@ data class ControlAccentConfig(
     val selectionEnabled: Boolean = false,
     val selectionColor: String = DEFAULT_SELECTION
 ) {
+    fun themed(light: Int, dark: Int): ControlAccentConfig {
+        fun rgb(value: Int) = (value and 0xffffff).toString(16).padStart(6, '0').uppercase()
+        return copy(
+            lightColor = lightColor.ifBlank { "#" + rgb(light) },
+            darkColor = darkColor.ifBlank { "#" + rgb(dark) },
+            selectionColor = selectionColor.ifBlank { "#40" + rgb(light) }
+        )
+    }
+
+    fun enableAccent(value: Boolean): ControlAccentConfig =
+        if (value && lightColor == DEFAULT_LIGHT && darkColor == DEFAULT_DARK && followLight) {
+            copy(enabled = true, lightColor = "", darkColor = "", followLight = false)
+        } else copy(enabled = value)
+
+    fun enableSelection(value: Boolean): ControlAccentConfig =
+        if (value && selectionColor == DEFAULT_SELECTION) copy(selectionEnabled = true, selectionColor = "")
+        else copy(selectionEnabled = value)
+
     fun accent(dark: Boolean): Int {
         val separate = dark && !followLight
         val color = if (separate) darkColor else lightColor

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.theme.toolbarSurface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.ArrowRight
 import androidx.compose.material.icons.automirrored.rounded.WrapText
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FindReplace
@@ -83,22 +83,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonSize
 import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaDivider
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaInfoChip
 import com.webtoapp.ui.design.WtaPopIn
 import com.webtoapp.ui.design.WtaPopOut
 import com.webtoapp.ui.design.WtaRadius
-import com.webtoapp.ui.design.WtaIconPlate
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
@@ -300,7 +296,7 @@ fun WtaCodeEditorDialog(
         }
     }
 
-    Dialog(
+    WorkspaceDialog(
         onDismissRequest = {
             when {
                 showReplace -> showReplace = false
@@ -308,20 +304,16 @@ fun WtaCodeEditorDialog(
                 else -> requestDismiss()
             }
         },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = !saving,
-            dismissOnClickOutside = !saving
-        )
+        dismissEnabled = !saving,
+        maxPanelWidth = 1100.dp
     ) {
-        com.webtoapp.ui.design.LocalDialogBackdrop.current?.invoke()
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = scheme.background,
             shape = RectangleShape
         ) {
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
-                Surface(color = colors.surfaceContainerLow) {
+                Surface(color = colors.toolbarSurface) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -335,18 +327,6 @@ fun WtaCodeEditorDialog(
                             icon = Icons.Rounded.Close,
                             contentDescription = Strings.close
                         )
-                        WtaIconPlate(
-                            containerColor = colors.primaryContainer,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Code,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp),
-                                tint = colors.onPrimaryContainer
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(WtaSpacing.Small))
                         Text(
                             text = Strings.codeEditorTitle,
                             style = MaterialTheme.typography.titleMediumEmphasized,
@@ -383,7 +363,7 @@ fun WtaCodeEditorDialog(
                         val canSave = canSaveEmpty || codeText.isNotBlank()
                         WtaButton(
                             onClick = { onSave(codeText) },
-                            text = if (saving) Strings.saving else Strings.saveFile,
+                            text = if (saving) Strings.saving else Strings.btnSave,
                             variant = WtaButtonVariant.Primary,
                             size = WtaButtonSize.Small,
                             enabled = canSave && !saving,
@@ -394,7 +374,7 @@ fun WtaCodeEditorDialog(
                         )
                     }
                 }
-                WtaDivider()
+                Spacer(Modifier.height(4.dp))
                 notice?.invoke()
 
                 AnimatedVisibility(
@@ -548,7 +528,7 @@ fun WtaCodeEditorDialog(
                                     WtaButton(
                                         onClick = { replaceAllMatches() },
                                         text = Strings.codeEditorReplaceAll,
-                                        variant = WtaButtonVariant.Outlined,
+                                        variant = WtaButtonVariant.Text,
                                         size = WtaButtonSize.Small,
                                         enabled = !saving && searchQuery.isNotBlank() && matches.isNotEmpty()
                                     )
@@ -651,7 +631,7 @@ fun WtaCodeEditorDialog(
                     }
                 }
 
-                WtaDivider()
+                Spacer(Modifier.height(4.dp))
                 Surface(color = colors.surfaceContainerLow) {
                     Row(
                         modifier = Modifier

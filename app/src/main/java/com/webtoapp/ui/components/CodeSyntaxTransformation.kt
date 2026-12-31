@@ -9,8 +9,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import com.webtoapp.ui.theme.AppColors
-import com.webtoapp.ui.theme.LocalIsDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.lerp
 
 data class EditorColorScheme(
     val background: Color,
@@ -28,35 +29,23 @@ data class EditorColorScheme(
 
 @Composable
 fun rememberEditorColorScheme(): EditorColorScheme {
-    val isDark = LocalIsDarkTheme.current
-    return if (isDark) {
-        EditorColorScheme(
-            background = AppColors.EditorDark,
-            backgroundAlt = AppColors.EditorDarkAlt,
-            foreground = AppColors.CodeForeground,
-            gutter = AppColors.CodeGutter,
-            muted = AppColors.CodeMuted,
-            divider = AppColors.CodeDivider,
-            keyword = AppColors.CodeKeyword,
-            string = AppColors.CodeString,
-            comment = AppColors.CodeComment,
-            number = AppColors.CodeNumber,
-            function = AppColors.CodeFunction
-        )
-    } else {
-        EditorColorScheme(
-            background = AppColors.EditorLight,
-            backgroundAlt = AppColors.EditorLightAlt,
-            foreground = AppColors.CodeForegroundLight,
-            gutter = AppColors.CodeGutterLight,
-            muted = AppColors.CodeMutedLight,
-            divider = AppColors.CodeDividerLight,
-            keyword = AppColors.CodeKeywordLight,
-            string = AppColors.CodeStringLight,
-            comment = AppColors.CodeCommentLight,
-            number = AppColors.CodeNumberLight,
-            function = AppColors.CodeFunctionLight
-        )
+    val colors = MaterialTheme.colorScheme
+    return remember(colors) {
+        with(colors) {
+            EditorColorScheme(
+                background = surfaceContainerLowest,
+                backgroundAlt = surfaceContainer,
+                foreground = onSurface,
+                gutter = onSurfaceVariant,
+                muted = onSurfaceVariant,
+                divider = surfaceContainerHigh,
+                keyword = primary,
+                string = tertiary,
+                comment = lerp(onSurfaceVariant, surfaceContainerLowest, .12f),
+                number = secondary,
+                function = lerp(primary, onSurface, .32f)
+            )
+        }
     }
 }
 
