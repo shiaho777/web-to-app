@@ -6339,6 +6339,19 @@ object StringsE {
         AppLanguage.KOREAN -> "%d 파일 다운로드 중"
     }
 
+    val downloadPickerFailed: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "无法打开系统保存对话框"
+        AppLanguage.ENGLISH -> "Could not open the system save dialog"
+        AppLanguage.ARABIC -> "تعذر فتح نافذة الحفظ في النظام"
+        AppLanguage.PORTUGUESE -> "Não foi possível abrir a janela de salvamento do sistema"
+        AppLanguage.SPANISH -> "No se pudo abrir el diálogo de guardado del sistema"
+        AppLanguage.FRENCH -> "Impossible d’ouvrir la boîte de dialogue d’enregistrement du système"
+        AppLanguage.GERMAN -> "Der Speicherdialog des Systems konnte nicht geöffnet werden"
+        AppLanguage.RUSSIAN -> "Не удалось открыть системное окно сохранения"
+        AppLanguage.JAPANESE -> "システムの保存ダイアログを開けませんでした"
+        AppLanguage.KOREAN -> "시스템 저장 대화상자를 열 수 없습니다"
+    }
+
     val cannotWriteFile: String get() = when (Strings.lang) {
         AppLanguage.CHINESE -> "无法写入文件"
         AppLanguage.ENGLISH -> "Cannot write file"

@@ -19,7 +19,6 @@ import com.webtoapp.util.SaveChoice
 class DownloadSaveActivity : AppCompatActivity() {
     private var launched = false
     private var delivered = false
-    private val id get() = intent.getStringExtra(EXTRA_ID)
     private val titleText get() = intent.getStringExtra(EXTRA_TITLE) ?: "download"
     private val document = registerForActivityResult(CreateDownloadDocument()) { uri ->
         uri?.let { DownloadSavePrompter.retain(this, it) }
@@ -33,7 +32,7 @@ class DownloadSaveActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!DownloadSavePrompter.started(id)) {
+        if (!DownloadSavePrompter.started(intent)) {
             finish()
             return
         }
@@ -90,7 +89,7 @@ class DownloadSaveActivity : AppCompatActivity() {
     private fun finishWith(choice: SaveChoice?, failure: Exception? = null) {
         if (delivered) return
         delivered = true
-        DownloadSavePrompter.complete(id, choice, failure)
+        DownloadSavePrompter.complete(intent, choice, failure)
         finish()
     }
 
@@ -100,12 +99,11 @@ class DownloadSaveActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing && !delivered) DownloadSavePrompter.complete(id, null)
+        if (isFinishing && !delivered) DownloadSavePrompter.complete(intent, null)
         super.onDestroy()
     }
 
     companion object {
-        const val EXTRA_ID = "com.webtoapp.DOWNLOAD_SAVE_ID"
         const val EXTRA_TITLE = "com.webtoapp.DOWNLOAD_SAVE_TITLE"
         const val EXTRA_MIME = "com.webtoapp.DOWNLOAD_SAVE_MIME"
         const val EXTRA_FOLDER = "com.webtoapp.DOWNLOAD_SAVE_FOLDER"

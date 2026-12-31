@@ -6,11 +6,12 @@ import org.junit.Test
 class GeckoDownloadResponseTest {
 
     @Test
-    fun `blob and data uris stream through the response body`() {
+    fun `http attachments and local browser downloads keep the original response body`() {
         assertThat(GeckoDownloadResponse.isStreamed("blob:https://example.com/2f1c")).isTrue()
         assertThat(GeckoDownloadResponse.isStreamed("data:application/pdf;base64,AAA")).isTrue()
         assertThat(GeckoDownloadResponse.isStreamed("BLOB:https://example.com/2f1c")).isTrue()
-        assertThat(GeckoDownloadResponse.isStreamed("https://example.com/file.pdf")).isFalse()
+        assertThat(GeckoDownloadResponse.isStreamed("https://example.com/file.pdf")).isTrue()
+        assertThat(GeckoDownloadResponse.isStreamed("HTTP://example.com/report")).isTrue()
         assertThat(GeckoDownloadResponse.isStreamed("file:///sdcard/file.pdf")).isFalse()
     }
 

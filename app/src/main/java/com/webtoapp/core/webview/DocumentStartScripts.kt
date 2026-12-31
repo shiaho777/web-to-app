@@ -22,6 +22,7 @@ internal enum class DocumentScript(val excludeChallengeFrames: Boolean = true) {
     BACKGROUND_MEDIA,
     DOWNLOAD,
     BLOB_CACHE,
+    FORM_DOWNLOAD,
     SHARE,
     SHARE_INBOX,
     PRINT,

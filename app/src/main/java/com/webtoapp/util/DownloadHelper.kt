@@ -36,7 +36,7 @@ object DownloadHelper {
 
     private val DOWNLOAD_ALLOWED_SCHEMES = setOf("http", "https")
 
-    private val RFC5987_REGEX = Regex("""filename\*\s*=\s*([^']*)'([^']*)'(.+)""", RegexOption.IGNORE_CASE)
+    private val RFC5987_REGEX = Regex("""filename\*\s*=\s*([^']*)'([^']*)'([^;]+)""", RegexOption.IGNORE_CASE)
     private val QUOTED_FILENAME_REGEX = Regex("""filename\s*=\s*"([^"]+)""""", RegexOption.IGNORE_CASE)
     private val UNQUOTED_FILENAME_REGEX = Regex("""filename\s*=\s*([^;\s]+)""", RegexOption.IGNORE_CASE)
 
@@ -70,9 +70,11 @@ object DownloadHelper {
             val encodedName = match.groupValues[3]
             if (encodedName.isNotBlank()) {
                 try {
-                    return URLDecoder.decode(encodedName, encoding)
+                    return URLDecoder.decode(encodedName.trim().replace("+", "%2B"), encoding)
                 } catch (e: UnsupportedEncodingException) {
-
+                    AppLogger.w(TAG, "Unsupported download filename encoding", e)
+                } catch (e: IllegalArgumentException) {
+                    AppLogger.w(TAG, "Malformed encoded download filename", e)
                 }
             }
         }
@@ -196,7 +198,7 @@ object DownloadHelper {
         val appContext = context.applicationContext
         val mode = downloadLocationMode
         if (mode == DownloadLocationMode.ASK) {
-            downloadInApp(appContext, download, mode, customDownloadDirUri)
+            downloadInApp(context, download, mode, customDownloadDirUri)
             return
         }
 
@@ -217,7 +219,7 @@ object DownloadHelper {
             DocumentDownloadPolicy.isLoopbackUrl(safeUrl) || unvalidatedNetwork ||
             !cookie.isNullOrBlank() || WebDownloadReferrer.containsPageDetails(referrer)
         ) {
-            downloadInApp(appContext, download, mode, customDownloadDirUri, gallery = gallery, albumName = albumName)
+            downloadInApp(context, download, mode, customDownloadDirUri, gallery = gallery, albumName = albumName)
             return
         }
 
@@ -244,7 +246,7 @@ object DownloadHelper {
             appContext.getSystemService(DownloadManager::class.java).enqueue(request)
         } catch (e: RuntimeException) {
             AppLogger.w(TAG, "System download could not be enqueued", e)
-            downloadInApp(appContext, download, mode, customDownloadDirUri)
+            downloadInApp(context, download, mode, customDownloadDirUri)
             return
         }
 
@@ -275,13 +277,15 @@ object DownloadHelper {
         gallery: Boolean = false,
         albumName: String = ""
     ) {
-        val notifications = DownloadNotificationManager.getInstance(context)
+        val app = context.applicationContext
+        val notifications = DownloadNotificationManager.getInstance(app)
+        val owner = DownloadSavePrompter.owner(context)
+        val storage = DownloadStorage(context, mode, customDir, albumName)
         val notificationId = notifications.showIndeterminateProgress(download.fileName)
         downloadScope.launch {
             try {
-                val storage = DownloadStorage(context, mode, customDir, albumName)
                 val chosen = if (mode == DownloadLocationMode.ASK) {
-                    val choice = DownloadSavePrompter.choose(context, download.fileName, download.mimeType)
+                    val choice = DownloadSavePrompter.choose(owner.get() ?: app, download.fileName, download.mimeType)
                     if (choice !is SaveChoice.Document) {
                         storage.report(null, download.fileName, download.mimeType, notificationId, download.handoff)
                         return@launch
@@ -311,7 +315,7 @@ object DownloadHelper {
                 val reason = e.message ?: Strings.unknownError
                 AppLogger.w(TAG, "In-app download failed", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, Strings.saveFailedWithReason.replace("%s", reason), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(app, Strings.saveFailedWithReason.replace("%s", reason), Toast.LENGTH_SHORT).show()
                     notifications.showSaveFailed(download.fileName, reason, notificationId)
                 }
             }

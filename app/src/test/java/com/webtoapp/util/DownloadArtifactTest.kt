@@ -24,6 +24,13 @@ import org.robolectric.shadows.ShadowContentResolver
 class DownloadArtifactTest {
 
     @Test
+    fun `response filenames preserve literal plus signs and exclude trailing parameters`() {
+        val disposition = "attachment; filename*=UTF-8''Q1+Q2%20report.tar.gz; size=42"
+        assertThat(DownloadHelper.parseFileName("https://example.org/job", disposition, "application/octet-stream"))
+            .isEqualTo("Q1+Q2 report.tar.gz")
+    }
+
+    @Test
     fun `APK MIME survives a storage provider renaming a duplicate download`() {
         val mime = DownloadArtifact.resolvedMimeType("update.apk", "application/octet-stream")
         assertThat(DownloadArtifact.isApk("update.apk (1)", mime)).isTrue()

@@ -46,6 +46,14 @@
 2. Wire fork+exec processes into `LocalDnsBridgeProxy` when they need host DNS/proxy env.
 3. Use `NetworkModule.downloadClient` for large dependency / engine / runtime downloads.
 
+## Verify Android web downloads
+
+Prefer saving the response the browser already received. Gecko supplies a stream through `onExternalResponse`. On system WebView providers supporting `DOWNLOAD_HANDLER`, the browser writes to a staging file before publication at the project destination. The shell still supports API 23, so probe the provider through the existing AndroidX WebKit integration to avoid raising the floor to API 24.
+
+Older WebView download callbacks omit the request body. With JavaScript enabled, `FormDownloads` handles same-origin POST forms with a download indicator and temporary hidden forms removed immediately after submission. Keep cookies, duplicate fields and encoding in the browser. Leave cross-origin forms, passwords, file uploads and ordinary unmarked forms to browser navigation. Never replay a POST from a download callback or put form contents into logs or download URLs.
+
+Install the standard debug host and its AndroidTest APK on a disposable emulator and grant notification permission. Run `python3 scripts/device/browser_downloads.py SERIAL system`, then replace `system` with `gecko`. Gecko exports require the ARM64 and x86_64 runtime packs. The test builds and installs standalone APKs and checks single-site public downloads, the multi-site system save dialog, request counts and file bytes in both preview and export. The fixture uses local port 18215.
+
 ## Node.js / Go export
 
 1. **Node.js:** ensure `injectNodeJsNativeLibs` embeds `libnode_bridge.so` + `libnode.so` (16KB-aligned via `ElfAligner16k`) + `libc++_shared.so`. Node binary resolution prefers `nativeLibraryDir`, falls back to download cache.

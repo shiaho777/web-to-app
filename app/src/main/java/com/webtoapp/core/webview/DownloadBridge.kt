@@ -585,6 +585,30 @@ class DownloadBridge(
     }
 
     @JavascriptInterface
+    fun startResponseDownload(url: String, disposition: String, type: String, size: Long): String {
+        val name = com.webtoapp.util.DownloadHelper.parseFileName(url, disposition, type)
+        return startChunkedDownload(name, type, size)
+    }
+
+    @JavascriptInterface
+    fun failResponseDownload(id: String, status: Int) {
+        val error = IOException(if (status in 400..599) Strings.httpErrorCode(status) else Strings.downloadFailed)
+        if (id.isEmpty()) {
+            showToast(error.message ?: Strings.downloadFailed)
+            return
+        }
+        val download = chunkedDownloads.remove(id) ?: return
+        try {
+            download.outputStream.close()
+        } catch (e: IOException) {
+            error.addSuppressed(e)
+        } finally {
+            download.file.delete()
+        }
+        scope.launch { reportFailure(download.filename, download.notificationId, error) }
+    }
+
+    @JavascriptInterface
     fun startChunkedDownload(filename: String, mimeType: String, totalSize: Long): String {
         val downloadId = java.util.UUID.randomUUID().toString()
         val safeFilename = sanitizeFilename(filename)
@@ -702,7 +726,7 @@ class DownloadBridge(
         }
     }
 
-    private fun saveStream(filename: String, stage: (File) -> String) {
+    internal fun saveStream(filename: String, stage: suspend (File) -> String) {
         val name = sanitizeFilename(filename)
         val handoff = ApkDownloadHandoff.capture(context, openDownloadedApks)
         scope.launch(Dispatchers.IO) {

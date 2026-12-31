@@ -79,8 +79,6 @@ class DownloadBridgeCustomLocationTest {
             awaitCondition("Download coroutines did not stop") { downloadJob.isCompleted }
         } finally {
             shadowOf(Looper.getMainLooper()).idle()
-            DownloadSavePrompter.deliver(null)
-            shadowOf(Looper.getMainLooper()).idle()
             DownloadNotificationManager.release()
             notificationManager.cancelAll()
         }
@@ -149,6 +147,35 @@ class DownloadBridgeCustomLocationTest {
         val saved = awaitFile(privateDir, "shot.png")
         assertThat(saved).isNotNull()
         assertThat(saved!!.name).isEqualTo("shot.png")
+    }
+
+    @Test
+    fun `a delayed result from the previous picker cannot cancel a new save`() {
+        val current = bridge(DownloadLocationMode.ASK)
+        saveStreamedPdf(current, "first".toByteArray())
+        val first = awaitSavePrompt()
+        DownloadSavePrompter.complete(first, null)
+        awaitCondition("First picker stayed active") { downloadJob.children.none() }
+        saveStreamedPdf(current, "next".toByteArray())
+        val second = awaitSavePrompt()
+        DownloadSavePrompter.complete(first, null)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(downloadJob.children.any()).isTrue()
+        DownloadSavePrompter.complete(second, null)
+        awaitCondition("Second picker stayed active") { downloadJob.children.none() }
+        assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
+    }
+
+    @Test
+    fun `an interrupted response removes its staged bytes`() {
+        val current = bridge(DownloadLocationMode.ASK)
+        val id = current.startResponseDownload("https://example.org/files", "attachment; filename=report.pdf", "application/pdf", 10)
+        current.appendChunk(id, "YQ==", 0, 2)
+        current.failResponseDownload(id, 0)
+        current.finishChunkedDownload(id)
+        awaitCondition("Failure not reported") { downloadJob.children.none() }
+        assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
+        assertThat(shadowOf(context.applicationContext as android.app.Application).nextStartedActivity).isNull()
     }
 
     @Test
@@ -248,8 +275,7 @@ class DownloadBridgeCustomLocationTest {
             if (index == 0) {
                 val prompt = awaitSavePrompt()
                 assertThat(prompt.getStringExtra(DownloadSaveActivity.EXTRA_FOLDER)).isEqualTo(original.toString())
-                DownloadSavePrompter.complete("stale", null)
-                DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.Folder(provider.treeUri))
+                DownloadSavePrompter.complete(prompt, SaveChoice.Folder(provider.treeUri))
             } else {
                 assertThat(current.getDownloadPath()).isEqualTo(provider.treeUri.toString())
             }
@@ -271,7 +297,7 @@ class DownloadBridgeCustomLocationTest {
                 it.extras.getCharSequence(Notification.EXTRA_TITLE) == Strings.notifDownloadComplete
             }).isTrue()
             provider.failWrite = false
-            DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.Folder(provider.treeUri))
+            DownloadSavePrompter.complete(prompt, SaveChoice.Folder(provider.treeUri))
         }
         assertThat(context.cacheDir.listFiles()?.none { it.extension == "part" }).isTrue()
     }
@@ -288,12 +314,12 @@ class DownloadBridgeCustomLocationTest {
         assertPdfNotifications(listOf("file.pdf"), listOf(uri)) { _, bytes ->
             saveBase64Pdf(current, bytes)
             val prompt = awaitSavePrompt()
-            DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), SaveChoice.PublicDownloads)
+            DownloadSavePrompter.complete(prompt, SaveChoice.PublicDownloads)
         }
         assertThat(current.getDownloadPath()).isEqualTo(original.toString())
         saveChunkedPdf(current, "cancel me".toByteArray())
         val prompt = awaitSavePrompt()
-        DownloadSavePrompter.complete(prompt.getStringExtra(DownloadSaveActivity.EXTRA_ID), null)
+        DownloadSavePrompter.complete(prompt, null)
         awaitCondition("Save did not cancel") { downloadJob.children.none() }
         assertThat(shadowOf(notificationManager).allNotifications).hasSize(1)
         val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
@@ -354,7 +380,7 @@ class DownloadBridgeCustomLocationTest {
                 context.contentResolver, parentUri, "application/pdf", names[index]
             )
             assertThat(chosenUri).isEqualTo(uris[index])
-            DownloadSavePrompter.deliver(chosenUri)
+            DownloadSavePrompter.complete(prompt, SaveChoice.Document(requireNotNull(chosenUri)))
         }
 
         assertThat(provider.requestedNames).containsExactlyElementsIn(names).inOrder()

@@ -548,6 +548,7 @@ class WebViewManager(
 
     private val reloadBreaker = ReloadCircuitBreaker()
 
+    private val browserDownloads = java.util.WeakHashMap<WebView, Boolean>()
     private var lastDownloadInterceptedUrl: String? = null
     private var lastDownloadInterceptedAtMs = 0L
     private val DOWNLOAD_INTERCEPT_RETRY_SUPPRESS_MS = 10_000L
@@ -1021,6 +1022,17 @@ class WebViewManager(
             }
 
             if (config.downloadEnabled) {
+                val nativeDownload = WebViewDownloads.install(this, {
+                    DownloadBridge(
+                        this.context.findActivity() ?: context, proxyScope,
+                        config.downloadLocationMode, config.customDownloadDirUri,
+                        config.mediaAlbumName, config.openDownloadedApks
+                    )
+                }, ::noteDownloadInterceptedUrl)
+                browserDownloads[this] = nativeDownload
+                if (!nativeDownload && config.javaScriptEnabled) {
+                    documentScripts.install(this, DocumentScript.FORM_DOWNLOAD) { FormDownloads.SCRIPT }
+                }
                 setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     noteDownloadInterceptedUrl(url)
                     val referrer = WebDownloadReferrer.fromPage(url, this.url)
@@ -1492,9 +1504,9 @@ class WebViewManager(
                     }
                 }
 
-                val documentDownload = request.isForMainFrame && config.downloadEnabled &&
+                val documentDownload = request.isForMainFrame && request.method == "GET" && config.downloadEnabled &&
                     DocumentDownloadPolicy.isUnrenderableDocumentUrl(url)
-                val githubReleaseDownload = documentDownload && request.method == "GET" &&
+                val githubReleaseDownload = documentDownload &&
                     DocumentDownloadPolicy.isGitHubReleaseAssetUrl(url)
 
                 if (!githubReleaseDownload && request.isForMainFrame && isOAuthServiceRequest(url)) {
@@ -2464,6 +2476,7 @@ class WebViewManager(
         WebViewStreamRoutes.destroy(webView)
         releaseSafeArea(webView)
         documentScripts.remove(webView)
+        browserDownloads.remove(webView)
         staticPackHandlers.remove(webView)?.invoke()
         localResourceServers.remove(webView)
         webView.removeCallbacks(cookieFlushRunnable)
@@ -3589,6 +3602,13 @@ class WebViewManager(
         val conservativeMode = shouldUseConservativeScriptMode(url)
         val scriptlessMode = false
         val minimizeLocalRuntimeInjection = shouldMinimizeLocalRuntimeInjection(url)
+
+        if (browserDownloads[webView] == false && currentConfig?.downloadEnabled == true &&
+            currentConfig?.javaScriptEnabled == true &&
+            !documentScripts.contains(webView, DocumentScript.FORM_DOWNLOAD)
+        ) {
+            webView.evaluateJavascript(FormDownloads.SCRIPT, null)
+        }
 
         if (runAt == ScriptRunTime.DOCUMENT_END &&
             !minimizeLocalRuntimeInjection &&
