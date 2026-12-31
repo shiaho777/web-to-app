@@ -1,6 +1,9 @@
 package com.webtoapp.ui.appearance
 
 import android.app.Application
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import com.webtoapp.ui.theme.RuntimeColors
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.datastore.preferences.core.emptyPreferences
@@ -49,8 +52,11 @@ class AppearanceStoreTest {
 
     @Test
     fun `resource changes refresh a pinned WebView palette without querying when local colors update`() = runBlocking {
-        val purple = SystemPalette(Color(0xFFF0DBFF), Color(0xFF563B71), Color.White, Color.Black)
-        val green = purple.copy(lightPrimary = Color(0xFFAFF2C4), darkPrimary = Color(0xFF005231))
+        val purple = SystemPalette(RuntimeColors.capture(lightColorScheme(), darkColorScheme()))
+        val green = SystemPalette(RuntimeColors.capture(
+            lightColorScheme(secondary = Color(0xFF005231)),
+            darkColorScheme(secondary = Color(0xFFAFF2C4))
+        ))
         val tracker = SystemPaletteTracker(purple)
         tracker.refresh(green) { error("Local palette already changed") }
         assertThat(tracker.current).isEqualTo(green)
@@ -65,23 +71,27 @@ class AppearanceStoreTest {
     }
 
     @Test
-    fun `system container colors retain their hue and contrast on neutral pages`() {
-        val system = SystemPalette(Color(0xFFF0DBFF), Color(0xFF563B71), Color(0xFFAFF2C4), Color(0xFF005231))
+    fun `system palette preserves all light and dark roles across processes`() {
+        val system = SystemPalette.read(RuntimeEnvironment.getApplication())
         val refreshed = requireNotNull(SystemPalette.fromBundle(system.toBundle()))
         assertThat(refreshed).isEqualTo(system)
         val colors = refreshed.balanced(Tint.STANDARD)
-        assertThat(colors.light.primary).isEqualTo(system.darkPrimary)
-        assertThat(colors.dark.primary).isEqualTo(system.lightPrimary)
-        assertThat(colors.light.background).isEqualTo(Color.White)
-        assertThat(colors.dark.background.hex()).isEqualTo("#191919")
-        assertThat(contrast(colors.lightAction, colors.light.onPrimaryContainer)).isAtLeast(4.5f)
-        assertThat(contrast(colors.darkAction, colors.dark.onPrimaryContainer)).isAtLeast(4.5f)
+        assertThat(RuntimeColors.capture(colors.light, colors.dark)).isEqualTo(system.colors)
+        assertThat(colors.lightAction).isEqualTo(colors.light.primaryContainer)
+        assertThat(colors.darkAction).isEqualTo(colors.dark.primaryContainer)
+        for (tint in Tint.entries) {
+            val adjusted = refreshed.balanced(tint)
+            assertThat(adjusted.light.primary).isEqualTo(colors.light.primary)
+            assertThat(adjusted.dark.primary).isEqualTo(colors.dark.primary)
+            assertThat(adjusted.light.background).isEqualTo(colors.light.background)
+            assertThat(adjusted.dark.background).isEqualTo(colors.dark.background)
+        }
     }
 
     @Test
-    fun `tints preserve neutral pages and distinct legible controls for all accent sources`() {
+    fun `custom tints preserve neutral pages and distinct legible controls`() {
         val context = RuntimeEnvironment.getApplication()
-        val keys = Palette.entries.map { it.name } + AppAccent.entries.map { it.name } +
+        val keys = Palette.entries.map { it.name } + AppAccent.entries.filterNot { it == AppAccent.DYNAMIC }.map { it.name } +
             listOf("#AC3388", "#00FF99", "#000000", "#FFFFFF", "#FFFF00", "#FF0000", "#E3ECFF")
         for (key in keys) {
             val tints = Tint.entries.map { context.appearanceColors(key, it) }

@@ -1,6 +1,5 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -102,10 +101,12 @@ fun WtaButton(
         WtaButtonSize.Large -> WtaSize.ButtonHeightLarge
     }
     val source = remember { MutableInteractionSource() }
-    val btnModifier = modifier.heightIn(min = heightMin).wtaPressScale(source, .975f)
+    val btnModifier = modifier.heightIn(min = heightMin)
     val palette = MaterialTheme.colorScheme
-    val buttonShapes = if (shape == null) ButtonDefaults.shapes() else ButtonDefaults.shapes(
-        shape = shape,
+    val project = LocalProjectControls.current || LocalTonalControls.current
+    val resolvedShape = shape
+    val buttonShapes = if (resolvedShape == null) ButtonDefaults.shapes() else ButtonDefaults.shapes(
+        shape = resolvedShape,
         pressedShape = MaterialTheme.shapes.extraSmall
     )
 
@@ -117,11 +118,10 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
-            border = if (variant == WtaButtonVariant.Primary && enabled) {
-                BorderStroke(1.dp, palette.onPrimaryContainer.copy(alpha = .16f))
-            } else null,
             colors = colors ?: if (variant == WtaButtonVariant.Destructive) {
                 ButtonDefaults.buttonColors(containerColor = palette.error, contentColor = palette.onError)
+            } else if (project) {
+                ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary)
             } else palette.primaryActionColors(WtaDefaults.primaryActionContainer),
             content = content
         )
@@ -132,8 +132,10 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
-            border = palette.choiceBorder(enabled = enabled),
-            colors = colors ?: ButtonDefaults.filledTonalButtonColors(),
+            colors = colors ?: if (project) ButtonDefaults.filledTonalButtonColors(
+                containerColor = palette.primaryContainer,
+                contentColor = palette.onPrimaryContainer
+            ) else ButtonDefaults.filledTonalButtonColors(),
             content = content
         )
         WtaButtonVariant.Outlined -> OutlinedButton(
@@ -143,7 +145,10 @@ fun WtaButton(
             modifier = btnModifier,
             enabled = enabled,
             contentPadding = contentPadding,
-            colors = colors ?: ButtonDefaults.outlinedButtonColors(),
+            border = if (project) null else ButtonDefaults.outlinedButtonBorder(enabled),
+            colors = colors ?: if (project) ButtonDefaults.outlinedButtonColors(
+                containerColor = palette.surfaceContainerHigh, contentColor = palette.primary
+            ) else ButtonDefaults.outlinedButtonColors(),
             content = content
         )
         WtaButtonVariant.Text -> TextButton(
@@ -179,7 +184,7 @@ fun WtaIconButton(
     IconButton(
         onClick = hapticClick,
         interactionSource = source,
-        modifier = modifier.wtaPressScale(source, .94f),
+        modifier = modifier,
         enabled = enabled,
         shapes = IconButtonDefaults.shapes(),
         colors = colors

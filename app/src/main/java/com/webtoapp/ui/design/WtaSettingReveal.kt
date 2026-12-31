@@ -68,7 +68,7 @@ internal fun Modifier.wtaSettingAnchor(title: String, groupHeader: Boolean = fal
     }
     val highlight = if (reveal.isBestAnchor(requester)) {
         Modifier.background(
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            color = MaterialTheme.colorScheme.optionSurface,
             shape = RoundedCornerShape(WtaRadius.Control)
         )
     } else {

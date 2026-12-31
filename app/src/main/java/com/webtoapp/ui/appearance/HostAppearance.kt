@@ -14,7 +14,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.design.LocalActionContainer
-import com.webtoapp.ui.design.LocalTonalCards
 import com.webtoapp.ui.theme.AppAccent
 import com.webtoapp.ui.theme.ThemeManager
 import com.webtoapp.ui.theme.WebToAppTheme
@@ -191,7 +190,9 @@ internal fun HostAppearanceTheme(content: @Composable (Boolean) -> Unit) {
         LocalAppearance provides state,
         LocalPreferences provides appearance,
         LocalSchemes provides colors,
-        LocalTonalCards provides true
+        com.webtoapp.ui.theme.LocalRuntimeColors provides remember(colors) {
+            com.webtoapp.ui.theme.RuntimeColors.capture(colors.light, colors.dark)
+        },
     ) {
         WebToAppTheme(lightOverride = colors.light, darkOverride = colors.dark, family = font) { dark ->
             CompositionLocalProvider(LocalActionContainer provides if (dark) colors.darkAction else colors.lightAction) {

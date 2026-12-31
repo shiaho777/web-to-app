@@ -16,37 +16,63 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.lerp
+import com.webtoapp.ui.theme.RuntimeColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class SystemPalette(
-    val lightPrimary: Color,
-    val darkPrimary: Color,
-    val lightTertiary: Color,
-    val darkTertiary: Color
-) {
+internal enum class Tint { SOFT, STANDARD, RICH }
+
+internal data class SystemPalette(val colors: RuntimeColors) {
     fun toBundle() = Bundle().apply {
-        putIntArray("colors", intArrayOf(lightPrimary.toArgb(), darkPrimary.toArgb(), lightTertiary.toArgb(), darkTertiary.toArgb()))
+        putStringArray("keys", colors.light.keys.toTypedArray())
+        putIntArray("light", colors.light.values.toIntArray())
+        putIntArray("dark", colors.light.keys.map { colors.dark.getValue(it) }.toIntArray())
+    }
+
+    fun tinted(strength: Tint): RuntimeColors {
+        if (strength == Tint.STANDARD) return colors
+        return RuntimeColors.capture(
+            colors.apply(lightColorScheme(), false).withCardTint(strength),
+            colors.apply(darkColorScheme(), true).withCardTint(strength)
+        )
     }
 
     companion object {
         @RequiresApi(31)
-        fun read(context: Context): SystemPalette {
-            val light = dynamicLightColorScheme(context)
-            val dark = dynamicDarkColorScheme(context)
-            return SystemPalette(light.primaryContainer, dark.primaryContainer, light.tertiaryContainer, dark.tertiaryContainer)
-        }
+        fun read(context: Context): SystemPalette = SystemPalette(
+            RuntimeColors.capture(dynamicLightColorScheme(context), dynamicDarkColorScheme(context))
+        )
 
         fun fromBundle(bundle: Bundle?): SystemPalette? {
-            val colors = bundle?.getIntArray("colors")?.takeIf { it.size == 4 } ?: return null
-            return SystemPalette(Color(colors[0]), Color(colors[1]), Color(colors[2]), Color(colors[3]))
+            val keys = bundle?.getStringArray("keys") ?: return null
+            val light = bundle.getIntArray("light") ?: return null
+            val dark = bundle.getIntArray("dark") ?: return null
+            if (keys.isEmpty() || keys.size != light.size || keys.size != dark.size) return null
+            return SystemPalette(RuntimeColors(
+                keys.indices.associate { keys[it] to light[it] },
+                keys.indices.associate { keys[it] to dark[it] }
+            ))
         }
     }
+}
+
+private fun ColorScheme.withCardTint(strength: Tint): ColorScheme {
+    val soft = strength == Tint.SOFT
+    fun tone(color: androidx.compose.ui.graphics.Color) =
+        if (soft) lerp(color, surface, .38f) else lerp(color, primaryContainer, .24f)
+    return copy(
+        surfaceContainerLow = tone(surfaceContainerLow),
+        surfaceContainer = tone(surfaceContainer),
+        surfaceContainerHigh = tone(surfaceContainerHigh),
+        surfaceContainerHighest = tone(surfaceContainerHighest)
+    )
 }
 
 internal class SystemPaletteTracker(private var local: SystemPalette) {
@@ -68,7 +94,7 @@ internal object SystemPaletteUpdates {
     val current: SystemPalette? get() = tracker?.current
 
     fun observe(context: Context, scope: CoroutineScope) {
-        if (Build.VERSION.SDK_INT < 35) return
+        if (Build.VERSION.SDK_INT < 31 || tracker != null) return
         val configuration = Configuration(context.resources.configuration)
         val palettes = SystemPaletteTracker(SystemPalette.read(context))
         tracker = palettes
@@ -83,6 +109,7 @@ internal object SystemPaletteUpdates {
                 refresh = scope.launch(Dispatchers.Main.immediate) {
                     palettes.refresh(SystemPalette.read(context)) {
                         withContext(Dispatchers.IO) {
+                            if (Build.VERSION.SDK_INT < 35) return@withContext null
                             val uri = Uri.parse("content://${context.packageName}.systempalette")
                             SystemPalette.fromBundle(context.contentResolver.call(uri, "colors", null, null))
                         }

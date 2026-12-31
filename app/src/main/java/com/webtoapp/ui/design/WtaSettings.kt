@@ -58,6 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +81,8 @@ fun WtaSection(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     capabilityTags: List<String> = emptyList(),
     trailing: @Composable RowScope.() -> Unit = {},
+    icon: ImageVector? = null,
+    summary: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val reveal = LocalWtaSettingReveal.current
@@ -101,6 +105,7 @@ fun WtaSection(
         WtaCapabilityLevel.Lab -> MaterialTheme.colorScheme.tertiary
     }
 
+    val compactHeader = (LocalProjectControls.current || LocalTonalControls.current) && headerStyle == WtaSectionHeaderStyle.Quiet
     val sectionGap = when (headerStyle) {
         WtaSectionHeaderStyle.Prominent -> WtaSpacing.CardGap
         WtaSectionHeaderStyle.Quiet -> WtaSpacing.ContentGap
@@ -110,7 +115,10 @@ fun WtaSection(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (hasHeader) {
+            if (icon != null) WtaSectionDivider()
             WtaSectionHeader(
+                icon = icon,
+                summary = summary,
                 title = title,
                 description = description,
                 level = level,
@@ -133,7 +141,7 @@ fun WtaSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
             ) {
-                if (hasHeader) {
+                if (hasHeader && !compactHeader) {
                     Spacer(modifier = Modifier.height(sectionGap))
                 }
                 if (reveal == null) {
@@ -150,6 +158,8 @@ fun WtaSection(
 
 @Composable
 private fun WtaSectionHeader(
+    icon: ImageVector?,
+    summary: String?,
     title: String,
     description: String?,
     level: WtaCapabilityLevel,
@@ -161,11 +171,14 @@ private fun WtaSectionHeader(
     capabilityTags: List<String>,
     trailing: @Composable RowScope.() -> Unit
 ) {
+    val project = (LocalProjectControls.current || LocalTonalControls.current) && headerStyle == WtaSectionHeaderStyle.Quiet
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .wtaSettingAnchor(title, groupHeader = true)
+            .heightIn(min = if (icon != null) 56.dp else 0.dp)
             .clip(RoundedCornerShape(WtaRadius.Control))
+            .then(if (icon != null && isExpanded) Modifier.background(accent.copy(alpha = 0.055f)) else Modifier)
             .then(
                 if (canToggle) {
                     Modifier.clickable(
@@ -180,31 +193,41 @@ private fun WtaSectionHeader(
                 }
             )
             .padding(
-                horizontal = if (headerStyle == WtaSectionHeaderStyle.Quiet) 4.dp else 2.dp,
-                vertical = if (headerStyle == WtaSectionHeaderStyle.Quiet) 0.dp else 2.dp
+                start = if (project) WtaSpacing.RowHorizontal else if (headerStyle == WtaSectionHeaderStyle.Quiet) 4.dp else 2.dp,
+                end = if (headerStyle == WtaSectionHeaderStyle.Quiet) 4.dp else 2.dp,
+                top = if (headerStyle == WtaSectionHeaderStyle.Quiet) 0.dp else 2.dp,
+                bottom = if (headerStyle == WtaSectionHeaderStyle.Quiet) 0.dp else 2.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (icon != null) {
+            Icon(
+                icon, contentDescription = null,
+                tint = if (isExpanded) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(WtaSpacing.ContentGap))
+        }
+        Column(modifier = Modifier.weight(1f).padding(vertical = if (icon != null || (project && !description.isNullOrBlank())) 12.dp else 0.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    style = if (headerStyle == WtaSectionHeaderStyle.Quiet) {
+                    style = if (!project && headerStyle == WtaSectionHeaderStyle.Quiet) {
                         MaterialTheme.typography.labelLarge
                     } else {
                         MaterialTheme.typography.titleSmall
                     },
-                    fontWeight = if (headerStyle == WtaSectionHeaderStyle.Quiet) {
+                    fontWeight = if (!project && headerStyle == WtaSectionHeaderStyle.Quiet) {
                         FontWeight.Medium
                     } else {
                         FontWeight.SemiBold
                     },
-                    color = if (headerStyle == WtaSectionHeaderStyle.Quiet) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
+                    color = when {
+                        icon != null && isExpanded -> accent
+                        !project && headerStyle == WtaSectionHeaderStyle.Quiet -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
                     },
-                    maxLines = 1,
+                    maxLines = if (icon == null) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (capabilityTags.isNotEmpty()) {
@@ -233,6 +256,17 @@ private fun WtaSectionHeader(
             }
         }
 
+        if (!summary.isNullOrBlank()) {
+            Text(
+                text = summary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.padding(start = WtaSpacing.Small).widthIn(max = WtaSize.RowTrailingMaxWidth),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isExpanded) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         trailing()
 
         if (canToggle) {
@@ -240,7 +274,7 @@ private fun WtaSectionHeader(
                 Icons.Filled.ExpandMore,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(WtaSize.TouchTarget).padding(12.dp).disclosureRotation(isExpanded)
+                modifier = Modifier.size(WtaSize.TouchTarget).padding(if (icon == null) 12.dp else 14.dp).disclosureRotation(isExpanded)
             )
         }
     }
@@ -294,7 +328,7 @@ private fun WtaCapabilityPill(
 @Composable
 fun WtaSettingCard(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(vertical = 4.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = if (LocalSettingGroupShape.current == null) 4.dp else 0.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     WtaCard(
@@ -351,6 +385,7 @@ fun WtaSettingRow(
         WtaRowTone.Danger -> MaterialTheme.colorScheme.error
     }
     val iconActive = enabled && (active ?: true)
+    val plate = showIconPlate && (!LocalTonalControls.current || active != null || tone == WtaRowTone.Danger)
     val colors = MaterialTheme.colorScheme
     val plateTint = if (tone == WtaRowTone.Danger) colors.onErrorContainer else colors.onPrimaryContainer
     val plateFill = if (tone == WtaRowTone.Danger) colors.errorContainer else colors.primaryContainer
@@ -390,7 +425,7 @@ fun WtaSettingRow(
                 val iconTint by animateColorAsState(
                     when {
                         !iconActive -> colors.onSurfaceVariant
-                        showIconPlate -> plateTint
+                        plate -> plateTint
                         else -> accentColor
                     },
                     motion.fastEffectsSpec(),
@@ -403,9 +438,9 @@ fun WtaSettingRow(
                 )
                 Box(
                     modifier = Modifier
-                        .size(WtaSize.IconPlate)
+                        .size(if (plate || iconContent != null || !LocalTonalControls.current) WtaSize.IconPlate else 28.dp)
                         .then(
-                            if (showIconPlate) {
+                            if (plate) {
                                 Modifier
                                     .clip(MaterialTheme.shapes.medium)
                                     .background(iconPlate)
@@ -461,6 +496,7 @@ fun WtaSettingRow(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WtaToggleRow(
     title: String,
@@ -472,32 +508,34 @@ fun WtaToggleRow(
     enabled: Boolean = true
 ) {
     val interactions = remember { MutableInteractionSource() }
-    WtaSettingRow(
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
+    val palette = MaterialTheme.colorScheme
+    androidx.compose.material3.ListItem(
+        checked = checked,
+        onCheckedChange = hapticChange(onCheckedChange),
+        modifier = modifier.fillMaxWidth().wtaSettingAnchor(title).semantics { role = Role.Switch },
         enabled = enabled,
-        active = checked,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .toggleable(
-                value = checked,
+        interactionSource = interactions,
+        colors = androidx.compose.material3.ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = palette.onSurface,
+            selectedLeadingContentColor = palette.primary,
+            selectedSupportingContentColor = palette.onSurfaceVariant
+        ),
+        leadingContent = icon?.let { image -> { Icon(image, null) } },
+        supportingContent = subtitle?.takeIf { it.isNotBlank() }?.let { description ->
+            { Text(description, style = MaterialTheme.typography.bodySmall) }
+        },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
                 interactionSource = interactions,
-                indication = wtaControlIndication(),
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = hapticChange(onCheckedChange)
+                enabled = enabled
             )
+        }
     ) {
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = WtaDefaults.switchColors(),
-            interactionSource = interactions,
-            modifier = Modifier.minimumInteractiveComponentSize(),
-            enabled = enabled
-        )
+        Text(title, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -806,6 +844,10 @@ fun WtaExpandableText(
 
 @Composable
 fun WtaSectionDivider(modifier: Modifier = Modifier) {
+    if (LocalTonalControls.current) {
+        Spacer(modifier.height(WtaSpacing.Tiny))
+        return
+    }
     HorizontalDivider(
         modifier = modifier.padding(horizontal = WtaSpacing.RowHorizontal),
         thickness = DividerDefaults.Thickness,

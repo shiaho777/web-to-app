@@ -55,6 +55,8 @@ object WtaMotion {
         preferences = Preferences(scale, motionScheme)
     }
 
+    fun <T> enterEffect(): FiniteAnimationSpec<T> = scheme.defaultEffectsSpec()
+    fun <T> exitEffect(): FiniteAnimationSpec<T> = scheme.fastEffectsSpec()
     fun <T> pressSpring(): FiniteAnimationSpec<T> = scheme.fastSpatialSpec()
     fun <T> settleSpring(): FiniteAnimationSpec<T> = scheme.defaultSpatialSpec()
     fun <T> snapSpring(): FiniteAnimationSpec<T> = scheme.fastEffectsSpec()

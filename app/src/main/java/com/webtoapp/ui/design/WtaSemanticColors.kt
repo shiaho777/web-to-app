@@ -94,10 +94,32 @@ object WtaColors {
         @Composable
         @ReadOnlyComposable
         get() {
-            val base = if (LocalIsDarkTheme.current) DarkSemantic else LightSemantic
-            // The neutral role mirrors surface tokens so accent tinting flows
-            // into neutral badges; semantic hues (success/warning/...) stay fixed.
             val scheme = MaterialTheme.colorScheme
+            if (LocalTonalControls.current) {
+                return WtaSemanticPalette(
+                    success = scheme.primary,
+                    onSuccess = scheme.onPrimary,
+                    successContainer = scheme.primaryContainer,
+                    onSuccessContainer = scheme.onPrimaryContainer,
+                    warning = scheme.tertiary,
+                    onWarning = scheme.onTertiary,
+                    warningContainer = scheme.tertiaryContainer,
+                    onWarningContainer = scheme.onTertiaryContainer,
+                    error = scheme.error,
+                    onError = scheme.onError,
+                    errorContainer = scheme.errorContainer,
+                    onErrorContainer = scheme.onErrorContainer,
+                    info = scheme.secondary,
+                    onInfo = scheme.onSecondary,
+                    infoContainer = scheme.secondaryContainer,
+                    onInfoContainer = scheme.onSecondaryContainer,
+                    neutral = scheme.onSurfaceVariant,
+                    onNeutral = scheme.surface,
+                    neutralContainer = scheme.surfaceContainerHighest,
+                    onNeutralContainer = scheme.onSurface
+                )
+            }
+            val base = if (LocalIsDarkTheme.current) DarkSemantic else LightSemantic
             return base.copy(
                 neutral = scheme.onSurfaceVariant,
                 onNeutral = scheme.surface,

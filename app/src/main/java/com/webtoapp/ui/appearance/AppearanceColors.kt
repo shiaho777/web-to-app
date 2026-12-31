@@ -11,8 +11,6 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.AppAccent
 import com.webtoapp.ui.theme.AppThemes
 
-internal enum class Tint { SOFT, STANDARD, RICH }
-
 internal enum class Palette(val pale: Color, val deep: Color) {
     IVORY(Color(0xFFECEDE7), Color(0xFF484639)),
     BLUE(Color(0xFFE3ECFF), Color(0xFF12357F)),
@@ -73,17 +71,12 @@ internal fun Context.appearanceColors(key: String, tint: Tint): AppearanceColors
     return balancedColors(tones, accent?.swatchSecondary?.tones() ?: tones, tint)
 }
 
-internal fun SystemPalette.balanced(tint: Tint): AppearanceColors =
-    balancedColors(
-        systemTones(lightPrimary, darkPrimary),
-        systemTones(lightTertiary, darkTertiary),
-        tint
-    )
-
-private fun systemTones(light: Color, dark: Color) = Tones(
-    if (light.luminance() in paleRange) light else light.tones().pale,
-    if (dark.luminance() in deepRange) dark else dark.tones().deep
-)
+internal fun SystemPalette.balanced(tint: Tint): AppearanceColors {
+    val palette = tinted(tint)
+    val light = palette.apply(AppThemes.Default.lightColors, false)
+    val dark = palette.apply(AppThemes.Default.darkColors, true)
+    return AppearanceColors(light, dark, light.primaryContainer, dark.primaryContainer)
+}
 
 private fun balancedColors(tones: Tones, supporting: Tones, tint: Tint): AppearanceColors {
     val blue = tones == Tones(Palette.BLUE.pale, Palette.BLUE.deep)
@@ -107,6 +100,22 @@ private fun balancedColors(tones: Tones, supporting: Tones, tint: Tint): Appeara
             primary = primary, onPrimary = if (dark) tones.deep else tones.pale,
             primaryContainer = container, onPrimaryContainer = primary,
             inversePrimary = if (dark) tones.deep else tones.pale,
+            primaryFixed = tones.pale,
+            primaryFixedDim = tones.deep.over(tones.pale, .15f),
+            onPrimaryFixed = tones.deep,
+            onPrimaryFixedVariant = tones.deep,
+            secondary = primary.over(base.onSurfaceVariant, .72f),
+            onSecondary = if (dark) tones.deep else tones.pale,
+            secondaryContainer = if (dark) tones.pale.over(tones.deep, .11f) else lightSelection,
+            onSecondaryContainer = if (dark) tones.pale else tones.deep,
+            secondaryFixed = lightSelection,
+            secondaryFixedDim = lightAction,
+            onSecondaryFixed = tones.deep,
+            onSecondaryFixedVariant = tones.deep,
+            tertiaryFixed = supporting.pale,
+            tertiaryFixedDim = supporting.deep.over(supporting.pale, .15f),
+            onTertiaryFixed = supporting.deep,
+            onTertiaryFixedVariant = supporting.deep,
             tertiary = tertiary, onTertiary = tertiaryContainer,
             tertiaryContainer = tertiaryContainer, onTertiaryContainer = tertiary
         )
@@ -140,8 +149,6 @@ private fun ColorScheme.withSurfaces(dark: Boolean, tint: Tint, card: Color, ton
         surfaceContainer = panel,
         surfaceContainerHigh = high,
         surfaceContainerHighest = highest,
-        secondary = muted, onSecondary = if (dark) Color(0xFF15161A) else Color.White,
-        secondaryContainer = high, onSecondaryContainer = ink,
         outlineVariant = if (dark) Color(0xFF66738B) else Color(0xFF97A5BA),
         outline = if (dark) Color(0xFF929BAA) else Color(0xFF727D90)
     )

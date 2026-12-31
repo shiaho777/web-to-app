@@ -13,11 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 
 val WtaFadeIn: EnterTransition get() = fadeIn(
-    animationSpec = WtaMotion.enterTween(WtaMotion.DurationMedium)
+    animationSpec = WtaMotion.enterEffect()
 )
 
 val WtaFadeOut: ExitTransition get() = fadeOut(
-    animationSpec = WtaMotion.exitTween(WtaMotion.DurationQuick)
+    animationSpec = WtaMotion.exitEffect()
 )
 
 val WtaExpandIn: EnterTransition
@@ -39,5 +39,5 @@ val WtaPopIn: EnterTransition get() = scaleIn(
 
 val WtaPopOut: ExitTransition get() = scaleOut(
     targetScale = 0.95f,
-    animationSpec = WtaMotion.snapSpring()
+    animationSpec = WtaMotion.pressSpring()
 ) + WtaFadeOut

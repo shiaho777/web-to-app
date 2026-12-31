@@ -1,5 +1,12 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -251,6 +259,27 @@ fun WtaLoadingIndicator(
 }
 
 @Composable
+internal fun Modifier.wtaEntrance(): Modifier {
+    if (!LocalTonalControls.current || !progressMotionEnabled()) return this
+    val phase = remember { Animatable(0f) }
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(phase) { phase.animateTo(1f, motion.defaultSpatialSpec()) }
+    return graphicsLayer {
+        alpha = phase.value.coerceIn(0f, 1f)
+        translationY = 12.dp.toPx() * (1f - phase.value)
+        scaleX = .975f + .025f * phase.value
+        scaleY = scaleX
+    }
+}
+
+@Composable
+private fun Modifier.stateBody(): Modifier {
+    if (!LocalTonalControls.current) return padding(horizontal = 32.dp)
+    return widthIn(max = 480.dp).heightIn(max = 640.dp).wtaEntrance()
+        .verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 12.dp)
+}
+
+@Composable
 fun WtaLoadingState(
     modifier: Modifier = Modifier,
     message: String? = null,
@@ -260,7 +289,7 @@ fun WtaLoadingState(
         modifier = modifier.then(if (fillMaxSize) Modifier.fillMaxSize() else Modifier.fillMaxWidth()),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.wtaEntrance(), horizontalAlignment = Alignment.CenterHorizontally) {
             WtaLoadingIndicator(size = 40.dp)
             if (!message.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -288,12 +317,12 @@ fun WtaErrorState(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 32.dp)
+            modifier = Modifier.stateBody()
         ) {
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(CircleShape)
+                    .clip(if (LocalTonalControls.current) MaterialTheme.shapes.extraLarge else CircleShape)
                     .background(MaterialTheme.colorScheme.errorContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -340,7 +369,7 @@ fun WtaFullEmptyState(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 32.dp)
+            modifier = Modifier.stateBody()
         ) {
             if (art != null) {
                 Box(
@@ -353,7 +382,7 @@ fun WtaFullEmptyState(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
-                        .clip(CircleShape)
+                        .clip(if (LocalTonalControls.current) MaterialTheme.shapes.extraLarge else CircleShape)
                         .background(
                             MaterialTheme.colorScheme.primary.copy(alpha = WtaAlpha.MutedContainer)
                         ),
@@ -388,18 +417,4 @@ fun WtaFullEmptyState(
             }
         }
     }
-}
-
-@Composable
-fun WtaDivider(
-    modifier: Modifier = Modifier,
-    horizontalInset: Dp = 0.dp
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalInset)
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = WtaAlpha.Divider))
-    )
 }

@@ -12052,16 +12052,16 @@ object StringsA {
     }
 
     fun batchImportResult(added: Int, skipped: Int): String = when (Strings.lang) {
-        AppLanguage.CHINESE -> "已导入 $added 个，跳过 $skipped 个"
-        AppLanguage.ENGLISH -> "Imported $added, skipped $skipped"
-        AppLanguage.ARABIC -> "تم استيراد $added، وتم تخطي $skipped"
-        AppLanguage.PORTUGUESE -> "Importados $added, ignorados $skipped"
-        AppLanguage.SPANISH -> "Importados $added, omitidos $skipped"
-        AppLanguage.FRENCH -> "Importés $added, ignorés $skipped"
-        AppLanguage.GERMAN -> "Importiert $added, übersprungen $skipped"
-        AppLanguage.RUSSIAN -> "Импортировано $added, пропущено $skipped"
-        AppLanguage.JAPANESE -> "${added}個インポート、${skipped}個スキップ"
-        AppLanguage.KOREAN -> "${added}개 가져옴, ${skipped}개 건너뜀"
+        AppLanguage.CHINESE -> "可导入 $added 个，跳过 $skipped 个"
+        AppLanguage.ENGLISH -> "$added ready to import, $skipped will be skipped"
+        AppLanguage.ARABIC -> "جاهز للاستيراد $added، سيتم تخطي $skipped"
+        AppLanguage.PORTUGUESE -> "Prontos para importar $added, a ignorar $skipped"
+        AppLanguage.SPANISH -> "$added para importar, $skipped se omitirán"
+        AppLanguage.FRENCH -> "$added à importer, $skipped à ignorer"
+        AppLanguage.GERMAN -> "$added bereit zum Import, $skipped werden übersprungen"
+        AppLanguage.RUSSIAN -> "К импорту $added, будет пропущено $skipped"
+        AppLanguage.JAPANESE -> "${added}件をインポート予定、${skipped}件をスキップ"
+        AppLanguage.KOREAN -> "${added}개 가져오기 가능, ${skipped}개 건너뛰기"
     }
 
     val batchImportNote: String get() = when (Strings.lang) {

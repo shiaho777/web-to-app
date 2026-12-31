@@ -2,6 +2,10 @@ package com.webtoapp.ui.design
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -65,6 +69,34 @@ fun WtaTabRow(
     indicatorPosition: (() -> Float)? = null
 ) {
     if (tabs.isEmpty()) return
+    if (LocalTonalControls.current) {
+        val density = LocalDensity.current
+        val measure = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLargeEmphasized
+        val labels = tabs.map { if ((it.count ?: 0) > 0) "${it.label} · ${it.count}" else it.label }
+        val slot = with(density) {
+            labels.maxOf { measure.measure(it, style, softWrap = false).size.width }.toDp() + 24.dp
+        }
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            if (maxOf(slot, WtaSize.TouchTarget) * tabs.size > maxWidth) {
+                WtaCategoryTabs(labels, selectedIndex, onSelect = onTabSelected)
+            } else {
+                TabStrip(tabs, selectedIndex, onTabSelected, Modifier, indicatorPosition)
+            }
+        }
+    } else {
+        TabStrip(tabs, selectedIndex, onTabSelected, modifier, indicatorPosition)
+    }
+}
+
+@Composable
+private fun TabStrip(
+    tabs: List<WtaTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier,
+    indicatorPosition: (() -> Float)?
+) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     WtaSelectionStrip(
