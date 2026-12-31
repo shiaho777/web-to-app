@@ -1,5 +1,7 @@
 package com.webtoapp.ui.agent
 
+import com.webtoapp.ui.screens.ToolSecondary
+import com.webtoapp.ui.screens.ToolIconButton
 import android.app.Application
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
@@ -49,7 +51,7 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
@@ -117,7 +119,6 @@ import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaCardTone
 import com.webtoapp.ui.design.WtaDropdownMenu
 import com.webtoapp.ui.design.WtaDropdownMenuItem
-import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaScreen
 import com.webtoapp.ui.design.WtaSize
@@ -279,6 +280,7 @@ fun AgentScreen(
             },
             onEdit = vm::startEditing,
             onRegenerate = { msg -> vm.regenerate(msg.id) },
+            resolveAttachment = vm::attachmentPreviewFile,
             onDeleteFromHere = { msg -> deleteFrom = msg.id }
         )
     }
@@ -349,7 +351,7 @@ fun AgentScreen(
             onBack = leaveScreen,
             actions = {
                 if (livePage != null) {
-                    WtaIconButton(
+                    ToolIconButton(
                         onClick = {
                             focusManager.clearFocus()
                             watching = true
@@ -358,12 +360,12 @@ fun AgentScreen(
                         contentDescription = Strings.agentPreviewOpen
                     )
                 }
-                WtaIconButton(
+                ToolIconButton(
                     onClick = vm::openDrawer,
                     icon = Icons.Outlined.History,
                     contentDescription = Strings.agentOpenDrawer
                 )
-                WtaIconButton(
+                ToolIconButton(
                     onClick = vm::tryNewSession,
                     icon = Icons.Outlined.Add,
                     contentDescription = Strings.agentNewSession,
@@ -371,9 +373,9 @@ fun AgentScreen(
                 )
                 val approvalMode = if (state.autoApprove) Strings.agentAutoModeLabel else Strings.agentManualModeLabel
                 Box {
-                    WtaIconButton(
+                    ToolIconButton(
                         onClick = { actionsOpen = true },
-                        icon = if (state.autoApprove) Icons.Outlined.Bolt else Icons.Outlined.MoreVert,
+                        icon = if (state.autoApprove) Icons.Outlined.Bolt else Icons.Outlined.MoreHoriz,
                         contentDescription = "${Strings.moreOptions} · $approvalMode"
                     )
                     WtaDropdownMenu(expanded = actionsOpen, onDismissRequest = { actionsOpen = false }) {
@@ -707,10 +709,9 @@ private fun PlanReviewSheet(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
-            WtaButton(
+            ToolSecondary(
                 onClick = onRequestRevisions,
                 text = Strings.agentPlanRequestRevisions,
-                variant = WtaButtonVariant.Outlined,
                 size = WtaButtonSize.Medium,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 contentPadding = PaddingValues(horizontal = WtaSpacing.Medium, vertical = WtaSpacing.Small)

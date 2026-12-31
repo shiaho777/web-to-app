@@ -1,5 +1,7 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.design.WtaDropdownMenu
+import com.webtoapp.ui.design.WtaSectionDivider
 import android.annotation.SuppressLint
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -32,9 +34,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.Web
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,9 +103,7 @@ fun PreviewPane(
                 reloadTick.intValue += 1
             }
         )
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = WtaAlpha.Divider)
-        )
+        WtaSectionDivider()
         if (sessionId == null || resolvedPath == null) {
             EmptyPreview()
         } else if (resolvedPath.startsWith("apk:")) {
@@ -208,7 +206,7 @@ private fun PreviewToolbar(
                     )
                 }
             }
-            DropdownMenu(
+            WtaDropdownMenu(
                 expanded = pickerOpen,
                 onDismissRequest = { pickerOpen = false },
                 modifier = Modifier.widthIn(min = 220.dp, max = 360.dp)
@@ -494,7 +492,7 @@ private fun ApkInfoCard(
             }
         )
         Spacer(Modifier.height(WtaSpacing.Small))
-        androidx.compose.material3.OutlinedButton(
+        androidx.compose.material3.FilledTonalButton(
             onClick = {
                 val uri = androidx.core.content.FileProvider.getUriForFile(
                     context,
