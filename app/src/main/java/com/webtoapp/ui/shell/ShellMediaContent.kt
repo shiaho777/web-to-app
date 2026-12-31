@@ -1,5 +1,13 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.shared.mediaBackground
+import com.webtoapp.ui.design.WtaFadeOut
+import com.webtoapp.ui.design.WtaFadeIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
+import com.webtoapp.ui.shared.applyGalleryPlaybackSpeed
+import com.webtoapp.ui.shared.GalleryVideoControls
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,7 +73,7 @@ fun ShellSplashOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .then(
                 if (onSkip != null) {
                     Modifier.clickable(
@@ -190,46 +198,10 @@ fun ShellSplashOverlay(
         }
 
         val displayTime = if (splashType == "VIDEO") ((videoRemainingMs + 999) / 1000).toInt() else countdown
-        val showNumber = showCountdown && displayTime > 0
-        val showSkip = onSkip != null
-        if (com.webtoapp.ui.shared.splashCornerChipVisible(showCountdown, displayTime, showSkip)) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(16.dp),
-                shape = MaterialTheme.shapes.small,
-                color = Color.Black.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (showNumber) {
-                        Text(
-                            text = "${displayTime}s",
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (showSkip) {
-                        if (showNumber) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "|",
-                                color = Color.White.copy(alpha = 0.5f)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = Strings.skip,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-        }
+        com.webtoapp.ui.shared.SplashCornerChip(
+            showCountdown, displayTime, onSkip,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp)
+        )
     }
 }
 
@@ -252,13 +224,7 @@ fun MediaContentDisplay(
             ?: if (isVideo) "media_content.mp4" else "media_content.png"
     }
 
-    val bgColor = remember(mediaConfig.backgroundColor) {
-        try {
-            Color(android.graphics.Color.parseColor(mediaConfig.backgroundColor))
-        } catch (e: Exception) {
-            Color.Black
-        }
-    }
+    val bgColor = mediaBackground(mediaConfig.backgroundColor)
 
     LaunchedEffect(mediaConfig.keepScreenOn) {
         if (mediaConfig.keepScreenOn) {
@@ -280,37 +246,11 @@ fun MediaContentDisplay(
     ) {
         if (isVideo) {
 
-            val playback = remember(mediaConfig.autoPlay) { VideoPresentation(mediaConfig.autoPlay) }
-            val input by rememberVideoInput(assetPath, remoteUrl ?: previewFile?.absolutePath)
-            var videoWidth by remember { mutableIntStateOf(0) }
-            var videoHeight by remember { mutableIntStateOf(0) }
-
-            AspectRatioSurface(
-                videoWidth = videoWidth,
-                videoHeight = videoHeight,
-                fillScreen = mediaConfig.fillScreen,
-                modifier = Modifier.fillMaxSize(),
-                onSurfaceCreated = { playback.attach(it.surface) },
-                onSurfaceDestroyed = { playback.attach(null) }
+            StandaloneVideo(
+                assetPath.removePrefix("asset:///"), remoteUrl ?: previewFile?.absolutePath
+                    ?: mediaPath?.takeIf { it.startsWith("content://") || it.startsWith("file://") }, mediaConfig.enableAudio,
+                mediaConfig.loop, mediaConfig.autoPlay, mediaConfig.fillScreen
             )
-
-            DisposableEffect(playback, input, mediaConfig.enableAudio, mediaConfig.loop) {
-                val player = input?.let { source ->
-                    prepareVideo(source, playback.output, mediaConfig.enableAudio, mediaConfig.loop) {
-                        setOnPreparedListener {
-                            videoWidth = it.videoWidth
-                            videoHeight = it.videoHeight
-                            playback.onPrepared(it)
-                        }
-                        setOnVideoSizeChangedListener { _, width, height ->
-                            videoWidth = width
-                            videoHeight = height
-                        }
-                    }
-                }
-                playback.player = player
-                onDispose { playback.release(player) }
-            }
         } else {
             val contentScaleMode = if (mediaConfig.fillScreen) ContentScale.Crop else ContentScale.Fit
             if (remoteUrl != null) {
@@ -381,7 +321,11 @@ private fun rememberVideoInput(
     return produceState<((MediaPlayer) -> Unit)?>(null, context, assetPath, directPath) {
         value = null
         if (directPath != null) {
-            value = { player -> player.setDataSource(directPath) }
+            value = { player ->
+                if (directPath.startsWith("content://") || directPath.startsWith("file://")) {
+                    player.setDataSource(context, android.net.Uri.parse(directPath))
+                } else player.setDataSource(directPath)
+            }
             return@produceState
         }
         var decoded: Closeable? = null
@@ -429,35 +373,147 @@ private fun IndexedVideoAsset.Reader.mediaDataSource(): MediaDataSource =
         override fun close() = Unit
     }
 
-private class VideoPresentation(private val autoPlay: Boolean) {
+@Composable
+internal fun StandaloneVideo(
+    assetPath: String,
+    directPath: String?,
+    enableAudio: Boolean,
+    loop: Boolean,
+    autoPlay: Boolean,
+    fillScreen: Boolean
+) {
+    val input by rememberVideoInput(assetPath, directPath)
+    val playback = remember(assetPath, directPath, autoPlay) { VideoPresentation(autoPlay) }
+    var visible by remember(playback) { mutableStateOf(!autoPlay) }
+    var interacting by remember(playback) { mutableStateOf(false) }
+    var position by remember(playback) { mutableLongStateOf(0) }
+    var speed by remember(playback) { mutableFloatStateOf(1f) }
+    val active = playback.preparedPlayer
+    val playing = playback.playing
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(active, playing, visible, interacting) {
+        if (active == null) return@LaunchedEffect
+        if (!playing) visible = true
+        else if (visible && !interacting) {
+            delay(3000)
+            visible = false
+        }
+    }
+    LaunchedEffect(active, playing, visible) {
+        if (active != null && playback.preparedPlayer === active && visible) {
+            do {
+                position = active.currentPosition.toLong()
+                delay(300)
+            } while (playing && playback.preparedPlayer === active)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        AspectRatioSurface(
+            videoWidth = playback.width, videoHeight = playback.height, fillScreen = fillScreen,
+            modifier = Modifier.fillMaxSize(),
+            onSurfaceCreated = { playback.attach(it.surface) },
+            onSurfaceDestroyed = { playback.attach(null) }
+        )
+        if (active != null) {
+            Box(Modifier.matchParentSize().clickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null
+            ) { visible = !visible })
+            AnimatedVisibility(
+                visible = visible, modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(motion.defaultSpatialSpec()) { it } + WtaFadeIn,
+                exit = slideOutVertically(motion.fastSpatialSpec()) { it } + WtaFadeOut
+            ) {
+                GalleryVideoControls(position, playback.duration, playing, speed,
+                    onPlayPause = playback::toggle,
+                    onSeek = { target ->
+                        playback.preparedPlayer?.seekTo(target.toInt())
+                        position = target
+                    },
+                    onSpeedChange = { value ->
+                        speed = value
+                        playback.preparedPlayer?.let { player ->
+                            if (playback.playing) player.applyGalleryPlaybackSpeed(value)
+                        }
+                    },
+                    onSpeedMenuOpenChange = { interacting = it }
+                )
+            }
+        }
+    }
+    LaunchedEffect(active, playing) {
+        if (active != null && playing && playback.preparedPlayer === active ) active.applyGalleryPlaybackSpeed(speed)
+    }
+    DisposableEffect(playback, input, enableAudio, loop) {
+        val player = input?.let { source ->
+            prepareVideo(source, playback.output, enableAudio, loop) {
+                setOnPreparedListener(playback::onPrepared)
+                setOnVideoSizeChangedListener { _, width, height ->
+                    playback.width = width
+                    playback.height = height
+                }
+                setOnCompletionListener { playback.completed(it) }
+            }
+        }
+        playback.player = player
+        onDispose { playback.release(player) }
+    }
+}
+
+private class VideoPresentation(autoPlay: Boolean) {
     var output: VideoSurface? = null
         private set
     var player: MediaPlayer? = null
-    private var prepared = false
+    var preparedPlayer by mutableStateOf<MediaPlayer?>(null)
+        private set
+    var width by mutableIntStateOf(0)
+    var height by mutableIntStateOf(0)
+    var duration by mutableLongStateOf(0)
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    private var playWhenReady = autoPlay
 
     fun attach(surface: VideoSurface?) {
         val valid = surface?.takeIf { it.isValid }
         if (output === valid) return
         output = valid
-        player?.let { active ->
-            active.setSurface(valid)
-            if (prepared) {
-                if (valid != null && autoPlay) active.start()
-                else if (active.isPlaying) active.pause()
-            }
-        }
+        player?.setSurface(valid)
+        updatePlayback()
     }
 
     fun onPrepared(active: MediaPlayer) {
         if (player !== active) return
-        prepared = true
-        if (autoPlay && output?.isValid == true) active.start()
+        width = active.videoWidth
+        height = active.videoHeight
+        duration = active.duration.toLong().coerceAtLeast(0)
+        preparedPlayer = active
+        updatePlayback()
+    }
+
+    fun completed(active: MediaPlayer) {
+        if (preparedPlayer !== active) return
+        playWhenReady = false
+        playing = false
+    }
+
+    fun toggle() {
+        playWhenReady = !playing
+        updatePlayback()
+    }
+
+    private fun updatePlayback() {
+        val active = preparedPlayer ?: return
+        val shouldPlay = playWhenReady && output?.isValid == true
+        if (shouldPlay && !playing) active.start()
+        else if (!shouldPlay && playing) active.pause()
+        playing = shouldPlay
     }
 
     fun release(active: MediaPlayer?) {
         if (player === active) {
             player = null
-            prepared = false
+            preparedPlayer = null
+            playing = false
         }
         active?.release()
     }

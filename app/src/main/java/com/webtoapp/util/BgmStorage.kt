@@ -21,14 +21,13 @@ object BgmStorage {
 
     private const val ASSETS_BGM_DIR = "bgm"
 
-    private val LRC_TIME_REGEX = Regex("""\[(\d{2}):(\d{2})\.(\d{2,3})](.*)""")
+    private val LRC_TIME_REGEX = Regex("""\[(\d{1,5}):(\d{2})\.(\d{2,3})](.*)""")
     private val LRC_META_REGEX = Regex("""\[(ti|ar|al):(.*)]""", RegexOption.IGNORE_CASE)
 
     private val SAFE_NAME_REGEX = Regex("[^a-zA-Z0-9\u4e00-\u9fa5_-]")
 
     private val IMAGE_COVER_EXTENSIONS = setOf("png", "jpg", "jpeg", "jpe", "jfif", "webp", "bmp", "gif", "heic", "heif")
 
-    /** Audio extensions every writer (upload, online download) and the library scanner agree on. */
     val MUSIC_EXTENSIONS = listOf("mp3", "m4a", "aac", "ogg", "flac", "wav")
 
     private val MUSIC_EXTENSION_SET = MUSIC_EXTENSIONS.toSet()
@@ -330,11 +329,6 @@ object BgmStorage {
         }
     }
 
-    /**
-     * Library-level tag overrides, keyed by origin + file basename so they survive
-     * rescans. Without this, tags edited in the selector lived only inside the app
-     * configs that happened to include the track.
-     */
     fun saveTagsForBgm(context: Context, bgm: BgmItem, tags: List<BgmTag>) {
         try {
             val overrides = loadTagOverrides(context)
@@ -414,15 +408,26 @@ object BgmStorage {
                 lrcData.lines.forEach { line ->
                     val minutes = (line.startTime / 60000).toInt()
                     val seconds = ((line.startTime % 60000) / 1000).toInt()
-                    val millis = ((line.startTime % 1000) / 10).toInt()
-                    appendLine("[%02d:%02d.%02d]%s".format(minutes, seconds, millis, line.text))
+                    val millis = (line.startTime % 1000).toInt()
+                    val stamp = if (millis % 10 == 0) "%02d".format(java.util.Locale.ROOT, millis / 10)
+                        else "%03d".format(java.util.Locale.ROOT, millis)
+                    val time = "[%02d:%02d.%s]".format(java.util.Locale.ROOT, minutes, seconds, stamp)
+                    appendLine(time + line.text)
                     line.translation?.let { translation ->
-                        appendLine("[%02d:%02d.%02d]%s".format(minutes, seconds, millis, translation))
+                        appendLine(time + translation)
                     }
                 }
             }
 
-            lrcFile.writeText(lrcContent, Charsets.UTF_8)
+            val file = android.util.AtomicFile(lrcFile)
+            val output = file.startWrite()
+            try {
+                output.write(lrcContent.toByteArray(Charsets.UTF_8))
+                file.finishWrite(output)
+            } catch (failure: Exception) {
+                file.failWrite(output)
+                throw failure
+            }
             AppLogger.d(TAG, "LRC 保存成功: $lrcPath")
             true
         } catch (e: Exception) {
@@ -434,7 +439,7 @@ object BgmStorage {
     fun loadLrcFromFile(lrcFile: File): LrcData? {
         return try {
             if (!lrcFile.exists()) return null
-            parseLrcText(lrcFile.readText(Charsets.UTF_8))
+            parseLrcText(android.util.AtomicFile(lrcFile).openRead().bufferedReader().use { it.readText() })
         } catch (e: Exception) {
             AppLogger.e(TAG, "加载 LRC 失败: ${lrcFile.path}", e)
             null
