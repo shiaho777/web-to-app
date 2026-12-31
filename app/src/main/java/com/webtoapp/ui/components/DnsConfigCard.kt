@@ -3,43 +3,20 @@ package com.webtoapp.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.DnsConfig
 import com.webtoapp.data.model.DnsProvider
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.design.WtaAlpha
-import com.webtoapp.ui.design.WtaBadge
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.design.WtaSegmentedRow
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSettingRow
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaTextField
-import com.webtoapp.ui.design.WtaToggleRow
-import com.webtoapp.ui.design.hapticChange
-import com.webtoapp.ui.design.wtaSettingAnchor
-import com.webtoapp.ui.design.wtaSettingChildrenVisible
-import com.webtoapp.ui.design.wtaSettingRequested
+import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
@@ -75,7 +52,6 @@ fun DnsConfigCard(
             exit = CardCollapseTransition
         ) {
             Column {
-                WtaSectionDivider()
                 Column(
                     modifier = Modifier.padding(
                         horizontal = WtaSpacing.RowHorizontal,
@@ -83,7 +59,16 @@ fun DnsConfigCard(
                     ),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
-                    DnsProviderSection(dnsConfig, onDnsConfigChange)
+                    val providers = DnsProvider.entries
+                    val provider = DnsProvider.fromKey(dnsConfig.provider)
+                    val options = providers.map {
+                        if (it == DnsProvider.CUSTOM) WtaPreset(Strings.customOption)
+                        else WtaPreset(it.displayName, it.dohUrl)
+                    }
+                    WtaPresetField(
+                        title = Strings.dnsProviderLabel, value = options[provider.ordinal],
+                        icon = Icons.Outlined.Dns, options = options, searchable = options.size > 4, selected = provider.ordinal, enabled = enabled
+                    ) { onDnsConfigChange(dnsConfig.copy(provider = providers[it].key)) }
                     val custom = dnsConfig.provider == DnsProvider.CUSTOM.key
                     AnimatedVisibility(
                         visible = custom || wtaSettingRequested(Strings.dnsCustomDohUrl),
@@ -93,123 +78,34 @@ fun DnsConfigCard(
                         WtaTextField(
                             value = dnsConfig.customDohUrl,
                             onValueChange = { onDnsConfigChange(dnsConfig.copy(customDohUrl = it)) },
-                            label = {
-                                Text(
-                                    text = Strings.dnsCustomDohUrl,
-                                    modifier = Modifier.wtaSettingAnchor(Strings.dnsCustomDohUrl),
-                                    color = if (custom) Color.Unspecified else MaterialTheme.colorScheme.onSurface
-                                )
-                            },
-                            placeholder = { Text(Strings.dnsCustomDohUrlPlaceholder) },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = custom,
+                            label = Strings.dnsCustomDohUrl,
+                            placeholder = Strings.dnsCustomDohUrlPlaceholder,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.dnsCustomDohUrl),
+                            enabled = enabled && custom,
                             singleLine = true
                         )
                     }
-                    DohModeSection(dnsConfig, onDnsConfigChange)
+                    WtaLabeledChoices(
+                        title = Strings.dohModeLabel, labels = listOf(Strings.dohModeAutomatic, Strings.dohModeStrict),
+                        selected = if (dnsConfig.dohMode == "strict") 1 else 0,
+                        enabled = enabled, modifier = Modifier.wtaSettingAnchor(Strings.advancedOptions)
+                    ) { onDnsConfigChange(dnsConfig.copy(dohMode = if (it == 0) "automatic" else "strict")) }
                 }
-                WtaSectionDivider()
-                Text(
-                    text = Strings.advancedOptions,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(start = WtaSpacing.RowHorizontal, top = WtaSpacing.ContentGap)
-                        .wtaSettingAnchor(Strings.advancedOptions)
-                )
                 WtaToggleRow(
                     title = Strings.dnsBypassSystemDns,
                     subtitle = Strings.dnsBypassSystemDnsDesc.ifDescriptionsShown(),
-                    checked = dnsConfig.bypassSystemDns,
+                    checked = dnsConfig.bypassSystemDns, enabled = enabled,
                     onCheckedChange = { onDnsConfigChange(dnsConfig.copy(bypassSystemDns = it)) }
                 )
-                WtaSectionDivider()
-                WtaSettingRow(
+                WtaToggleRow(
                     title = Strings.dnsEchLabel,
                     subtitle = Strings.dnsEchDesc.ifDescriptionsShown(),
-                    icon = Icons.Outlined.Shield,
-                    active = dnsConfig.echEnabled,
-                    modifier = Modifier.toggleable(
-                        value = dnsConfig.echEnabled,
-                        role = Role.Switch,
-                        onValueChange = hapticChange(::toggleEch)
-                    ),
-                    trailingMaxWidth = 200.dp
-                ) {
-                    WtaBadge(
-                        text = Strings.dnsEchGeckoBadge,
-                        compact = true,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = WtaAlpha.Medium),
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Spacer(Modifier.width(WtaSpacing.Small))
-                    Switch(
-                        checked = dnsConfig.echEnabled,
-                        onCheckedChange = null,
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    )
-                }
+                    checked = dnsConfig.echEnabled,
+                    enabled = enabled,
+                    onCheckedChange = { toggleEch(it) }
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun DnsProviderSection(
-    dnsConfig: DnsConfig,
-    onDnsConfigChange: (DnsConfig) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Text(
-            text = Strings.dnsProviderLabel,
-            modifier = Modifier.wtaSettingAnchor(Strings.dnsProviderLabel),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        DnsProvider.entries.chunked(3).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
-            ) {
-                row.forEach { provider ->
-                    WtaChip(
-                        selected = dnsConfig.provider == provider.key,
-                        onClick = { onDnsConfigChange(dnsConfig.copy(provider = provider.key)) },
-                        label = if (provider == DnsProvider.CUSTOM) Strings.customOption else provider.displayName,
-                        modifier = Modifier.weight(1f),
-                        showSelectedCheck = false
-                    )
-                }
-                repeat(3 - row.size) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DohModeSection(
-    dnsConfig: DnsConfig,
-    onDnsConfigChange: (DnsConfig) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Text(
-            text = Strings.dohModeLabel,
-            modifier = Modifier.wtaSettingAnchor(Strings.dohModeLabel),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        WtaSegmentedRow(
-            options = listOf(Strings.dohModeAutomatic, Strings.dohModeStrict),
-            selectedIndex = when (dnsConfig.dohMode) {
-                "automatic" -> 0
-                "strict" -> 1
-                else -> -1
-            },
-            onSelect = { index ->
-                onDnsConfigChange(dnsConfig.copy(dohMode = if (index == 0) "automatic" else "strict"))
-            }
-        )
     }
 }

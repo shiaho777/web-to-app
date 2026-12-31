@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.shell.GodotAndroidRuntime
+import com.webtoapp.core.apkbuilder.JarSigner
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -7,8 +9,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,227 +74,244 @@ fun ApkExportSection(
     val isPackageNameInvalid = packageName.isNotBlank() &&
         !packageName.matches(PACKAGE_NAME_REGEX)
 
-    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)) {
-
+    val context = LocalContext.current
+    val signer = remember(context) { JarSigner(context) }
+    var schemes by remember(signer) { mutableStateOf(signer.getSigningSchemeOptions()) }
+    val documentsSupported = appType != AppType.FRONTEND || config.engineType != GodotAndroidRuntime.engineType
+    val documents = documentsSupported && config.appDocuments.enabled
+    val logging = config.diagnosticLogMode.record
+    Column {
         WtaSection(
             title = Strings.apkIdentityBuildSection,
+            icon = Icons.Outlined.Badge,
+            summary = listOfNotNull(config.customVersionName, config.architecture.displayName).joinToString(" · "),
             headerStyle = WtaSectionHeaderStyle.Quiet,
             collapsible = true,
             initiallyExpanded = false
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                ) {
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
-                        value = packageName,
-                        onValueChange = {
-                            onConfigChange(config.copy(customPackageName = it.ifBlank { null }))
-                        },
-                        label = { Text(Strings.customPackageName, modifier = Modifier.wtaSettingAnchor(Strings.customPackageName)) },
-                        placeholder = { Text(Strings.apkPackageNamePlaceholder) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bringIntoViewRequester(packageNameBringIntoViewRequester)
-                            .onFocusEvent { focusState ->
-                                if (focusState.isFocused) {
-                                    coroutineScope.launch {
-                                        packageNameBringIntoViewRequester.bringIntoView()
+            WtaEditorPanels(
+                listOf(Strings.editorPackage, Strings.editorCompatibility, Strings.editorDeepLinks).take(if (externalBrowser) 2 else 3),
+                listOf(
+                    listOf(Strings.customPackageName, Strings.versionName, Strings.versionCode, Strings.autoVersionBump),
+                    listOf(Strings.apkArchitecture, Strings.minSdkOverrideTitle, Strings.targetSdkOverrideTitle),
+                    listOf(Strings.deepLinkSetting)
+                ).take(if (externalBrowser) 2 else 3)
+            ) { panel ->
+                when (panel) {
+                    0 -> Column(Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = WtaSpacing.RowHorizontal,
+                                    vertical = WtaSpacing.ContentGap
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                        ) {
+                            WtaTextField(
+                                value = packageName,
+                                onValueChange = {
+                                    onConfigChange(config.copy(customPackageName = it.ifBlank { null }))
+                                },
+                                label = { Text(Strings.customPackageName, modifier = Modifier.wtaSettingAnchor(Strings.customPackageName)) },
+                                placeholder = { Text(Strings.apkPackageNamePlaceholder) },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(packageNameBringIntoViewRequester)
+                                    .onFocusEvent { focusState ->
+                                        if (focusState.isFocused) {
+                                            coroutineScope.launch {
+                                                packageNameBringIntoViewRequester.bringIntoView()
+                                            }
+                                        }
+                                    },
+                                isError = isPackageNameInvalid,
+                                supportingText = {
+                                    if (isPackageNameInvalid) {
+                                        Text(
+                                            Strings.packageNameInvalidFormat,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    } else if (LocalShowDescriptions.current) {
+                                        Text(Strings.packageNameHint)
                                     }
                                 }
-                            },
-                        isError = isPackageNameInvalid,
-                        supportingText = {
-                            if (isPackageNameInvalid) {
-                                Text(
-                                    Strings.packageNameInvalidFormat,
-                                    color = MaterialTheme.colorScheme.error
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                            ) {
+                                WtaTextField(
+                                    value = config.customVersionName ?: "",
+                                    onValueChange = {
+                                        onConfigChange(config.copy(customVersionName = it.ifBlank { null }))
+                                    },
+                                    label = { Text(Strings.versionName, modifier = Modifier.wtaSettingAnchor(Strings.versionName)) },
+                                    placeholder = { Text(Strings.apkVersionNamePlaceholder) },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .bringIntoViewRequester(versionNameBringIntoViewRequester)
+                                        .onFocusEvent { focusState ->
+                                            if (focusState.isFocused) {
+                                                coroutineScope.launch {
+                                                    versionNameBringIntoViewRequester.bringIntoView()
+                                                }
+                                            }
+                                        }
                                 )
-                            } else {
-                                Text(Strings.packageNameHint)
+
+                                WtaTextField(
+                                    value = config.customVersionCode?.toString() ?: "",
+                                    onValueChange = { input ->
+                                        val code = input.filter { it.isDigit() }.toIntOrNull()
+                                        onConfigChange(config.copy(customVersionCode = code))
+                                    },
+                                    label = { Text(Strings.versionCode, modifier = Modifier.wtaSettingAnchor(Strings.versionCode)) },
+                                    placeholder = { Text(Strings.apkVersionCodePlaceholder) },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .bringIntoViewRequester(versionCodeBringIntoViewRequester)
+                                        .onFocusEvent { focusState ->
+                                            if (focusState.isFocused) {
+                                                coroutineScope.launch {
+                                                    versionCodeBringIntoViewRequester.bringIntoView()
+                                                }
+                                            }
+                                        },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                                )
                             }
                         }
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                    ) {
-                        OutlinedTextField(
-                            colors = WtaDefaults.outlinedTextFieldColors(),
-                            value = config.customVersionName ?: "",
-                            onValueChange = {
-                                onConfigChange(config.copy(customVersionName = it.ifBlank { null }))
-                            },
-                            label = { Text(Strings.versionName, modifier = Modifier.wtaSettingAnchor(Strings.versionName)) },
-                            placeholder = { Text(Strings.apkVersionNamePlaceholder) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .bringIntoViewRequester(versionNameBringIntoViewRequester)
-                                .onFocusEvent { focusState ->
-                                    if (focusState.isFocused) {
-                                        coroutineScope.launch {
-                                            versionNameBringIntoViewRequester.bringIntoView()
-                                        }
-                                    }
-                                }
-                        )
-
-                        OutlinedTextField(
-                            colors = WtaDefaults.outlinedTextFieldColors(),
-                            value = config.customVersionCode?.toString() ?: "",
-                            onValueChange = { input ->
-                                val code = input.filter { it.isDigit() }.toIntOrNull()
-                                onConfigChange(config.copy(customVersionCode = code))
-                            },
-                            label = { Text(Strings.versionCode, modifier = Modifier.wtaSettingAnchor(Strings.versionCode)) },
-                            placeholder = { Text(Strings.apkVersionCodePlaceholder) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .bringIntoViewRequester(versionCodeBringIntoViewRequester)
-                                .onFocusEvent { focusState ->
-                                    if (focusState.isFocused) {
-                                        coroutineScope.launch {
-                                            versionCodeBringIntoViewRequester.bringIntoView()
-                                        }
-                                    }
-                                },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        WtaToggleRow(
+                            title = Strings.autoVersionBump,
+                            subtitle = Strings.autoVersionBumpHint.ifDescriptionsShown(),
+                            checked = config.autoVersionBump,
+                            onCheckedChange = { onConfigChange(config.copy(autoVersionBump = it)) }
                         )
                     }
-                }
-                WtaToggleRow(
-                    title = Strings.autoVersionBump,
-                    subtitle = Strings.autoVersionBumpHint.ifDescriptionsShown(),
-                    checked = config.autoVersionBump,
-                    onCheckedChange = { onConfigChange(config.copy(autoVersionBump = it)) }
-                )
-                WtaSectionDivider()
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                ) {
-                    Text(
-                        text = Strings.apkArchitecture,
-                        modifier = Modifier.wtaSettingAnchor(Strings.apkArchitecture),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                    ) {
-                        ApkArchitecture.entries.forEach { arch ->
-                            val isSelected = config.architecture == arch
-                            WtaChip(
-                                selected = isSelected,
-                                onClick = { onConfigChange(config.copy(architecture = arch)) },
-                                label = arch.displayName,
-                                modifier = Modifier.weight(1f),
-                                showSelectedCheck = false
-                            )
-                        }
-                    }
-                    Text(
-                        text = config.architecture.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!externalBrowser) {
-                    WtaSectionDivider()
-                    WtaToggleRow(
-                        title = Strings.deepLinkSetting,
-                        subtitle = Strings.deepLinkSettingHint.ifDescriptionsShown(),
-                        icon = Icons.Outlined.Link,
-                        checked = config.deepLinkEnabled,
-                        onCheckedChange = { onConfigChange(config.copy(deepLinkEnabled = it)) }
-                    )
-                    AnimatedVisibility(
-                        visible = config.deepLinkEnabled,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        var customHostsText by remember(config.customDeepLinkHosts) {
-                            mutableStateOf(config.customDeepLinkHosts.joinToString("\n"))
-                        }
+                    1 -> Column(Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.ContentGap
-                            )
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = WtaSpacing.RowHorizontal,
+                                    vertical = WtaSpacing.ContentGap
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                         ) {
                             Text(
-                                text = Strings.deepLinkCustomHostsLabel,
+                                text = Strings.apkArchitecture,
+                                modifier = Modifier.wtaSettingAnchor(Strings.apkArchitecture),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.deepLinkCustomHostsLabel)
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            WtaAdaptiveChoices(
+                                options = ApkArchitecture.entries.map { it.displayName },
+                                selectedIndex = config.architecture.ordinal,
+                                enabled = true,
+                                onSelect = { onConfigChange(config.copy(architecture = ApkArchitecture.entries[it])) }
                             )
                             if (LocalShowDescriptions.current) {
                                 Text(
-                                    text = Strings.deepLinkCustomHostsHint,
+                                    text = config.architecture.description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 4.dp)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            WtaTextField(
-                                label = null,
-                                value = customHostsText,
-                                onValueChange = { newText ->
-                                    customHostsText = newText
-                                    val hosts = newText.split("\n", ",", " ")
-                                        .map { it.trim() }
-                                        .filter { it.isNotBlank() }
-                                    onConfigChange(config.copy(customDeepLinkHosts = hosts))
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("api.example.com\ncdn.example.com") },
-                                minLines = 2,
-                                maxLines = 4,
-                                textStyle = MaterialTheme.typography.bodySmall
+                        }
+                        WtaSectionDivider()
+                        val effectiveTargetSdk = if (!appType.requiresProcessExec) {
+                            config.targetSdk ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK
+                        } else {
+                            GeneratedSdkLevels.PROCESS_EXEC_TARGET_SDK
+                        }
+                        MinSdkOverrideRows(
+                            config = config,
+                            effectiveTargetSdk = effectiveTargetSdk,
+                            onConfigChange = onConfigChange
+                        )
+                        if (!appType.requiresProcessExec) {
+                            WtaSectionDivider()
+                            TargetSdkOverrideRows(
+                                config = config,
+                                onConfigChange = onConfigChange
                             )
                         }
                     }
-                }
-                WtaSectionDivider()
-                val effectiveTargetSdk = if (!appType.requiresProcessExec) {
-                    config.targetSdk ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK
-                } else {
-                    GeneratedSdkLevels.PROCESS_EXEC_TARGET_SDK
-                }
-                MinSdkOverrideRows(
-                    config = config,
-                    effectiveTargetSdk = effectiveTargetSdk,
-                    onConfigChange = onConfigChange
-                )
-                if (!appType.requiresProcessExec) {
-                    WtaSectionDivider()
-                    TargetSdkOverrideRows(
-                        config = config,
-                        onConfigChange = onConfigChange
-                    )
+                    2 -> Column(Modifier.fillMaxWidth()) {
+                        WtaToggleRow(
+                            title = Strings.deepLinkSetting,
+                            subtitle = Strings.deepLinkSettingHint.ifDescriptionsShown(),
+                            icon = Icons.Outlined.Link,
+                            checked = config.deepLinkEnabled,
+                            onCheckedChange = { onConfigChange(config.copy(deepLinkEnabled = it)) }
+                        )
+                        AnimatedVisibility(
+                            visible = wtaSettingChildrenVisible(Strings.deepLinkSetting, config.deepLinkEnabled),
+                            enter = CardExpandTransition,
+                            exit = CardCollapseTransition
+                        ) {
+                            var customHostsText by androidx.compose.runtime.saveable.rememberSaveable {
+                                mutableStateOf(config.customDeepLinkHosts.joinToString("\n"))
+                            }
+                            LaunchedEffect(config.customDeepLinkHosts) {
+                                val parsed = customHostsText.split("\n", ",", " ").map { it.trim() }.filter { it.isNotBlank() }
+                                if (parsed != config.customDeepLinkHosts) {
+                                    customHostsText = config.customDeepLinkHosts.joinToString("\n")
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.padding(
+                                    horizontal = WtaSpacing.RowHorizontal,
+                                    vertical = WtaSpacing.ContentGap
+                                )
+                            ) {
+                                Text(
+                                    text = Strings.deepLinkCustomHostsLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.deepLinkCustomHostsLabel)
+                                )
+                                if (LocalShowDescriptions.current) {
+                                    Text(
+                                        text = Strings.deepLinkCustomHostsHint,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                }
+                                WtaTextField(
+                                    label = null,
+                                    value = customHostsText,
+                                    enabled = config.deepLinkEnabled,
+                                    onValueChange = { newText ->
+                                        customHostsText = newText
+                                        val hosts = newText.split("\n", ",", " ")
+                                            .map { it.trim() }
+                                            .filter { it.isNotBlank() }
+                                        onConfigChange(config.copy(customDeepLinkHosts = hosts))
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("api.example.com\ncdn.example.com") },
+                                    minLines = 2,
+                                    maxLines = 4,
+                                    textStyle = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
         WtaSection(
             title = Strings.apkBuildOptionsSection,
+            icon = Icons.Outlined.Tune,
+            summary = if (config.saepEnabled || !config.nativeLaunchSceneJson.isNullOrBlank()) Strings.editorOn else Strings.defaultLabel,
             headerStyle = WtaSectionHeaderStyle.Quiet,
             collapsible = true,
             initiallyExpanded = false
@@ -307,7 +324,19 @@ fun ApkExportSection(
             }
         }
 
-        WtaSettingCard {
+        WtaSection(
+            title = Strings.editorFilesLogs,
+            icon = Icons.Outlined.FolderOpen,
+            summary = when {
+                documents && logging -> Strings.editorOn
+                documents -> Strings.documentsProvider
+                logging -> Strings.apkLoggingTitle
+                else -> Strings.editorOff
+            },
+            headerStyle = WtaSectionHeaderStyle.Quiet,
+            collapsible = true,
+            initiallyExpanded = false
+        ) {
             AppDocumentsSettings(config, appType, change = onConfigChange)
         }
 
@@ -321,13 +350,32 @@ fun ApkExportSection(
 
         WtaSection(
             title = Strings.signingSectionTitle,
+            icon = Icons.Outlined.Draw,
+            summary = buildList {
+                if (schemes.v1Enabled) add("V1")
+                if (schemes.v2Enabled) add("V2")
+                if (schemes.v3Enabled) add("V3")
+            }.joinToString(" · "),
             headerStyle = WtaSectionHeaderStyle.Quiet,
             collapsible = true,
             initiallyExpanded = false
         ) {
-            CustomSigningSection()
-
-            SigningSchemeSection()
+            WtaEditorPanels(
+                listOf(Strings.editorKeys, Strings.editorSignMethods),
+                listOf(
+                    listOf(Strings.createKeystore, Strings.importKeystore, Strings.exportKeystore, Strings.viewFingerprints, Strings.removeCustomKeystore),
+                    listOf(Strings.signingSchemeV1Title, Strings.signingSchemeV2Title, Strings.signingSchemeV3Title, Strings.signingSchemeAutoFallbackTitle)
+                )
+            ) { panel ->
+                when (panel) {
+                    0 -> Column(Modifier.fillMaxWidth()) {
+                        CustomSigningSection()
+                    }
+                    1 -> Column(Modifier.fillMaxWidth()) {
+                        SigningSchemeSection(signer, schemes) { schemes = it }
+                    }
+                }
+            }
         }
     }
 }
@@ -350,6 +398,14 @@ internal fun NetworkTrustConfigPanel(
 
     WtaSection(
         title = Strings.networkTrustTitle,
+        icon = Icons.Outlined.VerifiedUser,
+        summary = when {
+            clientCertificateAuthEnabled -> "mTLS"
+            config.customCaCertificates.isNotEmpty() -> "CA · " + config.customCaCertificates.size
+            config.trustUserCa && !antiCapture -> Strings.trustUserCa
+            config.trustSystemCa -> Strings.trustSystemCa
+            else -> Strings.editorOff
+        },
         headerStyle = WtaSectionHeaderStyle.Quiet,
         collapsible = true,
         initiallyExpanded = false
@@ -383,10 +439,10 @@ internal fun NetworkTrustConfigPanel(
 
         if (presets.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                presets.forEachIndexed { index, preset ->
+                WtaPagedItems(presets, 4, { it.name }) { index, preset ->
                     WtaSettingRow(
                         title = preset.name,
-                        subtitle = Strings.applySavedNetworkPreset,
+                        subtitle = Strings.applySavedNetworkPreset.ifDescriptionsShown(),
                         icon = Icons.Outlined.Inventory2,
                         onClick = { onConfigChange(preset.config) }
                     ) {
@@ -411,8 +467,7 @@ internal fun NetworkTrustConfigPanel(
             onDismissRequest = { showSavePresetDialog = false },
             title = Strings.saveNetworkPresetTitle,
             content = {
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = presetName,
                     onValueChange = { presetName = it },
                     label = { Text(Strings.presetName) },
@@ -504,7 +559,7 @@ fun CustomSigningSection() {
         Column(modifier = Modifier.fillMaxWidth()) {
             WtaSettingRow(
                 title = Strings.createKeystore,
-                subtitle = Strings.createKeystoreNote,
+                subtitle = Strings.createKeystoreNote.ifDescriptionsShown(),
                 icon = Icons.Outlined.AddModerator,
                 onClick = { showCreateKeystoreDialog = true }
             )
@@ -602,8 +657,7 @@ fun CustomSigningSection() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = passwordInput,
                         onValueChange = {
                             passwordInput = it
@@ -630,8 +684,7 @@ fun CustomSigningSection() {
                         }
                     )
 
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = keyPasswordInput,
                         onValueChange = {
                             keyPasswordInput = it
@@ -739,8 +792,7 @@ fun CustomSigningSection() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
                         label = { Text(Strings.exportPassword) },
@@ -843,12 +895,11 @@ fun CustomSigningSection() {
 }
 
 @Composable
-fun SigningSchemeSection() {
-    val context = LocalContext.current
-    val signer = remember { com.webtoapp.core.apkbuilder.JarSigner(context) }
-
-    var options by remember { mutableStateOf(signer.getSigningSchemeOptions()) }
-
+private fun SigningSchemeSection(
+    signer: JarSigner,
+    options: JarSigner.SigningSchemeOptions,
+    onChange: (JarSigner.SigningSchemeOptions) -> Unit
+) {
     var v1NameInput by remember { mutableStateOf(options.v1SignerName) }
     var schemeError by remember { mutableStateOf<String?>(null) }
     var savedHint by remember { mutableStateOf<String?>(null) }
@@ -858,7 +909,7 @@ fun SigningSchemeSection() {
     }
 
     fun persist(next: com.webtoapp.core.apkbuilder.JarSigner.SigningSchemeOptions) {
-        options = signer.setSigningSchemeOptions(next)
+        onChange(signer.setSigningSchemeOptions(next))
         savedHint = Strings.signingSchemeSaved
     }
 
@@ -886,34 +937,21 @@ fun SigningSchemeSection() {
             modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal)
         )
 
-        Column(modifier = Modifier.fillMaxWidth()) {
-            WtaToggleRow(
-                title = Strings.signingSchemeV1Title,
-                subtitle = Strings.signingSchemeV1Desc.ifDescriptionsShown(),
-                icon = Icons.Outlined.Layers,
-                checked = options.v1Enabled,
-                onCheckedChange = { toggleScheme(v1 = it) }
+        Column(
+            Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            WtaOptionGrid(
+                listOf(
+                    WtaOption(Strings.signingSchemeV1Title, options.v1Enabled, label = "V1") { toggleScheme(v1 = it) },
+                    WtaOption(Strings.signingSchemeV2Title, options.v2Enabled, label = "V2") { toggleScheme(v2 = it) },
+                    WtaOption(Strings.signingSchemeV3Title, options.v3Enabled, label = "V3") { toggleScheme(v3 = it) }
+                ), 3
             )
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.signingSchemeV2Title,
-                subtitle = Strings.signingSchemeV2Desc.ifDescriptionsShown(),
-                icon = Icons.Outlined.Layers,
-                checked = options.v2Enabled,
-                onCheckedChange = { toggleScheme(v2 = it) }
-            )
-            WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.signingSchemeV3Title,
-                subtitle = Strings.signingSchemeV3Desc.ifDescriptionsShown(),
-                icon = Icons.Outlined.Layers,
-                checked = options.v3Enabled,
-                onCheckedChange = { toggleScheme(v3 = it) }
-            )
-        }
-
-        schemeError?.let { err ->
-            Text(err, color = MaterialTheme.colorScheme.error)
+            if (LocalShowDescriptions.current) {
+                Text(Strings.signingOptionsHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            schemeError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
 
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -941,8 +979,7 @@ fun SigningSchemeSection() {
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = v1NameInput,
                         onValueChange = { input ->
 
@@ -1028,8 +1065,7 @@ private fun CreateKeystoreDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = alias,
                     onValueChange = { alias = it; error = null },
                     label = { Text(Strings.certAlias) },
@@ -1037,8 +1073,7 @@ private fun CreateKeystoreDialog(
                     isError = error != null,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = password,
                     onValueChange = { password = it; error = null },
                     label = { Text(Strings.keystorePassword) },
@@ -1058,24 +1093,21 @@ private fun CreateKeystoreDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = commonName,
                     onValueChange = { commonName = it },
                     label = { Text(Strings.certCommonName) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = organization,
                     onValueChange = { organization = it },
                     label = { Text(Strings.certOrganization) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    colors = WtaDefaults.outlinedTextFieldColors(),
+                WtaTextField(
                     value = organizationUnit,
                     onValueChange = { organizationUnit = it },
                     label = { Text(Strings.certOrganizationUnit) },
@@ -1083,16 +1115,14 @@ private fun CreateKeystoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = locality,
                         onValueChange = { locality = it },
                         label = { Text(Strings.certLocality) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = state,
                         onValueChange = { state = it },
                         label = { Text(Strings.certState) },
@@ -1101,16 +1131,14 @@ private fun CreateKeystoreDialog(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = country,
                         onValueChange = { country = it.take(2).uppercase() },
                         label = { Text(Strings.certCountry) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
-                        colors = WtaDefaults.outlinedTextFieldColors(),
+                    WtaTextField(
                         value = validityYears,
                         onValueChange = { input -> validityYears = input.filter { it.isDigit() }.take(3) },
                         label = { Text(Strings.certValidityYears) },
@@ -1240,128 +1268,62 @@ private fun copyToClipboard(context: android.content.Context, label: String, tex
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun sdkName(api: Int): String {
+    val version = when (api) {
+        23 -> "6.0"
+        24 -> "7.0"
+        26 -> "8.0"
+        28 -> "9"
+        31 -> "12"
+        33 -> "13"
+        34 -> "14"
+        35 -> "15"
+        36 -> "16"
+        else -> return "API $api"
+    }
+    return "Android $version · API $api"
+}
+
 @Composable
-private fun MinSdkOverrideRows(
-    config: ApkExportConfig,
-    effectiveTargetSdk: Int,
-    onConfigChange: (ApkExportConfig) -> Unit
-) {
-    val enabled = config.minSdk != null
-    val choices = GeneratedSdkLevels.MIN_SDK_CHOICES.filter { it <= effectiveTargetSdk }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        WtaToggleRow(
-            title = Strings.minSdkOverrideTitle,
-            subtitle = (if (enabled) Strings.minSdkOverrideOnHint else Strings.minSdkOverrideOffHint)
-                .ifDescriptionsShown(),
-            icon = Icons.Outlined.Devices,
-            checked = enabled,
-            onCheckedChange = { on ->
-                onConfigChange(
-                    config.copy(
-                        minSdk = if (on) {
-                            GeneratedSdkLevels.defaultRaisedMinSdk(effectiveTargetSdk)
-                        } else {
-                            null
-                        }
-                    )
-                )
-            }
-        )
-
-        AnimatedVisibility(
-            visible = enabled,
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            SdkChoiceChips(
-                choices = choices,
-                selected = config.minSdk,
-                onSelect = { value ->
-                    onConfigChange(config.copy(minSdk = value))
-                }
-            )
-        }
+private fun SdkLevelField(title: String, selected: Int?, default: Int, options: List<Int>,
+                          icon: androidx.compose.ui.graphics.vector.ImageVector,
+                          hint: String, change: (Int?) -> Unit) {
+    val levels = listOf<Int?>(null) + options
+    val names = levels.map { if (it == null) WtaPreset(Strings.defaultLabel, sdkName(default)) else WtaPreset(sdkName(it)) }
+    WtaPresetField(
+        title, WtaPreset(title, (if (selected == null) Strings.defaultLabel + " · " else "") + sdkName(selected ?: default)),
+        icon, names, levels.indexOf(selected)
+    ) { change(levels[it]) }
+    if (LocalShowDescriptions.current) {
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TargetSdkOverrideRows(
-    config: ApkExportConfig,
-    onConfigChange: (ApkExportConfig) -> Unit
-) {
-    val enabled = config.targetSdk != null
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        WtaToggleRow(
-            title = Strings.targetSdkOverrideTitle,
-            subtitle = (if (enabled) Strings.targetSdkOverrideOnHint else Strings.targetSdkOverrideOffHint)
-                .ifDescriptionsShown(),
-            icon = Icons.Outlined.SystemUpdate,
-            checked = enabled,
-            onCheckedChange = { on ->
-                val newTarget = if (on) {
-                    GeneratedSdkLevels.TEMPLATE_TARGET_SDK
-                } else {
-                    null
-                }
-                val cap = newTarget ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK
-                onConfigChange(
-                    config.copy(
-                        targetSdk = newTarget,
-                        minSdk = GeneratedSdkLevels.clampMinSdk(config.minSdk, cap)
-                    )
-                )
-            }
-        )
-
-        AnimatedVisibility(
-            visible = enabled,
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
-        ) {
-            SdkChoiceChips(
-                choices = GeneratedSdkLevels.TARGET_SDK_CHOICES,
-                selected = config.targetSdk,
-                onSelect = { value ->
-                    onConfigChange(
-                        config.copy(
-                            targetSdk = value,
-                            minSdk = GeneratedSdkLevels.clampMinSdk(config.minSdk, value)
-                        )
-                    )
-                }
-            )
-        }
+private fun MinSdkOverrideRows(config: ApkExportConfig, effectiveTargetSdk: Int, onConfigChange: (ApkExportConfig) -> Unit) {
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+        SdkLevelField(
+            Strings.minSdkOverrideTitle, config.minSdk, GeneratedSdkLevels.TEMPLATE_MIN_SDK,
+            GeneratedSdkLevels.MIN_SDK_CHOICES.filter { it <= effectiveTargetSdk }, Icons.Outlined.Devices,
+            Strings.editorMinApiHint
+        ) { onConfigChange(config.copy(minSdk = it)) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SdkChoiceChips(
-    choices: List<Int>,
-    selected: Int?,
-    onSelect: (Int) -> Unit
-) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = WtaSpacing.RowHorizontal,
-                vertical = WtaSpacing.ContentGap
-            ),
-        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap),
-        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-    ) {
-        choices.forEach { value ->
-            WtaChip(
-                selected = selected == value,
-                onClick = { onSelect(value) },
-                label = value.toString(),
-                showSelectedCheck = false
-            )
+private fun TargetSdkOverrideRows(config: ApkExportConfig, onConfigChange: (ApkExportConfig) -> Unit) {
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+        SdkLevelField(
+            Strings.targetSdkOverrideTitle, config.targetSdk, GeneratedSdkLevels.TEMPLATE_TARGET_SDK,
+            GeneratedSdkLevels.TARGET_SDK_CHOICES, Icons.Outlined.SystemUpdate,
+            Strings.editorTargetApiHint
+        ) { value ->
+            onConfigChange(config.copy(
+                targetSdk = value,
+                minSdk = GeneratedSdkLevels.clampMinSdk(config.minSdk, value ?: GeneratedSdkLevels.TEMPLATE_TARGET_SDK)
+            ))
         }
     }
 }

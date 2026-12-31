@@ -1,5 +1,12 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.optionSurface
+import com.webtoapp.ui.design.WtaPagedItems
+import com.webtoapp.ui.design.WtaOption
+import com.webtoapp.ui.design.WtaOptionGrid
+import com.webtoapp.ui.design.WtaLabeledChoices
+import com.webtoapp.core.activation.ActivationManager
+import com.webtoapp.core.activation.RemainingDaysNotice
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.rememberWtaSettingExpansion
 import com.webtoapp.ui.design.wtaSettingChildrenVisible
@@ -11,8 +18,6 @@ import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
@@ -82,8 +87,8 @@ private fun getCodeTypeTheme(type: ActivationCodeType): CodeTypeTheme {
         )
         ActivationCodeType.COMBINED -> CodeTypeTheme(
             icon = Icons.Outlined.Layers,
-            color = com.webtoapp.ui.design.WtaColors.semantic.info,
-            labelBg = com.webtoapp.ui.design.WtaColors.semantic.infoContainer
+            color = scheme.onPrimaryContainer,
+            labelBg = scheme.primaryContainer
         )
     }
 }
@@ -134,30 +139,41 @@ fun ActivationCodeCard(
                 exit = CardCollapseTransition
             ) {
                 Column {
-                    WtaSectionDivider()
-
                     Column(
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        )
+                        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                     ) {
-                        Text(
-                            text = Strings.activationModeLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.activationModeLabel)
-                        )
-                        WtaSegmentedRow(
-                            options = listOf(Strings.activationModeLocal, Strings.activationModeRemote),
-                            selectedIndex = if (remoteConfig.enabled) 1 else 0,
-                            onSelect = { index ->
-                                onRemoteConfigChange(remoteConfig.copy(enabled = index == 1))
+                        var preview by remember { mutableStateOf(false) }
+                        if (preview) {
+                            EnhancedActivationDialog(
+                                onDismiss = { preview = false }, onActivate = null,
+                                customTitle = dialogConfig.title, customSubtitle = dialogConfig.subtitle,
+                                customInputLabel = dialogConfig.inputLabel, customButtonText = dialogConfig.buttonText
+                            )
+                        }
+                        Surface(
+                            onClick = { preview = true }, modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.preview),
+                            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Key, null, tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(dialogConfig.title.ifBlank { Strings.activateApp },
+                                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(dialogConfig.subtitle.ifBlank { Strings.enterActivationCodeToContinue },
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text(Strings.preview, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             }
-                        )
+                        }
+                        WtaLabeledChoices(
+                            title = Strings.activationModeLabel,
+                            labels = listOf(Strings.activationModeLocal, Strings.activationModeRemote),
+                            selected = if (remoteConfig.enabled) 1 else 0,
+                            modifier = Modifier.wtaSettingAnchor(Strings.activationModeLabel)
+                        ) { onRemoteConfigChange(remoteConfig.copy(enabled = it == 1)) }
                     }
-
-                    WtaSectionDivider()
 
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !remoteConfig.enabled,
@@ -170,7 +186,6 @@ fun ActivationCodeCard(
                             subtitle = if (activationCodes.isNotEmpty())
                                 Strings.activationSectionCodesCount(activationCodes.size)
                             else Strings.activationSectionCodesEmpty,
-                            icon = Icons.Outlined.ListAlt,
                             value = "",
                             isExpanded = showCodesSection,
                             onClick = { showCodesSection = !showCodesSection }
@@ -187,38 +202,26 @@ fun ActivationCodeCard(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                                FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    WtaButton(
-                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                                    FilledTonalButton(
                                         onClick = { showAddDialog = true },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.wtaSettingAnchor(Strings.addActivationCode),
+                                        contentPadding = PaddingValues(horizontal = 12.dp)
                                     ) {
-                                        Icon(Icons.Default.Add, null, modifier = Modifier.size(WtaSize.IconSmall))
-                                        Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                        Text(Strings.addActivationCode, modifier = Modifier.wtaSettingAnchor(Strings.addActivationCode), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(Strings.addActivationCode)
                                     }
-                                    WtaButton(
-                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-                                        onClick = { showBatchDialog = true },
-                                        variant = WtaButtonVariant.Outlined
-                                    ) {
-                                        Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(WtaSize.IconSmall))
-                                        Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                        Text(Strings.batchGenerate, modifier = Modifier.wtaSettingAnchor(Strings.batchGenerate), maxLines = 1)
+                                    TextButton(onClick = { showBatchDialog = true }, modifier = Modifier.wtaSettingAnchor(Strings.batchGenerate)) {
+                                        Text(Strings.batchGenerate)
                                     }
-                                }
-                                WtaButton(
-                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-                                    onClick = { showBatchImportDialog = true },
-                                    variant = WtaButtonVariant.Outlined,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Outlined.PostAdd, null, modifier = Modifier.size(WtaSize.IconSmall))
-                                    Spacer(modifier = Modifier.width(WtaSpacing.Tiny))
-                                    Text(Strings.batchImport, modifier = Modifier.wtaSettingAnchor(Strings.batchImport), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    TextButton(onClick = { showBatchImportDialog = true }, modifier = Modifier.wtaSettingAnchor(Strings.batchImport)) {
+                                        Text(Strings.batchImport)
+                                    }
                                 }
                                 if (activationCodes.isNotEmpty()) {
                                     Row(
@@ -250,7 +253,7 @@ fun ActivationCodeCard(
                                         }
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        activationCodes.forEachIndexed { index, code ->
+                                        WtaPagedItems(activationCodes, 3, { it.code }) { index, code ->
                                             EnhancedActivationCodeItem(
                                                 code = code,
                                                 onDelete = {
@@ -260,8 +263,6 @@ fun ActivationCodeCard(
                                             )
                                         }
                                     }
-                                } else {
-                                    EmptyActivationCodesState()
                                 }
                             }
                         }
@@ -279,8 +280,6 @@ fun ActivationCodeCard(
                         )
                     }
 
-                    WtaSectionDivider()
-
                     WtaToggleRow(
                         title = Strings.requireEveryLaunch,
                         subtitle = (if (requireEveryTime) Strings.requireEveryLaunchHintOn else Strings.requireEveryLaunchHintOff)
@@ -289,11 +288,8 @@ fun ActivationCodeCard(
                         onCheckedChange = onRequireEveryTimeChange
                     )
 
-                    WtaSectionDivider()
-
                     WtaChoiceRow(
                         title = Strings.customDialogText,
-                        icon = Icons.Outlined.Edit,
                         value = "",
                         isExpanded = showCustomTextSection,
                         onClick = { showCustomTextSection = !showCustomTextSection }
@@ -310,38 +306,18 @@ fun ActivationCodeCard(
                             ),
                             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                         ) {
-                            WtaTextField(
-                                value = dialogConfig.title,
-                                onValueChange = { onDialogConfigChange(dialogConfig.copy(title = it)) },
-                                label = { Text(Strings.dialogTitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogTitle)) },
-                                placeholder = { Text(Strings.dialogTitleHint) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            WtaTextField(
-                                value = dialogConfig.subtitle,
-                                onValueChange = { onDialogConfigChange(dialogConfig.copy(subtitle = it)) },
-                                label = { Text(Strings.dialogSubtitle, modifier = Modifier.wtaSettingAnchor(Strings.dialogSubtitle)) },
-                                placeholder = { Text(Strings.dialogSubtitleHint) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            WtaTextField(
-                                value = dialogConfig.inputLabel,
-                                onValueChange = { onDialogConfigChange(dialogConfig.copy(inputLabel = it)) },
-                                label = { Text(Strings.dialogInputLabel, modifier = Modifier.wtaSettingAnchor(Strings.dialogInputLabel)) },
-                                placeholder = { Text(Strings.dialogInputLabelHint) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            WtaTextField(
-                                value = dialogConfig.buttonText,
-                                onValueChange = { onDialogConfigChange(dialogConfig.copy(buttonText = it)) },
-                                label = { Text(Strings.dialogButtonText, modifier = Modifier.wtaSettingAnchor(Strings.dialogButtonText)) },
-                                placeholder = { Text(Strings.dialogButtonTextHint) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            WtaTextField(dialogConfig.title, { onDialogConfigChange(dialogConfig.copy(title = it)) },
+                                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.dialogTitle),
+                                label = Strings.dialogTitle, placeholder = Strings.activateApp, singleLine = true)
+                            WtaTextField(dialogConfig.subtitle, { onDialogConfigChange(dialogConfig.copy(subtitle = it)) },
+                                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.dialogSubtitle),
+                                label = Strings.dialogSubtitle, placeholder = Strings.enterActivationCodeToContinue, maxLines = 4)
+                            WtaTextField(dialogConfig.inputLabel, { onDialogConfigChange(dialogConfig.copy(inputLabel = it)) },
+                                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.dialogInputLabel),
+                                label = Strings.dialogInputLabel, placeholder = Strings.inputActivationCode, singleLine = true)
+                            WtaTextField(dialogConfig.buttonText, { onDialogConfigChange(dialogConfig.copy(buttonText = it)) },
+                                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.dialogButtonText),
+                                label = Strings.dialogButtonText, placeholder = Strings.activate, singleLine = true)
                         }
                     }
                 }
@@ -462,18 +438,11 @@ private fun RemoteActivationSection(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = Strings.remoteActivationTrustTitle,
+        WtaLabeledChoices(
+            title = Strings.remoteActivationTrustTitle,
             modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationTrustTitle),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        WtaSegmentedRow(
-            options = listOf(
-                Strings.remoteActivationTrustSystem,
-                Strings.remoteActivationTrustPinned
-            ),
-            selectedIndex = if (remoteConfig.trustMode ==
+            labels = listOf(Strings.remoteActivationTrustSystem, Strings.remoteActivationTrustPinned),
+            selected = if (remoteConfig.trustMode ==
                 com.webtoapp.data.model.RemoteActivationTrustMode.PINNED
             ) 1 else 0,
             onSelect = { index ->
@@ -558,7 +527,7 @@ private fun RemoteActivationSection(
                     )
                 }
                 WtaButton(
-                    variant = WtaButtonVariant.Outlined,
+                    variant = WtaButtonVariant.Tonal,
                     onClick = {
                         certificateFetchError = null
                         fetchingCertificate = true
@@ -673,12 +642,7 @@ private fun RemoteActivationSection(
             }
         }
 
-        WtaButton(
-            variant = WtaButtonVariant.Outlined,
-            onClick = onShowGuide,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        TextButton(onClick = onShowGuide) {
             Icon(Icons.Outlined.IntegrationInstructions, null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(Strings.remoteActivationGuideButton, modifier = Modifier.wtaSettingAnchor(Strings.remoteActivationGuideButton), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1070,35 +1034,6 @@ echo json_encode([
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 """.trimIndent()
 
-@Composable
-private fun EmptyActivationCodesState() {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                Icons.Outlined.Key,
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            )
-            Text(
-                text = Strings.noActivationCodes,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EnhancedActivationCodeItem(
@@ -1267,30 +1202,85 @@ private fun EnhancedActivationCodeItem(
 }
 
 @Composable
-private fun ShowRemainingDaysOnLaunchButton(
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        WtaChip(
-            selected = selected,
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = Icons.Outlined.Today,
-        ) {
-            Text(
-                text = Strings.showRemainingDaysOnLaunch,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2
-            )
-        }
+private fun ActivationTypePicker(selected: ActivationCodeType, onChange: (ActivationCodeType) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(Strings.activationCodeType, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        WtaOptionGrid(ActivationCodeType.entries.map { type ->
+            WtaOption(getActivationTypeName(type), type == selected, getCodeTypeTheme(type).icon) { onChange(type) }
+        }, 2, singleChoice = true)
         if (LocalShowDescriptions.current) {
-            Text(
-                text = Strings.showRemainingDaysOnLaunchHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(getActivationTypeDesc(selected), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun ActivationLength(length: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(Strings.codeLength, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        FilledTonalIconButton(onClick = { onChange(length - 1) }, enabled = length > ActivationManager.MIN_CODE_LENGTH) {
+            Icon(Icons.Outlined.Remove, Strings.remove, Modifier.size(18.dp))
+        }
+        Text("$length ${Strings.chars}", Modifier.padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        FilledTonalIconButton(onClick = { onChange(length + 1) }, enabled = length < ActivationManager.MAX_CODE_LENGTH) {
+            Icon(Icons.Outlined.Add, Strings.add, Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun ActivationDuration(days: String, onDays: (String) -> Unit, show: Boolean, onShow: (Boolean) -> Unit) {
+    var preview by remember { mutableStateOf(false) }
+    val count = days.toLongOrNull()?.takeIf { it > 0 }
+    if (preview && count != null) {
+        RemainingDaysNoticeDialog(RemainingDaysNotice(count, 0)) { preview = false }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        WtaTextField(days, { if (it.all(Char::isDigit)) onDays(it) }, Modifier.fillMaxWidth(),
+            label = Strings.validityDays, leadingIcon = Icons.Outlined.Timer, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+        WtaOptionGrid(listOf(7, 30, 90, 365).map { value ->
+            WtaOption("$value ${Strings.days}", value.toLong() == count, label = value.toString()) { onDays(value.toString()) }
+        }, 4, singleChoice = true, compact = true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clickable { onShow(!show) }, verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(show, onCheckedChange = onShow)
+                Text(Strings.showRemainingDaysOnLaunch, style = MaterialTheme.typography.labelLarge)
+            }
+            IconButton(onClick = { preview = true }, enabled = count != null) {
+                Icon(Icons.Outlined.Visibility, Strings.preview, tint = LocalContentColor.current)
+            }
+        }
+        if (LocalShowDescriptions.current && show) {
+            Text(Strings.showRemainingDaysOnLaunchHint, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ActivationExpiry(days: String, onDays: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(days.isNotEmpty()) }
+    Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Outlined.Event, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(Strings.expireTime, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(if (days.toLongOrNull()?.let { it > 0 } == true) "$days ${Strings.days}" else Strings.permanentValid,
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp))
+    }
+    if (expanded) {
+        WtaTextField(days, { if (it.all(Char::isDigit)) onDays(it) }, Modifier.fillMaxWidth(),
+            label = Strings.expireTime + " (" + Strings.days + ")", singleLine = true,
+            supportingText = Strings.activationCodeExpiryDays.ifDescriptionsShown(),
+            trailingIcon = if (days.isEmpty()) null else {
+                { IconButton(onClick = { onDays("") }) { Icon(Icons.Outlined.Clear, Strings.remove) } }
+            },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
     }
 }
 
@@ -1307,12 +1297,11 @@ private fun AddActivationCodeDialog(
     var customCode by remember { mutableStateOf("") }
     var useCustomCode by remember { mutableStateOf(false) }
     var showRemainingDays by remember { mutableStateOf(false) }
-    var codeLength by remember { mutableStateOf(com.webtoapp.core.activation.ActivationManager.DEFAULT_CODE_LENGTH.toFloat()) }
+    var codeLength by remember { mutableStateOf(ActivationManager.DEFAULT_CODE_LENGTH) }
     var codeLengthError by remember { mutableStateOf<String?>(null) }
 
     com.webtoapp.ui.design.WtaAlertDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.Key,
         title = Strings.addActivationCode,
         content = {
             Column(
@@ -1322,55 +1311,12 @@ private fun AddActivationCodeDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
-                Text(
-                    text = Strings.activationCodeType,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ActivationCodeType.entries.forEach { type ->
-                        val theme = getCodeTypeTheme(type)
-                        WtaChip(
-                            selected = codeType == type,
-                            onClick = { codeType = type },
-                            label = getActivationTypeName(type),
-                            leadingIcon = theme.icon,
-                            showSelectedCheck = false,
-                            selectedContainerColor = theme.labelBg,
-                            selectedContentColor = theme.color
-                        )
-                    }
+                ActivationTypePicker(codeType) { codeType = it }
+                AnimatedVisibility(visible = codeType.offersRemainingDays()) {
+                    ActivationDuration(timeLimitDays, { timeLimitDays = it }, showRemainingDays) { showRemainingDays = it }
                 }
-                if (LocalShowDescriptions.current) {
-                    Text(
-                        text = getActivationTypeDesc(codeType),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { useCustomCode = !useCustomCode },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = useCustomCode,
-                        onCheckedChange = { useCustomCode = it }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(Strings.useCustomCode, style = MaterialTheme.typography.bodyMedium)
-                }
-
+                WtaLabeledChoices(Strings.activationCode, listOf(Strings.tagAuto, Strings.providerCategoryCustom),
+                    if (useCustomCode) 1 else 0) { useCustomCode = it == 1 }
                 AnimatedVisibility(visible = useCustomCode) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         WtaTextField(
@@ -1399,63 +1345,7 @@ private fun AddActivationCodeDialog(
                     }
                 }
 
-                AnimatedVisibility(visible = !useCustomCode) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = Strings.codeLength,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = "${codeLength.toInt()} ${Strings.chars}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Slider(
-                            value = codeLength,
-                            onValueChange = { codeLength = it },
-                            valueRange = com.webtoapp.core.activation.ActivationManager.MIN_CODE_LENGTH.toFloat()..com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH.toFloat(),
-                            steps = com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH - com.webtoapp.core.activation.ActivationManager.MIN_CODE_LENGTH - 1,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = codeType.offersRemainingDays()
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WtaTextField(
-                            value = timeLimitDays,
-                            onValueChange = {
-                                if (it.all { char -> char.isDigit() }) {
-                                    timeLimitDays = it
-                                }
-                            },
-                            label = { Text(Strings.validityDays) },
-                            placeholder = { Text("7") },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                            )
-                        )
-                        ShowRemainingDaysOnLaunchButton(
-                            selected = showRemainingDays,
-                            onClick = { showRemainingDays = !showRemainingDays }
-                        )
-                    }
-                }
-
+                if (!useCustomCode) ActivationLength(codeLength) { codeLength = it }
                 AnimatedVisibility(
                     visible = codeType == ActivationCodeType.USAGE_LIMITED ||
                         codeType == ActivationCodeType.COMBINED
@@ -1480,24 +1370,7 @@ private fun AddActivationCodeDialog(
                     )
                 }
 
-                WtaTextField(
-                    value = expiryDays,
-                    onValueChange = {
-                        if (it.all { char -> char.isDigit() }) {
-                            expiryDays = it
-                        }
-                    },
-                    label = { Text(Strings.activationCodeExpiryDays) },
-                    placeholder = { Text("365") },
-                    leadingIcon = {
-                        Icon(Icons.Outlined.Event, null, modifier = Modifier.size(18.dp))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                    )
-                )
+                ActivationExpiry(expiryDays) { expiryDays = it }
 
                 WtaTextField(
                     value = note,
@@ -1514,6 +1387,7 @@ private fun AddActivationCodeDialog(
         },
         confirmButton = {
             WtaButton(
+                enabled = !useCustomCode || customCode.length >= ActivationManager.MIN_CODE_LENGTH,
                 onClick = {
                     val timeLimitMs = when (codeType) {
                         ActivationCodeType.TIME_LIMITED, ActivationCodeType.COMBINED -> {
@@ -1559,7 +1433,7 @@ private fun AddActivationCodeDialog(
                             timeLimitMs = timeLimitMs,
                             usageLimit = usageLimitInt,
                             note = note.takeIf { it.isNotBlank() },
-                            length = codeLength.toInt(),
+                            length = codeLength,
                             expiresAt = expiresAt,
                             showRemainingDays = showDaysOnLaunch
                         )
@@ -1592,11 +1466,10 @@ private fun BatchGenerateDialog(
     var usageLimit by remember { mutableStateOf("100") }
     var expiryDays by remember { mutableStateOf("") }
     var showRemainingDays by remember { mutableStateOf(false) }
-    var codeLength by remember { mutableStateOf(com.webtoapp.core.activation.ActivationManager.DEFAULT_CODE_LENGTH.toFloat()) }
+    var codeLength by remember { mutableStateOf(ActivationManager.DEFAULT_CODE_LENGTH) }
 
     com.webtoapp.ui.design.WtaAlertDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.AutoAwesome,
         title = Strings.batchGenerate,
         content = {
             Column(
@@ -1610,6 +1483,8 @@ private fun BatchGenerateDialog(
                     value = batchCount,
                     onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) batchCount = it },
                     label = { Text(Strings.batchCount) },
+                    trailingIcon = { Text("1–100", Modifier.padding(end = 12.dp), style = MaterialTheme.typography.labelLarge) },
+                    isError = (batchCount.toIntOrNull() ?: 0) !in 1..100,
                     placeholder = { Text("5") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Tag, null, modifier = Modifier.size(18.dp))
@@ -1621,82 +1496,11 @@ private fun BatchGenerateDialog(
                     )
                 )
 
-                Text(
-                    text = Strings.activationCodeType,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ActivationCodeType.values().forEach { type ->
-                        val theme = getCodeTypeTheme(type)
-                        val isSelected = codeType == type
-                        WtaChip(
-                            selected = isSelected,
-                            onClick = { codeType = type },
-                            label = getActivationTypeName(type),
-                            leadingIcon = theme.icon,
-                            showSelectedCheck = false,
-                            selectedContainerColor = theme.labelBg,
-                            selectedContentColor = theme.color
-                        )
-                    }
+                ActivationTypePicker(codeType) { codeType = it }
+                AnimatedVisibility(visible = codeType.offersRemainingDays()) {
+                    ActivationDuration(timeLimitDays, { timeLimitDays = it }, showRemainingDays) { showRemainingDays = it }
                 }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = Strings.codeLength,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "${codeLength.toInt()} ${Strings.chars}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Slider(
-                        value = codeLength,
-                        onValueChange = { codeLength = it },
-                        valueRange = com.webtoapp.core.activation.ActivationManager.MIN_CODE_LENGTH.toFloat()..com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH.toFloat(),
-                        steps = com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH - com.webtoapp.core.activation.ActivationManager.MIN_CODE_LENGTH - 1,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = codeType.offersRemainingDays()
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WtaTextField(
-                            value = timeLimitDays,
-                            onValueChange = { if (it.all { c -> c.isDigit() }) timeLimitDays = it },
-                            label = { Text(Strings.validityDays) },
-                            leadingIcon = { Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(18.dp)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                            )
-                        )
-                        ShowRemainingDaysOnLaunchButton(
-                            selected = showRemainingDays,
-                            onClick = { showRemainingDays = !showRemainingDays }
-                        )
-                    }
-                }
-
+                ActivationLength(codeLength) { codeLength = it }
                 AnimatedVisibility(
                     visible = codeType == ActivationCodeType.USAGE_LIMITED || codeType == ActivationCodeType.COMBINED
                 ) {
@@ -1713,23 +1517,15 @@ private fun BatchGenerateDialog(
                     )
                 }
 
-                WtaTextField(
-                    value = expiryDays,
-                    onValueChange = { if (it.all { c -> c.isDigit() }) expiryDays = it },
-                    label = { Text(Strings.activationCodeExpiryDays) },
-                    leadingIcon = { Icon(Icons.Outlined.Event, null, modifier = Modifier.size(18.dp)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                    )
-                )
+                ActivationExpiry(expiryDays) { expiryDays = it }
+
             }
         },
         confirmButton = {
             WtaButton(
+                enabled = (batchCount.toIntOrNull() ?: 0) in 1..100,
                 onClick = {
-                    val count = batchCount.toIntOrNull()?.coerceIn(1, 100) ?: 5
+                    val count = batchCount.toInt()
                     val timeLimitMs = when (codeType) {
                         ActivationCodeType.TIME_LIMITED, ActivationCodeType.COMBINED ->
                             timeLimitDays.toLongOrNull()?.let { TimeUnit.DAYS.toMillis(it) }
@@ -1751,7 +1547,7 @@ private fun BatchGenerateDialog(
                         type = codeType,
                         timeLimitMs = timeLimitMs,
                         usageLimit = usageLimitInt,
-                        length = codeLength.toInt(),
+                        length = codeLength,
                         expiresAt = expiresAt,
                         showRemainingDays = showRemainingDays && codeType.offersRemainingDays()
                     )
@@ -1812,8 +1608,9 @@ private fun BatchImportDialog(
     var input by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val nonEmptyLineCount = input.split("\n").count { it.isBlank().not() }
-    val validCount = parseBatchImportCodes(input, existingCodes).size
+    val nonEmptyLineCount = remember(input) { input.lineSequence().count { it.isNotBlank() } }
+    val parsed = remember(input, existingCodes) { parseBatchImportCodes(input, existingCodes) }
+    val validCount = parsed.size
 
     com.webtoapp.ui.design.WtaAlertDialog(
         onDismissRequest = onDismiss,
@@ -1826,7 +1623,17 @@ private fun BatchImportDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (LocalShowDescriptions.current) {
+                if (nonEmptyLineCount > 0) {
+                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(Strings.batchImportResult(validCount, nonEmptyLineCount - validCount),
+                                style = MaterialTheme.typography.labelLarge)
+                            LinearProgressIndicator(progress = { validCount.toFloat() / nonEmptyLineCount },
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                } else if (LocalShowDescriptions.current) {
                     Text(
                         text = Strings.batchImportCodesHint,
                         style = MaterialTheme.typography.bodySmall,
@@ -1841,19 +1648,11 @@ private fun BatchImportDialog(
                         input = it
                         errorText = null
                     },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     label = { Text(Strings.batchImportInputLabel) },
                     placeholder = { Text("VIPCODE01\nVIPCODE02\nVIPCODE03") },
                     isError = errorText != null,
-                    supportingText = {
-                        if (errorText != null) {
-                            Text(errorText!!, color = MaterialTheme.colorScheme.error)
-                        } else if (nonEmptyLineCount > 0) {
-                            Text(
-                                Strings.batchImportResult(validCount, nonEmptyLineCount - validCount),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            )
-                        }
-                    },
+                    supportingText = errorText?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
                     minLines = 5,
                     maxLines = 12,
                     modifier = Modifier.fillMaxWidth()
@@ -1863,7 +1662,7 @@ private fun BatchImportDialog(
         confirmButton = {
             WtaButton(
                 onClick = {
-                    val codes = parseBatchImportCodes(input, existingCodes)
+                    val codes = parsed
                     if (codes.isEmpty()) {
                         errorText = Strings.batchImportEmpty
                         return@WtaButton

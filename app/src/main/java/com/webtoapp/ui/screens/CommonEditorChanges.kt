@@ -322,7 +322,7 @@ internal fun commonChanges(saved: EditState, draft: EditState): List<CommonChang
         )
     )
     projections.add { restoreNotices(it) }
-    group(EditorConfigCard.SPECIAL, Strings.engineSelectTitle) {
+    group(EditorConfigCard.BROWSER_ADVANCED, Strings.engineSelectTitle) {
         copy(apkExportConfig = apkExportConfig.copy(engineType = it.apkExportConfig.engineType))
     }
     group(EditorConfigCard.SPECIAL, Strings.notificationConfigTitle) {

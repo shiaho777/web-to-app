@@ -2,15 +2,16 @@ package com.webtoapp.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
@@ -37,8 +39,9 @@ import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.WebApp
 import com.webtoapp.ui.design.*
 
-internal fun EditorConfigSection.headerIndex(type: AppType, hasError: Boolean): Int =
-    EditorConfigCard.entries.first { it.section == this && it.isVisible(type) }.listIndex(type, hasError) - 1
+internal fun EditorConfigSection.headerIndex(type: AppType, hasError: Boolean, external: Boolean = false): Int =
+    EditorConfigCard.entries.first { it.section == this && it.isVisible(type, external) }
+        .listIndex(type, hasError, external) - 1
 
 @Composable
 internal fun CommonSectionBar(
@@ -46,39 +49,20 @@ internal fun CommonSectionBar(
     onJump: (EditorConfigSection) -> Unit
 ) {
     val sections = EditorConfigSection.entries
-    val tabs = rememberLazyListState()
     val active by remember(list) {
         derivedStateOf {
-            val visible = list.layoutInfo.visibleItemsInfo
+            val first = list.layoutInfo.visibleItemsInfo.firstOrNull {
+                it.index >= list.firstVisibleItemIndex && it.offset + it.size > 0
+            }
             if (!list.canScrollForward && list.canScrollBackward) EditorConfigSection.EXPORT
-            else when (val key = visible.firstOrNull()?.key) {
+            else when (val key = first?.key) {
                 is EditorConfigCard -> key.section
                 is EditorConfigSection -> key
                 else -> EditorConfigSection.BASIC
             }
         }
     }
-    LaunchedEffect(active) {
-        val layout = tabs.layoutInfo
-        val item = layout.visibleItemsInfo.firstOrNull { it.key == active }
-        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
-            tabs.animateScrollToItem(active.ordinal)
-        }
-    }
-    LazyRow(
-        state = tabs,
-        contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Tiny),
-        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-    ) {
-        items(sections, key = { it }) { section ->
-            WtaChip(
-                label = section.title,
-                selected = active == section,
-                onClick = { onJump(section) },
-                showSelectedCheck = false
-            )
-        }
-    }
+    WtaCategoryTabs(sections.map { it.title }, active.ordinal) { onJump(sections[it]) }
 }
 
 @Composable
@@ -163,20 +147,7 @@ internal fun CommonProjectHeading(app: WebApp, previewIssue: String?) {
 @Composable
 internal fun CommonSearchField(query: String, update: (String) -> Unit, submit: () -> Unit) {
     val request = remember { FocusRequester() }
-    WtaTextField(
-        value = query,
-        onValueChange = update,
-        placeholder = Strings.editorSearchPlaceholder,
-        leadingIcon = Icons.Outlined.Search,
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(end = WtaSpacing.Medium).focusRequester(request),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { submit() }),
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                WtaIconButton({ update(""); request.requestFocus() }, Icons.Outlined.Close, Strings.clear)
-            }
-        }
-    )
+    WtaSearchField(query, update, Modifier.padding(end = WtaSpacing.Medium).focusRequester(request),
+        placeholder = Strings.editorSearchPlaceholder, onSearch = submit)
     LaunchedEffect(request) { request.requestFocus() }
 }

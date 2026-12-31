@@ -1,268 +1,175 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.design.WtaTextField
-import com.webtoapp.ui.design.wtaSettingChildrenVisible
-import com.webtoapp.ui.design.wtaSettingAnchor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.appearance.DeviceDisguiseConfig
-import com.webtoapp.core.appearance.DeviceType
 import com.webtoapp.core.appearance.DevicePresets
+import com.webtoapp.core.appearance.DeviceType
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.ifDescriptionsShown
-import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaToggleRow
-import com.webtoapp.ui.design.WtaSectionDivider
-import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.ifDescriptionsShown
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private fun DeviceDisguiseConfig.presetSummary(defaultName: String) = WtaPreset(
+    title = deviceModelName.ifBlank { deviceModel.ifBlank { defaultName } },
+    detail = buildList {
+        add(deviceOS.displayName)
+        if (screenWidth > 0 && screenHeight > 0) add("$screenWidth × $screenHeight")
+        if (pixelDensity > 0) add("DPR $pixelDensity")
+    }.joinToString("  ·  "),
+    keywords = deviceBrand.displayName + " " + deviceModel
+)
+
 @Composable
 fun DeviceDisguiseCard(
     config: DeviceDisguiseConfig,
     onConfigChange: (DeviceDisguiseConfig) -> Unit
 ) {
-    var showCustomDevice by remember { mutableStateOf(false) }
-
-    var customModelName by remember { mutableStateOf("") }
-    var customModelId by remember { mutableStateOf("") }
-    var customScreenW by remember { mutableStateOf("") }
-    var customScreenH by remember { mutableStateOf("") }
-    var customDensity by remember { mutableStateOf("") }
-
-    val isEnabled = config.enabled
-
+    val enabled = config.enabled
+    var custom by rememberWtaSettingExpansion(Strings.deviceCustomDevice)
     WtaSettingCard {
         WtaToggleRow(
-            icon = Icons.Outlined.DevicesOther,
-            title = Strings.deviceDisguiseTitle,
-            checked = isEnabled,
-            onCheckedChange = { onConfigChange(config.copy(enabled = it)) }
+            icon = Icons.Outlined.DevicesOther, title = Strings.deviceDisguiseTitle,
+            checked = enabled, onCheckedChange = { onConfigChange(config.copy(enabled = it)) }
         )
-
         AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.deviceDisguiseTitle, isEnabled),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
+            visible = wtaSettingChildrenVisible(Strings.deviceDisguiseTitle, enabled),
+            enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
             Column {
-                WtaSectionDivider()
-
-                Text(
-                    text = Strings.deviceQuickSelect,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(
-                        start = WtaSpacing.RowHorizontal,
-                        top = WtaSpacing.ContentGap,
-                        bottom = WtaSpacing.ContentGap
-                    ).wtaSettingAnchor(Strings.deviceQuickSelect)
+                val types = listOf(
+                    Triple(DeviceType.PHONE, Strings.deviceTypePhone, Icons.Outlined.PhoneAndroid),
+                    Triple(DeviceType.TABLET, Strings.deviceTypeTablet, Icons.Outlined.TabletMac),
+                    Triple(DeviceType.DESKTOP, Strings.deviceTypeDesktop, Icons.Outlined.DesktopWindows),
+                    Triple(DeviceType.LAPTOP, Strings.deviceTypeLaptop, Icons.Outlined.Laptop),
+                    Triple(DeviceType.WATCH, Strings.deviceTypeWatch, Icons.Outlined.Watch)
                 )
-
-                val deviceTypes = listOf(
-                    DeviceType.PHONE to Strings.deviceTypePhone,
-                    DeviceType.TABLET to Strings.deviceTypeTablet,
-                    DeviceType.DESKTOP to Strings.deviceTypeDesktop,
-                    DeviceType.LAPTOP to Strings.deviceTypeLaptop,
-                    DeviceType.WATCH to Strings.deviceTypeWatch
-                )
-
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = WtaSpacing.RowHorizontal),
-                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                val typeIndex = types.indexOfFirst { it.first == config.deviceType }
+                Column(
+                    Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
-                    deviceTypes.forEach { (type, label) ->
-                        WtaChip(
-                            selected = config.deviceType == type,
-                            onClick = {
-                                val presets = DevicePresets.getPresetsForType(type)
-                                if (presets.isNotEmpty()) {
-                                    onConfigChange(presets.first().toConfig())
-                                } else {
-                                    onConfigChange(config.copy(deviceType = type))
-                                }
-                            },
-                            label = label,
-                            showSelectedCheck = false
-                        )
+                    fun choose(index: Int) {
+                        val type = types[index].first
+                        if (type == config.deviceType) return
+                        val preset = DevicePresets.getPresetsForType(type).firstOrNull() ?: return
+                        custom = false
+                        onConfigChange(preset.toConfig())
+                    }
+                    val labels = types.map { it.second }
+                    Box(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.deviceQuickSelect)) {
+                        if (typeIndex >= 0) {
+                            WtaCategoryTabs(labels, typeIndex, embedded = true, enabled = enabled, onSelect = { choose(it) })
+                        } else {
+                            WtaAdaptiveChoices(labels, typeIndex, enabled, onSelect = { choose(it) })
+                        }
+                    }
+                    val presets = DevicePresets.getPresetsForType(config.deviceType)
+                    val items = remember(config.deviceType) {
+                        presets.map { it.toConfig().presetSummary(it.name).copy(title = it.name) }
+                    }
+                    val index = presets.indexOfFirst {
+                        !config.isCustomDevice && it.model == config.deviceModel && it.brand == config.deviceBrand
+                    }
+                    WtaPresetField(
+                        title = Strings.devicePopularPresets,
+                        value = items.getOrNull(index) ?: config.presetSummary(Strings.defaultLabel),
+                        icon = types.getOrNull(typeIndex)?.third ?: Icons.Outlined.Devices,
+                        options = items, selected = index, enabled = enabled, searchable = true
+                    ) {
+                        custom = false
+                        val next = presets[it].toConfig()
+                        onConfigChange(next.copy(isDesktopViewport = config.isDesktopViewport || next.isDesktopViewport))
                     }
                 }
-
-                Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-                WtaSectionDivider()
-
-                Text(
-                    text = Strings.devicePopularPresets,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(
-                        start = WtaSpacing.RowHorizontal,
-                        top = WtaSpacing.ContentGap,
-                        bottom = WtaSpacing.ContentGap
-                    ).wtaSettingAnchor(Strings.devicePopularPresets)
-                )
-
-                val presets = DevicePresets.getPresetsForType(config.deviceType)
-
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = WtaSpacing.RowHorizontal),
-                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                ) {
-                    presets.forEach { preset ->
-                        WtaChip(
-                            selected = config.deviceModel == preset.model &&
-                                    config.deviceBrand == preset.brand,
-                            onClick = {
-                                onConfigChange(preset.toConfig().copy(
-                                    deviceType = config.deviceType
-                                ))
-                            },
-                            label = preset.name,
-                            showSelectedCheck = false
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-                WtaSectionDivider()
-
-                AnimatedVisibility(
-                    visible = config.deviceType !in listOf(DeviceType.DESKTOP, DeviceType.LAPTOP),
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
+                if (config.deviceType !in listOf(DeviceType.DESKTOP, DeviceType.LAPTOP) || wtaSettingRequested(Strings.deviceDesktopViewport)) {
                     WtaToggleRow(
                         title = Strings.deviceDesktopViewport,
                         subtitle = Strings.deviceDesktopViewportHint.ifDescriptionsShown(),
                         checked = config.isDesktopViewport,
-                        onCheckedChange = {
-                            onConfigChange(config.copy(isDesktopViewport = it))
-                        }
+                        enabled = enabled && config.deviceType !in listOf(DeviceType.DESKTOP, DeviceType.LAPTOP),
+                        onCheckedChange = { onConfigChange(config.copy(isDesktopViewport = it)) }
                     )
                 }
-
-                WtaToggleRow(
+                WtaChoiceRow(
                     title = Strings.deviceCustomDevice,
-                    subtitle = Strings.deviceCustomDeviceHint.ifDescriptionsShown(),
-                    checked = showCustomDevice || config.isCustomDevice,
-                    onCheckedChange = {
-                        showCustomDevice = it
-                        if (it && config.deviceModelName.isNotBlank()) {
-                            customModelName = config.deviceModelName
-                            customModelId = config.deviceModel
-                            customScreenW = if (config.screenWidth > 0) config.screenWidth.toString() else ""
-                            customScreenH = if (config.screenHeight > 0) config.screenHeight.toString() else ""
-                            customDensity = if (config.pixelDensity > 0) config.pixelDensity.toString() else ""
-                        }
-                    }
+                    value = if (config.isCustomDevice) config.deviceModelName else "",
+                    enabled = enabled, isExpanded = custom, onClick = { custom = !custom }
                 )
-
-                AnimatedVisibility(
-                    visible = wtaSettingChildrenVisible(Strings.deviceCustomDevice, showCustomDevice || config.isCustomDevice),
-                    enter = CardExpandTransition,
-                    exit = CardCollapseTransition
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-                        Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-
-                        WtaTextField(
-                            value = customModelName,
-                            onValueChange = { customModelName = it },
-                            label = { Text(Strings.deviceCustomName, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomName)) },
-                            placeholder = { Text("Galaxy S26 Ultra") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        WtaTextField(
-                            value = customModelId,
-                            onValueChange = { customModelId = it },
-                            label = { Text(Strings.deviceCustomModelId, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomModelId)) },
-                            placeholder = { Text("SM-S938B") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            WtaTextField(
-                                value = customScreenW,
-                                onValueChange = { customScreenW = it.filter { c -> c.isDigit() } },
-                                label = { Text(Strings.deviceCustomWidth, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomWidth)) },
-                                placeholder = { Text("1920") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                            WtaTextField(
-                                value = customScreenH,
-                                onValueChange = { customScreenH = it.filter { c -> c.isDigit() } },
-                                label = { Text(Strings.deviceCustomHeight, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomHeight)) },
-                                placeholder = { Text("1080") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        WtaTextField(
-                            value = customDensity,
-                            onValueChange = { customDensity = it },
-                            label = { Text(Strings.deviceCustomDensity, modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomDensity)) },
-                            placeholder = { Text("2.0") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        FilledTonalButton(
-                            onClick = {
-                                onConfigChange(config.copy(
-                                    deviceModelName = customModelName.ifBlank { "Custom Device" },
-                                    deviceModel = customModelId.ifBlank { "CUSTOM-${System.currentTimeMillis()}" },
-                                    screenWidth = customScreenW.toIntOrNull() ?: 0,
-                                    screenHeight = customScreenH.toIntOrNull() ?: 0,
-                                    pixelDensity = customDensity.toFloatOrNull() ?: 0f,
-                                    isCustomDevice = true
-                                ))
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            enabled = customModelName.isNotBlank()
-                        ) {
-                            Icon(
-                                Icons.Outlined.Save,
-                                null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(Strings.deviceCustomApply)
-                        }
-
-                        Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
+                AnimatedVisibility(visible = custom, enter = CardExpandTransition, exit = CardCollapseTransition) {
+                    DeviceEditor(config) {
+                        custom = false
+                        onConfigChange(it)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
             }
+        }
+    }
+}
+
+@Composable
+private fun DeviceEditor(config: DeviceDisguiseConfig, apply: (DeviceDisguiseConfig) -> Unit) {
+    var name by rememberSaveable(config.deviceModelName) { mutableStateOf(config.deviceModelName) }
+    var model by rememberSaveable(config.deviceModel) { mutableStateOf(config.deviceModel) }
+    var width by rememberSaveable(config.screenWidth) { mutableStateOf(config.screenWidth.takeIf { it > 0 }?.toString().orEmpty()) }
+    var height by rememberSaveable(config.screenHeight) { mutableStateOf(config.screenHeight.takeIf { it > 0 }?.toString().orEmpty()) }
+    var density by rememberSaveable(config.pixelDensity) { mutableStateOf(config.pixelDensity.takeIf { it > 0 }?.toString().orEmpty()) }
+    val dpr = density.replace(',', '.').toFloatOrNull()
+    val invalidDpr = density.isNotBlank() && (dpr == null || !dpr.isFinite() || dpr <= 0f)
+    fun invalid(value: String) = value.isNotEmpty() && (value.toIntOrNull() ?: 0) <= 0
+    Column(
+        Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+    ) {
+        WtaTextField(name, { name = it }, label = Strings.deviceCustomName, placeholder = "Galaxy S26 Ultra",
+            singleLine = true, enabled = config.enabled, modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.deviceCustomName))
+        WtaTextField(model, { model = it }, label = Strings.deviceCustomModelId, placeholder = "SM-S938B",
+            singleLine = true, enabled = config.enabled, modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.deviceCustomModelId))
+        Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            WtaTextField(width, { width = it.filter(Char::isDigit) }, label = Strings.deviceCustomWidth, placeholder = "1920",
+                singleLine = true, enabled = config.enabled, isError = invalid(width), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.deviceCustomWidth))
+            WtaTextField(height, { height = it.filter(Char::isDigit) }, label = Strings.deviceCustomHeight, placeholder = "1080",
+                singleLine = true, enabled = config.enabled, isError = invalid(height), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.deviceCustomHeight))
+        }
+        WtaTextField(density, { density = it }, label = Strings.deviceCustomDensity, placeholder = "2.0",
+            singleLine = true, enabled = config.enabled, isError = invalidDpr,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.deviceCustomDensity))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            val metrics = listOfNotNull(
+                if (width.isNotBlank() && height.isNotBlank() && !invalid(width) && !invalid(height)) "$width × $height" else null,
+                if (dpr != null && !invalidDpr) "DPR $dpr" else null
+            )
+            Text(metrics.joinToString("  ·  "), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(
+                onClick = {
+                    apply(config.copy(
+                        deviceModelName = name.trim(), deviceModel = model.trim().ifBlank { "CUSTOM-" + System.currentTimeMillis() },
+                        screenWidth = width.toIntOrNull() ?: 0, screenHeight = height.toIntOrNull() ?: 0,
+                        pixelDensity = dpr ?: 0f, isCustomDevice = true
+                    ))
+                },
+                enabled = config.enabled && name.isNotBlank() && !invalidDpr && !invalid(width) && !invalid(height),
+                modifier = Modifier.wtaSettingAnchor(Strings.deviceCustomApply)
+            ) { Text(Strings.deviceCustomApply) }
         }
     }
 }

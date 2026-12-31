@@ -1,25 +1,33 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.core.errorpage.ErrorPageStyle
+import com.webtoapp.core.errorpage.MiniGameType
+import com.webtoapp.core.errorpage.ErrorPageMode
+import com.webtoapp.core.kernel.projectUserAgent
+import com.webtoapp.core.kernel.browserIdentity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -29,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +48,10 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.BuildConfig
 import com.webtoapp.core.i18n.Strings
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import com.webtoapp.ui.theme.LocalIsDarkTheme
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
@@ -49,6 +62,8 @@ import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.util.MediaStorage
 import kotlinx.coroutines.launch
+import com.webtoapp.core.webview.LongPressHandler.LongPressResult
+import com.webtoapp.ui.components.PressMenu
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -60,376 +75,71 @@ fun LongPressMenuCard(
 ) {
     val enabled = style != LongPressMenuStyle.DISABLED
 
-    data class StyleOption(
-        val style: LongPressMenuStyle,
-        val name: String,
-        val desc: String,
-        val icon: ImageVector,
-        val accentColor: Color
+    val options = listOf(
+        Triple(LongPressMenuStyle.FULL, Strings.longPressMenuStyleFull, Strings.longPressMenuStyleFullDesc),
+        Triple(LongPressMenuStyle.SIMPLE, Strings.longPressMenuStyleSimple, Strings.longPressMenuStyleSimpleDesc),
+        Triple(LongPressMenuStyle.IOS, Strings.longPressMenuStyleIos, Strings.longPressMenuStyleIosDesc),
+        Triple(LongPressMenuStyle.FLOATING, Strings.longPressMenuStyleFloating, Strings.longPressMenuStyleFloatingDesc),
+        Triple(LongPressMenuStyle.CONTEXT, Strings.longPressMenuStyleContext, Strings.longPressMenuStyleContextDesc)
     )
-
-    val styleOptions = listOf(
-        StyleOption(LongPressMenuStyle.FULL, Strings.longPressMenuStyleFull, Strings.longPressMenuStyleFullDesc, Icons.AutoMirrored.Outlined.ViewList, com.webtoapp.ui.theme.AppColors.NeutralAccent),
-        StyleOption(LongPressMenuStyle.SIMPLE, Strings.longPressMenuStyleSimple, Strings.longPressMenuStyleSimpleDesc, Icons.Outlined.ViewAgenda, com.webtoapp.ui.theme.AppColors.NeutralAccent),
-        StyleOption(LongPressMenuStyle.IOS, Strings.longPressMenuStyleIos, Strings.longPressMenuStyleIosDesc, Icons.Outlined.PhoneIphone, com.webtoapp.ui.theme.AppColors.NeutralAccent),
-        StyleOption(LongPressMenuStyle.FLOATING, Strings.longPressMenuStyleFloating, Strings.longPressMenuStyleFloatingDesc, Icons.Outlined.BubbleChart, com.webtoapp.ui.theme.AppColors.NeutralAccent),
-        StyleOption(LongPressMenuStyle.CONTEXT, Strings.longPressMenuStyleContext, Strings.longPressMenuStyleContextDesc, Icons.Outlined.Mouse, com.webtoapp.ui.theme.AppColors.NeutralAccent)
-    )
-
-    val selectedOption = styleOptions.find { it.style == style } ?: styleOptions[0]
-
-    WtaSettingCard {
-            WtaToggleRow(
-                icon = Icons.AutoMirrored.Outlined.ListAlt,
-                title = Strings.longPressMenuSettings,
-                checked = enabled,
-                onCheckedChange = { checked ->
-                    onStyleChange(
-                        if (checked) LongPressMenuStyle.FULL
-                        else LongPressMenuStyle.DISABLED
-                    )
-                }
-            )
-
-            AnimatedVisibility(
-                visible = wtaSettingChildrenVisible(Strings.longPressMenuSettings, enabled),
-                enter = CardExpandTransition,
-                exit = CardCollapseTransition
-            ) {
-                Column {
-                    WtaSectionDivider()
-
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                    ) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            styleOptions.forEach { option ->
-                                val isSelected = option.style == style
-                                WtaChip(
-                                    selected = isSelected,
-                                    onClick = { onStyleChange(option.style) },
-                                    label = option.name,
-                                    modifier = Modifier.wtaSettingAnchor(option.name),
-                                    leadingIcon = option.icon,
-                                    showSelectedCheck = false
-                                )
-                            }
-                        }
-
-                        Crossfade(
-                            targetState = selectedOption,
-                            animationSpec = tween(
-                                durationMillis = 300,
-                                easing = FastOutSlowInEasing
-                            ),
-                            label = "styleDetailCrossfade"
-                        ) { currentOption ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current)
-                                    Color.White.copy(alpha = 0.06f)
-                                else
-                                    currentOption.accentColor.copy(alpha = 0.04f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    currentOption.accentColor.copy(alpha = 0.15f)
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .background(
-                                                    color = currentOption.accentColor.copy(alpha = 0.12f),
-                                                    shape = RoundedCornerShape(8.dp)
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                currentOption.icon,
-                                                contentDescription = null,
-                                                tint = currentOption.accentColor,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                                            Text(
-                                                text = currentOption.name,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = currentOption.accentColor
-                                            )
-                                        }
-                                    }
-
-                                    if (currentOption.style != LongPressMenuStyle.DISABLED) {
-                                        LongPressMenuStylePreview(
-                                            style = currentOption.style,
-                                            accentColor = currentOption.accentColor
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    WtaSectionDivider()
-                    WtaToggleRow(
-                        title = Strings.longPressHapticOnActionOnly,
-                        subtitle = Strings.longPressHapticOnActionOnlyDesc.ifDescriptionsShown(),
-                        checked = hapticOnActionOnly,
-                        onCheckedChange = onHapticOnActionOnlyChange
-                    )
-                }
-            }
+    var last by rememberSaveable { mutableStateOf(LongPressMenuStyle.FULL) }
+    var sample by remember { mutableStateOf<Int?>(null) }
+    sample?.let { target ->
+        val result = when (target) {
+            0 -> LongPressResult.ImageLink("https://example.org/coast.jpg", "https://example.org/gallery")
+            1 -> LongPressResult.Link("https://example.org/journal", Strings.playerSampleTitle)
+            else -> LongPressResult.Video("https://example.org/coast.mp4")
+        }
+        PressMenu(style, result, { sample = null }, {}, {}, {}, {}, sample = true)
     }
-}
-
-@Composable
-private fun LongPressMenuStylePreview(
-    style: LongPressMenuStyle,
-    accentColor: Color
-) {
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp)
-            .background(
-                color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current)
-                    Color.White.copy(alpha = 0.05f)
-                else
-                    Color.White.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .padding(10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        when (style) {
-            LongPressMenuStyle.FULL, LongPressMenuStyle.SIMPLE -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp
+    WtaSettingCard {
+        WtaToggleRow(
+            icon = Icons.AutoMirrored.Outlined.ListAlt, title = Strings.longPressMenuSettings, checked = enabled,
+            onCheckedChange = {
+                if (enabled) last = style
+                onStyleChange(if (it) last else LongPressMenuStyle.DISABLED)
+            }
+        )
+        AnimatedVisibility(
+            visible = wtaSettingChildrenVisible(Strings.longPressMenuSettings, enabled),
+            enter = CardExpandTransition, exit = CardCollapseTransition
+        ) {
+            Column {
+                Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                    WtaCategoryTabs(
+                        labels = options.map { it.second },
+                        index = options.indexOfFirst { it.first == style }.coerceAtLeast(0),
+                        embedded = true,
+                        enabled = enabled
+                    ) { onStyleChange(options[it].first) }
+                    if (enabled && LocalShowDescriptions.current) {
+                        Text(options.first { it.first == style }.third, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(Strings.announcementSample, Modifier.padding(top = WtaSpacing.Tiny).wtaSettingAnchor(Strings.preview),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    FlowRow(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.large),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(28.dp)
-                                    .height(3.dp)
-                                    .background(
-                                        color = onSurfaceColor.copy(alpha = 0.3f),
-                                        shape = RoundedCornerShape(2.dp)
-                                    )
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            repeat(if (style == LongPressMenuStyle.FULL) 3 else 2) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .background(accentColor.copy(alpha = 0.2f), CircleShape)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(weight = 1f, fill = true)
-                                            .height(10.dp)
-                                            .background(
-                                                onSurfaceColor.copy(alpha = 0.12f),
-                                                RoundedCornerShape(4.dp)
-                                            )
-                                    )
-                                }
+                        listOf(Strings.longPressMenuImage to Icons.Outlined.Image, Strings.longPressMenuLink to Icons.Outlined.Link,
+                            Strings.longPressMenuVideo to Icons.Outlined.VideoFile).forEachIndexed { index, (label, icon) ->
+                            TextButton(onClick = { sample = index }, enabled = enabled, modifier = Modifier.wtaSettingAnchor(label)) {
+                                Icon(icon, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(label)
                             }
                         }
                     }
                 }
+                WtaToggleRow(
+                    title = Strings.longPressHapticOnActionOnly,
+                    subtitle = Strings.longPressHapticOnActionOnlyDesc.ifDescriptionsShown(),
+                    checked = hapticOnActionOnly, enabled = enabled,
+                    onCheckedChange = onHapticOnActionOnlyChange
+                )
             }
-
-            LongPressMenuStyle.IOS -> {
-                Surface(
-                    modifier = Modifier.width(160.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    tonalElevation = 6.dp
-                ) {
-                    Column {
-                        repeat(3) { index ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(60.dp)
-                                        .height(10.dp)
-                                        .background(
-                                            onSurfaceColor.copy(alpha = 0.15f),
-                                            RoundedCornerShape(3.dp)
-                                        )
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(14.dp)
-                                        .background(
-                                            accentColor.copy(alpha = 0.25f),
-                                            CircleShape
-                                        )
-                                )
-                            }
-                            if (index < 2) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 14.dp),
-                                    color = onSurfaceColor.copy(alpha = 0.08f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            LongPressMenuStyle.FLOATING -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.Center),
-                        shape = CircleShape,
-                        color = accentColor,
-                        tonalElevation = 6.dp
-                    ) {
-                        Box(
-                            modifier = Modifier.size(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    val positions = listOf(
-                        Alignment.TopCenter, Alignment.CenterStart,
-                        Alignment.CenterEnd, Alignment.BottomCenter
-                    )
-                    val icons = listOf(
-                        Icons.Default.Download, Icons.Default.ContentCopy,
-                        Icons.Default.Share, Icons.Default.OpenInBrowser
-                    )
-                    positions.forEachIndexed { idx, align ->
-                        Surface(
-                            modifier = Modifier
-                                .align(align)
-                                .padding(
-                                    when (align) {
-                                        Alignment.TopCenter -> PaddingValues(top = 4.dp)
-                                        Alignment.BottomCenter -> PaddingValues(bottom = 4.dp)
-                                        Alignment.CenterStart -> PaddingValues(start = 16.dp)
-                                        Alignment.CenterEnd -> PaddingValues(end = 16.dp)
-                                        else -> PaddingValues(0.dp)
-                                    }
-                                ),
-                            shape = CircleShape,
-                            color = accentColor.copy(alpha = 0.65f - idx * 0.08f),
-                            tonalElevation = 3.dp
-                        ) {
-                            Box(
-                                modifier = Modifier.size(30.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(icons[idx], null, tint = Color.White, modifier = Modifier.size(15.dp))
-                            }
-                        }
-                    }
-                }
-            }
-
-            LongPressMenuStyle.CONTEXT -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.TopStart
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .padding(start = 16.dp, top = 12.dp)
-                            .width(120.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 6.dp
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 3.dp)) {
-                            repeat(4) { index ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            if (index == 0) accentColor.copy(alpha = 0.08f)
-                                            else Color.Transparent
-                                        )
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .background(
-                                                if (index == 0) accentColor
-                                                else onSurfaceColor.copy(alpha = 0.25f),
-                                                RoundedCornerShape(3.dp)
-                                            )
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(weight = 1f, fill = true)
-                                            .height(8.dp)
-                                            .background(
-                                                onSurfaceColor.copy(alpha = 0.15f),
-                                                RoundedCornerShape(3.dp)
-                                            )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            LongPressMenuStyle.DISABLED -> {}
         }
     }
 }
@@ -443,6 +153,13 @@ fun AdBlockCard(
 ) {
     var newRule by remember { mutableStateOf("") }
     var showSubscriptionDialog by remember { mutableStateOf(false) }
+    var showLibrary by remember { mutableStateOf(false) }
+    var libraryOpened by remember { mutableStateOf(false) }
+    val library = if (libraryOpened) androidx.lifecycle.viewmodel.compose.viewModel<HostsLibraryModel>() else null
+    fun openLibrary() {
+        libraryOpened = true
+        showLibrary = true
+    }
     val enabled = editState.adBlockEnabled
     val rules = editState.adBlockRules
     val subscriptions = editState.adBlockSubscriptions
@@ -456,191 +173,95 @@ fun AdBlockCard(
         adBlocker.hydrateSourcesMetadata(context)
         hostsEpoch += 1
     }
-    val downloadedSources = remember(allSources) {
+    val downloadedSources = library?.takeIf { it.loaded }?.lists?.map { it.source } ?: remember(allSources, hostsEpoch) {
         allSources.filter { adBlocker.isHostsSourceDownloaded(it.url) }
     }
     val validSubscriptions = subscriptions.filter { url -> downloadedSources.any { it.url == url } }
 
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(com.webtoapp.ui.design.WtaRadius.Control))
-                            .background(
-                                if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Shield,
-                            contentDescription = null,
-                            tint = if (enabled) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = Strings.adBlocking,
-                            modifier = Modifier.wtaSettingAnchor(Strings.adBlocking),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (enabled && validSubscriptions.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = Strings.adBlockSubscriptionsCount.format(validSubscriptions.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-                com.webtoapp.ui.design.WtaSwitch(
-                    checked = enabled,
-                    onCheckedChange = onEnabledChange
-                )
-            }
-
+    WtaSettingCard {
+        Column {
+            WtaToggleRow(
+                icon = Icons.Outlined.Shield,
+                title = Strings.adBlocking,
+                subtitle = if (enabled) listOfNotNull(
+                    Strings.adBlockSubscriptionsCount.format(validSubscriptions.size).takeIf { validSubscriptions.isNotEmpty() },
+                    Strings.rulesCount.format(rules.size).takeIf { rules.isNotEmpty() }
+                ).joinToString("  ·  ").ifBlank { null } else null,
+                checked = enabled,
+                onCheckedChange = onEnabledChange
+            )
             AnimatedVisibility(
                 visible = wtaSettingChildrenVisible(Strings.adBlocking, enabled),
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Spacer(Modifier.height(14.dp))
-                    if (validSubscriptions.isEmpty()) {
-                        com.webtoapp.ui.design.WtaCard(
-                            tone = com.webtoapp.ui.design.WtaCardTone.Surface,
-                            shape = RoundedCornerShape(com.webtoapp.ui.design.WtaRadius.Chip),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Outlined.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    if (downloadedSources.isEmpty()) Strings.adBlockNoDownloadedSourcesShort
-                                    else Strings.adBlockNoSubscriptionSelected,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (downloadedSources.isNotEmpty()) {
-                                    IconButton(onClick = { showSubscriptionDialog = true }) {
-                                        Icon(
-                                            Icons.Outlined.Add,
-                                            contentDescription = Strings.add,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    } else {
+                Column(
+                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.RowHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                ) {
+                    val names = downloadedSources.filter { it.url in validSubscriptions }.map { it.name }
+                    val summary = when {
+                        downloadedSources.isEmpty() -> Strings.adBlockAddMoreSources
+                        names.isEmpty() -> Strings.adBlockNoSubscriptionSelected
+                        else -> Strings.adBlockSubscriptionsCount.format(names.size)
+                    }
+                    Surface(
+                        enabled = enabled,
+                        onClick = { if (downloadedSources.isEmpty()) openLibrary() else showSubscriptionDialog = true },
+                        shape = RoundedCornerShape(WtaRadius.Control),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.adBlockSelectSubscriptions)
+                            .wtaSettingAnchor(Strings.adBlockEnabledSourcesLabel)
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            Modifier.padding(WtaSpacing.ContentGap),
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = Strings.adBlockEnabledSourcesLabel,
-                                modifier = Modifier.wtaSettingAnchor(Strings.adBlockEnabledSourcesLabel),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            IconButton(
-                                onClick = {
-                                    onSubscriptionsChange(emptyList())
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.DeleteSweep,
-                                    contentDescription = Strings.clearAll,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                                Icon(Icons.Outlined.FilterList, null, Modifier.padding(10.dp).size(22.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(Strings.adBlockSubscriptions, style = MaterialTheme.typography.titleSmall)
+                                Text(summary, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (downloadedSources.isEmpty()) {
+                                Icon(Icons.Outlined.AddCircleOutline, Strings.adBlockAddMoreSources, Modifier.size(24.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                            } else {
+                                Icon(Icons.Outlined.Tune, Strings.adBlockSelectSubscriptions, Modifier.size(20.dp))
                             }
                         }
-                        validSubscriptions.forEach { url ->
-                            val source = downloadedSources.firstOrNull { it.url == url }
-                            com.webtoapp.ui.design.WtaCard(
-                                tone = com.webtoapp.ui.design.WtaCardTone.Elevated,
-                                shape = RoundedCornerShape(com.webtoapp.ui.design.WtaRadius.Chip),
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Shield,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        source?.name ?: url,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    IconButton(onClick = {
-                                        onSubscriptionsChange(subscriptions.filter { it != url })
-                                    }) {
-                                        Icon(
-                                            Icons.Outlined.Close,
-                                            contentDescription = Strings.delete,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                    }
+                    if (downloadedSources.isNotEmpty()) {
+                        TextButton(onClick = ::openLibrary, enabled = enabled, modifier = Modifier.align(Alignment.End)) {
+                            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                            Text(Strings.adBlockAddMoreSources)
+                        }
+                    }
+                    if (validSubscriptions.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(Strings.adBlockEnabledSourcesLabel, Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            TextButton(onClick = { onSubscriptionsChange(emptyList()) }) { Text(Strings.clearAll) }
+                        }
+                        WtaPagedItems(validSubscriptions, 3, { url ->
+                            (downloadedSources.firstOrNull { it.url == url }?.name ?: "") + " " + url
+                        }) { _, url ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(downloadedSources.firstOrNull { it.url == url }?.name ?: url,
+                                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                IconButton(onClick = { onSubscriptionsChange(subscriptions.filter { it != url }) }) {
+                                    Icon(Icons.Outlined.RemoveCircleOutline, Strings.delete)
                                 }
                             }
                         }
                     }
-
-                    if (downloadedSources.isNotEmpty()) {
-                        WtaButton(
-                            onClick = { showSubscriptionDialog = true },
-                            leadingIcon = Icons.Outlined.Add,
-                            text = if (validSubscriptions.isEmpty()) Strings.adBlockSelectSubscriptions
-                                else Strings.adBlockAddMoreSources,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    com.webtoapp.ui.design.WtaDivider()
-
                     CustomRulesSection(
                         rules = rules,
-                        rulesCount = rules.size,
+                        enabled = enabled,
                         newRule = newRule,
                         onNewRuleChange = { newRule = it },
                         onRulesChange = onRulesChange
@@ -650,6 +271,25 @@ fun AdBlockCard(
         }
     }
 
+    if (showLibrary) {
+        Dialog(onDismissRequest = { showLibrary = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val view = LocalView.current
+            val dark = LocalIsDarkTheme.current
+            SideEffect {
+                (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                    val controller = WindowCompat.getInsetsController(window, view)
+                    controller.isAppearanceLightStatusBars = !dark
+                    controller.isAppearanceLightNavigationBars = !dark
+                }
+            }
+            CompositionLocalProvider(LocalSettingGroupShape provides null) {
+                Surface(Modifier.fillMaxSize()) {
+                    HostsAdBlockScreen(onBack = { showLibrary = false })
+                }
+            }
+        }
+    }
     if (showSubscriptionDialog) {
         AdBlockSubscriptionSelectorDialog(
             allSources = downloadedSources,
@@ -670,169 +310,37 @@ fun AdBlockSubscriptionSelectorDialog(
     onSelectionChange: (Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredSources = allSources.filter { source ->
-        searchQuery.isBlank() ||
-            source.name.contains(searchQuery, ignoreCase = true) ||
-            source.description.contains(searchQuery, ignoreCase = true)
-    }
-
-    val allFilteredSelected = filteredSources.isNotEmpty() &&
-        filteredSources.all { it.url in selectedUrls }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        WtaCard(
-            modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.85f),
-            tone = WtaCardTone.Surface,
-            contentPadding = PaddingValues(0.dp),
-            shape = RoundedCornerShape(WtaRadius.Card)
-        ) {
-            Column {
-                TopAppBar(
-                    title = { Text(Strings.adBlockSelectSubscriptions, modifier = Modifier.wtaSettingAnchor(Strings.adBlockSelectSubscriptions)) },
-                    navigationIcon = {
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, Strings.btnCancel)
-                        }
-                    },
-                    actions = {
-                        TextButton(onClick = onDismiss) {
-                            Text(Strings.doneWithCount.format(selectedUrls.size))
-                        }
-                    }
+    WtaSelectionSheet(
+        title = Strings.adBlockSelectSubscriptions,
+        searchable = true,
+        onDismiss = onDismiss,
+        confirm = Strings.doneWithCount.format(selectedUrls.size)
+    ) { query ->
+        val term = query.trim()
+        val matches = allSources.filter {
+            it.name.contains(term, true) || it.description.contains(term, true) || it.url.contains(term, true)
+        }
+        if (matches.isEmpty()) {
+            Text(Strings.hostsNoMatch, Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            val urls = matches.mapTo(mutableSetOf()) { it.url }
+            val allSelected = selectedUrls.containsAll(urls)
+            TextButton(
+                onClick = { onSelectionChange(if (allSelected) selectedUrls - urls else selectedUrls + urls) },
+                modifier = Modifier.align(Alignment.End).padding(end = 12.dp)
+            ) { Text(if (allSelected) Strings.clearAll else Strings.selectAll) }
+        }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 8.dp)) {
+            items(matches, key = { it.url }) { source ->
+                val checked = source.url in selectedUrls
+                val host = android.net.Uri.parse(source.url).host ?: source.url
+                val detail = source.description.takeIf { it.isNotBlank() }?.ifDescriptionsShown()
+                WtaSelectableRow(
+                    modifier = Modifier.clip(MaterialTheme.shapes.large),
+                    title = source.name, subtitle = listOfNotNull(host, detail).joinToString("  ·  "),
+                    selected = checked, multiple = true,
+                    onClick = { onSelectionChange(if (checked) selectedUrls - source.url else selectedUrls + source.url) }
                 )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    WtaTextField(
-                        label = null,
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text(Strings.searchModulesHint) },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotBlank()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Clear, Strings.clear)
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(WtaRadius.Control)
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        WtaButton(
-                            text = if (allFilteredSelected) Strings.clearAll else Strings.selectAll,
-                            variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
-                            onClick = {
-                                if (allFilteredSelected) {
-                                    onSelectionChange(selectedUrls - filteredSources.map { it.url }.toSet())
-                                } else {
-                                    onSelectionChange(selectedUrls + filteredSources.map { it.url })
-                                }
-                            }
-                        )
-                    }
-
-                    LazyColumn(
-                        modifier = Modifier.weight(weight = 1f, fill = true),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(filteredSources, key = { it.url }) { source ->
-                            val isSelected = source.url in selectedUrls
-                            WtaCard(
-                                onClick = {
-                                    onSelectionChange(
-                                        if (isSelected) selectedUrls - source.url
-                                        else selectedUrls + source.url
-                                    )
-                                },
-                                tone = if (isSelected) WtaCardTone.Highlighted else WtaCardTone.Surface,
-                                shape = RoundedCornerShape(WtaRadius.Control),
-                                contentPadding = PaddingValues(0.dp),
-                                border = if (isSelected) {
-                                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                                } else null
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = null
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            source.name,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (source.description.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                source.description,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (filteredSources.isEmpty()) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(32.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            Icons.Outlined.SearchOff,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(48.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            Strings.noMatchingModules,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        item { Spacer(modifier = Modifier.height(16.dp)) }
-                    }
-                }
             }
         }
     }
@@ -841,90 +349,103 @@ fun AdBlockSubscriptionSelectorDialog(
 @Composable
 private fun CustomRulesSection(
     rules: List<String>,
-    rulesCount: Int,
+    enabled: Boolean,
     newRule: String,
     onNewRuleChange: (String) -> Unit,
     onRulesChange: (List<String>) -> Unit
 ) {
+    var clear by remember { mutableStateOf(false) }
+    var editing by remember(rules) { mutableStateOf<Int?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var exceptionsOnly by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val codeStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+    val exceptions = remember(rules) { rules.indices.filter { rules[it].startsWith("@@") || "#@#" in rules[it] } }
+    val additions = remember(newRule, rules) {
+        val existing = rules.toHashSet()
+        newRule.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && existing.add(it) }.toList()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = Strings.customBlockRules,
-                modifier = Modifier.wtaSettingAnchor(Strings.customBlockRules),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (rulesCount > 0) {
-                WtaBadge(
-                    text = Strings.rulesCount.format(rulesCount),
-                    compact = true
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(Strings.customBlockRules, Modifier.weight(1f).wtaSettingAnchor(Strings.customBlockRules),
+                style = MaterialTheme.typography.titleSmall)
+            if (rules.isNotEmpty()) WtaBadge(text = Strings.rulesCount.format(rules.size), compact = true)
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        WtaTextField(newRule, onNewRuleChange, Modifier.fillMaxWidth().wtaSettingAnchor(Strings.ruleListInput),
+            label = Strings.ruleListInput, placeholder = Strings.adBlockRuleHint, minLines = 2, maxLines = 6,
+            enabled = enabled, textStyle = codeStyle)
+        AnimatedVisibility(
+            visible = rules.isNotEmpty() || newRule.isNotBlank(),
+            enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
-            WtaTextField(
-                value = newRule,
-                onValueChange = onNewRuleChange,
-                placeholder = Strings.adBlockRuleHint,
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            WtaButton(
-                onClick = {
-                    if (newRule.isNotBlank()) {
-                        onRulesChange(rules + newRule.trim())
-                        onNewRuleChange("")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (rules.isNotEmpty()) {
+                    TextButton(onClick = { clear = true }, enabled = enabled) {
+                        Text(Strings.clearAll, color = colors.error)
                     }
-                },
-                text = Strings.add,
-                leadingIcon = Icons.Default.Add,
-                variant = WtaButtonVariant.Tonal,
-                size = WtaButtonSize.Medium,
-                enabled = newRule.isNotBlank()
-            )
-        }
-
-        rules.forEachIndexed { index, rule ->
-            WtaSettingRow(
-                title = rule,
-                icon = Icons.Outlined.Block
-            ) {
-                IconButton(
-                    onClick = {
-                        onRulesChange(rules.filterIndexed { i, _ -> i != index })
-                    }
-                ) {
-                    Icon(
-                        Icons.Outlined.Delete,
-                        contentDescription = Strings.delete,
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                }
+                Spacer(Modifier.weight(1f))
+                FilledTonalButton(enabled = enabled && additions.isNotEmpty(), onClick = {
+                    onRulesChange(rules + additions)
+                    exceptionsOnly = false
+                    onNewRuleChange("")
+                }) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (newRule.isBlank()) Strings.add else Strings.add + " · " + additions.size)
                 }
             }
-            if (index != rules.lastIndex) {
-                WtaSectionDivider()
+        }
+        if (rules.isNotEmpty()) {
+            val only = exceptionsOnly && exceptions.isNotEmpty()
+            if (exceptions.isNotEmpty()) {
+                WtaCategoryTabs(listOf(Strings.all + " · " + rules.size, Strings.ruleExceptions + " · " + exceptions.size),
+                    if (only) 1 else 0, embedded = true) { exceptionsOnly = it == 1 }
+            }
+            val indices = remember(rules, only) { if (only) exceptions else rules.indices.toList() }
+            WtaPagedItems(indices.map { it to rules[it] }, 5, { it.second }) { _, entry ->
+                val (index, rule) = entry
+                val allowed = index in exceptions
+                Surface(onClick = { draft = rule; editing = index }, enabled = enabled,
+                    shape = RoundedCornerShape(15.dp), color = if (allowed) colors.optionSurface else colors.surfaceContainerLow) {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(if (allowed) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
+                            if (allowed) Strings.ruleExceptions else Strings.customBlockRules, Modifier.size(18.dp),
+                            tint = if (allowed) colors.primary else colors.onSurfaceVariant)
+                        Text(rule, Modifier.weight(1f), style = codeStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { draft = rule; editing = index }, enabled = enabled) {
+                            Icon(Icons.Outlined.Edit, Strings.edit, Modifier.size(18.dp))
+                        }
+                    }
+                }
             }
         }
-
-        if (rulesCount > 0) {
-            WtaButton(
-                onClick = { onRulesChange(emptyList()) },
-                text = Strings.clearAll,
-                leadingIcon = Icons.Outlined.DeleteSweep,
-                variant = WtaButtonVariant.Text,
-                size = WtaButtonSize.Small,
-                modifier = Modifier.align(Alignment.End)
-            )
-        }
+    }
+    editing?.let { index ->
+        WtaAlertDialog(onDismissRequest = { editing = null }, title = Strings.edit, icon = Icons.Outlined.Edit, content = {
+            Column {
+                WtaTextField(draft, { draft = it }, label = Strings.customBlockRules, textStyle = codeStyle,
+                    minLines = 3, maxLines = 7)
+                TextButton(onClick = { editing = null; onRulesChange(rules.filterIndexed { i, _ -> i != index }) }) {
+                    Icon(Icons.Outlined.Delete, null, tint = colors.error)
+                    Text(Strings.delete, color = colors.error)
+                }
+            }
+        }, confirmButton = {
+            Button(onClick = {
+                editing = null
+                onRulesChange(rules.toMutableList().apply { set(index, draft.trim()) })
+            }, enabled = draft.isNotBlank() && draft.trim().lines().size == 1 && draft.trim() !in rules) { Text(Strings.save) }
+        }, dismissButton = { TextButton(onClick = { editing = null }) { Text(Strings.btnCancel) } })
+    }
+    if (clear) {
+        WtaAlertDialog(onDismissRequest = { clear = false }, title = Strings.clearAll,
+            icon = Icons.Outlined.Delete, iconTint = colors.error,
+            text = Strings.customBlockRules + " · " + Strings.rulesCount.format(rules.size),
+            confirmButton = { TextButton(onClick = { clear = false; onRulesChange(emptyList()) }) {
+                Text(Strings.clearAll, color = colors.error)
+            } }, dismissButton = { TextButton(onClick = { clear = false }) { Text(Strings.btnCancel) } })
     }
 }
 
@@ -954,26 +475,17 @@ internal fun WebViewConfig.withLinkOpeningMode(mode: LinkOpeningMode): WebViewCo
 @Composable
 private fun LinkOpeningRow(config: WebViewConfig, onConfigChange: (WebViewConfig) -> Unit) {
     val selected = config.linkOpeningMode
-    var expanded by rememberWtaSettingExpansion(Strings.linkOpeningMode)
-    WtaChoiceRow(
-        title = Strings.linkOpeningMode,
-        value = "",
-        subtitle = selected.title,
-        isExpanded = expanded,
-        onClick = { expanded = !expanded }
-    )
-    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
-        Column(
-            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-        ) {
-            LinkOpeningMode.entries.forEach { mode ->
-                WtaSelectableRow(
-                    title = mode.title,
-                    selected = mode == selected,
-                    onClick = { onConfigChange(config.withLinkOpeningMode(mode)) }
-                )
-            }
+    val titles = listOf(Strings.editorLinkLocal, Strings.editorLinkOutside, Strings.editorLinkBrowser)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
+            .wtaSettingAnchor(Strings.linkOpeningMode),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+    ) {
+        WtaLabeledChoices(Strings.linkOpeningMode, titles, selected.ordinal) {
+            onConfigChange(config.withLinkOpeningMode(LinkOpeningMode.entries[it]))
+        }
+        if (LocalShowDescriptions.current) {
+            Text(selected.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -981,6 +493,10 @@ private fun LinkOpeningRow(config: WebViewConfig, onConfigChange: (WebViewConfig
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BrowserAdvancedConfigCard(
+    browserEngine: com.webtoapp.core.engine.EngineType?,
+    architecture: com.webtoapp.data.model.ApkArchitecture,
+    onBrowserEngineSelected: (com.webtoapp.core.engine.EngineType) -> Unit,
+    onOpenBrowserKernel: () -> Unit,
     supportsReadingResume: Boolean,
     device: com.webtoapp.core.appearance.DeviceDisguiseConfig,
     isolation: com.webtoapp.core.privacy.IsolationConfig,
@@ -1006,200 +522,271 @@ fun BrowserAdvancedConfigCard(
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
-                Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-                ) {
+                Column(Modifier.fillMaxWidth()) {
+                    val identity = remember(config, device, isolation) {
+                        config.browserIdentity(device, isolation.projectUserAgent())
+                    }
+                    val offline = config.offlinePolicy(bundleAllowed = supportsReadingResume)
                     WtaSection(
                         title = Strings.sectionBrowserIdentity,
+                        icon = Icons.Outlined.Fingerprint,
+                        summary = identitySummary(config, identity),
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        BrowserIdentityRows(config, device, isolation, true, false, onIdentityChange)
+                        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)) {
+                            BrowserIdentityRows(config, device, isolation, true, false, onIdentityChange)
+                        }
                     }
 
                     WtaSection(
                         title = Strings.sectionWebEngine,
+                        icon = Icons.Outlined.Web,
+                        summary = when (browserEngine) {
+                            null -> config.layoutLabel
+                            com.webtoapp.core.engine.EngineType.GECKOVIEW -> "GeckoView"
+                            else -> Strings.engineSystemWebView
+                        },
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            BrowserContentRows(config, true, onConfigChange)
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.crossOriginIsolationSetting,
-                                subtitle = Strings.crossOriginIsolationSettingHint.ifDescriptionsShown(),
-                                checked = config.enableCrossOriginIsolation,
-                                onCheckedChange = { onConfigChange(config.copy(enableCrossOriginIsolation = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.menuBrowserKernel, pageLayoutTitle()),
+                            listOf(
+                                listOf(Strings.engineSelectTitle, "JavaScript", Strings.domStorageSetting, Strings.crossOriginIsolationSetting),
+                                listOf(pageLayoutTitle(), manualZoomTitle(), Strings.webTextSize)
                             )
-                            WtaSectionDivider()
-                            BrowserDisplayRows(config, true, onConfigChange)
+                        ) { page ->
+                            if (page == 0) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    if (browserEngine != null) {
+                                        ProjectEngineRow(browserEngine, architecture, onBrowserEngineSelected, onOpenBrowserKernel)
+                                    }
+                                    BrowserContentRows(config, true, onConfigChange)
+                                    WtaToggleRow(
+                                        title = Strings.crossOriginIsolationSetting,
+                                        subtitle = Strings.crossOriginIsolationSettingHint.ifDescriptionsShown(),
+                                        checked = config.enableCrossOriginIsolation,
+                                        onCheckedChange = { onConfigChange(config.copy(enableCrossOriginIsolation = it)) }
+                                    )
+                                }
+                            } else {
+                                Column(Modifier.fillMaxWidth()) {
+                                    BrowserDisplayRows(config, true, onConfigChange)
+                                }
+                            }
                         }
                     }
 
                     WtaSection(
                         title = Strings.sectionNavigation,
+                        icon = Icons.Outlined.Explore,
+                        summary = when (config.linkOpeningMode) {
+                            LinkOpeningMode.IN_APP -> Strings.openLinksInApp
+                            LinkOpeningMode.EXTERNAL_ONLY -> Strings.externalLinksOnlyInBrowser
+                            LinkOpeningMode.ALL_TAPPED -> Strings.openInBrowser
+                        },
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            RefreshRows(config, true, onConfigChange)
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.overscrollEffectSetting,
-                                subtitle = Strings.overscrollEffectSettingHint.ifDescriptionsShown(),
-                                checked = config.overscrollEffectEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(overscrollEffectEnabled = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorRefreshControls, Strings.editorPopupControls, Strings.editorActionControls),
+                            listOf(
+                                listOf(Strings.swipeRefreshSetting, Strings.autoRefreshSettingLabel, Strings.overscrollEffectSetting),
+                                listOf(Strings.linkOpeningMode, Strings.jsCanOpenWindowsTitle, Strings.popupDestination, Strings.popupBlockerSetting),
+                                listOf(Strings.backButtonBehaviorLabel, Strings.backStatePreservationTitle, Strings.volumeKeyRouting)
                             )
-                            WtaSectionDivider()
-                            LinkOpeningRow(config, onConfigChange)
-                            WtaSectionDivider()
-                            PopupPolicyRows(config, true, onConfigChange)
-                            WtaSectionDivider()
-                            BackNavigationRows(config, true, onConfigChange)
-                            WtaSectionDivider()
-                            VolumeKeyRow(config, true, false, onConfigChange)
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    RefreshRows(config, true, onConfigChange, showOverscroll = true)
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    LinkOpeningRow(config, onConfigChange)
+                                    PopupPolicyRows(config, true, onConfigChange)
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    BackNavigationRows(config, true, onConfigChange)
+                                    VolumeKeyRow(config, true, false, onConfigChange)
+                                }
+                            }
                         }
                     }
 
-                    BrowserDownloads(config, desktop = false, javaScript = config.javaScriptEnabled, enabled = true, change = onConfigChange)
+                    BrowserDownloads(
+                        config, desktop = false, javaScript = config.javaScriptEnabled,
+                        enabled = true, indexed = true, change = onConfigChange
+                    )
 
                     WtaSection(
                         title = Strings.sectionOfflineCache,
+                        icon = Icons.Outlined.Storage,
+                        summary = when {
+                            config.clearBrowsingDataOnLaunch -> Strings.freshSessionModeTitle
+                            offline.mode == OfflineMode.BOTH -> Strings.offlineBoth
+                            offline.mode == OfflineMode.BUNDLED -> Strings.offlineBundled
+                            offline.mode == OfflineMode.VISITED -> Strings.offlineVisited
+                            else -> Strings.cache + " · " + if (config.cacheEnabled) Strings.editorOn else Strings.editorOff
+                        },
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        BrowserStorageRows(
-                            web = config,
-                            policy = config.offlinePolicy(bundleAllowed = supportsReadingResume),
-                            showResume = supportsReadingResume,
-                            change = onConfigChange
-                        )
-
-                        ErrorPageConfigCard(
-                            config = config.errorPageConfig,
-                            onConfigChange = { onConfigChange(config.copy(errorPageConfig = it)) }
-                        )
+                        WtaEditorPanels(
+                            listOf(Strings.editorSessions, Strings.editorOffline, Strings.editorOfflinePage),
+                            listOf(
+                                listOf(Strings.freshSessionModeTitle, Strings.cookiePersistenceTitle, Strings.cache, readingPositionTitle()),
+                                listOf(Strings.offlineResources, Strings.pwaOfflineStrategyLabel, Strings.offlineLimits),
+                                listOf(Strings.errorPageTitle, Strings.errorPageStyleLabel, Strings.errorPageMiniGameLabel)
+                            )
+                        ) { page ->
+                            when (page) {
+                                0 -> BrowserStorageRows(
+                                    web = config, policy = offline, showResume = supportsReadingResume,
+                                    includeOffline = false, change = onConfigChange
+                                )
+                                1 -> BrowserOfflineRows(config, offline, true, onConfigChange)
+                                2 -> ErrorPageConfigCard(
+                                    config = config.errorPageConfig,
+                                    onConfigChange = { onConfigChange(config.copy(errorPageConfig = it)) }
+                                )
+                            }
+                        }
                     }
 
                     WtaSection(
                         title = Strings.sectionNetworkAccess,
+                        icon = Icons.Outlined.Language,
+                        summary = when (config.projectProxyMode) {
+                            ProjectProxyMode.NONE -> Strings.proxyModeNone
+                            ProjectProxyMode.STATIC -> Strings.proxyModeStatic + " · " + config.projectProxyType
+                            ProjectProxyMode.PAC -> Strings.proxyModePac
+                        },
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        ProjectProxyRows(config, true, false, onConfigChange)
-                        WtaSectionDivider()
-
-                        ProjectHostsRows(config, true, onConfigChange)
-                        WtaSectionDivider()
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.tlsFingerprintTitle,
-                                subtitle = if (config.canUseTlsFingerprint) Strings.tlsFingerprintDescription.ifDescriptionsShown()
-                                    else Strings.proxyPriorityHint,
-                                icon = Icons.Outlined.Security,
-                                checked = config.activeTlsFingerprint,
-                                enabled = config.canUseTlsFingerprint,
-                                onCheckedChange = { onConfigChange(config.copy(tlsFingerprintEnabled = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorProxy, "Hosts", Strings.editorTransport),
+                            listOf(
+                                listOf(Strings.proxyModeLabel, Strings.proxyTypeLabel, Strings.proxyAuthLabel, Strings.proxyBypassLabel, Strings.pacUrlLabel),
+                                listOf(Strings.hostsMappingTitle),
+                                listOf(Strings.tlsFingerprintTitle, Strings.forceHttp3Title)
                             )
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    ProjectProxyRows(config, true, false, onConfigChange)
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    ProjectHostsRows(config, true, onConfigChange)
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WtaToggleRow(
+                                            title = Strings.tlsFingerprintTitle,
+                                            subtitle = if (config.canUseTlsFingerprint) Strings.tlsFingerprintDescription.ifDescriptionsShown()
+                                                else Strings.proxyPriorityHint,
+                                            icon = Icons.Outlined.Security,
+                                            checked = config.activeTlsFingerprint,
+                                            enabled = config.canUseTlsFingerprint,
+                                            onCheckedChange = { onConfigChange(config.copy(tlsFingerprintEnabled = it)) }
+                                        )
 
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.tlsFingerprintTitle, config.activeTlsFingerprint),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
-                                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-                                ) {
+                                        AnimatedVisibility(
+                                            visible = wtaSettingChildrenVisible(Strings.tlsFingerprintTitle, config.activeTlsFingerprint),
+                                            enter = CardExpandTransition,
+                                            exit = CardCollapseTransition
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                                            ) {
+                                                WtaSectionDivider()
+
+                                                Text(
+                                                    text = Strings.tlsFingerprintTemplateLabel,
+                                                    modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintTemplateLabel),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+
+                                                val templates = listOf(
+                                                    "CHROME_131" to "Chrome 131", "FIREFOX_133" to "Firefox 133",
+                                                    "SAFARI_18" to "Safari 18", "CUSTOM" to Strings.customOption
+                                                )
+                                                WtaOptionGrid(templates.map { (id, label) ->
+                                                    WtaOption(label, config.tlsFingerprintTemplate == id, enabled = config.activeTlsFingerprint) {
+                                                        onConfigChange(config.copy(tlsFingerprintTemplate = id))
+                                                    }
+                                                }, 2, singleChoice = true)
+
+                                                AnimatedVisibility(
+                                                    visible = config.tlsFingerprintTemplate == "CUSTOM" ||
+                                                        wtaSettingRequested(Strings.tlsFingerprintCustomCiphersLabel),
+                                                    enter = CardExpandTransition,
+                                                    exit = CardCollapseTransition
+                                                ) {
+                                                    var customCiphersText by rememberSaveable {
+                                                        mutableStateOf(config.tlsFingerprintCustomCiphers.joinToString("\n"))
+                                                    }
+                                                    LaunchedEffect(config.tlsFingerprintCustomCiphers) {
+                                                        val edited = customCiphersText.lines().map { it.trim() }.filter { it.isNotBlank() }
+                                                        if (edited != config.tlsFingerprintCustomCiphers) {
+                                                            customCiphersText = config.tlsFingerprintCustomCiphers.joinToString("\n")
+                                                        }
+                                                    }
+                                                    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                                                        Text(
+                                                            text = Strings.tlsFingerprintCustomCiphersLabel,
+                                                            modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintCustomCiphersLabel),
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                        WtaTextField(
+                                                            label = null,
+                                                            value = customCiphersText,
+                                                            enabled = config.activeTlsFingerprint && config.tlsFingerprintTemplate == "CUSTOM",
+                                                            onValueChange = { newText ->
+                                                                customCiphersText = newText
+                                                                val parsed = newText.lineSequence()
+                                                                    .map { it.trim() }
+                                                                    .filter { it.isNotBlank() }
+                                                                    .toList()
+                                                                onConfigChange(config.copy(tlsFingerprintCustomCiphers = parsed))
+                                                            },
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            placeholder = { Text(Strings.tlsFingerprintCustomCiphersHint) },
+                                                        minLines = 2, maxLines = 5,
+                                                            textStyle = MaterialTheme.typography.bodySmall
+                                                        )
+                                                    }
+                                                }
+
+                                                if (config.hasProjectProxy && config.canUseTlsFingerprint && LocalShowDescriptions.current) {
+                                                    Text(
+                                                        text = Strings.tlsFingerprintProxyIntegration,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                     WtaSectionDivider()
-
-                                    Text(
-                                        text = Strings.tlsFingerprintTemplateLabel,
-                                        modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintTemplateLabel),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        val templates = listOf(
-                                            "CHROME_131" to "Chrome 131",
-                                            "FIREFOX_133" to "Firefox 133",
-                                            "SAFARI_18" to "Safari 18",
-                                            "CUSTOM" to Strings.customOption
-                                        )
-                                        templates.forEach { (id, label) ->
-                                            WtaChip(
-                                                selected = config.tlsFingerprintTemplate == id,
-                                                enabled = config.activeTlsFingerprint,
-                                                onClick = { onConfigChange(config.copy(tlsFingerprintTemplate = id)) },
-                                                label = label,
-                                                showSelectedCheck = false
-                                            )
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = config.tlsFingerprintTemplate == "CUSTOM" ||
-                                            wtaSettingRequested(Strings.tlsFingerprintCustomCiphersLabel),
-                                        enter = CardExpandTransition,
-                                        exit = CardCollapseTransition
-                                    ) {
-                                        var customCiphersText by remember(config.tlsFingerprintCustomCiphers) {
-                                            mutableStateOf(config.tlsFingerprintCustomCiphers.joinToString("\n"))
-                                        }
-                                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                                            Text(
-                                                text = Strings.tlsFingerprintCustomCiphersLabel,
-                                                modifier = Modifier.wtaSettingAnchor(Strings.tlsFingerprintCustomCiphersLabel),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            WtaTextField(
-                                                label = null,
-                                                value = customCiphersText,
-                                                enabled = config.activeTlsFingerprint && config.tlsFingerprintTemplate == "CUSTOM",
-                                                onValueChange = { newText ->
-                                                    customCiphersText = newText
-                                                    val parsed = newText.lineSequence()
-                                                        .map { it.trim() }
-                                                        .filter { it.isNotBlank() }
-                                                        .toList()
-                                                    onConfigChange(config.copy(tlsFingerprintCustomCiphers = parsed))
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                placeholder = { Text(Strings.tlsFingerprintCustomCiphersHint) },
-                                                textStyle = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                    }
-
-                                    if (config.hasProjectProxy && config.canUseTlsFingerprint && LocalShowDescriptions.current) {
-                                        Text(
-                                            text = Strings.tlsFingerprintProxyIntegration,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                                    ProjectHttp3Row(config, true, Strings.forceHttp3Description, onConfigChange)
                                 }
                             }
                         }
-                        WtaSectionDivider()
-                        ProjectHttp3Row(config, true, Strings.forceHttp3Description, onConfigChange)
                     }
 
                     WtaSection(
                         title = Strings.sectionDeveloper,
+                        icon = Icons.Outlined.Code,
+                        summary = Strings.agentKindUserScript + " · " + config.injectScripts.size,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
@@ -1233,7 +820,14 @@ fun FullscreenModeCard(
     onWebViewConfigChange: (WebViewConfig) -> Unit = {}
 ) {
     var statusBarConfigExpanded by rememberWtaSettingExpansion(Strings.statusBarCustomizeLabel)
-    var statusBarModeTab by remember { mutableStateOf(0) }
+    var statusBarModeTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val reveal = LocalWtaSettingReveal.current
+    LaunchedEffect(reveal) {
+        when {
+            reveal?.contains(Strings.statusBarDarkModeLabel) == true -> statusBarModeTab = 1
+            reveal?.contains(Strings.statusBarLightModeLabel) == true -> statusBarModeTab = 0
+        }
+    }
 
     WtaSettingCard {
         WtaToggleRow(
@@ -1249,48 +843,34 @@ fun FullscreenModeCard(
                 exit = CardCollapseTransition
             ) {
               Column {
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.showStatusBar,
-                    subtitle = Strings.showStatusBarHint.ifDescriptionsShown(),
-                    checked = showStatusBar,
-                    onCheckedChange = onShowStatusBarChange
-                )
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.showNavigationBar,
-                    subtitle = Strings.showNavigationBarHint.ifDescriptionsShown(),
-                    checked = showNavigationBar,
-                    onCheckedChange = onShowNavigationBarChange
-                )
-
-                WtaSectionDivider()
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    )
+                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
-                    Text(
-                        text = Strings.displayCutoutModeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                    Text(Strings.editorScreenBars, style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                    WtaOptionGrid(
+                        listOf(
+                            WtaOption(Strings.showStatusBar, showStatusBar, Icons.Outlined.SignalCellularAlt,
+                                Strings.editorStatusBar, enabled, onShowStatusBarChange),
+                            WtaOption(Strings.showNavigationBar, showNavigationBar, Icons.Outlined.HorizontalRule,
+                                Strings.editorNavBar, enabled, onShowNavigationBarChange)
+                        ), 2
                     )
-                    val cutoutModes = listOf(
-                        Triple(DisplayCutoutMode.SHORT_EDGES, Strings.displayCutoutModeShortEdges, Strings.displayCutoutModeShortEdgesDesc),
-                        Triple(DisplayCutoutMode.DEFAULT, Strings.displayCutoutModeDefault, Strings.displayCutoutModeDefaultDesc),
-                        Triple(DisplayCutoutMode.NEVER, Strings.displayCutoutModeNever, Strings.displayCutoutModeNeverDesc)
-                    )
-                    cutoutModes.forEach { (mode, label, desc) ->
-                        WtaSelectableRow(
-                            title = label,
-                            subtitle = desc.ifDescriptionsShown(),
-                            selected = webViewConfig.displayCutoutMode == mode,
-                            onClick = {
-                                onWebViewConfigChange(webViewConfig.copy(displayCutoutMode = mode))
-                            }
-                        )
+                    val modes = listOf(DisplayCutoutMode.SHORT_EDGES, DisplayCutoutMode.DEFAULT, DisplayCutoutMode.NEVER)
+                    Text(Strings.displayCutoutModeLabel, Modifier.wtaSettingAnchor(Strings.displayCutoutModeLabel),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    WtaAdaptiveChoices(
+                        listOf(Strings.editorCutoutCover, Strings.defaultLabel, Strings.editorCutoutAvoid),
+                        modes.indexOf(webViewConfig.displayCutoutMode), enabled
+                    ) { onWebViewConfigChange(webViewConfig.copy(displayCutoutMode = modes[it])) }
+                    if (LocalShowDescriptions.current) {
+                        val detail = when (webViewConfig.displayCutoutMode) {
+                            DisplayCutoutMode.SHORT_EDGES -> Strings.displayCutoutModeShortEdgesDesc
+                            DisplayCutoutMode.NEVER -> Strings.displayCutoutModeNeverDesc
+                            else -> Strings.displayCutoutModeDefaultDesc
+                        }
+                        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -1307,7 +887,7 @@ fun FullscreenModeCard(
                         WtaChoiceRow(
                             title = Strings.statusBarCustomizeLabel,
                             icon = Icons.Outlined.Tune,
-                            value = if (statusBarConfigExpanded) Strings.collapse else Strings.expand,
+                            value = if (statusBarModeTab == 0) Strings.statusBarLightModeLabel else Strings.statusBarDarkModeLabel,
                             isExpanded = statusBarConfigExpanded,
                             onClick = { statusBarConfigExpanded = !statusBarConfigExpanded }
                         )
@@ -1324,25 +904,10 @@ fun FullscreenModeCard(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                                ) {
-                                    WtaChip(
-                                        selected = statusBarModeTab == 0,
-                                        onClick = { statusBarModeTab = 0 },
-                                        label = Strings.statusBarLightModeLabel,
-                                        modifier = Modifier.weight(1f),
-                                        showSelectedCheck = false
-                                    )
-                                    WtaChip(
-                                        selected = statusBarModeTab == 1,
-                                        onClick = { statusBarModeTab = 1 },
-                                        label = Strings.statusBarDarkModeLabel,
-                                        modifier = Modifier.weight(1f),
-                                        showSelectedCheck = false
-                                    )
-                                }
+                                WtaAdaptiveChoices(
+                                    listOf(Strings.statusBarLightModeLabel, Strings.statusBarDarkModeLabel),
+                                    statusBarModeTab, enabled
+                                ) { statusBarModeTab = it }
                                 if (statusBarModeTab == 0) {
                                     StatusBarConfigCard(
                                         previewDark = false,
@@ -1395,168 +960,82 @@ fun LandscapeModeCard(
         onEnabledChange(mode == com.webtoapp.data.model.OrientationMode.LANDSCAPE)
     }
 ) {
-    val isCustomOrientation = orientationMode != com.webtoapp.data.model.OrientationMode.PORTRAIT
-    var advancedExpanded by rememberWtaSettingExpansion(Strings.orientationAdvancedLabel,
-
-        orientationMode in listOf(
-            com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT,
-            com.webtoapp.data.model.OrientationMode.REVERSE_LANDSCAPE,
-            com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT,
-            com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE
-        )
+    val active = orientationMode != OrientationMode.PORTRAIT
+    var previousMode by rememberSaveable { mutableStateOf(OrientationMode.LANDSCAPE) }
+    val modes = listOf(
+        Triple(OrientationMode.LANDSCAPE, Strings.orientationLandscape, Strings.orientationLandscapeDesc),
+        Triple(OrientationMode.AUTO, Strings.orientationAuto, Strings.orientationAutoDesc),
+        Triple(OrientationMode.REVERSE_PORTRAIT, Strings.orientationReversePortrait, Strings.orientationReversePortraitDesc),
+        Triple(OrientationMode.REVERSE_LANDSCAPE, Strings.orientationReverseLandscape, Strings.orientationReverseLandscapeDesc),
+        Triple(OrientationMode.SENSOR_PORTRAIT, Strings.orientationSensorPortrait, Strings.orientationSensorPortraitDesc),
+        Triple(OrientationMode.SENSOR_LANDSCAPE, Strings.orientationSensorLandscape, Strings.orientationSensorLandscapeDesc)
     )
-
     WtaSettingCard {
         WtaToggleRow(
-                icon = Icons.Outlined.ScreenRotation,
-                title = Strings.orientationModeLabel,
-                checked = isCustomOrientation,
-                onCheckedChange = { checked ->
-                    if (checked) {
-                        onOrientationModeChange(com.webtoapp.data.model.OrientationMode.LANDSCAPE)
-                    } else {
-                        onOrientationModeChange(com.webtoapp.data.model.OrientationMode.PORTRAIT)
+            icon = Icons.Outlined.ScreenRotation,
+            title = Strings.orientationModeLabel,
+            checked = active,
+            onCheckedChange = {
+                if (active) previousMode = orientationMode
+                onOrientationModeChange(if (it) previousMode else OrientationMode.PORTRAIT)
+            }
+        )
+        AnimatedVisibility(
+            visible = wtaSettingChildrenVisible(Strings.orientationModeLabel, active),
+            enter = CardExpandTransition,
+            exit = CardCollapseTransition
+        ) {
+            Column(
+                Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.RowHorizontal)
+                    .selectableGroup().wtaSettingAnchor(Strings.orientationAdvancedLabel),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+            ) {
+                val groups = listOf(Strings.orientationBasicLabel, Strings.orientationReversedLabel, Strings.orientationSensorLabel)
+                modes.chunked(2).forEachIndexed { index, pair ->
+                    WtaVisualChoices(
+                        labels = pair.map { it.second },
+                        selected = pair.indexOfFirst { it.first == orientationMode },
+                        onSelect = { onOrientationModeChange(pair[it].first) },
+                        modifier = Modifier.wtaSettingAnchor(groups[index]),
+                        columns = 2,
+                        enabled = active
+                    ) { choice, tint ->
+                        Box(Modifier.wtaSettingAnchor(pair[choice].second)) { OrientationSymbol(pair[choice].first, tint) }
                     }
                 }
-        )
-
-            AnimatedVisibility(
-                visible = wtaSettingChildrenVisible(Strings.orientationModeLabel, isCustomOrientation),
-                enter = CardExpandTransition,
-                exit = CardCollapseTransition
-            ) {
-                Column {
-                    WtaSectionDivider()
-                    Text(
-                        text = Strings.orientationBasicLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(
-                            start = WtaSpacing.RowHorizontal,
-                            top = WtaSpacing.ContentGap,
-                            bottom = WtaSpacing.ContentGap
-                        ).wtaSettingAnchor(Strings.orientationBasicLabel)
-                    )
-
-                    val basicModes = listOf(
-                        Triple(com.webtoapp.data.model.OrientationMode.LANDSCAPE, Icons.Outlined.StayCurrentLandscape, Strings.orientationLandscape),
-                        Triple(com.webtoapp.data.model.OrientationMode.AUTO, Icons.Outlined.ScreenRotation, Strings.orientationAuto)
-                    )
-
-                    basicModes.forEach { (mode, icon, label) ->
-                        OrientationModeItem(
-                            icon = icon,
-                            title = label,
-                            subtitle = when (mode) {
-                                com.webtoapp.data.model.OrientationMode.LANDSCAPE -> Strings.orientationLandscapeDesc
-                                com.webtoapp.data.model.OrientationMode.AUTO -> Strings.orientationAutoDesc
-                                else -> ""
-                            },
-                            selected = orientationMode == mode,
-                            onClick = { onOrientationModeChange(mode) }
-                        )
-                        if (mode != basicModes.last().first) {
-                            WtaSectionDivider()
-                        }
-                    }
-
-                    WtaSectionDivider()
-                    WtaChoiceRow(
-                        title = Strings.orientationAdvancedLabel,
-                        icon = Icons.Outlined.Tune,
-                        value = if (advancedExpanded) Strings.collapse else Strings.expand,
-                        onClick = { advancedExpanded = !advancedExpanded }
-                    )
-
-                    AnimatedVisibility(
-                        visible = advancedExpanded,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Column {
-                            Text(
-                                text = Strings.orientationReversedLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.padding(
-                                    start = WtaSpacing.RowHorizontal,
-                                    top = WtaSpacing.ContentGap,
-                                    bottom = WtaSpacing.ContentGap
-                                ).wtaSettingAnchor(Strings.orientationReversedLabel)
-                            )
-
-                            OrientationModeItem(
-                                icon = Icons.Outlined.StayCurrentPortrait,
-                                title = Strings.orientationReversePortrait,
-                                subtitle = Strings.orientationReversePortraitDesc.ifDescriptionsShown(),
-                                selected = orientationMode == com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT,
-                                onClick = { onOrientationModeChange(com.webtoapp.data.model.OrientationMode.REVERSE_PORTRAIT) }
-                            )
-                            WtaSectionDivider()
-                            OrientationModeItem(
-                                icon = Icons.Outlined.StayCurrentLandscape,
-                                title = Strings.orientationReverseLandscape,
-                                subtitle = Strings.orientationReverseLandscapeDesc.ifDescriptionsShown(),
-                                selected = orientationMode == com.webtoapp.data.model.OrientationMode.REVERSE_LANDSCAPE,
-                                onClick = { onOrientationModeChange(com.webtoapp.data.model.OrientationMode.REVERSE_LANDSCAPE) }
-                            )
-
-                            WtaSectionDivider()
-                            Text(
-                                text = Strings.orientationSensorLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.padding(
-                                    start = WtaSpacing.RowHorizontal,
-                                    top = WtaSpacing.ContentGap,
-                                    bottom = WtaSpacing.ContentGap
-                                ).wtaSettingAnchor(Strings.orientationSensorLabel)
-                            )
-
-                            OrientationModeItem(
-                                icon = Icons.Outlined.StayCurrentPortrait,
-                                title = Strings.orientationSensorPortrait,
-                                subtitle = Strings.orientationSensorPortraitDesc.ifDescriptionsShown(),
-                                selected = orientationMode == com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT,
-                                onClick = { onOrientationModeChange(com.webtoapp.data.model.OrientationMode.SENSOR_PORTRAIT) }
-                            )
-                            WtaSectionDivider()
-                            OrientationModeItem(
-                                icon = Icons.Outlined.StayCurrentLandscape,
-                                title = Strings.orientationSensorLandscape,
-                                subtitle = Strings.orientationSensorLandscapeDesc.ifDescriptionsShown(),
-                                selected = orientationMode == com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE,
-                                onClick = { onOrientationModeChange(com.webtoapp.data.model.OrientationMode.SENSOR_LANDSCAPE) }
-                            )
-                        }
+                if (LocalShowDescriptions.current) {
+                    modes.firstOrNull { it.first == orientationMode }?.let { current ->
+                        Text(current.third, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
+        }
     }
 }
 
 @Composable
-private fun OrientationModeItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String?,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    WtaSettingRow(
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
-        onClick = onClick
-    ) {
-            if (selected) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+private fun OrientationSymbol(mode: OrientationMode, tint: Color) {
+    val angle = when (mode) {
+        OrientationMode.LANDSCAPE, OrientationMode.SENSOR_LANDSCAPE -> -90f
+        OrientationMode.REVERSE_LANDSCAPE -> 90f
+        OrientationMode.REVERSE_PORTRAIT -> 180f
+        else -> 0f
+    }
+    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+        if (mode == OrientationMode.AUTO) {
+            Icon(Icons.Outlined.ScreenRotation, null, Modifier.size(24.dp), tint)
+        } else {
+            Box(
+                Modifier.rotate(angle).size(16.dp, 26.dp)
+                    .border(1.5.dp, tint, RoundedCornerShape(4.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 3.dp).size(5.dp, 2.dp).background(tint, CircleShape))
+                if (mode == OrientationMode.SENSOR_LANDSCAPE || mode == OrientationMode.SENSOR_PORTRAIT) {
+                    Icon(Icons.Outlined.Sync, null, Modifier.size(12.dp), tint)
+                }
             }
+        }
     }
 }
 
@@ -1570,205 +1049,77 @@ fun KeepScreenOnCard(
     screenBrightness: Int,
     onScreenBrightnessChange: (Int) -> Unit
 ) {
-    val isEnabled = screenAwakeMode != com.webtoapp.data.model.ScreenAwakeMode.OFF
-    val primary = MaterialTheme.colorScheme.primary
-
-    data class AwakeModeOption(
-        val mode: com.webtoapp.data.model.ScreenAwakeMode,
-        val icon: ImageVector,
-        val title: String,
-        val subtitle: String?
-    )
-
-    val modeOptions = listOf(
-        AwakeModeOption(
-            mode = com.webtoapp.data.model.ScreenAwakeMode.OFF,
-            icon = Icons.Outlined.BedtimeOff,
-            title = Strings.screenAwakeOff,
-            subtitle = Strings.screenAwakeOffDesc.ifDescriptionsShown()
-        ),
-        AwakeModeOption(
-            mode = com.webtoapp.data.model.ScreenAwakeMode.ALWAYS,
-            icon = Icons.Outlined.LightMode,
-            title = Strings.screenAwakeAlways,
-            subtitle = Strings.screenAwakeAlwaysDesc.ifDescriptionsShown()
-        ),
-        AwakeModeOption(
-            mode = com.webtoapp.data.model.ScreenAwakeMode.TIMED,
-            icon = Icons.Outlined.Timer,
-            title = Strings.screenAwakeTimed,
-            subtitle = Strings.screenAwakeTimedDesc.ifDescriptionsShown()
-        )
-    )
-
+    val active = screenAwakeMode != ScreenAwakeMode.OFF
+    val timed = screenAwakeMode == ScreenAwakeMode.TIMED
+    val manual = screenBrightness >= 0
+    var lastBrightness by rememberSaveable { mutableIntStateOf(if (manual) screenBrightness else 80) }
     WtaSettingCard {
         WtaToggleRow(
             title = Strings.keepScreenOnLabel,
             icon = Icons.Outlined.Lightbulb,
-            checked = isEnabled,
-            onCheckedChange = { checked ->
-                        if (checked) {
-                            onScreenAwakeModeChange(com.webtoapp.data.model.ScreenAwakeMode.ALWAYS)
-                        } else {
-                            onScreenAwakeModeChange(com.webtoapp.data.model.ScreenAwakeMode.OFF)
-                        }
-            }
+            checked = active,
+            onCheckedChange = { onScreenAwakeModeChange(if (it) ScreenAwakeMode.ALWAYS else ScreenAwakeMode.OFF) }
         )
-
-            AnimatedVisibility(
-                visible = wtaSettingChildrenVisible(Strings.keepScreenOnLabel, isEnabled),
-                enter = CardExpandTransition,
-                exit = CardCollapseTransition
+        AnimatedVisibility(
+            visible = wtaSettingChildrenVisible(Strings.keepScreenOnLabel, active),
+            enter = CardExpandTransition, exit = CardCollapseTransition
+        ) {
+            Column(
+                Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.RowHorizontal),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
             ) {
-                Column {
-                    WtaSectionDivider()
+                WtaLabeledChoices(
+                    title = Strings.screenAwakeModeLabel,
+                    labels = listOf(Strings.screenAwakeAlways, Strings.screenAwakeTimed),
+                    selected = if (timed) 1 else 0, enabled = active
+                ) { onScreenAwakeModeChange(if (it == 0) ScreenAwakeMode.ALWAYS else ScreenAwakeMode.TIMED) }
+                if (LocalShowDescriptions.current && active) {
                     Text(
-                        text = Strings.screenAwakeModeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = primary,
-                        modifier = Modifier.padding(
-                            start = WtaSpacing.RowHorizontal,
-                            top = WtaSpacing.ContentGap,
-                            bottom = WtaSpacing.ContentGap
-                        ).wtaSettingAnchor(Strings.screenAwakeModeLabel)
+                        if (timed) Strings.screenAwakeTimedDesc else Strings.screenAwakeAlwaysDesc,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    Column {
-                        modeOptions.filter { it.mode != com.webtoapp.data.model.ScreenAwakeMode.OFF }.forEach { option ->
-                            val isSelected = screenAwakeMode == option.mode
-                            WtaSettingRow(
-                                title = option.title,
-                                subtitle = option.subtitle,
-                                icon = option.icon,
-                                onClick = { onScreenAwakeModeChange(option.mode) }
-                            ) {
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CheckCircle,
-                                            contentDescription = null,
-                                            tint = primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                            }
-                            if (option.mode != com.webtoapp.data.model.ScreenAwakeMode.TIMED) {
-                                WtaSectionDivider()
-                            }
+                }
+                if (timed || wtaSettingRequested(Strings.screenAwakeTimeoutLabel)) {
+                    Column(Modifier.wtaSettingAnchor(Strings.screenAwakeTimeoutLabel)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Timer, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Text(Strings.screenAwakeTimeoutLabel, Modifier.weight(1f).padding(start = WtaSpacing.Small),
+                                style = MaterialTheme.typography.labelLarge)
+                            Text(Strings.screenAwakeTimeoutValue(screenAwakeTimeoutMinutes),
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
-                    }
-
-                    AnimatedVisibility(
-                        visible = screenAwakeMode == com.webtoapp.data.model.ScreenAwakeMode.TIMED ||
-                            wtaSettingRequested(Strings.screenAwakeTimeoutLabel),
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Column {
-                            WtaSectionDivider()
-                            WtaSliderRow(
-                                title = Strings.screenAwakeTimeoutLabel,
-                                value = screenAwakeTimeoutMinutes.toFloat(),
-                                onValueChange = { onScreenAwakeTimeoutChange(it.toInt()) },
-                                valueLabel = Strings.screenAwakeTimeoutValue(screenAwakeTimeoutMinutes),
-                                valueRange = 5f..120f,
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    ),
-                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                            ) {
-                                listOf(10, 30, 60, 120).forEach { minutes ->
-                                    WtaChip(
-                                        selected = screenAwakeTimeoutMinutes == minutes,
-                                        onClick = { onScreenAwakeTimeoutChange(minutes) },
-                                        label = Strings.screenAwakeTimeoutValue(minutes),
-                                        showSelectedCheck = false
-                                    )
-                                }
+                        Slider(value = screenAwakeTimeoutMinutes.coerceIn(5, 120).toFloat(), enabled = timed,
+                            onValueChange = { onScreenAwakeTimeoutChange(it.toInt()) }, valueRange = 5f..120f)
+                        val presets = listOf(10, 30, 60, 120)
+                        Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
+                            presets.forEach { minutes ->
+                                WtaChip(label = Strings.screenAwakeTimeoutValue(minutes),
+                                    selected = screenAwakeTimeoutMinutes == minutes, enabled = timed, showSelectedCheck = false,
+                                    onClick = { onScreenAwakeTimeoutChange(minutes) }, modifier = Modifier.weight(1f))
                             }
-                        }
-                    }
-
-                    WtaSectionDivider()
-                    WtaSettingRow(
-                        title = Strings.screenBrightnessLabel,
-                        icon = Icons.Outlined.BrightnessLow
-                    ) {
-                        Text(
-                            text = if (screenBrightness < 0) Strings.screenBrightnessAuto else "${screenBrightness}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(
-                                horizontal = WtaSpacing.RowHorizontal,
-                                vertical = WtaSpacing.ContentGap
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        val isAuto = screenBrightness < 0
-                        WtaChip(
-                            selected = isAuto,
-                            onClick = { onScreenBrightnessChange(-1) },
-                            label = Strings.screenBrightnessAuto,
-                            showSelectedCheck = false
-                        )
-                        WtaChip(
-                            selected = !isAuto,
-                            onClick = { if (isAuto) onScreenBrightnessChange(80) },
-                            label = Strings.screenBrightnessManual,
-                            showSelectedCheck = false
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = screenBrightness >= 0,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = WtaSpacing.RowHorizontal),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.BrightnessLow,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Slider(
-                                value = (if (screenBrightness < 0) 80 else screenBrightness).toFloat(),
-                                onValueChange = { onScreenBrightnessChange(it.toInt()) },
-                                valueRange = 5f..100f,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 8.dp)
-                            )
-                            Icon(
-                                imageVector = Icons.Outlined.BrightnessHigh,
-                                contentDescription = null,
-                                tint = primary,
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
                     }
                 }
+                WtaLabeledChoices(
+                    title = Strings.screenBrightnessLabel,
+                    labels = listOf(Strings.screenBrightnessAuto, Strings.screenBrightnessManual),
+                    selected = if (manual) 1 else 0, enabled = active
+                ) { index ->
+                    if (manual) lastBrightness = screenBrightness
+                    onScreenBrightnessChange(if (index == 0) -1 else lastBrightness)
+                }
+                if (manual) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        Icon(Icons.Outlined.BrightnessLow, null, Modifier.size(18.dp))
+                        Slider(value = screenBrightness.coerceIn(5, 100).toFloat(), enabled = active,
+                            onValueChange = { onScreenBrightnessChange(it.toInt()) },
+                            valueRange = 5f..100f, modifier = Modifier.weight(1f))
+                        Text(screenBrightness.toString() + "%", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
+        }
     }
 }
 
@@ -1783,41 +1134,16 @@ fun KeyboardAdjustModeCard(
         com.webtoapp.data.model.KeyboardAdjustMode.NOTHING to Strings.keyboardAdjustNothing
     )
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.RowVertical),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
     ) {
-            Column {
-                Text(
-                    text = Strings.keyboardAdjustModeLabel,
-                    modifier = Modifier.wtaSettingAnchor(Strings.keyboardAdjustModeLabel),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = Strings.keyboardAdjustModeHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                modes.forEach { (m, label) ->
-                    WtaChip(
-                        selected = mode == m,
-                        onClick = { onModeChange(m) },
-                        label = label,
-                        showSelectedCheck = false
-                    )
-                }
-            }
+        WtaLabeledChoices(Strings.keyboardAdjustModeLabel, modes.map { it.second }, modes.indexOfFirst { it.first == mode }) {
+            onModeChange(modes[it].first)
+        }
+        if (LocalShowDescriptions.current) Text(Strings.keyboardAdjustModeHint,
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    WtaSectionDivider()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -1826,191 +1152,177 @@ fun ErrorPageConfigCard(
     config: com.webtoapp.core.errorpage.ErrorPageConfig,
     onConfigChange: (com.webtoapp.core.errorpage.ErrorPageConfig) -> Unit
 ) {
-    val isCustomized = config.mode != com.webtoapp.core.errorpage.ErrorPageMode.DEFAULT
-
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val customized = config.mode != ErrorPageMode.DEFAULT
+    var lastMode by rememberSaveable { mutableStateOf(ErrorPageMode.BUILTIN_STYLE) }
+    var lastRetry by rememberSaveable { mutableIntStateOf(15) }
+    val modes = listOf(ErrorPageMode.BUILTIN_STYLE, ErrorPageMode.CUSTOM_HTML, ErrorPageMode.CUSTOM_MEDIA, ErrorPageMode.SUPPRESSED)
+    Column {
         WtaToggleRow(
             title = Strings.errorPageTitle,
-            subtitle = Strings.errorPageSubtitle.ifDescriptionsShown(),
-            checked = isCustomized,
-            onCheckedChange = { checked ->
-                if (checked) {
-                    onConfigChange(config.copy(mode = com.webtoapp.core.errorpage.ErrorPageMode.BUILTIN_STYLE))
-                } else {
-                    onConfigChange(config.copy(mode = com.webtoapp.core.errorpage.ErrorPageMode.DEFAULT))
-                }
+            checked = customized, onCheckedChange = {
+                if (customized) lastMode = config.mode
+                onConfigChange(config.copy(mode = if (it) lastMode else ErrorPageMode.DEFAULT))
             }
         )
-
         AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.errorPageTitle, isCustomized),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
+            visible = wtaSettingChildrenVisible(Strings.errorPageTitle, customized),
+            enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = WtaSpacing.RowHorizontal,
-                    vertical = WtaSpacing.ContentGap
-                ),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-            ) {
-                    Text(
-                        text = Strings.errorPageSubtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        val modes = listOf(
-                            com.webtoapp.core.errorpage.ErrorPageMode.BUILTIN_STYLE to Strings.errorPageModeBuiltIn,
-                            com.webtoapp.core.errorpage.ErrorPageMode.CUSTOM_HTML to Strings.errorPageModeCustomHtml,
-                            com.webtoapp.core.errorpage.ErrorPageMode.CUSTOM_MEDIA to Strings.errorPageModeCustomMedia,
-                            com.webtoapp.core.errorpage.ErrorPageMode.SUPPRESSED to Strings.errorPageModeSuppressed
+            Column {
+                Column(
+                    Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                ) {
+                    WtaCategoryTabs(
+                        labels = listOf(Strings.editorBuiltIn, "HTML", Strings.editorMedia, Strings.editorQuietPage),
+                        index = modes.indexOf(config.mode).coerceAtLeast(0), embedded = true, enabled = customized
+                    ) { onConfigChange(config.copy(mode = modes[it])) }
+                    val builtIn = config.mode == ErrorPageMode.BUILTIN_STYLE
+                    if (builtIn || wtaSettingRequested(Strings.errorPageStyleLabel) || wtaSettingRequested(Strings.errorPageMiniGameLabel)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(Strings.errorPageStyleLabel, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            if (builtIn) ErrorPagePreview(config)
+                        }
+                        ErrorStyleGallery(config.builtInStyle, builtIn) {
+                            onConfigChange(config.copy(builtInStyle = it))
+                        }
+                        val games = listOf(
+                            MiniGameType.RANDOM to Strings.errorPageGameRandom,
+                            MiniGameType.BREAKOUT to Strings.errorPageGameBreakout,
+                            MiniGameType.MAZE to Strings.errorPageGameMaze,
+                            MiniGameType.STAR_CATCH to Strings.errorPageGameStarCatch,
+                            MiniGameType.INK_ZEN to Strings.errorPageGameInkZen
                         )
-                        modes.forEach { (mode, label) ->
-                            WtaChip(
-                                selected = config.mode == mode,
-                                onClick = { onConfigChange(config.copy(mode = mode)) },
-                                label = label,
-                                showSelectedCheck = false
-                            )
+                        val options = listOf(WtaPreset(Strings.screenAwakeOff)) + games.map { WtaPreset(it.second) }
+                        val index = if (!config.showMiniGame) 0 else games.indexOfFirst { it.first == config.miniGameType } + 1
+                        WtaPresetField(
+                            title = Strings.errorPageMiniGameLabel,
+                            value = WtaPreset(Strings.errorPageMiniGameLabel, options[index].title),
+                            icon = Icons.Outlined.SportsEsports, options = options, selected = index, enabled = builtIn
+                        ) {
+                            onConfigChange(config.copy(showMiniGame = it != 0, miniGameType = games.getOrNull(it - 1)?.first ?: config.miniGameType))
                         }
                     }
-
-                    AnimatedVisibility(
-                        visible = config.mode == com.webtoapp.core.errorpage.ErrorPageMode.BUILTIN_STYLE,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                            Text(
-                                text = Strings.errorPageStyleLabel,
-                                modifier = Modifier.wtaSettingAnchor(Strings.errorPageStyleLabel),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                            ) {
-                                val styles = listOf(
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.MATERIAL to Strings.errorPageStyleMaterial,
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.SATELLITE to Strings.errorPageStyleSatellite,
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.OCEAN to Strings.errorPageStyleOcean,
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.FOREST to Strings.errorPageStyleForest,
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.MINIMAL to Strings.errorPageStyleMinimal,
-                                    com.webtoapp.core.errorpage.ErrorPageStyle.NEON to Strings.errorPageStyleNeon
-                                )
-                                styles.forEach { (style, label) ->
-                                    WtaChip(
-                                        selected = config.builtInStyle == style,
-                                        onClick = { onConfigChange(config.copy(builtInStyle = style)) },
-                                        label = label,
-                                        showSelectedCheck = false
-                                    )
-                                }
-                            }
-
-                            WtaToggleRow(
-                                title = Strings.errorPageMiniGameLabel,
-                                subtitle = Strings.errorPageMiniGameDesc.ifDescriptionsShown(),
-                                checked = config.showMiniGame,
-                                onCheckedChange = { onConfigChange(config.copy(showMiniGame = it)) }
-                            )
-
-                            AnimatedVisibility(
-                                visible = config.showMiniGame,
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                                    ) {
-                                        val games = listOf(
-                                            com.webtoapp.core.errorpage.MiniGameType.RANDOM to Strings.errorPageGameRandom,
-                                            com.webtoapp.core.errorpage.MiniGameType.BREAKOUT to Strings.errorPageGameBreakout,
-                                            com.webtoapp.core.errorpage.MiniGameType.MAZE to Strings.errorPageGameMaze,
-                                            com.webtoapp.core.errorpage.MiniGameType.STAR_CATCH to Strings.errorPageGameStarCatch,
-                                            com.webtoapp.core.errorpage.MiniGameType.INK_ZEN to Strings.errorPageGameInkZen
-                                        )
-                                        games.forEach { (type, label) ->
-                                            WtaChip(
-                                                selected = config.miniGameType == type,
-                                                onClick = { onConfigChange(config.copy(miniGameType = type)) },
-                                                label = label,
-                                                showSelectedCheck = false
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    if (config.mode == ErrorPageMode.CUSTOM_HTML) {
+                        CustomHtmlEditorRow(config.customHtml) { onConfigChange(config.copy(customHtml = it)) }
                     }
-
-                    AnimatedVisibility(
-                        visible = config.mode == com.webtoapp.core.errorpage.ErrorPageMode.CUSTOM_HTML,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        CustomHtmlEditorRow(
-                            customHtml = config.customHtml,
-                            onCustomHtmlChange = { onConfigChange(config.copy(customHtml = it)) }
-                        )
+                    if (config.mode == ErrorPageMode.CUSTOM_MEDIA) {
+                        CustomMediaPickerRow(config.customMediaPath) { onConfigChange(config.copy(customMediaPath = it)) }
                     }
-
-                    AnimatedVisibility(
-                        visible = config.mode == com.webtoapp.core.errorpage.ErrorPageMode.CUSTOM_MEDIA,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        CustomMediaPickerRow(
-                            customMediaPath = config.customMediaPath,
-                            onCustomMediaPathChange = { onConfigChange(config.copy(customMediaPath = it)) }
-                        )
-                    }
-
+                }
+                if (config.mode == ErrorPageMode.BUILTIN_STYLE || wtaSettingRequested(Strings.errorPageAutoRetryLabel)) {
                     WtaToggleRow(
                         title = Strings.errorPageAutoRetryLabel,
-                        subtitle = if (config.autoRetrySeconds > 0)
-                            Strings.errorPageAutoRetryDesc.replace("%d", config.autoRetrySeconds.toString())
-                        else Strings.errorPageAutoRetryOff,
-                        checked = config.autoRetrySeconds > 0,
-                        onCheckedChange = { checked ->
-                            onConfigChange(config.copy(autoRetrySeconds = if (checked) 15 else 0))
+                        checked = config.autoRetrySeconds > 0, enabled = config.mode == ErrorPageMode.BUILTIN_STYLE,
+                        onCheckedChange = {
+                            if (config.autoRetrySeconds > 0) lastRetry = config.autoRetrySeconds
+                            onConfigChange(config.copy(autoRetrySeconds = if (it) lastRetry else 0))
                         }
                     )
-
-                    AnimatedVisibility(
-                        visible = config.autoRetrySeconds > 0,
-                        enter = CardExpandTransition,
-                        exit = CardCollapseTransition
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
-                            Text(
-                                text = "${config.autoRetrySeconds}${Strings.seconds}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-
+                    if (config.autoRetrySeconds > 0) {
+                        Row(
+                            Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
+                        ) {
                             Slider(
-                                value = config.autoRetrySeconds.toFloat(),
-                                onValueChange = {
-                                    onConfigChange(config.copy(autoRetrySeconds = it.toInt()))
-                                },
-                                valueRange = 5f..60f,
-                                steps = 10
+                                value = config.autoRetrySeconds.coerceIn(5, 60).toFloat(),
+                                onValueChange = { onConfigChange(config.copy(autoRetrySeconds = it.toInt())) },
+                                valueRange = 5f..60f, steps = 10, enabled = config.mode == ErrorPageMode.BUILTIN_STYLE, modifier = Modifier.weight(1f)
                             )
+                            Text(config.autoRetrySeconds.toString() + Strings.seconds,
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorPagePreview(config: com.webtoapp.core.errorpage.ErrorPageConfig) {
+    var visible by rememberSaveable { mutableStateOf(false) }
+    FilledTonalButton(onClick = { visible = true }, modifier = Modifier.wtaSettingAnchor(Strings.preview)) {
+        Icon(Icons.Outlined.Visibility, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(Strings.preview)
+    }
+    if (!visible) return
+    val colors = MaterialTheme.colorScheme
+    val language = Strings.lang.name
+    val page = remember(config, colors, language) {
+        com.webtoapp.core.errorpage.ErrorPageManager(config.copy(
+            language = language, autoRetrySeconds = 0
+        ), colors).generateErrorPage(-2, "ERR_NAME_NOT_RESOLVED", null).orEmpty()
+    }
+    Dialog(onDismissRequest = { visible = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth(.94f).fillMaxHeight(.78f), shape = RoundedCornerShape(24.dp)) {
+            Column {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(Strings.errorPageTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { visible = false }) { Icon(Icons.Filled.Close, Strings.close) }
+                }
+                androidx.compose.runtime.key(page) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { context ->
+                            android.webkit.WebView(context).apply {
+                                setBackgroundColor(colors.surface.toArgb())
+                                settings.allowFileAccess = false
+                                settings.allowContentAccess = false
+                                settings.blockNetworkLoads = true
+                                settings.javaScriptEnabled = true
+                                webViewClient = android.webkit.WebViewClient()
+                                loadDataWithBaseURL(null, page, "text/html", "UTF-8", null)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        onRelease = { it.destroy() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorStyleGallery(current: ErrorPageStyle, enabled: Boolean, select: (ErrorPageStyle) -> Unit) {
+    data class Tile(val style: ErrorPageStyle, val title: String, val symbol: ImageVector)
+    val tiles = listOf(
+        Tile(ErrorPageStyle.MATERIAL, Strings.errorPageStyleMaterial, Icons.Outlined.WifiOff),
+        Tile(ErrorPageStyle.SATELLITE, Strings.errorPageStyleSatellite, Icons.Outlined.ViewSidebar),
+        Tile(ErrorPageStyle.OCEAN, Strings.errorPageStyleOcean, Icons.Outlined.CropSquare),
+        Tile(ErrorPageStyle.FOREST, Strings.errorPageStyleForest, Icons.Outlined.MenuBook),
+        Tile(ErrorPageStyle.MINIMAL, Strings.errorPageStyleMinimal, Icons.Outlined.Remove),
+        Tile(ErrorPageStyle.NEON, Strings.errorPageStyleNeon, Icons.Outlined.FormatBold)
+    )
+    val colors = MaterialTheme.colorScheme
+    val selected = tiles.indexOfFirst { it.style == current }
+    Column(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.errorPageStyleLabel),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        tiles.indices.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { i ->
+                    val tile = tiles[i]
+                    Surface(
+                        selected = i == selected, onClick = { select(tile.style) }, enabled = enabled,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.weight(1f),
+                        color = if (i == selected) colors.primaryContainer else Color.Transparent,
+                        contentColor = if (i == selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(tile.symbol, null, Modifier.size(20.dp))
+                            Text(tile.title, style = MaterialTheme.typography.labelMedium,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
             }
         }
     }
@@ -2024,10 +1336,6 @@ fun SpecialSettingsCard(
     onConfigChange: (com.webtoapp.data.model.WebViewConfig) -> Unit,
     runtimePermissions: com.webtoapp.data.model.ApkRuntimePermissions,
     onRuntimePermissionsTransform: ((com.webtoapp.data.model.ApkRuntimePermissions) -> com.webtoapp.data.model.ApkRuntimePermissions) -> Unit,
-    browserEngine: com.webtoapp.core.engine.EngineType?,
-    architecture: com.webtoapp.data.model.ApkArchitecture,
-    onBrowserEngineSelected: (com.webtoapp.core.engine.EngineType) -> Unit,
-    onOpenBrowserKernel: () -> Unit,
 ) {
     var expanded by rememberWtaSettingExpansion(Strings.specialSettingsTitle)
     WtaSettingCard {
@@ -2046,522 +1354,477 @@ fun SpecialSettingsCard(
                 enter = CardExpandTransition,
                 exit = CardCollapseTransition
             ) {
-                Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-                ) {
-
+                Column(Modifier.fillMaxWidth()) {
                     WtaSection(
                         title = Strings.specialBrowsingSectionTitle,
+                        icon = Icons.Outlined.TravelExplore,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.imageRepairTitle,
-                                subtitle = Strings.imageRepairDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Image,
-                                checked = config.enableImageRepair,
-                                onCheckedChange = { onConfigChange(config.copy(enableImageRepair = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorLook, Strings.editorAccounts, Strings.editorBrowserData),
+                            listOf(
+                                listOf(Strings.imageRepairTitle, Strings.followSystemDarkModeTitle),
+                                listOf(Strings.systemAutofillTitle, Strings.webViewLogins, Strings.geckoLogins, Strings.manageGeckoLogins),
+                                listOf(Strings.databaseStorageTitle, Strings.thirdPartyCookiesTitle, Strings.antiCaptureTitle)
                             )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.followSystemDarkModeTitle,
-                                subtitle = Strings.followSystemDarkModeDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.DarkMode,
-                                checked = config.followSystemDarkMode,
-                                onCheckedChange = { onConfigChange(config.copy(followSystemDarkMode = it)) }
-                            )
-                            WtaSectionDivider()
-                            SystemAutofillRow(config.systemAutofillEnabled) {
-                                onConfigChange(config.copy(systemAutofillEnabled = it))
-                            }
-                            LoginRows(
-                                project, config.webViewLoginsEnabled, config.geckoLoginsEnabled,
-                                onWebViewChange = { onConfigChange(config.copy(webViewLoginsEnabled = it)) },
-                                onGeckoChange = { onConfigChange(config.copy(geckoLoginsEnabled = it)) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.databaseStorageTitle,
-                                subtitle = Strings.databaseStorageDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Storage,
-                                checked = config.databaseEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(databaseEnabled = it)) }
-                            )
-                            WtaSectionDivider()
-                        }
-                        CookiePolicyRow(config, true, onConfigChange)
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                                        WtaOptionGrid(listOf(
+                                            WtaOption(Strings.imageRepairTitle, config.enableImageRepair, Icons.Outlined.Image) {
+                                                onConfigChange(config.copy(enableImageRepair = it))
+                                            },
+                                            WtaOption(Strings.followSystemDarkModeTitle, config.followSystemDarkMode, Icons.Outlined.DarkMode) {
+                                                onConfigChange(config.copy(followSystemDarkMode = it))
+                                            }
+                                        ), 2)
+                                        if (LocalShowDescriptions.current) {
+                                            if (config.enableImageRepair) Text(Strings.imageRepairDesc, style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            if (config.followSystemDarkMode) Text(Strings.followSystemDarkModeDesc, style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    SystemAutofillRow(config.systemAutofillEnabled) {
+                                        onConfigChange(config.copy(systemAutofillEnabled = it))
+                                    }
+                                    LoginRows(
+                                        project, config.webViewLoginsEnabled, config.geckoLoginsEnabled,
+                                        onWebViewChange = { onConfigChange(config.copy(webViewLoginsEnabled = it)) },
+                                        onGeckoChange = { onConfigChange(config.copy(geckoLoginsEnabled = it)) }
+                                    )
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    WtaToggleRow(
+                                        title = Strings.databaseStorageTitle,
+                                        subtitle = Strings.databaseStorageDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Storage,
+                                        checked = config.databaseEnabled,
+                                        onCheckedChange = { onConfigChange(config.copy(databaseEnabled = it)) }
+                                    )
+                                    WtaSectionDivider()
+                                    CookiePolicyRow(config, true, onConfigChange)
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.antiCaptureTitle,
-                                subtitle = Strings.antiCaptureDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Shield,
-                                checked = config.antiCapture,
-                                onCheckedChange = { onConfigChange(config.copy(antiCapture = it)) }
-                            )
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WtaSectionDivider()
+                                        WtaToggleRow(
+                                            title = Strings.antiCaptureTitle,
+                                            subtitle = Strings.antiCaptureDesc.ifDescriptionsShown(),
+                                            icon = Icons.Outlined.Shield,
+                                            checked = config.antiCapture,
+                                            onCheckedChange = { onConfigChange(config.copy(antiCapture = it)) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
                     WtaSection(
                         title = Strings.specialMediaSectionTitle,
+                        icon = Icons.Outlined.PlayCircle,
+                        summary = config.playbackMode.label,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.mediaAutoplayTitle,
-                                subtitle = Strings.mediaAutoplayDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.PlayCircle,
-                                checked = config.mediaAutoplayEnabled,
-                                onCheckedChange = { onConfigChange(config.copy(mediaAutoplayEnabled = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorMediaPlayback, Strings.editorMediaVideo, Strings.editorMediaGesture),
+                            listOf(
+                                listOf(Strings.mediaAutoplayTitle, Strings.playbackMode),
+                                listOf(Strings.fullscreenVideoSetting),
+                                listOf(Strings.primeUserActivationTitle)
                             )
-                            WtaSectionDivider()
-                            PlaybackRow(config, true, onConfigChange)
-                            if (browserEngine != null) {
-                                WtaSectionDivider()
-                                ProjectEngineRow(
-                                    engine = browserEngine,
-                                    architecture = architecture,
-                                    onEngineSelected = onBrowserEngineSelected,
-                                    onOpenBrowserKernel = onOpenBrowserKernel
-                                )
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WtaToggleRow(
+                                            title = Strings.mediaAutoplayTitle,
+                                            subtitle = Strings.mediaAutoplayDesc.ifDescriptionsShown(),
+                                            icon = Icons.Outlined.PlayCircle,
+                                            checked = config.mediaAutoplayEnabled,
+                                            onCheckedChange = { onConfigChange(config.copy(mediaAutoplayEnabled = it)) }
+                                        )
+                                        WtaSectionDivider()
+                                        PlaybackRow(config, true, onConfigChange)
+
+                                    }
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    VideoFullscreenRows(config, true, true, onConfigChange)
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    SpecialAdvancedRow(
+                                        title = Strings.primeUserActivationTitle,
+                                        subtitle = Strings.primeUserActivationDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.TouchApp,
+                                        checked = config.primeUserActivation,
+                                        onCheckedChange = { onConfigChange(config.copy(primeUserActivation = it)) }
+                                    ) {
+                                        ChoiceChipRow(
+                                            label = Strings.primeActivationModeLabel,
+                                            options = listOf(
+                                                com.webtoapp.data.model.PrimeUserActivationMode.SYNTHETIC_TAP to Strings.primeActivationModeTap,
+                                                com.webtoapp.data.model.PrimeUserActivationMode.DPAD_OK to Strings.primeActivationModeDpad,
+                                                com.webtoapp.data.model.PrimeUserActivationMode.BOTH to Strings.primeActivationModeBoth
+                                            ),
+                                            selected = config.primeUserActivationMode,
+                                            onSelect = { onConfigChange(config.copy(primeUserActivationMode = it)) }
+                                        )
+                                        ChoiceChipRow(
+                                            label = Strings.primeActivationTimingLabel,
+                                            options = listOf(
+                                                com.webtoapp.data.model.PrimeUserActivationTiming.ON_PAGE_FINISHED to Strings.primeActivationTimingFinished,
+                                                com.webtoapp.data.model.PrimeUserActivationTiming.ON_FIRST_VISIBLE to Strings.primeActivationTimingVisible
+                                            ),
+                                            selected = config.primeUserActivationTiming,
+                                            onSelect = { onConfigChange(config.copy(primeUserActivationTiming = it)) }
+                                        )
+                                    }
+                                }
                             }
                         }
-                        VideoFullscreenRows(config, true, true, onConfigChange)
-                        SpecialAdvancedRow(
-                            title = Strings.primeUserActivationTitle,
-                            subtitle = Strings.primeUserActivationDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.TouchApp,
-                            checked = config.primeUserActivation,
-                            onCheckedChange = { onConfigChange(config.copy(primeUserActivation = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.primeActivationModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.PrimeUserActivationMode.SYNTHETIC_TAP to Strings.primeActivationModeTap,
-                                    com.webtoapp.data.model.PrimeUserActivationMode.DPAD_OK to Strings.primeActivationModeDpad,
-                                    com.webtoapp.data.model.PrimeUserActivationMode.BOTH to Strings.primeActivationModeBoth
-                                ),
-                                selected = config.primeUserActivationMode,
-                                onSelect = { onConfigChange(config.copy(primeUserActivationMode = it)) }
-                            )
-                            ChoiceChipRow(
-                                label = Strings.primeActivationTimingLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.PrimeUserActivationTiming.ON_PAGE_FINISHED to Strings.primeActivationTimingFinished,
-                                    com.webtoapp.data.model.PrimeUserActivationTiming.ON_FIRST_VISIBLE to Strings.primeActivationTimingVisible
-                                ),
-                                selected = config.primeUserActivationTiming,
-                                onSelect = { onConfigChange(config.copy(primeUserActivationTiming = it)) }
-                            )
-                        }
-
                     }
 
                     WtaSection(
                         title = Strings.specialSystemBridgeSectionTitle,
+                        icon = Icons.Outlined.Devices,
+                        summary = "NativeBridge · " + if (config.enableNativeBridge) Strings.editorOn else Strings.editorOff,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.compatPolyfillsTitle,
-                                subtitle = Strings.compatPolyfillsDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Build,
-                                checked = config.enableCompatPolyfills,
-                                onCheckedChange = { onConfigChange(config.copy(enableCompatPolyfills = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorBridgeDevice, Strings.editorBridgeWeb, Strings.editorBridgeAccess),
+                            listOf(
+                                listOf(Strings.nativeBridgeTitle),
+                                listOf(Strings.compatPolyfillsTitle, Strings.nativeBridgeCapsClipboard, Strings.nativeBridgeCapsOrientation, Strings.nativeBridgeCapsPrint),
+                                listOf(Strings.cameraAccessTitle, Strings.microphoneAccessTitle, Strings.geolocationTitle)
                             )
-                        }
-                        SpecialAdvancedRow(
-                            title = Strings.nativeBridgeTitle,
-                            subtitle = Strings.nativeBridgeDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Api,
-                            checked = config.enableNativeBridge,
-                            onCheckedChange = { onConfigChange(config.copy(enableNativeBridge = it)) }
-                        ) {
-                            val caps = config.nativeBridgeCapabilities
-                            Text(
-                                text = Strings.nativeBridgeCapabilitiesTitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    SpecialAdvancedRow(
+                                        title = Strings.nativeBridgeTitle,
+                                        subtitle = Strings.nativeBridgeDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Api,
+                                        checked = config.enableNativeBridge,
+                                        onCheckedChange = { onConfigChange(config.copy(enableNativeBridge = it)) }
+                                    ) {
+                                        val caps = config.nativeBridgeCapabilities
+                                        BridgeCapabilityOptions(caps, config.enableNativeBridge) {
+                                            onConfigChange(config.copy(nativeBridgeCapabilities = it))
+                                        }
+                                        AnimatedVisibility(
+                                            visible = caps.directory && LocalShowDescriptions.current,
+                                            enter = CardExpandTransition,
+                                            exit = CardCollapseTransition
+                                        ) {
+                                            Text(
+                                                text = Strings.nativeBridgeDirectoryHint,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
 
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                            ) {
-                                WtaChip(
-                                    selected = caps.vibration,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(vibration = !caps.vibration))) },
-                                    label = Strings.nativeBridgeCapsVibration,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.brightness,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(brightness = !caps.brightness))) },
-                                    label = Strings.nativeBridgeCapsBrightness,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.privateNetwork,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(privateNetwork = !caps.privateNetwork))) },
-                                    label = Strings.nativeBridgeCapsPrivateNetwork,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.screenWake,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(screenWake = !caps.screenWake))) },
-                                    label = Strings.nativeBridgeCapsScreenWake,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.openExternal,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(openExternal = !caps.openExternal))) },
-                                    label = Strings.nativeBridgeCapsOpenExternal,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.deviceInfo,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(deviceInfo = !caps.deviceInfo))) },
-                                    label = Strings.nativeBridgeCapsDeviceInfo,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.securityInfo,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(securityInfo = !caps.securityInfo))) },
-                                    label = Strings.nativeBridgeCapsSecurityInfo,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.networkInfo,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(networkInfo = !caps.networkInfo))) },
-                                    label = Strings.nativeBridgeCapsNetworkInfo,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.toast,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(toast = !caps.toast))) },
-                                    label = Strings.nativeBridgeCapsToast,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.logging,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(logging = !caps.logging))) },
-                                    label = Strings.nativeBridgeCapsLogging,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.findInPage,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(findInPage = !caps.findInPage))) },
-                                    label = Strings.nativeBridgeCapsFindInPage,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.fullscreen,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(fullscreen = !caps.fullscreen))) },
-                                    label = Strings.nativeBridgeCapsFullscreen,
-                                    showSelectedCheck = false
-                                )
-                                WtaChip(
-                                    selected = caps.directory,
-                                    onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(directory = !caps.directory))) },
-                                    label = Strings.nativeBridgeCapsDirectory,
-                                    showSelectedCheck = false
-                                )
-                                if (!BuildConfig.FDROID) {
-                                    WtaChip(
-                                        selected = caps.googleSignIn,
-                                        onClick = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(googleSignIn = !caps.googleSignIn))) },
-                                        label = Strings.nativeBridgeCapsGoogleSignIn,
-                                        showSelectedCheck = false
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                visible = caps.directory && LocalShowDescriptions.current,
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                Text(
-                                    text = Strings.nativeBridgeDirectoryHint,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            if (!BuildConfig.FDROID) {
-                                AnimatedVisibility(
-                                    visible = caps.googleSignIn,
-                                    enter = CardExpandTransition,
-                                    exit = CardCollapseTransition
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                                        Text(
-                                            text = Strings.googleSignInHint,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        WtaTextField(
-                                            value = caps.googleSignInClientId,
-                                            onValueChange = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(googleSignInClientId = it))) },
-                                            label = { Text(Strings.googleSignInClientIdLabel, modifier = Modifier.wtaSettingAnchor(Strings.googleSignInClientIdLabel)) },
-                                            placeholder = { Text(Strings.googleSignInClientIdPlaceholder) },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            singleLine = true
-                                        )
+                                        if (!BuildConfig.FDROID) {
+                                            AnimatedVisibility(
+                                                visible = wtaSettingChildrenVisible(Strings.nativeBridgeCapsGoogleSignIn, caps.googleSignIn),
+                                                enter = CardExpandTransition,
+                                                exit = CardCollapseTransition
+                                            ) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                                    if (LocalShowDescriptions.current) Text(
+                                                        text = Strings.googleSignInHint,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    WtaTextField(
+                                                        value = caps.googleSignInClientId, enabled = config.enableNativeBridge && caps.googleSignIn,
+                                                        onValueChange = { onConfigChange(config.copy(nativeBridgeCapabilities = caps.copy(googleSignInClientId = it))) },
+                                                        label = { Text(Strings.googleSignInClientIdLabel, modifier = Modifier.wtaSettingAnchor(Strings.googleSignInClientIdLabel)) },
+                                                        placeholder = { Text(Strings.googleSignInClientIdPlaceholder) },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        singleLine = true
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WtaToggleRow(
+                                            title = Strings.compatPolyfillsTitle,
+                                            subtitle = Strings.compatPolyfillsDesc.ifDescriptionsShown(),
+                                            icon = Icons.Outlined.Build,
+                                            checked = config.enableCompatPolyfills,
+                                            onCheckedChange = { onConfigChange(config.copy(enableCompatPolyfills = it)) }
+                                        )
+                                    }
+                                    BrowserBridgeRows(config, true, onConfigChange)
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    WtaOptionGrid(
+                                        listOf(
+                                            WtaOption(Strings.cameraAccessTitle, runtimePermissions.camera, Icons.Outlined.PhotoCamera) { selected ->
+                                                onRuntimePermissionsTransform { it.copy(camera = selected) }
+                                            },
+                                            WtaOption(Strings.microphoneAccessTitle, runtimePermissions.microphone, Icons.Outlined.Mic) { selected ->
+                                                onRuntimePermissionsTransform { it.copy(microphone = selected) }
+                                            }
+                                        ), 2, Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap)
+                                    )
+                                    WtaSectionDivider()
+                                    BrowserLocationRows(config, true, onConfigChange)
+                                }
                             }
                         }
-
-                        BrowserBridgeRows(config, true, onConfigChange)
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.cameraAccessTitle,
-                                subtitle = Strings.cameraAccessDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.PhotoCamera,
-                                checked = runtimePermissions.camera,
-                                onCheckedChange = { checked ->
-                                    onRuntimePermissionsTransform { p -> p.copy(camera = checked) }
-                                }
-                            )
-                        }
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.microphoneAccessTitle,
-                                subtitle = Strings.microphoneAccessDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Mic,
-                                checked = runtimePermissions.microphone,
-                                onCheckedChange = { checked ->
-                                    onRuntimePermissionsTransform { p -> p.copy(microphone = checked) }
-                                }
-                            )
-                        }
-
-                        BrowserLocationRows(config, true, onConfigChange)
-
                     }
 
                     WtaSection(
                         title = Strings.specialLinksSectionTitle,
+                        icon = Icons.Outlined.Link,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.appReturnTitle,
-                                subtitle = Strings.appReturnDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Link,
-                                checked = config.enableAppReturn,
-                                onCheckedChange = { onConfigChange(config.copy(enableAppReturn = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorLinkActions, Strings.editorShareActions),
+                            listOf(
+                                listOf(Strings.appReturnTitle, Strings.decodeBase64DeepLinksTitle),
+                                listOf(Strings.outboundShareTitle, Strings.receiveShare, Strings.openWithTitle, Strings.receiveShareDeliveryMode)
                             )
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WtaToggleRow(
+                                            title = Strings.appReturnTitle,
+                                            subtitle = Strings.appReturnDesc.ifDescriptionsShown(),
+                                            icon = Icons.Outlined.Link,
+                                            checked = config.enableAppReturn,
+                                            onCheckedChange = { onConfigChange(config.copy(enableAppReturn = it)) }
+                                        )
 
-                            AnimatedVisibility(
-                                visible = wtaSettingChildrenVisible(Strings.appReturnTitle, config.enableAppReturn),
-                                enter = CardExpandTransition,
-                                exit = CardCollapseTransition
-                            ) {
-                                var customSchemesText by remember(config.customAppReturnSchemes) {
-                                    mutableStateOf(config.customAppReturnSchemes.joinToString("\n"))
-                                }
-                                Column(
-                                    modifier = Modifier.padding(
-                                        horizontal = WtaSpacing.RowHorizontal,
-                                        vertical = WtaSpacing.ContentGap
-                                    )
-                                ) {
-                                    Text(
-                                        text = Strings.appReturnCustomSchemesLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.appReturnCustomSchemesLabel)
-                                    )
-                                    AnimatedVisibility(
-                                        visible = LocalShowDescriptions.current,
-                                        enter = CardExpandTransition,
-                                        exit = CardCollapseTransition
+                                        AnimatedVisibility(
+                                            visible = wtaSettingChildrenVisible(Strings.appReturnTitle, config.enableAppReturn),
+                                            enter = CardExpandTransition,
+                                            exit = CardCollapseTransition
+                                        ) {
+                                            var customSchemesText by rememberSaveable {
+                                                mutableStateOf(config.customAppReturnSchemes.joinToString("\n"))
+                                            }
+                                            Column(
+                                                modifier = Modifier.padding(
+                                                    horizontal = WtaSpacing.RowHorizontal,
+                                                    vertical = WtaSpacing.ContentGap
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = Strings.appReturnCustomSchemesLabel,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.padding(bottom = 4.dp).wtaSettingAnchor(Strings.appReturnCustomSchemesLabel)
+                                                )
+                                                AnimatedVisibility(
+                                                    visible = LocalShowDescriptions.current,
+                                                    enter = CardExpandTransition,
+                                                    exit = CardCollapseTransition
+                                                ) {
+                                                    Text(
+                                                        text = Strings.appReturnCustomSchemesHint,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(bottom = 4.dp)
+                                                    )
+                                                }
+                                                WtaTextField(
+                                                    value = customSchemesText,
+                                                    onValueChange = { newText ->
+                                                        customSchemesText = newText
+                                                        val schemes = newText.split("\n", ",", " ")
+                                                            .map { it.trim() }
+                                                            .filter { it.isNotBlank() }
+                                                        onConfigChange(config.copy(customAppReturnSchemes = schemes))
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    singleLine = false,
+                                                    minLines = 2,
+                                                    maxLines = 4
+                                                )
+                                            }
+                                        }
+                                    }
+                                    SpecialAdvancedRow(
+                                        title = Strings.decodeBase64DeepLinksTitle,
+                                        subtitle = Strings.decodeBase64DeepLinksDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Link,
+                                        checked = config.decodeBase64DeepLinks,
+                                        onCheckedChange = { onConfigChange(config.copy(decodeBase64DeepLinks = it)) }
                                     ) {
-                                        Text(
-                                            text = Strings.appReturnCustomSchemesHint,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        ChoiceChipRow(
+                                            label = Strings.base64ModeLabel,
+                                            options = listOf(
+                                                com.webtoapp.data.model.Base64DeepLinkMode.GESTURE_ONLY to Strings.base64ModeGesture,
+                                                com.webtoapp.data.model.Base64DeepLinkMode.ALWAYS to Strings.base64ModeAlways
+                                            ),
+                                            selected = config.decodeBase64Mode,
+                                            onSelect = { onConfigChange(config.copy(decodeBase64Mode = it)) }
                                         )
                                     }
-                                    WtaTextField(
-                                        value = customSchemesText,
-                                        onValueChange = { newText ->
-                                            customSchemesText = newText
-                                            val schemes = newText.split("\n", ",", " ")
-                                                .map { it.trim() }
-                                                .filter { it.isNotBlank() }
-                                            onConfigChange(config.copy(customAppReturnSchemes = schemes))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = false,
-                                        minLines = 2,
-                                        maxLines = 4
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    WtaToggleRow(
+                                        title = Strings.outboundShareTitle,
+                                        subtitle = Strings.outboundShareDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Share,
+                                        checked = config.enableShareBridge,
+                                        onCheckedChange = { onConfigChange(config.copy(enableShareBridge = it)) }
                                     )
+                                    WtaSectionDivider()
+                                    ShareReceiveRows(config, true, false, onConfigChange)
                                 }
                             }
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.outboundShareTitle,
-                                subtitle = Strings.outboundShareDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.Share,
-                                checked = config.enableShareBridge,
-                                onCheckedChange = { onConfigChange(config.copy(enableShareBridge = it)) }
-                            )
-                            WtaSectionDivider()
-                            ShareReceiveRows(config, true, false, onConfigChange)
                         }
-                        SpecialAdvancedRow(
-                            title = Strings.decodeBase64DeepLinksTitle,
-                            subtitle = Strings.decodeBase64DeepLinksDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Link,
-                            checked = config.decodeBase64DeepLinks,
-                            onCheckedChange = { onConfigChange(config.copy(decodeBase64DeepLinks = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.base64ModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.Base64DeepLinkMode.GESTURE_ONLY to Strings.base64ModeGesture,
-                                    com.webtoapp.data.model.Base64DeepLinkMode.ALWAYS to Strings.base64ModeAlways
-                                ),
-                                selected = config.decodeBase64Mode,
-                                onSelect = { onConfigChange(config.copy(decodeBase64Mode = it)) }
-                            )
-                        }
-
-
                     }
 
                     WtaSection(
                         title = Strings.specialSiteCompatSectionTitle,
+                        icon = Icons.Outlined.Language,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
-                        SpecialAdvancedRow(
-                            title = Strings.cloudflareCompatTitle,
-                            subtitle = Strings.cloudflareCompatDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.VerifiedUser,
-                            checked = config.enableCloudflareCompat,
-                            onCheckedChange = { onConfigChange(config.copy(enableCloudflareCompat = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.cloudflareCompatModeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.CloudflareCompatMode.AUTO_DETECT to Strings.cloudflareCompatModeAuto,
-                                    com.webtoapp.data.model.CloudflareCompatMode.ALWAYS_ON to Strings.cloudflareCompatModeAlways
-                                ),
-                                selected = config.cloudflareCompatMode,
-                                onSelect = { onConfigChange(config.copy(cloudflareCompatMode = it)) }
+                        WtaEditorPanels(
+                            listOf(Strings.editorSiteLoading, Strings.editorWebAccess, Strings.editorBackupSites),
+                            listOf(
+                                listOf(Strings.cloudflareCompatTitle, Strings.mixedContentTitle),
+                                listOf(Strings.privateNetworkBridgeTitle, Strings.corsBypassTitle),
+                                listOf(Strings.failoverTitle)
                             )
+                        ) { panel ->
+                            when (panel) {
+                                0 -> Column(Modifier.fillMaxWidth()) {
+                                    SpecialAdvancedRow(
+                                        title = Strings.cloudflareCompatTitle,
+                                        subtitle = Strings.cloudflareCompatDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.VerifiedUser,
+                                        checked = config.enableCloudflareCompat,
+                                        onCheckedChange = { onConfigChange(config.copy(enableCloudflareCompat = it)) }
+                                    ) {
+                                        ChoiceChipRow(
+                                            label = Strings.cloudflareCompatModeLabel,
+                                            options = listOf(
+                                                com.webtoapp.data.model.CloudflareCompatMode.AUTO_DETECT to Strings.cloudflareCompatModeAuto,
+                                                com.webtoapp.data.model.CloudflareCompatMode.ALWAYS_ON to Strings.cloudflareCompatModeAlways
+                                            ),
+                                            selected = config.cloudflareCompatMode,
+                                            onSelect = { onConfigChange(config.copy(cloudflareCompatMode = it)) }
+                                        )
+                                    }
+
+                                    MixedContentPolicyRow(config, true, onConfigChange)
+                                }
+                                1 -> Column(Modifier.fillMaxWidth()) {
+                                    SpecialAdvancedRow(
+                                        title = Strings.privateNetworkBridgeTitle,
+                                        subtitle = Strings.privateNetworkBridgeDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Lan,
+                                        checked = config.enablePrivateNetworkBridge,
+                                        onCheckedChange = { onConfigChange(config.copy(enablePrivateNetworkBridge = it)) }
+                                    ) {
+                                        ChoiceChipRow(
+                                            label = Strings.privateNetworkScopeLabel,
+                                            options = listOf(
+                                                com.webtoapp.data.model.PrivateNetworkScope.LOCAL_ONLY to Strings.privateNetworkScopeLocal,
+                                                com.webtoapp.data.model.PrivateNetworkScope.ALL to Strings.privateNetworkScopeAll
+                                            ),
+                                            selected = config.privateNetworkScope,
+                                            onSelect = { onConfigChange(config.copy(privateNetworkScope = it)) }
+                                        )
+                                    }
+
+                                    WtaToggleRow(
+                                        title = Strings.corsBypassTitle,
+                                        subtitle = Strings.corsBypassDesc.ifDescriptionsShown(),
+                                        icon = Icons.Outlined.Security,
+                                        checked = config.enableCorsBypass,
+                                        onCheckedChange = { onConfigChange(config.copy(enableCorsBypass = it)) }
+                                    )
+                                }
+                                2 -> Column(Modifier.fillMaxWidth()) {
+                                    FailoverAdvancedRow(
+                                        config = config,
+                                        onConfigChange = onConfigChange
+                                    )
+                                }
+                            }
                         }
-
-                        MixedContentPolicyRow(config, true, onConfigChange)
-
-                        SpecialAdvancedRow(
-                            title = Strings.privateNetworkBridgeTitle,
-                            subtitle = Strings.privateNetworkBridgeDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Lan,
-                            checked = config.enablePrivateNetworkBridge,
-                            onCheckedChange = { onConfigChange(config.copy(enablePrivateNetworkBridge = it)) }
-                        ) {
-                            ChoiceChipRow(
-                                label = Strings.privateNetworkScopeLabel,
-                                options = listOf(
-                                    com.webtoapp.data.model.PrivateNetworkScope.LOCAL_ONLY to Strings.privateNetworkScopeLocal,
-                                    com.webtoapp.data.model.PrivateNetworkScope.ALL to Strings.privateNetworkScopeAll
-                                ),
-                                selected = config.privateNetworkScope,
-                                onSelect = { onConfigChange(config.copy(privateNetworkScope = it)) }
-                            )
-                        }
-
-                        WtaToggleRow(
-                            title = Strings.corsBypassTitle,
-                            subtitle = Strings.corsBypassDesc.ifDescriptionsShown(),
-                            icon = Icons.Outlined.Security,
-                            checked = config.enableCorsBypass,
-                            onCheckedChange = { onConfigChange(config.copy(enableCorsBypass = it)) }
-                        )
-
-                        FailoverAdvancedRow(
-                            config = config,
-                            onConfigChange = onConfigChange
-                        )
-
                     }
 
                     WtaSection(
                         title = Strings.errorUiSectionTitle,
+                        icon = Icons.Outlined.ErrorOutline,
                         headerStyle = WtaSectionHeaderStyle.Quiet,
                         collapsible = true,
                         initiallyExpanded = false
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            WtaToggleRow(
-                                title = Strings.showHttp4xxErrorUiTitle,
-                                subtitle = Strings.showHttp4xxErrorUiDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.ErrorOutline,
-                                checked = config.errorPageConfig.showHttp4xxErrorUi,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(showHttp4xxErrorUi = it))) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.showHttp5xxErrorUiTitle,
-                                subtitle = Strings.showHttp5xxErrorUiDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.CloudOff,
-                                checked = config.errorPageConfig.showHttp5xxErrorUi,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(showHttp5xxErrorUi = it))) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.showNetworkErrorUiTitle,
-                                subtitle = Strings.showNetworkErrorUiDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.WifiOff,
-                                checked = config.errorPageConfig.showNetworkErrorUi,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(showNetworkErrorUi = it))) }
-                            )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.showSslErrorUiTitle,
-                                subtitle = null,
-                                icon = Icons.Outlined.Lock,
-                                checked = config.errorPageConfig.showSslErrorUi,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(showSslErrorUi = it))) }
-                            )
+                            val errors = config.errorPageConfig
+                            Column(
+                                Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                            ) {
+                                if (LocalShowDescriptions.current) {
+                                    Text(Strings.errorTypesHint, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                WtaOptionGrid(listOf(
+                                    WtaOption(Strings.showHttp4xxErrorUiTitle, errors.showHttp4xxErrorUi, label = "HTTP 4xx") {
+                                        onConfigChange(config.copy(errorPageConfig = errors.copy(showHttp4xxErrorUi = it)))
+                                    },
+                                    WtaOption(Strings.showHttp5xxErrorUiTitle, errors.showHttp5xxErrorUi, label = "HTTP 5xx") {
+                                        onConfigChange(config.copy(errorPageConfig = errors.copy(showHttp5xxErrorUi = it)))
+                                    }
+                                ), 2)
+                                WtaOptionGrid(listOf(
+                                    WtaOption(Strings.showNetworkErrorUiTitle, errors.showNetworkErrorUi,
+                                        Icons.Outlined.WifiOff, Strings.errorNetworkOption) {
+                                        onConfigChange(config.copy(errorPageConfig = errors.copy(showNetworkErrorUi = it)))
+                                    },
+                                    WtaOption(Strings.showSslErrorUiTitle, errors.showSslErrorUi,
+                                        Icons.Outlined.Lock, Strings.errorSslOption) {
+                                        onConfigChange(config.copy(errorPageConfig = errors.copy(showSslErrorUi = it)))
+                                    },
+                                    WtaOption(Strings.showRenderCrashErrorUiTitle, errors.showRenderCrashErrorUi,
+                                        Icons.Outlined.BrokenImage, Strings.errorCrashOption) {
+                                        onConfigChange(config.copy(errorPageConfig = errors.copy(showRenderCrashErrorUi = it)))
+                                    }
+                                ), 3)
+                            }
                             WtaSectionDivider()
                             WtaToggleRow(
                                 title = Strings.ignoreSslErrorsTitle,
-                                subtitle = Strings.ignoreSslErrorsDesc.ifDescriptionsShown(),
                                 icon = Icons.Outlined.GppBad,
-                                checked = config.errorPageConfig.ignoreSslErrors,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(ignoreSslErrors = it))) }
+                                checked = errors.ignoreSslErrors,
+                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = errors.copy(ignoreSslErrors = it))) }
                             )
-                            WtaSectionDivider()
-                            WtaToggleRow(
-                                title = Strings.showRenderCrashErrorUiTitle,
-                                subtitle = Strings.showRenderCrashErrorUiDesc.ifDescriptionsShown(),
-                                icon = Icons.Outlined.BrokenImage,
-                                checked = config.errorPageConfig.showRenderCrashErrorUi,
-                                onCheckedChange = { onConfigChange(config.copy(errorPageConfig = config.errorPageConfig.copy(showRenderCrashErrorUi = it))) }
-                            )
+                            if (LocalShowDescriptions.current || errors.ignoreSslErrors) {
+                                Text(
+                                    Strings.ignoreSslErrorsDesc,
+                                    Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (errors.ignoreSslErrors) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -2571,7 +1834,8 @@ fun SpecialSettingsCard(
 }
 
 @Composable
-internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebViewConfig) -> Unit) {
+internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebViewConfig) -> Unit, enabled: Boolean = true) {
+    val available = enabled && config.downloadEnabled
     val context = LocalContext.current
     val downloadFolderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -2591,7 +1855,7 @@ internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebView
                     onConfigChange(config.copy(mediaAlbumName = cleaned))
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = config.downloadEnabled,
+                enabled = available && config.downloadLocationMode == DownloadLocationMode.SYSTEM_DOWNLOAD,
                 singleLine = true,
                 label = { Text(Strings.mediaAlbumNameLabel, modifier = Modifier.wtaSettingAnchor(Strings.mediaAlbumNameLabel)) },
                 placeholder = { Text("WebToApp") },
@@ -2603,37 +1867,61 @@ internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebView
             )
         }
         if (config.downloadLocationMode == DownloadLocationMode.CUSTOM || wtaSettingRequested(Strings.downloadLocationCustomPick)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = displayDownloadDir(config.customDownloadDirUri)
-                        .ifEmpty { Strings.downloadLocationCustomEmpty },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                OutlinedButton(
-                    enabled = config.downloadEnabled,
-                    onClick = { downloadFolderPickerLauncher.launch(null) }
-                ) {
-                    Text(Strings.downloadLocationCustomPick, modifier = Modifier.wtaSettingAnchor(Strings.downloadLocationCustomPick))
-                }
-            }
+            WtaChoiceRow(
+                title = Strings.downloadLocationCustomPick,
+                icon = Icons.Outlined.FolderOpen,
+                value = displayDownloadDir(config.customDownloadDirUri).ifEmpty { Strings.downloadLocationCustomEmpty },
+                enabled = available && config.downloadLocationMode == DownloadLocationMode.CUSTOM,
+                onClick = { downloadFolderPickerLauncher.launch(null) }
+            )
         }
     }
-    WtaSectionDivider()
     WtaToggleRow(
         title = Strings.openDownloadedApks,
-        enabled = config.downloadEnabled,
+        enabled = available,
         icon = Icons.Outlined.InstallMobile,
         checked = config.downloadEnabled && config.openDownloadedApks,
         onCheckedChange = { onConfigChange(config.copy(openDownloadedApks = it)) }
     )
+}
+
+@Composable
+private fun BridgeCapabilityOptions(
+    caps: NativeBridgeCapabilities,
+    enabled: Boolean,
+    change: (NativeBridgeCapabilities) -> Unit
+) {
+    fun item(title: String, checked: Boolean, update: (Boolean) -> NativeBridgeCapabilities) =
+        WtaOption(title, checked, enabled = enabled) { change(update(it)) }
+
+    val options = buildList {
+        add(item(Strings.nativeBridgeCapsVibration, caps.vibration) { caps.copy(vibration = it) })
+        add(item(Strings.nativeBridgeCapsBrightness, caps.brightness) { caps.copy(brightness = it) })
+        add(item(Strings.nativeBridgeCapsScreenWake, caps.screenWake) { caps.copy(screenWake = it) })
+        add(item(Strings.nativeBridgeCapsFullscreen, caps.fullscreen) { caps.copy(fullscreen = it) })
+        add(item(Strings.nativeBridgeCapsFindInPage, caps.findInPage) { caps.copy(findInPage = it) })
+        add(item(Strings.nativeBridgeCapsToast, caps.toast) { caps.copy(toast = it) })
+        add(item(Strings.nativeBridgeCapsDeviceInfo, caps.deviceInfo) { caps.copy(deviceInfo = it) })
+        add(item(Strings.nativeBridgeCapsNetworkInfo, caps.networkInfo) { caps.copy(networkInfo = it) })
+        add(item(Strings.nativeBridgeCapsSecurityInfo, caps.securityInfo) { caps.copy(securityInfo = it) })
+        add(item(Strings.nativeBridgeCapsLogging, caps.logging) { caps.copy(logging = it) })
+        add(item(Strings.nativeBridgeCapsPrivateNetwork, caps.privateNetwork) { caps.copy(privateNetwork = it) })
+        add(item(Strings.nativeBridgeCapsOpenExternal, caps.openExternal) { caps.copy(openExternal = it) })
+        add(item(Strings.nativeBridgeCapsDirectory, caps.directory) { caps.copy(directory = it) })
+        if (!BuildConfig.FDROID) {
+            add(item(Strings.nativeBridgeCapsGoogleSignIn, caps.googleSignIn) { caps.copy(googleSignIn = it) })
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(Strings.nativeBridgeCapabilitiesTitle, Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(options.count { it.checked }.toString() + " / " + options.size,
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        WtaOptionGrid(options.take(12), 3)
+        WtaOptionGrid(options.drop(12), 2)
+    }
 }
 
 @Composable
@@ -2679,52 +1967,12 @@ private fun <T> ChoiceChipRow(
     onSelect: (T) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        Text(
-            text = label,
-            modifier = Modifier.wtaSettingAnchor(label),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-        ) {
-            options.forEach { (value, text) ->
-                WtaChip(
-                    selected = selected == value,
-                    onClick = { onSelect(value) },
-                    label = text,
-                    showSelectedCheck = false
-                )
-            }
+        Text(label, Modifier.wtaSettingAnchor(label), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary)
+        WtaAdaptiveChoices(options.map { it.second }, options.indexOfFirst { it.first == selected }, true) {
+            onSelect(options[it].first)
         }
     }
-}
-
-@Composable
-private fun IntegerField(
-    label: String,
-    value: Int,
-    minValue: Int,
-    maxValue: Int,
-    onValueChange: (Int) -> Unit,
-) {
-    var raw by remember(value) { mutableStateOf(value.toString()) }
-    OutlinedTextField(
-        colors = WtaDefaults.outlinedTextFieldColors(),
-        value = raw,
-        onValueChange = { input ->
-            raw = input.filter { it.isDigit() }.take(6)
-            raw.toIntOrNull()?.coerceIn(minValue, maxValue)?.let { onValueChange(it) }
-        },
-        label = { Text(label, modifier = Modifier.wtaSettingAnchor(label)) },
-        singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-        ),
-        modifier = Modifier.fillMaxWidth()
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -2763,58 +2011,36 @@ private fun FailoverAdvancedRow(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-        ) {
-            val triggers = config.failoverTriggers
-            WtaChip(
-                selected = triggers.networkError,
-                onClick = {
-                    onConfigChange(config.copy(failoverTriggers = triggers.copy(networkError = !triggers.networkError)))
-                },
-                label = Strings.failoverTriggerNetworkError,
-                showSelectedCheck = false
-            )
-            WtaChip(
-                selected = triggers.http5xx,
-                onClick = {
-                    onConfigChange(config.copy(failoverTriggers = triggers.copy(http5xx = !triggers.http5xx)))
-                },
-                label = Strings.failoverTriggerHttp5xx,
-                showSelectedCheck = false
-            )
-            WtaChip(
-                selected = triggers.http4xx,
-                onClick = {
-                    onConfigChange(config.copy(failoverTriggers = triggers.copy(http4xx = !triggers.http4xx)))
-                },
-                label = Strings.failoverTriggerHttp4xx,
-                showSelectedCheck = false
-            )
-            WtaChip(
-                selected = triggers.timeout,
-                onClick = {
-                    onConfigChange(config.copy(failoverTriggers = triggers.copy(timeout = !triggers.timeout)))
-                },
-                label = Strings.failoverTriggerTimeout,
-                showSelectedCheck = false
-            )
-        }
+        val triggers = config.failoverTriggers
+        val active = config.failoverEnabled
+        WtaOptionGrid(listOf(
+            WtaOption(Strings.failoverTriggerNetworkError, triggers.networkError, enabled = active) {
+                onConfigChange(config.copy(failoverTriggers = triggers.copy(networkError = it)))
+            },
+            WtaOption(Strings.failoverTriggerTimeout, triggers.timeout, enabled = active) {
+                onConfigChange(config.copy(failoverTriggers = triggers.copy(timeout = it)))
+            },
+            WtaOption(Strings.failoverTriggerHttp4xx, triggers.http4xx, enabled = active) {
+                onConfigChange(config.copy(failoverTriggers = triggers.copy(http4xx = it)))
+            },
+            WtaOption(Strings.failoverTriggerHttp5xx, triggers.http5xx, enabled = active) {
+                onConfigChange(config.copy(failoverTriggers = triggers.copy(http5xx = it)))
+            }
+        ), 2)
 
         AnimatedVisibility(
             visible = config.failoverTriggers.timeout || wtaSettingRequested(Strings.failoverTimeoutSecondsLabel),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
-            IntegerField(
-                label = Strings.failoverTimeoutSecondsLabel,
-                value = config.failoverTimeoutSeconds,
-                minValue = 5,
-                maxValue = 60,
-                onValueChange = { onConfigChange(config.copy(failoverTimeoutSeconds = it)) }
-            )
+            val seconds = config.failoverTimeoutSeconds.coerceIn(5, 60)
+            Row(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.failoverTimeoutSecondsLabel),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(Strings.failoverTimeoutSecondsLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Slider(seconds.toFloat(), { onConfigChange(config.copy(failoverTimeoutSeconds = kotlin.math.round(it).toInt())) },
+                    Modifier.weight(1.4f), enabled = active && triggers.timeout, valueRange = 5f..60f)
+                Text(seconds.toString(), Modifier.padding(start = WtaSpacing.Small), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 
@@ -2897,11 +2123,6 @@ private fun CustomHtmlEditorRow(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(WtaRadius.Card))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(WtaRadius.Card)
-                    )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2945,7 +2166,6 @@ private fun CustomHtmlEditorRow(
             onClick = { showEditor = true },
             tone = WtaCardTone.Surface,
             contentPadding = PaddingValues(vertical = WtaSpacing.Medium, horizontal = WtaSpacing.Large),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -3019,11 +2239,6 @@ private fun CustomMediaPickerRow(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(WtaRadius.Card))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(WtaRadius.Card)
-                    )
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
@@ -3081,7 +2296,6 @@ private fun CustomMediaPickerRow(
                 onClick = { mediaPickerLauncher.launch("*/*") },
                 tone = WtaCardTone.Surface,
                 contentPadding = PaddingValues(vertical = WtaSpacing.Medium, horizontal = WtaSpacing.Large),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
