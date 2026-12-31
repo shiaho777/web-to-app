@@ -1,5 +1,9 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -13,6 +17,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -160,14 +165,28 @@ fun OnboardingScreen(replay: Boolean = false, onFinished: suspend (String?) -> U
                     )
                 }
             }
-            LinearProgressIndicator(
-                progress = {
-                    ((pager.currentPage + 1 + pager.currentPageOffsetFraction) / pager.pageCount).coerceIn(0f, 1f)
-                },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal),
-                trackColor = colors.surfaceContainerHighest,
-                drawStopIndicator = {}
-            )
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TourPage.entries.forEachIndexed { index, page ->
+                    val title = page.title()
+                    val distance = kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - index)
+                    val emphasis = if (animated) 1f - distance.coerceIn(0f, 1f)
+                        else if (pager.currentPage == index) 1f else 0f
+                    Box(
+                        Modifier.size(48.dp).selectable(
+                            selected = pager.currentPage == index,
+                            enabled = !finishing, role = Role.Tab, onClick = { goTo(index) }
+                        ).semantics { contentDescription = title },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(Modifier.width(10.dp + 22.dp * emphasis).height(10.dp)
+                            .background(lerp(colors.surfaceContainerHighest, colors.primary, emphasis), CircleShape))
+                    }
+                }
+            }
             HorizontalPager(
                 state = pager,
                 userScrollEnabled = !finishing,

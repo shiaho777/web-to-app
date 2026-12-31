@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.graphics.lerp
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -176,7 +178,7 @@ internal fun ColumnScope.GlobalSearchContent(
                         TextButton(onClick = { onQuery(previous) }, modifier = Modifier.weight(1f)) {
                             Text(previous, Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        WtaIconButton({ replaceHistory(history - previous) }, Icons.Outlined.Close, Strings.btnDelete)
+                        HomeActionIcon({ replaceHistory(history - previous) }, Icons.Outlined.Close, Strings.btnDelete, description = "${Strings.btnDelete} · $previous")
                     }
                 }
             }
@@ -203,7 +205,16 @@ internal fun ColumnScope.GlobalSearchContent(
                                     val location = app.url.substringBefore('?').substringBefore('#')
                                     SearchText(location.ifBlank { app.appType.homeTypePresentation().second }, query, secondary = true)
                                 }
-                                WtaIconButton({ commit(); onNavigate(Routes.editApp(app.id), "") }, Icons.Outlined.Edit, Strings.editApp)
+                                HomeActionIcon(
+                                    onClick = {
+                                        commit()
+                                        onNavigate(Routes.editApp(app.id), "")
+                                    },
+                                    icon = Icons.Filled.Edit,
+                                    label = Strings.editApp,
+                                    description = "${Strings.editApp} · ${app.name}",
+                                    emphasis = true
+                                )
                             }
                         }
                     }
@@ -235,7 +246,13 @@ private fun SearchResult(entry: SearchEntry, query: String, open: () -> Unit) {
     }
     WtaCard(onClick = open, contentPadding = PaddingValues(WtaSpacing.Medium)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            val colors = MaterialTheme.colorScheme
+            WtaIconPlate(
+                modifier = Modifier.size(WtaSize.IconPlate),
+                containerColor = lerp(colors.surfaceContainer, colors.primary, .105f)
+            ) {
+                Icon(icon, null, tint = colors.primary, modifier = Modifier.size(WtaSize.Icon))
+            }
             Column(Modifier.weight(1f)) {
                 SearchText(entry.title, query)
                 SearchText(entry.path, query, secondary = true)
@@ -247,13 +264,17 @@ private fun SearchResult(entry: SearchEntry, query: String, open: () -> Unit) {
 @Composable
 private fun SearchText(value: String, query: String, secondary: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    val highlight = SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer, fontWeight = FontWeight.Bold)
+    val highlight = SpanStyle(color = colors.primary, fontWeight = FontWeight.Bold)
     val text = remember(value, query, highlight) {
         buildAnnotatedString {
             append(value)
             for (term in query.split(' ').filter { it.isNotBlank() }.distinct()) {
-                val offset = value.indexOf(term, ignoreCase = true)
-                if (offset >= 0) addStyle(highlight, offset, offset + term.length)
+                var offset = value.indexOf(term, ignoreCase = true)
+                while (offset >= 0) {
+                    val end = offset + term.length
+                    addStyle(highlight, offset, end)
+                    offset = value.indexOf(term, startIndex = end, ignoreCase = true)
+                }
             }
         }
     }

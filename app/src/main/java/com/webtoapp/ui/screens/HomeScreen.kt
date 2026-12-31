@@ -358,6 +358,13 @@ fun HomeScreen(
         }
     }
 
+    val showLibrary = summaries.isNotEmpty() && !selecting && !isSearchActive
+    val projectInsets = PaddingValues(
+        start = WtaSpacing.ScreenHorizontal,
+        end = WtaSpacing.ScreenHorizontal,
+        top = WtaSpacing.Small,
+        bottom = if (showLibrary) HomeCreateButtonBottomSpace else WtaSpacing.Small
+    )
     WtaScreen(
         title = Strings.myApps,
         titleContent = {
@@ -388,79 +395,75 @@ fun HomeScreen(
                     }
                 )
 
-                IconButton(
-                    enabled = !isSearchActive && listDrag.id == null,
-                    shapes = IconButtonDefaults.shapes(),
-                    onClick = {
-                        val next = if ((pendingMode ?: savedMode) == ThemeManager.HomeViewMode.LIST) {
-                            ThemeManager.HomeViewMode.GRID
-                        } else {
-                            ThemeManager.HomeViewMode.LIST
-                        }
-                        if (apps.isNotEmpty() && next != homeViewMode) {
-                            val listIndex = listState.firstVisibleItemIndex.coerceAtMost(apps.lastIndex)
-                            val gridIndex = gridState.firstVisibleItemIndex.coerceAtMost(apps.lastIndex)
-                            val gridItems = gridState.layoutInfo.visibleItemsInfo
-                            val firstRow = gridItems.firstOrNull { it.index == gridIndex }?.row
-                            val aligned = listIndex == gridIndex || firstRow != null &&
-                                gridItems.any { it.index == listIndex && it.row == firstRow }
-                            if (!aligned) {
-                                if (next == ThemeManager.HomeViewMode.GRID) gridState.requestScrollToItem(listIndex)
-                                else listState.requestScrollToItem(gridIndex)
+                val modeLabel = if (homeViewMode == ThemeManager.HomeViewMode.GRID) Strings.homeViewList else Strings.homeViewGrid
+                HomeHint(modeLabel, !isSearchActive && listDrag.id == null) {
+                    IconButton(
+                        enabled = !isSearchActive && listDrag.id == null,
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = {
+                            val next = if ((pendingMode ?: savedMode) == ThemeManager.HomeViewMode.LIST) {
+                                ThemeManager.HomeViewMode.GRID
+                            } else {
+                                ThemeManager.HomeViewMode.LIST
                             }
+                            if (apps.isNotEmpty() && next != homeViewMode) {
+                                val listIndex = listState.firstVisibleItemIndex.coerceAtMost(apps.lastIndex)
+                                val gridIndex = gridState.firstVisibleItemIndex.coerceAtMost(apps.lastIndex)
+                                val gridItems = gridState.layoutInfo.visibleItemsInfo
+                                val firstRow = gridItems.firstOrNull { it.index == gridIndex }?.row
+                                val aligned = listIndex == gridIndex || firstRow != null &&
+                                    gridItems.any { it.index == listIndex && it.row == firstRow }
+                                if (!aligned) {
+                                    if (next == ThemeManager.HomeViewMode.GRID) gridState.requestScrollToItem(listIndex)
+                                    else listState.requestScrollToItem(gridIndex)
+                                }
+                            }
+                            pendingMode = next
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Crossfade(
+                            targetState = homeViewMode,
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            label = "homeViewModeIcon"
+                        ) { mode ->
+                            Icon(
+                                imageVector = if (mode == ThemeManager.HomeViewMode.GRID) {
+                                    Icons.AutoMirrored.Outlined.ViewList
+                                } else {
+                                    Icons.Outlined.GridView
+                                },
+                                contentDescription = if (mode == ThemeManager.HomeViewMode.GRID) {
+                                    Strings.homeViewList
+                                } else {
+                                    Strings.homeViewGrid
+                                },
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
                         }
-                        pendingMode = next
-                    },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Crossfade(
-                        targetState = homeViewMode,
-                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                        label = "homeViewModeIcon"
-                    ) { mode ->
-                        Icon(
-                            imageVector = if (mode == ThemeManager.HomeViewMode.GRID) {
-                                Icons.AutoMirrored.Outlined.ViewList
-                            } else {
-                                Icons.Outlined.GridView
-                            },
-                            contentDescription = if (mode == ThemeManager.HomeViewMode.GRID) {
-                                Strings.homeViewList
-                            } else {
-                                Strings.homeViewGrid
-                            },
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
                     }
                 }
-
-                IconButton(
+                HomeActionIcon(
                     enabled = !isSearchActive,
-                    shapes = IconButtonDefaults.shapes(),
-                    onClick = rememberHapticClick { isSearchActive = true },
+                    onClick = { isSearchActive = true },
+                    icon = Icons.Outlined.Search,
+                    label = Strings.search,
                     modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = Strings.search,
-                        modifier = Modifier.size(22.dp),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                WtaIconButton(
+                )
+                HomeActionIcon(
                     enabled = !isSearchActive,
                     onClick = { showToolbox = true },
-                    icon = Icons.Outlined.MoreVert,
-                    contentDescription = Strings.homeToolbox,
+                    icon = Icons.Outlined.HomeRepairService,
+                    label = Strings.homeToolbox,
                     modifier = Modifier.size(40.dp)
                 )
             }
         },
         snackbarHostState = snackbarHostState,
-        bottomBar = {
-            if (summaries.isNotEmpty() && !selecting && !isSearchActive) {
+        floatingActionButtonPosition = if (showLibrary) FabPosition.Center else FabPosition.End,
+        floatingActionButton = {
+            if (showLibrary) {
                 HomeLibraryBar(
                     sort = appListSort,
                     filtered = filter.active,
@@ -473,8 +476,6 @@ fun HomeScreen(
                     onCreate = { showFabMenu = true }
                 )
             }
-        },
-        floatingActionButton = {
             val visible = library?.isEmpty() == true && !selecting && !isSearchActive
             val motion = MaterialTheme.motionScheme
             val createAppLabel = Strings.createApp
@@ -554,7 +555,7 @@ fun HomeScreen(
                         )
                         WtaIconButton(
                             onClick = toggleSelection,
-                            icon = if (selecting) Icons.Outlined.Close else Icons.Outlined.Checklist,
+                            icon = if (selecting) Icons.Outlined.Close else Icons.Outlined.LibraryAddCheck,
                             contentDescription = if (selecting) Strings.btnCancel else Strings.selectProjects,
                             enabled = selecting || summaries.isNotEmpty(),
                             tonal = selecting
@@ -857,7 +858,7 @@ fun HomeScreen(
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(minSize = 150.dp),
                                 state = gridState,
-                                contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                                contentPadding = projectInsets,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize()
@@ -883,7 +884,7 @@ fun HomeScreen(
                             LazyColumn(
                                 state = listState,
                                 userScrollEnabled = listDrag.id == null,
-                                contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+                                contentPadding = projectInsets,
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                             ) {
                                 itemsIndexed(
@@ -904,64 +905,64 @@ fun HomeScreen(
                                     )
 
                                     val dragged = app.id == listDrag.id
+                                    val reorderHandle = Modifier.homeReorderDrag(
+                                        enabled = reorderEnabled &&
+                                            (listDrag.id == null || listDrag.id == app.id),
+                                        onStart = {
+                                            if (!listDrag.tracking) {
+                                                listDrag.settleJob?.cancel()
+                                                if (feedback) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                val visible = listDrag.order ?: latestApps.value
+                                                listDrag.order = visible
+                                                if (listDrag.id != app.id) listDrag.dy = 0f
+                                                listDrag.id = app.id
+                                                listDrag.moved = false
+                                                listDrag.tracking = true
+                                            }
+                                        },
+                                        onDrag = { delta ->
+                                            if (listDrag.id == app.id) {
+                                                listDrag.dy += delta
+                                                if (abs(listDrag.dy) >= with(density) { 4.dp.toPx() }) listDrag.moved = true
+                                                stepDrag()
+                                            }
+                                        },
+                                        onEnd = { velocity ->
+                                            if (listDrag.id == app.id) {
+                                                listDrag.tracking = false
+                                                val finalOrder = listDrag.order
+                                                val changed = finalOrder != null &&
+                                                    finalOrder.map { it.id } != latestApps.value.map { it.id }
+                                                if (changed) {
+                                                    val ids = finalOrder.map { it.id }
+                                                    viewModel.switchToCustomOrder(ids)
+                                                }
+                                                listDrag.settleJob = scope.launch {
+                                                    val anim = Animatable(listDrag.dy)
+                                                    anim.animateTo(
+                                                        targetValue = 0f,
+                                                        animationSpec = settle,
+                                                        initialVelocity = velocity,
+                                                    ) {
+                                                        if (!listDrag.tracking) listDrag.dy = value
+                                                    }
+                                                    if (!listDrag.tracking && listDrag.id == app.id) {
+                                                        listDrag.id = null
+                                                        if (!changed) listDrag.order = null
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onCancel = {
+                                            if (listDrag.id == app.id) listDrag.clear()
+                                        },
+                                    )
                                     SwipeToDismissBox(
                                         modifier = Modifier
                                             .animateItem(fade, placement.takeUnless { dragged }, fade)
                                             .reorderLift(raised = dragged && listDrag.tracking, foreground = dragged) {
                                                 if (dragged) listDrag.dy else 0f
-                                            }
-                                            .homeReorderDrag(
-                                                enabled = reorderEnabled &&
-                                                    (listDrag.id == null || listDrag.id == app.id),
-                                                onStart = {
-                                                    if (!listDrag.tracking) {
-                                                        listDrag.settleJob?.cancel()
-                                                        if (feedback) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        val visible = listDrag.order ?: latestApps.value
-                                                        listDrag.order = visible
-                                                        if (listDrag.id != app.id) listDrag.dy = 0f
-                                                        listDrag.id = app.id
-                                                        listDrag.moved = false
-                                                        listDrag.tracking = true
-                                                    }
-                                                },
-                                                onDrag = { delta ->
-                                                    if (listDrag.id == app.id) {
-                                                        listDrag.dy += delta
-                                                        if (abs(listDrag.dy) >= with(density) { 4.dp.toPx() }) listDrag.moved = true
-                                                        stepDrag()
-                                                    }
-                                                },
-                                                onEnd = { velocity ->
-                                                    if (listDrag.id == app.id) {
-                                                        listDrag.tracking = false
-                                                        val finalOrder = listDrag.order
-                                                        val changed = finalOrder != null &&
-                                                            finalOrder.map { it.id } != latestApps.value.map { it.id }
-                                                        if (changed) {
-                                                            val ids = finalOrder.map { it.id }
-                                                            viewModel.switchToCustomOrder(ids)
-                                                        }
-                                                        listDrag.settleJob = scope.launch {
-                                                            val anim = Animatable(listDrag.dy)
-                                                            anim.animateTo(
-                                                                targetValue = 0f,
-                                                                animationSpec = settle,
-                                                                initialVelocity = velocity,
-                                                            ) {
-                                                                if (!listDrag.tracking) listDrag.dy = value
-                                                            }
-                                                            if (!listDrag.tracking && listDrag.id == app.id) {
-                                                                listDrag.id = null
-                                                                if (!changed) listDrag.order = null
-                                                            }
-                                                        }
-                                                    }
-                                                },
-                                                onCancel = {
-                                                    if (listDrag.id == app.id) listDrag.clear()
-                                                },
-                                            ),
+                                            },
                                         state = dismissState,
                                         backgroundContent = {
                                             val reveal by remember(dismissState, density) {
@@ -978,7 +979,7 @@ fun HomeScreen(
                                                 modifier = Modifier
                                                     .fillMaxSize()
                                                     .graphicsLayer { alpha = reveal }
-                                                    .clip(MaterialTheme.shapes.large)
+                                                    .clip(MaterialTheme.shapes.extraLarge)
                                                     .background(MaterialTheme.colorScheme.errorContainer)
                                                     .padding(end = 24.dp),
                                                 contentAlignment = Alignment.CenterEnd
@@ -1006,6 +1007,7 @@ fun HomeScreen(
                                             onMore = { actionAppId = app.id },
                                             onEdit = { openProject(app.id, onEditAppCore) },
                                             healthStatus = healthMap[app.id],
+                                            reorderHandle = reorderHandle,
                                             thumbnail = thumbnail
                                         )
                                     }

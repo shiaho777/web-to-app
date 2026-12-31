@@ -1,12 +1,18 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +36,92 @@ import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.util.SvgIconMapper
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeHint(label: String, enabled: Boolean = true, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip(
+                shape = MaterialTheme.shapes.medium,
+                containerColor = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface
+            ) { Text(label, Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) }
+        },
+        state = rememberTooltipState(),
+        focusable = false,
+        enableUserInput = enabled,
+        content = content
+    )
+}
+
+@Composable
+internal fun HomeActionIcon(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    emphasis: Boolean = false,
+    description: String = label
+) {
+    val colors = MaterialTheme.colorScheme
+    HomeHint(label, enabled) {
+        WtaIconButton(
+            onClick, icon, description,
+            modifier = modifier,
+            enabled = enabled,
+            colors = if (emphasis) IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = lerp(colors.surfaceContainer, colors.primary, .115f),
+                contentColor = colors.primary
+            ) else IconButtonDefaults.iconButtonColors(contentColor = colors.onSurfaceVariant)
+        )
+    }
+}
+
+@Composable
+private fun RowScope.LibraryAction(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    labeled: Boolean,
+    active: Boolean = false,
+    description: String = label
+) {
+    if (!labeled) {
+        HomeActionIcon(onClick, icon, description, enabled = enabled, emphasis = active)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val click = rememberHapticClick(onClick)
+    Surface(
+        onClick = click,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.weight(1f).heightIn(min = WtaSize.TouchTarget)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                if (!enabled) disabled()
+                onClick {
+                    if (enabled) click()
+                    enabled
+                }
+            },
+        color = if (active) colors.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, null, Modifier.size(WtaSize.Icon))
+            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 internal fun HomeLibraryBar(
     sort: AppListSort,
@@ -43,16 +135,31 @@ internal fun HomeLibraryBar(
     onCreate: () -> Unit
 ) {
     val motion = MaterialTheme.motionScheme
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = WtaAlpha.Divider))
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = WtaSpacing.Medium, vertical = WtaSpacing.Small)
-        ) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 14.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = WtaDefaults.floatingContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 4.dp
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
             val homeWidth = maxWidth
-            val compact = homeWidth < 346.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val narrow = homeWidth < 300.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val sortLabel = "${Strings.appListSort} · ${sort.homeMenuLabel()}"
+            val density = LocalDensity.current
+            val measurer = rememberTextMeasurer()
+            val labelStyle = MaterialTheme.typography.labelSmall
+            val sortName = sort.homeMenuLabel()
+            val sortLabel = "${Strings.appListSort} · $sortName"
+            val available = homeWidth - if (scrolled && homeWidth >= 276.dp) 52.dp else 0.dp
+            val createStyle = MaterialTheme.typography.labelLarge
+            val createText = Strings.createApp
+            val createWidth = with(density) {
+                measurer.measure(createText, createStyle, softWrap = false).size.width.toDp() + 64.dp
+            }
+            val narrow = available < createWidth + 168.dp || density.fontScale > 1.4f
+            val itemWidth = (available - (if (narrow) 48.dp else createWidth) - 16.dp) / 3
+            val labeled = itemWidth >= WtaSize.TouchTarget && density.fontScale <= 1.3f && listOf(sortName, Strings.projectFilters, Strings.selectProjects).all {
+                with(density) { measurer.measure(it, labelStyle, softWrap = false).size.width.toDp() + 6.dp <= itemWidth }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -63,34 +170,18 @@ internal fun HomeLibraryBar(
                     enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
                     exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec())
                 ) {
-                    WtaIconButton(onTop, Icons.Outlined.ArrowUpward, Strings.homeScrollTop, enabled = enabled, tonal = true)
+                    HomeActionIcon(onTop, Icons.Outlined.ArrowUpward, Strings.homeScrollTop, enabled = enabled, emphasis = true)
                 }
-                Box(Modifier.animateContentSize(motion.fastSpatialSpec())) {
-                    if (compact || scrolled) {
-                        WtaIconButton(onSort, Icons.AutoMirrored.Outlined.Sort, sortLabel, enabled = enabled)
-                    } else {
-                        WtaButton(
-                            onSort, sort.homeMenuLabel(),
-                            modifier = Modifier.widthIn(max = homeWidth * 0.36f).semantics { contentDescription = sortLabel },
-                            leadingIcon = Icons.AutoMirrored.Outlined.Sort,
-                            variant = WtaButtonVariant.Text,
-                            enabled = enabled,
-                            contentPadding = PaddingValues(horizontal = WtaSpacing.Small)
-                        )
-                    }
-                }
-                WtaIconButton(
-                    onFilter, Icons.Outlined.FilterList, Strings.projectFilters,
-                    enabled = enabled, tonal = filtered
-                )
-                WtaIconButton(onSelect, Icons.Outlined.Checklist, Strings.selectProjects, enabled = enabled)
-                Spacer(Modifier.weight(1f))
+                LibraryAction(sortName, Icons.AutoMirrored.Outlined.Sort, onSort, enabled, labeled, description = sortLabel)
+                LibraryAction(Strings.projectFilters, Icons.Outlined.Tune, onFilter, enabled, labeled, active = filtered)
+                LibraryAction(Strings.selectProjects, Icons.Outlined.LibraryAddCheck, onSelect, enabled, labeled)
+                if (!labeled) Spacer(Modifier.weight(1f))
                 if (narrow) {
-                    WtaIconButton(onCreate, Icons.Outlined.Add, Strings.createApp, enabled = enabled, tonal = true)
+                    HomeActionIcon(onCreate, Icons.Outlined.Add, createText, enabled = enabled, emphasis = true)
                 } else {
                     WtaButton(
                         onCreate, Strings.createApp,
-                        modifier = Modifier.widthIn(max = homeWidth * 0.36f).heightIn(min = WtaSize.TouchTarget),
+                        modifier = Modifier.heightIn(min = WtaSize.TouchTarget),
                         leadingIcon = Icons.Outlined.Add,
                         enabled = enabled,
                         contentPadding = PaddingValues(horizontal = WtaSpacing.Medium)
@@ -110,8 +201,7 @@ internal fun HomeSortSheet(
 ) {
     HomeActionSheet(Strings.appListSort, onDismiss) { _, runAction ->
         WtaSettingCard {
-            AppListSort.entries.forEachIndexed { index, mode ->
-                if (index > 0) WtaSectionDivider()
+            AppListSort.entries.forEach { mode ->
                 val icon = when (mode) {
                     AppListSort.UPDATED_DESC -> Icons.Outlined.Update
                     AppListSort.CREATED_DESC -> Icons.Outlined.CalendarToday

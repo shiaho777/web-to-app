@@ -1,12 +1,11 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,7 +36,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
     val speed by manager.animationSpeedFlow.collectAsStateWithLifecycle()
     WtaScreen(title = Strings.multiWebAppearance, onBack = onBack) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(Modifier.wtaSettingAnchor(Strings.settingsDarkMode)) {
@@ -45,7 +44,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             }
             Box(Modifier.wtaSettingAnchor(Strings.settingsThemeColor)) { AppearancePalette() }
             FontCard(fontSize) { scope.launch { manager.setFontSize(it) } }
-            WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+            WtaSettingCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
                 WtaLabeledChoices(Strings.cornerStyleTitle, ThemeManager.CornerStyle.entries.map { it.getDisplayName() }, corners.ordinal) {
                     scope.launch { manager.setCornerStyle(ThemeManager.CornerStyle.entries[it]) }
                 }
@@ -55,15 +54,16 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     WtaToggleRow(title = Strings.animEnableAll, checked = animations, onCheckedChange = {
                         scope.launch { manager.setEnableAnimations(it) }
                     })
-                    WtaSectionDivider()
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        WtaLabeledChoices(
-                            Strings.animSpeedTitle,
-                            ThemeManager.AnimationSpeed.entries.map { it.getDisplayName() },
-                            speed.ordinal,
-                            enabled = animations
-                        ) { index ->
-                            scope.launch { manager.setAnimationSpeed(ThemeManager.AnimationSpeed.entries[index]) }
+                    AnimatedVisibility(animations, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            WtaLabeledChoices(
+                                Strings.animSpeedTitle,
+                                ThemeManager.AnimationSpeed.entries.map { it.getDisplayName() },
+                                speed.ordinal,
+                                enabled = animations
+                            ) { index ->
+                                scope.launch { manager.setAnimationSpeed(ThemeManager.AnimationSpeed.entries[index]) }
+                            }
                         }
                     }
                     WtaSectionDivider()
@@ -108,29 +108,32 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
     }
     val unavailable = prefs.font == UiFont.IMPORTED && MaterialTheme.typography.bodyMedium.fontFamily == FontFamily.Default
     val current = if (unavailable || prefs.font !in fonts) UiFont.SYSTEM else prefs.font
-    WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+    WtaSettingCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.TextFields, null, Modifier.size(22.dp))
-            Spacer(Modifier.width(8.dp))
             Text(Strings.appearanceFont, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.appearanceFont))
             TextButton(
                 onClick = { picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream")) },
                 enabled = !importing, modifier = Modifier.widthIn(max = 145.dp)
             ) { Text(if (importing) Strings.loading else Strings.appearanceImport) }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        Surface(
+            color = MaterialTheme.colorScheme.toolAccentSurface,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
         ) {
-            Text(Strings.appearanceLetterSample, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (current == UiFont.IMPORTED) prefs.name.orEmpty() else labels[fonts.indexOf(current)],
-                    style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(Strings.appearanceSample, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(Strings.appearanceLetterSample, style = MaterialTheme.typography.headlineLargeEmphasized, color = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (current == UiFont.IMPORTED) prefs.name.orEmpty() else labels[fonts.indexOf(current)],
+                        style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(Strings.appearanceSample, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (failed || unavailable) {
@@ -140,7 +143,7 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
             failed = false
             scope.launch { state.store.setFont(fonts[it]) }
         }, Modifier.fillMaxWidth())
-        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        WtaSectionDivider()
         WtaLabeledChoices(Strings.appearanceSize, ThemeManager.FontSize.entries.map { it.getDisplayName() }, size.ordinal) {
             chooseSize(ThemeManager.FontSize.entries[it])
         }

@@ -133,7 +133,6 @@ import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.components.permissionSummary
 import com.webtoapp.ui.components.permissionTitle
 import com.webtoapp.ui.design.WtaBadge
-import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaIconPlate
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaMotion
@@ -679,7 +678,7 @@ private fun AboutHeaderCard(
                 Image(
                     painter = painterResource(R.drawable.about_avatar),
                     contentDescription = null,
-                    modifier = Modifier.size(62.dp).clip(MaterialTheme.shapes.large),
+                    modifier = Modifier.size(54.dp).clip(MaterialTheme.shapes.large),
                     contentScale = ContentScale.Crop
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -690,7 +689,7 @@ private fun AboutHeaderCard(
                         color = colors.onSurfaceVariant
                     )
                 }
-                WtaIconButton(
+                ToolIconButton(
                     icon = Icons.Rounded.ContentCopy,
                     contentDescription = copyLabel,
                     tonal = true,
@@ -713,7 +712,6 @@ private fun AboutHeaderCard(
             VersionActions(updateCheckEnabled, updates)
         }
         if (updateCheckEnabled) {
-            WtaSectionDivider()
             AutoUpdateToggle()
         }
     }
@@ -748,11 +746,10 @@ private fun VersionActions(updateCheckEnabled: Boolean, updates: UpdateActions) 
                     modifier = width
                 )
             }
-            WtaButton(
+            ToolSecondary(
                 onClick = updates.history,
                 text = Strings.versionHistoryTitle,
                 leadingIcon = Icons.Rounded.History,
-                variant = WtaButtonVariant.Tonal,
                 size = WtaButtonSize.Small,
                 modifier = width
             )
@@ -1856,7 +1853,7 @@ private fun OtherProjectsSheet(onDismiss: () -> Unit) {
                 if (state.refreshing) {
                     WtaLoadingIndicator(size = 20.dp, modifier = Modifier.padding(WtaSpacing.Medium))
                 } else {
-                    WtaIconButton(onClick = refresh, icon = Icons.Outlined.Sync, contentDescription = Strings.refresh)
+                    ToolIconButton(onClick = refresh, icon = Icons.Outlined.Sync, contentDescription = Strings.refresh)
                 }
             }
             if (sorted.isNotEmpty()) {

@@ -1,10 +1,11 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -49,13 +50,12 @@ internal fun ProjectDates(app: WebAppSummary) {
 internal fun HomeThumbnail(
     app: WebAppSummary,
     imageLoader: ImageLoader,
-    path: String?,
-    version: Int,
-    loading: Boolean,
-    failed: Boolean,
-    onRefresh: (() -> Unit)?,
-    onLaunch: () -> Unit
+    thumbnail: HomeThumbnailState,
+    onLaunch: () -> Unit,
+    compact: Boolean,
+    icon: @Composable (Boolean) -> Unit
 ) {
+    val (path, version, loading, failed, onRefresh) = thumbnail
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var expanded by rememberSaveable(app.id) { mutableStateOf(false) }
@@ -72,24 +72,44 @@ internal fun HomeThumbnail(
     }
     var unreadable by remember(request) { mutableStateOf(false) }
     val label = "${Strings.homeThumbnail} · ${app.name}"
-    Box(
-        modifier = Modifier
-            .size(60.dp, 76.dp)
-            .clip(RoundedCornerShape(WtaRadius.Control))
-            .background(colors.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClickLabel = label) { expanded = true },
-        contentAlignment = Alignment.Center
-    ) {
-        if (request != null && !unreadable) {
-            AsyncImage(
-                model = request, imageLoader = imageLoader, contentDescription = label,
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter, onError = { unreadable = true }
-            )
-        } else if (!loading) {
-            Icon(Icons.Outlined.BrokenImage, Strings.homeThumbnailFailed, tint = colors.onSurfaceVariant)
+    val hasImage = request != null && !unreadable
+    val shape = MaterialTheme.shapes.medium
+    val width = if (compact) 56.dp else 68.dp
+    val height = if (compact) 64.dp else 76.dp
+    HomeHint(label) {
+        Box(
+            modifier = Modifier.size(width, height)
+                .semantics { contentDescription = label }
+                .clip(shape)
+                .clickable(role = Role.Button, onClickLabel = label) { expanded = true },
+            contentAlignment = Alignment.Center
+        ) {
+            if (hasImage) {
+                AsyncImage(
+                    model = request, imageLoader = imageLoader, contentDescription = null,
+                    modifier = Modifier.align(Alignment.TopStart)
+                        .size(width - 6.dp, height - 6.dp).clip(shape)
+                        .background(colors.surfaceContainerHigh),
+                    contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+                    onError = { unreadable = true }
+                )
+            }
+            Box(
+                if (hasImage) Modifier.align(Alignment.BottomEnd)
+                    .background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(3.dp)
+                else Modifier
+            ) { icon(hasImage) }
+            if (loading || !hasImage && (unreadable || failed)) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(24.dp)
+                        .background(colors.surfaceContainerHigh, MaterialTheme.shapes.large),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (loading) WtaLoadingIndicator(size = 16.dp, color = colors.primary)
+                    else Icon(Icons.Outlined.BrokenImage, Strings.homeThumbnailFailed, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                }
+            }
         }
-        if (loading) WtaLoadingIndicator(size = WtaSize.Icon, color = colors.primary)
     }
     if (!expanded) return
     HostModalSheet(onDismiss = { expanded = false }) { closeWith ->
@@ -103,7 +123,7 @@ internal fun HomeThumbnail(
                     app.name, style = MaterialTheme.typography.titleLargeEmphasized,
                     modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
-                WtaIconButton({ closeWith { expanded = false } }, Icons.Outlined.Close, Strings.close)
+                HomeActionIcon({ closeWith { expanded = false } }, Icons.Outlined.Close, Strings.close)
             }
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -127,12 +147,13 @@ internal fun HomeThumbnail(
                 }
                 ProjectDates(app)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+            ) {
                 if (onRefresh != null) {
-                    WtaButton(
-                        onRefresh, Strings.refresh, Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
-                        leadingIcon = Icons.Outlined.Refresh, enabled = !loading
-                    )
+                    HomeActionIcon(onRefresh, Icons.Outlined.Refresh, Strings.refresh, enabled = !loading, emphasis = true)
                 }
                 WtaButton(
                     { closeWith { expanded = false; onLaunch() } },
