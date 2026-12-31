@@ -42,7 +42,10 @@ class RemoteMediaRoutingTest {
         assertWithMessage("remote images must load through Coil")
             .that(media).contains("coil.compose.AsyncImage")
         assertWithMessage("remote video must play through a direct data source")
-            .that(media).contains("rememberVideoInput(assetPath, remoteUrl ?: previewFile?.absolutePath)")
+            .that(media.substringAfter("StandaloneVideo(").substringBefore("mediaConfig.enableAudio"))
+            .contains("remoteUrl ?: previewFile?.absolutePath")
+        assertWithMessage("StandaloneVideo must pass the direct source to the player input")
+            .that(media).contains("rememberVideoInput(assetPath, directPath)")
         assertWithMessage("direct video sources must be passed to the player")
             .that(media).contains("player.setDataSource(directPath)")
     }

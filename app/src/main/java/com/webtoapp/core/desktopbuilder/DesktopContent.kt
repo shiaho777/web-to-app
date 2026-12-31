@@ -24,6 +24,7 @@ import com.webtoapp.data.model.MultiWebAppearance
 import com.webtoapp.data.model.MultiWebPicture
 import com.webtoapp.data.model.MultiWebSite
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.PresetLrcThemes
 import com.webtoapp.data.repository.WebAppRepository
 import org.koin.java.KoinJavaComponent
 import com.webtoapp.data.model.SplashType
@@ -395,6 +396,15 @@ internal class DesktopContent(
             page.put("player", JSONObject().put("mode", audio.playMode.name)
                 .put("volume", audio.volume.coerceIn(0f, 1f).toDouble()).put("autoplay", audio.autoPlay)
                 .put("floating", audio.showFloatingPlayer != false).put("session", audio.showNotificationPlayer != false)
+                .put("theme", PresetLrcThemes.resolve(audio.lrcTheme).takeIf { audio.showLyrics }?.let {
+                    val preset = PresetLrcThemes.getById(it.id)
+                    val followsTheme = preset != null && it.textColor == preset.textColor &&
+                        it.backgroundColor == preset.backgroundColor && it.highlightColor == preset.highlightColor
+                    JSONObject().put("id", it.id).put("followsTheme", followsTheme).put("size", it.fontSize.toDouble()).put("family", it.fontFamily)
+                        .put("color", it.textColor).put("accent", it.highlightColor).put("background", it.backgroundColor)
+                        .put("stroke", it.strokeColor).put("width", it.strokeWidth.toDouble()).put("shadow", it.shadowEnabled)
+                        .put("motion", it.animationType.name).put("position", it.position.name).put("translation", it.showTranslation)
+                })
                 .put("tracks", JSONArray(app.orderedBgmTracks().map { track ->
                     JSONObject().put("name", track.name).put("src", media(track.path, "audio"))
                         .put("cover", track.coverPath?.takeIf { it.isNotBlank() }?.let { media(it, "image") })

@@ -139,6 +139,7 @@ internal object ApkConfigJsonFactory {
         "bgmShowFloatingPlayer" to bgm.showFloatingPlayer,
         "bgmShowNotificationPlayer" to bgm.showNotificationPlayer,
         "themeType" to meta.themeType,
+        "runtimeColors" to meta.runtimeColors,
         "darkMode" to meta.darkMode,
         "translateEnabled" to translate.enabled,
         "translateTargetLanguage" to translate.targetLanguage,

@@ -202,6 +202,7 @@ val syncShellRuntimeSources by tasks.registering(Sync::class) {
 
         "**/ui/shell/**",
         "**/ui/theme/**",
+        "**/ui/appearance/SystemPalette.kt",
         "**/ui/shared/**",
         "**/ui/design/**",
         "**/ui/plugin/**",

@@ -20,7 +20,7 @@ internal class DesktopExporter(private val context: Context) {
     suspend fun build(
         project: DesktopProject,
         target: DesktopTarget,
-        onDownload: (TemplateProgress) -> Unit,
+        onDownload: (TemplateProgress?) -> Unit,
         progress: (String) -> Unit
     ): DocumentSource = withContext(Dispatchers.IO) {
         val app = project.app
@@ -41,6 +41,7 @@ internal class DesktopExporter(private val context: Context) {
                     val component = it.component.takeIf(String::isNotEmpty)?.let { label -> " · $label" }.orEmpty()
                     progress("${Strings.downloading}$component ${it.percent}% · ${it.host} (${it.attempt}/${it.total})")
                 }, engine = project.engine, gecko = project.bundlesBrowser(target)) { template ->
+                    onDownload(null)
                     progress(Strings.building)
                     DesktopBuilder(context, progress).export(project, icon.bitmap, template, work)
                 }

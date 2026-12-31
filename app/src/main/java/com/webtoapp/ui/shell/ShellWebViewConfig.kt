@@ -7,7 +7,10 @@ import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.data.model.ScriptRunTime
 import com.webtoapp.data.model.WebViewConfig
 
-fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
+fun buildWebViewConfig(
+    config: ShellConfig,
+    colors: com.webtoapp.ui.theme.RuntimeColors? = config.runtimeColors
+): WebViewConfig {
 
     val isLocalFileApp = config.appType.trim().uppercase() in setOf("HTML", "FRONTEND")
     val needsFileAccess = isLocalFileApp || config.htmlUsesFileScheme || config.webViewConfig.allowFileAccess
@@ -208,7 +211,7 @@ fun buildWebViewConfig(config: ShellConfig): WebViewConfig {
         screenBrightness = config.webViewConfig.screenBrightness,
         showFloatingBackButton = config.webViewConfig.showFloatingBackButton,
         backButtonBehavior = config.webViewConfig.backButtonBehavior,
-        controlAccent = config.webViewConfig.controlAccent,
+        controlAccent = colors?.resolve(config.webViewConfig.controlAccent) ?: config.webViewConfig.controlAccent,
         virtualController = config.webViewConfig.virtualController,
         forwardVolumeKeys = config.webViewConfig.forwardVolumeKeys,
         consumeVolumeKeys = config.webViewConfig.consumeVolumeKeys,

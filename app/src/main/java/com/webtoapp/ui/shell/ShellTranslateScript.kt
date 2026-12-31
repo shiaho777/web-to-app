@@ -1,6 +1,11 @@
 package com.webtoapp.ui.shell
 
 import android.webkit.WebView
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.theme.RuntimeSurface
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.core.webview.DocumentDownloadPolicy
 import com.webtoapp.util.JsStrings
@@ -12,6 +17,134 @@ internal fun shouldTranslatePage(appType: String, url: String?): Boolean {
             !DocumentDownloadPolicy.isLoopbackUrl(url)
         else -> true
     }
+}
+
+internal fun translationButtonScript(colors: ColorScheme): String {
+    fun Color.hex() = "#" + (toArgb() and 0xffffff).toString(16).padStart(6, '0')
+    return """
+            var translateButton, translateLabel, translateStatus, resetTranslateLabel;
+            function setFabState(state) {
+                var control = translateButton;
+                if (!control) return;
+                clearTimeout(resetTranslateLabel);
+                var busy = state === 'translating';
+                var done = state === 'translated';
+                var failed = state === 'error';
+                var label = busy ? ${JsStrings.quote(Strings.translationInProgressBadge)}
+                    : done ? ${JsStrings.quote(Strings.translateOriginalAction)}
+                    : failed ? ${JsStrings.quote(Strings.retry)}
+                    : ${JsStrings.quote(Strings.featureTranslate)};
+                translateLabel.textContent = label;
+                translateStatus.style.display = busy || done ? 'block' : 'none';
+                translateStatus.style.borderRadius = busy ? '50%' : '1px';
+                translateStatus.style.width = busy ? '12px' : '6px';
+                translateStatus.style.height = busy ? '12px' : '11px';
+                translateStatus.style.borderWidth = busy ? '2px' : '0 2px 2px 0';
+                translateStatus.style.borderTopColor = busy ? 'transparent' : 'currentColor';
+                translateStatus.style.transform = busy ? 'none' : 'rotate(45deg) translate(-2px,-1px)';
+                if (translateStatus.getAnimations) translateStatus.getAnimations().forEach(function(a){a.cancel()});
+                if (busy && translateStatus.animate && !window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+                    translateStatus.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:900,iterations:Infinity});
+                }
+                control.setAttribute('aria-label', label);
+                control.setAttribute('aria-busy', String(busy));
+                control.setAttribute('aria-pressed', String(done));
+                control.style.backgroundColor = failed ? '${colors.errorContainer.hex()}' : done || busy
+                    ? '${colors.primaryContainer.hex()}' : '${colors.primary.hex()}';
+                control.style.color = failed ? '${colors.onErrorContainer.hex()}' : done || busy
+                    ? '${colors.onPrimaryContainer.hex()}' : '${colors.onPrimary.hex()}';
+                if (failed) resetTranslateLabel = setTimeout(function() { setFabState('idle'); }, 3000);
+                if (control.style.left && control.style.left !== 'auto') {
+                    control.style.left = Math.max(0, Math.min(parseFloat(control.style.left), innerWidth - control.offsetWidth)) + 'px';
+                }
+            }
+            if (showBtn) {
+                var fab = document.createElement('button');
+                translateButton = fab;
+                fab.type = 'button';
+                fab.id = '_wta_translate_fab';
+                fab.setAttribute('data-wta-translate', 'true');
+                fab.setAttribute('translate', 'no');
+                fab.setAttribute('dir', 'auto');
+                fab.style.cssText = [
+                    'all:initial','box-sizing:border-box','position:fixed','z-index:2147483647',
+                    'bottom:calc(16px + env(safe-area-inset-bottom,0px))','right:16px',
+                    'display:flex','align-items:center','justify-content:center','cursor:pointer',
+                    'min-width:62px','max-width:calc(100vw - 32px)','min-height:48px','gap:9px',
+                    'padding:10px 16px','border-radius:26px','user-select:none','touch-action:manipulation',
+                    'font:600 14px/1.4 system-ui,sans-serif','box-shadow:0 3px 10px ${colors.scrim.hex()}29',
+                    'transition:background-color .18s,color .18s','overflow-wrap:anywhere'
+                ].join(';');
+                translateStatus = document.createElement('span');
+                translateStatus.style.cssText = 'all:unset;display:none;border:solid currentColor;flex:none;box-sizing:border-box';
+                translateStatus.setAttribute('aria-hidden','true');
+                translateLabel = document.createElement('span');
+                translateLabel.style.cssText = 'all:unset;min-width:0;text-align:center;overflow-wrap:anywhere';
+                fab.appendChild(translateStatus);
+                fab.appendChild(translateLabel);
+                fab.onfocus = function(){
+                    if (!window.CSS || !CSS.supports('selector(:focus-visible)') || fab.matches(':focus-visible')) {
+                        fab.style.outline='2px solid ${colors.primary.hex()}';fab.style.outlineOffset='3px';
+                    }
+                };
+                fab.onblur = function(){fab.style.outline='none';};
+                setFabState('idle');
+                fab.onclick = function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (isTranslating) return;
+                    if (isTranslated) {
+                        restoreOriginal();
+                    } else {
+                        translatePage();
+                    }
+                };
+
+                var isDragging = false, dragStartX = 0, dragStartY = 0, fabStartX = 0, fabStartY = 0, moved = false;
+                fab.addEventListener('touchstart', function(e) {
+                    if (e.touches.length !== 1) return;
+                    isDragging = true; moved = false;
+                    var touch = e.touches[0];
+                    dragStartX = touch.clientX; dragStartY = touch.clientY;
+                    var rect = fab.getBoundingClientRect();
+                    fabStartX = rect.left; fabStartY = rect.top;
+                }, { passive: true });
+                fab.addEventListener('touchmove', function(e) {
+                    if (!isDragging) return;
+                    var touch = e.touches[0];
+                    var dx = touch.clientX - dragStartX;
+                    var dy = touch.clientY - dragStartY;
+                    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+                    if (moved) {
+                        e.preventDefault();
+                        var newX = fabStartX + dx;
+                        var newY = fabStartY + dy;
+                        newX = Math.max(0, Math.min(window.innerWidth - fab.offsetWidth, newX));
+                        newY = Math.max(0, Math.min(window.innerHeight - fab.offsetHeight, newY));
+                        fab.style.left = newX + 'px';
+                        fab.style.right = 'auto';
+                        fab.style.top = newY + 'px';
+                        fab.style.bottom = 'auto';
+                    }
+                }, { passive: false });
+                fab.addEventListener('touchend', function(e) {
+                    if (moved) {
+                        e.preventDefault();
+                        var rect = fab.getBoundingClientRect();
+                        var centerX = rect.left + rect.width / 2;
+                        if (centerX < window.innerWidth / 2) {
+                            fab.style.left = '16px'; fab.style.right = 'auto';
+                        } else {
+                            fab.style.left = 'auto'; fab.style.right = '16px';
+                        }
+                    }
+                    isDragging = false;
+                });
+
+                document.body.appendChild(fab);
+            }
+
+    """.trimIndent()
 }
 
 internal fun translatePageScript(
@@ -178,127 +311,7 @@ internal fun translatePageScript(
                 return { texts: texts, elements: elements };
             }
 
-            if (showBtn) {
-                var fab = document.createElement('div');
-                fab.id = '_wta_translate_fab';
-                fab.setAttribute('data-wta-translate', 'true');
-                fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
-                fab.style.cssText = [
-                    'position:fixed',
-                    'bottom:24px',
-                    'right:24px',
-                    'z-index:2147483647',
-                    'width:52px',
-                    'height:52px',
-                    'border-radius:16px',
-                    'display:flex',
-                    'align-items:center',
-                    'justify-content:center',
-                    'cursor:pointer',
-                    'user-select:none',
-                    'color:#fff',
-                    'background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%)',
-                    'box-shadow:0 8px 32px rgba(99,102,241,0.4),0 2px 8px rgba(0,0,0,0.15)',
-                    'transition:all 0.3s cubic-bezier(0.4,0,0.2,1)',
-                    'backdrop-filter:blur(8px)',
-                    '-webkit-backdrop-filter:blur(8px)',
-                    'touch-action:manipulation',
-                    'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'
-                ].join(';');
-
-                fab.addEventListener('mouseenter', function() {
-                    this.style.transform = 'scale(1.08)';
-                    this.style.boxShadow = '0 12px 40px rgba(99,102,241,0.5),0 4px 12px rgba(0,0,0,0.2)';
-                });
-                fab.addEventListener('mouseleave', function() {
-                    this.style.transform = 'scale(1)';
-                    this.style.boxShadow = '0 8px 32px rgba(99,102,241,0.4),0 2px 8px rgba(0,0,0,0.15)';
-                });
-
-                fab.onclick = function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (isTranslating) return;
-                    if (isTranslated) {
-                        restoreOriginal();
-                    } else {
-                        translatePage();
-                    }
-                };
-
-                var isDragging = false, dragStartX = 0, dragStartY = 0, fabStartX = 0, fabStartY = 0, moved = false;
-                fab.addEventListener('touchstart', function(e) {
-                    if (e.touches.length !== 1) return;
-                    isDragging = true; moved = false;
-                    var touch = e.touches[0];
-                    dragStartX = touch.clientX; dragStartY = touch.clientY;
-                    var rect = fab.getBoundingClientRect();
-                    fabStartX = rect.left; fabStartY = rect.top;
-                }, { passive: true });
-                fab.addEventListener('touchmove', function(e) {
-                    if (!isDragging) return;
-                    var touch = e.touches[0];
-                    var dx = touch.clientX - dragStartX;
-                    var dy = touch.clientY - dragStartY;
-                    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
-                    if (moved) {
-                        e.preventDefault();
-                        var newX = fabStartX + dx;
-                        var newY = fabStartY + dy;
-                        newX = Math.max(0, Math.min(window.innerWidth - 52, newX));
-                        newY = Math.max(0, Math.min(window.innerHeight - 52, newY));
-                        fab.style.left = newX + 'px';
-                        fab.style.right = 'auto';
-                        fab.style.top = newY + 'px';
-                        fab.style.bottom = 'auto';
-                    }
-                }, { passive: false });
-                fab.addEventListener('touchend', function(e) {
-                    if (moved) {
-                        e.preventDefault();
-                        var rect = fab.getBoundingClientRect();
-                        var centerX = rect.left + 26;
-                        if (centerX < window.innerWidth / 2) {
-                            fab.style.left = '16px'; fab.style.right = 'auto';
-                        } else {
-                            fab.style.left = 'auto'; fab.style.right = '24px';
-                        }
-                    }
-                    isDragging = false;
-                });
-
-                document.body.appendChild(fab);
-            }
-
-            function setFabState(state) {
-                var fab = document.getElementById('_wta_translate_fab');
-                if (!fab) return;
-                switch (state) {
-                    case 'idle':
-                        fab.style.background = 'linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%)';
-                        fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>';
-                        break;
-                    case 'translating':
-                        fab.style.background = 'linear-gradient(135deg,#f59e0b 0%,#f97316 100%)';
-                        fab.innerHTML = '<div style="width:24px;height:24px;border:3px solid rgba(255,255,255,0.3);border-top:3px solid #fff;border-radius:50%;animation:_wta_spin 0.8s linear infinite"></div>';
-                        if (!document.getElementById('_wta_spin_style')) {
-                            var style = document.createElement('style');
-                            style.id = '_wta_spin_style';
-                            style.textContent = '@keyframes _wta_spin{to{transform:rotate(360deg)}}';
-                            document.head.appendChild(style);
-                        }
-                        break;
-                    case 'translated':
-                        fab.style.background = 'linear-gradient(135deg,#10b981 0%,#059669 100%)';
-                        fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-                        break;
-                    case 'error':
-                        fab.style.background = 'linear-gradient(135deg,#ef4444 0%,#dc2626 100%)';
-                        fab.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
-                        setTimeout(function() { setFabState('idle'); }, 3000);
-                        break;
-                }
-            }
+            ${translationButtonScript(RuntimeSurface.colors)}
 
             function restoreOriginal() {
                 translatedNodes.forEach(function(node) {

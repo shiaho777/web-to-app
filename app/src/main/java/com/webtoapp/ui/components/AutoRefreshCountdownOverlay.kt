@@ -3,8 +3,9 @@ package com.webtoapp.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -22,18 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.webview.AutoRefreshController
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
-import com.webtoapp.ui.theme.AppColors
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 internal fun rememberAutoRefreshController(
@@ -65,7 +64,8 @@ internal fun rememberAutoRefreshController(
 fun AutoRefreshCountdownChip(
     remainingSeconds: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    intervalSeconds: Int = remainingSeconds
 ) {
     AnimatedVisibility(
         visible = remainingSeconds > 0,
@@ -73,32 +73,36 @@ fun AutoRefreshCountdownChip(
         exit = WtaFadeOut + scaleOut(targetScale = 0.85f),
         modifier = modifier
     ) {
+        val tones = MaterialTheme.colorScheme
+        val progress by animateFloatAsState(
+            (remainingSeconds.toFloat() / intervalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
+            MaterialTheme.motionScheme.fastEffectsSpec(), label = "countdown"
+        )
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = AppColors.NeutralAccent.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(28.dp),
+            color = tones.primaryContainer,
+            contentColor = tones.onPrimaryContainer,
             shadowElevation = 2.dp,
-            modifier = Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
+            onClick = onClick
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
+                Box(Modifier.size(23.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { progress }, modifier = Modifier.size(23.dp),
+                        strokeWidth = 2.dp, color = tones.primary,
+                        trackColor = tones.onPrimaryContainer.copy(alpha = .12f)
+                    )
+                    Icon(Icons.Outlined.Refresh, Strings.autoRefreshShowCountdownDesc, Modifier.size(14.dp))
+                }
                 Text(
                     text = Strings.autoRefreshIntervalValue(remainingSeconds),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White
+                    color = tones.onPrimaryContainer
                 )
             }
         }

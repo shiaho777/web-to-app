@@ -1,5 +1,9 @@
 package com.webtoapp.core.webview
 
+import androidx.compose.ui.graphics.toArgb
+import com.webtoapp.ui.theme.RuntimeSurface
+import com.webtoapp.ui.design.applyDialogField
+import com.webtoapp.ui.design.WtaNativeDialog
 import com.webtoapp.data.model.ViewportMode
 import com.webtoapp.data.model.resolvedDisplaySettings
 import com.webtoapp.data.model.preserveBackState
@@ -2333,18 +2337,21 @@ class WebViewManager(
                 activity.runOnUiThread {
                     val dialogView = android.widget.LinearLayout(activity).apply {
                         orientation = android.widget.LinearLayout.VERTICAL
-                        setPadding(64, 32, 64, 0)
+                        val side = (24 * resources.displayMetrics.density).toInt()
+                        val gap = (10 * resources.displayMetrics.density).toInt()
+                        setPadding(side, gap, side, 0)
 
                         if (!realm.isNullOrBlank()) {
                             addView(android.widget.TextView(activity).apply {
                                 text = realm
-                                setTextColor(android.graphics.Color.parseColor("#888888"))
-                                textSize = 13f
-                                setPadding(0, 0, 0, 24)
+                                setTextColor(RuntimeSurface.colors.onSurfaceVariant.toArgb())
+                                textSize = 14f
+                                setPadding(0, 0, 0, gap)
                             })
                         }
 
                         addView(android.widget.EditText(activity).apply {
+                            applyDialogField()
                             tag = "auth_username"
                             hint = com.webtoapp.core.i18n.Strings.httpAuthUsername
                             inputType = android.text.InputType.TYPE_CLASS_TEXT
@@ -2353,7 +2360,7 @@ class WebViewManager(
 
                         addView(android.view.View(activity).apply {
                             layoutParams = android.widget.LinearLayout.LayoutParams(
-                                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 24
+                                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, gap
                             )
                         })
 
@@ -2362,7 +2369,7 @@ class WebViewManager(
 
                     val hostDisplay = host ?: "server"
 
-                    android.app.AlertDialog.Builder(activity)
+                    WtaNativeDialog(activity)
                         .setTitle(com.webtoapp.core.i18n.Strings.httpAuthTitle)
                         .setMessage(com.webtoapp.core.i18n.Strings.httpAuthMessage.format(hostDisplay))
                         .setView(dialogView)

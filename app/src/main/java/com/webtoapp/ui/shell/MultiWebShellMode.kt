@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaSearchField
 import com.webtoapp.core.webview.PageKeyEvents
 import com.webtoapp.data.model.preserveBackState
 import com.webtoapp.data.model.effectiveBackBehavior
@@ -9,7 +10,6 @@ import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -415,8 +415,9 @@ private fun SiteContent(
         pluginPanelStyle = config.pluginPanelStyle,
         webViewConfig = siteWebView
     )
-    val siteWvCfg = remember(siteWebView, effectiveConfig.appType, effectiveConfig.htmlUsesFileScheme) {
-        buildWebViewConfig(effectiveConfig)
+    val runtimeColors = com.webtoapp.ui.theme.LocalRuntimeColors.current
+    val siteWvCfg = remember(siteWebView, effectiveConfig.appType, effectiveConfig.htmlUsesFileScheme, runtimeColors) {
+        buildWebViewConfig(effectiveConfig, runtimeColors ?: config.runtimeColors)
     }
 
     var recreationTick by remember(site.id) { mutableIntStateOf(0) }
@@ -992,8 +993,6 @@ internal fun MultiWebTabStrip(
             else WindowInsets.navigationBars.exclude(WindowInsets.ime)
         )
         Column(Modifier.fillMaxWidth().then(insets)) {
-            val divider = LocalContentColor.current.copy(alpha = 0.10f)
-            if (!top) HorizontalDivider(color = divider)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val even = (maxWidth - 24.dp - 4.dp * (sites.size - 1)) / sites.size
                 val minimum = if (content == "ICONS") 52.dp else if (top && content == "BOTH") 76.dp else 64.dp
@@ -1070,7 +1069,6 @@ internal fun MultiWebTabStrip(
                     }
                 }
             }
-            if (top) HorizontalDivider(color = divider)
         }
     }
     Surface(color = background, contentColor = headerTone?.ink ?: siteForeground(background)) {
@@ -1268,18 +1266,7 @@ internal fun CardsHomeGrid(
     }
     val grouped = remember(visible, actions.savedIds) { siteCardGroups(visible, actions.savedIds) }
 
-    val cardColors = remember {
-        listOf(
-            Color(0xFF6366F1),
-            Color(0xFFEC4899),
-            Color(0xFF14B8A6),
-            Color(0xFFF59E0B),
-            Color(0xFF8B5CF6),
-            Color(0xFF06B6D4),
-            Color(0xFFEF4444),
-            Color(0xFF10B981),
-        )
-    }
+    val cardColors = with(MaterialTheme.colorScheme) { listOf(primary, secondary, tertiary) }
 
     val showHeader = LocalBrowserChromeHost.current == null
     val appearance = LocalMultiWebStyle.current.appearance
@@ -1306,10 +1293,9 @@ internal fun CardsHomeGrid(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             if (searching) {
-                                OutlinedTextField(
+                                WtaSearchField(
                                     query, { query = it }, Modifier.weight(1f),
-                                    placeholder = { Text(Strings.multiWebSearchSites) }, singleLine = true,
-                                    shape = MaterialTheme.shapes.large
+                                    placeholder = Strings.multiWebSearchSites, autoFocus = true
                                 )
                             } else {
                                 Text(
@@ -1577,8 +1563,7 @@ internal fun FeedItemCard(item: FeedItem, site: MultiWebSiteShellConfig?, onClic
     Surface(
         onClick = onClick, modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+        color = colors.surfaceContainerLow
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1728,21 +1713,15 @@ private fun DrawerMode(
                                         enter = WtaExpandIn,
                                         exit = WtaShrinkOut
                                     ) {
-                                        OutlinedTextField(
+                                        WtaSearchField(
                                             value = searchQuery,
                                             onValueChange = { searchQuery = it },
                                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, end = 12.dp),
-                                            singleLine = true,
-                                            placeholder = { Text(Strings.multiWebSearchSites) },
-                                            shape = RoundedCornerShape(18.dp),
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                                unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                                            )
+                                            placeholder = Strings.multiWebSearchSites, autoFocus = true
                                         )
                                     }
                                 }
-                                HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = LocalContentColor.current.copy(alpha = 0.12f))
+                                Spacer(Modifier.height(6.dp))
                                 LazyColumn(
                                     modifier = Modifier
                                         .weight(1f)
@@ -2022,12 +2001,11 @@ internal fun DrawerSiteTile(
 ) {
     val surface = MaterialTheme.colorScheme.surfaceContainerLow
     val tone = siteTone(site, surface)
-    val panel by animateColorAsState(if (isSelected) tone.panel else surface, WtaMotion.standardTween(), label = "siteTile")
+    val panel by animateColorAsState(if (isSelected) tone.panel else surface, MaterialTheme.motionScheme.fastEffectsSpec(), label = "siteTile")
     val edit = LocalSiteEditor.current
     Surface(
         modifier = modifier, shape = RoundedCornerShape(18.dp),
-        color = panel, contentColor = if (isSelected) tone.ink else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, if (isSelected) tone.ink else MaterialTheme.colorScheme.outlineVariant)
+        color = panel, contentColor = if (isSelected) tone.ink else MaterialTheme.colorScheme.onSurface
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClickLabel = Strings.multiWebEditSite, onLongClick = { edit(site.id) })

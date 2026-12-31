@@ -1,5 +1,6 @@
 package com.webtoapp.ui.webview
 
+import com.webtoapp.ui.shell.RuntimePrompt
 import com.webtoapp.data.model.unifyBrowserContent
 import com.webtoapp.ui.shell.ShellActivityInit
 import com.webtoapp.data.model.refreshIntervalSeconds
@@ -136,7 +137,6 @@ import com.webtoapp.ui.shell.ConsolePanel
 import com.webtoapp.ui.shell.GeolocationPermissionsSingleton
 import java.io.File
 import com.webtoapp.core.stats.AppUsageTracker
-import com.webtoapp.ui.components.announcement.toUiTemplate
 
 private fun isOwnInjectionMarker(message: String): Boolean =
     message.startsWith("[UserScript:") || message.startsWith("[WebToApp") ||
@@ -763,31 +763,23 @@ open class WebViewActivity : AppCompatActivity() {
             lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
     }
 
+    private val locationPrompt = RuntimePrompt()
+
     private fun showLocationSettingsDialog() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(Strings.geolocationLocationOffTitle)
-            .setMessage(Strings.geolocationLocationOffMessage)
-            .setPositiveButton(Strings.geolocationLocationOffOpenSettings) { _, _ ->
-                try {
-                    locationSettingsLauncher.launch(
-                        android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                    )
-                } catch (e: Exception) {
-                    AppLogger.w("WebViewActivity", "location settings intent failed: ${e.message}")
-                    settleLocationAccess(false)
-                    pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
-                    pendingGeolocationOrigin = null
-                    pendingGeolocationCallback = null
-                }
+        fun decline() {
+            settleLocationAccess(false)
+            pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
+            pendingGeolocationOrigin = null
+            pendingGeolocationCallback = null
+        }
+        locationPrompt.location(open = {
+            try {
+                locationSettingsLauncher.launch(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            } catch (e: Exception) {
+                AppLogger.w("WebViewActivity", "location settings intent failed: ${e.message}")
+                decline()
             }
-            .setNegativeButton(Strings.geolocationLocationOffCancel) { _, _ ->
-                settleLocationAccess(false)
-                pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
-                pendingGeolocationOrigin = null
-                pendingGeolocationCallback = null
-            }
-            .setCancelable(false)
-            .show()
+        }, cancel = ::decline)
     }
 
     fun requestGeolocationAccess(onResult: (Boolean) -> Unit) {
@@ -1125,6 +1117,7 @@ open class WebViewActivity : AppCompatActivity() {
         setContent {
             HostAppearanceTheme { isDarkTheme ->
 
+                locationPrompt.Render()
                 currentIsDarkTheme = isDarkTheme
 
                 WebViewScreen(
@@ -2844,6 +2837,7 @@ fun WebViewScreen(
             if (autoRefreshRemaining > 0 && autoRefreshConfig?.autoRefreshShowCountdown == true) {
                 AutoRefreshCountdownChip(
                     remainingSeconds = autoRefreshRemaining,
+                    intervalSeconds = autoRefreshConfig.refreshIntervalSeconds,
                     onClick = { autoRefreshController?.pauseBriefly() },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -3042,6 +3036,8 @@ fun WebViewScreen(
 
                 Box(modifier = Modifier.fillMaxSize()) {
 
+                    val refreshTones = androidx.compose.material3.MaterialTheme.colorScheme
+                    val previewSchemes = com.webtoapp.ui.appearance.LocalSchemes.current
                     AndroidView(
                         factory = factory@{ ctx ->
                             val parked = com.webtoapp.core.webview.FileChooserLifetime.takeDetachedWebView()
@@ -3066,10 +3062,6 @@ fun WebViewScreen(
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                     ViewGroup.LayoutParams.MATCH_PARENT
                                 )
-                                setColorSchemeColors(
-                                    android.graphics.Color.parseColor("#6750A4"),
-                                    android.graphics.Color.parseColor("#7F67BE")
-                                )
                                 val explicitTestIds = isTestMode && !testModuleIds.isNullOrEmpty()
                                 val pluginIds = if (explicitTestIds) {
                                     testModuleIds!!
@@ -3086,7 +3078,10 @@ fun WebViewScreen(
                                 val effectiveWebApp = webApp?.withPreviewBrowserSettings()
                                 val previewEngineType = webApp?.apkExportConfig?.engineType
                                     ?: if (webApp?.webViewConfig?.dnsConfig?.echEffective == true) "GECKOVIEW" else "SYSTEM_WEBVIEW"
-                                val previewWebViewConfig = effectiveWebApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()
+                                val baseSettings = effectiveWebApp?.webViewConfig ?: com.webtoapp.data.model.WebViewConfig()
+                                val previewWebViewConfig = baseSettings.copy(controlAccent = baseSettings.controlAccent.themed(
+                                    previewSchemes.light.primary.toArgb(), previewSchemes.dark.primary.toArgb()
+                                ))
                                 val surface = EngineViewFactory.create(
                                     context = ctx,
                                     engineTypeName = previewEngineType,
@@ -3313,6 +3308,7 @@ fun WebViewScreen(
                             }
                         },
                         update = { swipeLayout ->
+                            swipeLayout.applyTheme(refreshTones)
                             swipeLayout.bindRefresh(swipeRefreshEnabled, swipeRefreshZone, isRefreshing) {
                                 isRefreshing = true
                             }
@@ -3603,15 +3599,15 @@ fun WebViewScreen(
         com.webtoapp.ui.components.announcement.AnnouncementDialog(
             config = com.webtoapp.ui.components.announcement.AnnouncementConfig(
                 announcement = ann,
-                template = ann.template.toUiTemplate(),
                 customIconBitmap = ann.customIconPath?.let { p ->
                     try { com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapFile(p) } catch (e: Exception) { null }
                 }
             ),
-            onDismiss = {
+            onDismiss = { never ->
                 showAnnouncementDialog.value = false
                 val scope = (context as? AppCompatActivity)?.lifecycleScope
                 scope?.launch {
+                    if (never) announcement.markNeverShow(appId)
                     announcement.markAnnouncementShown(appId, ann.version)
                 }
             },
@@ -3626,14 +3622,6 @@ fun WebViewScreen(
                     }
                 } catch (e: Exception) {
                     Toast.makeText(context, Strings.cannotOpenLink, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onNeverShowChecked = { checked ->
-                if (checked) {
-                    val scope = (context as? AppCompatActivity)?.lifecycleScope
-                    scope?.launch {
-                        announcement.markNeverShow(appId)
-                    }
                 }
             }
         )
@@ -3650,8 +3638,8 @@ fun WebViewScreen(
 
     AnimatedVisibility(
         visible = showSplash,
-        enter = fadeIn(animationSpec = tween(300)),
-        exit = fadeOut(animationSpec = tween(300))
+        enter = com.webtoapp.ui.design.WtaFadeIn,
+        exit = com.webtoapp.ui.design.WtaFadeOut
     ) {
         webApp?.splashConfig?.let { splashConfig ->
             SplashOverlay(

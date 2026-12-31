@@ -1,12 +1,21 @@
 package com.webtoapp.ui.codepreview
 
+import com.webtoapp.ui.components.WorkspaceDialog
+import com.webtoapp.ui.design.WtaLineViewer
+import androidx.compose.ui.text.style.TextOverflow
+import com.webtoapp.data.model.shortenForBrowserChrome
+import com.webtoapp.ui.shared.configureEdgeToEdge
+import androidx.compose.ui.graphics.toArgb
+import com.webtoapp.ui.screens.TaskProgressBar
+import com.webtoapp.ui.shell.ConsoleLogEntry
+import com.webtoapp.ui.shell.ConsoleLevel
+import com.webtoapp.ui.shell.ConsolePanel
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import com.webtoapp.core.logging.AppLogger
 import android.view.View
 import android.webkit.*
 import android.widget.Toast
@@ -16,9 +25,6 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -27,12 +33,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -46,7 +50,6 @@ import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
 import com.webtoapp.ui.appearance.HostAppearanceTheme
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.*
 
 private const val CONSOLE_LOG_CAP = 500
@@ -68,6 +71,8 @@ class HtmlPreviewActivity : ComponentActivity() {
 
         setContent {
             HostAppearanceTheme { _ ->
+                val background = MaterialTheme.colorScheme.surface.toArgb()
+                LaunchedEffect(background) { configureEdgeToEdge(background) }
                 HtmlPreviewScreen(
                     filePath = filePath,
                     htmlContent = htmlContent,
@@ -79,7 +84,7 @@ class HtmlPreviewActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HtmlPreviewScreen(
     filePath: String?,
@@ -100,23 +105,28 @@ private fun HtmlPreviewScreen(
 
     LaunchedEffect(filePath, htmlContent) {
         sourceCode = when {
-            filePath != null -> try { File(filePath).readText() } catch (e: Exception) { Strings.htmlCannotReadFile }
+            filePath != null -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try { File(filePath).readText() } catch (e: java.io.IOException) { Strings.htmlCannotReadFile }
+                catch (e: SecurityException) { Strings.htmlCannotReadFile }
+            }
             htmlContent != null -> htmlContent
             else -> ""
         }
     }
 
+    val pageColor = MaterialTheme.colorScheme.surfaceContainerLowest
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
+                        Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (currentUrl.isNotEmpty()) {
                             Text(
-                                currentUrl,
+                                currentUrl.shortenForBrowserChrome().removePrefix("appassets.androidplatform.net/"),
+                                overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
                             )
                         }
@@ -129,15 +139,16 @@ private fun HtmlPreviewScreen(
                 },
                 actions = {
 
-                    IconButton(onClick = { showSourceDialog = true }) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { showSourceDialog = true }) {
                         Icon(Icons.Outlined.Description, Strings.viewSourceCode)
                     }
 
-                    IconButton(onClick = { webView?.reload() }) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { webView?.reload() }) {
                         Icon(Icons.Default.Refresh, Strings.refresh)
                     }
 
-                    IconButton(onClick = { showDevTools = !showDevTools }) {
+                    FilledTonalIconToggleButton(checked = showDevTools, onCheckedChange = { showDevTools = it },
+                        shapes = IconButtonDefaults.toggleableShapes()) {
                         BadgedBox(
                             badge = {
                                 if (consoleMessages.any { it.level == ConsoleLevel.ERROR }) {
@@ -152,8 +163,8 @@ private fun HtmlPreviewScreen(
                         }
                     }
 
-                    IconButton(onClick = {
-                        filePath?.let { path ->
+                    if (filePath != null) IconButton(onClick = {
+                        filePath.let { path ->
                             try {
                                 val file = File(path)
                                 val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -174,8 +185,6 @@ private fun HtmlPreviewScreen(
                             } catch (e: Exception) {
                                 Toast.makeText(context, "${Strings.cannotOpenInBrowser}: ${e.message}", Toast.LENGTH_SHORT).show()
                             }
-                        } ?: run {
-                            Toast.makeText(context, Strings.noFilePathAvailable, Toast.LENGTH_SHORT).show()
                         }
                     }) {
                         Icon(Icons.Outlined.OpenInBrowser, Strings.openInBrowser)
@@ -191,11 +200,7 @@ private fun HtmlPreviewScreen(
         ) {
 
             if (isLoading) {
-                LinearProgressIndicator(
-                    progress = { loadProgress / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                    gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
-                )
+                TaskProgressBar(loadProgress / 100f)
             }
 
             Box(modifier = Modifier.weight(weight = 1f, fill = true)) {
@@ -207,7 +212,7 @@ private fun HtmlPreviewScreen(
                         com.webtoapp.core.webview.WtaWebView(ctx).apply {
                             webView = this
 
-                            setBackgroundColor(android.graphics.Color.WHITE)
+                            setBackgroundColor(pageColor.toArgb())
 
                             try {
                                 if (com.webtoapp.BuildConfig.DEBUG) {
@@ -284,16 +289,16 @@ private fun HtmlPreviewScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.White)
+                        .background(pageColor)
                 )
             }
 
             AnimatedVisibility(
                 visible = showDevTools,
-                enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-                exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
+                enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }) + WtaFadeIn,
+                exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), targetOffsetY = { it }) + WtaFadeOut
             ) {
-                DevToolsPanel(
+                ConsolePanel(
                     consoleMessages = consoleMessages,
                     isExpanded = isDevToolsExpanded,
                     onExpandToggle = { isDevToolsExpanded = !isDevToolsExpanded },
@@ -309,7 +314,8 @@ private fun HtmlPreviewScreen(
                             )).takeLast(CONSOLE_LOG_CAP)
                         }
                     },
-                    modifier = if (isDevToolsExpanded) Modifier.fillMaxHeight(0.6f) else Modifier.heightIn(max = 200.dp)
+                    onClose = { showDevTools = false },
+                    modifier = Modifier.imePadding()
                 )
             }
         }
@@ -419,549 +425,10 @@ private fun WebView.setupWebView(
     }
 }
 
-enum class ConsoleLevel {
-    LOG, INFO, WARNING, ERROR, DEBUG
-}
-
-data class ConsoleLogEntry(
-    val level: ConsoleLevel,
-    val message: String,
-    val source: String,
-    val lineNumber: Int,
-    val timestamp: Long
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DevToolsPanel(
-    consoleMessages: List<ConsoleLogEntry>,
-    isExpanded: Boolean,
-    onExpandToggle: () -> Unit,
-    onClear: () -> Unit,
-    onRunScript: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var scriptInput by remember { mutableStateOf("") }
-    var selectedMessage by remember { mutableStateOf<ConsoleLogEntry?>(null) }
-    val listState = rememberLazyListState()
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
-    val timeFormat = remember { SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()) }
-
-    LaunchedEffect(consoleMessages.size) {
-        if (consoleMessages.isNotEmpty()) {
-            listState.animateScrollToItem(consoleMessages.size - 1)
-        }
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color(0xFF1E1E1E),
-        tonalElevation = 8.dp
-    ) {
-        Column {
-
-            Surface(
-                color = Color(0xFF2D2D2D),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            Strings.console,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        val errorCount = consoleMessages.count { it.level == ConsoleLevel.ERROR }
-                        val warnCount = consoleMessages.count { it.level == ConsoleLevel.WARNING }
-                        if (errorCount > 0) {
-                            Surface(
-                                color = Color(0xFFCF6679),
-                                shape = RoundedCornerShape(4.dp)
-                            ) {
-                                Text(
-                                    "$errorCount",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                        if (warnCount > 0) {
-                            Surface(
-                                color = Color(0xFFFFB74D),
-                                shape = RoundedCornerShape(4.dp)
-                            ) {
-                                Text(
-                                    "$warnCount",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.Black
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-
-                        IconButton(
-                            onClick = {
-                                val allLogs = consoleMessages.joinToString("\n") { entry ->
-                                    "[${timeFormat.format(Date(entry.timestamp))}] [${entry.level}] ${entry.message} (${entry.source}:${entry.lineNumber})"
-                                }
-                                clipboardManager.setText(AnnotatedString(allLogs))
-                                Toast.makeText(context, Strings.copiedAllLogs, Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.ContentCopy,
-                                contentDescription = Strings.copyAll,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onClear,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Delete,
-                                contentDescription = Strings.clear,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onExpandToggle,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                if (isExpanded) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                                contentDescription = if (isExpanded) Strings.collapse else Strings.expand,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(weight = 1f, fill = true)
-            ) {
-                if (consoleMessages.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            Strings.noConsoleMessages,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.5f)
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(consoleMessages) { entry ->
-                            ConsoleLogItem(
-                                entry = entry,
-                                timeFormat = timeFormat,
-                                isSelected = selectedMessage == entry,
-                                onClick = { selectedMessage = if (selectedMessage == entry) null else entry },
-                                onCopy = {
-                                    clipboardManager.setText(AnnotatedString(entry.message))
-                                    Toast.makeText(context, Strings.copied, Toast.LENGTH_SHORT).show()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            Surface(
-                color = Color(0xFF2D2D2D),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        ">",
-                        color = Color(0xFF4FC3F7),
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    OutlinedTextField(
-                        value = scriptInput,
-                        onValueChange = { scriptInput = it },
-                        placeholder = {
-                            Text(
-                                Strings.inputJavaScriptExpression,
-                                color = Color.White.copy(alpha = 0.3f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        },
-                        modifier = Modifier.weight(weight = 1f, fill = true),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            color = Color.White
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF4FC3F7),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
-                            cursorColor = Color.White
-                        )
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    FilledTonalIconButton(
-                        onClick = {
-                            if (scriptInput.isNotBlank()) {
-                                onRunScript(scriptInput)
-                                scriptInput = ""
-                            }
-                        },
-                        enabled = scriptInput.isNotBlank(),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = Color(0xFF4FC3F7),
-                            contentColor = Color.Black
-                        )
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = Strings.run)
-                    }
-                }
-            }
-        }
-    }
-
-    selectedMessage?.let { entry ->
-        MessageDetailDialog(
-            entry = entry,
-            timeFormat = timeFormat,
-            onDismiss = { selectedMessage = null }
-        )
-    }
-}
-
-@Composable
-private fun ConsoleLogItem(
-    entry: ConsoleLogEntry,
-    timeFormat: SimpleDateFormat,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    onCopy: () -> Unit
-) {
-    val backgroundColor = when (entry.level) {
-        ConsoleLevel.ERROR -> Color(0xFF4A1A1A)
-        ConsoleLevel.WARNING -> Color(0xFF4A3A1A)
-        else -> if (isSelected) Color(0xFF3A3A3A) else Color.Transparent
-    }
-
-    val textColor = when (entry.level) {
-        ConsoleLevel.ERROR -> Color(0xFFCF6679)
-        ConsoleLevel.WARNING -> Color(0xFFFFB74D)
-        ConsoleLevel.DEBUG -> Color(0xFF81C784)
-        else -> Color.White.copy(alpha = 0.9f)
-    }
-
-    val iconVector = when (entry.level) {
-        ConsoleLevel.ERROR -> Icons.Filled.Error
-        ConsoleLevel.WARNING -> Icons.Filled.Warning
-        ConsoleLevel.DEBUG -> Icons.Filled.BugReport
-        ConsoleLevel.INFO -> Icons.Filled.Info
-        ConsoleLevel.LOG -> Icons.Filled.Description
-    }
-
-    Surface(
-        color = backgroundColor,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-
-            Icon(
-                iconVector,
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp).size(12.dp),
-                tint = textColor
-            )
-
-            Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
-                SelectionContainer {
-                    Text(
-                        entry.message,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            lineHeight = 18.sp
-                        ),
-                        color = textColor
-                    )
-                }
-
-                Text(
-                    "${entry.source}:${entry.lineNumber} • ${timeFormat.format(Date(entry.timestamp))}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.4f),
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-
-            IconButton(
-                onClick = onCopy,
-                modifier = Modifier.size(24.dp)
-            ) {
-                Icon(
-                    Icons.Outlined.ContentCopy,
-                    contentDescription = Strings.copy,
-                    tint = Color.White.copy(alpha = 0.5f),
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MessageDetailDialog(
-    entry: ConsoleLogEntry,
-    timeFormat: SimpleDateFormat,
-    onDismiss: () -> Unit
-) {
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.7f),
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF1E1E1E)
-        ) {
-            Column {
-
-                Surface(
-                    color = Color(0xFF2D2D2D),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            Strings.logDetails,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        Row {
-                            IconButton(onClick = {
-                                val fullLog = """
-Level: ${entry.level}
-Time: ${timeFormat.format(Date(entry.timestamp))}
-Source: ${entry.source}:${entry.lineNumber}
-
-Message:
-${entry.message}
-                                """.trimIndent()
-                                clipboardManager.setText(AnnotatedString(fullLog))
-                                Toast.makeText(context, Strings.copiedFullLog, Toast.LENGTH_SHORT).show()
-                            }) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = Strings.copy, tint = Color.White)
-                            }
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, contentDescription = Strings.close, tint = Color.White)
-                            }
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp)
-                ) {
-
-                    InfoRow(Strings.level, entry.level.name)
-                    InfoRow(Strings.time, timeFormat.format(Date(entry.timestamp)))
-                    InfoRow(Strings.source, "${entry.source}:${entry.lineNumber}")
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        Strings.messageContent,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Surface(
-                        color = Color(0xFF2D2D2D),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        SelectionContainer {
-                            Text(
-                                entry.message,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    lineHeight = 22.sp
-                                ),
-                                color = Color.White,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.5f)
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White
-        )
-    }
-}
-
-@Composable
-private fun SourceCodeDialog(
-    sourceCode: String,
-    onDismiss: () -> Unit
-) {
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .fillMaxHeight(0.85f),
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF1E1E1E)
-        ) {
-            Column {
-
-                Surface(
-                    color = Color(0xFF2D2D2D),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            Strings.sourceCode,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        Row {
-                            IconButton(onClick = {
-                                clipboardManager.setText(AnnotatedString(sourceCode))
-                                Toast.makeText(context, Strings.copiedSourceCode, Toast.LENGTH_SHORT).show()
-                            }) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = Strings.copy, tint = Color.White)
-                            }
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, contentDescription = Strings.close, tint = Color.White)
-                            }
-                        }
-                    }
-                }
-
-                val lines = sourceCode.lines()
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(lines.size) { index ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(if (index % 2 == 0) Color.Transparent else Color(0xFF252525))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-
-                            Text(
-                                "${index + 1}",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace
-                                ),
-                                color = Color.White.copy(alpha = 0.3f),
-                                modifier = Modifier.width(40.dp)
-                            )
-
-                            SelectionContainer {
-                                Text(
-                                    lines[index],
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace
-                                    ),
-                                    color = Color.White.copy(alpha = 0.9f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+private fun SourceCodeDialog(sourceCode: String, onDismiss: () -> Unit) {
+    WorkspaceDialog(onDismissRequest = onDismiss) {
+        WtaLineViewer(sourceCode, Strings.sourceCode, onDismiss, Modifier.fillMaxSize())
     }
 }

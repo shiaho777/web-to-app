@@ -21,7 +21,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
     function toast(message,duration='short') {
         const box=document.createElement('output')
         box.textContent=String(message).slice(0,512)
-        box.style.cssText='all:initial;position:fixed;inset:auto auto 68px 50%;transform:translateX(-50%);padding:12px 18px;max-width:74vw;overflow-wrap:anywhere;background:#162d2df2;color:white;box-shadow:0 4px 24px #0003;border-radius:20px;z-index:2147483647;font:14px system-ui;pointer-events:none'
+        box.style.cssText='all:initial;position:fixed;inset:auto auto 68px 50%;transform:translateX(-50%);padding:12px 18px;max-width:74vw;overflow-wrap:anywhere;background:'+wtaTones.primary+';color:'+wtaTones.onPrimary+';box-shadow:0 4px 24px #0003;border-radius:20px;z-index:2147483647;font:14px system-ui;pointer-events:none'
         ;(document.body||document.documentElement).append(box)
         setTimeout(()=>box.remove(),duration==='long'?4000:2000)
         return box
@@ -547,12 +547,12 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
                 const ask=()=>{
                     if (notificationState()!=='default' || !document.body) return
                     const bar=document.createElement('aside')
-                    bar.style.cssText='all:initial;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#162d2df5;color:white;border-radius:16px;box-shadow:0 4px 24px #0003;font:14px system-ui'
+                    bar.style.cssText='all:initial;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;padding:12px 16px;background:'+wtaTones.primary+';color:'+wtaTones.onPrimary+';border-radius:16px;box-shadow:0 4px 24px #0003;font:14px system-ui'
                     bar.textContent=labels.notice+' · '+location.host
                     for (const yes of [true,false]) {
                         const button=document.createElement('button')
                         button.textContent=yes?labels.confirm:labels.cancel
-                        button.style.cssText='all:initial;font:600 14px system-ui;padding:6px 10px;border-radius:10px;background:#e7f5f0;color:#183d35;cursor:pointer'
+                        button.style.cssText='all:initial;font:600 14px system-ui;padding:6px 10px;border-radius:10px;background:'+wtaTones.primaryContainer+';color:'+wtaTones.onPrimaryContainer+';cursor:pointer'
                         button.onclick=event=>{
                             if (!event.isTrusted) return
                             setDecision(yes)
@@ -858,11 +858,30 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
             const dialog=document.createElement('dialog')
             current=dialog
             root.append(dialog)
-            const horizontal=['IOS','FLOATING'].includes(options.menu)
-            dialog.style.cssText='position:fixed;inset:0 auto auto 0;margin:0;padding:5px;border:1px solid #90909050;border-radius:16px;box-shadow:0 12px 38px #0003;background:Canvas;color:CanvasText;color-scheme:light dark;max-width:calc(100vw - 30px);max-height:calc(100vh - 30px);overflow:auto'
+            const horizontal=options.menu==='FLOATING'
+            dialog.className=options.menu
+            dialog.style.cssText='position:fixed;inset:0 auto auto 0;margin:0;padding:6px;border:0;border-radius:22px;box-shadow:0 12px 38px #0003;background:'+wtaTones.surface+';color:'+wtaTones.onSurface+';color-scheme:light dark;max-width:calc(100vw - 30px);max-height:calc(100vh - 30px);overflow:auto'
             const style=document.createElement('style')
-            style.textContent='dialog::backdrop{background:transparent}dialog[open]{display:flex;flex-flow:'+(horizontal?'row wrap':'column')+'}button{font:14px system-ui;color:inherit;background:transparent;border:0;padding:11px 16px;border-radius:11px;text-align:start;cursor:pointer}button:is(:hover,:focus-visible){background:#7d979c33}'
+            style.textContent=`
+                dialog::backdrop{background:transparent}
+                dialog[open]{display:flex;flex-direction:column;gap:2px;min-width:min(208px,80vw);font:14px/1.45 system-ui}
+                dialog.FLOATING[open]{flex-flow:row wrap;max-width:min(560px,90vw);border-radius:25px!important}
+                dialog.FULL[open]{min-width:min(272px,80vw)}
+                strong{padding:11px 14px;margin-bottom:3px;color:inherit;background:${wtaTones.surfaceContainerLow};border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(288px,80vw)}
+                button{font:inherit;color:inherit;background:transparent;border:0;padding:10px 14px;border-radius:11px;text-align:start;cursor:pointer;flex-shrink:0}
+                .FLOATING button{border-radius:22px}
+                .FULL button:first-of-type{background:${wtaTones.primary};color:${wtaTones.onPrimary};font-weight:600}
+                .IOS button{border-radius:0;padding:12px 18px}
+                .IOS button+button{border-top:1px solid #8996a233}
+                .CONTEXT button{padding:8px 12px}
+                button:is(:hover,:focus-visible){background:${wtaTones.primaryContainer};color:${wtaTones.onPrimaryContainer}}
+            `
             root.append(style)
+            if (!simple && !horizontal && url) {
+                const title=document.createElement('strong')
+                title.textContent=selected?.slice(0,100) || image?.alt || link?.innerText?.trim().slice(0,100) || url.hostname
+                dialog.append(title)
+            }
             const button=(text,run)=>{
                 const node=document.createElement('button')
                 node.textContent=text
@@ -876,7 +895,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
             if (selected||url) button(labels.copy,()=>copy(selected||url.href).then(()=>toast(labels.copied)).catch(failed))
             if (url && (image||link)) {
                 button(labels.open,()=>external(url))
-                if(settings.downloads) button(labels.download,()=>download(url,image?.alt || link?.download))
+                if(settings.downloads) button(labels.download,()=>download((image && webURL(image.currentSrc || image.src)) || url,image?.alt || link?.download))
             }
             if (options.share && (selected||url)) button(labels.share,()=>share(selected?{text:selected}:{url:url.href}).catch(failed))
             if (!simple) {
@@ -890,7 +909,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
                 })
                 if (options.print) button(labels.print,()=>window.print())
             }
-            if (!dialog.children.length) { host.remove();current=null;return }
+            if (!dialog.querySelector('button')) { host.remove();current=null;return }
             dialog.onclose=()=>{host.remove();if(current===dialog) current=null}
             dialog.onpointerdown=e=>{if (e.target===dialog) dialog.close()}
             dialog.showModal()

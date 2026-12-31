@@ -1,5 +1,6 @@
 package com.webtoapp.core.engine
 
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.AlertDialog
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -133,7 +134,7 @@ internal class GeckoLogins(
                 return@ask
             }
             val login = SavedLogin(site.siteId, site.origin, entry.username, entry.password)
-            val builder = AlertDialog.Builder(activity)
+            val builder = WtaNativeDialog(activity)
                 .setTitle(if (old == null) Strings.saveGeckoLogin else Strings.updateGeckoLogin)
                 .setMessage(site.origin + "\n" + login.username)
                 .setPositiveButton(Strings.save) { _, _ ->
@@ -159,7 +160,7 @@ internal class GeckoLogins(
                 request.cancel()
                 return@ask
             }
-            val builder = AlertDialog.Builder(activity)
+            val builder = WtaNativeDialog(activity)
                 .setTitle(Strings.chooseGeckoLogin + "\n" + site.origin)
                 .setItems(rows.map { it.username }.toTypedArray()) { _, index ->
                     val id = rows[index].id

@@ -1,5 +1,12 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaSearchField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,21 +55,43 @@ internal fun TvSitePicker(
     }
     if (!visible) return
 
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(sites, query) {
+        val term = query.trim()
+        sites.filter { it.name.contains(term, true) || it.url.contains(term, true) }
+    }
     val activeIndex = sites.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
     val activeId = sites[activeIndex].id
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = activeIndex)
     val initialFocus = remember { FocusRequester() }
+    var focusRequested by remember { mutableStateOf(false) }
     WtaAlertDialog(
-        title = Strings.multiWebSiteList,
+        title = Strings.multiWebSiteList, icon = Icons.Outlined.Language,
         onDismissRequest = { visible = false },
         confirmButton = {
             TextButton(onClick = { visible = false }) { Text(Strings.btnCancel) }
         },
         content = {
-            LazyColumn(state = listState, modifier = Modifier.heightIn(max = 288.dp)) {
-                items(sites, key = { it.id }) { site ->
+            if (sites.size > 7 || query.isNotEmpty()) {
+                WtaSearchField(query, { query = it; listState.requestScrollToItem(0) },
+                    placeholder = Strings.multiWebSearchSites)
+            }
+            if (matches.isEmpty()) Text(Strings.multiWebSearchEmpty, Modifier.padding(12.dp))
+            LazyColumn(state = listState, modifier = Modifier.heightIn(max = 320.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(matches, key = { it.id }) { site ->
                     var focused by remember { mutableStateOf(false) }
                     val focus = if (site.id == activeId) Modifier.focusRequester(initialFocus) else Modifier
+                    if (site.id == activeId && !focusRequested && query.isEmpty()) {
+                        LaunchedEffect(initialFocus) {
+                            initialFocus.requestFocus()
+                            focusRequested = true
+                        }
+                    }
+                    val fill by animateColorAsState(
+                        if (focused) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        MaterialTheme.motionScheme.fastEffectsSpec(), label = "tvSiteFocus"
+                    )
                     WtaSelectableRow(
                         title = site.name.ifBlank { site.url },
                         selected = site.id == selectedId,
@@ -70,12 +99,10 @@ internal fun TvSitePicker(
                             visible = false
                             onSelect(site)
                         },
-                        modifier = focus.onFocusChanged { focused = it.isFocused }.background(
-                            if (focused) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            RoundedCornerShape(WtaRadius.Control)
-                        )
+                        modifier = focus.onFocusChanged { focused = it.isFocused }
+                            .background(fill, MaterialTheme.shapes.large),
+                        accent = if (focused) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
                     )
-                    if (site.id == activeId) LaunchedEffect(initialFocus) { initialFocus.requestFocus() }
                 }
             }
         }

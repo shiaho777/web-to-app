@@ -187,6 +187,14 @@ class FloatingWindowService : Service() {
                     notificationUrl != null -> ""
                     else -> url
                 }
+                val base = com.webtoapp.ui.theme.RuntimeSurface.colors
+                val night = when (shellConfig?.darkMode) {
+                    "DARK" -> true
+                    "LIGHT" -> false
+                    else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES
+                }
+                floatingWindowManager.tones = shellConfig?.runtimeColors?.forDevice(this)?.apply(base, night) ?: base
                 floatingWindowManager.show(config, appName, initialUrl)
                 if (!floatingWindowManager.isShowing()) {
                     stopSelf()
@@ -255,7 +263,7 @@ class FloatingWindowService : Service() {
     private fun buildWebViewManagerConfigurator(
         shellConfig: com.webtoapp.core.shell.ShellConfig
     ): (WebView) -> Unit {
-        val webViewConfig = com.webtoapp.ui.shell.buildWebViewConfig(shellConfig)
+        val webViewConfig = com.webtoapp.ui.shell.buildWebViewConfig(shellConfig, shellConfig.runtimeColors?.forDevice(this))
         val downloadLocationMode = webViewConfig.downloadLocationMode
         val customDownloadDirUri = webViewConfig.customDownloadDirUri
         val mediaAlbumName = webViewConfig.mediaAlbumName

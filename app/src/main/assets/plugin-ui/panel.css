@@ -152,23 +152,40 @@ svg {
   justify-content: space-between;
   text-align: start;
   border-radius: 0;
+  position: relative;
+  padding-inline-end: 52px;
+}
+.toggle:after,
+.toggle:before {
+  content: '';
+  position: absolute;
+  border-radius: 20px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 .toggle:after {
-  content: '';
-  display: block;
-  flex: none;
+  inset-inline-end: 0;
   width: 40px;
   height: 24px;
-  border-radius: 20px;
-  background: radial-gradient(circle at 12px 12px, var(--muted) 6px, transparent 7px) var(--fill);
+  background: var(--fill);
   box-shadow: inset 0 0 0 1px var(--muted);
 }
+.toggle:before {
+  inset-inline-end: 22px;
+  width: 12px;
+  height: 12px;
+  z-index: 1;
+  background: var(--muted);
+}
 .toggle[aria-checked='true']:after {
-  background: radial-gradient(circle at 28px 12px, var(--contrast) 8px, transparent 9px) var(--accent);
+  background: var(--accent);
   box-shadow: none;
 }
-[dir='rtl'] .toggle:after {
-  transform: scaleX(-1);
+.toggle[aria-checked='true']:before {
+  inset-inline-end: 4px;
+  width: 16px;
+  height: 16px;
+  background: var(--contrast);
 }
 small,
 .sub {

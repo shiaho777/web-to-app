@@ -7,26 +7,29 @@ class ErrorPageStylesAndGamesTest {
 
     @Test
     fun `every built in style returns css and body with title subtitle`() {
-        val title = "标题"
-        val subtitle = "副标题"
-
         ErrorPageStyle.entries.forEach { style ->
-            val css = ErrorPageStyles.getStyleCss(style)
-            val body = ErrorPageStyles.getStyleBody(style, title, subtitle)
-
+            val config = ErrorPageConfig(
+                mode = ErrorPageMode.BUILTIN_STYLE,
+                builtInStyle = style,
+                language = "CHINESE"
+            )
+            val page = checkNotNull(ErrorPageManager(config).generateErrorPage(-1, "Unknown", null))
+            val css = ErrorPageStyles.layout(style)
             assertThat(css).isNotEmpty()
-            assertThat(body).contains(title)
-            assertThat(body).contains(subtitle)
+            assertThat(page).contains(css)
+            assertThat(page).contains("<h1>无法访问此网站</h1>")
+            assertThat(page).contains("<p class=\"subtitle\">请检查网络连接后重试</p>")
         }
     }
 
     @Test
     fun `style specific css markers are present`() {
-        assertThat(ErrorPageStyles.getStyleCss(ErrorPageStyle.SATELLITE)).contains("twinkle")
-        assertThat(ErrorPageStyles.getStyleCss(ErrorPageStyle.OCEAN)).contains("bubbles")
-        assertThat(ErrorPageStyles.getStyleCss(ErrorPageStyle.FOREST)).contains("fireflies")
-        assertThat(ErrorPageStyles.getStyleCss(ErrorPageStyle.MINIMAL)).contains("line-art")
-        assertThat(ErrorPageStyles.getStyleCss(ErrorPageStyle.NEON)).contains("neon-grid")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.MATERIAL)).contains(".retry-btn{min-width:45%}")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.SATELLITE)).contains(".retry-btn{border-radius:16px}")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.OCEAN)).contains("main{background:var(--page);border-radius:28px")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.FOREST)).contains("h1{font:600 29px/1.4 serif}")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.MINIMAL)).contains("h1{font-size:21px}")
+        assertThat(ErrorPageStyles.layout(ErrorPageStyle.NEON)).contains("h1{font-weight:750;font-size:30px}")
     }
 
     @Test

@@ -7,7 +7,6 @@ import com.webtoapp.core.engine.EngineType
 import com.webtoapp.core.logging.AppLogger
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -688,9 +687,12 @@ class ShellActivity : AppCompatActivity() {
         setContent {
             ShellTheme(
                 themeTypeName = config.themeType,
-                darkModeSetting = config.darkMode
+                darkModeSetting = config.darkMode,
+                runtimeColors = config.runtimeColors
             ) {
 
+                permissionDelegate.locationPrompt.Render()
+                permissionDelegate.sharePrompt.Render()
                 ShellScreen(
                 config = config,
                 deepLinkUrl = deepLinkUrl.value,
@@ -1272,39 +1274,18 @@ class ShellActivity : AppCompatActivity() {
     }
 
     private fun showPasswordDialog() {
-        val editText = android.widget.EditText(this).apply {
-            hint = Strings.enterEncryptionPassword
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setSingleLine(true)
-        }
-
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(Strings.passwordVerification)
-            .setMessage(Strings.appEncryptedMessage)
-            .setView(editText)
-            .setPositiveButton(Strings.btnConfirm) { _, _ ->
-                val password = editText.text.toString()
-                if (password.isNotBlank()) {
+        setContent {
+            com.webtoapp.ui.theme.WebToAppThemeSimple {
+                PasswordPrompt(onExit = { finish() }) { password ->
                     WebToAppApplication.shellMode.setCustomPassword(password)
-
-                    val config = WebToAppApplication.shellMode.getConfig()
-                    if (config == null) {
+                    if (WebToAppApplication.shellMode.getConfig() == null) {
                         Toast.makeText(this, Strings.wrongPasswordCannotDecrypt, Toast.LENGTH_LONG).show()
                         finish()
                     } else {
                         recreate()
                     }
-                } else {
-                    Toast.makeText(this, Strings.passwordCannotBeEmpty, Toast.LENGTH_SHORT).show()
-                    finish()
                 }
             }
-            .setNegativeButton(Strings.btnExit) { _, _ ->
-                finish()
-            }
-            .setCancelable(false)
-            .create()
-
-        dialog.show()
+        }
     }
 }

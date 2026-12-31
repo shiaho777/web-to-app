@@ -1,5 +1,6 @@
 package com.webtoapp.core.shell
 
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
@@ -10,7 +11,7 @@ class AppDocumentsSettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val label = applicationInfo.loadLabel(packageManager)
-        val dialog = AlertDialog.Builder(this)
+        val dialog = WtaNativeDialog(this, com.webtoapp.WebToAppApplication.shellMode.getConfig())
             .setTitle("$label · ${Strings.documentsRevoke}")
             .setMessage(Strings.documentsRevokeHint)
             .setNegativeButton(Strings.cancel, null)

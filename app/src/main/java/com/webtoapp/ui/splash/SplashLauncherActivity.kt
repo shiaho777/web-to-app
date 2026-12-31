@@ -1,5 +1,9 @@
 package com.webtoapp.ui.splash
 
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.Icons
+import com.webtoapp.ui.design.WtaFullEmptyState
+import com.webtoapp.ui.shared.SplashCornerChip
 import android.content.Intent
 import com.webtoapp.core.logging.AppLogger
 import android.content.pm.ActivityInfo
@@ -30,10 +34,8 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.webtoapp.core.appmodifier.AppModifyPayload
 import com.webtoapp.data.model.Announcement
-import com.webtoapp.data.model.SplashConfig
 import com.webtoapp.data.model.SplashOrientation
 import com.webtoapp.data.model.SplashType
-import com.webtoapp.ui.components.announcement.toUiTemplate
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.appearance.HostAppearanceTheme
@@ -179,7 +181,7 @@ fun SplashLauncherScreen(
     ) }
 
     suspend fun continueAfterActivationGate() {
-        val announceNow = announcementEnabled && announcement.title.isNotEmpty() &&
+        val announceNow = announcementEnabled &&
             com.webtoapp.WebToAppApplication.announcement.shouldShowAnnouncement(activationAppId, announcement)
         if (announceNow) {
             showAnnouncementDialog = true
@@ -204,15 +206,16 @@ fun SplashLauncherScreen(
         }
     }
 
-    fun onAnnouncementDismiss() {
+    fun onAnnouncementDismiss(never: Boolean) {
         showAnnouncementDialog = false
         scope.launch {
+            if (never) com.webtoapp.WebToAppApplication.announcement.markNeverShow(activationAppId)
             com.webtoapp.WebToAppApplication.announcement.markAnnouncementShown(activationAppId, announcement.version)
-        }
-        if (hasValidSplash && splashPath != null) {
-            showSplash = true
-        } else {
-            onLaunchTarget()
+            if (hasValidSplash && splashPath != null) {
+                showSplash = true
+            } else {
+                onLaunchTarget()
+            }
         }
     }
 
@@ -237,31 +240,26 @@ fun SplashLauncherScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
 
         if (!isActivated) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = com.webtoapp.core.i18n.Strings.appNeedsActivation,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                WtaButton(onClick = { showActivationDialog = true }) {
-                    Text(com.webtoapp.core.i18n.Strings.enterActivationCode)
+            WtaFullEmptyState(
+                title = com.webtoapp.core.i18n.Strings.appNeedsActivation,
+                icon = Icons.Outlined.Lock,
+                action = {
+                    WtaButton(onClick = { showActivationDialog = true }) {
+                        Text(com.webtoapp.core.i18n.Strings.enterActivationCode)
+                    }
                 }
-            }
+            )
         }
 
         AnimatedVisibility(
             visible = showSplash && splashPath != null,
-            enter = fadeIn(animationSpec = tween(200)),
-            exit = fadeOut(animationSpec = tween(200))
+            enter = com.webtoapp.ui.design.WtaFadeIn,
+            exit = com.webtoapp.ui.design.WtaFadeOut
         ) {
             SplashContent(
                 splashType = splashType,
@@ -284,7 +282,7 @@ fun SplashLauncherScreen(
         if (!showActivationDialog && !showAnnouncementDialog && !showSplash &&
             remainingDaysNotice == null && isActivated
         ) {
-            WtaLoadingIndicator(color = Color.White)
+            WtaLoadingIndicator()
         }
     }
 
@@ -345,7 +343,7 @@ fun SplashLauncherScreen(
     if (showAnnouncementDialog) {
         AnnouncementDialog(
             announcement = announcement,
-            onDismiss = { onAnnouncementDismiss() },
+            onDismiss = { onAnnouncementDismiss(it) },
             onLinkClick = { url ->
                 val safeUrl = normalizeExternalUrlForIntent(url)
                 if (safeUrl.isNotEmpty()) {
@@ -369,13 +367,12 @@ private fun normalizeExternalUrlForIntent(rawUrl: String): String {
 @Composable
 fun AnnouncementDialog(
     announcement: Announcement,
-    onDismiss: () -> Unit,
+    onDismiss: (Boolean) -> Unit,
     onLinkClick: (String) -> Unit
 ) {
     com.webtoapp.ui.components.announcement.AnnouncementDialog(
         config = com.webtoapp.ui.components.announcement.AnnouncementConfig(
             announcement = announcement,
-            template = announcement.template.toUiTemplate(),
             customIconBitmap = announcement.customIconPath?.let { p ->
                 try { com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapFile(p) } catch (e: Exception) { null }
             }
@@ -408,7 +405,7 @@ fun SplashContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .then(
                 if (clickToSkip) {
                     Modifier.clickable(
@@ -529,41 +526,11 @@ fun SplashContent(
         } else {
             countdown
         }
-        val showNumber = showCountdown && displayTime > 0
-        if (com.webtoapp.ui.shared.splashCornerChipVisible(showCountdown, displayTime, clickToSkip)) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(16.dp),
-                shape = MaterialTheme.shapes.small,
-                color = Color.Black.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (showNumber) {
-                        Text(
-                            text = "${displayTime}s",
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (clickToSkip) {
-                        if (showNumber) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("|", color = Color.White.copy(alpha = 0.5f))
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = com.webtoapp.core.i18n.Strings.skip,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-        }
+        SplashCornerChip(
+            showCountdown = showCountdown,
+            seconds = displayTime,
+            onSkip = onSkip.takeIf { clickToSkip },
+            modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(16.dp)
+        )
     }
 }

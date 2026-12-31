@@ -1,5 +1,7 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.ui.theme.tonalSurfaces
+import com.webtoapp.core.announcement.palette
 import com.webtoapp.data.model.unifyBrowserContent
 import com.webtoapp.data.model.refreshIntervalSeconds
 import com.webtoapp.core.host.ProjectProxyInput
@@ -36,20 +38,30 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal val AppType.supportsDesktop: Boolean
+    get() = when (this) {
+        AppType.WEB, AppType.HTML, AppType.IMAGE, AppType.VIDEO, AppType.GALLERY, AppType.MULTI_WEB,
+        AppType.NODEJS_APP, AppType.PHP_APP, AppType.PYTHON_APP, AppType.WORDPRESS, AppType.GO_APP,
+        AppType.FRONTEND -> true
+        else -> false
+    }
+
 internal val WebApp.supportsDesktop: Boolean
     get() = when (appType) {
-        AppType.WEB, AppType.HTML, AppType.IMAGE, AppType.VIDEO, AppType.GALLERY, AppType.MULTI_WEB -> true
         AppType.NODEJS_APP -> nodejsConfig != null
         AppType.PHP_APP -> phpAppConfig != null
         AppType.PYTHON_APP -> pythonAppConfig != null
         AppType.WORDPRESS -> wordpressConfig != null
         AppType.GO_APP -> goAppConfig != null
         AppType.FRONTEND -> htmlConfig != null
-        else -> false
+        else -> appType.supportsDesktop
     }
 
 internal class DesktopProject(val app: WebApp, val dependencyArchive: android.net.Uri? = null, val autoDependencies: Boolean = true,
-    val inputs: DesktopInputs = DesktopInputs()) {
+    val inputs: DesktopInputs = DesktopInputs(),
+    private val schemes: com.webtoapp.ui.appearance.AppearanceColors? = null,
+    private val themeMode: String = "SYSTEM"
+) {
     val notifications = SmartNotificationExport(app.unifyNotifications().apkExportConfig)
     val name = app.name.trim()
     val identifier = ApkBuilder.resolvePackageName(app).replace('_', '-')
@@ -284,7 +296,11 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
         .put("entry", entry)
 
     private fun pageSettings(): JSONObject {
+        val light = (schemes?.light ?: com.webtoapp.ui.theme.AppThemes.Default.lightColors).tonalSurfaces()
+        val dark = (schemes?.dark ?: com.webtoapp.ui.theme.AppThemes.Default.darkColors).tonalSurfaces()
+        val tones = com.webtoapp.ui.theme.RuntimeColors.capture(light, dark)
         val page = JSONObject()
+            .put("themeColors", JSONObject().put("mode", themeMode).put("light", JSONObject(tones.light)).put("dark", JSONObject(tones.dark)))
             .put("network", networkSettings())
             .put("recovery", recovery())
             .put("viewportWidth", web.fixedViewportWidth.takeUnless { framedSites })
@@ -297,7 +313,11 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
             .put("refresh", web.toolbarShowRefresh)
             .put("find", web.toolbarShowFind)
             .put("console", web.toolbarShowConsole) else null
-        val announcement = app.announcement?.takeIf { app.announcementEnabled && it.enabled }?.let {
+        val announcement = app.announcement?.takeIf {
+            app.announcementEnabled && it.enabled && (it.title.isNotBlank() || it.content.isNotBlank())
+        }?.let {
+            val art = it.template.palette(light)
+            val night = it.template.palette(dark)
             JSONObject()
                 .put("title", it.title)
                 .put("content", it.content)
@@ -308,6 +328,18 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
                 .put("linkText", it.linkText)
                 .put("version", it.version)
                 .put("template", it.template.name)
+                .put("centered", art.centered)
+                .put("serif", art.serif)
+                .put("heavy", art.heavy)
+                .put("rule", art.rule)
+                .put("outlined", art.outlined)
+                .put("size", art.size)
+                .put("paper", "#" + art.paper)
+                .put("ink", "#" + art.ink)
+                .put("accent", "#" + art.accent)
+                .put("buttonInk", "#" + art.buttonInk)
+                .put("night", JSONObject().put("paper", "#" + night.paper).put("ink", "#" + night.ink)
+                    .put("accent", "#" + night.accent).put("buttonInk", "#" + night.buttonInk))
                 .put("showIcon", it.showIcon)
                 .put("once", it.showOnce)
                 .put("required", it.requireConfirmation)
@@ -324,7 +356,7 @@ internal class DesktopProject(val app: WebApp, val dependencyArchive: android.ne
                 .put("days", offline.maxDays)
                 .put("megabytes", offline.megabytes) else null)
             .put("environment", app.apkExportConfig?.isolationConfig?.desktopEnvironment())
-            .put("desktop", desktopOptions(app, web, javaScript)
+            .put("desktop", desktopOptions(app, web.copy(controlAccent = tones.resolve(web.controlAccent)), javaScript)
                 .put("camera", camera)
                 .put("microphone", microphone)
                 .put("cleartext", if (cleartext.allowAll) null else JSONArray(cleartext.hosts.toList().sorted()))

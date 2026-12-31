@@ -1,10 +1,16 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.material3.Button
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.webtoapp.ui.design.WtaFineSlider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,19 +43,18 @@ internal fun WebTextSizeDialog(
         icon = Icons.Outlined.FormatSize,
         title = Strings.webTextSize,
         content = {
+            val previewSize = 16f * percent / 100
             Text(
-                text = label,
-                modifier = Modifier.fillMaxWidth(),
+                text = Strings.webTextSize,
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleLarge
+                fontSize = previewSize.sp,
+                lineHeight = (previewSize * 1.35f).sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            Slider(
-                value = percent.toFloat(),
-                onValueChange = { percent = (it / TEXT_ZOOM_STEP).roundToInt() * TEXT_ZOOM_STEP },
-                valueRange = textZoomRange.first.toFloat()..textZoomRange.last.toFloat(),
-                steps = (textZoomRange.last - textZoomRange.first) / TEXT_ZOOM_STEP - 1,
-                modifier = Modifier.fillMaxWidth().semantics { stateDescription = label }
-            )
+            WtaFineSlider(Strings.preview, percent, textZoomRange, Modifier.padding(top = 12.dp),
+                step = TEXT_ZOOM_STEP, display = label) { percent = it }
             TextButton(onClick = {
                 onSelect(null)
                 onDismiss()
@@ -58,7 +63,7 @@ internal fun WebTextSizeDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            Button(onClick = {
                 onSelect(percent)
                 onDismiss()
             }) {

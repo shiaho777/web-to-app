@@ -18,11 +18,8 @@ function desktopRecovery(config) {
             const root=host.attachShadow({mode:'closed'})
             document.body.append(host)
             if (config.mode==='SUPPRESSED') return
-            const palettes={
-                NEON:['#100d26','#78f7e9'],SATELLITE:['#121c32','#dbe6ff'],OCEAN:['#00374c','#c5f8ff'],
-                FOREST:['#12342a','#dff8b3'],MINIMAL:['#fff','#242a2d'],MATERIAL:['#e7f3ef','#153a33']
-            }
-            const [bg,fg]=palettes[config.style] || palettes.MATERIAL
+            const bg=wtaTones.surface
+            const fg=wtaTones.onSurface
             const layer=document.createElement('section')
             layer.style.cssText='height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font:500 17px system-ui;background:'+bg+';color:'+fg
             root.append(layer)
@@ -41,10 +38,20 @@ function desktopRecovery(config) {
             } else {
                 const message=document.createElement('strong')
                 message.textContent=config.message
+                message.style.cssText='max-width:min(82vw,430px);text-align:center;overflow-wrap:anywhere;font:600 23px/1.45 system-ui'
+                const accent=wtaTones.primary
+                const layouts={
+                    SATELLITE:'text-align:start;padding-inline-start:18px;border-inline-start:3px solid '+accent,
+                    FOREST:'font:600 28px/1.4 serif;padding:18px 0;text-align:start',
+                    OCEAN:'background:'+wtaTones.surfaceContainerLow+';border-radius:24px;padding:32px',
+                    MINIMAL:'font-size:19px;font-weight:500',
+                    NEON:'text-align:start;font-weight:750;font-size:30px;color:'+accent
+                }
+                message.style.cssText+=';'+(layouts[config.style] || '')
                 layer.append(message)
             }
             const retry=document.createElement('button')
-            retry.style.cssText='font:inherit;color:'+bg+';background:'+fg+';border-radius:28px;border:0;padding:12px 30px;cursor:pointer;margin-bottom:24px'
+            retry.style.cssText='font:inherit;color:'+wtaTones.onPrimary+';background:'+wtaTones.primary+';border-radius:28px;border:0;padding:12px 30px;cursor:pointer;margin-bottom:24px'
             retry.textContent=config.retry
             retry.onclick=()=>location.replace(config.entry)
             layer.append(retry)
