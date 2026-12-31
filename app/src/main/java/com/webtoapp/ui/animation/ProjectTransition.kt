@@ -5,7 +5,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SharedTransitionScope.ResizeMode
@@ -18,10 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -71,25 +66,6 @@ internal fun SharedTransitionScope.ProjectPage(
         else null
     }
     CompositionLocalProvider(LocalProjectTransition provides transition, content = content)
-}
-
-@Composable
-internal fun Modifier.projectViewport(): Modifier {
-    val page = LocalProjectTransition.current?.page?.transition ?: return this
-    val ready = remember(page) { mutableStateOf(page.currentState != EnterExitState.PreEnter || page.isSeeking) }
-    LaunchedEffect(page) {
-        if (!ready.value) withFrameNanos { ready.value = true }
-    }
-    return layout { measurable, constraints ->
-        if (ready.value || !constraints.hasFixedHeight) {
-            val body = measurable.measure(constraints)
-            layout(body.width, body.height) { body.place(0, 0) }
-        } else {
-            val height = (constraints.maxHeight / 4).coerceAtLeast(1)
-            val body = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-            layout(body.width, constraints.maxHeight) { body.place(0, 0) }
-        }
-    }
 }
 
 @Composable

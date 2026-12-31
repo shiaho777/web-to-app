@@ -1,7 +1,5 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.animation.projectViewport
-
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.data.model.withSmartNotifications
@@ -35,6 +33,7 @@ import com.webtoapp.ui.animation.projectIconBounds
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.WtaPersistentExpandedContent
+import com.webtoapp.ui.design.rememberDisclosureToggle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -953,7 +952,7 @@ private fun EditorSettingsContent(
                 LazyColumn(
                     state = listState,
                     flingBehavior = wtaFlingBehavior(),
-                    modifier = Modifier.fillMaxSize().projectViewport().wtaPageChange(target, target),
+                    modifier = Modifier.fillMaxSize().wtaPageChange(target, target),
                     contentPadding = PaddingValues(
                         start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                         bottom = bottomClearance + WtaSpacing.ScreenVertical
@@ -1051,7 +1050,7 @@ private fun ExportAndPermissionDrawer(
                 icon = Icons.Outlined.SettingsApplications,
                 value = "",
                 isExpanded = expanded,
-                onClick = { onExpand(!expanded) }
+                onClick = rememberDisclosureToggle(expanded, onExpand)
             )
 
             WtaPersistentExpandedContent(expanded = expanded) {

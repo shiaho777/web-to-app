@@ -58,26 +58,27 @@ class MainViewModel(
     internal val backupImport by lazy { BackupImport(getApplication(), repository, viewModelScope) }
     internal val projectBackup by lazy { SelectedProjectBackup(getApplication(), repository, viewModelScope) }
 
-    val webApps: StateFlow<List<WebApp>> = repository.allWebApps
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val webApps: StateFlow<List<WebApp>> by lazy {
+        repository.allWebApps.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
 
-    val webAppSummaries: StateFlow<List<WebAppSummary>?> = repository.allWebAppSummaries
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val webAppSummaries: StateFlow<List<WebAppSummary>?> by lazy {
+        repository.allWebAppSummaries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
 
-    val categories: StateFlow<List<AppCategory>> = categoryRepository.allCategories
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val categories: StateFlow<List<AppCategory>> by lazy {
+        categoryRepository.allCategories.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
 
-    private val categoryFilterStore = com.webtoapp.core.category.CategoryFilterStore(application)
-    private val appListSortStore = AppListSortStore(application)
+    private val categoryFilterStore by lazy { com.webtoapp.core.category.CategoryFilterStore(application) }
+    private val appListSortStore by lazy { AppListSortStore(application) }
 
-    private val _selectedCategoryId = MutableStateFlow<Long?>(null)
-    val selectedCategoryId: StateFlow<Long?> = _selectedCategoryId.asStateFlow()
-
-    init {
+    private val _selectedCategoryId by lazy {
+        val selection = MutableStateFlow<Long?>(null)
         viewModelScope.launch {
             if (!categoryFilterStore.rememberEnabled) return@launch
             val saved = categoryFilterStore.loadSelection() ?: return@launch
-            _selectedCategoryId.value = when {
+            val restored = when {
                 saved == -1L -> saved
                 saved > 0L -> {
                     val existing = categoryRepository.allCategories.first()
@@ -85,8 +86,11 @@ class MainViewModel(
                 }
                 else -> null
             }
+            selection.compareAndSet(null, restored)
         }
+        selection
     }
+    val selectedCategoryId: StateFlow<Long?> by lazy { _selectedCategoryId.asStateFlow() }
 
     private val _currentApp = MutableStateFlow<WebApp?>(null)
     val currentApp: StateFlow<WebApp?> = _currentApp.asStateFlow()
@@ -104,8 +108,8 @@ class MainViewModel(
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    private val _appListSort = MutableStateFlow(appListSortStore.load())
-    val appListSort: StateFlow<AppListSort> = _appListSort.asStateFlow()
+    private val _appListSort by lazy { MutableStateFlow(appListSortStore.load()) }
+    val appListSort: StateFlow<AppListSort> by lazy { _appListSort.asStateFlow() }
 
     fun setAppListSort(sort: AppListSort) {
         if (_appListSort.value == sort) return
@@ -190,11 +194,14 @@ class MainViewModel(
         }
     }
 
+    internal fun editorReady(id: Long?, categoryId: Long?): Boolean {
+        if (_currentApp.value?.id != id) return false
+        if (id == null) creationCategoryId = categoryId?.takeIf { it > 0L }
+        return true
+    }
+
     suspend fun openEditor(id: Long?, categoryId: Long?): Boolean {
-        if (_currentApp.value?.id == id) {
-            if (id == null) creationCategoryId = categoryId?.takeIf { it > 0L }
-            return true
-        }
+        if (editorReady(id, categoryId)) return true
         val app = id?.let { repository.getWebApp(it) } ?: return false
         editApp(app)
         return true

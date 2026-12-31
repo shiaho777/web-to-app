@@ -1,17 +1,10 @@
 package com.webtoapp.ui.design
 
-import ui.feice.mochi.anim.MochiSpringState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -19,6 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.webtoapp.ui.theme.LocalAnimationSettings
 import kotlin.math.roundToInt
+import ui.feice.mochi.anim.MochiSpringState
 
 internal fun stripPosition(x: Float, width: Int, count: Int, rtl: Boolean): Float {
     if (width <= 0 || count <= 1) return 0f
@@ -59,11 +59,15 @@ internal fun connectedShapes(index: Int, count: Int): ToggleButtonShapes = when 
 
 private class StripDrag {
     var position by mutableStateOf<Float?>(null)
-    var releasedAt: Float? = null
+    var releasedAt by mutableStateOf<Float?>(null)
+
+    var releaseCount by mutableIntStateOf(0)
+    val compensation by lazy(LazyThreadSafetyMode.NONE) { MochiSpringState(0f) }
 
     fun finish(): Float? {
         val last = position ?: return null
         releasedAt = last
+        releaseCount++
         position = null
         return last
     }
@@ -92,13 +96,14 @@ internal fun WtaSelectionStrip(
     val pager by rememberUpdatedState(pagerPosition)
     val active by remember(drag) {
         derivedStateOf {
-            (drag.position ?: pager?.invoke())?.roundToInt()?.coerceIn(0, count - 1) ?: current
+            (drag.position ?: pager?.invoke()?.plus(drag.compensation.value))?.roundToInt()?.coerceIn(0, count - 1) ?: current
         }
     }
     val gesture = if (!enabled || count < 2) Modifier else Modifier.pointerInput(drag) {
         fun move(x: Float) {
             val next = stripPosition(x, size.width, count, rtl)
             if (haptics && next.roundToInt() != (drag.position?.roundToInt() ?: current)) performHaptic(view)
+            drag.releasedAt = null
             drag.position = next
         }
         try {
@@ -120,7 +125,8 @@ internal fun WtaSelectionStrip(
     }
     if (LocalTonalControls.current) {
         val target = selectedIndex.coerceIn(0, count - 1)
-        val thumb = remember(count, rtl) { MochiSpringState(target.toFloat()) }
+        val trackingPager = pagerPosition != null
+        val thumb = if (trackingPager) drag.compensation else remember(drag) { MochiSpringState(target.toFloat()) }
         val specs = mochiSpecs()
         val motion = MaterialTheme.motionScheme
         val animate = progressMotionEnabled()
@@ -129,16 +135,18 @@ internal fun WtaSelectionStrip(
             if (dragging && animate) 1f else 0f,
             specs.control, label = "selectionPress"
         )
-        val trackingPager = pagerPosition != null
-        LaunchedEffect(drag, dragging, trackingPager, target, animate, specs) {
+        val goal = if (trackingPager) 0f else target.toFloat()
+        LaunchedEffect(thumb, dragging, goal, animate, specs, drag.releaseCount) {
             if (dragging) return@LaunchedEffect
             val released = drag.releasedAt
+            if (!animate) {
+                thumb.snapTo(goal)
+            } else if (released != null) {
+                thumb.snapTo(released - (pager?.invoke() ?: 0f))
+            }
             drag.releasedAt = null
-            if (trackingPager || !animate) {
-                thumb.snapTo(target.toFloat())
-            } else {
-                if (released != null) thumb.snapTo(released)
-                if (thumb.value != target.toFloat()) thumb.animateTo(target.toFloat(), specs.settle)
+            if (thumb.value != goal || thumb.velocity != 0f) {
+                withMotionFrames { thumb.animateTo(goal, specs.settle) }
             }
         }
         val palette = MaterialTheme.colorScheme
@@ -152,7 +160,8 @@ internal fun WtaSelectionStrip(
                     if (!tab) drawRect(palette.surfaceContainerLowest)
                     if (selectedIndex !in 0 until count && !dragging) return@drawBehind
                     val width = size.width / count
-                    val offset = stripOffset(drag.position ?: pager?.invoke() ?: thumb.value, count, rtl)
+                    val position = drag.position ?: drag.releasedAt ?: ((pager?.invoke() ?: 0f) + thumb.value)
+                    val offset = stripOffset(position, count, rtl)
                     val dx = (2.dp.toPx() + lift * 2.dp.toPx()).coerceIn(0f, width / 2f)
                     val dy = (if (tab) 4.dp else 2.dp).toPx() + lift * 2.dp.toPx()
                     drawRoundRect(

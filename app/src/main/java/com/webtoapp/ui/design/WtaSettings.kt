@@ -124,7 +124,7 @@ fun WtaSection(
                 canToggle = collapsible,
                 motion = motion,
                 isExpanded = isExpanded,
-                onToggle = { setExpanded(!isExpanded) },
+                onToggle = rememberDisclosureToggle(isExpanded, setExpanded),
                 capabilityTags = capabilityTags,
                 trailing = trailing
             )

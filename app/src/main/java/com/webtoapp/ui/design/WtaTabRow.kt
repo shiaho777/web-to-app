@@ -1,35 +1,82 @@
 package com.webtoapp.ui.design
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.sign
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiSpringState
 
 data class WtaTab(
     val label: String,
     val count: Int? = null
 )
+
+internal class PagerTabMotion(private val pager: PagerState) {
+    private var requestId = 0L
+    private var scroll: Job? = null
+    private var compensation: Job? = null
+    private val gap = MochiSpringState(0f)
+    private val page get() = pager.currentPage + pager.currentPageOffsetFraction
+    val position get() = page + gap.value
+    var requested by mutableStateOf<Int?>(null)
+        private set
+
+    fun select(scope: CoroutineScope, target: Int, spec: FiniteAnimationSpec<Float>) {
+        if (target !in 0 until pager.pageCount || requested == target) return
+        val id = ++requestId
+        scroll?.cancel()
+        requested = target
+        scroll = scope.launch {
+            try {
+                if (spec !is SpringSpec) {
+                    compensation?.cancel()
+                    gap.snapTo(0f)
+                    pager.scrollToPage(target)
+                    return@launch
+                }
+                val before = position
+                val distance = target - before
+                if (abs(distance) > 2f) {
+                    pager.scrollToPage(target - distance.sign.toInt())
+                    compensation?.cancel()
+                    gap.snapTo(before - page)
+                    compensation = scope.launch { withMotionFrames { gap.animateTo(0f, spec) } }
+                }
+                withMotionFrames { pager.animateScrollToPage(target, animationSpec = spec) }
+            } finally {
+                if (requestId == id) requested = null
+            }
+        }
+    }
+}
 
 @Composable
 internal fun WtaTabRow(
@@ -37,25 +84,14 @@ internal fun WtaTabRow(
     pagerState: PagerState,
     modifier: Modifier = Modifier
 ) {
-    var requestedPage by remember(pagerState) { mutableStateOf<Int?>(null) }
-    val animated = progressMotionEnabled()
+    val scope = rememberCoroutineScope()
+    val motion = remember(pagerState) { PagerTabMotion(pagerState) }
     val spec = mochiSpecs().settle
-    LaunchedEffect(pagerState, requestedPage) {
-        val index = requestedPage ?: return@LaunchedEffect
-        try {
-            if (animated) pagerState.animateScrollToPage(index, animationSpec = spec)
-            else pagerState.scrollToPage(index)
-        } finally {
-            if (requestedPage == index) requestedPage = null
-        }
-    }
     WtaTabRow(
         tabs = tabs,
-        selectedIndex = requestedPage ?: pagerState.currentPage,
-        onTabSelected = { requestedPage = it },
-        indicatorPosition = if (requestedPage == null) {
-            { pagerState.currentPage + pagerState.currentPageOffsetFraction }
-        } else null,
+        selectedIndex = motion.requested ?: pagerState.currentPage,
+        onTabSelected = { motion.select(scope, it, spec) },
+        indicatorPosition = { motion.position },
         modifier = modifier
     )
 }

@@ -69,7 +69,7 @@ internal fun WtaSheet(
         scope.launch {
             try {
                 if (centered) {
-                    if (animate) phase.animateTo(0f, motion.settle)
+                    if (animate) withMotionFrames { phase.animateTo(0f, motion.settle) }
                     action()
                 } else {
                     state.hide()
@@ -96,7 +96,7 @@ internal fun WtaSheet(
         ) {
             LaunchedEffect(phase, motion) {
                 if (!closing) {
-                    if (animate) phase.animateTo(1f, motion.present) else phase.snapTo(1f)
+                    if (animate) withMotionFrames { phase.animateTo(1f, motion.present) } else phase.snapTo(1f)
                 }
             }
             backdrop { phase.value.coerceIn(0f, 1f) }

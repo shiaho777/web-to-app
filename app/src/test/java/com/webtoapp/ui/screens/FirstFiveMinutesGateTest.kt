@@ -65,9 +65,10 @@ class FirstFiveMinutesGateTest {
     @Test
     fun `startup dialogs wait for the confirmed language and completed tour`() {
         val main = source("ui/MainActivity.kt")
-        val beforeContent = main.substringBefore("setContent {")
+        val content = checkNotNull(Regex("""\bsetContent\s*(?:\([^)]*\)\s*)?\{""").find(main))
+        val beforeContent = main.take(content.range.first)
         assertWithMessage("Language selection must be initialized outside the builder theme")
-            .that(main.substringAfter("setContent {").substringBefore("WebToAppTheme {"))
+            .that(main.drop(content.range.last + 1).substringBefore("HostAppearanceTheme {"))
             .contains("val hasSelectedLanguage = InitializeLanguage()")
         assertWithMessage("A startup dialog must not interrupt language selection or the tour")
             .that(main)

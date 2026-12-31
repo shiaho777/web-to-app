@@ -12,7 +12,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
+import com.webtoapp.ui.design.MotionFrameClock
 import com.webtoapp.WebToAppApplication
 import com.webtoapp.core.agent.mcp.HostMcpController
 import com.webtoapp.core.agent.permission.ChoiceRequest
@@ -95,7 +100,14 @@ class MainActivity : ComponentActivity() {
             AppLogger.w("MainActivity", "enableEdgeToEdge failed", e)
         }
 
-        setContent {
+        var navigation: NavController? = null
+        val source = checkNotNull(AndroidUiDispatcher.CurrentThread[MonotonicFrameClock])
+        val clock = MotionFrameClock(source) {
+            lifecycle.currentState == Lifecycle.State.RESUMED &&
+                navigation?.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.STARTED
+        }
+        val recomposer = window.decorView.createLifecycleAwareWindowRecomposer(clock, lifecycle)
+        setContent(parent = recomposer) {
             val hasSelectedLanguage = InitializeLanguage()
             val themeRevealState = rememberThemeRevealState()
 
@@ -147,6 +159,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
                                     StartupPage.Home -> AppNavigation(
+                                        onControllerChanged = { navigation = it },
                                         initialEditor = firstEditor,
                                         onEditorOpened = { firstEditor = null },
                                         startupDialogs = { messages ->

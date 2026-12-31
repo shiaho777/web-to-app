@@ -24,6 +24,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import com.webtoapp.ui.animation.ProjectPage
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -168,11 +169,8 @@ object Routes {
     fun appModifierModify(packageName: String) = "app_modifier/modify/$packageName"
 }
 
-private fun NavController.popBackStackSafely(source: NavBackStackEntry? = null): Boolean {
-    val entry = currentBackStackEntry ?: return false
-    if (source != null && entry !== source) return false
-    val required = if (source == null) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
-    if (!entry.lifecycle.currentState.isAtLeast(required)) return false
+internal fun NavController.popBackStackSafely(source: NavBackStackEntry): Boolean {
+    if (currentBackStackEntry !== source || !source.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return false
     return popBackStack()
 }
 
@@ -185,7 +183,7 @@ private fun editorSave(navController: NavController, entry: NavBackStackEntry): 
     LaunchedEffect(state) {
         if (state == EditorSaveState.Saved) {
             entry.lifecycle.withResumed {
-                if (navController.currentBackStackEntry == entry) navController.popBackStackSafely()
+                navController.popBackStackSafely(entry)
             }
         }
     }
@@ -272,23 +270,22 @@ private fun AppEditorDestination(
     val previewScope = rememberCoroutineScope()
     val category = rememberSaveable { initialCategory ?: 0L }
     val id = entry.savedStateHandle.get<Long>("savedEditorId") ?: entry.arguments?.getLong("appId")?.takeIf { it > 0 }
-    var ready by remember(editor) { mutableStateOf(editor.currentApp.value != null) }
+    var ready by remember(editor, id) { mutableStateOf(editor.editorReady(id, category)) }
     var loadError by remember(editor) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
     val back: () -> Unit = { navController.popBackStackSafely(entry) }
-    LaunchedEffect(editor, attempt) {
-        if (ready) return@LaunchedEffect
-        loadError = null
-        try {
-            ready = editor.openEditor(id, category)
-            if (!ready) loadError = Strings.appNotFound
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            loadError = e.message ?: Strings.loadFailed
-        }
-    }
     if (!ready) {
+        LaunchedEffect(editor, id, attempt) {
+            loadError = null
+            try {
+                ready = editor.openEditor(id, category)
+                if (!ready) loadError = Strings.appNotFound
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                loadError = e.message ?: Strings.loadFailed
+            }
+        }
         WtaScreen(title = if (id == null) Strings.createApp else Strings.editApp, onBack = back) {
             val error = loadError
             if (error == null) WtaLoadingState()
@@ -326,23 +323,32 @@ private fun AppEditorDestination(
 
 @Composable
 fun AppNavigation(
+    onControllerChanged: (NavController?) -> Unit = {},
     initialEditor: String? = null,
     onEditorOpened: () -> Unit = {},
     startupDialogs: @Composable (SnackbarHostState) -> Unit = {}
 ) {
 
     val navController = rememberNavController()
+    DisposableEffect(navController, onControllerChanged) {
+        onControllerChanged(navController)
+        onDispose { onControllerChanged(null) }
+    }
     val transitions = rememberPageTransitions()
     val viewModel: MainViewModel = koinViewModel()
     val context = LocalContext.current
     val previewScope = rememberCoroutineScope()
     val scope = currentKoinScope()
 
-    fun openProject(app: WebApp, route: String, initialize: (NavBackStackEntry) -> Unit) {
-        val home = navController.currentBackStackEntry ?: return
-        if (home.destination.route != Routes.HOME || home.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    fun openFromHome(route: String): NavBackStackEntry? {
+        val home = navController.currentBackStackEntry ?: return null
+        if (home.destination.route != Routes.HOME || !home.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return null
         navController.navigate(route)
-        val entry = navController.currentBackStackEntry ?: return
+        return navController.currentBackStackEntry?.takeUnless { it === home }
+    }
+
+    fun openProject(app: WebApp, route: String, initialize: (NavBackStackEntry) -> Unit) {
+        val entry = openFromHome(route) ?: return
         if (entry.arguments?.getLong("appId") == app.id) initialize(entry)
     }
 
@@ -408,9 +414,9 @@ fun AppNavigation(
                 homeLayer.Destination(entry, this)
             }
 
-            composable(Routes.STATS) {
+            composable(Routes.STATS) { entry ->
                 val apps by viewModel.webAppSummaries.collectAsStateWithLifecycle()
-                StatsScreen(apps = apps.orEmpty(), onBack = { navController.popBackStackSafely() })
+                StatsScreen(apps = apps.orEmpty(), onBack = { navController.popBackStackSafely(entry) })
             }
 
             composable(Routes.CREATE_APP) { entry ->
@@ -420,7 +426,7 @@ fun AppNavigation(
             composable(Routes.CREATE_GALLERY_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateGalleryAppScreenV2(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onSingle = { name, type, uri, config, icon, finish ->
                         save.submit(onFinished = finish) {
                             viewModel.saveMediaApp(name, type, uri, config, icon)
@@ -465,7 +471,7 @@ fun AppNavigation(
                     }
                 }
                 CreateHtmlAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, htmlConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.saveHtmlApp(name, htmlConfig, iconUri, themeType)
@@ -503,7 +509,7 @@ fun AppNavigation(
             composable(Routes.CREATE_FRONTEND_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateFrontendAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, outputPath, iconUri, framework ->
                         save.submit {
                             viewModel.saveFrontendApp(
@@ -521,7 +527,7 @@ fun AppNavigation(
             composable(Routes.CREATE_WORDPRESS_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateWordPressAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, wordpressConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.saveWordPressApp(name, wordpressConfig, iconUri, themeType)
@@ -533,7 +539,7 @@ fun AppNavigation(
             composable(Routes.CREATE_NODEJS_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateNodeJsAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, nodejsConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.saveNodeJsApp(name, nodejsConfig, iconUri, themeType)
@@ -546,7 +552,7 @@ fun AppNavigation(
             composable(Routes.CREATE_PHP_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreatePhpAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, phpAppConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.savePhpApp(name, phpAppConfig, iconUri, themeType)
@@ -559,7 +565,7 @@ fun AppNavigation(
             composable(Routes.CREATE_PYTHON_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreatePythonAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, pythonAppConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.savePythonApp(name, pythonAppConfig, iconUri, themeType)
@@ -572,7 +578,7 @@ fun AppNavigation(
             composable(Routes.CREATE_GO_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateGoAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, goAppConfig, iconUri, themeType ->
                         save.submit {
                             viewModel.saveGoApp(name, goAppConfig, iconUri, themeType)
@@ -622,7 +628,7 @@ fun AppNavigation(
             composable(Routes.CREATE_MULTI_WEB_APP) { backStackEntry ->
                 val save = editorSave(navController, backStackEntry)
                 CreateMultiWebAppScreen(
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onCreated = { name, multiWebConfig, iconUri, injectScripts, themeType, pluginsEnabled, pluginIds, preserveIconShape, nativeLaunchSceneJson, systemAutofillEnabled, webViewLoginsEnabled, geckoLoginsEnabled, hidePluginFloatingButton ->
                         save.submit {
                             viewModel.saveMultiWebApp(
@@ -663,7 +669,7 @@ fun AppNavigation(
                 val state by draft.state.collectAsStateWithLifecycle()
                 CreateOfflinePackScreen(
                     state = state,
-                    onBack = { if (!save.isSaving) navController.popBackStackSafely() },
+                    onBack = { if (!save.isSaving) navController.popBackStackSafely(backStackEntry) },
                     onStartScrape = draft::prepare,
                     onClosePreview = { if (!save.isSaving) draft.discard() },
                     onDismissError = draft::discard,
@@ -678,9 +684,9 @@ fun AppNavigation(
                 )
             }
 
-            composable(Routes.LINUX_ENVIRONMENT) {
+            composable(Routes.LINUX_ENVIRONMENT) { entry ->
                 LinuxEnvironmentScreen(
-                    onBack = { navController.popBackStackSafely() },
+                    onBack = { navController.popBackStackSafely(entry) },
                     onOpenRuntimes = { navController.navigate(Routes.RUNTIME_DEPS) }
                 )
             }
@@ -754,9 +760,9 @@ fun AppNavigation(
                 )
             }
 
-            composable(Routes.APP_MODIFIER) {
+            composable(Routes.APP_MODIFIER) { entry ->
                 AppModifierScreen(
-                    onBack = { navController.popBackStackSafely() },
+                    onBack = { navController.popBackStackSafely(entry) },
                     onSelectApp = { packageName ->
                         navController.navigate(Routes.appModifierModify(packageName))
                     }
@@ -770,7 +776,7 @@ fun AppNavigation(
                 val packageName = backStackEntry.arguments?.getString("packageName").orEmpty()
                 AppModifyFullScreen(
                     packageName = packageName,
-                    onBack = { navController.popBackStackSafely() }
+                    onBack = { navController.popBackStackSafely(backStackEntry) }
                 )
             }
 
@@ -782,34 +788,34 @@ fun AppNavigation(
                 })
             ) { entry ->
                 AiSettingsScreen(
-                    onBack = { navController.popBackStackSafely() },
+                    onBack = { navController.popBackStackSafely(entry) },
                     startAddingModel = entry.arguments?.getBoolean("addModel") == true
                 )
             }
 
-            composable(Routes.AGENT) {
+            composable(Routes.AGENT) { entry ->
                 AgentScreen(
-                    onBack = { navController.popBackStackSafely() },
+                    onBack = { navController.popBackStackSafely(entry) },
                     onOpenAiSettings = { navController.navigate(Routes.AI_SETTINGS) },
                     onAddModel = { navController.navigate("${Routes.AI_SETTINGS}?addModel=true") },
                     onOpenApp = { appId -> navController.navigate(Routes.editApp(appId)) }
                 )
             }
 
-            composable(Routes.BROWSER_KERNEL) {
-                BrowserKernelScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.BROWSER_KERNEL) { entry ->
+                BrowserKernelScreen(onBack = { navController.popBackStackSafely(entry) })
             }
 
-            composable(Routes.HOSTS_ADBLOCK) {
-                HostsAdBlockScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.HOSTS_ADBLOCK) { entry ->
+                HostsAdBlockScreen(onBack = { navController.popBackStackSafely(entry) })
             }
 
-            composable(Routes.RUNTIME_DEPS) {
-                RuntimeDepsScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.RUNTIME_DEPS) { entry ->
+                RuntimeDepsScreen(onBack = { navController.popBackStackSafely(entry) })
             }
 
-            composable(Routes.PORT_MANAGER) {
-                PortManagerScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.PORT_MANAGER) { entry ->
+                PortManagerScreen(onBack = { navController.popBackStackSafely(entry) })
             }
 
             composable(
@@ -845,8 +851,8 @@ fun AppNavigation(
                 }
             }
 
-            composable(Routes.FILE_MANAGER) {
-                FileManagerScreen(onBack = { navController.popBackStackSafely() })
+            composable(Routes.FILE_MANAGER) { entry ->
+                FileManagerScreen(onBack = { navController.popBackStackSafely(entry) })
             }
 
             composable(
@@ -877,20 +883,20 @@ fun AppNavigation(
 
             composable(Routes.ABOUT) { entry ->
                 com.webtoapp.ui.screens.SearchDestination(entry.savedStateHandle["searchTarget"]) {
-                    AboutScreen(onBack = { navController.popBackStackSafely() })
+                    AboutScreen(onBack = { navController.popBackStackSafely(entry) })
                 }
             }
 
             composable(Routes.SETTINGS) { entry ->
                 com.webtoapp.ui.screens.SearchDestination(entry.savedStateHandle["searchTarget"]) {
-                    SettingsScreen(onBack = { navController.popBackStackSafely() })
+                    SettingsScreen(onBack = { navController.popBackStackSafely(entry) })
                 }
             }
 
             composable(Routes.PLUGINS) { entry ->
                 PluginManagerScreen(
                     initialPluginId = entry.savedStateHandle["searchTarget"],
-                    onNavigateBack = { navController.popBackStackSafely() },
+                    onNavigateBack = { navController.popBackStackSafely(entry) },
                     onNavigateToEditor = { pluginId ->
                         if (pluginId == null) {
                             navController.navigate(Routes.PLUGIN_EDITOR)
@@ -916,16 +922,16 @@ fun AppNavigation(
                 val initialTab = rawTab.toIntOrNull() ?: 0
                 ModuleMarketScreen(
                     initialItemKey = backStackEntry.savedStateHandle["searchTarget"],
-                    onNavigateBack = { navController.popBackStackSafely() },
+                    onNavigateBack = { navController.popBackStackSafely(backStackEntry) },
                     initialTab = initialTab,
                     onOpenHostsAdBlock = { navController.navigate(Routes.HOSTS_ADBLOCK) }
                 )
             }
 
-            composable(Routes.PLUGIN_EDITOR) {
+            composable(Routes.PLUGIN_EDITOR) { entry ->
                 PluginEditorScreen(
                     pluginId = null,
-                    onNavigateBack = { navController.popBackStackSafely() }
+                    onNavigateBack = { navController.popBackStackSafely(entry) }
                 )
             }
 
@@ -936,7 +942,7 @@ fun AppNavigation(
                 val pluginId = backStackEntry.arguments?.getString("pluginId")
                 PluginEditorScreen(
                     pluginId = pluginId,
-                    onNavigateBack = { navController.popBackStackSafely() }
+                    onNavigateBack = { navController.popBackStackSafely(backStackEntry) }
                 )
             }
         }
@@ -945,27 +951,22 @@ fun AppNavigation(
                 viewModel = viewModel,
                 snackbarHostState = homeMessages,
                 onSearchNavigate = { route, target ->
-                    if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
-                        navController.currentDestination?.route == Routes.HOME
-                    ) {
-                        navController.navigate(route)
-                        navController.currentBackStackEntry?.savedStateHandle?.set("searchTarget", target)
-                    }
+                    openFromHome(route)?.savedStateHandle?.set("searchTarget", target)
                 },
                 onCreateApp = {
-                    navController.navigate(Routes.CREATE_APP)
+                    openFromHome(Routes.CREATE_APP)
                 },
                 onCreateWidget = { context.startActivity(android.content.Intent(context, WidgetActivity::class.java)) },
-                onCreateGalleryApp = { navController.navigate(Routes.CREATE_GALLERY_APP) },
-                onCreateHtmlApp = { navController.navigate(Routes.CREATE_HTML_APP) },
-                onCreateFrontendApp = { navController.navigate(Routes.CREATE_FRONTEND_APP) },
-                onCreateNodeJsApp = { navController.navigate(Routes.CREATE_NODEJS_APP) },
-                onCreateWordPressApp = { navController.navigate(Routes.CREATE_WORDPRESS_APP) },
-                onCreatePhpApp = { navController.navigate(Routes.CREATE_PHP_APP) },
-                onCreatePythonApp = { navController.navigate(Routes.CREATE_PYTHON_APP) },
-                onCreateGoApp = { navController.navigate(Routes.CREATE_GO_APP) },
-                onCreateMultiWebApp = { navController.navigate(Routes.CREATE_MULTI_WEB_APP) },
-                onCreateOfflinePack = { navController.navigate(Routes.CREATE_OFFLINE_PACK) },
+                onCreateGalleryApp = { openFromHome(Routes.CREATE_GALLERY_APP) },
+                onCreateHtmlApp = { openFromHome(Routes.CREATE_HTML_APP) },
+                onCreateFrontendApp = { openFromHome(Routes.CREATE_FRONTEND_APP) },
+                onCreateNodeJsApp = { openFromHome(Routes.CREATE_NODEJS_APP) },
+                onCreateWordPressApp = { openFromHome(Routes.CREATE_WORDPRESS_APP) },
+                onCreatePhpApp = { openFromHome(Routes.CREATE_PHP_APP) },
+                onCreatePythonApp = { openFromHome(Routes.CREATE_PYTHON_APP) },
+                onCreateGoApp = { openFromHome(Routes.CREATE_GO_APP) },
+                onCreateMultiWebApp = { openFromHome(Routes.CREATE_MULTI_WEB_APP) },
+                onCreateOfflinePack = { openFromHome(Routes.CREATE_OFFLINE_PACK) },
                 onEditApp = { webApp ->
                     openEditor(webApp, Routes.editApp(webApp.id))
                 },
@@ -1007,21 +1008,21 @@ fun AppNavigation(
                         }
                     }
                 },
-                onOpenAppModifier = { navController.navigate(Routes.APP_MODIFIER) },
-                onOpenAiSettings = { navController.navigate(Routes.AI_SETTINGS) },
-                onOpenAgent = { navController.navigate(Routes.AGENT) },
-                onOpenPlugins = { navController.navigate(Routes.PLUGINS) },
-                onOpenLinuxEnvironment = { navController.navigate(Routes.LINUX_ENVIRONMENT) },
-                onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) },
-                onOpenHostsAdBlock = { navController.navigate(Routes.HOSTS_ADBLOCK) },
-                onOpenRuntimeDeps = { navController.navigate(Routes.RUNTIME_DEPS) },
-                onOpenPortManager = { navController.navigate(Routes.PORT_MANAGER) },
-                onOpenStats = { navController.navigate(Routes.STATS) },
-                onOpenBackup = { navController.navigate(Routes.BACKUP) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenPlayStore = { navController.navigate(Routes.playStore()) },
-                onOpenFileManager = { navController.navigate(Routes.FILE_MANAGER) },
+                onOpenAppModifier = { openFromHome(Routes.APP_MODIFIER) },
+                onOpenAiSettings = { openFromHome(Routes.AI_SETTINGS) },
+                onOpenAgent = { openFromHome(Routes.AGENT) },
+                onOpenPlugins = { openFromHome(Routes.PLUGINS) },
+                onOpenLinuxEnvironment = { openFromHome(Routes.LINUX_ENVIRONMENT) },
+                onOpenBrowserKernel = { openFromHome(Routes.BROWSER_KERNEL) },
+                onOpenHostsAdBlock = { openFromHome(Routes.HOSTS_ADBLOCK) },
+                onOpenRuntimeDeps = { openFromHome(Routes.RUNTIME_DEPS) },
+                onOpenPortManager = { openFromHome(Routes.PORT_MANAGER) },
+                onOpenStats = { openFromHome(Routes.STATS) },
+                onOpenBackup = { openFromHome(Routes.BACKUP) },
+                onOpenAbout = { openFromHome(Routes.ABOUT) },
+                onOpenSettings = { openFromHome(Routes.SETTINGS) },
+                onOpenPlayStore = { openFromHome(Routes.playStore()) },
+                onOpenFileManager = { openFromHome(Routes.FILE_MANAGER) },
                 onBuildApk = { project ->
                     openProject(project, Routes.buildApk(project.id)) { entry ->
                         ViewModelProvider.create(entry)[BuildSession::class].project = project

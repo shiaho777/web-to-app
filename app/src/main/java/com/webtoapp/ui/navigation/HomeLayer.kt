@@ -74,7 +74,7 @@ internal class HomeLayer {
                     .layout { measurable, constraints ->
                         val body = measurable.measure(constraints)
                         layout(body.width, body.height) {
-                            if (page != null) body.place(0, 0)
+                            if (offset != null) body.place(0, 0)
                         }
                     }
                     .graphicsLayer { translationX = offset?.value?.toFloat() ?: 0f }

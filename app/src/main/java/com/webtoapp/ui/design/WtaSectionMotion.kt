@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +16,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.constrainHeight
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import ui.feice.mochi.anim.MochiSpringState
-import kotlin.math.roundToInt
+
+internal class DisclosureClicks(initial: Boolean) {
+    private var applied = initial
+    private var pending: Boolean? = null
+    private var pressedAt = 0L
+
+    fun sync(expanded: Boolean) {
+        applied = expanded
+        if (pending == expanded) pending = null
+    }
+
+    fun toggle(now: Long): Boolean {
+        val current = if (now - pressedAt in 0L..100L) pending ?: applied else applied
+        pressedAt = now
+        pending = !current
+        return !current
+    }
+}
+
+@Composable
+internal fun rememberDisclosureToggle(expanded: Boolean, onChange: (Boolean) -> Unit): () -> Unit {
+    val clicks = remember { DisclosureClicks(expanded) }
+    SideEffect { clicks.sync(expanded) }
+    return { onChange(clicks.toggle(android.os.SystemClock.uptimeMillis())) }
+}
 
 internal class SectionMotion(expanded: Boolean) {
     val spring = MochiSpringState(if (expanded) 1f else 0f)
@@ -33,7 +59,7 @@ internal fun rememberSectionMotion(expanded: Boolean): SectionMotion {
             motion.mounted = true
             val target = if (expanded) 1f else 0f
             if (motion.spring.value != target || motion.spring.velocity != 0f) {
-                motion.spring.animateTo(target, settle)
+                withMotionFrames { motion.spring.animateTo(target, settle) }
             }
             if (!expanded) {
                 delay(1000)

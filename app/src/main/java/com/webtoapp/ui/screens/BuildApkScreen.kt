@@ -1,11 +1,9 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.animation.projectViewport
-
 import com.webtoapp.ui.design.wtaFlingBehavior
 import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.animation.core.animateFloatAsState
+import com.webtoapp.ui.design.rememberTabPosition
 import com.webtoapp.ui.design.wtaPageChange
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -200,9 +198,7 @@ fun BuildApkScreen(
     var mode by rememberSaveable(appId) { mutableStateOf(BuildSurface.Apk) }
     val select: (BuildSurface) -> Unit = { mode = it }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val position = animateFloatAsState(
-        mode.ordinal.toFloat(), MaterialTheme.motionScheme.fastSpatialSpec(), label = "buildMode"
-    )
+    val position = rememberTabPosition(mode.ordinal)
     CompositionLocalProvider(LocalBuildModePosition provides position) {
         Box(Modifier.fillMaxSize().wtaPageChange(mode, mode.ordinal)) {
             pages.SaveableStateProvider("${app.id}/${mode.name}") {
@@ -568,7 +564,7 @@ private fun BuildApkContent(
         LazyColumn(
             state = listState,
             flingBehavior = wtaFlingBehavior(),
-            modifier = Modifier.fillMaxSize().projectViewport(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                 top = WtaSpacing.Small, bottom = WtaSpacing.Small + actionHeight),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)

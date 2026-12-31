@@ -1,19 +1,39 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.abs
+import ui.feice.mochi.anim.MochiSpringState
+
+@Composable
+internal fun rememberTabPosition(index: Int): State<Float> {
+    val spring = remember { MochiSpringState(index.toFloat()) }
+    val settle = mochiSpecs().settle
+    LaunchedEffect(spring, index, settle) {
+        if (spring.value != index.toFloat() || spring.velocity != 0f) {
+            withMotionFrames { spring.animateTo(index.toFloat(), settle) }
+        }
+    }
+    return remember(spring) { derivedStateOf { spring.value } }
+}
 
 @Composable
 internal fun WtaCategoryTabs(
@@ -28,7 +48,13 @@ internal fun WtaCategoryTabs(
 ) {
     if (labels.isEmpty()) return
     val active = index.coerceIn(labels.indices)
+    val readPosition = position ?: run {
+        val slide = rememberTabPosition(active)
+        remember(slide) { { slide.value } }
+    }
     val colors = MaterialTheme.colorScheme
+    val selectedInk = if (embedded) colors.onPrimaryContainer else colors.onPrimary
+    val idleInk = colors.onSurfaceVariant
     val style = MaterialTheme.typography.labelLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -56,9 +82,8 @@ internal fun WtaCategoryTabs(
             edgePadding = edge,
             divider = {},
             indicator = {
-                val indicator = if (position == null) Modifier.tabIndicatorOffset(active, matchContentSize = false)
-                else Modifier.tabIndicatorLayout { measurable, constraints, tabs ->
-                    val page = position().coerceIn(0f, tabs.lastIndex.toFloat())
+                val indicator = Modifier.tabIndicatorLayout { measurable, constraints, tabs ->
+                    val page = readPosition().coerceIn(0f, tabs.lastIndex.toFloat())
                     val index = page.toInt()
                     val from = tabs[index]
                     val to = tabs.getOrElse(index + 1) { from }
@@ -75,24 +100,30 @@ internal fun WtaCategoryTabs(
                 )
             }
         ) {
-            labels.forEachIndexed { position, label ->
+            labels.forEachIndexed { tab, label ->
+                val count = counts?.getOrNull(tab)
+                val ink = remember(readPosition, enabled, tab, idleInk, selectedInk) {
+                    ColorProducer {
+                        val match = if (enabled) (1f - abs(readPosition() - tab)).coerceIn(0f, 1f) else 0f
+                        lerp(idleInk, selectedInk, match)
+                    }
+                }
                 Tab(
-                    selected = position == active && enabled,
+                    selected = tab == active && enabled,
                     enabled = enabled,
-                    onClick = rememberHapticClick { onSelect(position) },
-                    selectedContentColor = if (embedded) colors.onPrimaryContainer else colors.onPrimary,
-                    unselectedContentColor = colors.onSurfaceVariant,
+                    onClick = rememberHapticClick { onSelect(tab) },
+                    selectedContentColor = if (count == null) idleInk else selectedInk,
+                    unselectedContentColor = idleInk,
                     modifier = Modifier.zIndex(1f).heightIn(min = WtaSize.TouchTarget).clip(CircleShape)
                         .then(if (embedded) Modifier.wtaSettingAnchor(label) else Modifier)
                 ) {
-                    val count = counts?.getOrNull(position)
                     val inset = Modifier.padding(horizontal = padding, vertical = 10.dp)
                     if (count != null) {
                         Row(inset, verticalAlignment = Alignment.CenterVertically) {
-                            Text(label + " · ", style = style, maxLines = 1, softWrap = false)
+                            BasicText(label + " · ", style = style, color = ink, maxLines = 1, softWrap = false)
                             WtaReading(count.toString(), style = style)
                         }
-                    } else Text(label, inset, style = style, maxLines = 1, softWrap = false)
+                    } else BasicText(label, inset, style = style, color = ink, maxLines = 1, softWrap = false)
                 }
             }
         }

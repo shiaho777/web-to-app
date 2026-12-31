@@ -2,6 +2,7 @@ package com.webtoapp.ui.design
 
 import android.os.Build
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -42,6 +43,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.webtoapp.ui.theme.LocalAnimationSettings
+import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurTransitions
@@ -53,33 +57,58 @@ import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.content.mochiBlurReveal
 
 private class PageTarget(var key: Any?, var order: Int) {
-    var phase: MochiSpringState? = null
+    var motion: PageMotion? = null
+}
+
+internal class PageMotion(direction: Int) {
+    val x = MochiSpringState(direction.toFloat())
+    val y = MochiSpringState(if (direction == 0) 1f else 0f)
+    var settled = false
+        private set
+
+    suspend fun enter(direction: Int, spec: SpringSpec<Float>) {
+        val rate = sqrt(spec.stiffness)
+        suspend fun MochiSpringState.release(from: Float) {
+            if (value == 0f && velocity == 0f && from == 0f) return
+            val impulse = (from - value).coerceIn(-1f, 1f) * rate
+            animateTo(0f, spec, velocity + impulse)
+        }
+        withMotionFrames {
+            launch { x.release(direction.toFloat()) }
+            y.release(if (direction == 0) 1f else 0f)
+        }
+        settled = true
+    }
 }
 
 @Composable
 internal fun Modifier.wtaPageChange(target: Any?, order: Int = 0): Modifier {
-    val enabled = progressMotionEnabled()
+    val spec = mochiSpecs().page
+    if (spec !is SpringSpec) return this
     val previous = remember { PageTarget(target, order) }
     val direction = remember(target) { order.compareTo(previous.order) }
-    val phase = remember(target, enabled) {
-        if (enabled && previous.key != target) MochiSpringState(0f) else null
+    val motion = remember(target) {
+        if (previous.key == target) null
+        else previous.motion?.takeUnless { it.settled } ?: PageMotion(direction)
     }
-    val prior = remember(phase) { previous.phase }
     SideEffect {
         previous.key = target
         previous.order = order
-        previous.phase = phase
+        previous.motion = motion
     }
-    if (phase == null) return this
-    val spec = mochiSpecs().page
-    LaunchedEffect(phase, spec) { phase.animateTo(1f, spec, prior?.velocity) }
-    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -direction else direction
+    if (motion == null) return this
+    LaunchedEffect(motion, target, spec) {
+        if (!motion.settled) motion.enter(direction, spec)
+    }
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     return graphicsLayer {
-        val remaining = 1f - phase.value
-        alpha = (1f - .85f * remaining).coerceIn(0f, 1f)
-        translationX = remaining * sign * minOf(size.width * .12f, 48.dp.toPx())
-        translationY = if (sign == 0) remaining * 12.dp.toPx() else 0f
-        scaleX = 1f - remaining * if (sign == 0) .035f else .015f
+        val x = motion.x.value
+        val y = motion.y.value
+        val remaining = (abs(x) + abs(y)).coerceAtMost(1f)
+        alpha = 1f - .85f * remaining
+        translationX = x * sign * minOf(size.width * .12f, 48.dp.toPx())
+        translationY = y * 12.dp.toPx()
+        scaleX = 1f - abs(x) * .015f - abs(y) * .035f
         scaleY = scaleX
     }
 }
