@@ -759,7 +759,7 @@ function desktopContent(settings) {
             switchTo(sites[index])
         })
     }
-    document.addEventListener('DOMContentLoaded',async()=>{
+    wtaReady(async()=>{
         const host = create(document.body,'div')
         host.style.cssText = content ? 'height:100%;width:100%;display:block' : 'all:initial'
         const root = host.attachShadow({mode:'closed'})
@@ -770,9 +770,17 @@ function desktopContent(settings) {
             document.body.style.cssText = 'margin:0;height:100%;overflow:hidden'
             const main = create(root,'main')
             main.style.backgroundColor = content.background || tones.background
-            if (content.type==='GALLERY') renderGallery(main,content)
-            else if (content.type==='MULTI_WEB') renderSites(main)
-            else display(create(main,'div','stage'),{...content,type:content.type.toLowerCase()},content)
+            const failure = document.getElementById('wta-startup')
+            try {
+                if (content.type==='GALLERY') renderGallery(main,content)
+                else if (content.type==='MULTI_WEB') renderSites(main)
+                else display(create(main,'div','stage'),{...content,type:content.type.toLowerCase()},content)
+                failure?.remove()
+            } catch (error) {
+                host.remove()
+                failure?.getAnimations().forEach(animation=>animation.finish())
+                throw error
+            }
         }
         settings.splashPending=showSplash(root)
         try {
@@ -781,5 +789,5 @@ function desktopContent(settings) {
             delete settings.splashPending
         }
         if (player) showPlayer(root)
-    },{once:true})
+    })
 }

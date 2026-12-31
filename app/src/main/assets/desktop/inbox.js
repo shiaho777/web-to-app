@@ -123,7 +123,7 @@ function desktopInbox(config,toast,failed,exchange) {
         }
         const timer=setInterval(collect,2000)
         addEventListener('focus',collect)
-        addEventListener('load',collect,{once:true})
+        wtaReady(collect,true)
         addEventListener('pagehide',()=>clearInterval(timer),{once:true})
     }
     function incoming(e) {

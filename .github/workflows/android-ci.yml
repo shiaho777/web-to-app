@@ -18,6 +18,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      desktop: ${{ steps.desktop.outputs.changed }}
 
     steps:
       - name: Download code
@@ -81,6 +83,24 @@ jobs:
             done
           fi
 
+      - name: Check desktop scripts and assembled pages
+        id: desktop
+        run: |
+          node scripts/desktop/check-scripts.mjs
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && ! git diff --quiet HEAD^1 HEAD -- \
+              app/src/main/assets/desktop/ app/src/main/java/com/webtoapp/core/desktopbuilder/ \
+              app/src/test/java/com/webtoapp/core/desktopbuilder/ desktop-shell/src/ scripts/desktop/; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.desktop.outputs.changed == 'true'
+        with:
+          name: desktop-pages
+          path: app/build/desktop-fixtures/
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Compile F-Droid variant
         run: |
           ./gradlew --no-daemon --no-configuration-cache \
@@ -91,6 +111,44 @@ jobs:
             :shell:compileReleaseKotlin \
             :app:processStandardReleaseManifest \
             :shell:processReleaseManifest
+
+  desktop-pages:
+    needs: check
+    if: needs.check.outputs.desktop == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: desktop-pages
+          path: app/build/desktop-fixtures/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare WebKitGTK
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 gstreamer1.0-plugins-good xvfb xauth
+      - name: Launch desktop pages with system engines and Gecko
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a dbus-run-session -- python scripts/desktop/verify-pages.py build/page-runtimes
+          else
+            python scripts/desktop/verify-pages.py build/page-runtimes
+          fi
 
   package-apks:
     if: github.event_name == 'workflow_dispatch'

@@ -11,6 +11,12 @@
 2. Choose the artifacts to rebuild in the [desktop pipeline](/developer/desktop-export). Distinguish scripts supplied by the builder from scripts embedded in the launcher.
 3. When verifying, record the actual engine, project type and launcher version per target. Cover initial download, cache reuse and cancellation for transfer changes.
 
+### Check desktop page scripts
+
+Run `./gradlew :app:testStandardDebugUnitTest --tests '*DesktopScriptTest'` from the repository root, then `node scripts/desktop/check-scripts.mjs` with Node 22 or newer. This parses the shipped assets, the combined script with optional features and each assembled page. A standalone asset check cannot catch errors at the boundaries between scripts.
+
+Run `python3 scripts/desktop/verify-pages.py build/page-runtimes` on the target OS with Python 3.10+ and authenticated GitHub CLI. Use `--engine gecko --case DRAWER` for one case. The runner verifies pinned launchers and runtime packs, runs the generated pages and checks the rendered UI using a loopback server. The WordPress case tests its PHP launch path with a minimal entry. Video checks cover the player and metadata of a silent WebM clip. The probes only run in test copies. A builder update requires a fresh export.
+
 ## Change the shared runtime
 
 1. Edit the originals in `app/` and check the include and exclude rules in `syncShellRuntimeSources`.

@@ -1,4 +1,4 @@
-function desktopServices(settings, finder, persistent, session, adapters={}) {
+function desktopServices(settings, finder, persistent, session, adapters) {
     'use strict'
     const options=settings.desktop || {}
     const labels=options.labels || {}
@@ -65,7 +65,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
         back()
     })
     if (['EXIT','GO_BACK_EXIT','JS'].includes(options.back)) {
-        document.addEventListener('DOMContentLoaded',()=>document.documentElement.setAttribute('data-wta-back-at-root',''),{once:true})
+        wtaReady(()=>document.documentElement.setAttribute('data-wta-back-at-root',''))
     }
     if (options.videoFullscreen===false) {
         function stopFullscreenVideo() {
@@ -350,7 +350,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
     function brightness(value) {
         if (!Number.isFinite(value)) return
         if (!document.documentElement) {
-            document.addEventListener('DOMContentLoaded',()=>brightness(value),{once:true})
+            wtaReady(()=>brightness(value))
             return
         }
         if (value<0 || value>=1) {
@@ -505,8 +505,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
                     scheduleNotifications(true)
                 }
             },true)
-            if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>scheduleNotifications(),{once:true})
-            else scheduleNotifications()
+            wtaReady(()=>scheduleNotifications())
         }
         function follow(item) {
             window.focus()
@@ -562,8 +561,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
                     }
                     document.body.append(bar)
                 }
-                if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',ask,{once:true})
-                else ask()
+                wtaReady(ask)
             }
         }
     }
@@ -807,7 +805,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
         }).observe(document,{childList:true,subtree:true})
     }
     const rgba=color=>'rgba('+[(color>>>16)&255,(color>>>8)&255,color&255,(color>>>24)/255].join(',')+')'
-    document.addEventListener('DOMContentLoaded',()=>{
+    wtaReady(()=>{
         const root=document.documentElement
         const css=document.createElement('style')
         if (options.dark && !document.querySelector('meta[name="color-scheme"]') && getComputedStyle(root).colorScheme==='normal') {
@@ -819,7 +817,7 @@ function desktopServices(settings, finder, persistent, session, adapters={}) {
         }
         if (Number.isInteger(options.selection)) css.textContent+='::selection{background:'+rgba(options.selection)+'!important}'
         if (css.textContent) (document.head||root).append(css)
-    },{once:true})
+    })
     document.addEventListener('keydown',event=>{
         if (!event.isTrusted || event.defaultPrevented || event.repeat) return
         if (options.volume) {

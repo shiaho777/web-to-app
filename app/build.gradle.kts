@@ -899,7 +899,13 @@ val releaseVersionInputs = listOf(
 )
 val releaseChangelogDir = rootProject.file("fastlane/metadata/android/en-US/changelogs")
 
+val desktopPageFixtures = layout.buildDirectory.dir("desktop-fixtures")
+val desktopScripts = layout.projectDirectory.dir("src/main/assets/desktop")
 tasks.withType<Test>().configureEach {
+    if (name == "testStandardDebugUnitTest") {
+        inputs.dir(desktopScripts)
+        outputs.dir(desktopPageFixtures)
+    }
     maxHeapSize = "1g"
     inputs.files(releaseVersionInputs)
     inputs.dir(releaseChangelogDir)

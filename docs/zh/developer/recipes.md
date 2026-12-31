@@ -11,6 +11,12 @@
 2. 按[桌面导出管线](/zh/developer/desktop-export)选择需要重建的组件。区分构建器内置脚本与编译进启动器的脚本。
 3. 验证时记录各目标平台实际使用的内核、项目类型和启动器版本。改动影响下载时分别覆盖首次获取、缓存复用和取消。
 
+### 验证桌面注入脚本
+
+在仓库根目录执行 `./gradlew :app:testStandardDebugUnitTest --tests '*DesktopScriptTest'`，再用 Node 22 或更高版本执行 `node scripts/desktop/check-scripts.mjs`。检查范围包括随包脚本、启用可选功能后拼接的完整脚本和每个项目的页面脚本。只检查单个文件会漏掉拼接时引入的语法错误。
+
+在目标系统上准备 Python 3.10 或更高版本，登录 GitHub CLI，运行 `python3 scripts/desktop/verify-pages.py build/page-runtimes`。只测 Gecko 抽屉模式时追加 `--engine gecko --case DRAWER`。脚本校验清单锁定的启动器和运行包，启动生成的页面，通过本机回环服务核对界面。WordPress 用最小入口验证 PHP 启动流程，视频用例检查播放器和一段无声 WebM 的视频尺寸。检测代码只加到测试副本中。更新构建器后需要重新导出。
+
 ## 修改共享运行时
 
 1. 编辑 `app/` 下的共享源码，核对 `syncShellRuntimeSources` 的包含和排除规则。

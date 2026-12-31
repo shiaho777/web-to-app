@@ -40,7 +40,7 @@ function desktopController(config) {
         Object.defineProperties(event,{keyCode:{value:id},which:{value:id}})
         ;(document.activeElement||document.body).dispatchEvent(event)
     }
-    document.addEventListener('DOMContentLoaded',()=>{
+    wtaReady(()=>{
         const host=document.createElement('div')
         host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none'
         const root=host.attachShadow({mode:'closed'})
@@ -156,5 +156,5 @@ function desktopController(config) {
         document.addEventListener('focusin',()=>{if(document.activeElement?.matches('input,textarea,select,[contenteditable]')) reset()})
         document.addEventListener('fullscreenchange',mount)
         mount()
-    },{once:true})
+    })
 }

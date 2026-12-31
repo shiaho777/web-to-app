@@ -74,18 +74,18 @@ function desktopRecovery(config) {
             }
         }
         if (document.body) render()
-        else document.addEventListener('DOMContentLoaded',render,{once:true})
+        else wtaReady(render)
     }
     function status() {
         const code=navigation()?.responseStatus
         if (code>=500 && code<=599) failure('server')
         else if (code>=400 && code<=499) failure('client')
     }
-    if (config.timeout>0 && !config.nativeNavigation) {
+    if (config.timeout>0 && !config.nativeNavigation && document.readyState!=='complete') {
         const timer=setTimeout(()=>{if(document.readyState!=='complete') failure('timeout')},config.timeout*1000)
         addEventListener('load',()=>clearTimeout(timer),{once:true})
         addEventListener('pagehide',()=>clearTimeout(timer),{once:true})
     }
-    document.addEventListener('DOMContentLoaded',status,{once:true})
-    addEventListener('load',status,{once:true})
+    wtaReady(status)
+    if (document.readyState!=='complete') wtaReady(status,true)
 }

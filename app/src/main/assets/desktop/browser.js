@@ -54,7 +54,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
         style.textContent = css
         const append = () => (document.head || document.documentElement).append(style)
         if (document.documentElement) append()
-        else document.addEventListener('DOMContentLoaded',append,{once:true})
+        else wtaReady(append)
         return style
     }
     const createFind = () => {
@@ -387,10 +387,10 @@ function webToAppPage(settings, moduleScripts, installServices) {
             try {runModule(module,i)} catch(e) {console.error(module.name,e)}
         }
         if(module.runAt==='DOCUMENT_START')run()
-        else if(module.runAt==='DOCUMENT_END')document.addEventListener('DOMContentLoaded',run,{once:true})
-        else addEventListener('load',()=>setTimeout(run,200),{once:true})
+        else if(module.runAt==='DOCUMENT_END')wtaReady(run)
+        else wtaReady(()=>setTimeout(run,200),true)
     })
-    if (modules.length) document.addEventListener('DOMContentLoaded',()=>{
+    if (modules.length) wtaReady(()=>{
         const host=document.createElement('div')
         host.id='wta-extensions'
         host.style.cssText='all:initial;position:fixed;right:16px;bottom:18px;z-index:2147483646'
@@ -422,7 +422,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
         }
         shadow.append(style,menu,open)
         document.documentElement.append(host)
-    },{once:true})
+    })
     const paths = []
     const domains = new Set()
     const exceptions = new Set()
@@ -613,7 +613,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
         }, {passive:true})
         addEventListener('touchcancel', () => { start = null })
     }
-    document.addEventListener('DOMContentLoaded', () => {
+    wtaReady(() => {
         const root = document.documentElement
         if (settings.viewportWidth && !settings.nativeViewport) {
             const meta = document.querySelector('meta[name=viewport]') || document.createElement('meta')
@@ -929,5 +929,5 @@ function webToAppPage(settings, moduleScripts, installServices) {
             addEventListener('offline', show)
         }
         if (note.minutes) setInterval(show, note.minutes * 60000)
-    }, {once:true})
+    })
 }
