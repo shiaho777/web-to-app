@@ -132,8 +132,8 @@ fun AppModifierScreen(onBack: () -> Unit, onSelectApp: (String) -> Unit) {
         onPauseOrDispose { }
     }
     WtaScreen(title = Strings.appIconModifier, onBack = onBack, actions = {
-        WtaIconButton({ help = true }, Icons.Outlined.Info, Strings.appModifierOutputMode)
-        WtaIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = !model.refreshing)
+        ToolIconButton({ help = true }, Icons.Outlined.Info, Strings.appModifierOutputMode)
+        ToolIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = !model.refreshing)
     }) {
         if (apps == null && !model.failed) {
             WtaLoadingState(message = Strings.appModifierLoading)
@@ -145,24 +145,15 @@ fun AppModifierScreen(onBack: () -> Unit, onSelectApp: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
         ) {
             item("filters") {
-                WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(top = WtaSpacing.Medium),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
-                        WtaTextField(
-                            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                            placeholder = Strings.modifierSearch, leadingIcon = Icons.Outlined.Search, singleLine = true,
-                            trailingIcon = if (query.isEmpty()) null else {
-                                { WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clear) }
-                            }
-                        )
-                        WtaTabRow(
-                            listOf(WtaTab(Strings.appModifierBadgeUser, groups[0].size),
-                                WtaTab(Strings.appModifierBadgeSystem, groups[1].size), WtaTab(Strings.all, groups[2].size)),
-                            tab, { tab = it; focus.clearFocus() }
-                        )
-                    }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                    WtaSearchField(query, { query = it }, placeholder = Strings.modifierSearch)
+                    WtaTabRow(
+                        listOf(WtaTab(Strings.appModifierBadgeUser, groups[0].size),
+                            WtaTab(Strings.appModifierBadgeSystem, groups[1].size), WtaTab(Strings.all, groups[2].size)),
+                        tab, { tab = it; focus.clearFocus() }
+                    )
                     WtaToggleRow(Strings.modifierLaunchers, onlyLaunchers, { onlyLaunchers = it })
-                    if (model.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (model.refreshing) TaskProgressBar(null)
                 }
             }
             if (model.failed) item("failure") {
@@ -221,7 +212,7 @@ fun AppModifierScreen(onBack: () -> Unit, onSelectApp: (String) -> Unit) {
                                         color = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                            WtaIconButton({ focus.clearFocus(); detail = app.packageName }, Icons.Outlined.Info, Strings.labelAppInfo)
+                            ToolIconButton({ focus.clearFocus(); detail = app.packageName }, Icons.Outlined.Info, "${Strings.labelAppInfo} · ${app.packageName}", tonal = true)
                         }
                     }
                 }
@@ -232,10 +223,10 @@ fun AppModifierScreen(onBack: () -> Unit, onSelectApp: (String) -> Unit) {
                     icon = Icons.Outlined.SearchOff, fillMaxSize = false,
                     action = {
                         if (matching.isNotEmpty()) {
-                            WtaButton({ tab = 2 }, Strings.all, variant = WtaButtonVariant.Tonal)
+                            ToolSecondary({ tab = 2 }, Strings.all)
                         } else if (query.isNotEmpty() || onlyLaunchers) {
-                            WtaButton({ query = ""; onlyLaunchers = false; tab = 2 }, Strings.btnReset, variant = WtaButtonVariant.Tonal)
-                        } else WtaButton(model::refresh, Strings.retry, variant = WtaButtonVariant.Tonal)
+                            ToolSecondary({ query = ""; onlyLaunchers = false; tab = 2 }, Strings.btnReset)
+                        } else ToolSecondary(model::refresh, Strings.retry)
                     }
                 )
             }
@@ -280,18 +271,18 @@ internal fun ModifierAppDetails(
 ) {
     val context = LocalContext.current
     val date = remember(Strings.lang) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Strings.lang.locale) }
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HostModalSheet(onDismiss = dismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.Large)
             .padding(bottom = WtaSpacing.Large), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
             WtaSettingRow(app.appName, subtitle = app.packageName, iconContent = icon, showIconPlate = false,
                 contentPadding = PaddingValues(0.dp)) {
                 var copied by remember { mutableStateOf(false) }
-                WtaIconButton({
+                ToolIconButton({
                     context.copyToClipboard(Strings.agentApkPackage, app.packageName)
                     copied = true
                 }, if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, if (copied) Strings.copied else Strings.copy)
             }
-            HorizontalDivider()
+            WtaSectionDivider()
             fun timestamp(time: Long) = if (time > 0) date.format(Date(time)) else "—"
             val values = listOf(
                 Strings.versionLabel to listOf(app.versionName, app.versionCode.toString()).filter { it.isNotBlank() }.joinToString(" · "),

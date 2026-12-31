@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens.files
 
+import com.webtoapp.ui.screens.toolAccentSurface
+import com.webtoapp.ui.screens.ToolIconButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -48,7 +50,7 @@ internal fun FileAction(label: String, icon: ImageVector, onClick: () -> Unit) {
 
 @Composable
 internal fun ToolbarIcon(label: String, icon: ImageVector, enabled: Boolean = true, action: () -> Unit) {
-    WtaIconButton(onClick = action, icon = icon, contentDescription = label, enabled = enabled)
+    ToolIconButton(onClick = action, icon = icon, contentDescription = label, enabled = enabled)
 }
 
 private val locations = listOf(null, LibraryArea.APK, LibraryArea.LOGS, LibraryArea.PERSONAL,
@@ -186,7 +188,6 @@ internal fun LibraryFileRow(
             else -> Icons.AutoMirrored.Outlined.Article
         }
     }
-    val icon = if (isSelected) Icons.Outlined.Check else fileIcon
     val date = remember(entry.modified, Strings.lang) {
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.modified))
     }
@@ -199,7 +200,7 @@ internal fun LibraryFileRow(
         if (!entry.directory || entry.containedFiles != null) add(librarySize(entry.bytes))
         add(date)
     }.joinToString(" · ")
-    val container by animateColorAsState(if (isSelected) colors.primaryContainer else colors.surface,
+    val container by animateColorAsState(if (isSelected) colors.toolAccentSurface else colors.surface,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
     val tint = entry.area.accent()
     Row(modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
@@ -214,7 +215,7 @@ internal fun LibraryFileRow(
         .heightIn(min = 68.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         WtaIconPlate(Modifier.size(WtaSize.IconPlate),
             containerColor = if (isSelected) colors.primary else tint.copy(alpha = .13f)) {
-            Icon(icon, null, Modifier.size(WtaSize.Icon), tint = if (isSelected) colors.onPrimary else tint)
+            Icon(fileIcon, null, Modifier.size(WtaSize.Icon), tint = if (isSelected) colors.onPrimary else tint)
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
@@ -229,7 +230,7 @@ internal fun LibraryFileRow(
             Checkbox(checked = isSelected, onCheckedChange = null, modifier = Modifier.padding(end = 14.dp))
         } else {
             Box {
-                ToolbarIcon("${Strings.moreOptions} · ${entry.name}", Icons.Outlined.MoreVert, enabled) { menuOpen = true }
+                ToolbarIcon("${Strings.moreOptions} · ${entry.name}", Icons.Outlined.MoreHoriz, enabled) { menuOpen = true }
                 WtaDropdownMenu(menuOpen, { menuOpen = false }) { menu { menuOpen = false } }
             }
         }

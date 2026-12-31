@@ -1,5 +1,8 @@
 package com.webtoapp.ui.screens.files
 
+import com.webtoapp.ui.screens.ToolReading
+import com.webtoapp.ui.screens.toolAccentSurface
+import com.webtoapp.ui.screens.ToolSecondary
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,16 +44,11 @@ internal val LibraryArea?.symbol get() = when (this) {
 @Composable
 internal fun LibraryArea?.accent(): Color {
     val colors = MaterialTheme.colorScheme
-    val palette = WtaColors.semantic
     return when (this) {
-        LibraryArea.APK -> palette.success
-        LibraryArea.PERSONAL -> palette.warning
-        LibraryArea.PROJECTS -> palette.info
-        LibraryArea.AAB -> colors.tertiary
-        LibraryArea.LOGS -> colors.secondary
-        LibraryArea.CLONES -> lerp(palette.success, palette.info, .5f)
-        LibraryArea.UPDATES -> lerp(palette.info, colors.tertiary, .5f)
-        null -> colors.primary
+        LibraryArea.PERSONAL, LibraryArea.UPDATES -> lerp(colors.primary, colors.onSurface, .25f)
+        LibraryArea.LOGS, LibraryArea.AAB -> colors.secondary
+        LibraryArea.PROJECTS, LibraryArea.CLONES -> lerp(colors.primary, colors.secondary, .5f)
+        LibraryArea.APK, null -> colors.primary
     }
 }
 
@@ -92,8 +90,7 @@ internal fun LibraryOverview(
             else -> {
                 val total = usage.value.sumOf { it.bytes }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(librarySize(total), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold)
+                    ToolReading(librarySize(total), Modifier.weight(1f), style = MaterialTheme.typography.headlineMediumEmphasized)
                     Text(Strings.fileLibraryFileCount(usage.value.sumOf { it.files }),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
@@ -119,18 +116,18 @@ internal fun LibraryOverview(
                             val tint = area.accent()
                             Column(
                                 Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
-                                    .clickable(interactionSource = null, indication = wtaControlIndication(false),
+                                    .clickable(interactionSource = null, indication = wtaControlIndication(),
                                         enabled = enabled, onClick = rememberHapticClick { onArea(area) })
                                     .padding(vertical = WtaSpacing.Small, horizontal = 2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                WtaIconPlate(Modifier.size(WtaSize.IconPlate), containerColor = tint.copy(alpha = .13f)) {
+                                WtaIconPlate(Modifier.size(WtaSize.IconPlate), containerColor = colors.toolAccentSurface) {
                                     Icon(area.symbol, null, Modifier.size(WtaSize.Icon), tint = tint)
                                 }
                                 Spacer(Modifier.height(WtaSpacing.Tiny))
                                 Text(area?.label ?: Strings.fileLibraryAll, style = MaterialTheme.typography.labelLarge,
                                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(Strings.fileLibraryItemCount(if (area == null) entries.size else counts[area] ?: 0),
+                                ToolReading(Strings.fileLibraryItemCount(if (area == null) entries.size else counts[area] ?: 0),
                                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -155,7 +152,7 @@ internal fun LibraryPersonalActions(enabled: Boolean, showTarget: Boolean, onImp
         Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             WtaButton(onImport, Strings.fileLibraryImport, Modifier.weight(1f), enabled = enabled,
                 leadingIcon = Icons.Outlined.FileUpload, contentPadding = PaddingValues(WtaSpacing.Small))
-            WtaButton(onCreate, Strings.galleryNewFolder, Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
+            ToolSecondary(onCreate, Strings.galleryNewFolder, Modifier.weight(1f),
                 enabled = enabled, leadingIcon = Icons.Outlined.CreateNewFolder, contentPadding = PaddingValues(WtaSpacing.Small))
         }
     }

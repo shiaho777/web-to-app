@@ -63,6 +63,14 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
     var reset by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val focus = LocalFocusManager.current
+    val query = if (usage) usageQuery else healthQuery
+    val showSearch = search || query.isNotEmpty()
+    fun closeSearch() {
+        search = false
+        if (usage) usageQuery = "" else healthQuery = ""
+        focus.clearFocus()
+    }
+    androidx.activity.compose.BackHandler(enabled = showSearch) { closeSearch() }
     LaunchedEffect(usage) {
         search = false
         focus.clearFocus()
@@ -74,18 +82,14 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
         }
     }
     WtaScreen(title = Strings.statsTitle, onBack = onBack, snackbarHostState = snackbar, actions = {
-        if (if (usage) !stats.isNullOrEmpty() else !sites.isNullOrEmpty()) {
-            WtaIconButton({
-                search = !search
-                if (!search) {
-                    if (usage) usageQuery = "" else healthQuery = ""
-                    focus.clearFocus()
-                }
-            }, if (search) Icons.Outlined.Close else Icons.Outlined.Search, if (search) Strings.close else Strings.search)
+        if (showSearch || (if (usage) !stats.isNullOrEmpty() else !sites.isNullOrEmpty())) {
+            ToolIconButton({
+                if (showSearch) closeSearch() else search = true
+            }, if (showSearch) Icons.Outlined.Close else Icons.Outlined.Search, if (showSearch) Strings.close else Strings.search)
         }
         if (usage) {
-            WtaIconButton({ info = true }, Icons.Outlined.Info, Strings.usageScopeTitle)
-            if (!stats.isNullOrEmpty()) WtaIconButton({ reset = 0L }, Icons.Outlined.DeleteSweep, Strings.statsClearAll,
+            ToolIconButton({ info = true }, Icons.Outlined.Info, Strings.usageScopeTitle)
+            if (!stats.isNullOrEmpty()) ToolIconButton({ reset = 0L }, Icons.Outlined.DeleteSweep, Strings.statsClearAll,
                 enabled = !clearing && !pager.isScrollInProgress)
         }
     }) {
@@ -95,22 +99,12 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
                 pagerState = pager,
                 modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)
             )
-            val query = if (usage) usageQuery else healthQuery
-            AnimatedVisibility(search || query.isNotEmpty(), enter = WtaExpandIn, exit = WtaShrinkOut) {
+            AnimatedVisibility(showSearch, enter = WtaExpandIn, exit = WtaShrinkOut) {
                 val requester = remember { FocusRequester() }
                 LaunchedEffect(search) { if (search) requester.requestFocus() }
-                WtaTextField(
-                    value = query,
-                    onValueChange = { if (usage) usageQuery = it else healthQuery = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal)
-                        .padding(bottom = WtaSpacing.Small).focusRequester(requester),
-                    leadingIcon = Icons.Outlined.Search,
-                    placeholder = Strings.statsSearchHint,
-                    singleLine = true,
-                    trailingIcon = if (query.isBlank()) null else {
-                        { WtaIconButton({ if (usage) usageQuery = "" else healthQuery = "" }, Icons.Outlined.Clear, Strings.clear) }
-                    }
-                )
+                WtaSearchField(query, { if (usage) usageQuery = it else healthQuery = it },
+                    Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal).padding(bottom = WtaSpacing.Small).focusRequester(requester),
+                    placeholder = Strings.statsSearchHint)
             }
             HorizontalPager(
                 state = pager,
@@ -164,8 +158,8 @@ fun StatsScreen(apps: List<WebAppSummary>, onBack: () -> Unit) {
 internal fun StatsIcon(app: WebAppSummary) {
     val path = app.iconPath
     if (!path.isNullOrBlank()) AppIconImage(path, app.name, Modifier.size(WtaSize.IconPlate))
-    else WtaIconPlate(Modifier.size(WtaSize.IconPlate)) {
-        WtaAppTypeIcon(app.appType, Modifier.size(WtaSize.Icon), MaterialTheme.colorScheme.onPrimaryContainer)
+    else WtaIconPlate(Modifier.size(WtaSize.IconPlate), containerColor = MaterialTheme.colorScheme.toolAccentSurface) {
+        WtaAppTypeIcon(app.appType, Modifier.size(WtaSize.Icon), MaterialTheme.colorScheme.primary)
     }
 }
 

@@ -91,9 +91,8 @@ internal fun UsageStatsPanel(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(WtaSpacing.Large))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = WtaAlpha.Divider))
                 if (period == UsagePeriod.ALL && chosen == null && stats.isNotEmpty() && stats.all { it.daily.isNullOrEmpty() } && LocalShowDescriptions.current) {
-                    Text(Strings.usageScope, Modifier.padding(top = WtaSpacing.Medium), style = MaterialTheme.typography.bodySmall,
+                    Text(Strings.usageScope, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else UsageTrend(report.trend, days, byTime, chosen ?: days.last().key.takeIf { period == UsagePeriod.TODAY },
                     onSwitch = { byTime = !byTime }, onPick = { key ->
@@ -142,17 +141,19 @@ internal fun UsageStatsPanel(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                                 Text(row.app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(main, Modifier.widthIn(max = 124.dp), style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.End)
+                                ToolReading(main, Modifier.widthIn(max = 124.dp), style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary)
                             }
                             Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (sort != UsageSort.RECENT) {
                                 val amount = if (sort == UsageSort.TIME) value.durationMs else value.launches.toLong()
                                 val total = if (sort == UsageSort.TIME) report.duration else report.launches.toLong()
-                                val part by animateFloatAsState(amount.toFloat() / total.coerceAtLeast(1), motion.defaultEffectsSpec(),
-                                    label = "usageShare")
+                                val share = amount.toFloat() / total.coerceAtLeast(1)
+                                val part = if (progressMotionEnabled()) animateFloatAsState(
+                                    share, motion.defaultEffectsSpec(), label = "usageShare"
+                                ).value else share
                                 Spacer(Modifier.height(WtaSpacing.Small))
-                                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
+                                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                                     Box(Modifier.fillMaxHeight().fillMaxWidth(part.coerceIn(0f, 1f)).clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.primary))
@@ -184,17 +185,15 @@ internal fun UsageStatsPanel(
 
 @Composable
 private fun SummaryNumber(label: String, value: String, icon: ImageVector, modifier: Modifier) {
-    val motion = MaterialTheme.motionScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
             Icon(icon, null, Modifier.size(WtaSize.IconSmall), tint = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AnimatedContent(value, transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
-            label = "usageValue") {
-            Text(it, style = if (it.length > 8) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold)
-        }
+        ToolReading(
+            value, style = if (value.length > 8) MaterialTheme.typography.titleLargeEmphasized
+                else MaterialTheme.typography.headlineMediumEmphasized
+        )
     }
 }
 
@@ -211,49 +210,33 @@ private fun UsageTrend(
     }
     val metric = if (byTime) Strings.usageTime else Strings.usageOpens
     val amounts = trend.map { if (byTime) it.durationMs else it.launches.toLong() }
-    val max = amounts.max().coerceAtLeast(1L)
     val colors = MaterialTheme.colorScheme
+    var preview by remember(days) { mutableStateOf<Int?>(null) }
+    val selectedIndex = trend.indexOfFirst { it.date == selected }
+    val shown = preview ?: selectedIndex
+    val amount = amounts.getOrNull(shown) ?: amounts.sum()
+    val value = if (byTime) format.duration(amount) else "$amount ${Strings.statsLaunches}"
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val index = trend.indexOfFirst { it.date == selected }
-        val total = if (byTime) format.duration(amounts.sum()) else "${amounts.sum()} ${Strings.statsLaunches}"
-        Text(if (index < 0) "${Strings.usageTrend} · $total" else labels[index].second, Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall)
-        TextButton(onSwitch, contentPadding = PaddingValues(horizontal = WtaSpacing.Tiny)) {
-            Text(metric)
-            Spacer(Modifier.width(WtaSpacing.Tiny))
-            Icon(Icons.Outlined.SwapVert, null, Modifier.size(WtaSize.IconSmall))
+        Column(Modifier.weight(1f)) {
+            Text(labels.getOrNull(shown)?.second ?: Strings.usageTrend, style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                color = colors.primary)
         }
+        ToolSecondary(onSwitch, metric, leadingIcon = Icons.Outlined.SwapVert, size = WtaButtonSize.Small)
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
-        trend.forEachIndexed { index, day ->
-            val picked = day.date == selected
-            val measure = amounts[index]
-            val value = if (byTime) format.duration(measure) else measure.toString()
-            val ratio by animateFloatAsState((measure.toFloat() / max).coerceAtLeast(if (measure > 0) .06f else 0f),
-                MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dayBar")
-            Column(
-                Modifier.weight(1f).clip(MaterialTheme.shapes.small)
-                    .background(if (picked) colors.primaryContainer else colors.surfaceContainerLow)
-                    .border(colors.choiceBorder(picked), MaterialTheme.shapes.small)
-                    .clickable { onPick(day.date) }
-                    .semantics {
-                        this.selected = picked
-                        contentDescription = "${labels[index].second}, $metric, $value"
-                    }
-                    .padding(vertical = WtaSpacing.Tiny),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(Modifier.height(60.dp).width(16.dp), contentAlignment = Alignment.BottomCenter) {
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(colors.outlineVariant))
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(ratio.coerceIn(0f, 1f)).clip(CircleShape)
-                        .background(if (picked || (selected == null && index == 6)) colors.primary else colors.secondary))
-                }
-                Spacer(Modifier.height(WtaSpacing.Tiny))
-                Text(if (index == 6) Strings.today else labels[index].first, style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (picked) colors.onPrimaryContainer else colors.onSurfaceVariant)
-            }
-        }
-    }
+    Spacer(Modifier.height(8.dp))
+    StatsChart(
+        points = amounts.mapIndexed { index, measure ->
+            val label = if (byTime) format.duration(measure) else measure.toString()
+            StatsPoint(measure, if (index == amounts.lastIndex) Strings.today else labels[index].first,
+                "${labels[index].second}, $metric, $label",
+                if (index == amounts.lastIndex) colors.primary else colors.primary.copy(alpha = .58f))
+        },
+        selection = selectedIndex,
+        onPick = { onPick(trend[it].date) },
+        onPreview = { preview = it }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -261,7 +244,7 @@ private fun UsageTrend(
 private fun UsageDetails(row: UsageRow, report: UsageReport, range: String, lifetime: Boolean, dismiss: () -> Unit, clear: () -> Unit) {
     val format = rememberStatsFormatter()
     val stats = row.value
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HostModalSheet(onDismiss = dismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.Large)
             .padding(bottom = WtaSpacing.Large), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
             WtaSettingRow(title = row.app.name, subtitle = row.app.url, contentPadding = PaddingValues(0.dp),
@@ -271,7 +254,7 @@ private fun UsageDetails(row: UsageRow, report: UsageReport, range: String, life
             StatsValue(Strings.usageTime, "${format.duration(stats.durationMs)} · ${format.share(stats.durationMs, report.duration)}")
             StatsValue(Strings.statsAvgSession, if (stats.launches > 0) format.duration(stats.durationMs / stats.launches) else "—")
             StatsValue(Strings.statsSortRecent, format.timestamp(stats.lastUsedAt))
-            HorizontalDivider()
+            WtaSectionDivider()
             StatsValue(Strings.usageLast, format.duration(row.stats.lastSessionDurationMs))
             if (!lifetime) {
                 StatsValue(Strings.statsTotalLaunches, row.stats.launchCount.toString())

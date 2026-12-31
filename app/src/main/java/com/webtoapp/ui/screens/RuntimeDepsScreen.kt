@@ -101,17 +101,12 @@ fun RuntimeDepsScreen(onBack: () -> Unit) {
     WtaScreen(
         title = Strings.runtimeDepsTitle, onBack = onBack, snackbarHostState = snackbar,
         actions = {
-            WtaIconButton({ report = true }, Icons.AutoMirrored.Outlined.FactCheck, Strings.aboutDiagnostics, enabled = info != null)
-            WtaIconButton({ session.refresh(context) }, Icons.Outlined.Refresh, Strings.refresh, enabled = idle && !session.busy)
+            ToolIconButton({ report = true }, Icons.AutoMirrored.Outlined.FactCheck, Strings.aboutDiagnostics, enabled = info != null)
+            ToolIconButton({ session.refresh(context) }, Icons.Outlined.Refresh, Strings.refresh, enabled = idle && !session.busy)
         }
     ) {
         Column(Modifier.fillMaxSize()) {
-            WtaSettingCard(
-                Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
-                contentPadding = PaddingValues(4.dp)
-            ) {
-                WtaTabRow(listOf(WtaTab(Strings.runtimeComponents), WtaTab(Strings.runtimeStorage)), pager)
-            }
+            WtaTabRow(listOf(WtaTab(Strings.runtimeComponents), WtaTab(Strings.runtimeStorage)), pager, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small))
             AnimatedVisibility(!idle, enter = CardExpandTransition, exit = CardCollapseTransition) {
                 RuntimeTransfer(session, transfer)
             }
@@ -233,10 +228,10 @@ private fun RuntimeTransfer(session: RuntimeInstallSession, transfer: RuntimePro
         if (transfer?.transferStart != null && !session.cancelling) {
             Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Small), horizontalArrangement = Arrangement.End) {
                 WtaButton(session::cancel, Strings.depDlCancel, variant = WtaButtonVariant.Text, size = WtaButtonSize.Small)
-                WtaButton(
+                ToolSecondary(
                     { if (transfer.paused) DependencyDownloadEngine.resume() else DependencyDownloadEngine.pause() },
                     if (transfer.paused) Strings.depDlResume else Strings.depDlPause,
-                    variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+                    size = WtaButtonSize.Small,
                     leadingIcon = if (transfer.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause
                 )
             }
@@ -255,7 +250,7 @@ private fun RuntimeErrors(session: RuntimeInstallSession, enabled: Boolean, retr
             if (session.readError == null) {
                 WtaButton(session::dismissFailures, Strings.close, variant = WtaButtonVariant.Text, enabled = enabled)
             }
-            WtaButton(retry, Strings.retry, variant = WtaButtonVariant.Tonal, enabled = enabled)
+            ToolSecondary(retry, Strings.retry, enabled = enabled)
         }
     }
 }
@@ -269,10 +264,12 @@ private fun RuntimeSummary(info: RuntimeInventory, enabled: Boolean, select: (Bo
                 Strings.depReadyOfTotal(info.ready, info.items.size),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleMedium
             )
-            Text(runtimeSize(info.totalBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            ToolReading(runtimeSize(info.totalBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        Spacer(Modifier.height(WtaSpacing.Small))
-        TaskProgressBar(info.ready.toFloat() / info.items.size)
+        if (info.ready > 0) {
+            Spacer(Modifier.height(WtaSpacing.Small))
+            TaskProgressBar(info.ready.toFloat() / info.items.size)
+        }
         if (info.missing.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Medium), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                 WtaButton(
@@ -280,9 +277,9 @@ private fun RuntimeSummary(info: RuntimeInventory, enabled: Boolean, select: (Bo
                     enabled = enabled, leadingIcon = Icons.Outlined.Download
                 )
                 if (info.wordpress.isNotEmpty() && info.items.all { it.kind.component == null || it.supported }) {
-                    WtaButton(
+                    ToolSecondary(
                         { select(true) }, Strings.runtimeSuite, Modifier.weight(1f),
-                        variant = WtaButtonVariant.Tonal, enabled = enabled
+                        enabled = enabled
                     )
                 }
             }
@@ -319,12 +316,12 @@ private fun RuntimeComponent(
     }
     WtaSettingRow(
         title = kind.title, subtitle = "${kind.version} · $status",
-        icon = kind.icon, active = item.ready || expanded, onClick = toggle
+        iconContent = { ToolGlyph(kind.icon) }, showIconPlate = false, onClick = toggle
     ) {
         if (item.installable && !queued) {
-            WtaButton(
+            ToolSecondary(
                 { request(RuntimeOperation.INSTALL) }, if (item.partial > 0) Strings.runtimeResume else Strings.depInstall,
-                variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small, enabled = enabled
+                size = WtaButtonSize.Small, enabled = enabled, leadingIcon = Icons.Outlined.Download
             )
         } else if (item.ready) {
             Icon(Icons.Outlined.CheckCircle, null, tint = colors.primary)
@@ -347,22 +344,22 @@ private fun RuntimeComponent(
                 style = MaterialTheme.typography.labelLarge, color = colors.primary
             )
             if (item.bytes > 0 && item.bytes == item.partial) {
-                WtaButton(
+                ToolSecondary(
                     { request(RuntimeOperation.DISCARD) }, Strings.clean,
-                    variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small, enabled = enabled
+                    size = WtaButtonSize.Small, enabled = enabled
                 )
             } else if (item.bytes > 0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                     if (item.ready) {
-                        WtaButton(
+                        ToolSecondary(
                             { request(RuntimeOperation.REINSTALL) }, Strings.depReinstall,
-                            variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+                            size = WtaButtonSize.Small,
                             enabled = enabled, leadingIcon = Icons.Outlined.Refresh
                         )
                     }
-                    WtaButton(
+                    ToolSecondary(
                         { request(RuntimeOperation.REMOVE) }, Strings.remove,
-                        variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
+                        size = WtaButtonSize.Small,
                         enabled = enabled, leadingIcon = Icons.Outlined.DeleteOutline
                     )
                 }
@@ -403,9 +400,9 @@ private fun RuntimeStorage(
                         item.kind.title, subtitle = "${Strings.runtimePartial} · ${runtimeSize(item.partial)}",
                         icon = Icons.Outlined.Downloading
                     ) {
-                        WtaButton(
+                        ToolSecondary(
                             { request(RuntimeOperation.DISCARD, listOf(item.kind)) }, Strings.clean,
-                            variant = WtaButtonVariant.Tonal, enabled = enabled, size = WtaButtonSize.Small
+                            enabled = enabled, size = WtaButtonSize.Small
                         )
                     }
                 }
@@ -493,10 +490,10 @@ private fun RuntimeConfirm(
                 }
                 if (picking && !suite) {
                     val all = chosen.size == available.size
-                    WtaButton(
+                    ToolSecondary(
                         { selection = if (all) arrayListOf() else ArrayList(available) },
                         if (all) Strings.deselectAll else Strings.selectAll,
-                        modifier = Modifier.align(Alignment.End), variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small
+                        modifier = Modifier.align(Alignment.End), size = WtaButtonSize.Small
                     )
                 }
                 options.forEach { item ->

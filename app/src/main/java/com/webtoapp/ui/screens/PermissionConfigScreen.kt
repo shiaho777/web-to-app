@@ -1,5 +1,10 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaSearchField
+import com.webtoapp.ui.design.WtaScreen
+import com.webtoapp.ui.design.WtaSpacing
+import com.webtoapp.ui.design.WtaSectionHeaderStyle
+import com.webtoapp.ui.design.WtaSection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -217,44 +222,16 @@ fun PermissionConfigScreen(
 ) {
     val scrollState = rememberScrollState()
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        Strings.permissionConfigTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent
-                )
+    WtaScreen(title = Strings.permissionConfigTitle, onBack = onBack) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PermissionConfigPanel(
+                permissions = permissions,
+                onPermissionsTransform = { transform -> onPermissionsChange(transform(permissions)) },
+                featureDefaults = featureDefaults
             )
-        }
-    ) { padding ->
-        WtaBackground {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PermissionConfigPanel(
-                    permissions = permissions,
-                    onPermissionsTransform = { transform -> onPermissionsChange(transform(permissions)) },
-                    featureDefaults = featureDefaults
-                )
-            }
         }
     }
 }
@@ -265,7 +242,8 @@ fun PermissionConfigPanel(
     onPermissionsTransform: ((ApkRuntimePermissions) -> ApkRuntimePermissions) -> Unit,
     modifier: Modifier = Modifier,
     featureReasons: Map<String, List<PermissionFeatureReason>> = emptyMap(),
-    featureDefaults: PermissionFeatureDefaults = PermissionFeatureDefaults()
+    featureDefaults: PermissionFeatureDefaults = PermissionFeatureDefaults(),
+    editor: Boolean = false
 ) {
     val context = LocalContext.current
     var schemeName by remember { mutableStateOf("") }
@@ -287,13 +265,7 @@ fun PermissionConfigPanel(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        WtaTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text(Strings.search) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        WtaSearchField(query, { query = it })
 
         Row(
             modifier = Modifier
@@ -316,6 +288,7 @@ fun PermissionConfigPanel(
         }
 
         PermissionSchemeCard(
+            editor = editor,
             savedPresets = savedPresets,
             schemeName = schemeName,
             onSchemeNameChange = { schemeName = it },
@@ -380,7 +353,7 @@ fun PermissionConfigPanel(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (editor) 4.dp else 12.dp)) {
             visibleGroups.forEach { (group, items) ->
                 PermissionGroupCard(
                     group = group,
@@ -398,6 +371,7 @@ fun PermissionConfigPanel(
 
 @Composable
 private fun PermissionSchemeCard(
+    editor: Boolean,
     savedPresets: List<SavedPermissionPreset>,
     schemeName: String,
     onSchemeNameChange: (String) -> Unit,
@@ -405,27 +379,28 @@ private fun PermissionSchemeCard(
     onApplyScheme: (SavedPermissionPreset) -> Unit,
     onDeleteScheme: (SavedPermissionPreset) -> Unit
 ) {
-    WtaSettingCard {
+    val fields: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = if (editor) Modifier.padding(bottom = WtaSpacing.ContentGap) else Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Bookmarks,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = Strings.saveAsSchemeTitle,
-                    modifier = Modifier.wtaSettingAnchor(Strings.saveAsSchemeTitle),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (!editor) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.Bookmarks,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = Strings.saveAsSchemeTitle,
+                        modifier = Modifier.wtaSettingAnchor(Strings.saveAsSchemeTitle),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -479,6 +454,15 @@ private fun PermissionSchemeCard(
                 }
             }
         }
+    }
+    if (editor) {
+        WtaSection(
+            title = Strings.saveAsSchemeTitle, icon = Icons.Outlined.Bookmarks,
+            summary = savedPresets.size.takeIf { it > 0 }?.toString(),
+            headerStyle = WtaSectionHeaderStyle.Quiet, collapsible = true, initiallyExpanded = false
+        ) { fields() }
+    } else {
+        WtaSettingCard { fields() }
     }
 }
 

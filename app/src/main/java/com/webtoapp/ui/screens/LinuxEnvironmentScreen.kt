@@ -99,11 +99,11 @@ fun LinuxEnvironmentScreen(onBack: () -> Unit, onOpenRuntimes: () -> Unit) {
         onBack = onBack,
         snackbarHostState = snackbar,
         actions = {
-            WtaIconButton({ report = true }, Icons.AutoMirrored.Outlined.FactCheck, Strings.aboutDiagnostics, enabled = info != null)
+            ToolIconButton({ report = true }, Icons.AutoMirrored.Outlined.FactCheck, Strings.aboutDiagnostics, enabled = info != null)
             if (model.refreshing) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { WtaLoadingIndicator(size = 22.dp) }
             } else {
-                WtaIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = enabled)
+                ToolIconButton(model::refresh, Icons.Outlined.Refresh, Strings.refresh, enabled = enabled)
             }
         }
     ) {
@@ -137,10 +137,10 @@ fun LinuxEnvironmentScreen(onBack: () -> Unit, onOpenRuntimes: () -> Unit) {
                 if (info != null) {
                     item("profiles") {
                         val motion = MaterialTheme.motionScheme
-                        WtaSettingCard(Modifier.animateItem(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                        Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                             WtaTabRow(
                                 BuildProfile.entries.map { WtaTab(it.label) }, profile.ordinal,
-                                { profile = BuildProfile.entries[it] }, Modifier.padding(horizontal = 6.dp)
+                                { profile = BuildProfile.entries[it] }
                             )
                             AnimatedContent(
                                 targetState = profile,
@@ -150,7 +150,9 @@ fun LinuxEnvironmentScreen(onBack: () -> Unit, onOpenRuntimes: () -> Unit) {
                                 },
                                 label = "buildProfile"
                             ) {
-                                EnvironmentTools(it, info, enabled, ::select)
+                                WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Small)) {
+                                    EnvironmentTools(it, info, enabled, ::select)
+                                }
                             }
                         }
                     }
@@ -266,10 +268,10 @@ private fun EnvironmentTools(
                 BuildToolRow("esbuild", Icons.Outlined.Bolt, info.esbuildAvailable, null,
                     Strings.linuxEnvCapEsbuild, enabled = enabled) { select(EnvironmentAction.ESBUILD) }
                 if (!EnvironmentAction.FRONTEND.ready(info)) {
-                    WtaButton(
+                    ToolSecondary(
                         { select(EnvironmentAction.FRONTEND) }, Strings.buildEnvAllTools,
                         Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
-                        variant = WtaButtonVariant.Tonal, enabled = enabled, leadingIcon = Icons.Outlined.Build
+                        enabled = enabled, leadingIcon = Icons.Outlined.Build
                     )
                 }
             }
@@ -299,18 +301,18 @@ private fun BuildToolRow(
     WtaSettingRow(
         title,
         subtitle = version?.takeIf { it.isNotBlank() } ?: dependency ?: hint.ifDescriptionsShown(),
-        icon = icon
+        iconContent = { ToolGlyph(icon) }, showIconPlate = false
     ) {
         if (ready || install == null) {
             WtaBadge(
                 if (ready) Strings.linuxEnvToolReady else Strings.envNotInstalled,
                 compact = true,
                 icon = if (ready) Icons.Outlined.Check else null,
-                contentColor = if (ready) WtaColors.semantic.success else MaterialTheme.colorScheme.onSurfaceVariant
+                contentColor = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            WtaButton(
-                install, Strings.depInstall, variant = WtaButtonVariant.Tonal,
+            ToolSecondary(
+                install, Strings.depInstall,
                 size = WtaButtonSize.Small, enabled = enabled, leadingIcon = Icons.Outlined.Download
             )
         }
@@ -338,10 +340,10 @@ private fun EnvironmentTask(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (transfer?.transferStart != null) {
-                    WtaButton(
+                    ToolSecondary(
                         { if (transfer.paused) DependencyDownloadEngine.resume() else DependencyDownloadEngine.pause() },
                         if (transfer.paused) Strings.depDownloadResume else Strings.depDownloadPause,
-                        variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+                        size = WtaButtonSize.Small,
                         enabled = !model.cancelling
                     )
                 }
@@ -373,9 +375,9 @@ private fun EnvironmentError(
             WtaExpandableText(failure.details, Modifier.padding(top = WtaSpacing.Small), collapsedMaxLines = 3)
         }
         Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Small), verticalAlignment = Alignment.CenterVertically) {
-            WtaIconButton(copy, Icons.Outlined.ContentCopy, Strings.errorCopyDetails)
+            ToolIconButton(copy, Icons.Outlined.ContentCopy, Strings.errorCopyDetails)
             Spacer(Modifier.weight(1f))
-            WtaButton(retry, Strings.retry, variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small,
+            ToolSecondary(retry, Strings.retry, size = WtaButtonSize.Small,
                 enabled = enabled, leadingIcon = Icons.Outlined.Refresh)
         }
     }
