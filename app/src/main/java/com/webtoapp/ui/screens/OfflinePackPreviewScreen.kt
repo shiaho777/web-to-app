@@ -1,5 +1,17 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaButtonSize
+import com.webtoapp.ui.design.WtaButton
+import com.webtoapp.ui.design.WtaSearchField
+import com.webtoapp.ui.design.WtaSettingRow
+import com.webtoapp.ui.design.WtaScreen
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -9,21 +21,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +42,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.scraper.OfflinePackPreviewSite
-import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.viewmodel.OfflinePackDraft
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,30 +60,19 @@ internal fun OfflinePackPreviewScreen(
         if (view?.canGoBack() == true) view.goBack() else onClose()
     }
     BackHandler(onBack = back)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(Strings.offlinePackPreviewTitle) },
-                navigationIcon = {
-                    IconButton(onClick = back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back)
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onSave) { Text(Strings.btnSave) }
-                }
-            )
-        }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
-                if (missing.isEmpty()) {
-                    Text(Strings.offlinePackNoMissingResources, Modifier.padding(12.dp))
-                } else {
-                    TextButton(onClick = { showMissing = true }) {
-                        Text(Strings.offlinePackMissingResources.format(missing.size))
-                    }
-                }
+    WtaScreen(
+        title = Strings.offlinePackPreviewTitle, onBack = back,
+        actions = { WtaButton(onSave, Strings.btnSave, Modifier.padding(end = 12.dp), size = WtaButtonSize.Small) }
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            val notice = if (missing.isEmpty()) Strings.offlinePackNoMissingResources
+                else Strings.offlinePackMissingResources.format(missing.size)
+            WtaSettingRow(
+                title = notice,
+                icon = if (missing.isEmpty()) Icons.Outlined.CloudDone else Icons.Outlined.CloudOff,
+                onClick = if (missing.isEmpty()) null else ({ showMissing = true })
+            ) {
+                if (missing.isNotEmpty()) Icon(Icons.Outlined.ExpandMore, null)
             }
 
             AndroidView(
@@ -114,19 +109,30 @@ internal fun OfflinePackPreviewScreen(
         }
     }
     if (showMissing) {
-        WtaAlertDialog(
-            onDismissRequest = { showMissing = false },
-            title = Strings.offlinePackMissingResources.format(missing.size),
-            content = {
-                LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(missing.sorted()) { address ->
-                        Text(address, Modifier.padding(vertical = 6.dp))
+        HostModalSheet(onDismiss = { showMissing = false }) { close ->
+            var query by rememberSaveable { mutableStateOf("") }
+            val addresses = remember(missing, query) { missing.filter { it.contains(query.trim(), true) }.sorted() }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(Strings.offlinePackMissingResources.format(missing.size), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = { close { showMissing = false } }) { Icon(Icons.Outlined.Close, Strings.close) }
+                }
+                if (missing.size > 5 || query.isNotEmpty()) WtaSearchField(query, { query = it })
+                if (addresses.isEmpty()) Text(Strings.noSearchResult, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(addresses) { address ->
+                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            SelectionContainer {
+                                Text(address, Modifier.fillMaxWidth().padding(14.dp),
+                                    style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                            }
+                        }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showMissing = false }) { Text(Strings.close) }
             }
-        )
+        }
     }
 }

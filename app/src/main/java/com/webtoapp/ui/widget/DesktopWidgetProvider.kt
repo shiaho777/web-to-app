@@ -66,7 +66,7 @@ internal fun Context.scheduleWidgets() {
     }
 }
 
-internal fun Context.publishCard(card: DesktopCard, loading: Boolean = false) {
+internal suspend fun Context.publishCard(card: DesktopCard, loading: Boolean = false) {
     val store = WidgetStore(this)
     val ids = store.ids().filter { store.binding(it) == card.id }
     if (ids.isEmpty()) return
@@ -107,7 +107,7 @@ private fun Context.publishWidget(id: Int, card: DesktopCard?, bitmap: Bitmap?, 
     AppWidgetManager.getInstance(this).updateAppWidget(id, views)
 }
 
-internal fun Context.rebindWidget(id: Int, key: String) {
+internal suspend fun Context.rebindWidget(id: Int, key: String) {
     val store = WidgetStore(this)
     val card = requireNotNull(store.get(key))
     require(id in store.ids())
@@ -126,7 +126,7 @@ internal fun Context.removeCard(card: DesktopCard) {
 }
 
 class DesktopWidgetProvider : AppWidgetProvider() {
-    private fun dispatch(action: () -> Unit) {
+    private fun dispatch(action: suspend () -> Unit) {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

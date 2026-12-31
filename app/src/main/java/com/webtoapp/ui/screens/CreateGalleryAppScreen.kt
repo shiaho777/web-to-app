@@ -1,11 +1,23 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.components.AppNameTextField
+import androidx.compose.ui.text.input.ImeAction
+import com.webtoapp.ui.screens.create.CreateAction
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import com.webtoapp.ui.design.WtaFineSlider
+import com.webtoapp.ui.shared.THEME_MEDIA_BACKGROUND
+import com.webtoapp.ui.design.WtaAdaptiveChoices
+import com.webtoapp.ui.design.WtaPopOut
+import com.webtoapp.ui.design.WtaPopIn
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import com.webtoapp.ui.animation.projectCardBounds
 import android.net.Uri
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaRadius
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.webtoapp.ui.design.WtaInfoChip
 import com.webtoapp.ui.design.WtaSection
 import com.webtoapp.ui.design.WtaSectionHeaderStyle
 import com.webtoapp.ui.design.WtaSettingCard
@@ -20,7 +32,6 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -30,21 +41,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -54,17 +60,14 @@ import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.components.*
 import com.webtoapp.ui.screens.create.WtaCreateFlowScaffold
-import com.webtoapp.ui.screens.create.WtaCreateFlowSection
 import com.webtoapp.ui.shared.GalleryVideoTitle
 import com.webtoapp.util.MediaStorage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaBackground
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaShrinkOut
-import com.webtoapp.ui.design.WtaTextField
 
 private fun formatFileSize(bytes: Long): String {
     return when {
@@ -134,9 +137,29 @@ fun CreateGalleryAppScreenV2(
     var enableAudio by draft.enableAudio
     var videoAutoNext by draft.videoAutoNext
 
-    var showAppInfoSection by remember { mutableStateOf(true) }
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
-    var previewItem by remember { mutableStateOf<GalleryItem?>(null) }
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf(false) }
+    fun removeItems(ids: Set<String>) {
+        ids.forEach { id -> draftItems.remove(id)?.let(MediaStorage::deleteGalleryMedia) }
+        galleryItems = galleryItems.filterNot { it.id in ids }
+        selectedItems = emptySet()
+        removing = false
+        previewId = null
+    }
+    var previousFolder by rememberSaveable { mutableStateOf(activeFolderId) }
+    LaunchedEffect(activeFolderId) {
+        if (activeFolderId != previousFolder) {
+            previousFolder = activeFolderId
+            gridState.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(isLoadingMedia) {
+        if (isLoadingMedia) gridState.scrollToItem(1)
+    }
+    fun toggleMedia(id: String) {
+        selectedItems = if (id in selectedItems) selectedItems - id else selectedItems + id
+    }
 
     DisposableEffect(Unit) {
         onDispose { importJob?.cancel() }
@@ -199,32 +222,23 @@ fun CreateGalleryAppScreenV2(
         onBack = handleBack,
         actions = {
             if (isSelectionMode) {
-                IconButton(onClick = {
-                    selectedItems = if (selectedItems.size == visibleItems.size) emptySet() else visibleItems.map { it.id }.toSet()
-                }) { Icon(Icons.Default.CheckBox, null) }
-                IconButton(onClick = { showMoveDialog = true }) {
-                    Icon(Icons.Default.Folder, Strings.galleryMoveToFolder)
-                }
-                IconButton(onClick = {
-                    selectedItems.forEach { id ->
-                        draftItems.remove(id)?.let(MediaStorage::deleteGalleryMedia)
-                    }
-                    galleryItems = galleryItems.filterNot { it.id in selectedItems }
-                    selectedItems = emptySet()
-                }) { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) }
+                val allSelected = selectedItems.size == visibleItems.size
+                ToolIconButton({
+                    selectedItems = if (allSelected) emptySet() else visibleItems.map { it.id }.toSet()
+                }, if (allSelected) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                    if (allSelected) Strings.deselectAll else Strings.selectAll)
+                ToolIconButton({ showMoveDialog = true }, Icons.Outlined.DriveFileMove, Strings.galleryMoveToFolder)
+                ToolIconButton({ removing = true }, Icons.Outlined.DeleteOutline, Strings.delete,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error))
             } else {
                 if (!useDeviceFolder && activeFolder != null && !isLoadingMedia) {
-                    IconButton(onClick = { editingFolder = activeFolder; showFolderNameDialog = true }) {
-                        Icon(Icons.Default.Edit, Strings.edit)
-                    }
-                    IconButton(onClick = { deletingFolder = activeFolder }) {
-                        Icon(Icons.Default.Delete, Strings.delete)
-                    }
+                    ToolIconButton({ editingFolder = activeFolder; showFolderNameDialog = true }, Icons.Outlined.Edit, Strings.edit)
+                    ToolIconButton({ deletingFolder = activeFolder }, Icons.Outlined.DeleteOutline, Strings.delete)
                 }
-                IconButton(onClick = { showSettingsSheet = true }, enabled = !isLoadingMedia) {
-                    Icon(Icons.Outlined.Settings, Strings.labelDisplaySettings)
-                }
-                TextButton(
+                ToolIconButton({ showSettingsSheet = true }, Icons.Outlined.Tune, Strings.labelDisplaySettings, enabled = !isLoadingMedia)
+                CreateAction(
+                    label = if (existingApp != null) Strings.btnSave else Strings.btnCreate,
+                    small = true, busy = draft.isSaving,
                     onClick = {
                         val finalIconUri = appIconPath?.let { Uri.fromFile(File(it)) }
                         if (single) {
@@ -240,7 +254,7 @@ fun CreateGalleryAppScreenV2(
                                 draft::finishSingleSave
                             )
                             if (!accepted) draft.finishSave(false)
-                            return@TextButton
+                            return@CreateAction
                         }
                         val config = (existingApp?.galleryConfig ?: GalleryConfig()).copy(
                             orientation = draft.orientation,
@@ -249,6 +263,7 @@ fun CreateGalleryAppScreenV2(
                             showMediaInfo = draft.info,
                             shuffleOnLoop = draft.shuffle,
                             rememberPosition = draft.resume,
+                            defaultView = draft.defaultView,
                             gridColumns = draft.columns,
                             items = galleryItems,
                             categories = folders,
@@ -266,138 +281,118 @@ fun CreateGalleryAppScreenV2(
                         if (!accepted) draft.finishSave(false)
                     },
                     enabled = canCreate
-                ) { Text(if (existingApp != null) Strings.btnSave else Strings.btnCreate) }
+                )
             }
         },
         floatingActionButton = {
-            if (!isSelectionMode && !useDeviceFolder && !isLoadingMedia) {
+            if (!isSelectionMode && !useDeviceFolder && !isLoadingMedia && visibleItems.isNotEmpty()) {
+                val expanded by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
+                    expanded = expanded,
                     onClick = { mediaPickerLauncher.launch(arrayOf("image/*", "video/*")) },
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(Icons.Default.Add, if (expanded) null else Strings.galleryAddMedia) },
                     text = { Text(Strings.galleryAddMedia) }
                 )
             }
         },
         contentScrollEnabled = false
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-
-            WtaCreateFlowSection(title = Strings.importProject) {
-            AnimatedVisibility(visible = showAppInfoSection, enter = WtaExpandIn, exit = WtaShrinkOut) {
-                Surface(color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        IconLibraryButton(
-                            appName = appName,
-                            iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
-                            iconPath = appIconPath,
-                            modifier = Modifier.size(64.dp),
-                            onIconSelected = { appIconPath = it }
-                        )
-                        WtaTextField(
-                            label = null,
-                            value = appName,
-                            onValueChange = { appName = it },
-                            placeholder = { Text(Strings.galleryApp) },
-                            modifier = Modifier.weight(weight = 1f, fill = true),
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.medium
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(104.dp),
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 92.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Medium)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            IconLibraryButton(
+                                appName = appName,
+                                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
+                                iconPath = appIconPath,
+                                modifier = Modifier.size(56.dp),
+                                onIconSelected = { appIconPath = it }
+                            )
+                            AppNameTextField(appName, { appName = it }, Modifier.weight(1f),
+                                placeholder = Strings.galleryApp, imeAction = ImeAction.Done)
+                        }
+                    }
+                    if (singleAvailable) {
+                        com.webtoapp.ui.design.WtaSegmentedRow(
+                            listOf(Strings.mediaSingle, Strings.appTypeGallery),
+                            if (single) 0 else 1,
+                            { draft.preferSingle = it == 0 },
+                            Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
                         )
                     }
-                }
-            }
-            Surface(modifier = Modifier.fillMaxWidth().clickable { showAppInfoSection = !showAppInfoSection }, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)) {
-                Icon(if (showAppInfoSection) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, modifier = Modifier.fillMaxWidth().padding(4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (singleAvailable) {
-                com.webtoapp.ui.design.WtaSegmentedRow(
-                    listOf(Strings.mediaSingle, Strings.appTypeGallery),
-                    if (single) 0 else 1,
-                    { draft.preferSingle = it == 0 },
-                    Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
-                )
-            }
 
-            if (!useDeviceFolder && galleryItems.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        StatChip(icon = Icons.Outlined.Image, value = galleryItems.count { it.type == GalleryItemType.IMAGE })
-                        StatChip(icon = Icons.Outlined.Videocam, value = galleryItems.count { it.type == GalleryItemType.VIDEO })
+                    if (!useDeviceFolder && galleryItems.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                StatChip(icon = Icons.Outlined.Image, value = galleryItems.count { it.type == GalleryItemType.IMAGE })
+                                StatChip(icon = Icons.Outlined.Videocam, value = galleryItems.count { it.type == GalleryItemType.VIDEO })
+                            }
+                            Text(text = formatFileSize(galleryItems.sumOf { it.fileSize }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
-                    Text(text = formatFileSize(galleryItems.sumOf { it.fileSize }), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    GallerySourceSetting(
+                        modifier = Modifier.projectCardBounds(existingApp),
+                        useDeviceFolder = useDeviceFolder,
+                        enabled = !isLoadingMedia && !isSelectionMode,
+                        onSourceChange = { useDeviceFolder = it }
+                    )
+                    AnimatedVisibility(visible = !useDeviceFolder, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                        GalleryFolderStrip(
+                            folders = folders,
+                            selectedId = activeFolderId,
+                            enabled = !isSelectionMode && !isLoadingMedia,
+                            onSelect = { activeFolderId = it },
+                            onNewFolder = { editingFolder = null; showFolderNameDialog = true }
+                        )
+                    }
+
                 }
             }
-            }
-
-            GallerySourceSetting(
-                modifier = Modifier.projectCardBounds(existingApp),
-                useDeviceFolder = useDeviceFolder,
-                enabled = !isLoadingMedia && !isSelectionMode,
-                onSourceChange = { useDeviceFolder = it }
-            )
-            AnimatedVisibility(visible = !useDeviceFolder, enter = WtaExpandIn, exit = WtaShrinkOut) {
-                GalleryFolderStrip(
-                    folders = folders,
-                    selectedId = activeFolderId,
-                    enabled = !isSelectionMode && !isLoadingMedia,
-                    onSelect = { activeFolderId = it },
-                    onNewFolder = { editingFolder = null; showFolderNameDialog = true }
-                )
-            }
-
             if (!useDeviceFolder) {
-            WtaCreateFlowSection(title = Strings.preview, modifier = Modifier.weight(1f)) {
-            Box(modifier = Modifier.weight(weight = 1f, fill = true)) {
                 val progress = importProgress
                 if (progress != null) {
-                    Column(
-                        Modifier.align(Alignment.Center).padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("${progress.first} / ${progress.second}")
-                        LinearProgressIndicator(progress = { progress.first.toFloat() / progress.second })
-                        TextButton(onClick = { importJob?.cancel() }) { Text(Strings.cancel) }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("${progress.first} / ${progress.second}")
+                            TaskProgressBar(progress.second.takeIf { it > 0 }?.let { progress.first.toFloat() / it })
+                            TextButton(onClick = { importJob?.cancel() }) { Text(Strings.cancel) }
+                        }
                     }
                 } else if (visibleItems.isEmpty()) {
-                    EmptyGalleryState(onAddMedia = { mediaPickerLauncher.launch(arrayOf("image/*", "video/*")) })
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyGalleryState { mediaPickerLauncher.launch(arrayOf("image/*", "video/*")) }
+                    }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        state = gridState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(visibleItems, key = { it.id }) { item ->
-                            GalleryMediaItem(
-                                item = item,
-                                isSelected = item.id in selectedItems,
-                                isSelectionMode = isSelectionMode,
-                                onClick = {
-                                    if (isSelectionMode) {
-                                        selectedItems = if (item.id in selectedItems) selectedItems - item.id else selectedItems + item.id
-                                    } else {
-                                        previewItem = item
-                                    }
-                                },
-                                onLongClick = { selectedItems = setOf(item.id) },
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                        item { Spacer(modifier = Modifier.height(80.dp)) }
+                    items(visibleItems, key = { it.id }) { item ->
+                        GalleryMediaItem(
+                            item = item,
+                            isSelected = item.id in selectedItems,
+                            isSelectionMode = isSelectionMode,
+                            onClick = {
+                                if (isSelectionMode) toggleMedia(item.id) else previewId = item.id
+                            },
+                            onLongClick = { toggleMedia(item.id) },
+                            modifier = Modifier.animateItem()
+                        )
                     }
                 }
-            }
-            }
             }
         }
     }
@@ -480,16 +475,24 @@ fun CreateGalleryAppScreenV2(
         }
     }
 
-    previewItem?.let { item ->
-        MediaPreviewDialog(
-            item = item,
-            onDismiss = { previewItem = null },
-            onDelete = {
-                draftItems.remove(item.id)?.let(MediaStorage::deleteGalleryMedia)
-                galleryItems = galleryItems.filter { it.id != item.id }
-                previewItem = null
+    if (removing) {
+        GalleryRemoveDialog(galleryItems.filter { it.id in selectedItems }, { removing = false }) {
+            removeItems(selectedItems)
+        }
+    }
+    previewId?.let { id ->
+        val index = visibleItems.indexOfFirst { it.id == id }
+        if (index >= 0) GalleryDraftPreview(visibleItems, index, enableAudio, { position ->
+            previewId = null
+            val layout = gridState.layoutInfo
+            val target = position + 1
+            val cell = layout.visibleItemsInfo.find { it.index == target }
+            if (cell == null || cell.offset.y < 0 || cell.offset.y + cell.size.height > layout.viewportEndOffset) {
+                scope.launch { gridState.scrollToItem(target) }
             }
-        )
+        }) {
+            removeItems(setOf(it.id))
+        }
     }
 }
 
@@ -497,23 +500,24 @@ fun CreateGalleryAppScreenV2(
 private fun StatChip(icon: ImageVector, value: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(text = value.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+        ToolReading(value.toString(), style = MaterialTheme.typography.labelMediumEmphasized, color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
 private fun EmptyGalleryState(onAddMedia: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().clickable(onClick = onAddMedia).padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Outlined.AddPhotoAlternate, null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = Strings.galleryClickToAdd, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (LocalShowDescriptions.current) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = Strings.gallerySupportTypes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+    WtaSettingCard(contentPadding = PaddingValues(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(Icons.Outlined.Collections, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.primary)
+            if (LocalShowDescriptions.current) {
+                Text(Strings.gallerySupportTypes, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+            WtaButton(onAddMedia, Strings.galleryClickToAdd, leadingIcon = Icons.Outlined.AddPhotoAlternate)
         }
     }
 }
@@ -529,46 +533,67 @@ private fun GalleryMediaItem(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val scale = animateFloatAsState(
+        if (isSelected) .91f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "mediaSelection"
+    )
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(WtaRadius.Chip))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh)
+            .semantics { if (isSelectionMode) selected = isSelected }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         AsyncImage(
             model = ImageRequest.Builder(context).data(File(item.thumbnailPath ?: item.path)).crossfade(true).build(),
             contentDescription = item.name.takeUnless { item.type == GalleryItemType.VIDEO },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }.clip(MaterialTheme.shapes.medium),
             contentScale = ContentScale.Crop
         )
         if (item.type == GalleryItemType.VIDEO) {
             Box(Modifier.align(Alignment.TopStart).padding(end = if (isSelectionMode) 36.dp else 0.dp)) {
                 GalleryVideoTitle(item.name)
             }
-            Box(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp).background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))
-                )
-            )
             if (item.duration > 0) {
-                Text(item.formattedDuration, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp), style = MaterialTheme.typography.labelSmall, color = Color.White)
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                ) {
+                    Text(item.formattedDuration, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall)
+                }
             }
-            Icon(Icons.Default.PlayCircle, null, modifier = Modifier.align(Alignment.Center).size(36.dp), tint = Color.White.copy(alpha = 0.9f))
+            MediaPlayMarker(Modifier.align(Alignment.Center).size(36.dp))
         }
-        if (isSelectionMode) {
-            Box(
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
-                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.8f))
-                    .border(width = 2.dp, color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray, shape = CircleShape),
-                contentAlignment = Alignment.Center
+        AnimatedVisibility(
+            visible = isSelectionMode, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+            enter = WtaPopIn, exit = WtaPopOut
+        ) {
+            Surface(
+                modifier = Modifier.size(24.dp), shape = CircleShape,
+                color = if (isSelected) colors.primary else colors.surfaceContainerHighest,
+                contentColor = colors.onPrimary
             ) {
-                if (isSelected) { Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp), tint = Color.White) }
+                if (isSelected) Icon(Icons.Default.Check, null, Modifier.padding(4.dp))
             }
         }
-        if (isSelected) {
-            Box(modifier = Modifier.fillMaxSize().border(width = 3.dp, color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(WtaRadius.Chip)))
-        }
+    }
+}
+
+@Composable
+private fun MediaPlayMarker(modifier: Modifier) {
+    Surface(
+        modifier = modifier, shape = CircleShape,
+        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = .88f),
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface
+    ) {
+        Icon(Icons.Default.PlayArrow, null, Modifier.padding(6.dp))
     }
 }
 
@@ -615,21 +640,37 @@ private fun GallerySettingsSheet(
                     WtaToggleRow(title = Strings.galleryShowMediaInfo, checked = draft.info, onCheckedChange = { draft.info = it })
                     WtaToggleRow(title = Strings.galleryRememberPosition, checked = draft.resume, onCheckedChange = { draft.resume = it })
                     WtaToggleRow(title = Strings.galleryShuffleOnLoop, checked = draft.shuffle, onCheckedChange = { draft.shuffle = it })
-                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-                        Text("${Strings.galleryGridColumns} · ${draft.columns}")
-                        Slider(draft.columns.toFloat(), { draft.columns = it.toInt() }, valueRange = 1f..6f, steps = 4)
+                    if (!draft.useDeviceFolder.value) {
+                        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                            Text(Strings.galleryInitialLayout, style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary)
+                            val views = GalleryViewMode.entries
+                            WtaAdaptiveChoices(views.map {
+                                when (it) {
+                                    GalleryViewMode.GRID -> Strings.galleryViewGrid
+                                    GalleryViewMode.LIST -> Strings.galleryViewList
+                                    GalleryViewMode.TIMELINE -> Strings.galleryViewTimeline
+                                }
+                            }, views.indexOf(draft.defaultView), true) { draft.defaultView = views[it] }
+                            AnimatedVisibility(draft.defaultView == GalleryViewMode.GRID, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                    Text(Strings.galleryGridColumns, style = MaterialTheme.typography.labelMedium)
+                                    WtaAdaptiveChoices((1..6).map { it.toString() }, draft.columns - 1, true) {
+                                        draft.columns = it + 1
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                MediaColorChoices(draft.background) { draft.background = it }
+                MediaColorChoices(draft.background, allowTheme = true) { draft.background = it }
             }
         }
         if (!single) WtaSection(title = Strings.galleryImageSettings, headerStyle = WtaSectionHeaderStyle.Quiet) {
             WtaSettingCard(contentPadding = PaddingValues(WtaSpacing.Large)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(Strings.galleryImageInterval, style = MaterialTheme.typography.bodyMedium)
-                    Text(imageInterval.toString() + " " + Strings.seconds, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                }
-                Slider(value = imageInterval.toFloat(), onValueChange = { onImageIntervalChange(it.toInt()) }, valueRange = 1f..15f, steps = 13, modifier = Modifier.fillMaxWidth())
+                WtaFineSlider(Strings.galleryImageInterval, imageInterval, 1..15,
+                    display = "$imageInterval ${Strings.seconds}", onChange = onImageIntervalChange)
             }
         }
         if (!single || draft.items.value.singleOrNull()?.type == GalleryItemType.VIDEO) WtaSection(title = Strings.galleryVideoSettings, headerStyle = WtaSectionHeaderStyle.Quiet) {
@@ -652,41 +693,6 @@ private fun GallerySettingsSheet(
         WtaButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(Strings.btnConfirm) }
     }
 }
-
-@Composable
-private fun MediaPreviewDialog(item: GalleryItem, onDismiss: () -> Unit, onDelete: () -> Unit) {
-    val context = LocalContext.current
-    WtaAlertDialog(
-        onDismissRequest = onDismiss,
-        title = null,
-        content = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium)) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(File(item.thumbnailPath ?: item.path)).crossfade(true).build(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                    if (item.type == GalleryItemType.VIDEO) {
-                        Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(64.dp).align(Alignment.Center), tint = Color.White.copy(alpha = 0.9f))
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(text = item.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    WtaInfoChip(label = if (item.type == GalleryItemType.IMAGE) Strings.image else Strings.video, icon = if (item.type == GalleryItemType.IMAGE) Icons.Outlined.Image else Icons.Outlined.Videocam)
-                    if (item.duration > 0) { WtaInfoChip(label = item.formattedDuration, icon = Icons.Outlined.Timer) }
-                    WtaInfoChip(label = item.formattedFileSize, icon = Icons.Outlined.Storage)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(Strings.btnOk) } },
-        dismissButton = { TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(Strings.delete) } }
-    )
-}
-
 
 internal class GalleryEditorDraft : ViewModel() {
     val name = mutableStateOf("")
@@ -712,7 +718,8 @@ internal class GalleryEditorDraft : ViewModel() {
     var resume by mutableStateOf(false)
     var columns by mutableIntStateOf(3)
     var orientation by mutableStateOf(SplashOrientation.PORTRAIT)
-    var background by mutableStateOf("#000000")
+    var background by mutableStateOf(THEME_MEDIA_BACKGROUND)
+    var defaultView by mutableStateOf(GalleryViewMode.GRID)
     private var closed = false
 
     fun load(app: WebApp) {
@@ -742,7 +749,8 @@ internal class GalleryEditorDraft : ViewModel() {
             info = config.showMediaInfo
             resume = config.rememberPosition
             shuffle = config.shuffleOnLoop
-            columns = config.gridColumns
+            defaultView = config.defaultView
+            columns = config.gridColumns.coerceIn(1, 6)
             items.value = config.items
             folders.value = config.categories.sortedBy { it.sortIndex }
             useDeviceFolder.value = config.useDeviceFolder

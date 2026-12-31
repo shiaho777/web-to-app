@@ -3,7 +3,10 @@ package com.webtoapp.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileOpen
+import com.webtoapp.ui.design.WtaSectionDivider
+import com.webtoapp.ui.design.WtaSettingRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,15 +48,20 @@ internal fun NativeLaunchScenePicker(document: String?, onChange: (String?) -> U
             result.onSuccess(update)
         }
     }
-    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)) {
-        Row {
-            TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
-                Text(nativeLaunchSceneTitle(), modifier = Modifier.wtaSettingAnchor(nativeLaunchSceneTitle()))
-            }
-            if (document != null) TextButton(onClick = { invalid = false; update(null) }) {
-                Text(Strings.remove)
-            }
-        }
+    WtaSectionDivider()
+    WtaSettingRow(
+        title = nativeLaunchSceneTitle(), icon = Icons.Outlined.FileOpen,
+        modifier = Modifier.wtaSettingAnchor(nativeLaunchSceneTitle()),
+        subtitle = if (document.isNullOrBlank()) "JSON" else "JSON · " + document.toByteArray().size + " B",
+        onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+    ) {
+        if (document != null) TextButton(onClick = {
+            invalid = false
+            update(null)
+        }) { Text(Strings.remove) }
+        else Text(Strings.btnImport, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    }
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
         if (invalid) {
             Text(when (Strings.lang) {
                 AppLanguage.CHINESE -> "首屏 JSON 格式无效"

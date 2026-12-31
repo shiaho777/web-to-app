@@ -1,6 +1,5 @@
 package com.webtoapp.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import com.webtoapp.ui.animation.rememberReorderMotion
 import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaCardTone
-import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
 
@@ -83,7 +81,6 @@ fun WtaReorderableUrlList(
                 vertical = WtaSpacing.Medium,
                 horizontal = WtaSpacing.Large
             ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -163,13 +160,8 @@ private fun UrlRow(
     onDelete: () -> Unit,
     dragHandleModifier: Modifier,
 ) {
-    val borderColor = if (isDragging) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    }
     WtaCard(
-        border = BorderStroke(1.dp, borderColor),
+        tone = if (isDragging) WtaCardTone.Highlighted else WtaCardTone.Surface,
         contentPadding = PaddingValues(
             horizontal = WtaSpacing.Tiny,
             vertical = WtaSpacing.Tiny

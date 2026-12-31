@@ -1,20 +1,24 @@
 package com.webtoapp.ui.screens
+
+import com.webtoapp.ui.design.WtaSettingRow
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.webtoapp.ui.screens.create.CreateDisclosure
+import com.webtoapp.ui.screens.create.ProjectImportFeedback
+import com.webtoapp.ui.screens.create.CreateAction
 import com.webtoapp.core.download.RuntimeDownloadConsent
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSelectableRow
 import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaSwitch
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,12 +31,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.theme.LocalShowDescriptions
@@ -216,13 +218,15 @@ fun CreateWordPressAppScreen(
         }
     }
 
-    val canCreate = projectId != null
+    val canCreate = projectId != null && !isCreating
 
     WtaCreateFlowScaffold(
         title = Strings.wpCreateTitle,
         onBack = onBack,
         actions = {
-            TextButton(
+            CreateAction(
+                label = Strings.btnCreate,
+                small = true,
                 onClick = {
                     projectId?.let { pid ->
                         onCreated(
@@ -250,32 +254,63 @@ fun CreateWordPressAppScreen(
                         )
                     }
                 },
-                enabled = canCreate && !isCreating
-            ) {
-                Text(Strings.btnCreate)
-            }
+                enabled = canCreate
+            )
         }
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            WtaCreateFlowSection(title = Strings.importProject) {
-
+            WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     WpHeroSection(
                         accentColor = accentColor,
                         wpVersion = wpVersion
                     )
-
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        CreateAction(Strings.wpCreateNewSite, !isCreating, { createNewSite() }, Modifier.weight(1f),
+                            icon = Icons.Outlined.Add)
+                        ToolSecondary({ zipPickerLauncher.launch("application/zip") }, Strings.phpImportZip,
+                            Modifier.weight(1f), enabled = !isCreating, leadingIcon = Icons.Outlined.FolderZip)
+                    }
+                    if (LocalShowDescriptions.current) {
+                        Text(Strings.wpCreateNewSiteDesc, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Strings.wpImportProjectDesc, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            ProjectImportFeedback(isCreating, creationPhase, errorMessage, errorThrowable, "WordPress app create") {
+                errorMessage = null
+                errorThrowable = null
+            }
+            if (projectId != null && !isCreating) {
+                RuntimeSuccessCard(
+                    title = Strings.wpProjectReady,
+                    subtitle = "ID: $projectId",
+                    brandColor = accentColor
+                )
+            }
             if (projectId == null && !isCreating) {
                 TypedSampleProjectsCard(
                     title = Strings.sampleProjects,
                     subtitle = Strings.sampleWpSubtitle.ifDescriptionsShown(),
                     samples = remember { WordPressSampleManager.getSampleProjects() },
                     onSelectSample = { sample ->
+                        isCreating = true
+                        creationPhase = Strings.importing
+                        errorMessage = null
+                        errorThrowable = null
                         scope.launch {
                             val result = WordPressSampleManager.extractSampleProject(context, sample.id)
+                            result.onFailure {
+                                errorMessage = it.message ?: Strings.projectImportFailed
+                                errorThrowable = it
+                                isCreating = false
+                            }
                             result.onSuccess { path ->
-                                isCreating = true
                                 creationPhase = Strings.wpCheckingDeps
                                 errorMessage = null
                                 isImportMode = false
@@ -328,190 +363,82 @@ fun CreateWordPressAppScreen(
                     }
                 )
             }
-
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    RuntimeSectionHeader(
-                        icon = Icons.Outlined.Settings,
-                        title = Strings.wpBasicConfig,
-                        brandColor = accentColor
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    WtaTextField(
-                        value = appName,
-                        onValueChange = { appName = it },
-                        label = { Text(Strings.labelAppName) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    WtaTextField(
-                        value = siteTitle,
-                        onValueChange = { siteTitle = it },
-                        label = { Text(Strings.wpSiteTitle) },
-                        placeholder = { Text(Strings.wpSiteTitleHint) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-            }
-
             RuntimeIconPickerCard(
                 appName = appName,
+                onNameChange = { appName = it },
                 appIcon = appIcon,
                 onIconSelected = { appIcon = it }
-            )
-
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    RuntimeSectionHeader(
-                        icon = Icons.Outlined.FolderOpen,
-                        title = Strings.wpImportProject,
-                        brandColor = accentColor
-                    )
-                    if (LocalShowDescriptions.current) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = Strings.wpImportProjectDesc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    WtaButton(
-                        variant = WtaButtonVariant.Outlined,
-                        onClick = { zipPickerLauncher.launch("application/zip") },
-                        enabled = !isCreating,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.FileUpload, null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.btnImport)
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(weight = 1f, fill = true))
-                        Text(
-                            text = Strings.wpOrCreateNew,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        HorizontalDivider(modifier = Modifier.weight(weight = 1f, fill = true))
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    WtaButton(
-                        onClick = { createNewSite() },
-                        enabled = !isCreating,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.Add, null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.wpCreateNewSite)
-                    }
-
-                    if (LocalShowDescriptions.current) {
-                        Text(
-                            text = Strings.wpCreateNewSiteDesc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-            }
+            ) {
+                WtaTextField(
+                    value = siteTitle,
+                    onValueChange = { siteTitle = it },
+                    label = { Text(Strings.wpSiteTitle) },
+                    placeholder = { Text(Strings.wpSiteTitleHint) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
             }
 
-            WtaCreateFlowSection(title = Strings.appConfig) {
             if (projectId != null && !isCreating) {
+                WtaCreateFlowSection(title = Strings.appConfig) {
 
-                WpAdminConfigCard(
-                    adminUser = adminUser,
-                    onAdminUserChange = { adminUser = it },
-                    adminEmail = adminEmail,
-                    onAdminEmailChange = { adminEmail = it },
-                    adminPassword = adminPassword,
-                    onAdminPasswordChange = { adminPassword = it },
-                    accentColor = accentColor
-                )
+                    WpAdminConfigCard(
+                        adminUser = adminUser,
+                        onAdminUserChange = { adminUser = it },
+                        adminEmail = adminEmail,
+                        onAdminEmailChange = { adminEmail = it },
+                        adminPassword = adminPassword,
+                        onAdminPasswordChange = { adminPassword = it },
+                        accentColor = accentColor
+                    )
 
-                WpThemeCard(
-                    themes = detectedThemes,
-                    activeTheme = activeTheme,
-                    onActiveThemeChange = { activeTheme = it },
-                    accentColor = accentColor
-                )
+                    WpThemeCard(
+                        themes = detectedThemes,
+                        activeTheme = activeTheme,
+                        onActiveThemeChange = { activeTheme = it },
+                        accentColor = accentColor
+                    )
 
-                WpPluginCard(
-                    plugins = detectedPlugins,
-                    activePlugins = activePlugins,
-                    onPluginToggled = { plugin ->
-                        activePlugins = if (plugin in activePlugins) {
-                            activePlugins - plugin
-                        } else {
-                            activePlugins + plugin
-                        }
-                    },
-                    accentColor = accentColor
-                )
+                    WpPluginCard(
+                        plugins = detectedPlugins,
+                        activePlugins = activePlugins,
+                        onPluginToggled = { plugin ->
+                            activePlugins = if (plugin in activePlugins) {
+                                activePlugins - plugin
+                            } else {
+                                activePlugins + plugin
+                            }
+                        },
+                        accentColor = accentColor
+                    )
 
-                PhpExtensionsCard(
-                    extensions = emptyMap(),
-                    onToggle = { _, _ -> },
-                    customExtensions = customPhpExtensions,
-                    onCustomExtensionsChange = { customPhpExtensions = it }
-                )
+                    PhpExtensionsCard(
+                        extensions = emptyMap(),
+                        onToggle = { _, _ -> },
+                        customExtensions = customPhpExtensions,
+                        onCustomExtensionsChange = { customPhpExtensions = it }
+                    )
 
-                WpPermalinkCard(
-                    selected = permalink,
-                    onSelect = { permalink = it },
-                    accentColor = accentColor
-                )
+                    WpPermalinkCard(
+                        selected = permalink,
+                        onSelect = { permalink = it },
+                        accentColor = accentColor
+                    )
 
-                WpLanguageCard(
-                    selected = siteLanguage,
-                    onSelect = { siteLanguage = it },
-                    accentColor = accentColor
-                )
+                    WpLanguageCard(
+                        selected = siteLanguage,
+                        onSelect = { siteLanguage = it },
+                        accentColor = accentColor
+                    )
 
-                WpDbInfoCard(accentColor = accentColor)
+                    WpDbInfoCard(accentColor = accentColor)
 
-                com.webtoapp.ui.components.RuntimePortConfigSection(
-                    port = phpPort,
-                    portConflictMode = portConflictMode,
-                    onPortChange = { phpPort = it },
-                    onPortConflictModeChange = { portConflictMode = it }
-                )
-            }
-            }
-
-            if (isCreating || errorMessage != null || projectId != null) {
-                WtaCreateFlowSection(title = Strings.preview) {
-                    if (isCreating) {
-                        RuntimeBrandedLoadingCard(creationPhase = creationPhase, brandColor = accentColor)
-                    }
-
-                    errorMessage?.let { error ->
-                        RuntimeBrandedErrorCard(error = error, onDismiss = { errorMessage = null; errorThrowable = null }, scope = "WordPress app create", throwable = errorThrowable)
-                    }
-
-                    if (projectId != null && !isCreating) {
-                        RuntimeSuccessCard(
-                            title = Strings.wpProjectReady,
-                            subtitle = "ID: $projectId",
-                            brandColor = accentColor
-                        )
-                    }
+                    com.webtoapp.ui.components.RuntimePortConfigSection(
+                        port = phpPort,
+                        portConflictMode = portConflictMode,
+                        onPortChange = { phpPort = it },
+                        onPortConflictModeChange = { portConflictMode = it }
+                    )
                 }
             }
 
@@ -626,6 +553,7 @@ private fun WpAdminConfigCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             WtaTextField(
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 value = adminUser,
                 onValueChange = onAdminUserChange,
                 label = { Text(Strings.wpAdminUser) },
@@ -637,6 +565,7 @@ private fun WpAdminConfigCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             WtaTextField(
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 value = adminEmail,
                 onValueChange = onAdminEmailChange,
                 label = { Text(Strings.wpAdminEmail) },
@@ -647,7 +576,15 @@ private fun WpAdminConfigCard(
             )
             Spacer(modifier = Modifier.height(10.dp))
 
+            var reveal by remember { mutableStateOf(false) }
             WtaTextField(
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconToggleButton(checked = reveal, onCheckedChange = { reveal = it }) {
+                        Icon(if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
+                    }
+                },
                 value = adminPassword,
                 onValueChange = onAdminPasswordChange,
                 label = { Text(Strings.wpAdminPassword) },
@@ -667,103 +604,13 @@ private fun WpThemeCard(
     onActiveThemeChange: (String) -> Unit,
     accentColor: Color
 ) {
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Palette,
-                title = Strings.wpThemePanel,
-                brandColor = accentColor
-            ) {
-                if (themes.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(WtaRadius.Button))
-                            .background(accentColor.copy(alpha = 0.12f))
-                    ) {
-                        Text(
-                            "${themes.size}",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (themes.isNotEmpty()) {
-
-                activeTheme?.let { theme ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(WtaRadius.Button))
-                            .background(accentColor.copy(alpha = 0.06f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Outlined.CheckCircle, null, tint = accentColor, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    Strings.wpActiveTheme,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    theme,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = accentColor
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    Strings.wpInstalledThemes,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                themes.forEach { theme ->
-                    WtaSelectableRow(
-                        title = theme,
-                        selected = theme == activeTheme,
-                        onClick = { onActiveThemeChange(theme) },
-                        accent = accentColor
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(WtaRadius.Button))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.Palette, null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            Strings.wpNoThemes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+    if (themes.isEmpty()) {
+        WtaSettingCard { WtaSettingRow(title = Strings.wpThemePanel, icon = Icons.Outlined.Palette, subtitle = Strings.wpNoThemes) }
+    } else {
+        CreateDisclosure(Strings.wpThemePanel, Icons.Outlined.Palette, activeTheme ?: Strings.wpInstalledThemes) {
+            themes.forEach { theme ->
+                WtaSelectableRow(title = theme, selected = theme == activeTheme,
+                    onClick = { onActiveThemeChange(theme) }, accent = accentColor)
             }
         }
     }
@@ -776,91 +623,17 @@ private fun WpPluginCard(
     onPluginToggled: (String) -> Unit,
     accentColor: Color
 ) {
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Extension,
-                title = Strings.wpPluginPanel,
-                brandColor = accentColor
-            ) {
-                if (plugins.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(WtaRadius.Button))
-                            .background(accentColor.copy(alpha = 0.12f))
-                    ) {
-                        Text(
-                            "${plugins.size}",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (plugins.isNotEmpty()) {
-                plugins.forEach { plugin ->
-                    val isActive = plugin in activePlugins
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp)
-                            .clip(RoundedCornerShape(WtaRadius.Button))
-                            .background(if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f))
-                            .clickable { onPluginToggled(plugin) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = isActive,
-                                onCheckedChange = { onPluginToggled(plugin) },
-                                colors = CheckboxDefaults.colors(checkedColor = accentColor)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = plugin.replace("-", " ").replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(weight = 1f, fill = true),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                if (isActive) Strings.wpPluginActive else Strings.wpPluginInactive,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(WtaRadius.Button))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.Extension, null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            Strings.wpNoPlugins,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+    if (plugins.isEmpty()) {
+        WtaSettingCard { WtaSettingRow(title = Strings.wpPluginPanel, icon = Icons.Outlined.Extension, subtitle = Strings.wpNoPlugins) }
+    } else {
+        val count = plugins.count { it in activePlugins }
+        CreateDisclosure(Strings.wpPluginPanel, Icons.Outlined.Extension, "${Strings.wpPluginActive} · $count / ${plugins.size}") {
+            plugins.forEach { plugin ->
+                WtaSelectableRow(
+                    title = plugin.replace("-", " ").replaceFirstChar { it.uppercase() },
+                    selected = plugin in activePlugins, multiple = true, accent = accentColor,
+                    onClick = { onPluginToggled(plugin) }
+                )
             }
         }
     }
@@ -928,28 +701,9 @@ private fun WpLanguageCard(
         "pt_BR" to Strings.langPortugueseBrazil
     )
 
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            RuntimeSectionHeader(
-                icon = Icons.Outlined.Translate,
-                title = Strings.wpSiteLanguage,
-                brandColor = accentColor
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                languages.forEach { (code, label) ->
-                    WtaChip(
-                        selected = selected == code,
-                        onClick = { onSelect(code) },
-                        label = label,
-                        showSelectedCheck = false
-                    )
-                }
-            }
+    CreateDisclosure(Strings.wpSiteLanguage, Icons.Outlined.Translate, languages.find { it.first == selected }?.second ?: selected) {
+        languages.forEach { (code, label) ->
+            WtaSelectableRow(label, selected == code, { onSelect(code) }, accent = accentColor)
         }
     }
 }

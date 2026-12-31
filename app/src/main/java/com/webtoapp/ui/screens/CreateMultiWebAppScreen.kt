@@ -1,5 +1,30 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.input.ImeAction
+import com.webtoapp.ui.screens.create.CreateAction
+import com.webtoapp.ui.design.WtaTab
+import com.webtoapp.ui.design.WtaTabRow
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.webtoapp.ui.shell.MULTI_WEB_MAX_CARD_ASPECT
+import com.webtoapp.ui.shell.MULTI_WEB_MIN_CARD_ASPECT
+import com.webtoapp.ui.design.rememberHapticClick
+import com.webtoapp.ui.design.WtaAdaptiveChoices
+import com.webtoapp.ui.design.WtaSearchField
+import com.webtoapp.ui.design.WtaChoiceRow
+import com.webtoapp.ui.design.WtaFineSlider
+import com.webtoapp.ui.components.WorkspaceDialog
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import com.webtoapp.ui.design.WtaDropdownMenu
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.ui.animation.projectIconBounds
 import com.webtoapp.data.model.WebApp
@@ -22,7 +47,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -32,13 +56,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_ASPECT
 import com.webtoapp.ui.shell.MULTI_WEB_DEFAULT_CARD_COLUMNS
@@ -64,8 +86,6 @@ import com.webtoapp.ui.components.PluginPickerCard
 import com.webtoapp.ui.components.RuntimeIconPickerCard
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonSize
-import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaChip
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSelectableRow
@@ -142,9 +162,11 @@ fun CreateMultiWebAppScreen(
     var geckoLoginsEnabled by remember { mutableStateOf(false) }
     var independentSessions by remember { mutableStateOf(false) }
 
-    var selectedAppIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var filterType by remember { mutableStateOf<String?>(null) }
-    var filterCategoryId by remember { mutableStateOf<Long?>(null) }
+    var selectedAppIds by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<Set<Long>, LongArray>(
+        save = { it.toLongArray() }, restore = { it.toSet() }
+    )) { mutableStateOf(emptySet<Long>()) }
+    var filterType by rememberSaveable { mutableStateOf<String?>(null) }
+    var filterCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var siteDialog by remember { mutableStateOf<SiteDialogData?>(null) }
     var categories by remember { mutableStateOf<List<com.webtoapp.data.model.AppCategory>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -240,7 +262,7 @@ fun CreateMultiWebAppScreen(
     }
 
     val canCreate = sites.isNotEmpty() && draftReady && (displayMode != "FEED" || refreshIntervalText.toIntOrNull() in 1..1440)
-    val accentColor = MaterialTheme.colorScheme.onSurface
+    val accentColor = MaterialTheme.colorScheme.primary
 
     val context = LocalContext.current
     val iconRequests = rememberSiteIconRequests(context) { request, picture ->
@@ -280,7 +302,7 @@ fun CreateMultiWebAppScreen(
             title = Strings.multiWebFetchingIcons,
             content = {
                 Text(Strings.multiWebSaveAfterIcons)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                TaskProgressBar(null)
             },
             confirmButton = {
                 TextButton(onClick = { iconRequests.stop() }, enabled = canCreate) {
@@ -298,18 +320,13 @@ fun CreateMultiWebAppScreen(
             title = if (isEdit) Strings.editApp else Strings.createMultiWebApp,
             onBack = onBack,
             actions = {
-                TextButton(
-                    onClick = {
-                        if (iconRequests.remaining > 0) savingAfterIcons = true else saveProject()
-                    },
+                CreateAction(
+                    label = if (isEdit) Strings.btnSave else Strings.btnCreate,
+                    small = true,
+                    onClick = { if (iconRequests.remaining > 0) savingAfterIcons = true else saveProject() },
+                    busy = savingAfterIcons,
                     enabled = canCreate
-                ) {
-                    Text(
-                        if (isEdit) Strings.btnSave else Strings.btnCreate,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (canCreate) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                )
             }
         ) {
             Column(
@@ -321,336 +338,334 @@ fun CreateMultiWebAppScreen(
                         icon?.toString() == project.iconPath ||
                             (icon?.scheme == "file" && icon.path == project.iconPath)
                     }
-                    WtaSettingCard(modifier = Modifier.projectCardBounds(source)) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            RuntimeIconPickerCard(
-                                appName = appName,
-                                iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
-                                iconModifier = Modifier.projectIconBounds(source?.id, source?.iconPath),
-                                appIcon = appIcon,
-                                onIconSelected = { appIcon = it },
-                                preserveIconShape = preserveIconShape,
-                                onPreserveIconShapeChange = { preserveIconShape = it }
-                            )
-                            WtaTextField(
-                                value = appName,
-                                onValueChange = { appName = it },
-                                label = { Text(Strings.labelAppName) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            NativeLaunchScenePicker(nativeLaunchSceneJson) { nativeLaunchSceneJson = it }
-                        }
-                    }
+                    RuntimeIconPickerCard(
+                        modifier = Modifier.projectCardBounds(source),
+                        appName = appName,
+                        onNameChange = { appName = it },
+                        iconBackgroundColor = existingApp?.apkExportConfig?.iconBackgroundColor,
+                        iconModifier = Modifier.projectIconBounds(source?.id, source?.iconPath),
+                        appIcon = appIcon,
+                        onIconSelected = { appIcon = it },
+                        preserveIconShape = preserveIconShape,
+                        onPreserveIconShapeChange = { preserveIconShape = it }
+                    )
                 }
 
-                WtaSegmentedRow(listOf(Strings.multiWebSiteList, Strings.multiWebAppearance, Strings.multiWebBehavior),
-                    selectedIndex = section, onSelect = { section = it })
-                when (section) {
-                    0 -> {
-                        WtaSettingCard {
-                            SiteIconControls(automaticIcons, { enabled ->
-                                automaticIcons = enabled
-                                context.getSharedPreferences("multi_web_editor", 0).edit()
-                                    .putBoolean("automatic_icons", enabled).apply()
-                            }, sites, iconRequests)
-                        }
-                        WtaSettingCard {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                WtaTabRow(
+                    listOf(WtaTab(Strings.multiWebSiteList, sites.size), WtaTab(Strings.multiWebAppearance), WtaTab(Strings.multiWebBehavior)),
+                    section, { section = it }
+                )
+                val motion = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = section,
+                    transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                    label = "multiWebSection"
+                ) { page ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        when (page) {
+                            0 -> {
+                                WtaSettingCard {
+                                    SiteIconControls(automaticIcons, { enabled ->
+                                        automaticIcons = enabled
+                                        context.getSharedPreferences("multi_web_editor", 0).edit()
+                                            .putBoolean("automatic_icons", enabled).apply()
+                                    }, sites, iconRequests)
+                                }
+                                WtaSettingCard {
+                                    Column(modifier = Modifier.padding(16.dp)) {
 
-                                if (sites.isNotEmpty()) {
-                                    Text(
-                                        Strings.multiWebSiteCount.replace("%d", sites.size.toString()),
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
+                                        if (sites.isNotEmpty()) {
+                                            Text(
+                                                Strings.multiWebSiteCount.replace("%d", sites.size.toString()),
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
 
-                                    if (LocalShowDescriptions.current) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            Strings.multiWebDragToReorder,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            if (LocalShowDescriptions.current) {
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                    Strings.multiWebDragToReorder,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+
+                                            Spacer(modifier = Modifier.height(12.dp))
+
+                                            val reorder = rememberReorderMotion(8.dp)
+                                            val siteIds = remember(sites) { sites.map { it.id } }
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                sites.forEachIndexed { index, site ->
+                                                    key(site.id) {
+                                                        SiteItem(
+                                                            site = site,
+                                                            showFeedConfig = false,
+                                                            fetchingIcon = iconRequests.fetching(site),
+                                                            failedIcon = iconRequests.failed(site),
+                                                            modifier = reorder.row(site.id, index),
+                                                            dragHandleModifier = reorder.handle(site.id, siteIds) { from, to ->
+                                                                sites = moveListItem(sites, from, to).reindexed()
+                                                            },
+                                                            onDelete = {
+                                                                iconRequests.cancel(site.id)
+                                                                sites = sites.toMutableList().also { it.removeAt(index) }.reindexed()
+                                                            },
+                                                            onToggleEnabled = { enabled ->
+                                                                if (!enabled) iconRequests.cancel(site.id)
+                                                                sites = sites.toMutableList().also {
+                                                                    it[index] = site.copy(enabled = enabled)
+                                                                }
+                                                            },
+                                                            onMoveUp = if (index > 0) {
+                                                                { sites = moveListItem(sites, index, index - 1).reindexed() }
+                                                            } else null,
+                                                            onMoveDown = if (index < sites.size - 1) {
+                                                                { sites = moveListItem(sites, index, index + 1).reindexed() }
+                                                            } else null,
+                                                            onEdit = { siteDialog = SiteDialogData(site.id, site.name, site.url, site.sourceAppId > 0, site.artwork) }
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                        }
+
+                                        ExistingAppPicker(
+                                            existingApps = existingApps,
+                                            categories = categories,
+                                            selectedAppIds = selectedAppIds,
+                                            addedAppIds = sites.map { it.sourceAppId }.toSet(),
+                                            onAddCustomSite = { siteDialog = SiteDialogData(null, "", "") },
+                                            filterType = filterType,
+                                            filterCategoryId = filterCategoryId,
+                                            onFilterTypeChange = { filterType = it },
+                                            onFilterCategoryChange = { filterCategoryId = it },
+                                            onToggleApp = { appId ->
+                                                selectedAppIds = if (appId in selectedAppIds) selectedAppIds - appId else selectedAppIds + appId
+                                            },
+                                            onSelectionChange = { selectedAppIds = it },
+                                            onAddSelected = {
+                                                val alreadyAppIds = sites.map { it.sourceAppId }.toSet()
+                                                val newSites = existingApps
+                                                    .filter { it.id in selectedAppIds && it.id !in alreadyAppIds }
+                                                    .mapIndexed { idx, app ->
+                                                        var localFilePath = ""
+                                                        var sourceProjectId = ""
+                                                        if (app.htmlConfig != null && app.htmlConfig!!.projectId.isNotBlank()) {
+                                                            val entryFile = app.htmlConfig!!.files.firstOrNull { it.type == HtmlFileType.HTML }
+                                                                ?: app.htmlConfig!!.files.firstOrNull()
+                                                            localFilePath = entryFile?.name?.takeIf { it.isNotBlank() } ?: "index.html"
+                                                            sourceProjectId = app.htmlConfig!!.projectId
+                                                        }
+                                                        val siteType = if (localFilePath.isNotBlank()) "EXISTING" else "URL"
+                                                        MultiWebSite(
+                                                            id = UUID.randomUUID().toString(),
+                                                            name = app.name,
+                                                            artwork = linkedSiteIcon(app.iconPath)?.let { MultiWebSiteArtwork(icon = it) },
+                                                            url = app.url,
+                                                            type = siteType,
+                                                            localFilePath = localFilePath,
+                                                            sourceAppId = app.id,
+                                                            sourceProjectId = sourceProjectId,
+                                                            appType = app.appType.name,
+                                                            htmlConfig = app.htmlConfig,
+                                                            webViewConfig = app.webViewConfig,
+                                                            siteProjectId = sourceProjectId.ifBlank { UUID.randomUUID().toString() },
+                                                            enabled = true,
+                                                            sortIndex = sites.size + idx
+                                                        )
+                                                    }
+                                                sites = sites + newSites
+                                                if (automaticIcons == true) newSites.forEach(iconRequests::request)
+                                                selectedAppIds = emptySet()
+                                            }
                                         )
                                     }
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    val reorder = rememberReorderMotion(8.dp)
-                                    val siteIds = remember(sites) { sites.map { it.id } }
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        sites.forEachIndexed { index, site ->
-                                            key(site.id) {
-                                                SiteItem(
-                                                    site = site,
-                                                    showFeedConfig = false,
-                                                    fetchingIcon = iconRequests.fetching(site),
-                                                    failedIcon = iconRequests.failed(site),
-                                                    modifier = reorder.row(site.id, index),
-                                                    dragHandleModifier = reorder.handle(site.id, siteIds) { from, to ->
-                                                        sites = moveListItem(sites, from, to).reindexed()
-                                                    },
-                                                    onDelete = {
-                                                        iconRequests.cancel(site.id)
-                                                        sites = sites.toMutableList().also { it.removeAt(index) }.reindexed()
-                                                    },
-                                                    onToggleEnabled = { enabled ->
-                                                        if (!enabled) iconRequests.cancel(site.id)
-                                                        sites = sites.toMutableList().also {
-                                                            it[index] = site.copy(enabled = enabled)
-                                                        }
-                                                    },
-                                                    onMoveUp = if (index > 0) {
-                                                        { sites = moveListItem(sites, index, index - 1).reindexed() }
-                                                    } else null,
-                                                    onMoveDown = if (index < sites.size - 1) {
-                                                        { sites = moveListItem(sites, index, index + 1).reindexed() }
-                                                    } else null,
-                                                    onEdit = { siteDialog = SiteDialogData(site.id, site.name, site.url, site.sourceAppId > 0, site.artwork) }
+                                }
+                            }
+                            1 -> {
+                                WtaCreateFlowSection(title = Strings.multiWebDisplayMode) {
+                                    WtaSettingCard {
+                                        Column(modifier = Modifier.padding(16.dp)) {
+                                            DisplayModePicker(
+                                                selected = displayMode,
+                                                onSelect = { displayMode = it }
+                                            )
+                                            if (displayMode == "CARDS") {
+                                                MultiWebIntSlider(
+                                                    label = Strings.multiWebCardColumns,
+                                                    hint = Strings.multiWebCardColumnsHint,
+                                                    value = cardColumns,
+                                                    range = 1..MULTI_WEB_MAX_CARD_COLUMNS,
+                                                    onValueChange = { cardColumns = it }
                                                 )
+                                                MultiWebCardHeightSlider(
+                                                    value = cardAspectRatio,
+                                                    onValueChange = { cardAspectRatio = it }
+                                                )
+                                            }
+                                            if (displayMode == "DRAWER") {
+                                                MultiWebIntSlider(
+                                                    label = Strings.multiWebDrawerColumns,
+                                                    hint = Strings.multiWebDrawerColumnsHint,
+                                                    value = drawerColumns,
+                                                    range = 1..MULTI_WEB_MAX_DRAWER_COLUMNS,
+                                                    onValueChange = { drawerColumns = it }
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                                Text(
+                                                    Strings.multiWebDrawerEntry,
+                                                    style = MaterialTheme.typography.bodyMedium
+                                                )
+                                                MultiWebRadioChoice(
+                                                    options = listOf(
+                                                        MULTI_WEB_DRAWER_ENTRY_FLOATING to Strings.multiWebDrawerEntryFab,
+                                                        MULTI_WEB_DRAWER_ENTRY_BAR to Strings.multiWebDrawerEntryBar
+                                                    ),
+                                                    selected = drawerEntry,
+                                                    onSelect = { drawerEntry = it }
+                                                )
+                                                if (drawerEntry == MULTI_WEB_DRAWER_ENTRY_FLOATING) {
+                                                    Spacer(modifier = Modifier.height(12.dp))
+                                                    Text(
+                                                        Strings.multiWebFabAnchor,
+                                                        style = MaterialTheme.typography.bodyMedium
+                                                    )
+                                                    MultiWebRadioChoice(
+                                                        options = listOf(
+                                                            MULTI_WEB_FAB_ANCHOR_TOP_END to Strings.multiWebFabTopEnd,
+                                                            MULTI_WEB_FAB_ANCHOR_BOTTOM_START to Strings.multiWebFabBottomStart
+                                                        ),
+                                                        selected = drawerFabAnchor,
+                                                        onSelect = { drawerFabAnchor = it }
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    HorizontalDivider()
-                                    Spacer(modifier = Modifier.height(16.dp))
                                 }
-
-                                ExistingAppPicker(
-                                    existingApps = existingApps,
-                                    categories = categories,
-                                    selectedAppIds = selectedAppIds,
-                                    addedAppIds = sites.map { it.sourceAppId }.toSet(),
-                                    onAddCustomSite = { siteDialog = SiteDialogData(null, "", "") },
-                                    filterType = filterType,
-                                    filterCategoryId = filterCategoryId,
-                                    onFilterTypeChange = { filterType = it },
-                                    onFilterCategoryChange = { filterCategoryId = it },
-                                    onToggleApp = { appId ->
-                                        selectedAppIds = if (appId in selectedAppIds) selectedAppIds - appId else selectedAppIds + appId
-                                    },
-                                    onSelectionChange = { selectedAppIds = it },
-                                    onAddSelected = {
-                                        val alreadyAppIds = sites.map { it.sourceAppId }.toSet()
-                                        val newSites = existingApps
-                                            .filter { it.id in selectedAppIds && it.id !in alreadyAppIds }
-                                            .mapIndexed { idx, app ->
-                                                var localFilePath = ""
-                                                var sourceProjectId = ""
-                                                if (app.htmlConfig != null && app.htmlConfig!!.projectId.isNotBlank()) {
-                                                    val entryFile = app.htmlConfig!!.files.firstOrNull { it.type == HtmlFileType.HTML }
-                                                        ?: app.htmlConfig!!.files.firstOrNull()
-                                                    localFilePath = entryFile?.name?.takeIf { it.isNotBlank() } ?: "index.html"
-                                                    sourceProjectId = app.htmlConfig!!.projectId
-                                                }
-                                                val siteType = if (localFilePath.isNotBlank()) "EXISTING" else "URL"
-                                                MultiWebSite(
-                                                    id = UUID.randomUUID().toString(),
-                                                    name = app.name,
-                                                    artwork = linkedSiteIcon(app.iconPath)?.let { MultiWebSiteArtwork(icon = it) },
-                                                    url = app.url,
-                                                    type = siteType,
-                                                    localFilePath = localFilePath,
-                                                    sourceAppId = app.id,
-                                                    sourceProjectId = sourceProjectId,
-                                                    appType = app.appType.name,
-                                                    htmlConfig = app.htmlConfig,
-                                                    webViewConfig = app.webViewConfig,
-                                                    siteProjectId = sourceProjectId.ifBlank { UUID.randomUUID().toString() },
-                                                    enabled = true,
-                                                    sortIndex = sites.size + idx
-                                                )
-                                            }
-                                        sites = sites + newSites
-                                        if (automaticIcons == true) newSites.forEach(iconRequests::request)
-                                        selectedAppIds = emptySet()
+                                if (displayMode == "TABS" || displayMode == "TOP_TABS") {
+                                    MultiWebTabAppearance(displayMode == "TOP_TABS", appearance, showSiteIcons,
+                                        { showSiteIcons = it }) { appearance = it }
+                                } else {
+                                    if (displayMode == "CARDS") MultiWebCardAppearance(appearance) { appearance = it }
+                                    if (displayMode == "DRAWER") MultiWebDrawerOptions(appearance) { appearance = it }
+                                    WtaSettingCard {
+                                        WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons, { showSiteIcons = it })
+                                        WtaToggleRow(Strings.multiWebShowDomains, appearance.showDomains,
+                                            { appearance = appearance.copy(showDomains = it) })
+                                        MultiWebBackgroundFields(appearance) { appearance = it }
                                     }
-                                )
+                                }
+                                WtaCreateFlowSection(title = Strings.preview) {
+                                    MultiWebLayoutPreview(appName, MultiWebShellConfig(
+                                        sites = sites.filter { it.enabled }.map { it.presentationSite() },
+                                        appearance = appearance, displayMode = displayMode, cardColumns = cardColumns,
+                                        cardAspectRatio = cardAspectRatio, drawerColumns = drawerColumns, showSiteIcons = showSiteIcons
+                                    ))
+                                }
                             }
-                        }
-                    }
-                    1 -> {
-                        WtaCreateFlowSection(title = Strings.multiWebDisplayMode) {
-                            WtaSettingCard {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    DisplayModePicker(
-                                        selected = displayMode,
-                                        onSelect = { displayMode = it }
-                                    )
-                                    if (displayMode == "CARDS") {
-                                        MultiWebIntSlider(
-                                            label = Strings.multiWebCardColumns,
-                                            hint = Strings.multiWebCardColumnsHint,
-                                            value = cardColumns,
-                                            range = 1..MULTI_WEB_MAX_CARD_COLUMNS,
-                                            onValueChange = { cardColumns = it }
-                                        )
-                                        MultiWebCardHeightSlider(
-                                            value = cardAspectRatio,
-                                            onValueChange = { cardAspectRatio = it }
-                                        )
-                                    }
-                                    if (displayMode == "DRAWER") {
-                                        MultiWebIntSlider(
-                                            label = Strings.multiWebDrawerColumns,
-                                            hint = Strings.multiWebDrawerColumnsHint,
-                                            value = drawerColumns,
-                                            range = 1..MULTI_WEB_MAX_DRAWER_COLUMNS,
-                                            onValueChange = { drawerColumns = it }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            Strings.multiWebDrawerEntry,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                        MultiWebRadioChoice(
-                                            options = listOf(
-                                                MULTI_WEB_DRAWER_ENTRY_FLOATING to Strings.multiWebDrawerEntryFab,
-                                                MULTI_WEB_DRAWER_ENTRY_BAR to Strings.multiWebDrawerEntryBar
-                                            ),
-                                            selected = drawerEntry,
-                                            onSelect = { drawerEntry = it }
-                                        )
-                                        if (drawerEntry == MULTI_WEB_DRAWER_ENTRY_FLOATING) {
+                            else -> {
+                                if (displayMode == "TABS" || displayMode == "TOP_TABS") {
+                                    MultiWebTabBehavior(displayMode == "TOP_TABS", appearance) { appearance = it }
+                                }
+                                WtaSettingCard {
+                                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
+                                        if (displayMode != "FEED") {
                                             Spacer(modifier = Modifier.height(12.dp))
                                             Text(
-                                                Strings.multiWebFabAnchor,
+                                                Strings.multiWebStartTab,
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
-                                            MultiWebRadioChoice(
-                                                options = listOf(
-                                                    MULTI_WEB_FAB_ANCHOR_TOP_END to Strings.multiWebFabTopEnd,
-                                                    MULTI_WEB_FAB_ANCHOR_BOTTOM_START to Strings.multiWebFabBottomStart
-                                                ),
-                                                selected = drawerFabAnchor,
-                                                onSelect = { drawerFabAnchor = it }
+                                            if (LocalShowDescriptions.current) {
+                                                Text(
+                                                    Strings.multiWebStartTabHint,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            StartTabChoice(
+                                                selected = startTab,
+                                                onSelect = { mode ->
+                                                    startTab = mode
+                                                    if (mode == MULTI_WEB_START_SITE && sites.none { it.enabled && it.id == startSiteId }) {
+                                                        startSiteId = sites.firstOrNull { it.enabled }?.id ?: ""
+                                                    }
+                                                }
+                                            )
+                                            if (startTab == MULTI_WEB_START_SITE) {
+                                                sites.filter { it.enabled }.forEach { site ->
+                                                    WtaSelectableRow(
+                                                        title = site.name.ifBlank { site.url },
+                                                        selected = startSiteId == site.id,
+                                                        onClick = { startSiteId = site.id }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (displayMode == "FEED") {
+                                            WtaTextField(
+                                                value = refreshIntervalText,
+                                                onValueChange = { input ->
+                                                    if (input.all(Char::isDigit) && input.length <= 4) {
+                                                        refreshIntervalText = input
+                                                        input.toIntOrNull()?.takeIf { it in 1..1440 }?.let { refreshInterval = it }
+                                                    }
+                                                },
+                                                label = { Text(Strings.autoRefreshIntervalLabel) },
+                                                suffix = { Text(Strings.minutesShort) },
+                                                isError = refreshIntervalText.toIntOrNull() !in 1..1440,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true
                                             )
                                         }
                                     }
-                                }
-                            }
-                        }
-                        if (displayMode == "TABS" || displayMode == "TOP_TABS") {
-                            MultiWebTabAppearance(displayMode == "TOP_TABS", appearance, showSiteIcons,
-                                { showSiteIcons = it }) { appearance = it }
-                        } else {
-                            if (displayMode == "CARDS") MultiWebCardAppearance(appearance) { appearance = it }
-                            if (displayMode == "DRAWER") MultiWebDrawerOptions(appearance) { appearance = it }
-                            WtaSettingCard {
-                                WtaToggleRow(Strings.multiWebShowSiteIcons, showSiteIcons, { showSiteIcons = it })
-                                WtaToggleRow(Strings.multiWebShowDomains, appearance.showDomains,
-                                    { appearance = appearance.copy(showDomains = it) })
-                                MultiWebBackgroundFields(appearance) { appearance = it }
-                            }
-                        }
-                        WtaCreateFlowSection(title = Strings.preview) {
-                            MultiWebLayoutPreview(appName, MultiWebShellConfig(
-                                sites = sites.filter { it.enabled }.map { it.presentationSite() },
-                                appearance = appearance, displayMode = displayMode, cardColumns = cardColumns,
-                                cardAspectRatio = cardAspectRatio, drawerColumns = drawerColumns, showSiteIcons = showSiteIcons
-                            ))
-                        }
-                    }
-                    else -> {
-                        if (displayMode == "TABS" || displayMode == "TOP_TABS") {
-                            MultiWebTabBehavior(displayMode == "TOP_TABS", appearance) { appearance = it }
-                        }
-                        WtaSettingCard {
-                            Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-                                if (displayMode != "FEED") {
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(
-                                        Strings.multiWebStartTab,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    if (LocalShowDescriptions.current) {
-                                        Text(
-                                            Strings.multiWebStartTabHint,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    StartTabChoice(
-                                        selected = startTab,
-                                        onSelect = { mode ->
-                                            startTab = mode
-                                            if (mode == MULTI_WEB_START_SITE && sites.none { it.enabled && it.id == startSiteId }) {
-                                                startSiteId = sites.firstOrNull { it.enabled }?.id ?: ""
-                                            }
-                                        }
-                                    )
-                                    if (startTab == MULTI_WEB_START_SITE) {
-                                        sites.filter { it.enabled }.forEach { site ->
-                                            WtaSelectableRow(
-                                                title = site.name.ifBlank { site.url },
-                                                selected = startSiteId == site.id,
-                                                onClick = { startSiteId = site.id }
-                                            )
-                                        }
-                                    }
-                                }
-                                if (displayMode == "FEED") {
-                                    WtaTextField(
-                                        value = refreshIntervalText,
-                                        onValueChange = { input ->
-                                            if (input.all(Char::isDigit) && input.length <= 4) {
-                                                refreshIntervalText = input
-                                                input.toIntOrNull()?.takeIf { it in 1..1440 }?.let { refreshInterval = it }
-                                            }
-                                        },
-                                        label = { Text(Strings.autoRefreshIntervalLabel) },
-                                        suffix = { Text(Strings.minutesShort) },
-                                        isError = refreshIntervalText.toIntOrNull() !in 1..1440,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true
+                                    WtaToggleRow(Strings.multiWebSitesInheritConfig, sitesInheritConfig, { sitesInheritConfig = it },
+                                        subtitle = Strings.multiWebSitesInheritConfigHint.takeIf { LocalShowDescriptions.current })
+                                    WtaToggleRow(Strings.multiWebIndependentSessions, independentSessions, { independentSessions = it },
+                                        subtitle = Strings.multiWebIndependentSessionsHint.takeIf { LocalShowDescriptions.current })
+                                    SystemAutofillRow(systemAutofillEnabled) { systemAutofillEnabled = it }
+                                    LoginRows(
+                                        existingApp, webViewLoginsEnabled, geckoLoginsEnabled,
+                                        onWebViewChange = { webViewLoginsEnabled = it },
+                                        onGeckoChange = { geckoLoginsEnabled = it }
                                     )
                                 }
-                            }
-                            WtaToggleRow(Strings.multiWebSitesInheritConfig, sitesInheritConfig, { sitesInheritConfig = it },
-                                subtitle = Strings.multiWebSitesInheritConfigHint.takeIf { LocalShowDescriptions.current })
-                            WtaToggleRow(Strings.multiWebIndependentSessions, independentSessions, { independentSessions = it },
-                                subtitle = Strings.multiWebIndependentSessionsHint.takeIf { LocalShowDescriptions.current })
-                            SystemAutofillRow(systemAutofillEnabled) { systemAutofillEnabled = it }
-                            LoginRows(
-                                existingApp, webViewLoginsEnabled, geckoLoginsEnabled,
-                                onWebViewChange = { webViewLoginsEnabled = it },
-                                onGeckoChange = { geckoLoginsEnabled = it }
-                            )
-                        }
-                        PluginPickerCard(
-                            enabled = pluginsEnabled,
-                            selectedPluginIds = pluginIds,
-                            onEnabledChange = { pluginsEnabled = it },
-                            onPluginIdsChange = { pluginIds = it },
-                            hidePluginFloatingButton = hidePluginFloatingButton,
-                            onHidePluginFloatingButtonChange = { hidePluginFloatingButton = it },
-                            sitesUseOwnConfig = !sitesInheritConfig
-                        )
+                                PluginPickerCard(
+                                    enabled = pluginsEnabled,
+                                    selectedPluginIds = pluginIds,
+                                    onEnabledChange = { pluginsEnabled = it },
+                                    onPluginIdsChange = { pluginIds = it },
+                                    hidePluginFloatingButton = hidePluginFloatingButton,
+                                    onHidePluginFloatingButtonChange = { hidePluginFloatingButton = it },
+                                    sitesUseOwnConfig = !sitesInheritConfig
+                                )
 
-                        WtaCreateFlowSection(title = Strings.multiWebCustomCodeSection) {
-                            WtaSettingCard {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    if (LocalShowDescriptions.current) {
-                                        Text(
-                                            Strings.multiWebCustomCodeDesc,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
+                                WtaCreateFlowSection(title = Strings.multiWebCustomCodeSection) {
+                                    WtaSettingCard {
+                                        Column(modifier = Modifier.padding(16.dp)) {
+                                            if (LocalShowDescriptions.current) {
+                                                Text(
+                                                    Strings.multiWebCustomCodeDesc,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                            }
+                                            UserScriptsSection(
+                                                scripts = injectScripts,
+                                                onScriptsChange = { injectScripts = it }
+                                            )
+                                        }
                                     }
-                                    UserScriptsSection(
-                                        scripts = injectScripts,
-                                        onScriptsChange = { injectScripts = it }
-                                    )
                                 }
                             }
                         }
                     }
                 }
-
+                WtaSettingCard {
+                    NativeLaunchScenePicker(nativeLaunchSceneJson) { nativeLaunchSceneJson = it }
+                }
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
@@ -740,6 +755,7 @@ private fun SiteEditDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                 WtaTextField(
                     value = name,
+                    keyboardOptions = KeyboardOptions(imeAction = if (data.linked) ImeAction.Done else ImeAction.Next),
                     onValueChange = { name = it },
                     label = { Text(Strings.name) },
                     modifier = Modifier.fillMaxWidth(),
@@ -774,7 +790,7 @@ private fun SiteEditDialog(
                     iconEdited = true
                     draft = draft.copy(icon = it)
                 }
-                if ((art.icon == null || art.icon.fetched) &&
+                if (urlValid && (art.icon == null || art.icon.fetched) &&
                     (current == null || current.type == "URL" && current.appType == "WEB")) {
                     TextButton(
                         onClick = {
@@ -786,7 +802,7 @@ private fun SiteEditDialog(
                     ) {
                         Text(if (fetching) Strings.stop else Strings.fetchWebsiteIcon)
                     }
-                    if (fetching) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (fetching) TaskProgressBar(null)
                     if (failed) Text(Strings.faviconFetchFailed, color = MaterialTheme.colorScheme.error)
                 }
                 MultiWebPictureField(Strings.multiWebCover, art.cover) { draft = draft.copy(cover = it) }
@@ -828,14 +844,26 @@ private fun ExistingAppPicker(
     onSelectionChange: (Set<Long>) -> Unit,
     onAddSelected: () -> Unit
 ) {
-    val accentColor = MaterialTheme.colorScheme.onSurface
-    val eligibleApps = existingApps.filter {
-        it.appType != com.webtoapp.data.model.AppType.MULTI_WEB && !it.appType.requiresProcessExec
+    var open by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val eligibleApps = remember(existingApps) {
+        existingApps.filter { it.appType != com.webtoapp.data.model.AppType.MULTI_WEB && !it.appType.requiresProcessExec }
     }
     val availableTypes = remember(eligibleApps) {
         eligibleApps.map { it.appType.name }.distinct()
     }
-    val filteredApps = remember(eligibleApps, filterType, filterCategoryId) {
+    val remaining = eligibleApps.count { it.id !in addedAppIds }
+    WtaChoiceRow(Strings.multiWebAddCustomSite, "", icon = Icons.Outlined.AddLink, onClick = onAddCustomSite)
+    WtaChoiceRow(Strings.multiWebTypeExisting, if (eligibleApps.isEmpty()) Strings.multiWebNoApps else remaining.toString(),
+        enabled = eligibleApps.isNotEmpty(), icon = Icons.Outlined.Apps) { open = true }
+    if (!open) return
+    fun closePicker() {
+        open = false
+        query = ""
+        onSelectionChange(emptySet())
+    }
+    val term = query.trim()
+    val filteredApps = remember(eligibleApps, filterType, filterCategoryId, term) {
         eligibleApps.filter { app ->
             val typeMatch = filterType == null || app.appType.name == filterType
             val categoryMatch = when {
@@ -843,250 +871,126 @@ private fun ExistingAppPicker(
                 filterCategoryId == -1L -> app.categoryId == null
                 else -> app.categoryId == filterCategoryId
             }
-            typeMatch && categoryMatch
+            typeMatch && categoryMatch && (term.isEmpty() || app.name.contains(term, true) || app.url.contains(term, true))
         }
     }
     val selection = MultiWebSelection(filteredApps.map { it.id }, addedAppIds, selectedAppIds)
 
-    Column {
-        Text(
-            Strings.multiWebAddSite,
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Surface(
-            onClick = onAddCustomSite,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 0.dp
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.AddLink, null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    Strings.multiWebAddCustomSite,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
-
-        if (eligibleApps.isEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Outlined.Apps, null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        Strings.multiWebNoApps,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+    val colors = MaterialTheme.colorScheme
+    WorkspaceDialog(onDismissRequest = ::closePicker) {
+        val list = rememberLazyListState()
+        LaunchedEffect(term, filterType, filterCategoryId) { list.scrollToItem(0) }
+        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ToolIconButton(::closePicker, Icons.Outlined.Close, Strings.close)
+                Text(Strings.multiWebTypeExisting, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(enabled = selection.hasChoices, onClick = { onSelectionChange(selection.toggleAll()) }) {
+                    Text(if (selection.allSelected) Strings.deselectAll else Strings.selectAll)
                 }
             }
-            return@Column
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (availableTypes.size > 1) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            WtaSearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = Strings.searchApps)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item {
-                    WtaChip(
-                        selected = filterType == null,
-                        onClick = { onFilterTypeChange(null) },
-                        label = Strings.all,
-                        showSelectedCheck = false
-                    )
-                }
-                items(availableTypes.size) { index ->
-                    val type = availableTypes[index]
-                    val (icon, label) = appTypeFilterInfo(type)
-                    WtaChip(
-                        selected = filterType == type,
-                        onClick = { onFilterTypeChange(if (filterType == type) null else type) },
-                        label = label,
-                        leadingIcon = icon,
-                        showSelectedCheck = false
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(WtaSpacing.Tiny))
-        }
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            item {
-                WtaChip(
-                    selected = filterCategoryId == null,
-                    onClick = { onFilterCategoryChange(null) },
-                    label = Strings.allApps,
-                    showSelectedCheck = false
-                )
-            }
-            item {
-                WtaChip(
-                    selected = filterCategoryId == -1L,
-                    onClick = { onFilterCategoryChange(-1L) },
-                    label = Strings.uncategorized,
-                    showSelectedCheck = false
-                )
-            }
-            items(categories.size) { index ->
-                val cat = categories[index]
-                WtaChip(
-                    selected = filterCategoryId == cat.id,
-                    onClick = { onFilterCategoryChange(if (filterCategoryId == cat.id) null else cat.id) },
-                    label = cat.name,
-                    leadingIcon = com.webtoapp.util.SvgIconMapper.getIcon(cat.icon),
-                    showSelectedCheck = false
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider()
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            WtaButton(
-                text = if (selection.allSelected) Strings.deselectAll else Strings.selectAll,
-                enabled = selection.hasChoices,
-                variant = WtaButtonVariant.Outlined, size = WtaButtonSize.Small,
-                onClick = { onSelectionChange(selection.toggleAll()) }
-            )
-        }
-
-        if (filteredApps.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    Strings.noSearchResult,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            filteredApps.forEach { app ->
-                val isSelected = app.id in selectedAppIds
-                val isAdded = app.id in addedAppIds
-                Card(
-                    onClick = { if (!isAdded) onToggleApp(app.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isAdded,
-                    colors = CardDefaults.cardColors(
-                        containerColor = when {
-                            isAdded -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surface
+                    Column {
+                        if (availableTypes.size > 1) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                item {
+                                    WtaChip(
+                                        selected = filterType == null,
+                                        onClick = { onFilterTypeChange(null) },
+                                        label = Strings.all,
+                                        showSelectedCheck = false
+                                    )
+                                }
+                                items(availableTypes, key = { it }) { type ->
+                                    val (icon, label) = appTypeFilterInfo(type)
+                                    WtaChip(
+                                        selected = filterType == type,
+                                        onClick = { onFilterTypeChange(if (filterType == type) null else type) },
+                                        label = label,
+                                        leadingIcon = icon,
+                                        showSelectedCheck = false
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(WtaSpacing.Tiny))
                         }
-                    ),
-                    border = if (isSelected) CardDefaults.outlinedCardBorder(true) else null
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
+
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                Icons.Outlined.Language, null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                app.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                app.url.ifBlank { app.appType.name },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (isAdded) {
-                            Icon(
-                                Icons.Outlined.CheckCircle, null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        } else {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onToggleApp(app.id) },
-                                modifier = Modifier.size(24.dp),
-                                colors = CheckboxDefaults.colors(checkedColor = accentColor)
-                            )
+                            item {
+                                WtaChip(
+                                    selected = filterCategoryId == null,
+                                    onClick = { onFilterCategoryChange(null) },
+                                    label = Strings.allApps,
+                                    showSelectedCheck = false
+                                )
+                            }
+                            item {
+                                WtaChip(
+                                    selected = filterCategoryId == -1L,
+                                    onClick = { onFilterCategoryChange(-1L) },
+                                    label = Strings.uncategorized,
+                                    showSelectedCheck = false
+                                )
+                            }
+                            items(categories, key = { it.id }) { cat ->
+                                WtaChip(
+                                    selected = filterCategoryId == cat.id,
+                                    onClick = { onFilterCategoryChange(if (filterCategoryId == cat.id) null else cat.id) },
+                                    label = cat.name,
+                                    leadingIcon = com.webtoapp.util.SvgIconMapper.getIcon(cat.icon),
+                                    showSelectedCheck = false
+                                )
+                            }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                if (filteredApps.isEmpty()) item {
+                    Text(Strings.noSearchResult, Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                items(filteredApps, key = { it.id }) { app ->
+                    val added = app.id in addedAppIds
+                    val selected = app.id in selectedAppIds
+                    val fill by animateColorAsState(
+                        if (selected) colors.primaryContainer else colors.surfaceContainerLow,
+                        MaterialTheme.motionScheme.fastEffectsSpec(), label = "siteChoice"
+                    )
+                    val toggle = rememberHapticClick { onToggleApp(app.id) }
+                    val (icon, type) = appTypeFilterInfo(app.appType.name)
+                    Row(
+                        Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large)
+                            .background(fill).toggleable(selected || added, enabled = !added, role = Role.Checkbox) { toggle() }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(icon, type, tint = if (selected) colors.onPrimaryContainer else colors.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text(app.name, style = MaterialTheme.typography.titleSmall,
+                                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(app.url.ifBlank { type }, style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (added) Icon(Icons.Outlined.CheckCircle, null, tint = colors.onSurfaceVariant)
+                        else Checkbox(checked = selected, onCheckedChange = null)
+                    }
+                }
             }
-        }
-
-        if (selectedAppIds.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
             WtaButton(
-                onClick = onAddSelected,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (selectedAppIds.size > 1) "${Strings.multiWebAddSite} (${selectedAppIds.size})" else Strings.multiWebAddSite)
-            }
+                onClick = { onAddSelected(); closePicker() },
+                text = if (selectedAppIds.isEmpty()) Strings.multiWebAddSite else "${Strings.multiWebAddSite} · ${selectedAppIds.size}",
+                leadingIcon = Icons.Outlined.Add, enabled = selectedAppIds.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+            )
         }
     }
 }
@@ -1119,10 +1023,10 @@ private fun MultiWebRadioChoice(
     selected: String,
     onSelect: (String) -> Unit
 ) {
-    WtaSegmentedRow(
-        options = options.map { it.second },
+    WtaTabRow(
+        tabs = options.map { WtaTab(it.second) },
         selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-        onSelect = { index -> onSelect(options[index].first) }
+        onTabSelected = { index -> onSelect(options[index].first) }
     )
 }
 
@@ -1146,14 +1050,17 @@ private fun DisplayModePicker(
         DisplayModeOption("FEED", Icons.Outlined.RssFeed, Strings.multiWebModeFeed, Strings.multiWebModeFeedDesc)
     )
 
-    options.forEach { option ->
-        WtaSelectableRow(
-            title = option.title,
-            selected = selected == option.mode,
-            onClick = { onSelect(option.mode) },
-            subtitle = option.desc.takeIf { LocalShowDescriptions.current },
-            leading = { Icon(option.icon, null) }
-        )
+    val active = options.indexOfFirst { it.mode == selected }.coerceAtLeast(0)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { option ->
+            WtaChip(selected == option.mode, { onSelect(option.mode) }, option.title,
+                leadingIcon = option.icon, showSelectedCheck = false)
+        }
+    }
+    if (LocalShowDescriptions.current) AnimatedContent(options[active].desc, label = "layoutHint") {
+        Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -1172,14 +1079,22 @@ private fun SiteItem(
     dragHandleModifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
-
+    var deleting by remember { mutableStateOf(false) }
+    if (deleting) WtaAlertDialog(
+        onDismissRequest = { deleting = false },
+        icon = Icons.Outlined.Delete, title = Strings.multiWebDeleteSite, text = site.name.ifBlank { site.url },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text(Strings.cancel) } },
+        confirmButton = {
+            TextButton(onClick = { deleting = false; onDelete() }) { Text(Strings.delete, color = MaterialTheme.colorScheme.error) }
+        }
+    )
+    val colors = MaterialTheme.colorScheme
+    val fill by animateColorAsState(if (site.enabled) colors.surfaceContainerLow else colors.surfaceContainer,
+        MaterialTheme.motionScheme.fastEffectsSpec(), label = "siteVisibility")
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = if (site.enabled)
-            MaterialTheme.colorScheme.surfaceContainerLow
-        else
-            MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
+        shape = MaterialTheme.shapes.large,
+        color = fill,
         tonalElevation = 0.dp
     ) {
         Row(
@@ -1191,9 +1106,9 @@ private fun SiteItem(
 
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .size(46.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(colors.primaryContainer)
                     .then(dragHandleModifier),
                 contentAlignment = Alignment.Center
             ) {
@@ -1211,7 +1126,8 @@ private fun SiteItem(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClickLabel = Strings.edit, onClick = onEdit)
+                .padding(vertical = 5.dp)) {
                 Text(
                     site.name.ifBlank { Strings.multiWebTypeExisting },
                     style = MaterialTheme.typography.bodyMedium,
@@ -1241,18 +1157,17 @@ private fun SiteItem(
                 }
             }
 
+            if (!site.enabled) Icon(Icons.Outlined.VisibilityOff, Strings.multiWebOff,
+                tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Box {
-                IconButton(
-                    onClick = { showMenu = true },
-                    modifier = Modifier.size(32.dp)
-                ) {
+                IconButton(onClick = { showMenu = true }) {
                     Icon(
                         Icons.Default.MoreVert, Strings.more,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                DropdownMenu(
+                WtaDropdownMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false }
                 ) {
@@ -1274,7 +1189,6 @@ private fun SiteItem(
                         }
                     )
                     if (onMoveUp != null || onMoveDown != null) {
-                        HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(Strings.multiWebMoveUp) },
                             onClick = { showMenu = false; onMoveUp?.invoke() },
@@ -1288,10 +1202,9 @@ private fun SiteItem(
                             enabled = onMoveDown != null
                         )
                     }
-                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(Strings.multiWebDeleteSite, color = MaterialTheme.colorScheme.error) },
-                        onClick = { showMenu = false; onDelete() },
+                        onClick = { showMenu = false; deleting = true },
                         leadingIcon = {
                             Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
@@ -1311,71 +1224,26 @@ private fun MultiWebIntSlider(
     range: IntRange,
     onValueChange: (Int) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                value.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        WtaAdaptiveChoices(range.map { it.toString() }, value.coerceIn(range) - range.first, true) {
+            onValueChange(range.first + it)
         }
-        if (LocalShowDescriptions.current) {
-            Text(
-                hint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onValueChange(it.roundToInt().coerceIn(range.first, range.last)) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0)
-        )
+        if (LocalShowDescriptions.current) Text(hint, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun MultiWebCardHeightSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit
-) {
-    val percent = (MULTI_WEB_DEFAULT_CARD_ASPECT / value * 100f).roundToInt().coerceIn(40, 100)
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(Strings.multiWebCardHeight, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "$percent%",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        if (LocalShowDescriptions.current) {
-            Text(
-                Strings.multiWebCardHeightHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Slider(
-            value = value,
-            onValueChange = { raw ->
-                val snapped = (raw * 5f).roundToInt() / 5f
-                onValueChange(snapped.coerceIn(MULTI_WEB_DEFAULT_CARD_ASPECT, 2.8f))
-            },
-            valueRange = MULTI_WEB_DEFAULT_CARD_ASPECT..2.8f,
-            steps = 7
-        )
+private fun MultiWebCardHeightSlider(value: Float, onValueChange: (Float) -> Unit) {
+    val base = MULTI_WEB_DEFAULT_CARD_ASPECT * 100f
+    val range = (base / MULTI_WEB_MAX_CARD_ASPECT).roundToInt()..(base / MULTI_WEB_MIN_CARD_ASPECT).roundToInt()
+    val percent = (base / resolvedCardAspect(value)).roundToInt().coerceIn(range)
+    WtaFineSlider(Strings.multiWebCardHeight, percent, range, Modifier.padding(top = 12.dp), display = "$percent%") {
+        onValueChange(resolvedCardAspect(base / it))
     }
+    if (LocalShowDescriptions.current) Text(Strings.multiWebCardHeightHint,
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 private fun List<MultiWebSite>.reindexed(): List<MultiWebSite> =

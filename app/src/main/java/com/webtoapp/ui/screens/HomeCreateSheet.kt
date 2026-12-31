@@ -80,8 +80,8 @@ internal fun CreateAppSheet(
                     modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleLargeEmphasized
                 )
-                WtaIconButton({ searching = true }, Icons.Outlined.Search, Strings.createFindType)
-                WtaIconButton({ closeWith(onDismiss) }, Icons.Outlined.Close, Strings.close)
+                ToolIconButton({ searching = true }, Icons.Outlined.Search, Strings.createFindType)
+                ToolIconButton({ closeWith(onDismiss) }, Icons.Outlined.Close, Strings.close)
             }
             val list = Modifier.fillMaxWidth().weight(1f, fill = false)
             if (advanced) {
@@ -131,7 +131,7 @@ private fun ColumnScope.CreateSearch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
     ) {
-        WtaIconButton(onBack, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back)
+        ToolIconButton(onBack, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back)
         WtaTextField(
             value = query,
             onValueChange = { query = it },
@@ -144,7 +144,7 @@ private fun ColumnScope.CreateSearch(
             }),
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    WtaIconButton({ query = ""; request.requestFocus() }, Icons.Outlined.Close, Strings.clear)
+                    ToolIconButton({ query = ""; request.requestFocus() }, Icons.Outlined.Close, Strings.clear)
                 }
             }
         )
@@ -190,8 +190,7 @@ private fun CreateGroups(
                     )
                 }
                 WtaSettingCard {
-                    items.forEachIndexed { index, route ->
-                        if (index > 0) WtaSectionDivider()
+                    items.forEach { route ->
                         WtaSettingRow(
                             title = route.title(),
                             titleStyle = MaterialTheme.typography.titleSmallEmphasized,
@@ -199,9 +198,7 @@ private fun CreateGroups(
                             showIconPlate = false,
                             iconContent = {
                                 if (route == CreateRoute.Widget) {
-                                    Box(Modifier.size(WtaSize.IconPlate), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Outlined.Widgets, null, Modifier.size(WtaSize.Icon), tint = colors.primary)
-                                    }
+                                    ToolGlyph(Icons.Outlined.Widgets)
                                 } else {
                                     HomeTypeIcon(route.type, Modifier.size(WtaSize.IconPlate), Modifier.size(WtaSize.Icon))
                                 }

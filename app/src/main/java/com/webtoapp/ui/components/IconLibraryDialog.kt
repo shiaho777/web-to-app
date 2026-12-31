@@ -12,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -222,7 +221,7 @@ private fun IconLibraryContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item(key = "actions", span = { GridItemSpan(maxLineSpan) }) {
-                    OutlinedCard(
+                    androidx.compose.material3.Card(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         WtaSettingRow(
@@ -302,7 +301,6 @@ private fun IconGridItem(
         modifier = modifier.aspectRatio(1f)
             .wtaPressScale(interaction, 0.94f)
             .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
     ) {
         AsyncImage(
             model = icon.path,

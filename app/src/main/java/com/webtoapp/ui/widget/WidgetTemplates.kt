@@ -1,5 +1,6 @@
 package com.webtoapp.ui.widget
 
+import androidx.compose.material3.ColorScheme
 import android.content.Context
 import android.os.BatteryManager
 import android.os.StatFs
@@ -42,7 +43,7 @@ internal data class TemplateOptions(
     val title: String = "",
     val body: String = "",
     val date: Int = 0,
-    val color: Int = 0,
+    val color: Int = -1,
     val sundayFirst: Boolean = false,
     val checks: List<Int> = emptyList()
 ) {
@@ -72,7 +73,8 @@ internal data class WidgetFacts(
     val today: Calendar,
     val battery: Int? = null,
     val freeBytes: Long = 0,
-    val totalBytes: Long = 0
+    val totalBytes: Long = 0,
+    val palette: ColorScheme? = null
 ) {
     companion object {
         fun read(context: Context, device: Boolean): WidgetFacts {

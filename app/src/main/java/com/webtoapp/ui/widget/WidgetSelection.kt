@@ -48,10 +48,9 @@ internal fun WidgetBrowser(model: WidgetEditorModel, layer: WidgetLayer, html: S
         }
     }
     BackHandler(onBack = back)
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(if (html == null) Strings.appTypeWeb else Strings.htmlFile) },
-            navigationIcon = { WtaIconButton(back, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back) },
-            actions = {
+    WtaScreen(
+        title = if (html == null) Strings.appTypeWeb else Strings.htmlFile,
+        onBack = back, actions = {
                 WtaIconButton({ ready = null; web.reload() }, Icons.Outlined.Refresh, Strings.refresh)
                 WtaButton({
                     val url = if (html == null) web.url?.let(::webAddress) else ""
@@ -63,9 +62,9 @@ internal fun WidgetBrowser(model: WidgetEditorModel, layer: WidgetLayer, html: S
                         model.capture = LayerCapture(source, web.snapshot(), html)
                     }
                 }, Strings.multiWebCrop, enabled = ready == true)
-            })
-    }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).imePadding()) {
+        }
+    ) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { WidgetHint(Strings.widgetSourceHint) }
             if (ready == false) Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error)
             Box(Modifier.fillMaxWidth().height(4.dp)) {
@@ -85,14 +84,11 @@ internal fun WidgetCrop(model: WidgetEditorModel, capture: LayerCapture) {
         if (model.browser == null) model.replacing = null
     }
     BackHandler(onBack = close)
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(Strings.multiWebCrop) }, navigationIcon = {
-            WtaIconButton(close, Icons.AutoMirrored.Outlined.ArrowBack, Strings.back)
-        }, actions = {
-            TextButton(onClick = { region = Region() }) { Text(Strings.btnReset) }
-        })
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val tones = MaterialTheme.colorScheme
+    WtaScreen(title = Strings.multiWebCrop, onBack = close, actions = {
+        TextButton(onClick = { region = Region() }) { Text(Strings.btnReset) }
+    }) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             WidgetHint(Strings.widgetCropHint)
             Box(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center) {
@@ -107,13 +103,16 @@ internal fun WidgetCrop(model: WidgetEditorModel, capture: LayerCapture) {
                         }
                     }) {
                         val rect = region.bounds(size.width, size.height)
-                        val shade = Color.Black.copy(alpha = .6f)
+                        val shade = tones.scrim.copy(alpha = .58f)
                         drawRect(shade, size = Size(size.width, rect.top))
                         drawRect(shade, Offset(0f, rect.bottom), Size(size.width, size.height - rect.bottom))
                         drawRect(shade, Offset(0f, rect.top), Size(rect.left, rect.height()))
                         drawRect(shade, Offset(rect.right, rect.top), Size(size.width - rect.right, rect.height()))
-                        drawRect(Color.White, Offset(rect.left, rect.top), Size(rect.width(), rect.height()),
+                        drawRect(tones.primaryContainer, Offset(rect.left, rect.top), Size(rect.width(), rect.height()),
                             style = Stroke(2.dp.toPx()))
+                        for (x in listOf(rect.left, rect.right)) for (y in listOf(rect.top, rect.bottom)) {
+                            drawCircle(tones.primary, 5.dp.toPx(), Offset(x, y))
+                        }
                     }
                 }
             }

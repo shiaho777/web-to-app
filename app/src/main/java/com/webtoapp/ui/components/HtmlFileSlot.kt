@@ -1,6 +1,5 @@
 package com.webtoapp.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -16,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.HtmlFile
-import com.webtoapp.ui.design.wtaPressScale
 import com.webtoapp.ui.theme.LocalShowDescriptions
 
 @Composable
@@ -37,10 +35,9 @@ internal fun HtmlFileSlot(
         onClick = onSelect,
         enabled = enabled,
         interactionSource = interaction,
-        modifier = modifier.fillMaxWidth().wtaPressScale(interaction, 0.985f),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = colors.primaryContainer.copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.5f))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),

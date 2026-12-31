@@ -1,5 +1,10 @@
 package com.webtoapp.ui.widget
 
+import android.content.res.Configuration
+import kotlinx.coroutines.flow.first
+import com.webtoapp.ui.theme.tonalSurfaces
+import com.webtoapp.ui.appearance.appearanceColors
+import com.webtoapp.ui.appearance.AppearanceStore
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -19,9 +24,15 @@ internal class WidgetStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("desktop_cards", Context.MODE_PRIVATE)
     private val root = File(context.filesDir, "desktop_cards")
 
-    fun factsFor(card: DesktopCard): WidgetFacts? {
+    suspend fun factsFor(card: DesktopCard): WidgetFacts? {
         if (card.layers.none { it.template != null }) return null
-        return WidgetFacts.read(context, card.layers.any { it.template?.type == TemplateType.DEVICE })
+        val facts = WidgetFacts.read(context, card.layers.any { it.template?.type == TemplateType.DEVICE })
+        if (card.layers.none { it.template?.color == -1 }) return facts
+        val appearance = AppearanceStore(context.applicationContext).settings.first()
+        val colors = context.appearanceColors(appearance.key, appearance.tint)
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val dark = appearance.darkMode.isDark(night == Configuration.UI_MODE_NIGHT_YES)
+        return facts.copy(palette = (if (dark) colors.dark else colors.light).tonalSurfaces())
     }
 
     fun saveEditor(card: DesktopCard): DesktopCard = synchronized(files) {

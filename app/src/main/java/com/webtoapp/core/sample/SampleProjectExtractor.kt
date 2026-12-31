@@ -26,7 +26,7 @@ object SampleProjectExtractor {
     private const val TAG = "SampleProjectExtractor"
     private const val SAMPLES_DIR = "sample_projects"
 
-    private const val SAMPLE_CONTENT_VERSION = 9
+    private const val SAMPLE_CONTENT_VERSION = 10
 
     private val extractionLocks = ConcurrentHashMap<String, Mutex>()
     private val hiddenAssetsLock = Any()
