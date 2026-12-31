@@ -154,6 +154,26 @@ class WebDownloadTransferTest {
     }
 
     @Test
+    fun `media request credentials stay on the original origin and cannot override ranges`() {
+        withServer({ _, _, socket -> send(socket, "200 OK", data) }) { target, targetRequests ->
+            withServer({ _, _, socket ->
+                socket.getOutputStream().write("HTTP/1.1 302 Found\r\nLocation: $target\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+            }) { original, sourceRequests ->
+                val transfer = WebDownloadTransfer(headersFor = { url ->
+                    if (url.port.toString() == original.substringAfterLast(':')) {
+                        mapOf("Authorization" to "test", "Range" to "bytes=200-", "Cookie" to "private=1")
+                    } else emptyMap()
+                })
+                assertThat(transfer.open(original, "Test agent", null).use { it.readBytes() }).isEqualTo(data)
+                assertThat(sourceRequests.single().headers["authorization"]).isEqualTo("test")
+                assertThat(sourceRequests.single().headers["range"]).isNull()
+                assertThat(targetRequests.single().headers["authorization"]).isNull()
+                assertThat(targetRequests.single().headers["cookie"]).isNull()
+            }
+        }
+    }
+
+    @Test
     fun `slow HTTPS combines concurrent ranges without skipping or repeating bytes`() {
         val (server, client) = tls()
         val logs = CopyOnWriteArrayList<String>()

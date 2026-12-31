@@ -112,8 +112,19 @@ class UpdateRoutesTest {
     }
 
     @Test
+    fun `missing release checksum still requires an APK container`() = runBlocking<Unit> {
+        val target = folder.newFile().apply { writeText("previous") }
+        val failure = runCatching {
+            ApkUpdateInstaller.downloadToFile(apk, target, null, client { 200 to "<html>rate limit</html>" }) {}
+        }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(java.io.IOException::class.java)
+        assertThat(target.readText()).isEqualTo("previous")
+    }
+
+    @Test
     fun `mirror resumes the partial APK when GitHub fails`() = runBlocking<Unit> {
-        val target = folder.newFile().apply { writeText("a") }
+        val target = folder.newFile()
+        java.io.File(target.path + ".part").writeText("a")
         val calls = mutableListOf<String>()
         val client = client {
             calls += it.url.toString()
@@ -159,11 +170,12 @@ class UpdateRoutesTest {
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(if (direct) 200 else 206)
+                .apply { if (!direct) header("Content-Range", "bytes 2-5/6") }
                 .message("test")
                 .body(source.buffer().asResponseBody(contentLength = data.length.toLong()))
                 .build()
         }.build()
-        ApkUpdateInstaller.downloadToFile(apk, target, null, client) {}
+        ApkUpdateInstaller.downloadToFile(apk, target, "bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721", client) {}
         assertThat(calls).containsExactly(apk, "$mirror$apk").inOrder()
         assertThat(target.readText()).isEqualTo("abcdef")
     }
@@ -175,6 +187,7 @@ class UpdateRoutesTest {
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)
                 .code(code)
+                .apply { if (code == 206) header("Content-Range", "bytes 1-2/3") }
                 .message("test")
                 .body(body.toResponseBody())
                 .build()

@@ -8,13 +8,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import com.webtoapp.core.network.NetworkModule
 import okhttp3.OkHttpClient
-import okhttp3.Request
+import okhttp3.Call
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -42,8 +40,7 @@ object DependencyDownloadEngine {
 
     enum class Outcome { SUCCESS, FAILED, SOURCE_REJECTED, SLOW, CORRUPT }
 
-    private val rejectedSourceCodes = setOf(401, 403, 404, 410, 416, 451)
-    private val rejectedRangeCodes = setOf(400, 403, 416)
+    private val activeCall = AtomicReference<Call?>()
 
     val DEFAULT_TASK: TaskId = "__default__"
 
@@ -148,7 +145,6 @@ object DependencyDownloadEngine {
             return (bytesDelta * 1000 / timeDelta).coerceAtLeast(0)
         }
 
-        fun latestBytes(): Long = samples.peekLast()?.second ?: 0L
     }
 
     private fun calculateEta(remaining: Long, speed: Long): Long {
@@ -185,6 +181,7 @@ object DependencyDownloadEngine {
 
     fun cancel(taskId: TaskId = DEFAULT_TASK) {
         _cancelled.set(true)
+        activeCall.get()?.cancel()
         _paused.set(false)
         emit(taskId, State.Idle)
         _states.value = _states.value - taskId
@@ -204,7 +201,6 @@ object DependencyDownloadEngine {
         downloadMutex.withLock {
             val fileName = url.substringAfterLast("/")
             val tempFile = File(destFile.parentFile, "${destFile.name}.tmp")
-            var downloadedBytes = 0L
             val startTime = System.currentTimeMillis()
             val speedTracker = SpeedTracker()
             val totalHint = java.util.concurrent.atomic.AtomicLong(-1L)
@@ -216,17 +212,6 @@ object DependencyDownloadEngine {
             _cancelled.set(false)
 
             try {
-
-                if (tempFile.exists()) {
-                    downloadedBytes = tempFile.length()
-                }
-
-                val request = Request.Builder().url(url).build()
-                val initialRequest = if (downloadedBytes > 0) {
-                    AppLogger.i(TAG, "断点续传: 从 $downloadedBytes 字节继续 ($displayName)")
-                    request.newBuilder().header("Range", "bytes=$downloadedBytes-").build()
-                } else request
-                val activeCall = AtomicReference(client.newCall(initialRequest))
 
                 val watchdog = Thread {
                     try {
@@ -240,7 +225,7 @@ object DependencyDownloadEngine {
                                     TAG,
                                     "$displayName 源 ${(now - lastProgressAt.get()) / 1000}s 无数据，放弃该源 [task=$taskId]"
                                 )
-                                activeCall.get().cancel()
+                                activeCall.get()?.cancel()
                                 break
                             }
                             if (!switchWhenSlow) continue
@@ -256,7 +241,7 @@ object DependencyDownloadEngine {
                                     TAG,
                                     "$displayName 源速度 ${formatSpeed(speed)} 持续低于 ${formatSpeed(SLOW_THRESHOLD_BYTES_PER_SEC)}，放弃该源 [task=$taskId]"
                                 )
-                                activeCall.get().cancel()
+                                activeCall.get()?.cancel()
                                 break
                             }
                         }
@@ -265,141 +250,36 @@ object DependencyDownloadEngine {
                 }.apply { isDaemon = true; name = "wta-dl-watchdog"; start() }
 
                 try {
-                    var response = activeCall.get().execute()
-                    if (downloadedBytes > 0 && response.code in rejectedRangeCodes) {
-                        AppLogger.i(TAG, "${response.request.url.host} rejected Range with HTTP ${response.code}, retrying from byte zero")
-                        response.close()
-                        val restartCall = client.newCall(request)
-                        activeCall.set(restartCall)
-                        if (slowAbort.get() || _cancelled.get()) restartCall.cancel()
-                        downloadedBytes = 0L
-                        response = restartCall.execute()
-                    }
-
-                    if (!response.isSuccessful) {
-                        val code = response.code
-                        val host = response.request.url.host
-                        AppLogger.e(TAG, "下载失败: $host HTTP $code - $url [task=$taskId]")
-                        if (!switchWhenSlow) {
-                            val message = Strings.downloadFailedHttp.replace("%d", code.toString())
-                            emit(taskId, State.Error("$message ($host)"))
-                        }
-                        response.close()
-                        return@withLock if (code in rejectedSourceCodes) Outcome.SOURCE_REJECTED else Outcome.FAILED
-                    }
-
-                    val body = response.body ?: run {
-                        emit(taskId, State.Error(Strings.downloadReturnedEmpty))
-                        response.close()
-                        return@withLock Outcome.FAILED
-                    }
-
-                    body.use { responseBody ->
-                        val contentLength = responseBody.contentLength()
-                        val totalBytes = if (response.code == 206) {
-                            if (contentLength >= 0) downloadedBytes + contentLength else -1
-                        } else {
-                            contentLength
-                        }
-                        totalHint.set(totalBytes)
-
-                        val outputStream = if (response.code == 206) {
-                            FileOutputStream(tempFile, true)
-                        } else {
-                            downloadedBytes = 0
-                            FileOutputStream(tempFile)
-                        }
-
-                        var lastThrottleTime = 0L
-
-                        outputStream.use { fos ->
-                            val buffer = ByteArray(8192)
-                            responseBody.byteStream().use { inputStream ->
-                                var bytesRead: Int
-
-                                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-
-                                    while (_paused.get()) {
-                                        if (_cancelled.get()) {
-                                            throw kotlinx.coroutines.CancellationException("cancelled by user [task=$taskId]")
-                                        }
-                                        lastProgressAt.set(System.currentTimeMillis())
-                                        delay(PAUSE_CHECK_MS)
-                                        if (!isActive) return@withLock Outcome.FAILED
-                                    }
-                                    if (_cancelled.get()) {
-                                        throw kotlinx.coroutines.CancellationException("cancelled by user [task=$taskId]")
-                                    }
-
-                                    fos.write(buffer, 0, bytesRead)
-                                    downloadedBytes += bytesRead
-
-                                    speedTracker.recordSample(downloadedBytes)
-                                    lastProgressAt.set(System.currentTimeMillis())
-
-                                    val now = System.currentTimeMillis()
-                                    if (now - lastThrottleTime >= THROTTLE_MS) {
-                                        lastThrottleTime = now
-
-                                        val speed = speedTracker.calculateSpeed()
-                                        val remaining = if (totalBytes > 0) totalBytes - downloadedBytes else -1
-                                        val eta = calculateEta(remaining, speed)
-                                        val progress = if (totalBytes > 0) {
-                                            (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
-                                        } else 0f
-
-                                        emit(taskId, State.Downloading(
-                                            url = url,
-                                            displayName = displayName,
-                                            fileName = fileName,
-                                            bytesDownloaded = downloadedBytes,
-                                            totalBytes = totalBytes,
-                                            progress = progress,
-                                            speedBytesPerSec = speed,
-                                            etaSeconds = eta,
-                                            startTimeMillis = startTime,
-                                            isPaused = false
-                                        ))
-                                    }
-                                }
+                    var lastThrottleTime = 0L
+                    ArtifactDownload.fetch(
+                        client, listOf(url), destFile, expectedSha256, partial = tempFile, attempts = 1,
+                        onCall = { activeCall.set(it) },
+                        checkActive = {
+                            while (_paused.get() && !_cancelled.get()) {
+                                lastProgressAt.set(System.currentTimeMillis())
+                                delay(PAUSE_CHECK_MS)
                             }
-                        }
-                    }
-
-                    val expected = totalHint.get()
-                    if (expected > 0 && tempFile.length() != expected) {
-                        AppLogger.e(TAG, "$displayName 大小不匹配: expected=$expected actual=${tempFile.length()} [task=$taskId]")
-                        tempFile.delete()
-                        emit(taskId, State.Error(
-                            Strings.downloadNameFailed
-                                .replaceFirst("%s", displayName)
-                                .replaceFirst("%s", "size mismatch: expected $expected bytes, got ${tempFile.length()}")
-                        ))
-                        return@withLock Outcome.FAILED
-                    }
-
-                    if (expectedSha256 != null) {
-                        emit(taskId, State.Verifying(displayName))
-                        val actual = sha256Of(tempFile)
-                        if (actual == null || !actual.equals(expectedSha256, ignoreCase = true)) {
-                            AppLogger.e(
-                                TAG,
-                                "$displayName 完整性校验失败: expected=${expectedSha256.take(16)}… " +
-                                    "actual=${actual?.take(16) ?: "unreadable"}… [task=$taskId]"
-                            )
-                            tempFile.delete()
-                            emit(taskId, State.Error(
-                                Strings.downloadIntegrityFailed.replaceFirst("%s", displayName)
+                            if (_cancelled.get()) throw kotlinx.coroutines.CancellationException()
+                            if (slowAbort.get()) throw IOException("Slow source")
+                        },
+                        verifying = { emit(taskId, State.Verifying(displayName)) }
+                    ) {
+                        val now = System.currentTimeMillis()
+                        totalHint.set(it.total)
+                        speedTracker.recordSample(it.received)
+                        lastProgressAt.set(now)
+                        if (now - lastThrottleTime >= THROTTLE_MS || it.received == it.total) {
+                            lastThrottleTime = now
+                            val speed = speedTracker.calculateSpeed()
+                            emit(taskId, State.Downloading(
+                                url, displayName, fileName, it.received, it.total, it.fraction,
+                                speed, calculateEta(it.total - it.received, speed), startTime, false
                             ))
-                            return@withLock Outcome.CORRUPT
                         }
-                        AppLogger.i(TAG, "$displayName SHA-256 校验通过 [task=$taskId]")
                     }
-
-                    if (!tempFile.renameTo(destFile)) throw IOException(destFile.name)
-                    AppLogger.i(TAG, "$displayName 下载完成: ${destFile.length()} 字节")
                     Outcome.SUCCESS
                 } finally {
+                    activeCall.set(null)
                     watchdogDone.set(true)
                     watchdog.interrupt()
                 }
@@ -409,7 +289,12 @@ object DependencyDownloadEngine {
                 _states.value = _states.value - taskId
                 throw e
             } catch (e: Exception) {
-                if (slowAbort.get()) {
+                if (e is ArtifactDownload.Corrupt) {
+                    Outcome.CORRUPT
+                } else if (e is ArtifactDownload.HttpFailure && e.permanent) {
+                    if (!switchWhenSlow) emit(taskId, State.Error(e.message.orEmpty()))
+                    Outcome.SOURCE_REJECTED
+                } else if (slowAbort.get()) {
                     AppLogger.w(TAG, "$displayName 源过慢已中断，交由调用方切换源 [task=$taskId]")
                     Outcome.SLOW
                 } else {
@@ -435,17 +320,22 @@ object DependencyDownloadEngine {
             publishState(State.Idle)
             return false
         }
-        var lastOutcome = Outcome.FAILED
+        fun discardUnverifiedPartial(url: String) {
+            if (expectedSha256For?.invoke(url) == null) {
+                File(destFile.parentFile, "${destFile.name}.tmp").delete()
+                File(destFile.parentFile, "${destFile.name}.tmp.resume").delete()
+            }
+        }
         for ((urlIndex, url) in urls.withIndex()) {
             val hasMoreSources = urlIndex < urls.lastIndex
             val sourceName = if (urls.size > 1) {
                 String.format(Strings.pyDownloadSourceLabel, displayName, urlIndex + 1, urls.size)
             } else displayName
-            AppLogger.i(TAG, "Attempting to download $sourceName: $url")
+            AppLogger.i(TAG, "Attempting to download $sourceName")
 
             var attempt = 0
             while (true) {
-                lastOutcome = fetch?.invoke(url, sourceName) ?: downloadFileEx(
+                val lastOutcome = fetch?.invoke(url, sourceName) ?: downloadFileEx(
                     url, destFile, sourceName, context,
                     expectedSha256 = expectedSha256For?.invoke(url),
                     switchWhenSlow = hasMoreSources
@@ -454,7 +344,7 @@ object DependencyDownloadEngine {
 
                 if (lastOutcome == Outcome.SOURCE_REJECTED) {
                     if (hasMoreSources) {
-                        File(destFile.parentFile, "${destFile.name}.tmp").delete()
+                        discardUnverifiedPartial(url)
                         AppLogger.i(TAG, "$sourceName rejected the request, switching to next source")
                         publishState(State.Idle)
                     }
@@ -493,11 +383,12 @@ object DependencyDownloadEngine {
 
                 if (++attempt < maxRetryPerUrl) {
                     AppLogger.i(TAG, "$sourceName download failed, retrying in ${retryDelayMs / 1000}s ($attempt/$maxRetryPerUrl)")
-                    kotlinx.coroutines.delay(retryDelayMs)
+                    delay(retryDelayMs)
+                    if (_cancelled.get()) throw kotlinx.coroutines.CancellationException()
                     publishState(State.Idle)
                 } else {
                     if (hasMoreSources) {
-                        File(destFile.parentFile, "${destFile.name}.tmp").delete()
+                        discardUnverifiedPartial(url)
                         AppLogger.i(TAG, "$sourceName failed, switching to next source...")
                         publishState(State.Idle)
                     }

@@ -1,5 +1,4 @@
 import argparse
-import hashlib
 import json
 import shutil
 import subprocess
@@ -7,6 +6,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+from artifact_download import pinned
 from runtime_pack import TARGETS, KINDS, pack, executable_name
 
 
@@ -25,23 +25,7 @@ def notice(filename, repo, source, tag):
 
 def fetch(spec):
     name = spec.get("asset") or spec["url"].rsplit("/", 1)[1]
-    path = inputs / name
-    temp = inputs / (name + ".part")
-    if not path.exists():
-        if "repo" in spec:
-            run("gh", "release", "download", spec["tag"], "-R", spec["repo"], "-p", name, "-O", temp, "--clobber")
-        else:
-            run("curl", "--proto", "=https", "--proto-redir", "=https", "-fsSL", "--retry", "4", "-o", temp, spec["url"])
-    algo = "sha512" if "sha512" in spec else "sha256"
-    data = hashlib.new(algo)
-    with (path if path.exists() else temp).open("rb") as fp:
-        for chunk in iter(lambda: fp.read(1048576), b""):
-            data.update(chunk)
-    if data.hexdigest() != spec[algo]:
-        raise ValueError(f"Digest mismatch for {name}")
-    if not path.exists():
-        temp.replace(path)
-    return path
+    return pinned(inputs / name, spec)
 
 
 def extract(path, root, strip=0, exclude=()):

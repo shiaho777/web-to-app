@@ -29,7 +29,7 @@ internal class DesktopTemplates(context: Context) {
             .readTimeout(8, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
             .followSslRedirects(false)
-            .build())
+            .build(), cache = directory)
     }
     private val engineClient by lazy {
         NetworkModule.downloadClient.newBuilder()

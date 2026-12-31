@@ -21,6 +21,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.buffer
+import okio.source
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,8 +118,28 @@ class GeckoExportTest {
         val dir = File(requireNotNull(path))
         val context = ApplicationProvider.getApplicationContext<Context>()
         val files = EngineFileManager(context)
-        val downloader = GeckoEngineDownloader(context, files)
-        for (abi in abis) downloader.installArchive(File(dir, "$abi.aar"), abi, version)
+        val requests = mutableListOf<String>()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val abi = request.url.pathSegments.last().removePrefix("geckoview-").removeSuffix("-$version.aar")
+            val file = File(dir, "$abi.aar")
+            val direct = request.url.host == "maven.mozilla.org"
+            val offset = if (direct) 0L else 65536L
+            requests.add(abi)
+            assertThat(request.header("Range")).isEqualTo(if (direct) null else "bytes=$offset-")
+            val source = if (direct) {
+                okio.Buffer().write(file.inputStream().use { it.readNBytes(65536) })
+            } else {
+                file.source().buffer().apply { skip(offset) }
+            }
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")
+                .code(if (direct) 200 else 206)
+                .apply { if (!direct) header("Content-Range", "bytes $offset-${file.length() - 1}/${file.length()}") }
+                .body(source.asResponseBody(contentLength = file.length() - offset)).build()
+        }.build()
+        val downloader = GeckoEngineDownloader(context, files, client)
+        for (abi in abis) assertThat(downloader.download(abi)).isTrue()
+        assertThat(requests).containsExactlyElementsIn(abis.flatMap { listOf(it, it) }).inOrder()
         val omni = files.getOmniJaFile(type)
         ZipFile(File(dir, "armeabi-v7a.aar")).use { archive ->
             archive.getInputStream(archive.getEntry("assets/omni.ja")).use { input ->

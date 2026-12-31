@@ -673,7 +673,19 @@ class ApkBuilder(private val context: Context) {
             }
 
             if (config.engineType == "GECKOVIEW") {
-                GeckoExport.ensure(context, abiFilters, onProgress)
+                currentStage = BuildStage.RESOURCE_PREP
+                try {
+                    GeckoExport.ensure(context, abiFilters, onProgress)
+                } catch (error: java.io.IOException) {
+                    return@withContext failBuild(
+                        logger = logger,
+                        stage = currentStage,
+                        cause = BuildFailureCause.RUNTIME_PREPARATION_FAILED,
+                        message = error.message ?: Strings.engineGeckoNotDownloaded,
+                        throwable = error,
+                        details = mapOf("engine" to config.engineType, "abis" to abiFilters.joinToString())
+                    )
+                }
             }
 
             logger.section("Incremental Build Plan")
@@ -3135,6 +3147,7 @@ enum class BuildStage(val label: String) {
 enum class BuildFailureCause {
     TEMPLATE_UNAVAILABLE,
     INPUT_PRECHECK_FAILED,
+    RUNTIME_PREPARATION_FAILED,
     UNSIGNED_OUTPUT_INVALID,
     ARTIFACT_VERIFICATION_FAILED,
     SIGNING_EXCEPTION,

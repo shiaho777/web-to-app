@@ -14,7 +14,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.URL
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object MediaSaver {
 
@@ -80,32 +80,7 @@ object MediaSaver {
         mimeType: String? = null,
         progressCallback: ProgressCallback? = null,
         albumName: String = AlbumFolderName.DEFAULT
-    ): SaveResult = withContext(Dispatchers.IO) {
-        try {
-            val scheme = runCatching { URL(url).protocol?.lowercase() }.getOrNull()
-            if (scheme != "http" && scheme != "https") {
-                return@withContext SaveResult.Error("Only HTTP(S) URLs can be saved to the gallery")
-            }
-
-            val connection = URL(url).openConnection()
-            connection.connectTimeout = 30000
-            connection.readTimeout = 30000
-
-            val actualMimeType = mimeType ?: connection.contentType ?: guessMimeType(fileName)
-            val mediaType = getMediaType(actualMimeType) ?: getMediaTypeByExtension(fileName)
-                ?: return@withContext SaveResult.Error("Unsupported media type")
-
-            val contentLength = connection.getContentLengthCompat()
-            progressCallback?.onStart(contentLength)
-
-            connection.getInputStream().use { inputStream ->
-                saveToGalleryWithProgress(context, inputStream, fileName, actualMimeType, mediaType, contentLength, progressCallback, albumName)
-            }
-        } catch (e: Exception) {
-            progressCallback?.onError(e.message ?: "Unknown error")
-            SaveResult.Error("Download failed: ${e.message}")
-        }
-    }
+    ): SaveResult = saveFromUrlWithHeaders(context, url, fileName, emptyMap(), mimeType, progressCallback, albumName)
 
     suspend fun saveFromUrl(
         context: Context,
@@ -125,35 +100,23 @@ object MediaSaver {
         albumName: String = AlbumFolderName.DEFAULT
     ): SaveResult = withContext(Dispatchers.IO) {
         try {
-            val connection = URL(url).openConnection() as java.net.HttpURLConnection
-            connection.connectTimeout = 30000
-            connection.readTimeout = 30000
-            connection.requestMethod = "GET"
-
-            headers.forEach { (key, value) ->
-                connection.setRequestProperty(key, value)
-            }
-
-            if (!headers.containsKey("User-Agent")) {
-                connection.setRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36")
-            }
-
-            val responseCode = connection.responseCode
-            if (responseCode != java.net.HttpURLConnection.HTTP_OK) {
-                progressCallback?.onError(Strings.httpErrorCode(responseCode))
-                return@withContext SaveResult.Error(Strings.httpErrorCode(responseCode))
-            }
-
-            val actualMimeType = mimeType ?: connection.contentType ?: guessMimeType(fileName)
-            val mediaType = getMediaType(actualMimeType) ?: getMediaTypeByExtension(fileName)
-                ?: return@withContext SaveResult.Error("Unsupported media type")
-
-            val contentLength = connection.getContentLengthCompat()
-            progressCallback?.onStart(contentLength)
-
-            connection.inputStream.use { inputStream ->
-                saveToGalleryWithProgress(context, inputStream, fileName, actualMimeType, mediaType, contentLength, progressCallback, albumName)
+            val original = url.toHttpUrlOrNull()
+                ?: return@withContext SaveResult.Error("Only HTTP(S) URLs can be saved to the gallery")
+            val agent = headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                ?: "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36"
+            val referrer = headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value
+            val transfer = WebDownloadTransfer(
+                headersFor = {
+                    if (it.scheme == original.scheme && it.host == original.host && it.port == original.port) headers else emptyMap()
+                },
+                statusError = { Strings.httpErrorCode(it) }
+            )
+            transfer.open(url, agent, referrer).use { input ->
+                val actual = mimeType ?: input.mime.ifBlank { guessMimeType(fileName) }
+                val type = getMediaType(actual) ?: getMediaTypeByExtension(fileName)
+                    ?: return@withContext SaveResult.Error("Unsupported media type")
+                progressCallback?.onStart(input.totalBytes)
+                saveToGalleryWithProgress(context, input, fileName, actual, type, input.totalBytes, progressCallback, albumName)
             }
         } catch (e: Exception) {
             progressCallback?.onError(e.message ?: "Unknown error")
@@ -440,14 +403,6 @@ object MediaSaver {
                 "mka" -> "audio/x-matroska"
                 else -> "application/octet-stream"
             }
-    }
-
-    private fun java.net.URLConnection.getContentLengthCompat(): Long {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            contentLengthLong
-        } else {
-            contentLength.toLong()
-        }
     }
 
     fun isMediaFile(mimeType: String?, fileName: String? = null): Boolean {

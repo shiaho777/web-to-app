@@ -3,7 +3,17 @@ import io
 import json
 import tarfile
 from pathlib import PurePosixPath
-from urllib.request import urlopen
+from artifact_download import pinned
+
+
+PINS = {
+    "apcu-5.1.24.tgz": "5c28a55b27082c69657e25b7ecf553e2cf6b74ec3fa77d6b76f4fb982e001e43",
+    "igbinary-3.2.16.tgz": "8bf25d465abc7973d9e2c9a3039a5f8eea635b23bc1477017ff3999ff95836da",
+    "msgpack-3.0.0.tgz": "55306a84797d399c6b269181ec484634f18bea1330bbd9d7405043c597de69cd",
+    "redis-6.1.0.tgz": "f10405f639fe415e9ed4ec99538e72c90694d8dbd62868edcfcd6a453466b48c",
+    "xdebug-3.4.2.tgz": "a043888c86e1526ac5ddb220d37ed3a1809e79a16bbb059b9c7e2d2f83b43cc1",
+    "yaml-2.2.4.tgz": "8eb353baf87f15b1b62ac6eb71c8b589685958a1fe8b0e3d22ac59560d0e8913",
+}
 
 
 def populate(root, target, cache):
@@ -19,14 +29,7 @@ def populate(root, target, cache):
         package = f"{name}-{version}"
         path = cache / (package + ".tgz")
         limit = 32 * 1024 * 1024
-        if not path.exists():
-            with urlopen("https://pecl.php.net/get/" + path.name, timeout=60) as response:
-                if not response.url.startswith("https://"):
-                    raise ValueError(response.url)
-                data = response.read(limit + 1)
-            if len(data) > limit:
-                raise ValueError(path)
-            path.write_bytes(data)
+        pinned(path, {"url": "https://pecl.php.net/get/" + path.name, "sha256": PINS[path.name]}, limit)
         data = path.read_bytes()
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
             size = 0

@@ -1,10 +1,10 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.core.download.ArtifactDownload
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.network.NetworkModule
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -114,31 +114,18 @@ internal class DesktopNodePrebuilds(private val pack: DesktopEnginePack, private
         val name = asset.getString("name")
         val size = asset.getLong("size")
         require(size in 1..limit) { Strings.desktopCorrupt }
-        val temp = File.createTempFile("addon-", ".tgz", destination.parentFile)
+        val temp = File(pack.file.parentFile, name)
         try {
-            val hash = MessageDigest.getInstance("SHA-256")
-            request("https://github.com/$repository/releases/download/v$version/$name").use { response ->
-                if (response.code in setOf(403,404,429) || response.code in 500..599) return false
-                check(response.isSuccessful) { "$key · HTTP " + response.code }
-                val input = requireNotNull(response.body).byteStream()
-                temp.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(65536)
-                    var count = 0L
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        count += n
-                        require(count <= size) { Strings.desktopCorrupt }
-                        hash.update(buffer,0,n)
-                        output.write(buffer,0,n)
-                    }
-                    require(count == size) { Strings.desktopCorrupt }
-                }
-            }
-            val digest = asset.optString("digest")
-            if (digest.isNotEmpty() && digest != "null") {
-                require(digest == "sha256:" + hash.digest().joinToString("") { "%02x".format(it) }) { Strings.desktopCorrupt }
+            val digest = asset.optString("digest").takeUnless { it.isBlank() || it == "null" }
+            require(digest == null || digest.startsWith("sha256:")) { Strings.desktopCorrupt }
+            val url = "https://github.com/$repository/releases/download/v$version/$name"
+            val routes = if (digest != null) listOf(url, "https://v6.gh-proxy.org/$url") else listOf(url)
+            try {
+                ArtifactDownload.fetch(NetworkModule.downloadClient, routes, temp,
+                    digest?.removePrefix("sha256:"), size)
+            } catch (error: ArtifactDownload.HttpFailure) {
+                if (error.status in setOf(403, 404, 429) || error.status in 500..599) return false
+                throw error
             }
             check(destination.mkdirs() || destination.isDirectory)
             TarArchiveInputStream(GZIPInputStream(temp.inputStream().buffered())).use { archive ->

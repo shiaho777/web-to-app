@@ -1,6 +1,10 @@
 package com.webtoapp.core.desktopbuilder
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
+import com.webtoapp.core.network.NetworkModule
+import com.webtoapp.core.network.DownloadMirrorPreference
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import com.webtoapp.core.frontend.PackageManager
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.linux.HostProcessLauncher
@@ -115,7 +119,7 @@ internal class DesktopResolver(
                     "node" -> node(stage, output)
                     "php" -> composer(stage, output)
                     "python" -> wheels(stage, output)
-                    "go" -> DesktopGoModules.prepare(stage, output)
+                    "go" -> DesktopGoModules.prepare(stage, output, DownloadMirrorPreference.prefersChina(context))
                 }
                 currentCoroutineContext().ensureActive()
                 check(output.renameTo(ready)) { Strings.desktopCacheError }
@@ -256,6 +260,26 @@ internal class DesktopResolver(
         return output
     }
 
+    private suspend fun downloadSource(root: File, cache: File) {
+        val asset = JSONObject(File(root, "asset.json").readText())
+        val url = asset.getString("url").toHttpUrl()
+        val digest = asset.getString("sha256")
+        require(url.isHttps && url.host == "files.pythonhosted.org" && url.port == 443 &&
+            url.username.isEmpty() && url.password.isEmpty() && url.encodedPath.startsWith("/packages/") &&
+            url.query == null && url.fragment == null && digest.matches(Regex("[0-9a-f]{64}"))) { Strings.desktopCorrupt }
+        val routes = buildList {
+            if (DownloadMirrorPreference.prefersChina(context)) {
+                add("https://pypi.tuna.tsinghua.edu.cn" + url.encodedPath)
+            }
+            add(url.toString())
+        }
+        ArtifactDownload.fetch(
+            NetworkModule.downloadClient.newBuilder().followRedirects(false).build(), routes,
+            File(root, "source.tar.gz"), digest, asset.getLong("size"), 128L * 1024 * 1024,
+            partial = File(cache, "$digest.part")
+        )
+    }
+
     private suspend fun wheels(stage: File, output: File) {
         val req = File(stage,"requirements.txt")
         if (req.length() == 0L) return
@@ -316,6 +340,9 @@ internal class DesktopResolver(
                 progress(Strings.desktopCompile + " · " + missing)
                 val root = File(stage,"native-" + attempted.size)
                 check(root.mkdir()) { Strings.desktopCacheError }
+                val (resolved,resolveError) = execute(listOf("resolve",missing,root.path))
+                check(resolved == 0) { failure(resolveError) }
+                downloadSource(root, pipCache)
                 val (prepared,prepareError) = execute(listOf("prepare",missing,root.path))
                 check(prepared == 0) { failure(prepareError) }
                 val plan = JSONObject(File(root,"plan.json").readText()).getJSONArray("extensions")

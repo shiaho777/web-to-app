@@ -1,5 +1,6 @@
 package com.webtoapp.core.bgm
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.data.model.BgmItem
@@ -7,9 +8,7 @@ import com.webtoapp.util.BgmStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.webtoapp.core.network.NetworkModule
-import okhttp3.Request
 import java.io.File
-import java.io.FileOutputStream
 
 object OnlineMusicDownloader {
 
@@ -43,7 +42,6 @@ object OnlineMusicDownloader {
                     return@withContext createBgmItem(track, musicFile, bgmDir, safeName)
                 }
 
-                AppLogger.i(TAG, "开始下载音乐: $playUrl")
                 val downloadSuccess = downloadFile(playUrl, musicFile) { progress ->
                     onProgress?.invoke(progress * 0.8f)
                 }
@@ -78,6 +76,8 @@ object OnlineMusicDownloader {
                 onProgress?.invoke(1.0f)
                 createBgmItem(track, musicFile, bgmDir, safeName, coverFile)
 
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "下载音乐异常", e)
                 null
@@ -85,47 +85,16 @@ object OnlineMusicDownloader {
         }
     }
 
-    private fun downloadFile(
+    private suspend fun downloadFile(
         url: String,
         destFile: File,
         onProgress: ((Float) -> Unit)? = null
     ): Boolean {
         return try {
-            val request = Request.Builder()
-                .url(url)
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                .build()
-
-            val response = client.newCall(request).execute()
-
-            if (!response.isSuccessful) {
-                AppLogger.e(TAG, "下载失败: ${response.code}")
-                return false
-            }
-
-            val body = response.body ?: return false
-            val contentLength = body.contentLength()
-
-            body.byteStream().use { input ->
-                FileOutputStream(destFile).use { output ->
-                    val buffer = ByteArray(8192)
-                    var bytesRead: Int
-                    var totalBytesRead = 0L
-
-                    while (input.read(buffer).also { bytesRead = it } != -1) {
-                        output.write(buffer, 0, bytesRead)
-                        totalBytesRead += bytesRead
-
-                        if (contentLength > 0) {
-                            onProgress?.invoke(totalBytesRead.toFloat() / contentLength)
-                        }
-                    }
-                }
-            }
-
-            destFile.exists() && destFile.length() > 0
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "下载文件异常: $url", e)
+            ArtifactDownload.fetch(client, listOf(url), destFile) { onProgress?.invoke(it.fraction) }
+            true
+        } catch (e: java.io.IOException) {
+            AppLogger.e(TAG, "下载文件异常", e)
             false
         }
     }
@@ -174,8 +143,6 @@ object OnlineMusicDownloader {
         }
     }
 
-    // Shared with the library scanner so a downloaded track is always visible in the
-    // selector, whatever extension detectExtension picked for it.
     private val MUSIC_EXTENSIONS = BgmStorage.MUSIC_EXTENSIONS
 
     fun isMusicDownloaded(context: Context, track: OnlineMusicTrack): Boolean {

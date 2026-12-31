@@ -29,6 +29,7 @@ import javax.net.ssl.SSLPeerUnverifiedException
 
 internal class WebDownloadTransfer(
     private val client: OkHttpClient = defaultClient,
+    private val headersFor: (HttpUrl) -> Map<String, String> = { emptyMap() },
     private val cookieFor: (HttpUrl) -> String? = { null },
     private val statusError: (Int) -> String = { "HTTP $it" },
     private val transferError: String = "Download failed",
@@ -117,6 +118,11 @@ internal class WebDownloadTransfer(
 
     private fun request(url: HttpUrl, userAgent: String, referrer: String?): Request.Builder =
         Request.Builder().url(url).get().tag(Timing::class.java, Timing(nanoTime)).header("Accept-Encoding", "identity").apply {
+            headersFor(url).forEach { (name, value) ->
+                if (name.lowercase() !in setOf("range", "if-range", "accept-encoding", "host", "content-length", "referer")) {
+                    header(name, value)
+                }
+            }
             if (userAgent.isNotBlank()) header("User-Agent", userAgent)
             cookieFor(url)?.takeIf(String::isNotBlank)?.let { header("Cookie", it) }
             referrer?.let { header("Referer", it) }

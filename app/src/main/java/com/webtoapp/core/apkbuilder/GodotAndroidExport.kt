@@ -1,5 +1,6 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.core.download.ArtifactDownload
 import android.content.Context
 import com.webtoapp.core.network.NetworkModule
 import com.webtoapp.core.shell.GodotAndroidRuntime
@@ -14,7 +15,6 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import okhttp3.Request
 
 internal object GodotAndroidExport {
     const val packEntry = "assets/" + GodotAndroidRuntime.assetPath
@@ -83,38 +83,13 @@ internal object GodotAndroidExport {
         ) return archive
 
         com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("Godot $version")
-        val download = File.createTempFile("godot-", ".aar", directory)
-        try {
-            val url = "https://repo.maven.apache.org/maven2/org/godotengine/godot/$version/godot-$version.aar"
-            val request = Request.Builder().url(url).build()
-            NetworkModule.downloadClient.newCall(request).execute().use { response ->
-                check(response.isSuccessful) { "Godot download HTTP ${response.code}" }
-                val body = checkNotNull(response.body)
-                val digest = MessageDigest.getInstance("SHA-256")
-                val length = body.byteStream().use { input ->
-                    download.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var copied = 0L
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read == -1) break
-                            copied += read
-                            check(copied <= runtimeSize) { "Unexpected Godot download size" }
-                            digest.update(buffer, 0, read)
-                            output.write(buffer, 0, read)
-                        }
-                        copied
-                    }
-                }
-                check(length == runtimeSize && digest.digest().toHexString() == runtimeSha256) {
-                    "Godot runtime checksum mismatch"
-                }
-            }
-            check(download.renameTo(archive)) { "Could not install the Godot runtime cache" }
-            return archive
-        } finally {
-            download.delete()
-        }
+        val path = "org/godotengine/godot/$version/godot-$version.aar"
+        ArtifactDownload.fetch(
+            NetworkModule.downloadClient,
+            listOf("https://repo.maven.apache.org/maven2/$path", "https://repo1.maven.org/maven2/$path"),
+            archive, runtimeSha256, runtimeSize
+        )
+        return archive
     }
 
     private fun hashRuntime(input: InputStream): String {
