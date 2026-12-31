@@ -4,6 +4,11 @@ import android.content.Context
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.data.model.MultiWebSite
+import com.webtoapp.data.model.MultiWebConfig
+import com.webtoapp.data.model.UserScript
+import com.webtoapp.data.model.SplashConfig
 import com.google.common.truth.Truth.assertThat
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -208,5 +213,54 @@ class WebAppDaoTest {
 
     private companion object {
         const val MIGRATION_DB = "home-sort-migration"
+    }
+
+    @Test
+    fun projectLookupsPreserveIdentityAndDoNotRewriteUnrelatedSettings() = runTest {
+        val app = WebApp(name = "first", url = "https://one", entryId = "key", entrySigner = "original",
+            packageName = "org.example.one", updatedAt = 1L)
+        val id = dao.insert(app)
+        dao.insert(app.copy(name = "second", updatedAt = 2L))
+        dao.insert(app.copy(name = "third", updatedAt = 3L))
+        assertThat(dao.entryMatches("key")).hasSize(2)
+        assertThat(dao.entryProjects().first().map { it.name }).containsExactly("third", "second", "first").inOrder()
+        assertThat(dao.projectNames(id)).containsExactly("second", "third")
+        assertThat(dao.projectNames(null)).hasSize(3)
+        assertThat(dao.renameProject(id, "stale", "new", null, 5)).isEqualTo(0)
+        assertThat(dao.renameProject(id, "first", "second", null, 5)).isEqualTo(0)
+        val sql = db.openHelper.writableDatabase
+        val raw = """{"javaScriptEnabled":false,"futureOption":"unchanged"}"""
+        sql.execSQL("UPDATE web_apps SET webViewConfig = ? WHERE id = ?", arrayOf(raw, id))
+        assertThat(dao.renameProject(id, "first", "new", "org.other", 5)).isEqualTo(1)
+        sql.query("SELECT webViewConfig FROM web_apps WHERE id = $id").use {
+            assertThat(it.moveToFirst()).isTrue()
+            assertThat(it.getString(0)).isEqualTo(raw)
+        }
+        val current = checkNotNull(dao.getWebAppById(id))
+        assertThat(current.packageName).isEqualTo(app.packageName)
+        assertThat(current.updatedAt).isEqualTo(5L)
+        assertThat(dao.updatePreservingPublishedIdentity(current.copy(entrySigner = null, entryId = "new"), null)).isTrue()
+        assertThat(dao.storedIdentity(id)).isEqualTo(StoredProjectIdentity("key", "original", app.packageName, null))
+    }
+
+    @Test
+    fun fileReferencesIncludeSharedMediaAndScriptsInsideSites() = runTest {
+        val app = WebApp(name = "base", url = "https://one")
+        val web = WebViewConfig(injectScripts = listOf(UserScript(code = "FILE_REF:script.js")))
+        val sites = MultiWebConfig(sites = listOf(MultiWebSite(webViewConfig = web)))
+        dao.insert(app)
+        val id = dao.insert(app.copy(iconPath = "shared.png", splashConfig = SplashConfig(mediaPath = "intro.mp4"),
+            webViewConfig = web))
+        dao.insert(app.copy(appType = AppType.MULTI_WEB, multiWebConfig = sites))
+        assertThat(dao.usesIcon("shared.png")).isTrue()
+        assertThat(dao.usesIcon("unknown")).isFalse()
+        assertThat(dao.splashConfigs().map { it?.mediaPath }).containsExactly("intro.mp4")
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("UPDATE web_apps SET webViewConfig = replace(webViewConfig, 'FILE_REF:', ? ) WHERE id = ?",
+            arrayOf("\u0046ILE_REF:", id))
+        val sources = dao.scriptSources("FILE_REF:")
+        assertThat(sources).hasSize(2)
+        assertThat(sources.single { it.multiWebConfig == null }.webViewConfig.injectScripts).isEqualTo(web.injectScripts)
+        assertThat(sources.single { it.multiWebConfig != null }.multiWebConfig).isEqualTo(sites)
     }
 }

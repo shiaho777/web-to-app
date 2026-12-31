@@ -3,6 +3,7 @@ package com.webtoapp.core.host.files
 import android.content.Context
 import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.script.UserScriptStorage
+import com.webtoapp.data.dao.ProjectScriptSources
 import com.webtoapp.data.model.WebApp
 import java.io.File
 
@@ -32,7 +33,9 @@ internal class EditorScriptFiles(private val context: Context, private val previ
     fun discard() = created.forEach(::remove)
 
     companion object {
-        private fun references(app: WebApp) = (app.webViewConfig.injectScripts +
+        private fun references(app: WebApp) = references(ProjectScriptSources(app.webViewConfig, app.multiWebConfig))
+
+        private fun references(app: ProjectScriptSources) = (app.webViewConfig.injectScripts +
             app.multiWebConfig?.sites.orEmpty().flatMap { it.webViewConfig?.injectScripts.orEmpty() })
             .map { it.code }
             .filter(UserScriptStorage::isFileReference)
@@ -64,7 +67,7 @@ internal class EditorScriptFiles(private val context: Context, private val previ
             return complete
         }
 
-        fun removeUnused(context: Context, candidates: Set<String>, apps: List<WebApp>) {
+        fun removeUnused(context: Context, candidates: Set<String>, apps: List<ProjectScriptSources>) {
             if (candidates.isEmpty()) return
             val unused = candidates - apps.flatMap { references(it) }.toSet()
             val directory = File(context.filesDir, "user_scripts")

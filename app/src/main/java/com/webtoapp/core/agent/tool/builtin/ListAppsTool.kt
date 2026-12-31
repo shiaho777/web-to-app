@@ -22,7 +22,7 @@ class ListAppsTool : Tool {
 
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val query = args.get("query")?.asString?.trim().orEmpty()
-        val apps = ctx.appRepository.allWebApps.first()
+        val apps = ctx.appRepository.entryProjects().first()
         val filtered = if (query.isEmpty()) apps
             else apps.filter { it.name.contains(query, ignoreCase = true) }
         if (filtered.isEmpty()) {

@@ -1,5 +1,6 @@
 package com.webtoapp.data.converter
 
+import com.webtoapp.data.model.WebViewConfig
 import com.google.common.truth.Truth.assertThat
 import com.google.gson.JsonParser
 import com.webtoapp.core.activation.ActivationCode
@@ -198,8 +199,6 @@ class ConvertersTest {
 
     @Test
     fun `enum decoding accepts the serialized name that encoding emits`() {
-        // NotificationType declares lowercase @SerializedName values, so this is the
-        // on-disk representation Gson writes.
         val encoded = """{"notificationConfig":{"type":"web_api"}}"""
 
         val decoded = converters.toApkExportConfig(encoded)
@@ -230,5 +229,31 @@ class ConvertersTest {
         val encoded = Converters.toJson(DnsProvider.ADGUARD)
 
         assertThat(Converters.fromJson<DnsProvider>(encoded)).isEqualTo(DnsProvider.ADGUARD)
+    }
+
+    @Test
+    fun defaultReadsRemainIndependentAndCustomFieldsSurvive() {
+        val value = converters.fromWebViewConfig(WebViewConfig())
+        val first = converters.toWebViewConfig(value)
+        val next = converters.toWebViewConfig(value)
+        assertThat(first).isEqualTo(WebViewConfig())
+        assertThat(first).isNotSameInstanceAs(next)
+        val custom = first.copy(javaScriptEnabled = false, hideToolbar = true)
+        assertThat(converters.toWebViewConfig(converters.fromWebViewConfig(custom))).isEqualTo(custom)
+        assertThat(converters.toWebViewConfig(value)).isEqualTo(first)
+        assertThat(converters.toSplashConfig("null")).isNull()
+        assertThat(converters.fromStringList(null)).isEqualTo("[]")
+        assertThat(converters.toActivationCodeList("[]")).isEmpty()
+    }
+
+    @Test
+    fun mergeNeverModifiesThePatchOrSharedDefaults() {
+        val defaults = JsonParser.parseString("""{"nested":{"a":1,"b":2},"items":[1]}""")
+        val patch = JsonParser.parseString("""{"nested":{"a":7,"b":null},"items":false}""")
+        val merged = Converters.mergeMissingDefaults(defaults, patch).asJsonObject
+        assertThat(merged.getAsJsonObject("nested").get("b").asInt).isEqualTo(2)
+        merged.getAsJsonArray("items").add(3)
+        assertThat(defaults.asJsonObject.getAsJsonArray("items").size()).isEqualTo(1)
+        assertThat(patch.asJsonObject.getAsJsonObject("nested").get("b").isJsonNull).isTrue()
     }
 }

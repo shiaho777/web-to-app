@@ -15,7 +15,6 @@ import com.webtoapp.core.logging.AppLogger
 import com.webtoapp.core.shell.ShellModeManager
 import com.webtoapp.core.startup.AppStartupManager
 import com.webtoapp.core.startup.BackgroundServicesStartup
-import com.webtoapp.core.startup.LegacyHttpUrlMigrationStartup
 import com.webtoapp.core.startup.LoggingStartup
 import com.webtoapp.core.startup.RuntimeWarmupStartup
 import com.webtoapp.core.startup.SecurityStartup
@@ -137,15 +136,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             runtimeWarmupStartup = RuntimeWarmupStartup(
                 appContext = this,
             ),
-            legacyHttpUrlMigrationStartup = LegacyHttpUrlMigrationStartup(
-                context = this,
-                webAppRepository = webAppRepository,
-            ),
-            backgroundServicesStartup = BackgroundServicesStartup(
-                healthMonitor = healthMonitor,
-                screenshotService = screenshotService,
-            ),
-            database = database,
+            backgroundServicesStartup = BackgroundServicesStartup { healthMonitor },
         ).also { it.initialize(appScope) }
 
         appScope.launch {

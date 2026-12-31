@@ -5,6 +5,7 @@ import com.webtoapp.data.model.NotificationAccess
 import android.content.Context
 import com.webtoapp.core.apkbuilder.BuildMetadataWriter
 import com.webtoapp.core.host.files.EditorScriptFiles
+import com.webtoapp.core.script.UserScriptStorage
 import com.webtoapp.core.host.html.HtmlHistory
 import com.webtoapp.core.host.files.ProjectCopyFiles
 import com.webtoapp.data.home.ProjectNames
@@ -13,7 +14,6 @@ import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.webtoapp.core.i18n.Strings
@@ -66,6 +66,14 @@ class WebAppRepository(
             else candidate.copy(entryId = com.webtoapp.core.lightentry.EntryIdentity.newId(), entrySigner = null)
         return project.copy(id = webAppDao.insert(project))
     }
+
+    fun entryProjects() = webAppDao.entryProjects()
+
+    internal suspend fun scriptSources() = webAppDao.scriptSources(UserScriptStorage.FILE_REF_PREFIX)
+
+    internal suspend fun usesIcon(path: String) = webAppDao.usesIcon(path)
+
+    internal suspend fun usesSplash(path: String) = webAppDao.splashConfigs().any { it?.mediaPath == path }
 
     suspend fun entryMatches(entryId: String) = webAppDao.entryMatches(entryId)
 
@@ -194,7 +202,7 @@ class WebAppRepository(
     private val projectNamesLock = Mutex()
 
     private suspend fun availableNames(except: Long? = null): ProjectNames =
-        ProjectNames(allWebAppSummaries.first().filterNot { it.id == except }.map { it.name })
+        ProjectNames(webAppDao.projectNames(except))
 
     suspend fun renameWebApp(id: Long, newName: String): Boolean = withContext(Dispatchers.IO) {
         projectNamesLock.withLock {
@@ -204,7 +212,9 @@ class WebAppRepository(
             require(name.isNotEmpty()) { Strings.pleaseEnterAppName }
             require(!availableNames(id).conflicts(name)) { Strings.projectNameConflict }
             val packageName = context?.let { BuildMetadataWriter.findLegacyAutomaticPackageName(it, app) }
-            if (!webAppDao.renameProject(app, name, packageName)) throw IOException(Strings.projectCopySourceUnavailable)
+            if (webAppDao.renameProject(id, app.name, name, packageName, System.currentTimeMillis()) != 1) {
+                throw IOException(Strings.projectCopySourceUnavailable)
+            }
             true
         }
     }

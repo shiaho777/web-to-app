@@ -37,25 +37,11 @@ class Converters {
 
     companion object {
 
-        /**
-         * Enum handling for persisted JSON.
-         *
-         * Writing delegates to Gson, which emits the [SerializedName] value when a constant
-         * declares one. Reading must therefore accept that same value: resolving by constant
-         * name alone mapped `"web_api"` to no constant at all, so every load of a stored
-         * [com.webtoapp.data.model.NotificationType.WEB_API] silently degraded to `NONE`.
-         * Because [ApkExportConfig] round-trips through this Gson on every Room read/write,
-         * the setting was lost as soon as it was saved.
-         *
-         * Values that match no constant still fall back to the first one, so JSON written by
-         * a newer build stays loadable instead of nulling a non-null Kotlin field.
-         */
         private val lenientEnumAdapterFactory = object : TypeAdapterFactory {
             override fun <T : Any?> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T>? {
                 val rawType = type.rawType
                 val enumClass = when {
                     rawType.isEnum -> rawType
-                    // Constants with a body compile to an anonymous subclass of the enum.
                     rawType.superclass?.isEnum == true -> rawType.superclass
                     else -> return null
                 }
@@ -102,9 +88,10 @@ class Converters {
                 .create()
         }
 
-        fun <T> toJson(value: T?): String = gson.toJson(value)
+        fun <T> toJson(value: T?): String = if (value == null) "null" else gson.toJson(value)
 
         inline fun <reified T> fromJson(value: String): T? {
+            if (value == "null") return null
             return try {
                 gson.fromJson(value, T::class.java)
             } catch (e: Exception) {
@@ -123,40 +110,32 @@ class Converters {
                 val defaultJson = defaultJsonCache.getOrPut(clazz) {
                     gson.toJsonTree(default)
                 }
-                val merged = mergeMissingDefaults(defaultJson, parsed)
+                val merged = fillMissingDefaults(defaultJson, parsed)
                 gson.fromJson(merged, clazz) ?: default
             } catch (e: Exception) {
                 default
             }
         }
 
+        internal fun mergeMissingDefaults(defaults: JsonElement, current: JsonElement?): JsonElement =
+            fillMissingDefaults(defaults, current?.deepCopy())
+
         @PublishedApi
-        internal fun mergeMissingDefaults(defaults: JsonElement, current: JsonElement?): JsonElement {
-            if (!defaults.isJsonObject) {
-                return current?.deepCopy() ?: defaults.deepCopy()
-            }
-
-            val merged = JsonObject()
-            val currentObj = if (current != null && current.isJsonObject) current.asJsonObject else JsonObject()
-
-            currentObj.entrySet().forEach { (key, value) ->
-                merged.add(key, value)
-            }
-
-            defaults.asJsonObject.entrySet().forEach { (key, defaultValue) ->
-                val currentValue = if (merged.has(key)) merged.get(key) else null
-                if (currentValue == null || currentValue.isJsonNull) {
+        internal fun fillMissingDefaults(defaults: JsonElement, current: JsonElement?): JsonElement {
+            if (!defaults.isJsonObject) return current ?: defaults.deepCopy()
+            val merged = if (current != null && current.isJsonObject) current.asJsonObject else JsonObject()
+            for ((key, defaultValue) in defaults.asJsonObject.entrySet()) {
+                val value = merged.get(key)
+                if (value == null || value.isJsonNull || !isTypeCompatible(defaultValue, value)) {
                     merged.add(key, defaultValue.deepCopy())
-                } else if (!isTypeCompatible(defaultValue, currentValue)) {
-
-                    merged.add(key, defaultValue.deepCopy())
-                } else {
-                    merged.add(key, mergeMissingDefaults(defaultValue, currentValue))
+                } else if (defaultValue.isJsonObject) {
+                    fillMissingDefaults(defaultValue, value)
                 }
             }
-
             return merged
         }
+
+        private val defaultWebViewJson by lazy { gson.toJson(WebViewConfig()) }
 
         private fun isTypeCompatible(default: JsonElement, current: JsonElement): Boolean {
             if (default.isJsonObject && !current.isJsonObject) return false
@@ -169,11 +148,12 @@ class Converters {
 
     @TypeConverter
     fun fromStringList(value: List<String>?): String {
-        return gson.toJson(value ?: emptyList<String>())
+        return if (value.isNullOrEmpty()) "[]" else gson.toJson(value)
     }
 
     @TypeConverter
     fun toStringList(value: String): List<String> {
+        if (value == "[]" || value == "null") return emptyList()
         return try {
             val parsed = JsonParser.parseString(value)
             if (!parsed.isJsonArray) return emptyList()
@@ -201,6 +181,7 @@ class Converters {
 
     @TypeConverter
     fun toWebViewConfig(value: String): WebViewConfig {
+        if (value == defaultWebViewJson) return WebViewConfig()
         val config = fromJsonOrDefault(value, WebViewConfig())
 
         return if (config.landscapeMode && config.orientationMode == com.webtoapp.data.model.OrientationMode.PORTRAIT) {
@@ -264,12 +245,12 @@ class Converters {
 
     @TypeConverter
     fun fromActivationCodeList(value: List<ActivationCode>?): String {
-        val safeList = value ?: emptyList()
-        return gson.toJson(safeList.map { gson.toJsonTree(it) })
+        return if (value.isNullOrEmpty()) "[]" else gson.toJson(value)
     }
 
     @TypeConverter
     fun toActivationCodeList(value: String): List<ActivationCode> {
+        if (value == "[]" || value == "null") return emptyList()
         return try {
             val parsed = JsonParser.parseString(value)
             if (!parsed.isJsonArray) return emptyList()

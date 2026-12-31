@@ -1,5 +1,7 @@
 package com.webtoapp.core.apkbuilder
 
+import java.io.File
+import java.util.zip.ZipFile
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -38,18 +40,10 @@ class ZipAlignerTest {
         assertThat(ZipAligner.verifyNativeLibAlignment(output)).isTrue()
     }
 
-    /**
-     * Regression: entries written by java.util.zip with unknown sizes (putNextEntry
-     * without size/crc — every DEFLATED entry this pipeline writes) carry bit-3 and
-     * compressedSize=0 in the local file header. The old forward LFH scan advanced
-     * into the compressed stream on such an entry and bailed out reporting
-     * "verified" without ever reaching the lib/ entries.
-     */
     @Test
     fun `verify detects misaligned native lib behind data-descriptor entries`() {
         val apk = temp.newFile("untested.apk")
         ZipOutputStream(apk.outputStream()).use { zipOut ->
-            // DEFLATED with unknown sizes → bit-3 data descriptor + LFH compressedSize=0.
             zipOut.putNextEntry(ZipEntry("META-INF/com/android/build/gradle/app-metadata.properties"))
             zipOut.write(ByteArray(4_096) { (it % 251).toByte() })
             zipOut.closeEntry()
@@ -57,7 +51,6 @@ class ZipAlignerTest {
             zipOut.write(ByteArray(8_192) { (it % 241).toByte() })
             zipOut.closeEntry()
 
-            // STORED native lib landing at a misaligned offset (no padding extra).
             val data = ByteArray(100) { it.toByte() }
             val entry = ZipEntry("lib/arm64-v8a/libtest.so")
             entry.method = ZipEntry.STORED
@@ -69,8 +62,6 @@ class ZipAlignerTest {
             zipOut.closeEntry()
         }
 
-        // The lib entry above was written without alignment padding, so it must be
-        // reported as misaligned — the old scan returned true here without looking.
         assertThat(ZipAligner.verifyNativeLibAlignment(apk)).isFalse()
 
         val output = temp.newFile("realigned.apk")
@@ -78,22 +69,10 @@ class ZipAlignerTest {
         assertThat(ZipAligner.verifyNativeLibAlignment(output)).isTrue()
     }
 
-    /**
-     * Regression: the shell template is built with packaging.jniLibs.useLegacyPackaging=true,
-     * so every template lib/ entry is DEFLATED and the manifest ships extractNativeLibs=true.
-     * PackageManager extracts such libs to nativeLibraryDir at install — the zip data offset
-     * is never mmap'd — therefore a compressed lib has no alignment requirement. Failing on
-     * stored=false here made EVERY export abort after the central-directory verifier started
-     * actually reaching lib/ (issue: "Native lib is not 16KB zip-aligned ... stored=false").
-     * Only STORED libs (injected runtimes like libnode.so) can be mapped in place and must
-     * sit on the 16KB boundary.
-     */
     @Test
     fun `verify accepts deflated native libs that are extracted at install`() {
         val apk = temp.newFile("deflated-lib.apk")
         ZipOutputStream(apk.outputStream()).use { zipOut ->
-            // DEFLATED via java.util.zip: bit-3 data descriptor, LFH compressedSize=0 —
-            // exactly what the AGP-built template carries.
             zipOut.putNextEntry(ZipEntry("lib/arm64-v8a/libandroidx.graphics.path.so"))
             zipOut.write(ByteArray(4_096) { (it % 251).toByte() })
             zipOut.closeEntry()
@@ -103,5 +82,75 @@ class ZipAlignerTest {
         }
 
         assertThat(ZipAligner.verifyNativeLibAlignment(apk)).isTrue()
+    }
+
+    @Test
+    fun alignmentPreservesDeflatedBytesAndVerifiesStoredResources() {
+        val input = temp.newFile("source.apk")
+        val output = temp.newFile("aligned.apk")
+        val bytes = ByteArray(512 * 1024) { (it % 71).toByte() }
+        ZipOutputStream(input.outputStream()).use { zip ->
+            zip.setLevel(0)
+            zip.putNextEntry(ZipEntry("classes.dex"))
+            zip.write(bytes)
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("assets/empty"))
+            zip.closeEntry()
+            zip.setLevel(9)
+            zip.putNextEntry(ZipEntry("assets/文档.txt"))
+            zip.write(bytes)
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("resources.arsc"))
+            zip.write(bytes)
+            zip.closeEntry()
+        }
+        assertThat(ZipAligner.align(input, output)).isTrue()
+        assertThat(ZipAligner.verifyAlignment(output)).isTrue()
+        ZipFile(input).use { original ->
+            ZipFile(output).use { aligned ->
+                for (entry in original.entries()) {
+                    val result = aligned.getEntry(entry.name)
+                    assertThat(result.crc).isEqualTo(entry.crc)
+                    if (entry.name != "resources.arsc") {
+                        assertThat(result.compressedSize).isEqualTo(entry.compressedSize)
+                        assertThat(result.method).isEqualTo(ZipEntry.DEFLATED)
+                    }
+                    assertThat(aligned.getInputStream(result).use { it.readBytes() })
+                        .isEqualTo(original.getInputStream(entry).use { it.readBytes() })
+                }
+            }
+        }
+        val source = input.readBytes()
+        val target = output.readBytes()
+        val length = ZipFile(input).use { it.getEntry("classes.dex").compressedSize.toInt() }
+        val offset = target.indexOfSlice("classes.dex".toByteArray()) + "classes.dex".length
+        assertThat(target.copyOfRange(offset, offset + length)).isEqualTo(source.copyOfRange(41, 41 + length))
+    }
+
+    private fun ByteArray.indexOfSlice(needle: ByteArray) =
+        indices.first { offset -> needle.indices.all { this[offset + it] == needle[it] } }
+
+    @Test
+    fun corruptDataCannotReplaceTheOriginalApk() {
+        val input = temp.newFile("corrupt.apk")
+        ZipOutputStream(input.outputStream()).use { zip ->
+            zip.setLevel(0)
+            zip.putNextEntry(ZipEntry("classes.dex"))
+            zip.write(ByteArray(4096))
+            zip.closeEntry()
+            val data = byteArrayOf(1, 2, 3)
+            zip.putNextEntry(ZipEntry("lib/arm64-v8a/bad.so").apply {
+                method = ZipEntry.STORED
+                size = data.size.toLong()
+                crc = CRC32().apply { update(data) }.value
+            })
+            zip.write(data)
+            zip.closeEntry()
+        }
+        val damaged = input.readBytes().apply { this[64] = 1 }
+        input.writeBytes(damaged)
+        assertThat(ZipAligner.alignInPlace(input)).isFalse()
+        assertThat(input.readBytes()).isEqualTo(damaged)
+        assertThat(File(input.parentFile, input.name + ".aligned").exists()).isFalse()
     }
 }

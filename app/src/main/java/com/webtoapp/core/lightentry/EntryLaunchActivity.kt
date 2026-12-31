@@ -18,7 +18,7 @@ import com.webtoapp.data.repository.WebAppRepository
 import org.koin.android.ext.android.inject
 import com.webtoapp.core.host.AdvancedAppTypes
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.dao.EntryProject
 import com.webtoapp.ui.appearance.HostAppearanceTheme
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.screens.DataBackupScreen
@@ -77,7 +77,7 @@ class EntryLaunchActivity : ComponentActivity() {
         finish()
     }
 
-    private suspend fun open(app: WebApp) {
+    private suspend fun open(app: EntryProject) {
         if (AdvancedAppTypes.awaitUsable(this, app.appType)) {
             startActivity(WebViewActivity.buildShortcutLaunchIntent(this, app.id))
         } else {
@@ -93,8 +93,8 @@ class EntryLaunchActivity : ComponentActivity() {
                 if (backup) {
                     DataBackupScreen(koinViewModel(), onBack = { finish() })
                 } else {
-                    val apps by projects.allWebApps.collectAsState(initial = emptyList())
-                    var selected by remember { mutableStateOf<WebApp?>(null) }
+                    val apps by remember(projects) { projects.entryProjects() }.collectAsState(initial = emptyList())
+                    var selected by remember { mutableStateOf<EntryProject?>(null) }
                     WtaScreen(title = Strings.entryMode, onBack = { finish() }) { _ ->
                         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {

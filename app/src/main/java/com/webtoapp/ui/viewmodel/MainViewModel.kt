@@ -579,10 +579,9 @@ class MainViewModel(
         val oldScripts = EditorScriptFiles.replaced(previous, saved)
         if (oldIcon == null && oldSplash == null && oldScripts.isEmpty()) return
         try {
-            val apps = repository.allWebApps.first()
-            if (oldIcon != null && apps.none { it.iconPath == oldIcon }) IconStorage.deleteIcon(oldIcon)
-            if (oldSplash != null && apps.none { it.splashConfig?.mediaPath == oldSplash }) SplashStorage.deleteMedia(oldSplash)
-            EditorScriptFiles.removeUnused(getApplication(), oldScripts, apps)
+            if (oldIcon != null && !repository.usesIcon(oldIcon)) IconStorage.deleteIcon(oldIcon)
+            if (oldSplash != null && !repository.usesSplash(oldSplash)) SplashStorage.deleteMedia(oldSplash)
+            if (oldScripts.isNotEmpty()) EditorScriptFiles.removeUnused(getApplication(), oldScripts, repository.scriptSources())
         } catch (error: Exception) {
             AppLogger.w("EditorSave", "Saved project but could not release replaced files", error)
         }

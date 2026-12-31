@@ -14,9 +14,7 @@ class AppStartupManager(
     private val shellRuntimeStartup: ShellRuntimeStartup,
     private val securityStartup: SecurityStartup,
     private val runtimeWarmupStartup: RuntimeWarmupStartup,
-    private val legacyHttpUrlMigrationStartup: LegacyHttpUrlMigrationStartup,
     private val backgroundServicesStartup: BackgroundServicesStartup,
-    private val database: AppDatabase,
 ) {
 
     fun initialize(appScope: CoroutineScope) {
@@ -26,7 +24,6 @@ class AppStartupManager(
         appScope.launch(Dispatchers.Default) {
             securityStartup.initialize()
         }
-        legacyHttpUrlMigrationStartup.initialize(appScope)
         runtimeWarmupStartup.initialize(appScope)
         backgroundServicesStartup.initialize(appScope)
         AppLogger.system("Application", "onCreate completed")
@@ -54,7 +51,7 @@ class AppStartupManager(
         com.webtoapp.core.crypto.AesCryptoEngine.clearKeyCache()
         runtimeWarmupStartup.shutdown()
         securityStartup.shutdown()
-        database.close()
+        AppDatabase.closeDatabase()
         ShellRuntimeServices.reset()
         loggingStartup.shutdown()
     }

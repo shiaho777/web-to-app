@@ -13,6 +13,8 @@ import androidx.room.*
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.AppType
 import com.webtoapp.data.model.MultiWebConfig
+import com.webtoapp.data.model.SplashConfig
+import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.model.WebApp
 import kotlinx.coroutines.flow.Flow
 
@@ -29,6 +31,27 @@ data class WebAppSummary(
     val announcementEnabled: Boolean,
     val createdAt: Long,
     val homeSortIndex: Int,
+)
+
+data class EntryProject(
+    val id: Long,
+    val name: String,
+    val url: String,
+    val appType: AppType,
+    val entryId: String,
+    val entrySigner: String?
+)
+
+data class ProjectScriptSources(
+    val webViewConfig: WebViewConfig,
+    val multiWebConfig: MultiWebConfig?
+)
+
+data class StoredProjectIdentity(
+    val entryId: String,
+    val entrySigner: String?,
+    val packageName: String?,
+    val apkExportConfig: ApkExportConfig?
 )
 
 class ProjectDeletionConflict : IllegalStateException()
@@ -121,8 +144,32 @@ interface WebAppDao {
     @Query("SELECT * FROM web_apps WHERE id = :id")
     fun getWebAppByIdFlow(id: Long): Flow<WebApp?>
 
-    @Query("SELECT * FROM web_apps WHERE entryId = :entryId LIMIT 2")
-    suspend fun entryMatches(entryId: String): List<WebApp>
+    @Query("SELECT id, name, url, appType, entryId, entrySigner FROM web_apps WHERE entryId = :entryId LIMIT 2")
+    suspend fun entryMatches(entryId: String): List<EntryProject>
+
+    @Query("SELECT id, name, url, appType, entryId, entrySigner FROM web_apps ORDER BY updatedAt DESC")
+    fun entryProjects(): Flow<List<EntryProject>>
+
+    @Query("SELECT entryId, entrySigner, packageName, apkExportConfig FROM web_apps WHERE id = :id")
+    suspend fun storedIdentity(id: Long): StoredProjectIdentity?
+
+    @Query("SELECT name FROM web_apps WHERE :exceptId IS NULL OR id != :exceptId")
+    suspend fun projectNames(exceptId: Long?): List<String>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM web_apps WHERE iconPath = :path)")
+    suspend fun usesIcon(path: String): Boolean
+
+    @Query("SELECT splashConfig FROM web_apps WHERE splashConfig IS NOT NULL AND splashConfig != 'null'")
+    suspend fun splashConfigs(): List<SplashConfig?>
+
+    @Query(
+        """
+        SELECT webViewConfig, multiWebConfig FROM web_apps
+        WHERE instr(webViewConfig, :prefix) OR instr(multiWebConfig, :prefix)
+            OR instr(webViewConfig, char(92) || 'u') OR instr(multiWebConfig, char(92) || 'u')
+        """
+    )
+    suspend fun scriptSources(prefix: String): List<ProjectScriptSources>
 
     @Query("UPDATE web_apps SET entrySigner = :signer WHERE id = :id AND entryId = :entryId AND (entrySigner IS NULL OR entrySigner = :signer)")
     suspend fun pinEntrySigner(id: Long, entryId: String, signer: String): Int
@@ -130,17 +177,14 @@ interface WebAppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(webApp: WebApp): Long
 
-    @Transaction
-    suspend fun renameProject(original: WebApp, name: String, automaticPackage: String?): Boolean {
-        val current = getWebAppById(original.id) ?: return false
-        if (current.name != original.name || countByName(name, current.id) != 0) return false
-        update(current.copy(
-            name = name,
-            packageName = current.packageName ?: automaticPackage,
-            updatedAt = System.currentTimeMillis()
-        ))
-        return true
-    }
+    @Query(
+        """
+        UPDATE web_apps SET name = :name, packageName = COALESCE(packageName, :automaticPackage), updatedAt = :now
+        WHERE id = :id AND name = :originalName
+            AND NOT EXISTS (SELECT 1 FROM web_apps WHERE name = :name AND id != :id)
+        """
+    )
+    suspend fun renameProject(id: Long, originalName: String, name: String, automaticPackage: String?, now: Long): Int
 
     @Transaction
     suspend fun insertProjectCopy(original: WebApp, draft: WebApp, prepare: (WebApp) -> WebApp): Long? {
@@ -166,7 +210,7 @@ interface WebAppDao {
 
     @Transaction
     suspend fun updatePreservingPublishedIdentity(webApp: WebApp, formerAutoPackageName: String?): Boolean {
-        val current = getWebAppById(webApp.id) ?: return false
+        val current = storedIdentity(webApp.id) ?: return false
         val published = current.apkExportConfig?.publishedPerAppSigning
         val exportConfig = if (published != null) {
             (webApp.apkExportConfig ?: ApkExportConfig()).copy(publishedPerAppSigning = published)

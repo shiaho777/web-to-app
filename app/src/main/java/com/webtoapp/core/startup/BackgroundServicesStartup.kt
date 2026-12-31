@@ -6,14 +6,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 class BackgroundServicesStartup(
-    private val healthMonitor: AppHealthMonitor,
-    @Suppress("unused") private val screenshotService: com.webtoapp.core.stats.WebsiteScreenshotService,
+    private val provideMonitor: () -> AppHealthMonitor
 ) {
+    private var monitor: AppHealthMonitor? = null
+    private var closed = false
 
     fun initialize(appScope: CoroutineScope) {
         appScope.launch {
             try {
-                healthMonitor.startMonitoring()
+                val service = provideMonitor()
+                synchronized(this@BackgroundServicesStartup) {
+                    if (closed) {
+                        service.destroy()
+                        return@launch
+                    }
+                    monitor = service
+                    service.startMonitoring()
+                }
                 AppLogger.i("WebToAppApplication", "Health monitor started")
             } catch (e: Exception) {
                 AppLogger.e("WebToAppApplication", "Background services start failed", e)
@@ -21,10 +30,10 @@ class BackgroundServicesStartup(
         }
     }
 
+    @Synchronized
     fun shutdown() {
-        try {
-            healthMonitor.destroy()
-        } catch (_: Exception) {
-        }
+        closed = true
+        monitor?.destroy()
+        monitor = null
     }
 }
