@@ -84,7 +84,7 @@ internal fun Modifier.wtaPageChange(target: Any?, order: Int = 0): Modifier {
     }
 }
 
-private fun Modifier.motionLayer(active: Boolean): Modifier =
+internal fun Modifier.motionLayer(active: Boolean): Modifier =
     if (active) zIndex(1f) else clearAndSetSemantics {}.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }

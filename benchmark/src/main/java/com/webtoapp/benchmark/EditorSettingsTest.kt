@@ -11,7 +11,6 @@ import org.junit.Test
 class EditorSettingsTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val journey = EditorJourney(device)
-    private val search = By.clazz("android.widget.EditText").hasDescendant(label("搜索设置…|Search settings…"))
     private val save = label("保存|Save")
     private val error = label("请输入应用名称|Please enter app name")
     private val custom = label("自定义 DoH URL|Custom DoH URL")
@@ -28,11 +27,11 @@ class EditorSettingsTest {
     }
 
     private fun select(query: String, result: BySelector) {
-        visible(search).text = query
+        journey.searchSettings(query)
         check(device.wait(Until.gone(save), 5000))
         device.waitForIdle()
         visible(result).click()
-        visible(search)
+        visible(journey.settingsSearch)
         visible(save)
         device.waitForIdle()
     }
@@ -48,7 +47,11 @@ class EditorSettingsTest {
         val dns = visible(label("自定义 DNS|Custom DNS"))
         val toggle = generateSequence(dns) { it.parent }.first { it.isCheckable }
         check(!toggle.isChecked && toggle.isClickable)
-        visible(By.checked(true).hasDescendant(label("Cloudflare")))
+        visible(
+            By.pkg(HOST).enabled(false)
+                .hasDescendant(label("Cloudflare"))
+                .hasDescendant(By.text("https://cloudflare-dns.com/dns-query"))
+        )
         visible(save).click()
         visible(error)
         device.pressBack()
@@ -72,10 +75,10 @@ class EditorSettingsTest {
         val last = visible(permissions)
         check(last.visibleBounds.bottom < visible(save).visibleBounds.top)
         visible(export)
-        visible(search).text = "DNS"
+        journey.searchSettings("DNS")
         visible(label("DNS 提供商|DNS Provider"))
         device.pressBack()
-        visible(search)
+        visible(journey.settingsSearch)
         visible(identity)
         device.pressBack()
         journey.verifyHome()

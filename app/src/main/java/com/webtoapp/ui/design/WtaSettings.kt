@@ -89,7 +89,7 @@ fun WtaSection(
         LaunchedEffect(reveal, title) { internalExpanded = true }
     }
     val isExpanded = expanded ?: internalExpanded
-    val canToggle = collapsible
+    val motion = rememberSectionMotion(isExpanded)
     val setExpanded: (Boolean) -> Unit = { newValue ->
         if (expanded == null) {
             internalExpanded = newValue
@@ -108,7 +108,7 @@ fun WtaSection(
         WtaSectionHeaderStyle.Quiet -> WtaSpacing.ContentGap
         WtaSectionHeaderStyle.Hidden -> WtaSpacing.CardGap
     }
-    val hasHeader = headerStyle != WtaSectionHeaderStyle.Hidden || canToggle || description != null
+    val hasHeader = headerStyle != WtaSectionHeaderStyle.Hidden || collapsible || description != null
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (hasHeader) {
@@ -121,7 +121,8 @@ fun WtaSection(
                 level = level,
                 accent = accent,
                 headerStyle = headerStyle,
-                canToggle = canToggle,
+                canToggle = collapsible,
+                motion = motion,
                 isExpanded = isExpanded,
                 onToggle = { setExpanded(!isExpanded) },
                 capabilityTags = capabilityTags,
@@ -129,7 +130,7 @@ fun WtaSection(
             )
         }
 
-        WtaReveal(isExpanded, Modifier.fillMaxWidth(), spacing = WtaSpacing.CardGap) {
+        SectionBody(motion, isExpanded) {
             if (hasHeader && !compactHeader) Spacer(Modifier.height(sectionGap))
             if (reveal == null) {
                 content()
@@ -158,6 +159,7 @@ private fun WtaSectionHeader(
     accent: Color,
     headerStyle: WtaSectionHeaderStyle,
     canToggle: Boolean,
+    motion: SectionMotion,
     isExpanded: Boolean,
     onToggle: () -> Unit,
     capabilityTags: List<String>,
@@ -266,7 +268,7 @@ private fun WtaSectionHeader(
                 Icons.Filled.ExpandMore,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(WtaSize.TouchTarget).padding(if (icon == null) 12.dp else 14.dp).disclosureRotation(isExpanded)
+                modifier = Modifier.size(WtaSize.TouchTarget).padding(if (icon == null) 12.dp else 14.dp).graphicsLayer { rotationZ = motion.spring.value * 180f }
             )
         }
     }

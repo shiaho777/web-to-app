@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.ui.MainActivity
 import com.webtoapp.ui.theme.WebToAppTheme
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -48,6 +52,44 @@ class ContentMotionTest {
     private fun click(label: String) {
         val button = generateSequence(await(label)) { it.parent }.first { it.isClickable }
         check(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+    }
+
+    @Test
+    fun repeatedSectionTogglesReuseBodyAndReleaseItWhenIdle() {
+        val mounts = AtomicInteger()
+        val released = CountDownLatch(1)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    WebToAppTheme { _ ->
+                        Column(Modifier.systemBarsPadding()) {
+                            WtaSection("Options", collapsible = true, initiallyExpanded = false) {
+                                DisposableEffect(Unit) {
+                                    mounts.incrementAndGet()
+                                    onDispose { released.countDown() }
+                                }
+                                TextButton(onClick = {}) { Text("Inner action") }
+                            }
+                            Text("After")
+                        }
+                    }
+                }
+            }
+            await("After", "Inner action")
+            check(mounts.get() == 0)
+            repeat(3) {
+                click("Options")
+                await("Inner action")
+                click("Options")
+                await("After", "Inner action")
+                SystemClock.sleep(550)
+            }
+            check(mounts.get() == 1)
+            check(released.await(3, TimeUnit.SECONDS))
+            click("Options")
+            await("Inner action")
+            check(mounts.get() == 2)
+        }
     }
 
     @Test

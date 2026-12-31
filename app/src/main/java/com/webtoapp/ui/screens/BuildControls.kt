@@ -1,6 +1,5 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -71,6 +71,7 @@ internal fun BuildGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val motion = rememberSectionMotion(expanded)
     WtaSettingRow(
         title = title, icon = icon, subtitle = subtitle, enabled = enabled,
         onClick = { expanded = !expanded }
@@ -79,9 +80,9 @@ internal fun BuildGroup(
             Text(it, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.Outlined.ExpandMore, if (expanded) Strings.collapse else Strings.expand, Modifier.size(20.dp).disclosureRotation(expanded))
+        Icon(Icons.Outlined.ExpandMore, if (expanded) Strings.collapse else Strings.expand, Modifier.size(20.dp).graphicsLayer { rotationZ = motion.spring.value * 180f })
     }
-    AnimatedVisibility(expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
+    SectionBody(motion, expanded) {
         Column(Modifier.fillMaxWidth().padding(bottom = WtaSpacing.Small), content = content)
     }
 }

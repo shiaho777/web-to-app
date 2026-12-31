@@ -77,6 +77,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.host.HostRuntimePrefs
@@ -617,15 +620,18 @@ fun HomeScreen(
                         try { org.koin.java.KoinJavaComponent.get(com.webtoapp.core.stats.AppHealthMonitor::class.java) }
                         catch (e: Exception) { null }
                     }
-                    val sites = healthMonitor?.homeSites?.collectAsState(initial = emptyList())?.value.orEmpty()
+                    val sites = healthMonitor?.homeSites?.collectAsStateWithLifecycle(initialValue = emptyList())?.value.orEmpty()
                     val healthMap = remember(sites) {
                         sites.groupBy { it.key.appId }.mapValues { it.value.projectHealth() }
                     }
                     val healthTargets = remember(sites) { sites.associate { it.key to it.target } }
-                    LaunchedEffect(healthTargets, healthMonitor) {
+                    val lifecycle = LocalLifecycleOwner.current.lifecycle
+                    LaunchedEffect(healthTargets, healthMonitor, lifecycle) {
                         if (healthMonitor != null && healthTargets.isNotEmpty()) {
-                            delay(800)
-                            healthMonitor.checkHomeUrls(healthTargets)
+                            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                delay(800)
+                                healthMonitor.checkHomeUrls(healthTargets)
+                            }
                         }
                     }
 

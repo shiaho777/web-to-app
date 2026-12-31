@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.webtoapp.ui.design.mochiSpecs
 import kotlin.math.roundToInt
 
+internal fun backgroundPageOffset(width: Int, direction: LayoutDirection): Int =
+    ((if (direction == LayoutDirection.Ltr) -.3f else .3f) * width).roundToInt()
+
 internal data class PageTransitions(
     val enter: EnterTransition,
     val exit: ExitTransition,
@@ -33,7 +36,7 @@ internal fun rememberPageTransitions(): PageTransitions {
         }
         val sign = if (direction == LayoutDirection.Ltr) 1 else -1
         val front = { width: Int -> sign * width }
-        val behind = { width: Int -> (-sign * width * .3f).roundToInt() }
+        val behind = { width: Int -> backgroundPageOffset(width, direction) }
         val push = spring(page.dampingRatio, page.stiffness, IntOffset(1, 1))
         PageTransitions(
             enter = slideInHorizontally(push, front),

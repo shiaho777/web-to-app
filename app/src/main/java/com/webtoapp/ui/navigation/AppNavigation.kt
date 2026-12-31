@@ -18,6 +18,8 @@ import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.viewmodel.EditorSaveState
 import com.webtoapp.ui.viewmodel.EditorSaveViewModel
 import com.webtoapp.ui.viewmodel.OfflinePackDraftViewModel
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import com.webtoapp.ui.animation.ProjectPage
 import androidx.compose.foundation.layout.fillMaxSize
@@ -373,7 +375,8 @@ fun AppNavigation(
         startupDialogs(homeMessages)
     }
 
-    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+    val homeLayer = remember(navController) { HomeLayer() }
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize().edgeBackGesture(navController)) {
         fun NavGraphBuilder.projectEditor(
             route: String,
             content: @Composable (WebApp, EditorSaveViewModel, () -> Unit) -> Unit
@@ -391,102 +394,18 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.fillMaxSize().edgeBackGesture(navController),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = { transitions.enter },
             exitTransition = { transitions.exit },
             popEnterTransition = { transitions.popEnter },
             popExitTransition = { transitions.popExit }
         ) {
-            composable(Routes.HOME) {
-                ProjectPage(this) {
-                    HomeScreen(
-                        viewModel = viewModel,
-                        snackbarHostState = homeMessages,
-                        onSearchNavigate = { route, target ->
-                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
-                                navController.currentDestination?.route == Routes.HOME
-                            ) {
-                                navController.navigate(route)
-                                navController.currentBackStackEntry?.savedStateHandle?.set("searchTarget", target)
-                            }
-                        },
-                        onCreateApp = {
-                            navController.navigate(Routes.CREATE_APP)
-                        },
-                        onCreateWidget = { context.startActivity(android.content.Intent(context, WidgetActivity::class.java)) },
-                        onCreateGalleryApp = { navController.navigate(Routes.CREATE_GALLERY_APP) },
-                        onCreateHtmlApp = { navController.navigate(Routes.CREATE_HTML_APP) },
-                        onCreateFrontendApp = { navController.navigate(Routes.CREATE_FRONTEND_APP) },
-                        onCreateNodeJsApp = { navController.navigate(Routes.CREATE_NODEJS_APP) },
-                        onCreateWordPressApp = { navController.navigate(Routes.CREATE_WORDPRESS_APP) },
-                        onCreatePhpApp = { navController.navigate(Routes.CREATE_PHP_APP) },
-                        onCreatePythonApp = { navController.navigate(Routes.CREATE_PYTHON_APP) },
-                        onCreateGoApp = { navController.navigate(Routes.CREATE_GO_APP) },
-                        onCreateMultiWebApp = { navController.navigate(Routes.CREATE_MULTI_WEB_APP) },
-                        onCreateOfflinePack = { navController.navigate(Routes.CREATE_OFFLINE_PACK) },
-                        onEditApp = { webApp ->
-                            openEditor(webApp, Routes.editApp(webApp.id))
-                        },
-                        onEditAppCore = { webApp ->
-                            when (webApp.appType) {
-                                com.webtoapp.data.model.AppType.WEB -> {
-                                    openEditor(webApp, Routes.editWebApp(webApp.id))
-                                }
-                                com.webtoapp.data.model.AppType.IMAGE,
-                                com.webtoapp.data.model.AppType.VIDEO,
-                                com.webtoapp.data.model.AppType.GALLERY -> openProjectEditor(webApp, Routes.editGalleryApp(webApp.id))
-                                com.webtoapp.data.model.AppType.HTML -> openProjectEditor(webApp, Routes.editHtmlApp(webApp.id))
-                                com.webtoapp.data.model.AppType.FRONTEND -> openProjectEditor(webApp, Routes.editFrontendApp(webApp.id))
-                                com.webtoapp.data.model.AppType.NODEJS_APP -> openProjectEditor(webApp, Routes.editNodeJsApp(webApp.id))
-                                com.webtoapp.data.model.AppType.WORDPRESS -> {
-                                    openEditor(webApp, Routes.editApp(webApp.id))
-                                }
-                                com.webtoapp.data.model.AppType.PHP_APP -> openProjectEditor(webApp, Routes.editPhpApp(webApp.id))
-                                com.webtoapp.data.model.AppType.PYTHON_APP -> openProjectEditor(webApp, Routes.editPythonApp(webApp.id))
-                                com.webtoapp.data.model.AppType.GO_APP -> openProjectEditor(webApp, Routes.editGoApp(webApp.id))
-                                com.webtoapp.data.model.AppType.MULTI_WEB -> openProjectEditor(webApp, Routes.editMultiWebApp(webApp.id))
-                            }
-                        },
-                        onPreviewApp = { summary ->
-                            previewScope.launch {
-                                if (!AdvancedAppTypes.awaitUsable(context, summary.appType)) {
-                                    Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
-                                } else when (summary.appType) {
-                                    AppType.GALLERY -> {
-                                        val config = viewModel.getWebApp(summary.id)?.galleryConfig
-                                            ?: return@launch
-                                        GalleryPlayerActivity.launch(context, config, 0, summary.id)
-                                    }
-                                    AppType.IMAGE, AppType.VIDEO -> {
-                                        val app = viewModel.getWebApp(summary.id) ?: return@launch
-                                        MediaAppActivity.startForPreview(context, app)
-                                    }
-                                    else -> WebViewActivity.start(context, summary.id)
-                                }
-                            }
-                        },
-                        onOpenAppModifier = { navController.navigate(Routes.APP_MODIFIER) },
-                        onOpenAiSettings = { navController.navigate(Routes.AI_SETTINGS) },
-                        onOpenAgent = { navController.navigate(Routes.AGENT) },
-                        onOpenPlugins = { navController.navigate(Routes.PLUGINS) },
-                        onOpenLinuxEnvironment = { navController.navigate(Routes.LINUX_ENVIRONMENT) },
-                        onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) },
-                        onOpenHostsAdBlock = { navController.navigate(Routes.HOSTS_ADBLOCK) },
-                        onOpenRuntimeDeps = { navController.navigate(Routes.RUNTIME_DEPS) },
-                        onOpenPortManager = { navController.navigate(Routes.PORT_MANAGER) },
-                        onOpenStats = { navController.navigate(Routes.STATS) },
-                        onOpenBackup = { navController.navigate(Routes.BACKUP) },
-                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onOpenPlayStore = { navController.navigate(Routes.playStore()) },
-                        onOpenFileManager = { navController.navigate(Routes.FILE_MANAGER) },
-                        onBuildApk = { project ->
-                            openProject(project, Routes.buildApk(project.id)) { entry ->
-                                ViewModelProvider.create(entry)[BuildSession::class].project = project
-                            }
-                        }
-                    )
-                }
+            composable(
+                route = Routes.HOME,
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None }
+            ) { entry ->
+                homeLayer.Destination(entry, this)
             }
 
             composable(Routes.STATS) {
@@ -1020,6 +939,95 @@ fun AppNavigation(
                     onNavigateBack = { navController.popBackStackSafely() }
                 )
             }
+        }
+        homeLayer.Content(this) {
+            HomeScreen(
+                viewModel = viewModel,
+                snackbarHostState = homeMessages,
+                onSearchNavigate = { route, target ->
+                    if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
+                        navController.currentDestination?.route == Routes.HOME
+                    ) {
+                        navController.navigate(route)
+                        navController.currentBackStackEntry?.savedStateHandle?.set("searchTarget", target)
+                    }
+                },
+                onCreateApp = {
+                    navController.navigate(Routes.CREATE_APP)
+                },
+                onCreateWidget = { context.startActivity(android.content.Intent(context, WidgetActivity::class.java)) },
+                onCreateGalleryApp = { navController.navigate(Routes.CREATE_GALLERY_APP) },
+                onCreateHtmlApp = { navController.navigate(Routes.CREATE_HTML_APP) },
+                onCreateFrontendApp = { navController.navigate(Routes.CREATE_FRONTEND_APP) },
+                onCreateNodeJsApp = { navController.navigate(Routes.CREATE_NODEJS_APP) },
+                onCreateWordPressApp = { navController.navigate(Routes.CREATE_WORDPRESS_APP) },
+                onCreatePhpApp = { navController.navigate(Routes.CREATE_PHP_APP) },
+                onCreatePythonApp = { navController.navigate(Routes.CREATE_PYTHON_APP) },
+                onCreateGoApp = { navController.navigate(Routes.CREATE_GO_APP) },
+                onCreateMultiWebApp = { navController.navigate(Routes.CREATE_MULTI_WEB_APP) },
+                onCreateOfflinePack = { navController.navigate(Routes.CREATE_OFFLINE_PACK) },
+                onEditApp = { webApp ->
+                    openEditor(webApp, Routes.editApp(webApp.id))
+                },
+                onEditAppCore = { webApp ->
+                    when (webApp.appType) {
+                        com.webtoapp.data.model.AppType.WEB -> {
+                            openEditor(webApp, Routes.editWebApp(webApp.id))
+                        }
+                        com.webtoapp.data.model.AppType.IMAGE,
+                        com.webtoapp.data.model.AppType.VIDEO,
+                        com.webtoapp.data.model.AppType.GALLERY -> openProjectEditor(webApp, Routes.editGalleryApp(webApp.id))
+                        com.webtoapp.data.model.AppType.HTML -> openProjectEditor(webApp, Routes.editHtmlApp(webApp.id))
+                        com.webtoapp.data.model.AppType.FRONTEND -> openProjectEditor(webApp, Routes.editFrontendApp(webApp.id))
+                        com.webtoapp.data.model.AppType.NODEJS_APP -> openProjectEditor(webApp, Routes.editNodeJsApp(webApp.id))
+                        com.webtoapp.data.model.AppType.WORDPRESS -> {
+                            openEditor(webApp, Routes.editApp(webApp.id))
+                        }
+                        com.webtoapp.data.model.AppType.PHP_APP -> openProjectEditor(webApp, Routes.editPhpApp(webApp.id))
+                        com.webtoapp.data.model.AppType.PYTHON_APP -> openProjectEditor(webApp, Routes.editPythonApp(webApp.id))
+                        com.webtoapp.data.model.AppType.GO_APP -> openProjectEditor(webApp, Routes.editGoApp(webApp.id))
+                        com.webtoapp.data.model.AppType.MULTI_WEB -> openProjectEditor(webApp, Routes.editMultiWebApp(webApp.id))
+                    }
+                },
+                onPreviewApp = { summary ->
+                    previewScope.launch {
+                        if (!AdvancedAppTypes.awaitUsable(context, summary.appType)) {
+                            Toast.makeText(context, Strings.advancedFeaturesOff, Toast.LENGTH_SHORT).show()
+                        } else when (summary.appType) {
+                            AppType.GALLERY -> {
+                                val config = viewModel.getWebApp(summary.id)?.galleryConfig
+                                    ?: return@launch
+                                GalleryPlayerActivity.launch(context, config, 0, summary.id)
+                            }
+                            AppType.IMAGE, AppType.VIDEO -> {
+                                val app = viewModel.getWebApp(summary.id) ?: return@launch
+                                MediaAppActivity.startForPreview(context, app)
+                            }
+                            else -> WebViewActivity.start(context, summary.id)
+                        }
+                    }
+                },
+                onOpenAppModifier = { navController.navigate(Routes.APP_MODIFIER) },
+                onOpenAiSettings = { navController.navigate(Routes.AI_SETTINGS) },
+                onOpenAgent = { navController.navigate(Routes.AGENT) },
+                onOpenPlugins = { navController.navigate(Routes.PLUGINS) },
+                onOpenLinuxEnvironment = { navController.navigate(Routes.LINUX_ENVIRONMENT) },
+                onOpenBrowserKernel = { navController.navigate(Routes.BROWSER_KERNEL) },
+                onOpenHostsAdBlock = { navController.navigate(Routes.HOSTS_ADBLOCK) },
+                onOpenRuntimeDeps = { navController.navigate(Routes.RUNTIME_DEPS) },
+                onOpenPortManager = { navController.navigate(Routes.PORT_MANAGER) },
+                onOpenStats = { navController.navigate(Routes.STATS) },
+                onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenPlayStore = { navController.navigate(Routes.playStore()) },
+                onOpenFileManager = { navController.navigate(Routes.FILE_MANAGER) },
+                onBuildApk = { project ->
+                    openProject(project, Routes.buildApk(project.id)) { entry ->
+                        ViewModelProvider.create(entry)[BuildSession::class].project = project
+                    }
+                }
+            )
         }
     }
 }

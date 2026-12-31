@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.animation.projectViewport
+
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.data.model.withSmartNotifications
@@ -951,7 +953,7 @@ private fun EditorSettingsContent(
                 LazyColumn(
                     state = listState,
                     flingBehavior = wtaFlingBehavior(),
-                    modifier = Modifier.fillMaxSize().wtaPageChange(target, target),
+                    modifier = Modifier.fillMaxSize().projectViewport().wtaPageChange(target, target),
                     contentPadding = PaddingValues(
                         start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                         bottom = bottomClearance + WtaSpacing.ScreenVertical

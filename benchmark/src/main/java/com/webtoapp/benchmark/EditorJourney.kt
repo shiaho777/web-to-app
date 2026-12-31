@@ -2,6 +2,8 @@ package com.webtoapp.benchmark
 
 import android.graphics.Point
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
@@ -18,6 +20,7 @@ internal class EditorJourney(private val device: UiDevice) {
     private val web = label("网页|Web")
     private val toolbar = label("工具栏|Toolbar")
     private val toolbarPreview = label("示例预览|Sample preview")
+    val settingsSearch = By.desc(Pattern.compile("搜索设置…|Search settings…")).pkg(HOST)
     private val keep = label("继续编辑|Keep Editing")
 
     private fun visible(selector: BySelector): UiObject2 {
@@ -85,11 +88,22 @@ internal class EditorJourney(private val device: UiDevice) {
         visible(label("放弃|Discard")).click()
     }
 
+    fun searchSettings(query: String) {
+        clickWhenStable(settingsSearch)
+        val field = By.clazz("android.widget.EditText").pkg(HOST).focused(true)
+        visible(field).text = query
+        device.waitForIdle()
+        val windows = InstrumentationRegistry.getInstrumentation().uiAutomation.windows
+        if (windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }) {
+            device.pressBack()
+            device.waitForIdle()
+        }
+    }
+
     fun searchExport() {
-        val search = By.clazz("android.widget.EditText").hasDescendant(label("搜索设置…|Search settings…"))
         val save = label("保存|Save")
         device.waitForIdle()
-        visible(search).text = "export"
+        searchSettings("export")
         check(device.wait(Until.gone(save), 5000))
         clickWhenStable(label("APK 导出配置|APK Export Config"))
         visible(save)
@@ -106,11 +120,10 @@ internal class EditorJourney(private val device: UiDevice) {
     fun verifySearchAndInvalidSave() {
         visible(toolbar).click()
         visible(toolbarPreview)
-        val search = label("搜索设置…|Search settings…")
-        visible(By.clazz("android.widget.EditText").hasDescendant(search)).text = "DNS"
+        searchSettings("DNS")
         visible(label("DNS 提供商|DNS Provider"))
         edgeBack()
-        visible(search)
+        visible(settingsSearch)
         visible(toolbarPreview)
         check(!device.hasObject(keep))
         visible(label("保存|Save")).click()

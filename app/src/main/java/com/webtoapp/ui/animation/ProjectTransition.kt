@@ -18,6 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -57,16 +61,35 @@ private fun activeProjectTransition(): ProjectTransition? {
 
 @Composable
 internal fun SharedTransitionScope.ProjectPage(
-    page: AnimatedVisibilityScope,
+    page: AnimatedVisibilityScope?,
     content: @Composable () -> Unit
 ) {
     val enabled = progressMotionEnabled()
     val motion = MaterialTheme.motionScheme
     val transition = remember(this, page, motion, enabled) {
-        if (enabled) ProjectTransition(this, page, BoundsTransform { _, _ -> motion.defaultSpatialSpec() })
+        if (enabled && page != null) ProjectTransition(this, page, BoundsTransform { _, _ -> motion.defaultSpatialSpec() })
         else null
     }
     CompositionLocalProvider(LocalProjectTransition provides transition, content = content)
+}
+
+@Composable
+internal fun Modifier.projectViewport(): Modifier {
+    val page = LocalProjectTransition.current?.page?.transition ?: return this
+    val ready = remember(page) { mutableStateOf(page.currentState != EnterExitState.PreEnter || page.isSeeking) }
+    LaunchedEffect(page) {
+        if (!ready.value) withFrameNanos { ready.value = true }
+    }
+    return layout { measurable, constraints ->
+        if (ready.value || !constraints.hasFixedHeight) {
+            val body = measurable.measure(constraints)
+            layout(body.width, body.height) { body.place(0, 0) }
+        } else {
+            val height = (constraints.maxHeight / 4).coerceAtLeast(1)
+            val body = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+            layout(body.width, constraints.maxHeight) { body.place(0, 0) }
+        }
+    }
 }
 
 @Composable
@@ -155,8 +178,6 @@ internal fun ProjectLayoutTransition(
     content: @Composable (HomeViewMode) -> Unit
 ) {
     val project = LocalProjectTransition.current
-    val page = project?.page?.transition
-    val onHome = page?.currentState == EnterExitState.Visible && page.targetState == EnterExitState.Visible
     val viewport = remember { ProjectViewport() }
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
@@ -170,8 +191,8 @@ internal fun ProjectLayoutTransition(
         },
         label = "projectLayout"
     ) { layout ->
-        val icons = remember(project, this, onHome) {
-            if (project != null && onHome) LayoutTransition(project, this, viewport) else null
+        val icons = remember(project, this) {
+            project?.let { LayoutTransition(it, this, viewport) }
         }
         CompositionLocalProvider(
             LocalProjectTransition provides project.takeIf { mode == layout },
