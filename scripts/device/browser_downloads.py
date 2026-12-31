@@ -97,7 +97,7 @@ def verify(engine, ask, preview):
         process = subprocess.Popen(instrument("previewDownloadFixture", engine, *(["-e", "ask", "yes"] if ask else [])),
                                    stdout=subprocess.PIPE, text=True)
     else:
-        adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+        adb("shell", "am", "start", "-W", "-n", package + "/com.webtoapp.ui.shell.ShellActivity")
     try:
         clicked = False
         deadline = time.monotonic() + 50
