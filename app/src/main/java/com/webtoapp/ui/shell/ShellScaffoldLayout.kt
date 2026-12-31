@@ -9,11 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -275,6 +271,7 @@ fun BoxScope.ShellScaffoldLayout(
             if (autoRefreshRemaining > 0 && webViewConfig.autoRefreshShowCountdown) {
                 com.webtoapp.ui.components.AutoRefreshCountdownChip(
                     remainingSeconds = autoRefreshRemaining,
+                    intervalSeconds = webViewConfig.refreshIntervalSeconds,
                     onClick = { autoRefreshController?.pauseBriefly() },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -293,10 +290,11 @@ fun BoxScope.ShellScaffoldLayout(
                 showConsole = showConsole,
                 showFindBar = showFindBar,
                 console = {
+                    var expanded by remember { mutableStateOf(false) }
                     ConsolePanel(
                         consoleMessages = consoleMessages,
-                        isExpanded = false,
-                        onExpandToggle = onToggleConsole,
+                        isExpanded = expanded,
+                        onExpandToggle = { expanded = !expanded },
                         onClear = onClearConsole,
                         onRunScript = onRunScript,
                         onClose = onToggleConsole

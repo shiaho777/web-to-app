@@ -1,5 +1,7 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaTextField
+import com.webtoapp.ui.design.WtaAlertDialog
 import android.content.ClipData
 import android.net.Uri
 import android.os.Build
@@ -134,10 +136,11 @@ private fun SiteEditDialog(
     var name by rememberSaveable { mutableStateOf(site.name) }
     var category by rememberSaveable { mutableStateOf(site.category) }
     var saved by rememberSaveable { mutableStateOf(site.id in actions.savedIds) }
-    AlertDialog(
+    WtaAlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(Strings.multiWebEditSite) },
-        text = {
+        title = Strings.multiWebEditSite,
+        icon = Icons.Outlined.Edit,
+        content = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (site.type == "URL" && canCopyWebLink(site.url)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,10 +148,10 @@ private fun SiteEditDialog(
                         CopyWebLinkButton(site.url)
                     }
                 }
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
+                WtaTextField(name, { name = it }, Modifier.fillMaxWidth(),
                     label = { Text(Strings.name) }, singleLine = true)
                 if (cards) {
-                    OutlinedTextField(category, { category = it }, Modifier.fillMaxWidth(),
+                    WtaTextField(category, { category = it }, Modifier.fillMaxWidth(),
                         label = { Text(Strings.category) }, singleLine = true)
                 }
                 if (showSaved) {

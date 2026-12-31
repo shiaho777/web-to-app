@@ -1,5 +1,8 @@
 package com.webtoapp.core.engine
 
+import com.webtoapp.ui.design.applyDialogCheck
+import com.webtoapp.ui.design.applyDialogField
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
@@ -79,7 +82,7 @@ internal class GeckoLoginDialogs private constructor(
                 null
             }
             if (!activity.canShowLogins()) return@launch
-            val dialog = AlertDialog.Builder(activity)
+            val dialog = WtaNativeDialog(activity)
                 .setTitle(Strings.manageGeckoLogins)
                 .setNegativeButton(Strings.close, null)
             val accounts = book?.accounts.orEmpty()
@@ -115,7 +118,7 @@ internal class GeckoLoginDialogs private constructor(
     private fun label(login: SavedLogin) = address(login.siteId, login.origin) + "\n" + login.username
 
     private fun confirm(title: String, detail: String?, change: () -> Unit) {
-        AlertDialog.Builder(activity)
+        WtaNativeDialog(activity)
             .setTitle(title)
             .setMessage(detail)
             .setPositiveButton(Strings.confirm) { _, _ -> refresh(change) }
@@ -125,7 +128,7 @@ internal class GeckoLoginDialogs private constructor(
 
     private fun edit(login: SavedLogin) {
         val inputs = LoginFields(activity, login)
-        val dialog = AlertDialog.Builder(activity)
+        val dialog = WtaNativeDialog(activity)
             .setTitle(address(login.siteId, login.origin))
             .setView(inputs.fields)
             .setNegativeButton(Strings.cancel) { _, _ -> refresh() }
@@ -152,6 +155,7 @@ internal class LoginFields(private val activity: ComponentActivity, login: Saved
     private fun field(title: String, value: String, variation: Int) = EditText(activity).apply {
         isSaveEnabled = false
         hint = title
+        applyDialogField()
         inputType = InputType.TYPE_CLASS_TEXT or variation or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         if (Build.VERSION.SDK_INT >= 26) {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
@@ -166,8 +170,11 @@ internal class LoginFields(private val activity: ComponentActivity, login: Saved
         val inset = (24 * resources.displayMetrics.density).toInt()
         setPadding(inset, 0, inset, 0)
         addView(username)
-        addView(password)
+        addView(password, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = (10 * resources.displayMetrics.density).toInt() })
         addView(android.widget.CheckBox(activity).apply {
+            applyDialogCheck()
             text = Strings.httpAuthShowPassword
             isSaveEnabled = false
             setOnCheckedChangeListener { _, checked ->

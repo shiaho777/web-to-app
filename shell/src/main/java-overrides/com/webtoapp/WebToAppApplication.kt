@@ -21,6 +21,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        if (android.os.Build.VERSION.SDK_INT >= 28 && Application.getProcessName() == "$packageName:systempalette") return
 
         com.webtoapp.core.i18n.Strings.initialize(this)
 
@@ -32,6 +33,10 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
                 android.util.Log.e("WebToAppApplication", ":nodejs 子进程 logger init 失败", e)
             }
             return
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= 31 && Application.getProcessName() == packageName) {
+            com.webtoapp.ui.appearance.SystemPaletteUpdates.observe(this, kotlinx.coroutines.MainScope())
         }
 
         val fileLoggingEnabled = try {

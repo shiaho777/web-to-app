@@ -442,6 +442,7 @@ data class MetaBlock(
     val appType: String = "WEB",
     val themeType: String = "AURORA",
     val darkMode: String = "SYSTEM",
+    val runtimeColors: com.webtoapp.ui.theme.RuntimeColors? = null,
     val language: String = "CHINESE",
     val engineType: String = "SYSTEM_WEBVIEW",
     val htmlUsesFileScheme: Boolean = false,

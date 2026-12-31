@@ -170,6 +170,7 @@ internal fun ShellBrowserAndroidView(
             }
         }
         Box(modifier) {
+        val refreshTones = androidx.compose.material3.MaterialTheme.colorScheme
         if (mounted) AndroidView(
             factory = factory@{ ctx ->
                 val parked = com.webtoapp.core.webview.FileChooserLifetime.takeDetachedWebView()
@@ -203,10 +204,6 @@ internal fun ShellBrowserAndroidView(
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    setColorSchemeColors(
-                        android.graphics.Color.parseColor("#6750A4"),
-                        android.graphics.Color.parseColor("#7F67BE")
                     )
                     val surface = EngineViewFactory.create(
                         context = ctx,
@@ -289,6 +286,7 @@ internal fun ShellBrowserAndroidView(
                 }
             },
             update = { swipeLayout ->
+                swipeLayout.applyTheme(refreshTones)
                 swipeLayout.bindRefresh(swipeRefreshEnabled, webViewConfig.swipeRefreshZone, isRefreshing, onRefresh)
             },
             onRelease = { swipeLayout ->

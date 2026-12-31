@@ -1,5 +1,7 @@
 package com.webtoapp.core.floatingwindow
 
+import androidx.compose.ui.graphics.toArgb
+import com.webtoapp.ui.theme.RuntimeSurface
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -18,6 +20,7 @@ import android.view.animation.OvershootInterpolator
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,7 +32,77 @@ import com.webtoapp.R
 import com.webtoapp.data.model.FloatingWindowConfig
 import kotlin.math.roundToInt
 
+internal class WindowHeader(
+    context: Context, title: String,
+    goBack: () -> Unit, goForward: () -> Unit, minimize: () -> Unit, maximize: () -> Unit, close: () -> Unit,
+    private val tones: androidx.compose.material3.ColorScheme
+) : LinearLayout(context) {
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+
+    private fun action(icon: Int, description: String, emphasized: Boolean = false, click: () -> Unit) =
+        ImageButton(context).apply {
+            setImageResource(icon)
+            contentDescription = description
+            setPadding(0, 0, 0, 0)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                (if (emphasized) tones.onPrimaryContainer else tones.onSurfaceVariant).toArgb()
+            )
+            val shape = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(if (emphasized) tones.primaryContainer.toArgb() else android.graphics.Color.TRANSPARENT)
+            }
+            background = android.graphics.drawable.InsetDrawable(
+                android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(tones.primary.copy(alpha = .18f).toArgb()), shape, null),
+                dp(3), dp(7), dp(3), dp(7)
+            )
+            setOnClickListener { click() }
+        }.also { addView(it, LayoutParams(dp(40), LayoutParams.MATCH_PARENT)) }
+
+    init {
+        gravity = Gravity.CENTER_VERTICAL
+        setBackgroundColor(tones.surfaceContainer.toArgb())
+        setPaddingRelative(dp(5), 0, dp(5), 0)
+        contentDescription = Strings.floatingWindowDragHandle
+    }
+
+    val back = action(R.drawable.ic_window_back, Strings.goBack, click = goBack)
+    val forward = action(R.drawable.ic_window_forward, Strings.goForward, click = goForward)
+
+    init {
+        addView(TextView(context).apply {
+            text = title.ifBlank { "WebToApp" }
+            setTextColor(tones.onSurface.toArgb())
+            textSize = 14f
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setSingleLine(true)
+            setPadding(dp(5), 0, dp(5), 0)
+        }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        action(R.drawable.ic_window_minimize, Strings.floatingWindowMinimize, click = minimize)
+    }
+
+    val fullscreen = action(R.drawable.ic_window_full, Strings.floatingWindowEnterFullscreen, click = maximize)
+
+    init {
+        action(R.drawable.ic_window_close, Strings.close, true, close)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val available = View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        val compact = available < dp(220)
+        back.visibility = if (!compact || back.isEnabled) VISIBLE else GONE
+        forward.visibility = if (!compact || forward.isEnabled) VISIBLE else GONE
+        val actions = (0 until childCount).map { getChildAt(it) }.filter { it.isClickable && it.visibility == VISIBLE }
+        val buttonWidth = ((available - dp(20)) / actions.size).coerceIn(1, dp(40))
+        actions.forEach { it.layoutParams.width = buttonWidth }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
+
 class FloatingWindowManager(private val context: Context) {
+    internal var tones = RuntimeSurface.colors
 
     companion object {
         private const val TAG = "FloatingWindowManager"
@@ -37,7 +110,7 @@ class FloatingWindowManager(private val context: Context) {
         private const val KEY_POS_X = "position_x"
         private const val KEY_POS_Y = "position_y"
 
-        private const val TITLE_BAR_HEIGHT_DP = 40
+        private const val TITLE_BAR_HEIGHT_DP = 46
 
         private const val DRAG_STRIP_HEIGHT_DP = 22
 
@@ -115,9 +188,9 @@ class FloatingWindowManager(private val context: Context) {
     private var webView: WebView? = null
 
     private var titleBarView: View? = null
-    private var backButtonView: TextView? = null
-    private var forwardButtonView: TextView? = null
-    private var fullscreenButtonView: TextView? = null
+    private var backButtonView: ImageButton? = null
+    private var forwardButtonView: ImageButton? = null
+    private var fullscreenButtonView: ImageButton? = null
     private var savedWindowBounds: WindowBounds? = null
     private var isFullscreen: Boolean = false
 
@@ -239,6 +312,12 @@ class FloatingWindowManager(private val context: Context) {
 
         val rootLayout = FrameLayout(context).apply {
             background = createStyledBackground(cornerRadius)
+            val inset = when (config.borderStyle) {
+                FloatingBorderStyle.NONE -> 0
+                FloatingBorderStyle.SUBTLE -> 2
+                else -> 3
+            }
+            setPadding(inset, inset, inset, inset)
             clipToOutline = true
             elevation = 8 * density
 
@@ -255,7 +334,7 @@ class FloatingWindowManager(private val context: Context) {
         }
 
         if (config.showTitleBar) {
-            val titleBar = createTitleBar(appName, titleBarHeight, density)
+            val titleBar = createTitleBar(appName)
             titleBarView = titleBar
             contentLayout.addView(titleBar, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -349,161 +428,45 @@ class FloatingWindowManager(private val context: Context) {
         val strip = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(0xCC1E1E2E.toInt())
+            setBackgroundColor(tones.surfaceContainer.toArgb())
             contentDescription = Strings.floatingWindowDragHandle
         }
 
-        val dragIndicator = TextView(context).apply {
-            text = "⠿"
-            setTextColor(0x99AAAACC.toInt())
-            textSize = 14f
-        }
-        strip.addView(dragIndicator)
+        strip.addView(View(context).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = density * 2
+                setColor(tones.onSurfaceVariant.copy(alpha = .65f).toArgb())
+            }
+        }, LinearLayout.LayoutParams((40 * density).roundToInt(), (4 * density).roundToInt()))
 
         setupDragHandler(strip)
 
         return strip
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createTitleBar(appName: String, height: Int, density: Float): View {
-        val titleBar = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xFF1E1E2E.toInt())
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((12 * density).toInt(), 0, (4 * density).toInt(), 0)
-        }
-
-        val trafficLightContainer = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, (10 * density).toInt(), 0)
-        }
-
-        val closeBtn = createTrafficLightButton("✕", 0xFFFF5F57.toInt(), 0x99000000.toInt(), density, Strings.close) {
-            dismiss()
-        }
-        trafficLightContainer.addView(closeBtn, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 0, (8 * density).toInt(), 0) })
-
-        val minimizeBtn = createTrafficLightButton("─", 0xFFFFBD2E.toInt(), 0x99000000.toInt(), density, Strings.floatingWindowMinimize) {
-            minimize()
-        }
-        trafficLightContainer.addView(minimizeBtn, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 0, (8 * density).toInt(), 0) })
-
-        fullscreenButtonView = createTrafficLightButton("↗", 0xFF28C840.toInt(), 0x99000000.toInt(), density, Strings.floatingWindowEnterFullscreen) {
-            toggleFullscreen()
-        }
-        trafficLightContainer.addView(fullscreenButtonView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-
-        titleBar.addView(trafficLightContainer)
-
-        val dragIndicator = TextView(context).apply {
-            text = "⠿"
-            setTextColor(0x99AAAACC.toInt())
-            textSize = 16f
-            setPadding(0, 0, (6 * density).toInt(), 0)
-        }
-        titleBar.addView(dragIndicator)
-
-        val titleText = TextView(context).apply {
-            text = appName.ifBlank { "WebToApp" }
-            setTextColor(0xFFD0D0E0.toInt())
-            textSize = 13f
-            setSingleLine(true)
-        }
-        titleBar.addView(titleText, LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-        ))
-
-        backButtonView = createTitleButton("<", 0xFFD0D0E0.toInt(), density, Strings.goBack) {
-            navigateBack()
-        }
-        titleBar.addView(backButtonView)
-
-        forwardButtonView = createTitleButton(">", 0xFFD0D0E0.toInt(), density, Strings.goForward) {
-            navigateForward()
-        }
-        titleBar.addView(forwardButtonView)
-
+    private fun createTitleBar(appName: String): View {
+        val bar = WindowHeader(context, appName, ::navigateBack, ::navigateForward, ::minimize, ::toggleFullscreen, ::dismiss, tones)
+        backButtonView = bar.back
+        forwardButtonView = bar.forward
+        fullscreenButtonView = bar.fullscreen
         updateNavigationButtons()
         updateFullscreenButton()
-
-        if (!config.lockPosition) {
-            setupDragHandler(titleBar)
-        }
-
-        return titleBar
-    }
-
-    private fun createTitleButton(
-        symbol: String,
-        color: Int,
-        density: Float,
-        contentDescriptionText: String,
-        onClick: () -> Unit
-    ): TextView {
-        return TextView(context).apply {
-            text = symbol
-            contentDescription = contentDescriptionText
-            setTextColor(color)
-            textSize = 13f
-            gravity = Gravity.CENTER
-            val size = (32 * density).toInt()
-            minimumWidth = size
-            minimumHeight = size
-            setPadding((4 * density).toInt(), 0, (4 * density).toInt(), 0)
-            setOnClickListener { onClick() }
-        }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createTrafficLightButton(
-        symbol: String,
-        bgColor: Int,
-        symbolColor: Int,
-        density: Float,
-        contentDescriptionText: String,
-        onClick: () -> Unit
-    ): TextView {
-        val dotSize = (14 * density).toInt()
-        val padding = (2 * density).toInt()
-        return TextView(context).apply {
-            text = symbol
-            contentDescription = contentDescriptionText
-            setTextColor(symbolColor)
-            textSize = 8f
-            gravity = Gravity.CENTER
-            minWidth = dotSize
-            minHeight = dotSize
-            minimumWidth = dotSize
-            minimumHeight = dotSize
-            setPadding(padding, padding, padding, padding)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(bgColor)
-            }
-            setOnClickListener { onClick() }
-        }
+        if (!config.lockPosition) setupDragHandler(bar)
+        return bar
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun createResizeHandle(density: Float): View {
-        val handle = TextView(context).apply {
-            text = "◢"
-            textSize = 14f
-            setTextColor(0x88AAAACC.toInt())
-            gravity = Gravity.CENTER
+        val handle = ImageView(context).apply {
+            setImageResource(R.drawable.ic_window_resize)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            imageTintList = android.content.res.ColorStateList.valueOf(tones.onPrimaryContainer.toArgb())
+            contentDescription = Strings.fwResizeHandle
 
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                setColor(0x44333355.toInt())
-                cornerRadius = 6 * density
+                setColor(tones.primaryContainer.toArgb())
+                cornerRadius = 14 * density
             }
         }
 
@@ -776,6 +739,7 @@ class FloatingWindowManager(private val context: Context) {
         val currentWebView = webView
         val canGoBack = currentWebView?.canGoBack() == true
         val canGoForward = currentWebView?.canGoForward() == true
+        if (backButtonView?.isEnabled != canGoBack || forwardButtonView?.isEnabled != canGoForward) titleBarView?.requestLayout()
 
         backButtonView?.apply {
             isEnabled = canGoBack
@@ -789,7 +753,7 @@ class FloatingWindowManager(private val context: Context) {
 
     private fun updateFullscreenButton() {
         fullscreenButtonView?.apply {
-            text = if (isFullscreen) "↙" else "↗"
+            setImageResource(if (isFullscreen) R.drawable.ic_window_restore else R.drawable.ic_window_full)
             contentDescription = if (isFullscreen) {
                 Strings.floatingWindowExitFullscreen
             } else {
@@ -1084,19 +1048,19 @@ class FloatingWindowManager(private val context: Context) {
     private fun createStyledBackground(cornerRadius: Float): android.graphics.drawable.Drawable {
         return android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            setColor(0xFF1A1A2E.toInt())
+            setColor(tones.surfaceContainer.toArgb())
             this.cornerRadius = cornerRadius
 
             when (config.borderStyle) {
                 FloatingBorderStyle.NONE -> {  }
                 FloatingBorderStyle.SUBTLE -> {
-                    setStroke(2, 0xFF333355.toInt())
+                    setStroke(2, tones.outlineVariant.toArgb())
                 }
                 FloatingBorderStyle.GLOW -> {
-                    setStroke(3, 0xFF6666FF.toInt())
+                    setStroke(3, tones.primaryContainer.toArgb())
                 }
                 FloatingBorderStyle.ACCENT -> {
-                    setStroke(3, 0xFF8B5CF6.toInt())
+                    setStroke(3, tones.primary.toArgb())
                 }
             }
         }
@@ -1105,8 +1069,7 @@ class FloatingWindowManager(private val context: Context) {
     private fun createCircleBackground(): android.graphics.drawable.Drawable {
         return android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(0xFF2A2A4E.toInt())
-            setStroke(2, 0xFF6666CC.toInt())
+            setColor(tones.primary.toArgb())
         }
     }
 
@@ -1326,6 +1289,7 @@ class FloatingWindowManager(private val context: Context) {
         } else {
             ImageView(context).apply {
                 setImageResource(R.drawable.ic_type_web)
+                imageTintList = android.content.res.ColorStateList.valueOf(tones.onPrimary.toArgb())
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 setPadding((6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
             }

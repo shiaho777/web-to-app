@@ -13,7 +13,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
     const session = storage('sessionStorage')
     const persistent = storage('localStorage')
     const log = []
-    let consoleText
+    let refreshConsole
     if (controls?.console) {
         for (const level of ['log', 'info', 'warn', 'error']) {
             const original = console[level]
@@ -22,7 +22,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
                 const line = args.map(value => typeof value === 'object' && value !== null ? '[object]' : String(value)).join(' ')
                 log.push(level + '  ' + line.slice(0, 2048))
                 if (log.length > 100) log.shift()
-                if (consoleText) consoleText.textContent = log.join('\n')
+                refreshConsole?.()
                 return result
             }
         }
@@ -110,7 +110,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
                 current = ranges.length ? 0 : -1
                 registry?.delete('wta-matches')
                 if (ranges.length && registry) {
-                    if (!style) style = addStyle('::highlight(wta-matches){color:#1e2925;background:#ffe584}::highlight(wta-current){color:#fff;background:#aa4100}')
+                    if (!style) style = addStyle(`::highlight(wta-matches){color:${wtaTones.onPrimaryContainer};background:${wtaTones.primaryContainer}}::highlight(wta-current){color:${wtaTones.onPrimary};background:${wtaTones.primary}}`)
                     const all = new Highlight()
                     for (const range of ranges) all.add(range)
                     registry.set('wta-matches', all)
@@ -201,10 +201,10 @@ function webToAppPage(settings, moduleScripts, installServices) {
         const showPanel = () => {
             if (frame?.isConnected) {frame.focus();return}
             const box = document.createElement('dialog')
-            box.style.cssText = 'width:min(460px,92vw);border:0;border-radius:18px;padding:14px;box-shadow:0 4px 40px #0003'
+            box.style.cssText = `width:min(460px,92vw);border:0;border-radius:24px;padding:16px;box-shadow:0 4px 40px #0003;background:${wtaTones.surface};color:${wtaTones.onSurface}`
             const close = document.createElement('button')
             close.textContent = '×'
-            close.style.cssText='float:right;cursor:pointer;border:none;background:transparent;font-size:22px'
+            close.style.cssText='float:inline-end;cursor:pointer;border:none;background:transparent;color:inherit;font-size:22px'
             close.onclick=()=>box.close()
             frame=document.createElement('iframe')
             frame.sandbox='allow-scripts'
@@ -309,7 +309,7 @@ function webToAppPage(settings, moduleScripts, installServices) {
             toast:text=>{
                 const notice=document.createElement('output')
                 notice.textContent=String(text)
-                notice.style.cssText='all:initial;position:fixed;bottom:84px;right:16px;max-width:70vw;z-index:2147483646;padding:12px 18px;background:#193631;color:white;border-radius:14px;font:14px system-ui'
+                notice.style.cssText='all:initial;position:fixed;bottom:84px;right:16px;max-width:70vw;z-index:2147483646;padding:12px 18px;background:'+wtaTones.inverseSurface+';color:'+wtaTones.inverseOnSurface+';border-radius:22px;font:14px system-ui'
                 ;(document.body || document.documentElement).append(notice)
                 setTimeout(()=>notice.remove(),3000)
             },
@@ -396,7 +396,13 @@ function webToAppPage(settings, moduleScripts, installServices) {
         host.style.cssText='all:initial;position:fixed;right:16px;bottom:18px;z-index:2147483646'
         const shadow=host.attachShadow({mode:'closed'})
         const style=document.createElement('style')
-        style.textContent='button{font:14px system-ui;cursor:pointer;display:block;text-align:start;color:#1e413a;border:0;padding:12px 16px;border-radius:12px;background:white}button:hover{background:#e7f2ef}section{position:absolute;right:0;bottom:54px;width:max-content;max-width:80vw;max-height:56vh;overflow:auto;border-radius:14px;box-shadow:0 5px 32px #0003;background:white;padding:6px}button#open{padding:0;width:44px;height:44px;text-align:center;font-size:23px;background:#194e46;color:white;border:1px solid #ffffff59;box-shadow:0 3px 9px #0002}'
+        style.textContent=`
+            button{font:14px system-ui;cursor:pointer;display:block;text-align:start;width:100%;color:${wtaTones.onSurface};border:0;padding:12px 16px;border-radius:16px;background:transparent}
+            button:is(:hover,:focus-visible){background:${wtaTones.primaryContainer};color:${wtaTones.onPrimaryContainer}}
+            section{position:absolute;right:0;bottom:60px;width:max-content;max-width:80vw;max-height:56vh;overflow:auto;border-radius:22px;box-shadow:0 5px 32px #0003;background:${wtaTones.surfaceContainerHigh};padding:6px}
+            button#open{padding:0;width:48px;height:48px;border-radius:18px;text-align:center;font-size:23px;background:${wtaTones.primary};color:${wtaTones.onPrimary};box-shadow:0 3px 9px #0002}
+            @media(prefers-reduced-motion:no-preference){button{transition:background-color 150ms,transform 150ms}button:active{transform:scale(.96)}}
+        `
         const open=document.createElement('button')
         open.id='open'
         open.textContent='⊞'
@@ -641,25 +647,58 @@ function webToAppPage(settings, moduleScripts, installServices) {
             return node
         }
         element(shadow, 'style', `
-            :host {color-scheme:light dark}
-            * {box-sizing:border-box;font:14px/1.5 system-ui;color:CanvasText}
-            nav,section,dialog {pointer-events:auto;background:Canvas}
-            nav {display:flex;align-items:center;gap:4px;height:60px;padding:6px 128px 6px 68px;border-bottom:1px solid #8885}
+            :host {color-scheme:${wtaTones.night?'dark':'light'}}
+            * {box-sizing:border-box;font:14px/1.5 system-ui;color:${wtaTones.onSurface}}
+            nav,section,dialog {pointer-events:auto;background:${wtaTones.surface}}
+            nav {display:flex;align-items:center;gap:4px;height:60px;padding:6px 128px 6px 68px;background:${wtaTones.surfaceContainerHigh}}
             nav div {flex:1;min-width:0}
+            nav button,nav small,section button,section output {color:${wtaTones.primary}}
+            nav button:focus-visible,section button:focus-visible,section input:focus-visible {outline:2px solid ${wtaTones.primary};outline-offset:1px}
+            nav button[aria-expanded=true],nav button:hover,section button:hover {color:${wtaTones.onPrimaryContainer};background:${wtaTones.primaryContainer}}
+            nav {overflow-x:auto}
+            section input {width:max(8ch,55%);padding:9px 12px;background:${wtaTones.surfaceContainerLow};border:0;border-radius:22px}
+            section output {padding-inline:6px;font-variant-numeric:tabular-nums}
             strong,small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
             strong {font-weight:600}
             small {font-size:11px;opacity:.8}
             button {cursor:pointer;border:0;background:transparent;min-width:34px;padding:4px 8px;font-size:17px;border-radius:8px}
-            button:hover {background:#8883}
-            section {width:min(480px,95vw);margin-left:auto;padding:10px;box-shadow:0 3px 12px #0002}
-            pre {max-height:40vh;overflow:auto;white-space:pre-wrap;font:12px monospace}
-            dialog {width:min(420px,90vw);border:0;border-radius:18px;padding:24px;box-shadow:0 12px 36px #0003}
-            dialog::backdrop {background:#0006}
-            h2 {font-size:20px;font-weight:600;margin:0 0 10px}
-            p {white-space:pre-wrap;overflow-wrap:anywhere}
-            iframe {border:0;width:100%;max-height:45vh}
-            footer {display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:18px}
-            footer button {background:Highlight;color:HighlightText;font-size:14px;padding:8px 16px}
+            button:hover {background:${wtaTones.primaryContainer};color:${wtaTones.onPrimaryContainer}}
+            nav button,section button {border-radius:22px;min-height:38px}
+            @media (prefers-reduced-motion:no-preference) {
+                nav button,section button {transition:background-color 160ms,transform 160ms}
+                nav button:active,section button:active {transform:scale(.95)}
+            }
+            section {width:min(480px,95vw);margin:8px 2vw 0 auto;padding:12px;border-radius:24px;box-shadow:0 5px 22px #0002}
+            section pre {max-height:40vh;overflow:auto;white-space:pre-wrap;font:13px/1.6 monospace;overflow-wrap:anywhere;margin:10px 0 0;padding:14px;border-radius:16px;background:${wtaTones.surfaceContainerLowest}}
+            section[data-key=console] input {width:100%}
+            section .levels {display:flex;gap:4px;overflow-x:auto;padding-top:8px}
+            section .levels button {font:600 12px system-ui;padding-inline:12px;white-space:nowrap}
+            section .levels button[aria-pressed=true] {background:${wtaTones.primaryContainer};color:${wtaTones.onPrimaryContainer}}
+            dialog {width:min(440px,92vw);max-height:92vh;overflow:auto;border:0;border-radius:26px;padding:0;box-shadow:0 20px 72px #060e2340;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+            dialog::backdrop {background:#0b132462;backdrop-filter:blur(4px)}
+            dialog * {color:inherit}
+            dialog .heading {display:flex;gap:9px;font-size:13px;opacity:.8;align-items:center;padding-inline-end:32px;margin-bottom:16px;color:var(--accent);font-weight:650;letter-spacing:.04em}
+            dialog.centered .body {text-align:center}
+            dialog.centered .heading {justify-content:center;padding-inline:32px}
+            dialog.serif .body {font-family:Georgia,serif}
+            dialog.ruled .heading {border-bottom:1px solid color-mix(in srgb,var(--ink) 14%,transparent);padding-bottom:14px}
+            dialog.outlined footer button {background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 32%,transparent)}
+            dialog .heading .badge {margin:0;width:32px;height:32px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;box-shadow:none}
+            dialog .close {z-index:1}
+            dialog .body {padding:22px 24px 6px}
+            dialog .badge {height:48px;width:48px;display:grid;place-items:center;object-fit:cover;overflow:hidden;border-radius:16px;box-shadow:0 0 0 4px var(--paper);background:var(--paper);color:var(--accent);margin-bottom:14px}
+            dialog .close {position:absolute;inset-inline-end:14px;top:14px;border-radius:50%;width:34px;height:34px;padding:0;font-size:23px;background:var(--paper);opacity:.9}
+            dialog h2 {font-size:23px;line-height:1.35;font-weight:700;margin:0;overflow-wrap:anywhere}
+            dialog .close + .body h2 {padding-inline-end:30px}
+            dialog p {white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.65;opacity:.84;margin:12px 0}
+            dialog iframe {display:block;border:0;width:100%;max-height:45vh;margin:12px 0}
+            dialog a {display:flex;align-items:center;gap:10px;justify-content:space-between;border-radius:14px;padding:13px 16px;margin:14px 0 8px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:15px;font-weight:600;color:var(--accent);text-decoration:none;overflow-wrap:anywhere}
+            dialog a::after {content:"↗"}
+            dialog label {display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px}
+            dialog input {width:18px;height:18px;margin:0;accent-color:var(--accent)}
+            dialog footer {position:sticky;bottom:0;padding:8px 24px 22px;background:var(--paper)}
+            dialog footer button {width:100%;border-radius:12px;background:var(--accent);color:var(--button-ink);font-size:16px;font-weight:600;padding:13px 16px}
+            dialog button:hover,dialog a:hover {filter:brightness(.93)}
         `)
         const lang = navigator.language.split('-')[0]
         const labels = ({
@@ -677,6 +716,10 @@ function webToAppPage(settings, moduleScripts, installServices) {
             const b = element(parent, 'button', text)
             b.title = labels[index]
             b.setAttribute('aria-label', b.title)
+            if (parent.tagName === 'NAV' && (index === 3 || index === 4)) {
+                b.dataset.panel = index === 3 ? 'find' : 'console'
+                b.setAttribute('aria-expanded','false')
+            }
             b.onclick = action
             return b
         }
@@ -709,8 +752,11 @@ function webToAppPage(settings, moduleScripts, installServices) {
                 if (panel.dataset.key === 'find') finder.update('')
                 panel.hidden = !panel.hidden && panel.dataset.key === key
                 panel.dataset.key = key
+                for (const action of nav.querySelectorAll('[data-panel]')) {
+                    action.setAttribute('aria-expanded', String(!panel.hidden && action.dataset.panel === key))
+                }
                 panel.replaceChildren()
-                consoleText = null
+                refreshConsole = null
                 return !panel.hidden
             }
             if (controls.find) {
@@ -746,7 +792,49 @@ function webToAppPage(settings, moduleScripts, installServices) {
                 })
             }
             if (controls.console) button(nav, '›_', 4, () => {
-                if (toggle('console')) consoleText = element(panel, 'pre', log.join('\n'))
+                if (!toggle('console')) return
+                const query = element(panel,'input')
+                query.type = 'search'
+                query.placeholder = labels[3] + ' · ' + labels[4]
+                query.setAttribute('aria-label',query.placeholder)
+                const levels = element(panel,'div')
+                levels.className = 'levels'
+                const output = element(panel,'pre')
+                let selected = ''
+                const filters = ['log','info','warn','error'].map(level => {
+                    const control = element(levels,'button',level)
+                    control.onclick = () => {
+                        selected = level === selected ? '' : level
+                        render(true)
+                    }
+                    return [level,control]
+                })
+                const render = reset => {
+                    const needle = query.value.trim().toLowerCase()
+                    const pinned = output.scrollHeight - output.clientHeight - output.scrollTop <= 8
+                    for (const [level,control] of filters) {
+                        control.setAttribute('aria-pressed',String(level === selected))
+                        control.textContent = level.toUpperCase() + ' · ' + log.filter(row => row.startsWith(level+'  ')).length
+                    }
+                    output.textContent = log.filter(row => (!selected || row.startsWith(selected+'  ')) &&
+                        row.toLowerCase().includes(needle)).join('\n')
+                    if (reset) output.scrollTop = 0
+                    else if (pinned) output.scrollTop = output.scrollHeight
+                }
+                let scheduled = false
+                refreshConsole = () => {
+                    if (scheduled) return
+                    scheduled = true
+                    requestAnimationFrame(() => {
+                        scheduled = false
+                        if (output.isConnected) render(false)
+                    })
+                }
+                query.oninput = () => render(true)
+                query.onkeydown = event => {
+                    if (!event.isComposing && event.key === 'Escape' && !query.value) toggle('console')
+                }
+                render(false)
             })
         }
         if (!announcement) return
@@ -759,39 +847,74 @@ function webToAppPage(settings, moduleScripts, installServices) {
             }
             if (shadow.querySelector('dialog') || persistent?.getItem(key) === 'dismissed') return
             const dialog = element(shadow, 'dialog')
-            const theme = {
-                DARK:['#172625','#edf6f2','#97ddc1'], NEON:['#17162b','#eeedff','#78f8ec'],
-                CUTE:['#fff0f5','#5c3142','#b32a6b'], ELEGANT:['#f9f7f2','#443526','#925d2d'],
-                FESTIVE:['#fff1dd','#641514','#a12117'], GRADIENT:['linear-gradient(135deg,#daf5e8,#dfe9ff)','#123532','#15566e'],
-                GLASSMORPHISM:['#ffffffeb','#193938','#107269'], XIAOHONGSHU:['#fff','#222','#db2649']
-            }[note.template]
-            if (theme) {
-                dialog.style.background = theme[0]
-                dialog.style.color = theme[1]
-                dialog.style.borderTop = '5px solid ' + theme[2]
+            const words = ({
+                zh:['公告','查看详情','关闭','知道了'],ar:['إعلان','عرض التفاصيل','إغلاق','فهمت'],
+                pt:['Aviso','Ver detalhes','Fechar','Entendi'],es:['Aviso','Ver detalles','Cerrar','Entendido'],
+                fr:['Annonce','Voir les détails','Fermer','Compris'],de:['Mitteilung','Details ansehen','Schließen','Verstanden'],
+                ru:['Объявление','Подробнее','Закрыть','Понятно'],ja:['お知らせ','詳細を見る','閉じる','わかりました'],
+                ko:['공지','자세히 보기','닫기','확인']
+            })[lang] || ['Announcement','View details','Close','Got it']
+            const art = wtaTones.night && note.night || note
+            dialog.style.setProperty('--paper', art.paper || wtaTones.surface)
+            dialog.style.setProperty('--ink', art.ink || wtaTones.onSurface)
+            dialog.style.setProperty('--accent', art.accent || wtaTones.primary)
+            dialog.style.setProperty('--button-ink', art.buttonInk || wtaTones.onPrimary)
+            dialog.dir = lang === 'ar' ? 'rtl' : 'ltr'
+            if (!note.required) {
+                const close = element(dialog,'button','×')
+                close.className = 'close'
+                close.setAttribute('aria-label',words[2])
+                close.onclick = () => dialog.close()
+                dialog.onclick = event => {
+                    if (event.target !== dialog) return
+                    const {left,top,right,bottom} = dialog.getBoundingClientRect()
+                    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close()
+                }
             }
-            if (note.showIcon && note.icon) {
-                const icon = element(dialog, 'img')
-                icon.src = note.icon
-                icon.alt = ''
-                icon.style.cssText = 'width:48px;height:48px;border-radius:14px;object-fit:cover'
+            const body = element(dialog,'div')
+            body.className = 'body'
+            dialog.classList.toggle('ruled', !!note.rule)
+            for (const flag of ['centered','outlined','serif']) dialog.classList.toggle(flag, !!note[flag])
+            if (note.template !== 'MINIMAL' || note.showIcon) {
+                const label = element(body,'div')
+                label.className = 'heading'
+                if (note.showIcon && note.icon) {
+                    const icon = element(label,'img')
+                    icon.className = 'badge'
+                    icon.src = note.icon
+                    icon.alt = ''
+                } else if (note.showIcon) {
+                    const badge = element(label,'span','i')
+                    badge.className = 'badge'
+                    badge.style.font = 'italic bold 24px Georgia,serif'
+                }
+                label.append(words[0])
             }
-            element(dialog, 'h2', note.title)
-            if (note.html) {
-                const frame = element(dialog, 'iframe')
+            const heading = element(body,'h2',note.title.trim() || words[0])
+            if (!note.title.trim() && body.querySelector('.heading')) heading.hidden = true
+            heading.style.fontSize = (note.size || 23) + 'px'
+            heading.style.fontWeight = note.heavy ? '800' : note.serif ? '500' : '600'
+            if (body.querySelector('.heading')) heading.style.paddingInlineEnd = '0'
+            heading.id = 'notice-title'
+            dialog.setAttribute('aria-labelledby',heading.id)
+            if (note.html && note.content) {
+                const frame = element(body, 'iframe')
+                frame.title = heading.textContent
                 frame.setAttribute('sandbox','')
-                frame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">' + note.content
-            } else element(dialog, 'p', note.content)
-            if (note.url) element(dialog, 'a', note.linkText || note.url).href = note.url
-            const footer = element(dialog, 'footer')
+                frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>body{color:${note.ink};margin:0;font:16px/1.65 system-ui;overflow-wrap:anywhere}body>:first-child{margin-top:0}img{max-width:100%;height:auto;border-radius:12px}a{color:${note.accent}}blockquote{border-inline-start:3px solid ${note.accent};padding-inline-start:12px;margin:12px 0}pre{white-space:pre-wrap}</style><body dir="auto">` + note.content
+            } else if (note.content) element(body, 'p', note.content)
+            if (note.url) element(body, 'a', note.linkText?.trim() || words[1]).href = note.url
             let never
             if (note.allowNever && !note.once && persistent) {
-                const label = element(footer, 'label')
+                const label = element(body, 'label')
                 never = element(label, 'input')
                 never.type = 'checkbox'
                 label.append(labels[6])
             }
-            button(footer, labels[5], 5, () => dialog.close())
+            const footer = element(dialog,'footer')
+            const confirm = element(footer,'button',note.required ? labels[5] : words[3])
+            confirm.autofocus = true
+            confirm.onclick = () => dialog.close()
             dialog.oncancel = e => { if (note.required) e.preventDefault() }
             dialog.onclose = () => {
                 dialog.remove()

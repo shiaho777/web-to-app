@@ -27,11 +27,14 @@ function desktopContent(settings) {
     }
     const session = storage('sessionStorage')
     const saved = storage('localStorage')
+    const tones = wtaTones
     const sheet = [
-        ':host{font:15px/1.45 system-ui,sans-serif;color:#f1f5f6;--panel:#1b232b;--active:#b7ebda;--accent:#133c33;color-scheme:dark}',
+        `:host{font:15px/1.45 system-ui,sans-serif;color:${tones.onSurface};--canvas:${tones.background};--panel:${tones.surfaceContainer};--inset:${tones.surfaceContainerLow};--raised:${tones.surfaceContainerHigh};--active:${tones.primary};--accent:${tones.onPrimary};--ink:${tones.onSurface};color-scheme:${tones.night?'dark':'light'}}`,
+        'main{color:var(--ink)}.bar>button{border-radius:999px}.bar>button:not([aria-pressed=true]){background:transparent}.bar>button:not([aria-pressed=true]):hover{background:var(--raised)}',
+        '@media(prefers-reduced-motion:no-preference){button,a{transition:background-color 150ms,color 150ms,transform 150ms}button:enabled:active{transform:scale(.97)}}',
         '*{box-sizing:border-box} [hidden]{display:none!important}',
-        'button,a{border:0;cursor:pointer;color:inherit;text-decoration:none;font:inherit;border-radius:10px;padding:9px 14px;background:#ffffff14;min-height:38px;white-space:nowrap}',
-        'button:hover,a:hover{background:#ffffff28}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true]{background:var(--active);color:var(--accent)}',
+        'button,a{border:0;cursor:pointer;color:inherit;text-decoration:none;font:inherit;border-radius:16px;padding:9px 14px;background:var(--panel);min-height:38px;white-space:nowrap}',
+        'button:hover,a:hover{background:var(--raised)}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true]{background:var(--active);color:var(--accent)}',
         'button:focus-visible,a:focus-visible{outline:2px solid var(--active);outline-offset:-2px}',
         'button:dir(rtl){direction:rtl}.row,.bar{display:flex;gap:8px;align-items:center}.row{flex-wrap:wrap}.bar{padding:10px 16px;background:var(--panel);overflow:auto;flex:none}',
         'main{display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden}',
@@ -44,13 +47,15 @@ function desktopContent(settings) {
         '.tile img,.tile video{aspect-ratio:var(--ratio,1.4);object-fit:cover;border-radius:8px;height:auto}.tile strong{margin:4px 8px;font-weight:550}.tile span{margin-inline:8px;color:inherit;opacity:.7}',
         '.list{grid-template-columns:minmax(0,1fr)}.list .tile{flex-direction:row;align-items:center}.list .tile img,.list .tile video{width:88px;flex:none;aspect-ratio:1.5}',
         '.thumb{flex:none;padding:3px;width:70px;height:46px}.thumb>*{object-fit:cover;border-radius:7px}.thumbs{padding-block:6px}',
-        '.sites{flex:1;display:flex;min-height:0;min-width:0}.sites .stage{background:white}.drawer{flex:0 0 min(35%,340px);background:var(--panel)}',
+        '.sites{flex:1;display:flex;min-height:0;min-width:0}.sites .stage{background:var(--canvas)}.drawer{flex:0 0 min(35%,340px);background:var(--panel)}',
         '.siteLink{display:flex;flex-direction:column;align-items:flex-start;gap:6px;white-space:normal;overflow-wrap:anywhere;justify-content:center;padding:16px;text-align:start;aspect-ratio:var(--ratio,auto)}',
         '.feed{flex:1;overflow:auto;scroll-snap-type:y proximity}.feed section{height:90%;scroll-snap-align:start;display:flex;flex-direction:column;min-height:340px}',
-        '.audio{position:fixed;bottom:18px;left:16px;max-width:min(440px,calc(100vw - 92px));padding:10px 12px;border-radius:18px;background:#172722ee;box-shadow:0 6px 24px #0003;color:white;pointer-events:auto}',
-        '.audio .row{flex-wrap:nowrap}.audio img{width:38px;height:38px;object-fit:cover;border-radius:9px}.audio input{width:100%;accent-color:#9fdcc5}.audio output{display:block;white-space:pre-line;text-align:center}',
-        '.splash{position:fixed;inset:0;width:100%;height:100%;padding:0;max-width:none;max-height:none;border:0;background:#101316;color:white}',
-        '.splash .row{position:absolute;right:20px;top:20px;background:#0009;padding:6px 12px;border-radius:16px}',
+        `.audio{position:fixed;bottom:18px;left:16px;width:min(384px,calc(100vw - 32px));padding:16px;border-radius:20px;color-scheme:${tones.night?'dark':'light'};background:${tones.surfaceContainerHigh};box-shadow:0 6px 24px #0002;color:${tones.onSurface};pointer-events:auto}`,
+        `.audio .row{flex-wrap:nowrap}.audio img{width:46px;height:46px;object-fit:cover;border-radius:14px}.audio input{min-width:0;flex:1;accent-color:${tones.primary}}.audio .filename{font-weight:600}.audio button{background:${tones.primaryContainer};color:${tones.onPrimaryContainer};border-radius:50%;padding:0;min-width:38px}.audio button:hover{filter:brightness(.94)}.audio .toggle{background:${tones.primary};color:${tones.onPrimary};font-size:17px;min-width:44px;height:44px}.audio .timeline{font:12px system-ui;font-variant-numeric:tabular-nums;opacity:.76;margin-top:12px}`,
+        `.lyric{position:fixed;left:50%;transform:translate(-50%,var(--lift,0%));max-width:min(82vw,760px);padding:12px 18px;border-radius:18px;background:${tones.primaryContainer};text-align:center;color:${tones.onPrimaryContainer};pointer-events:none;font-size:18px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}.lyric:empty{display:none}.lyric small{display:block;margin-top:4px;font-size:.78em;font-weight:400;opacity:.82}`,
+        `.splash{position:fixed;inset:0;width:100%;height:100%;padding:0;max-width:none;max-height:none;border:0;background:${tones.surfaceContainerLow};color:${tones.onSurface}}`,
+        `.splash .row{position:absolute;inset-inline-end:16px;top:16px;gap:10px;background:${tones.primary};color:${tones.onPrimary};padding:0 16px;min-height:44px;border-radius:24px;font-weight:600;font-variant-numeric:tabular-nums}`,
+        `.splash button{background:transparent;color:inherit;padding:0}.splash span:not(:empty)+button{padding-inline-start:6px;border-radius:0;min-height:18px}.splash span:empty{display:none}`,
         '@media(max-width:560px){.cards{grid-template-columns:repeat(min(2,var(--count)),minmax(0,1fr));padding:8px;gap:8px}.list{grid-template-columns:minmax(0,1fr)}.bar{padding:6px}}'
     ].join('')
     const activate = async (media, retry) => {
@@ -68,6 +73,10 @@ function desktopContent(settings) {
         element.style.objectFit = splash.fill ? 'cover' : 'contain'
         const actions = create(box,'div','row')
         const counter = create(actions,'span')
+        if (!splash.skip) {
+            actions.style.backgroundColor = tones.primaryContainer
+            actions.style.color = tones.onPrimaryContainer
+        }
         let timer, done = false
         const finish = () => {
             if (done) return
@@ -125,13 +134,73 @@ function desktopContent(settings) {
         const cover = create(controls,'img')
         cover.alt = ''
         const title = create(controls,'span','filename')
-        const slider = create(panel,'input')
+        const timeline = create(panel,'div','row timeline')
+        const elapsed = create(timeline,'span','','0:00')
+        const slider = create(timeline,'input')
+        const duration = create(timeline,'span','','0:00')
+        const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2,'0')
         slider.type = 'range'
         slider.setAttribute('aria-label', labels.play)
         slider.min = '0'
         slider.max = '1000'
         slider.value = '0'
-        const lyric = create(panel,'output')
+        const theme = {...player.theme}
+        if (theme.followsTheme && theme.id !== 'minimal') {
+            const reversed = ['dark','karaoke'].includes(theme.id)
+            theme.accent = reversed ? tones.onPrimary : tones.primary
+            theme.background = reversed ? tones.primary : ['classic','neon'].includes(theme.id) ? tones.surfaceContainerLowest : tones.primaryContainer
+            theme.color = theme.accent
+            theme.shadow = false
+            theme.stroke = null
+        }
+        const color = raw => /^#[a-f0-9]{8}$/i.test(raw) ? '#'+raw.slice(3)+raw.slice(1,3) : raw
+        const lyric = create(root,'div','lyric')
+        const css = lyric.style
+        if (theme.position === 'TOP') css.top = '18px'
+        else if (theme.position === 'CENTER') {css.top='50%';css.setProperty('--lift','-50%')}
+        else css.bottom = '18px'
+        const offset = () => {
+            if (theme.position !== 'TOP' && theme.position !== 'CENTER')
+                css.bottom = panel.hidden || panel.getBoundingClientRect().right + 390 < innerWidth / 2 ? '18px' : panel.offsetHeight + 32 + 'px'
+        }
+        new ResizeObserver(offset).observe(panel)
+        if (theme.background) css.backgroundColor = color(theme.background)
+        if (theme.color) css.color = color(theme.color)
+        if (theme.size) css.fontSize = theme.size+'px'
+        if (theme.family && theme.family !== 'default') css.fontFamily = theme.family
+        if (theme.shadow !== false) css.textShadow = '0 1px 6px #000a'
+        if (theme.stroke && theme.width) {
+            css.webkitTextStroke = theme.width*2 + 'px ' + color(theme.stroke)
+            css.paintOrder = 'stroke fill'
+        }
+        let activeLine, parts, played, remaining
+        const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined,{granularity:'grapheme'}) : null
+        function renderLyrics(line,time) {
+            const motion = theme.motion || 'FADE'
+            if (line !== activeLine) {
+                activeLine = line
+                lyric.replaceChildren()
+                if (!line) return
+                parts = segmenter ? Array.from(segmenter.segment(line[2]),part=>part.segment) : Array.from(line[2])
+                played = create(lyric,'span','',line[2])
+                remaining = create(lyric,'span')
+                if (motion === 'KARAOKE') {
+                    played.style.color = color(theme.accent)
+                    if (theme.followsTheme) remaining.style.opacity = '.64'
+                }
+                if (line[3] && theme.translation !== false) create(lyric,'small','',line[3])
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches && ['FADE','SLIDE_UP','SLIDE_LEFT','SCALE'].includes(motion)) {
+                    const transform = {SLIDE_UP:'translateY(14px)',SLIDE_LEFT:'translateX(24px)',SCALE:'scale(.84)'}[motion]
+                    const base = getComputedStyle(lyric).transform
+                    lyric.animate([{opacity:0,transform:base+' '+(transform || '')},{opacity:1,transform:base}],{duration:220,easing:'ease-out'})
+                }
+            }
+            if (line && (motion === 'KARAOKE' || motion === 'TYPEWRITER')) {
+                const n = Math.ceil(parts.length * (time-line[0]) / Math.max(1,line[1]-line[0]))
+                played.textContent = parts.slice(0,n).join('')
+                remaining.textContent = motion === 'KARAOKE' ? parts.slice(n).join('') : ''
+            }
+        }
         let index = 0
         const key = 'webtoapp:music'
         const remember = () => session?.setItem(key,JSON.stringify([index,audio.currentTime,!audio.paused]))
@@ -143,7 +212,8 @@ function desktopContent(settings) {
             index = (value + tracks.length) % tracks.length
             const track = tracks[index]
             title.textContent = title.title = track.name
-            lyric.textContent = ''
+            renderLyrics(undefined,0)
+            duration.textContent = elapsed.textContent = '0:00'
             cover.hidden = !track.cover
             if (track.cover) cover.src = track.cover
             audio.src = track.src
@@ -159,6 +229,7 @@ function desktopContent(settings) {
             ? index + 1 + Math.floor(Math.random() * (tracks.length - 1)) : index + 1)
         button(controls,'⏮',labels.previous,previous)
         const toggle = button(controls,'▶',labels.play,() => audio.paused ? play() : audio.pause())
+        toggle.className = 'toggle'
         button(controls,'⏭',labels.next,next)
         const state = () => {
             toggle.textContent = audio.paused ? '▶' : 'Ⅱ'
@@ -175,11 +246,13 @@ function desktopContent(settings) {
             panel.hidden = false
             title.textContent = labels.failed
         }
-        audio.ontimeupdate = () => {
+        audio.onloadedmetadata = audio.ontimeupdate = () => {
+            elapsed.textContent = clock(audio.currentTime)
+            if (Number.isFinite(audio.duration)) duration.textContent = clock(audio.duration)
             if (Number.isFinite(audio.duration) && audio.duration > 0) slider.value = String(audio.currentTime * 1000 / audio.duration)
             const time = audio.currentTime * 1000
             const line = tracks[index].lyrics?.find(([from,to]) => time >= from && time < to)
-            lyric.textContent = line ? line.slice(2).filter(Boolean).join('\n') : ''
+            renderLyrics(line,time)
         }
         slider.oninput = () => {
             if (Number.isFinite(audio.duration)) audio.currentTime = audio.duration * slider.valueAsNumber / 1000
@@ -476,7 +549,7 @@ function desktopContent(settings) {
         const frame = (container,site) => {
             if (site.embedded) {
                 const body=create(container,'main')
-                body.style.background='#0d1419'
+                body.style.background=tones.background
                 const media=site.embedded
                 if (media.type==='GALLERY') renderGallery(body,media,site.id)
                 else display(create(body,'div','stage'),{...media,name:site.name,type:media.type.toLowerCase()},media)
@@ -603,7 +676,7 @@ function desktopContent(settings) {
             const search=create(list,'input')
             search.type='search'
             search.placeholder=labels.search
-            search.style.cssText='order:-2;grid-column:1/-1;min-width:0;padding:11px;border-radius:9px;border:1px solid #ffffff33;background:#ffffff10;color:inherit;font:inherit'
+            search.style.cssText='order:-2;grid-column:1/-1;min-width:0;padding:12px 18px;border-radius:24px;border:0;background:var(--inset);color:var(--ink);font:inherit'
             search.oninput=()=>{
                 const needle=search.value.trim().toLowerCase()
                 for(const [site,control] of buttons) control.hidden=![site.name,site.category,site.src].join(' ').toLowerCase().includes(needle)
@@ -625,13 +698,14 @@ function desktopContent(settings) {
                 control.style.isolation='isolate'
                 control.style.borderRadius=style.radius+'px'
                 control.style.opacity=style.opacity/100
-                control.style.backgroundColor=color(site.accent) || '#233139d9'
-                if (style.border) control.style.border='1px solid #ffffff4d'
+                control.style.backgroundColor=color(site.accent) || tones.surfaceContainer
+                if (style.border) control.style.border='1px solid '+tones.outlineVariant
                 if (style.shadow) control.style.boxShadow='0 4px '+style.shadow+'px #0005'
                 if (drawer && style.favorites && favorites.has(site)) control.style.order='-1'
                 if (!drawer && site.cover) {
                     picture(control,site.cover)
                     control.style.justifyContent=style.cardTitle==='TOP'?'flex-start':style.cardTitle==='CENTER'?'center':'flex-end'
+                    control.style.color='white'
                     control.style.textShadow='0 1px 4px #000'
                 }
                 picture(control,site.icon,true)
@@ -695,7 +769,7 @@ function desktopContent(settings) {
             document.documentElement.style.cssText += ';height:100%;box-sizing:border-box'
             document.body.style.cssText = 'margin:0;height:100%;overflow:hidden'
             const main = create(root,'main')
-            main.style.backgroundColor = content.background || '#0d1419'
+            main.style.backgroundColor = content.background || tones.background
             if (content.type==='GALLERY') renderGallery(main,content)
             else if (content.type==='MULTI_WEB') renderSites(main)
             else display(create(main,'div','stage'),{...content,type:content.type.toLowerCase()},content)

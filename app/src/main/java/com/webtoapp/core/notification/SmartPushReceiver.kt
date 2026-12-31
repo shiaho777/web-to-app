@@ -1,7 +1,7 @@
 package com.webtoapp.core.notification
 
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import com.webtoapp.core.i18n.Strings
 import android.os.Handler
@@ -46,7 +46,7 @@ class SmartPushReceiver : MessagingReceiver() {
             if (choice.startsWith("-") || asking || offered) return false
             val activity = context as? Activity ?: return false
             if (activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus()) return false
-            val prompt = AlertDialog.Builder(activity)
+            val prompt = WtaNativeDialog(activity, config)
                 .setTitle(Strings.notificationConfigTitle)
                 .setMessage(Strings.smartPushConsent + "\n\n" + dest.url + "\n" + provider)
                 .setPositiveButton(Strings.enable) { _, _ ->
@@ -131,7 +131,7 @@ class SmartPushReceiver : MessagingReceiver() {
                 return
             }
             val active = NoticeState.update(activity) { it.optString("pushInstance") == dest.id }
-            AlertDialog.Builder(activity)
+            WtaNativeDialog(activity, config)
                 .setTitle(Strings.notificationConfigTitle)
                 .setMessage(Strings.smartPushConsent + "\n\n" + dest.url)
                 .setPositiveButton(if (active) Strings.disable else Strings.enable) { _, _ ->

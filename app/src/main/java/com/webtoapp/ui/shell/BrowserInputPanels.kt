@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shell
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
@@ -44,8 +45,8 @@ internal fun BoxScope.BrowserInputPanels(
             panelModifier
         }
     ) {
-        val enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn
-        val exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut
+        val enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }) + WtaFadeIn
+        val exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), targetOffsetY = { it }) + WtaFadeOut
         AnimatedVisibility(
             visibleState = consoleVisible,
             modifier = Modifier.weight(1f, fill = false),

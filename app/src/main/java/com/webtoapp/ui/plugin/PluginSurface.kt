@@ -1,5 +1,10 @@
 package com.webtoapp.ui.plugin
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.rememberUpdatedState
+import com.webtoapp.ui.design.WtaDefaults
+import com.webtoapp.ui.design.wtaEntrance
+import com.webtoapp.ui.design.WtaSheet
 import android.view.MotionEvent
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -51,14 +56,13 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -221,6 +225,7 @@ fun PluginToolbarEntries(
     } else {
         tint
     }
+    val colors = MaterialTheme.colorScheme
     val toolbarEntries = entries.filter { it.entryStyle == PluginEntryStyle.TOOLBAR }
     val hiddenEntries = entries.filter { it.entryStyle != PluginEntryStyle.TOOLBAR }
 
@@ -228,7 +233,7 @@ fun PluginToolbarEntries(
         toolbarEntries.forEach { entry ->
             BadgedBox(
                 badge = {
-                    if (entry.badge.isNotBlank()) Badge { Text(entry.badge.take(4)) }
+                    if (entry.badge.isNotBlank()) Badge(containerColor = colors.primary, contentColor = colors.onPrimary) { Text(entry.badge.take(4)) }
                 }
             ) {
                 IconButton(onClick = { session?.activateEntry(entry.pluginId) }) {
@@ -294,24 +299,25 @@ private fun PluginButton(
     icon: ImageVector,
     description: String,
     badge: String? = null,
+    hub: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(modifier.size(diameter), contentAlignment = Alignment.Center) {
         Surface(
             onClick = onClick,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
-            shadowElevation = 4.dp
+            color = if (hub) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 2.dp
         ) {
             Icon(
                 icon,
                 contentDescription = description,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (hub) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(minOf(10.dp, diameter / 4)).size(22.dp)
             )
         }
         if (badge != null) {
-            Badge(Modifier.align(Alignment.TopEnd)) {
+            Badge(Modifier.align(Alignment.TopEnd), containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                 Text(badge.take(4), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -328,17 +334,44 @@ fun PluginSheet(
     val entries by PluginHostState.entries.collectAsStateWithLifecycle()
     val session = PluginHostState.session
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp)
-        ) {
-            Text(
-                text = pluginsTitle,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
+    PluginEntriesSheet(
+        entries = entries,
+        onDismiss = onDismiss,
+        onManage = onManage,
+        pluginsUnsupported = pluginsUnsupported,
+        onActivate = { session?.activateEntry(it) },
+        onCommand = { id, command -> session?.invokeMenuCommand(id, command) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PluginEntriesSheet(
+    entries: List<PluginHostState.Entry>,
+    onDismiss: () -> Unit,
+    onManage: (() -> Unit)? = null,
+    pluginsUnsupported: Boolean = false,
+    onActivate: ((String) -> Unit)? = null,
+    onCommand: ((String, String) -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    WtaSheet(onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(pluginsTitle, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (onManage != null) {
+                    TextButton(onClick = {
+                        onManage()
+                        onDismiss()
+                    }) { Text(Strings.pluginsManageTitle) }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Filled.Close, contentDescription = closeLabel)
+                }
+            }
             if (entries.isEmpty()) {
                 Text(
                     text = if (pluginsUnsupported) pluginsUnsupportedByKernel else noPluginsInstalled,
@@ -356,8 +389,9 @@ fun PluginSheet(
                         item(key = entry.pluginId) {
                             PluginSheetRow(
                                 entry = entry,
+                                preview = onActivate == null,
                                 onClick = {
-                                    session?.activateEntry(entry.pluginId)
+                                    onActivate?.invoke(entry.pluginId)
                                     onDismiss()
                                 }
                             )
@@ -367,7 +401,7 @@ fun PluginSheet(
                                 PluginMenuCommandRow(
                                     name = cmd,
                                     onClick = {
-                                        session?.invokeMenuCommand(entry.pluginId, cmd)
+                                        onCommand?.invoke(entry.pluginId, cmd)
                                         onDismiss()
                                     }
                                 )
@@ -376,21 +410,6 @@ fun PluginSheet(
                     }
                 }
             }
-            if (onManage != null) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                Text(
-                    text = pluginsTitle + " ›",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            onManage()
-                            onDismiss()
-                        }
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                )
-            }
         }
     }
 }
@@ -398,57 +417,45 @@ fun PluginSheet(
 @Composable
 private fun PluginSheetRow(
     entry: PluginHostState.Entry,
+    preview: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val active = preview || entry.matchesCurrentUrl
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp)
+            .clip(MaterialTheme.shapes.large)
+            .clickable(enabled = !preview, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            pluginIcon(entry.icon),
-            contentDescription = null,
-            tint = if (entry.matchesCurrentUrl) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                entry.name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                if (entry.matchesCurrentUrl) activeOnPage else inactiveOnPage,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (entry.matchesCurrentUrl) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        }
         Surface(
-            shape = MaterialTheme.shapes.extraSmall,
-            color = MaterialTheme.colorScheme.surfaceVariant
+            shape = MaterialTheme.shapes.medium,
+            color = if (active) colors.primaryContainer else colors.surfaceContainer,
+            contentColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
         ) {
+            Icon(pluginIcon(entry.icon), null, Modifier.padding(10.dp).size(21.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 kindLabel(entry.kind),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+        if (!preview) {
+            Text(
+                if (active) activeOnPage else inactiveOnPage,
+                modifier = Modifier.weight(0.65f, fill = false),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (active) colors.primary else colors.onSurfaceVariant
             )
         }
         if (entry.badge.isNotBlank()) {
             Spacer(Modifier.width(8.dp))
-            Badge { Text(entry.badge.take(4)) }
+            Badge(containerColor = colors.primary, contentColor = colors.onPrimary) { Text(entry.badge.take(4)) }
         }
     }
 }
@@ -462,7 +469,8 @@ private fun PluginMenuCommandRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 58.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+            .heightIn(min = 48.dp)
+            .padding(start = 74.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -582,6 +590,7 @@ private fun PluginHandleCluster(
                 diameter = buttonSize,
                 icon = Icons.Filled.Extension,
                 description = pluginsTitle,
+                hub = true,
                 badge = entries.firstOrNull { it.badge.isNotBlank() }?.badge
             ) {
                 when (pluginHandleClickAction(entries.size)) {
@@ -643,12 +652,9 @@ private fun PluginPanelBottomSheet(
     request: PluginHostState.PanelRequest,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    WtaSheet(onDismiss = onDismiss) { close ->
         Column(Modifier.fillMaxWidth().height(480.dp)) {
-            PluginPanelTitle(request, onDismiss)
+            PluginPanelTitle(request) { close(onDismiss) }
             PluginPanelWebView(request, Modifier.fillMaxSize())
         }
     }
@@ -663,8 +669,8 @@ private fun PluginPanelFullscreen(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize().wtaEntrance(), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 PluginPanelTitle(request, onDismiss)
                 PluginPanelWebView(request, Modifier.fillMaxSize())
             }
@@ -693,11 +699,10 @@ private fun PluginPanelFloating(
                 val size = with(LocalDensity.current) { IntSize(width.roundToPx(), height.roundToPx()) }
                 val panel = rememberPluginPlacement(area, size, Offset(0.5f, 0.5f))
                 Surface(
-                    modifier = Modifier.absoluteOffset { panel.position }.size(width, height),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp
+                    modifier = Modifier.absoluteOffset { panel.position }.size(width, height).wtaEntrance(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = WtaDefaults.floatingContainer,
+                    shadowElevation = 5.dp
                 ) {
                     Column(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxWidth().then(panel.drag)) {
@@ -724,9 +729,11 @@ private fun PluginPanelTitle(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(Icons.Filled.Extension, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(10.dp))
         Text(
             name,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -735,7 +742,6 @@ private fun PluginPanelTitle(
             Icon(Icons.Filled.Close, contentDescription = closeLabel)
         }
     }
-    HorizontalDivider()
 }
 
 @Composable
@@ -745,9 +751,13 @@ private fun PluginPanelWebView(
 ) {
     val session = PluginHostState.session
     val scheme = MaterialTheme.colorScheme
-    val panelThemeHead = remember(scheme) {
+    val panelCss = remember(scheme) {
         fun hex(c: Color): String = "#%06X".format(c.toArgb() and 0xFFFFFF)
-        "<style>:root{" +
+        val mode = if (scheme.surface.luminance() < scheme.onSurface.luminance()) "dark" else "light"
+        ":root{color-scheme:$mode;" +
+            "--wta-canvas:${hex(scheme.background)};" +
+            "--wta-surface-high:${hex(scheme.surfaceContainerHigh)};" +
+            "--wta-on-accent-soft:${hex(scheme.onPrimaryContainer)};" +
             "--wta-surface:${hex(scheme.surface)};" +
             "--wta-surface-dim:${hex(scheme.surfaceVariant)};" +
             "--wta-on-surface:${hex(scheme.onSurface)};" +
@@ -757,7 +767,16 @@ private fun PluginPanelWebView(
             "--wta-on-accent:${hex(scheme.onPrimary)};" +
             "--wta-accent-soft:${hex(scheme.primaryContainer)};" +
             "--wta-danger:${hex(scheme.error)};" +
-            "}body{background:${hex(scheme.surface)};color:${hex(scheme.onSurface)}}</style>"
+            "accent-color:var(--wta-accent)}" +
+            "body{background:var(--wta-surface);color:var(--wta-on-surface)}" +
+            "::selection{background:var(--wta-accent-soft);color:var(--wta-on-accent-soft)}"
+    }
+    val latestCss by rememberUpdatedState(panelCss)
+    val themed = request.html != null && request.kind != PluginKind.CHROME_EXTENSION
+    val panelThemeHead = "<style id='wta-panel-theme'>$panelCss</style>"
+    fun WebView.applyPanelColors(css: String) {
+        val value = org.json.JSONObject.quote(css)
+        evaluateJavascript("(()=>{const t=document.getElementById('wta-panel-theme');if(t&&t.textContent!==$value)t.textContent=$value})()", null)
     }
     AndroidView(
         modifier = modifier,
@@ -776,7 +795,11 @@ private fun PluginPanelWebView(
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 setBackgroundColor(scheme.surface.toArgb())
-                webViewClient = object : WebViewClient() {}
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        if (themed) view.applyPanelColors(latestCss)
+                    }
+                }
                 session?.panelEvaluator = { js ->
                     evaluateJavascript(js, null)
                 }
@@ -791,6 +814,12 @@ private fun PluginPanelWebView(
                 } ?: run {
                     request.url.takeIf { it.isNotBlank() }?.let { loadUrl(it) }
                 }
+            }
+        },
+        update = { wv ->
+            if (themed) {
+                wv.setBackgroundColor(scheme.surface.toArgb())
+                wv.applyPanelColors(panelCss)
             }
         },
         onRelease = { wv ->

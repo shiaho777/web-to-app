@@ -392,6 +392,12 @@
         </activity>
 
         <provider
+            android:name="com.webtoapp.ui.appearance.SystemPaletteProvider"
+            android:authorities="${applicationId}.systempalette"
+            android:exported="false"
+            android:process=":systempalette" />
+
+        <provider
             android:name="com.webtoapp.core.shell.AppDocumentsProvider"
             android:authorities="${applicationId}.documents"
             android:exported="true"

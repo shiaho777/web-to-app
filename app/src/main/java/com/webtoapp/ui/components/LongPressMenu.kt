@@ -1,1000 +1,242 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.components
 
-import androidx.compose.animation.core.*
+import com.webtoapp.ui.design.WtaSheet
+import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.AppColors
-import com.webtoapp.core.webview.LongPressHandler
-import kotlin.math.cos
+import com.webtoapp.core.webview.LongPressHandler.LongPressResult
+import com.webtoapp.data.model.LongPressMenuStyle
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class PressAction(val label: String, val icon: ImageVector, val run: () -> Unit)
+
+private fun pressActions(
+    result: LongPressResult,
+    simple: Boolean,
+    copy: (String) -> Unit,
+    save: (String) -> Unit,
+    download: (String) -> Unit,
+    open: (String) -> Unit
+) = buildList {
+    val image = when (result) {
+        is LongPressResult.Image -> result.url
+        is LongPressResult.ImageLink -> result.imageUrl
+        else -> null
+    }
+    if (image != null) {
+        add(PressAction(Strings.longPressMenuSaveImage, Icons.Outlined.Download) { save(image) })
+        add(PressAction(Strings.longPressMenuCopyImageLink, Icons.Outlined.Image) { copy(image) })
+    }
+    if (result is LongPressResult.Video) {
+        if (!simple) add(PressAction(Strings.longPressMenuDownloadVideo, Icons.Outlined.Download) { download(result.url) })
+        add(PressAction(Strings.longPressMenuCopyVideoLink, Icons.Outlined.ContentCopy) { copy(result.url) })
+    }
+    val link = when (result) {
+        is LongPressResult.Link -> result.url
+        is LongPressResult.ImageLink -> result.linkUrl
+        else -> null
+    }
+    if (link != null) {
+        add(PressAction(Strings.longPressMenuCopyLink, Icons.Outlined.Link) { copy(link) })
+        if (!simple) add(PressAction(Strings.longPressMenuOpenInBrowser, Icons.Outlined.OpenInBrowser) { open(link) })
+    }
+}
+
+@Composable
+private fun PressTarget(result: LongPressResult, large: Boolean, sample: Boolean) {
+    val (url, type, icon) = when (result) {
+        is LongPressResult.Image -> Triple(result.url, Strings.longPressMenuImage, Icons.Outlined.Image)
+        is LongPressResult.ImageLink -> Triple(result.linkUrl, Strings.longPressMenuImage, Icons.Outlined.Image)
+        is LongPressResult.Video -> Triple(result.url, Strings.longPressMenuVideo, Icons.Outlined.VideoFile)
+        is LongPressResult.Link -> Triple(result.url, result.title?.takeIf { it.isNotBlank() } ?: Strings.longPressMenuLink, Icons.Outlined.Link)
+        else -> return
+    }
+    val image = when (result) {
+        is LongPressResult.Image -> result.url
+        is LongPressResult.ImageLink -> result.imageUrl
+        else -> null
+    }
+    val colors = MaterialTheme.colorScheme
+    val host = remember(url) { Uri.parse(url.take(1024)).host }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(if (large) 52.dp else 40.dp).clip(RoundedCornerShape(14.dp))
+            .background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = colors.onPrimaryContainer)
+            if (!sample && image != null && !image.startsWith("blob:")) {
+                AsyncImage(image, Strings.longPressMenuImagePreview, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(type, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (large) url.take(250) else host ?: url.take(120), style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PressList(items: List<PressAction>, ios: Boolean, compact: Boolean, dismiss: () -> Unit, highlightFirst: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    items.forEachIndexed { index, item ->
+        val prominent = index == 0 && highlightFirst
+        val glyph: @Composable () -> Unit = {
+            Icon(item.icon, null, Modifier.size(21.dp), tint = if (prominent) colors.onPrimaryContainer else colors.primary)
+        }
+        ListItem(
+            onClick = { dismiss(); item.run() },
+            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+            colors = ListItemDefaults.colors(
+                containerColor = if (prominent) colors.primaryContainer else Color.Transparent
+            ),
+            leadingContent = if (ios) null else glyph,
+            trailingContent = if (ios) glyph else null
+        ) {
+            Text(item.label, color = if (prominent) colors.onPrimaryContainer else colors.onSurface,
+                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                fontWeight = if (prominent) FontWeight.SemiBold else FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+private fun PressBubble(items: List<PressAction>, dismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    HorizontalFloatingToolbar(expanded = true, modifier = Modifier.padding(8.dp),
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = colors.surfaceContainer, toolbarContentColor = colors.primary
+        )) {
+        items.forEach { action ->
+            TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(action.label) } }, state = rememberTooltipState()) {
+                IconButton(onClick = { dismiss(); action.run() }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(action.icon, action.label)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PressMenu(
+    style: LongPressMenuStyle, result: LongPressResult, dismiss: () -> Unit,
+    copy: (String) -> Unit, save: (String) -> Unit, download: (String) -> Unit, open: (String) -> Unit,
+    x: Float = 0f, y: Float = 0f, sample: Boolean = false
+) {
+    val simple = style == LongPressMenuStyle.SIMPLE
+    val items = pressActions(result, simple, copy, save, download, open)
+    if (items.isEmpty() || style == LongPressMenuStyle.DISABLED) {
+        LaunchedEffect(Unit) { dismiss() }
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    when (style) {
+        LongPressMenuStyle.FULL, LongPressMenuStyle.SIMPLE -> WtaSheet(onDismiss = dismiss) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
+                PressTarget(result, !simple, sample)
+                Spacer(Modifier.height(8.dp))
+                PressList(items, false, simple, dismiss, highlightFirst = !simple)
+            }
+        }
+        LongPressMenuStyle.IOS -> Dialog(onDismissRequest = dismiss) {
+            Column(Modifier.widthIn(max = 340.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Surface(shape = RoundedCornerShape(23.dp), color = colors.surface.copy(alpha = .97f)) {
+                    Column(Modifier.padding(8.dp)) {
+                        PressTarget(result, false, sample)
+                        PressList(items, true, false, dismiss)
+                    }
+                }
+                Surface(onClick = dismiss, shape = RoundedCornerShape(20.dp), color = colors.surface) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Text(Strings.btnCancel, color = colors.primary, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        else -> {
+            val bubble = style == LongPressMenuStyle.FLOATING
+            val provider = remember(x,y,sample,bubble) {
+                object : PopupPositionProvider {
+                    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection,
+                        popupContentSize: IntSize): IntOffset {
+                        val w = popupContentSize.width
+                        val h = popupContentSize.height
+                        if (sample) return IntOffset((windowSize.width-w)/2, (windowSize.height-h)/2)
+                        val left = anchorBounds.left + x.roundToInt() - if (bubble) w/2 else 0
+                        val top = anchorBounds.top + y.roundToInt()
+                        val above = bubble && top > h + 32 || top + h + 24 > windowSize.height
+                        return IntOffset(left.coerceIn(12, (windowSize.width-w-12).coerceAtLeast(12)),
+                            (if (above) top-h-24 else top+16).coerceIn(12, (windowSize.height-h-12).coerceAtLeast(12)))
+                    }
+                }
+            }
+            Popup(popupPositionProvider = provider, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+                if (bubble) PressBubble(items, dismiss)
+                else Surface(shape = MaterialTheme.shapes.large, shadowElevation = 6.dp, color = colors.surface) {
+                    Column(Modifier.width(260.dp).verticalScroll(rememberScrollState()).padding(6.dp)) {
+                        PressList(items, false, true, dismiss)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun LongPressMenuSheet(
-    result: LongPressHandler.LongPressResult,
+    result: LongPressResult,
     onDismiss: () -> Unit,
     onCopyLink: (String) -> Unit,
     onSaveImage: (String) -> Unit,
     onDownloadVideo: (String) -> Unit,
     onOpenInBrowser: (String) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState()
+) = PressMenu(LongPressMenuStyle.FULL, result, onDismiss, onCopyLink, onSaveImage, onDownloadVideo, onOpenInBrowser)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp)
-        ) {
-            when (result) {
-                is LongPressHandler.LongPressResult.Image -> {
-                    ImageMenuContent(
-                        imageUrl = result.url,
-                        onSaveImage = { onSaveImage(result.url) },
-                        onCopyLink = { onCopyLink(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.Video -> {
-                    VideoMenuContent(
-                        videoUrl = result.url,
-                        onDownload = { onDownloadVideo(result.url) },
-                        onCopyLink = { onCopyLink(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.Link -> {
-                    LinkMenuContent(
-                        linkUrl = result.url,
-                        linkTitle = result.title,
-                        onCopyLink = { onCopyLink(result.url) },
-                        onOpenInBrowser = { onOpenInBrowser(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.ImageLink -> {
-                    ImageLinkMenuContent(
-                        imageUrl = result.imageUrl,
-                        linkUrl = result.linkUrl,
-                        onSaveImage = { onSaveImage(result.imageUrl) },
-                        onCopyImageLink = { onCopyLink(result.imageUrl) },
-                        onCopyLink = { onCopyLink(result.linkUrl) },
-                        onOpenInBrowser = { onOpenInBrowser(result.linkUrl) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                else -> {
-
-                    onDismiss()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ImageMenuContent(
-    imageUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyLink: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = Strings.longPressMenuImagePreview,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        Text(
-            text = imageUrl.take(100) + if (imageUrl.length > 100) "..." else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        HorizontalDivider()
-
-        MenuItemButton(
-            icon = Icons.Default.Download,
-            text = Strings.longPressMenuSaveImage,
-            onClick = {
-                onSaveImage()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyImageLink,
-            onClick = {
-                onCopyLink()
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun VideoMenuContent(
-    videoUrl: String,
-    onDownload: () -> Unit,
-    onCopyLink: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.VideoFile,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = Strings.longPressMenuVideo,
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-
-        Text(
-            text = videoUrl.take(100) + if (videoUrl.length > 100) "..." else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        HorizontalDivider()
-
-        MenuItemButton(
-            icon = Icons.Default.Download,
-            text = Strings.longPressMenuDownloadVideo,
-            onClick = {
-                onDownload()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyVideoLink,
-            onClick = {
-                onCopyLink()
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun LinkMenuContent(
-    linkUrl: String,
-    linkTitle: String?,
-    onCopyLink: () -> Unit,
-    onOpenInBrowser: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Link,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                if (!linkTitle.isNullOrBlank()) {
-                    Text(
-                        text = linkTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = linkUrl.take(80) + if (linkUrl.length > 80) "..." else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyLink,
-            onClick = {
-                onCopyLink()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.OpenInBrowser,
-            text = Strings.longPressMenuOpenInBrowser,
-            onClick = {
-                onOpenInBrowser()
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun ImageLinkMenuContent(
-    imageUrl: String,
-    linkUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyImageLink: () -> Unit,
-    onCopyLink: () -> Unit,
-    onOpenInBrowser: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = Strings.longPressMenuImagePreview,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        HorizontalDivider()
-
-        Text(
-            text = Strings.longPressMenuImage,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.Download,
-            text = Strings.longPressMenuSaveImage,
-            onClick = {
-                onSaveImage()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyImageLink,
-            onClick = {
-                onCopyImageLink()
-                onDismiss()
-            }
-        )
-
-        if (linkUrl.isNotBlank()) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            Text(
-                text = Strings.longPressMenuLink,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
-            )
-
-            MenuItemButton(
-                icon = Icons.Default.ContentCopy,
-                text = Strings.longPressMenuCopyLinkAddress,
-                onClick = {
-                    onCopyLink()
-                    onDismiss()
-                }
-            )
-
-            MenuItemButton(
-                icon = Icons.Default.OpenInBrowser,
-                text = Strings.longPressMenuOpenInBrowser,
-                onClick = {
-                    onOpenInBrowser()
-                    onDismiss()
-                }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SimpleLongPressMenuSheet(
-    result: LongPressHandler.LongPressResult,
+    result: LongPressResult,
     onDismiss: () -> Unit,
     onCopyLink: (String) -> Unit,
     onSaveImage: (String) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp)
-        ) {
-            when (result) {
-                is LongPressHandler.LongPressResult.Image -> {
-                    SimpleImageMenuContent(
-                        imageUrl = result.url,
-                        onSaveImage = { onSaveImage(result.url) },
-                        onCopyLink = { onCopyLink(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.Video -> {
-
-                    SimpleLinkOnlyContent(
-                        url = result.url,
-                        title = Strings.longPressMenuVideo,
-                        icon = Icons.Default.VideoFile,
-                        onCopyLink = { onCopyLink(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.Link -> {
-                    SimpleLinkOnlyContent(
-                        url = result.url,
-                        title = result.title,
-                        icon = Icons.Default.Link,
-                        onCopyLink = { onCopyLink(result.url) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                is LongPressHandler.LongPressResult.ImageLink -> {
-                    SimpleImageLinkMenuContent(
-                        imageUrl = result.imageUrl,
-                        linkUrl = result.linkUrl,
-                        onSaveImage = { onSaveImage(result.imageUrl) },
-                        onCopyImageLink = { onCopyLink(result.imageUrl) },
-                        onCopyLink = { onCopyLink(result.linkUrl) },
-                        onDismiss = onDismiss
-                    )
-                }
-
-                else -> {
-                    onDismiss()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SimpleImageMenuContent(
-    imageUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyLink: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = Strings.longPressMenuImagePreview,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        HorizontalDivider()
-
-        MenuItemButton(
-            icon = Icons.Default.Download,
-            text = Strings.longPressMenuSaveImage,
-            onClick = {
-                onSaveImage()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyImageLink,
-            onClick = {
-                onCopyLink()
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun SimpleLinkOnlyContent(
-    url: String,
-    title: String?,
-    icon: ImageVector,
-    onCopyLink: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                if (!title.isNullOrBlank()) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = url.take(80) + if (url.length > 80) "..." else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        HorizontalDivider()
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyLink,
-            onClick = {
-                onCopyLink()
-                onDismiss()
-            }
-        )
-    }
-}
-
-@Composable
-private fun SimpleImageLinkMenuContent(
-    imageUrl: String,
-    linkUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyImageLink: () -> Unit,
-    onCopyLink: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = Strings.longPressMenuImagePreview,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        HorizontalDivider()
-
-        Text(
-            text = Strings.longPressMenuImage,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.Download,
-            text = Strings.longPressMenuSaveImage,
-            onClick = {
-                onSaveImage()
-                onDismiss()
-            }
-        )
-
-        MenuItemButton(
-            icon = Icons.Default.ContentCopy,
-            text = Strings.longPressMenuCopyImageLink,
-            onClick = {
-                onCopyImageLink()
-                onDismiss()
-            }
-        )
-
-        if (linkUrl.isNotBlank()) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            Text(
-                text = Strings.longPressMenuLink,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
-            )
-
-            MenuItemButton(
-                icon = Icons.Default.ContentCopy,
-                text = Strings.longPressMenuCopyLinkAddress,
-                onClick = {
-                    onCopyLink()
-                    onDismiss()
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MenuItemButton(
-    icon: ImageVector,
-    text: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
-    }
-}
+) = PressMenu(LongPressMenuStyle.SIMPLE, result, onDismiss, onCopyLink, onSaveImage, {}, {})
 
 @Composable
 fun IosStyleLongPressMenu(
-    result: LongPressHandler.LongPressResult,
+    result: LongPressResult,
     onDismiss: () -> Unit,
     onCopyLink: (String) -> Unit,
     onSaveImage: (String) -> Unit,
     onDownloadVideo: (String) -> Unit,
     onOpenInBrowser: (String) -> Unit
-) {
-
-    var visible by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.8f,
-        animationSpec = com.webtoapp.ui.design.WtaMotion.bouncySpring(),
-        label = "scale"
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = com.webtoapp.ui.design.WtaMotion.settleSpring(),
-        label = "alpha"
-    )
-
-    LaunchedEffect(Unit) { visible = true }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f * alpha))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onDismiss() },
-        contentAlignment = Alignment.Center
-    ) {
-
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 300.dp)
-                .padding(24.dp)
-                .scale(scale)
-                .alpha(alpha)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {  },
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            tonalElevation = 8.dp,
-            shadowElevation = 16.dp
-        ) {
-            Column {
-
-                when (result) {
-                    is LongPressHandler.LongPressResult.Image -> {
-                        IosImageMenuContent(
-                            imageUrl = result.url,
-                            onSaveImage = { onSaveImage(result.url); onDismiss() },
-                            onCopyLink = { onCopyLink(result.url); onDismiss() }
-                        )
-                    }
-                    is LongPressHandler.LongPressResult.Video -> {
-                        IosVideoMenuContent(
-                            onDownload = { onDownloadVideo(result.url); onDismiss() },
-                            onCopyLink = { onCopyLink(result.url); onDismiss() }
-                        )
-                    }
-                    is LongPressHandler.LongPressResult.Link -> {
-                        IosLinkMenuContent(
-                            linkUrl = result.url,
-                            linkTitle = result.title,
-                            onCopyLink = { onCopyLink(result.url); onDismiss() },
-                            onOpenInBrowser = { onOpenInBrowser(result.url); onDismiss() }
-                        )
-                    }
-                    is LongPressHandler.LongPressResult.ImageLink -> {
-                        IosImageLinkMenuContent(
-                            imageUrl = result.imageUrl,
-                            onSaveImage = { onSaveImage(result.imageUrl); onDismiss() },
-                            onCopyImageLink = { onCopyLink(result.imageUrl); onDismiss() },
-                            onCopyLink = { onCopyLink(result.linkUrl); onDismiss() },
-                            onOpenInBrowser = { onOpenInBrowser(result.linkUrl); onDismiss() }
-                        )
-                    }
-                    else -> onDismiss()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IosImageMenuContent(
-    imageUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyLink: () -> Unit
-) {
-    val context = LocalContext.current
-    Column {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
-        IosMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage, onSaveImage)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink, onCopyLink, isLast = true)
-    }
-}
-
-@Composable
-private fun IosVideoMenuContent(
-    onDownload: () -> Unit,
-    onCopyLink: () -> Unit
-) {
-    Column {
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .padding(20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.VideoFile,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp)
-            )
-        }
-        IosMenuItem(Icons.Default.Download, Strings.longPressMenuDownloadVideo, onDownload)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyVideoLink, onCopyLink, isLast = true)
-    }
-}
-
-@Composable
-private fun IosLinkMenuContent(
-    linkUrl: String,
-    linkTitle: String?,
-    onCopyLink: () -> Unit,
-    onOpenInBrowser: () -> Unit
-) {
-    Column {
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f))
-                .padding(16.dp)
-        ) {
-            if (!linkTitle.isNullOrBlank()) {
-                Text(
-                    text = linkTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-            Text(
-                text = linkUrl,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        IosMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyLink, onCopyLink)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser, onOpenInBrowser, isLast = true)
-    }
-}
-
-@Composable
-private fun IosImageLinkMenuContent(
-    imageUrl: String,
-    onSaveImage: () -> Unit,
-    onCopyImageLink: () -> Unit,
-    onCopyLink: () -> Unit,
-    onOpenInBrowser: () -> Unit
-) {
-    val context = LocalContext.current
-    Column {
-
-        if (!imageUrl.startsWith("blob:")) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
-        IosMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage, onSaveImage)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink, onCopyImageLink)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.Link, Strings.longPressMenuCopyLink, onCopyLink)
-        IosHorizontalDivider()
-        IosMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser, onOpenInBrowser, isLast = true)
-    }
-}
-
-@Composable
-private fun IosMenuItem(
-    icon: ImageVector,
-    text: String,
-    onClick: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") isLast: Boolean = false,
-    destructive: Boolean = false
-) {
-    val textColor = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-
-    Surface(
-        onClick = onClick,
-        color = Color.Transparent
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = textColor
-            )
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun IosHorizontalDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        thickness = 0.5.dp
-    )
-}
+) = PressMenu(LongPressMenuStyle.IOS, result, onDismiss, onCopyLink, onSaveImage, onDownloadVideo, onOpenInBrowser)
 
 @Composable
 fun FloatingBubbleLongPressMenu(
-    result: LongPressHandler.LongPressResult,
+    result: LongPressResult,
     touchX: Float,
     touchY: Float,
     onDismiss: () -> Unit,
@@ -1002,179 +244,11 @@ fun FloatingBubbleLongPressMenu(
     onSaveImage: (String) -> Unit,
     onDownloadVideo: (String) -> Unit,
     onOpenInBrowser: (String) -> Unit
-) {
-    val density = LocalDensity.current
-
-    var visible by remember { mutableStateOf(false) }
-    val expandProgress by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
-        label = "expand"
-    )
-
-    LaunchedEffect(Unit) { visible = true }
-
-    val menuItems = remember(result) {
-        when (result) {
-            is LongPressHandler.LongPressResult.Image -> listOf(
-                BubbleMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage, AppColors.Success) { onSaveImage(result.url); onDismiss() },
-                BubbleMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink, Color(0xFF2196F3)) { onCopyLink(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.Video -> listOf(
-                BubbleMenuItem(Icons.Default.Download, Strings.longPressMenuDownloadVideo, Color(0xFF9C27B0)) { onDownloadVideo(result.url); onDismiss() },
-                BubbleMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyVideoLink, Color(0xFF2196F3)) { onCopyLink(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.Link -> listOf(
-                BubbleMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyLink, Color(0xFF2196F3)) { onCopyLink(result.url); onDismiss() },
-                BubbleMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser, AppColors.Warning) { onOpenInBrowser(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.ImageLink -> listOf(
-                BubbleMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage, AppColors.Success) { onSaveImage(result.imageUrl); onDismiss() },
-                BubbleMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink, Color(0xFF2196F3)) { onCopyLink(result.imageUrl); onDismiss() },
-                BubbleMenuItem(Icons.Default.Link, Strings.longPressMenuCopyLink, Color(0xFF00BCD4)) { onCopyLink(result.linkUrl); onDismiss() },
-                BubbleMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser, AppColors.Warning) { onOpenInBrowser(result.linkUrl); onDismiss() }
-            )
-            else -> emptyList()
-        }
-    }
-
-    if (menuItems.isEmpty()) {
-        onDismiss()
-        return
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.3f * expandProgress))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onDismiss() }
-    ) {
-
-        val bubbleRadius = 70.dp
-        val bubbleSize = 52.dp
-        val angleStep = 360f / menuItems.size
-        val startAngle = -90f
-
-        menuItems.forEachIndexed { index, item ->
-            val angle = Math.toRadians((startAngle + angleStep * index).toDouble())
-            val offsetX = with(density) { (bubbleRadius.toPx() * cos(angle) * expandProgress).roundToInt() }
-            val offsetY = with(density) { (bubbleRadius.toPx() * sin(angle) * expandProgress).roundToInt() }
-
-            val itemScale by animateFloatAsState(
-                targetValue = if (visible) 1f else 0f,
-                animationSpec = spring(
-                    dampingRatio = 0.5f,
-                    stiffness = 400f
-                ),
-                label = "itemScale$index"
-            )
-
-            Popup(
-                alignment = Alignment.TopStart,
-                offset = IntOffset(
-                    x = (touchX + offsetX - with(density) { bubbleSize.toPx() / 2 }).roundToInt(),
-                    y = (touchY + offsetY - with(density) { bubbleSize.toPx() / 2 }).roundToInt()
-                ),
-                properties = PopupProperties(clippingEnabled = false)
-            ) {
-                FloatingBubble(
-                    item = item,
-                    size = bubbleSize,
-                    scale = itemScale
-                )
-            }
-        }
-
-        Popup(
-            alignment = Alignment.TopStart,
-            offset = IntOffset(
-                x = (touchX - with(density) { 24.dp.toPx() }).roundToInt(),
-                y = (touchY - with(density) { 24.dp.toPx() }).roundToInt()
-            )
-        ) {
-            Surface(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .size(48.dp)
-                    .scale(expandProgress),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shadowElevation = 8.dp
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = Strings.btnCancel,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-private data class BubbleMenuItem(
-    val icon: ImageVector,
-    val label: String,
-    val color: Color,
-    val onClick: () -> Unit
-)
+) = PressMenu(LongPressMenuStyle.FLOATING, result, onDismiss, onCopyLink, onSaveImage, onDownloadVideo, onOpenInBrowser, touchX, touchY)
 
 @Composable
-private fun FloatingBubble(
-    item: BubbleMenuItem,
-    size: androidx.compose.ui.unit.Dp,
-    scale: Float
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Surface(
-            onClick = item.onClick,
-            modifier = Modifier
-                .size(size)
-                .scale(scale),
-            shape = CircleShape,
-            color = item.color,
-            shadowElevation = 6.dp
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    item.icon,
-                    contentDescription = item.label,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-
-        if (scale > 0.5f) {
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.9f * scale),
-                modifier = Modifier.alpha(scale)
-            ) {
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-@Suppress("UNUSED_VARIABLE")
 fun ContextMenuLongPressMenu(
-    result: LongPressHandler.LongPressResult,
+    result: LongPressResult,
     touchX: Float,
     touchY: Float,
     onDismiss: () -> Unit,
@@ -1182,157 +256,4 @@ fun ContextMenuLongPressMenu(
     onSaveImage: (String) -> Unit,
     onDownloadVideo: (String) -> Unit,
     onOpenInBrowser: (String) -> Unit
-) {
-
-    var visible by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.9f,
-        animationSpec = com.webtoapp.ui.design.WtaMotion.bouncySpring(),
-        label = "scale"
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = com.webtoapp.ui.design.WtaMotion.settleSpring(),
-        label = "alpha"
-    )
-
-    LaunchedEffect(Unit) { visible = true }
-
-    val menuItems = remember(result) {
-        when (result) {
-            is LongPressHandler.LongPressResult.Image -> listOf(
-                ContextMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage) { onSaveImage(result.url); onDismiss() },
-                ContextMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink) { onCopyLink(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.Video -> listOf(
-                ContextMenuItem(Icons.Default.Download, Strings.longPressMenuDownloadVideo) { onDownloadVideo(result.url); onDismiss() },
-                ContextMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyVideoLink) { onCopyLink(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.Link -> listOf(
-                ContextMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyLink) { onCopyLink(result.url); onDismiss() },
-                ContextMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser) { onOpenInBrowser(result.url); onDismiss() }
-            )
-            is LongPressHandler.LongPressResult.ImageLink -> listOf(
-                ContextMenuItem(Icons.Default.Download, Strings.longPressMenuSaveImage) { onSaveImage(result.imageUrl); onDismiss() },
-                ContextMenuItem(Icons.Default.ContentCopy, Strings.longPressMenuCopyImageLink) { onCopyLink(result.imageUrl); onDismiss() },
-                null,
-                ContextMenuItem(Icons.Default.Link, Strings.longPressMenuCopyLink) { onCopyLink(result.linkUrl); onDismiss() },
-                ContextMenuItem(Icons.Default.OpenInBrowser, Strings.longPressMenuOpenInBrowser) { onOpenInBrowser(result.linkUrl); onDismiss() }
-            )
-            else -> emptyList()
-        }
-    }
-
-    if (menuItems.isEmpty()) {
-        onDismiss()
-        return
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onDismiss() }
-    ) {
-
-        val menuWidth = 200.dp
-        val itemHeight = 40.dp
-        val menuHeight = itemHeight * menuItems.filterNotNull().size + 8.dp * (menuItems.count { it == null })
-
-        val density = LocalDensity.current
-        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-        val edgeGap = 16.dp
-        val menuTop = with(density) {
-            val screenPx = screenHeight.toPx()
-            val menuPx = menuHeight.toPx()
-            val gapPx = edgeGap.toPx()
-            val top = if (touchY + menuPx + gapPx > screenPx) touchY - menuPx else touchY
-            top.coerceIn(gapPx, (screenPx - menuPx - gapPx).coerceAtLeast(gapPx))
-        }
-
-        Popup(
-            alignment = Alignment.TopStart,
-            offset = IntOffset(
-                x = touchX.roundToInt(),
-                y = menuTop.roundToInt()
-            ),
-            properties = PopupProperties(clippingEnabled = false)
-        ) {
-            Surface(
-                modifier = Modifier
-                    .width(menuWidth)
-                    .scale(scale, scale)
-                    .alpha(alpha),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 12.dp,
-                tonalElevation = 2.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = screenHeight * 0.6f)
-                        .padding(vertical = 4.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    menuItems.forEach { item ->
-                        if (item == null) {
-
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 4.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-                        } else {
-                            ContextMenuItemRow(
-                                icon = item.icon,
-                                text = item.label,
-                                onClick = item.onClick
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private data class ContextMenuItem(
-    val icon: ImageVector,
-    val label: String,
-    val onClick: () -> Unit
-)
-
-@Composable
-private fun ContextMenuItemRow(
-    icon: ImageVector,
-    text: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
+) = PressMenu(LongPressMenuStyle.CONTEXT, result, onDismiss, onCopyLink, onSaveImage, onDownloadVideo, onOpenInBrowser, touchX, touchY)

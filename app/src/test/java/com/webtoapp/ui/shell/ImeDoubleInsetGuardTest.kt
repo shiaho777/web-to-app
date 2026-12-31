@@ -79,11 +79,13 @@ class ImeDoubleInsetGuardTest {
     @Test
     fun `gallery overlays exclude the IME region from nav padding`() {
         val src = readSanitized("com/webtoapp/ui/shell/ShellGallery.kt")
+        val strip = readSanitized("com/webtoapp/ui/shared/GalleryThumbnailStrip.kt")
+        assertWithMessage("Gallery player must use the shared strip").that(src).contains("GalleryThumbnailStrip(")
         assertWithMessage(
             "Gallery bottom overlays must drop their nav-bar lift while the IME is open"
-        ).that(src).contains("WindowInsets.navigationBars.$excludeIme")
+        ).that(strip).contains("WindowInsets.navigationBars.$excludeIme")
         assertWithMessage("No bare navigationBarsPadding may remain in the gallery player")
-            .that(src).doesNotContain("navigationBarsPadding()")
+            .that(src + strip).doesNotContain("navigationBarsPadding()")
     }
 
     private fun readSanitized(relativePath: String): String {

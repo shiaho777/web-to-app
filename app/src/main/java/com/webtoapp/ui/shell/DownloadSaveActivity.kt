@@ -1,11 +1,15 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.theme.RuntimeSurface
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.runtime.*
+import androidx.activity.compose.setContent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.util.CreateDownloadDocument
@@ -26,6 +30,7 @@ class DownloadSaveActivity : AppCompatActivity() {
         finishWith(uri?.let { SaveChoice.Folder(it) })
     }
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!DownloadSavePrompter.started(id)) {
@@ -50,12 +55,15 @@ class DownloadSaveActivity : AppCompatActivity() {
             actions += Strings.downloadPublicOnce to { finishWith(SaveChoice.PublicDownloads) }
         }
         actions += Strings.downloadSaveAs to ::saveAs
-        AlertDialog.Builder(this)
-            .setTitle((if (retry) Strings.downloadRetryLocation else Strings.downloadAuthorizeLocation) + "\n" + titleText)
-            .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
-            .setNegativeButton(Strings.cancel) { _, _ -> finishWith(null) }
-            .setOnCancelListener { finishWith(null) }
-            .show()
+        setContent {
+            var visible by remember { mutableStateOf(true) }
+            if (visible) MaterialExpressiveTheme(colorScheme = RuntimeSurface.colors) {
+                SaveLocationPrompt(
+                    if (retry) Strings.downloadRetryLocation else Strings.downloadAuthorizeLocation,
+                    titleText, actions.map { (name, choose) -> name to { visible = false; choose() } }
+                ) { finishWith(null) }
+            }
+        }
     }
 
     private fun initialFolder(folder: String): Uri? {

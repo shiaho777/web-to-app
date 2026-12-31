@@ -162,7 +162,18 @@ class ConfigRoundTripSentinelTest {
         assertThat(shell.announcementTriggerIntervalMinutes).isEqualTo(77)
         assertThat(shell.announcementVersion).isEqualTo(5)
         assertThat(shell.announcementTriggerIntervalIncludeLaunch).isTrue()
-        assertThat(shell.announcementTemplate).isEqualTo("DARK")
+        assertThat(shell.announcementTemplate).isEqualTo(AnnouncementTemplateType.NEON.name)
+    }
+
+    @Test
+    fun `every announcement style is preserved during export`() {
+        for (type in AnnouncementTemplateType.entries) {
+            val app = baseApp().copy(
+                announcementEnabled = true,
+                announcement = Announcement(title = "Title", content = "Content", template = type)
+            )
+            assertThat(roundTrip(app).announcementTemplate).isEqualTo(type.name)
+        }
     }
 
     @Test
@@ -460,9 +471,6 @@ class ConfigRoundTripSentinelTest {
 
     @Test
     fun `multi-web app propagates gecko engine selection to shell config`() {
-        // The build screen now offers GeckoView for MULTI_WEB (#1035); the
-        // selection must survive model -> ApkConfig JSON -> ShellConfig or the
-        // generated multi-web app silently stays on System WebView.
         val app = baseApp(AppType.MULTI_WEB).copy(
             apkExportConfig = ApkExportConfig(engineType = "GECKOVIEW"),
             multiWebConfig = com.webtoapp.data.model.MultiWebConfig(
@@ -494,9 +502,6 @@ class ConfigRoundTripSentinelTest {
         assertThat(shell.multiWebConfig.drawerColumns).isEqualTo(3)
         assertThat(shell.multiWebConfig.cardAspectRatio).isWithin(0.001f).of(2.4f)
 
-        // A shell JSON written before these keys existed still deserializes to the
-        // historical layout. A raw 0 (primitive default from a stricter decoder)
-        // resolves to that same layout instead of a zero-column grid.
         val legacy = GsonProvider.gson.fromJson("""{"displayMode":"CARDS"}""", MultiWebShellConfig::class.java)
         assertThat(legacy.cardColumns).isEqualTo(2)
         assertThat(legacy.drawerColumns).isEqualTo(1)

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.ui.graphics.toArgb
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -18,6 +19,15 @@ class WebSwipeRefreshLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : SwipeRefreshLayout(context, attrs) {
+
+    private var tones: androidx.compose.material3.ColorScheme? = null
+
+    internal fun applyTheme(colors: androidx.compose.material3.ColorScheme) {
+        if (tones === colors) return
+        tones = colors
+        setProgressBackgroundColorSchemeColor(colors.surfaceContainerLowest.toArgb())
+        setColorSchemeColors(colors.primary.toArgb())
+    }
 
     private var gestureZone: SwipeRefreshZone = SwipeRefreshZone.TOP_EDGE
 

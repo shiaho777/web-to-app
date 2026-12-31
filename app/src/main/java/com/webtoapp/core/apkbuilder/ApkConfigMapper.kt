@@ -25,11 +25,11 @@ import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.data.model.HtmlLoadMode
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.PresetLrcThemes
 import com.webtoapp.data.model.getActivationCodeStrings
 import com.webtoapp.data.model.resolveCleartext
 import com.webtoapp.data.model.notificationCapabilities
 import com.webtoapp.data.model.withRuntimePermissionsSyncedFromFeatures
-import com.webtoapp.ui.components.announcement.toUiTemplate
 import com.webtoapp.ui.shell.buildPackagedHtmlShellEntryUrl
 import com.webtoapp.ui.theme.ThemeManager
 
@@ -248,7 +248,7 @@ private fun WebApp.buildAnnouncementBlock(): AnnouncementBlock = AnnouncementBlo
     contentIsHtml = announcement?.contentIsHtml ?: false,
     link = announcement?.linkUrl ?: "",
     linkText = announcement?.linkText ?: "",
-    template = announcement?.template?.toUiTemplate()?.type?.name ?: AnnouncementTemplateType.MINIMAL.name,
+    template = announcement?.template?.name ?: AnnouncementTemplateType.MINIMAL.name,
     showOnce = announcement?.showOnce ?: true,
     requireConfirmation = announcement?.requireConfirmation ?: false,
     allowNeverShow = announcement?.allowNeverShow ?: false,
@@ -748,7 +748,7 @@ private fun WebApp.buildBgmBlock(tracks: List<BgmItem> = orderedBgmTracks()): Bg
             sortOrder = item.sortOrder
         )
     }
-    val theme = bgmConfig?.lrcTheme?.let {
+    val theme = bgmConfig?.let { PresetLrcThemes.resolve(it.lrcTheme) }?.let {
         LrcShellTheme(
             id = it.id,
             name = it.name,

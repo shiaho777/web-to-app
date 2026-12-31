@@ -1,5 +1,7 @@
 package com.webtoapp.ui.shell
 
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.Icons
 import com.webtoapp.core.share.SharedContentInbox
 import com.webtoapp.core.share.SharedItem
 import com.webtoapp.core.webview.FileChooserLifetime
@@ -13,7 +15,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
@@ -133,6 +134,7 @@ class ShellPermissionDelegate(
         fileChooserParams: WebChromeClient.FileChooserParams?
     ): Boolean {
 
+        sharePrompt.clear()
         pendingFilePathCallback?.onReceiveValue(null)
         pendingFilePathCallback = filePathCallback
         FileChooserLifetime.holdCallback(filePathCallback)
@@ -194,24 +196,20 @@ class ShellPermissionDelegate(
             } else if (!wv.sharePromptBeforeUse) {
                 answerWithSharedContent(item, fileChooserParams)
             } else {
-                androidx.appcompat.app.AlertDialog.Builder(activity)
-                    .setTitle(Strings.shareReceivedPickTitle)
-                    .setMessage(if (item.name.isBlank()) Strings.shareReceivedPickMessage
-                        else Strings.shareReceivedPickMessageNamed(item.name))
-                    .setPositiveButton(Strings.shareReceivedPickUse) { _, _ ->
-                        if (pendingFilePathCallback === callback) answerWithSharedContent(item, fileChooserParams)
-                    }
-                    .setNegativeButton(Strings.shareReceivedPickChoose) { _, _ ->
-                        if (pendingFilePathCallback === callback) continueWithSystemPicker(fileChooserParams)
-                    }
-                    .setOnCancelListener {
+                sharePrompt.show(
+                    Icons.Outlined.Share, Strings.shareReceivedPickTitle,
+                    if (item.name.isBlank()) Strings.shareReceivedPickMessage else Strings.shareReceivedPickMessageNamed(item.name),
+                    Strings.shareReceivedPickUse, Strings.shareReceivedPickChoose,
+                    confirm = { if (pendingFilePathCallback === callback) answerWithSharedContent(item, fileChooserParams) },
+                    decline = { if (pendingFilePathCallback === callback) continueWithSystemPicker(fileChooserParams) },
+                    dismiss = {
                         if (pendingFilePathCallback === callback) {
                             pendingFilePathCallback = null
                             FileChooserLifetime.markClosed()
                             callback.onReceiveValue(null)
                         }
                     }
-                    .show()
+                )
             }
         }
         return true
@@ -527,31 +525,24 @@ class ShellPermissionDelegate(
             lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
     }
 
+    internal val sharePrompt = RuntimePrompt()
+    internal val locationPrompt = RuntimePrompt()
+
     private fun showLocationSettingsDialog() {
-        androidx.appcompat.app.AlertDialog.Builder(activity)
-            .setTitle(Strings.geolocationLocationOffTitle)
-            .setMessage(Strings.geolocationLocationOffMessage)
-            .setPositiveButton(Strings.geolocationLocationOffOpenSettings) { _, _ ->
-                try {
-                    locationSettingsLauncher.launch(
-                        android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                    )
-                } catch (e: Exception) {
-                    AppLogger.w("ShellPermission", "location settings intent failed: ${e.message}")
-                    settleLocationAccess(false)
-                    pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
-                    pendingGeolocationOrigin = null
-                    pendingGeolocationCallback = null
-                }
+        fun decline() {
+            settleLocationAccess(false)
+            pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
+            pendingGeolocationOrigin = null
+            pendingGeolocationCallback = null
+        }
+        locationPrompt.location(open = {
+            try {
+                locationSettingsLauncher.launch(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            } catch (e: Exception) {
+                AppLogger.w("ShellPermission", "location settings intent failed: ${e.message}")
+                decline()
             }
-            .setNegativeButton(Strings.geolocationLocationOffCancel) { _, _ ->
-                settleLocationAccess(false)
-                pendingGeolocationCallback?.invoke(pendingGeolocationOrigin, false, false)
-                pendingGeolocationOrigin = null
-                pendingGeolocationCallback = null
-            }
-            .setCancelable(false)
-            .show()
+        }, cancel = ::decline)
     }
 
     fun requestLocationAccess(accuracy: String, onResult: (Boolean) -> Unit) {

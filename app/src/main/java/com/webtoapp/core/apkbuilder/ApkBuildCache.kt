@@ -401,7 +401,12 @@ class ApkBuildCache(private val context: Context) {
         parts += "name=${config.appName}"
         parts += "type=${config.appType}"
         parts += "engine=${config.engineType}"
-        parts += "theme=${config.themeType}"
+        parts += "theme=${config.themeType}:${config.darkMode}"
+        config.meta.runtimeColors?.let { colors ->
+            parts += "dynamicTint=${colors.dynamicTint}"
+            parts += "light=${colors.light.toSortedMap()}"
+            parts += "dark=${colors.dark.toSortedMap()}"
+        }
         parts += "abi=${abiFilters.sorted().joinToString(",")}"
         parts += "enc=$encryptionEnabled"
         parts += "icon=${digests.fingerprint(iconPath)}"

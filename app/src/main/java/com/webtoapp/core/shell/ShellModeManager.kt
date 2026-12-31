@@ -368,6 +368,9 @@ data class ShellConfig(
     @SerializedName("themeType")
     val themeType: String = "AURORA",
 
+    @SerializedName("runtimeColors")
+    val runtimeColors: com.webtoapp.ui.theme.RuntimeColors? = null,
+
     @SerializedName("darkMode")
     val darkMode: String = "SYSTEM",
 

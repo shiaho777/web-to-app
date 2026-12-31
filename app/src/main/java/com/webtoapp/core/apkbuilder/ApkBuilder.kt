@@ -1,5 +1,10 @@
 package com.webtoapp.core.apkbuilder
 
+import com.webtoapp.ui.appearance.AppearanceStore
+import com.webtoapp.ui.appearance.appearanceColors
+import com.webtoapp.ui.theme.RuntimeColors
+import kotlinx.coroutines.flow.first
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -503,7 +508,16 @@ class ApkBuilder(private val context: Context) {
             logger.logKeyValue("finalPackageName", packageName)
 
             com.webtoapp.core.host.html.LegacyHtml.repair(context, webApp)
-            val config = webApp.toApkConfigWithModules(packageName, context)
+            val sourceConfig = webApp.toApkConfigWithModules(packageName, context)
+            val appearance = AppearanceStore(context.applicationContext).settings.first()
+            val schemes = context.appearanceColors(appearance.key, appearance.tint)
+            val config = sourceConfig.copy(meta = sourceConfig.meta.copy(
+                darkMode = appearance.darkMode.name,
+                runtimeColors = RuntimeColors.capture(
+                    schemes.light, schemes.dark,
+                    appearance.tint.name.takeIf { appearance.key == com.webtoapp.ui.theme.AppAccent.DYNAMIC.name }
+                )
+            ))
             if (godotNative) {
                 require(webApp.appType == com.webtoapp.data.model.AppType.FRONTEND) { Strings.godotNativeProjectRequired }
                 require(!encryptionConfig.enabled && !config.activationEnabled && webApp.apkExportConfig?.saepEnabled != true) {

@@ -45,7 +45,9 @@ function desktopController(config) {
         host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none'
         const root=host.attachShadow({mode:'closed'})
         const controls=[]
-        const colors=['#243143','#216ad4','#008a68','#d34652','#9550da','#cd7212']
+        const t=wtaTones
+        const colors=[[t.primary,t.onPrimary],[t.primaryContainer,t.onPrimaryContainer],[t.secondary,t.onSecondary],
+            [t.secondaryContainer,t.onSecondaryContainer],[t.onSurfaceVariant,t.surface],[t.surfaceContainerHighest,t.onSurface]]
         for (const item of config.controls) {
             const node=document.createElement('div')
             const binding=item.binding
@@ -55,8 +57,10 @@ function desktopController(config) {
             const axis=binding==='RIGHT'?2:0
             const parts=binding.split('+')
             const directions={WASD:['W','S','A','D'],DPAD:['DPAD_UP','DPAD_DOWN','DPAD_LEFT','DPAD_RIGHT'],PAD:['PAD12','PAD13','PAD14','PAD15']}[binding]
-            node.style.cssText='position:absolute;pointer-events:auto;touch-action:none;user-select:none;display:grid;place-items:center;color:white;box-sizing:border-box;border:2px solid #ffffff96;box-shadow:0 2px 8px #0004;cursor:pointer;font:600 14px system-ui;text-align:center;overflow:hidden;transform:translate(-50%,-50%)'
-            node.style.background=colors[item.color]
+            node.style.cssText='position:absolute;pointer-events:auto;touch-action:none;user-select:none;display:grid;place-items:center;box-sizing:border-box;border:0;box-shadow:0 2px 8px #0004;cursor:pointer;font:600 14px system-ui;text-align:center;overflow:hidden;transform:translate(-50%,-50%)'
+            const [paper,ink]=colors[item.color] || colors[0]
+            node.style.background=paper
+            node.style.color=ink
             node.style.borderRadius=item.square?'16%':'50%'
             node.style.opacity=config.opacity*item.opacity/10000
             node.textContent=key?item.label:mouse?'↖':item.kind==='pad'?'✚':''
@@ -64,7 +68,7 @@ function desktopController(config) {
             root.append(node)
             const knob=document.createElement('span')
             if (!key && !mouse) {
-                knob.style.cssText='position:absolute;width:42%;height:42%;background:#ffffff66;border-radius:50%;pointer-events:none'
+                knob.style.cssText='position:absolute;width:42%;height:42%;background:currentColor;opacity:.48;border-radius:50%;pointer-events:none'
                 node.append(knob)
             }
             let pointer=null, timer, active=false, previous, selected=new Set()

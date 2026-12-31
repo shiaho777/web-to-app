@@ -138,10 +138,11 @@ fun HtmlFrontendShellMode(
         onDispose { startup.close() }
     }
     val currentRoute = startup.route
-    val nativeVideo = remember(activity, currentRoute, config.htmlConfig.enableJavaScript) {
+    val playerComposition = androidx.compose.runtime.rememberCompositionContext()
+    val nativeVideo = remember(activity, currentRoute, config.htmlConfig.enableJavaScript, playerComposition) {
         if (activity != null && currentRoute is HtmlShellRoute.Ready &&
             currentRoute.nativeVideos.isNotEmpty() && config.htmlConfig.enableJavaScript
-        ) PackagedNativeVideoHost(activity, currentRoute.url, currentRoute.nativeVideos) else null
+        ) PackagedNativeVideoHost(activity, currentRoute.url, currentRoute.nativeVideos, playerComposition) else null
     }
     val nativePdf = remember(context, currentRoute, config.htmlConfig.enableJavaScript) {
         if (currentRoute is HtmlShellRoute.Ready && currentRoute.nativeDocuments.isNotEmpty() &&

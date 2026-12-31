@@ -33,6 +33,7 @@ internal object DesktopFeatures {
         val browser = script("browser")
         val setup = buildString {
             append("function(settings){")
+            append("const wtaTones=(").append(script("appearance")).append(")(settings.themeColors);")
             fun installHook(name: String) {
                 append("try{(").append(script(name)).append(")(settings)}catch(error){console.error('WebToApp ")
                     .append(name).append("',error)};")

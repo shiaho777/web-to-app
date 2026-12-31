@@ -1,27 +1,19 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.ui.graphics.takeOrElse
 import com.webtoapp.core.i18n.Strings
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -33,9 +25,9 @@ data class VirtualNavBarConfig(
     val showForwardButton: Boolean = true,
     val showRefreshButton: Boolean = true,
     val showHomeButton: Boolean = true,
-    val backgroundColor: Color = Color(0xFF1A1A1A),
-    val iconColor: Color = Color.White,
-    val disabledIconColor: Color = Color(0xFF666666),
+    val backgroundColor: Color = Color.Unspecified,
+    val iconColor: Color = Color.Unspecified,
+    val disabledIconColor: Color = Color.Unspecified,
     val height: Int = 48,
     val cornerRadius: Int = 24,
     val horizontalPadding: Int = 16,
@@ -54,10 +46,14 @@ fun VirtualNavigationBar(
     config: VirtualNavBarConfig = VirtualNavBarConfig(),
     modifier: Modifier = Modifier
 ) {
+    val tones = MaterialTheme.colorScheme
+    val paper = config.backgroundColor.takeOrElse { tones.surfaceContainerHigh }
+    val ink = config.iconColor.takeOrElse { tones.onSurface }
+    val disabled = config.disabledIconColor.takeOrElse { ink.copy(alpha = .38f) }
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(initialOffsetY = { it }) + WtaFadeIn,
-        exit = slideOutVertically(targetOffsetY = { it }) + WtaFadeOut,
+        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }) + WtaFadeIn,
+        exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec(), targetOffsetY = { it }) + WtaFadeOut,
         modifier = modifier
     ) {
         Box(
@@ -70,10 +66,9 @@ fun VirtualNavigationBar(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                modifier = Modifier
-                    .shadow(8.dp, RoundedCornerShape(config.cornerRadius.dp)),
+                shadowElevation = 4.dp,
                 shape = RoundedCornerShape(config.cornerRadius.dp),
-                color = config.backgroundColor
+                color = paper
             ) {
                 Row(
                     modifier = Modifier
@@ -89,8 +84,8 @@ fun VirtualNavigationBar(
                             contentDescription = Strings.cdBack,
                             enabled = canGoBack,
                             onClick = onBack,
-                            iconColor = config.iconColor,
-                            disabledIconColor = config.disabledIconColor
+                            iconColor = ink,
+                            disabledIconColor = disabled
                         )
                     }
 
@@ -100,8 +95,8 @@ fun VirtualNavigationBar(
                             contentDescription = Strings.cdForward,
                             enabled = canGoForward,
                             onClick = onForward,
-                            iconColor = config.iconColor,
-                            disabledIconColor = config.disabledIconColor
+                            iconColor = ink,
+                            disabledIconColor = disabled
                         )
                     }
 
@@ -111,8 +106,8 @@ fun VirtualNavigationBar(
                             contentDescription = Strings.cdRefresh,
                             enabled = true,
                             onClick = onRefresh,
-                            iconColor = config.iconColor,
-                            disabledIconColor = config.disabledIconColor
+                            iconColor = ink,
+                            disabledIconColor = disabled
                         )
                     }
 
@@ -122,8 +117,8 @@ fun VirtualNavigationBar(
                             contentDescription = Strings.cdHome,
                             enabled = true,
                             onClick = onHome,
-                            iconColor = config.iconColor,
-                            disabledIconColor = config.disabledIconColor
+                            iconColor = ink,
+                            disabledIconColor = disabled
                         )
                     }
                 }
@@ -132,6 +127,7 @@ fun VirtualNavigationBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NavButton(
     icon: ImageVector,
@@ -144,7 +140,8 @@ private fun NavButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(48.dp),
+        shapes = IconButtonDefaults.shapes()
     ) {
         Icon(
             imageVector = icon,

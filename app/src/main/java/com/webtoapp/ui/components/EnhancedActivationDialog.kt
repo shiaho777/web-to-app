@@ -5,7 +5,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,20 +15,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.webtoapp.core.activation.ActivationResult
 import com.webtoapp.core.activation.ActivationCodeType
 import com.webtoapp.core.activation.ActivationStatus
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.ui.design.optionSurface
 import com.webtoapp.ui.design.WtaAlertDialog
-import com.webtoapp.ui.design.WtaButton
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import com.webtoapp.ui.design.LocalTonalControls
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaFadeIn
 import com.webtoapp.ui.design.WtaFadeOut
@@ -43,7 +43,7 @@ import java.util.*
 @Composable
 fun EnhancedActivationDialog(
     onDismiss: () -> Unit,
-    onActivate: suspend (String) -> ActivationResult,
+    onActivate: (suspend (String) -> ActivationResult)?,
     activationStatus: ActivationStatus? = null,
     customTitle: String = "",
     customSubtitle: String = "",
@@ -54,6 +54,20 @@ fun EnhancedActivationDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var activationResult by remember { mutableStateOf<ActivationResult?>(null) }
+
+    val submit = {
+        if (!isLoading) {
+            when {
+                onActivate == null -> onDismiss()
+                code.isBlank() -> error = Strings.pleaseEnterActivationCode
+                else -> {
+                    error = null
+                    activationResult = null
+                    isLoading = true
+                }
+            }
+        }
+    }
 
     WtaAlertDialog(
         onDismissRequest = onDismiss,
@@ -85,32 +99,33 @@ fun EnhancedActivationDialog(
                     enter = WtaExpandIn,
                     exit = WtaShrinkOut
                 ) {
-                    WtaTextField(
-                        value = code,
-                        onValueChange = {
-                            code = it.filter { c -> c.isLetterOrDigit() }
-                                .take(com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH)
-                            error = null
-                            activationResult = null
-                        },
-                        label = { Text(customInputLabel.ifBlank { Strings.inputActivationCode }) },
-                        placeholder = { Text(Strings.activationCodeExample) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Outlined.Key,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                    CompositionLocalProvider(LocalTonalControls provides true) {
+                        WtaTextField(
+                            value = code,
+                            onValueChange = {
+                                code = it.filter { c -> c.isLetterOrDigit() }
+                                    .take(com.webtoapp.core.activation.ActivationManager.MAX_CODE_LENGTH)
+                                error = null
+                                activationResult = null
+                            },
+                            label = { Text(customInputLabel.ifBlank { Strings.inputActivationCode }) },
+                            placeholder = { Text(Strings.activationCodeExample) },
+                            singleLine = true,
+                            isError = error != null || activationResult?.let { it !is ActivationResult.Empty } == true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { submit() }),
+                            supportingText = error?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading,
+                            readOnly = onActivate == null,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = 1.sp
                             )
-                        },
-                        singleLine = true,
-                        isError = error != null,
-                        supportingText = error?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoading
-                    )
+                        )
+                    }
                 }
 
-                activationResult?.let { result ->
+                activationResult?.takeUnless { it is ActivationResult.Success || it is ActivationResult.AlreadyActivated }?.let { result ->
                     ActivationResultCard(result = result)
                 }
             }
@@ -122,32 +137,10 @@ fun EnhancedActivationDialog(
                 enter = WtaFadeIn,
                 exit = WtaFadeOut
             ) {
-                WtaButton(
-                    onClick = {
-                        if (code.isBlank()) {
-                            error = Strings.pleaseEnterActivationCode
-                        } else {
-                            isLoading = true
-                            error = null
-                            activationResult = null
-                        }
-                    },
-                    enabled = !isLoading && code.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
+                Button(
+                    onClick = submit,
+                    enabled = !isLoading && (onActivate == null || code.isNotBlank())
                 ) {
-                    if (isLoading) {
-                        WtaLoadingIndicator(
-                            size = 18.dp,
-                            color = LocalContentColor.current
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    Icon(
-                        if (isLoading) Icons.Outlined.HourglassTop else Icons.Outlined.Verified,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         customButtonText.ifBlank { Strings.activate },
                         fontWeight = FontWeight.SemiBold
@@ -163,7 +156,7 @@ fun EnhancedActivationDialog(
     )
 
     LaunchedEffect(isLoading) {
-        if (isLoading && code.isNotBlank()) {
+        if (isLoading && code.isNotBlank() && onActivate != null) {
             val result = onActivate(code)
             activationResult = result
             isLoading = false
@@ -185,25 +178,9 @@ private fun ActivationDialogHeader(
     isLoading: Boolean,
     result: ActivationResult?
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "headerPulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = EaseInOutCubic),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
-
-    val semantic = com.webtoapp.ui.design.WtaColors.semantic
-    val iconBgColor = when (result) {
-        is ActivationResult.Success -> semantic.success
-        is ActivationResult.Invalid,
-        is ActivationResult.Expired, is ActivationResult.UsageExceeded -> MaterialTheme.colorScheme.error
-        is ActivationResult.AlreadyActivated -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val colors = MaterialTheme.colorScheme
+    val failed = result is ActivationResult.Invalid || result is ActivationResult.Expired ||
+        result is ActivationResult.UsageExceeded
 
     val icon: ImageVector = when (result) {
         is ActivationResult.Success -> Icons.Filled.CheckCircle
@@ -211,83 +188,54 @@ private fun ActivationDialogHeader(
         is ActivationResult.Expired -> Icons.Filled.TimerOff
         is ActivationResult.UsageExceeded -> Icons.Filled.Block
         is ActivationResult.AlreadyActivated -> Icons.Filled.Verified
-        else -> Icons.Filled.Shield
+        else -> Icons.Outlined.Key
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .scale(if (isLoading) pulseScale else 1f)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            iconBgColor.copy(alpha = 0.15f),
-                            iconBgColor.copy(alpha = 0.05f)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (failed) colors.errorContainer else colors.primaryContainer,
+            contentColor = if (failed) colors.onErrorContainer else colors.onPrimaryContainer
         ) {
-            if (isLoading) {
-                WtaLoadingIndicator(
-                    size = 40.dp,
-                    color = iconBgColor
-                )
-            } else {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(36.dp),
-                    tint = iconBgColor
-                )
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                if (isLoading) WtaLoadingIndicator(size = 24.dp, color = LocalContentColor.current)
+                else Icon(icon, null, Modifier.size(26.dp))
             }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = when (result) {
-                is ActivationResult.Success -> Strings.activationSuccess
-                is ActivationResult.AlreadyActivated -> Strings.appAlreadyActivated
-                else -> title
-            },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = when (result) {
-                is ActivationResult.Success -> Strings.activationSuccessHint
-                is ActivationResult.AlreadyActivated -> Strings.appAlreadyActivatedHint
-                else -> subtitle
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            lineHeight = 20.sp
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                when (result) {
+                    is ActivationResult.Success -> Strings.activationSuccess
+                    is ActivationResult.AlreadyActivated -> Strings.appAlreadyActivated
+                    else -> title
+                },
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                when (result) {
+                    is ActivationResult.Success -> Strings.activationSuccessHint
+                    is ActivationResult.AlreadyActivated -> Strings.appAlreadyActivatedHint
+                    else -> subtitle
+                },
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
+            )
+        }
     }
 }
 
 @Composable
 private fun ActivationResultCard(result: ActivationResult) {
-    val semantic = com.webtoapp.ui.design.WtaColors.semantic
+    val tones = MaterialTheme.colorScheme
     val (icon, title, message, containerColor, contentColor, suggestion) = when (result) {
         is ActivationResult.Success -> ResultCardData(
             icon = Icons.Filled.CheckCircle,
             title = Strings.activationSuccess,
             message = Strings.activationSuccessDetail,
-            containerColor = semantic.successContainer,
-            contentColor = semantic.success,
+            containerColor = tones.primaryContainer,
+            contentColor = tones.onPrimaryContainer,
             suggestion = null
         )
         is ActivationResult.Invalid -> ResultCardData(
@@ -302,23 +250,23 @@ private fun ActivationResultCard(result: ActivationResult) {
             icon = Icons.Filled.TimerOff,
             title = Strings.activationCodeExpired,
             message = Strings.expiredDetail,
-            containerColor = semantic.warningContainer,
-            contentColor = semantic.warning,
+            containerColor = tones.errorContainer,
+            contentColor = tones.onErrorContainer,
             suggestion = Strings.expiredSuggestion
         )
         is ActivationResult.UsageExceeded -> ResultCardData(
             icon = Icons.Filled.Block,
             title = Strings.activationCodeUsageExceeded,
             message = Strings.usageExceededDetail,
-            containerColor = semantic.warningContainer,
-            contentColor = semantic.warning,
+            containerColor = tones.errorContainer,
+            contentColor = tones.onErrorContainer,
             suggestion = Strings.usageExceededSuggestion
         )
         is ActivationResult.AlreadyActivated -> ResultCardData(
             icon = Icons.Filled.Verified,
             title = Strings.appAlreadyActivated,
             message = Strings.alreadyActivatedDetail,
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+            containerColor = MaterialTheme.colorScheme.optionSurface,
             contentColor = MaterialTheme.colorScheme.primary,
             suggestion = null
         )
@@ -327,9 +275,7 @@ private fun ActivationResultCard(result: ActivationResult) {
 
     AnimatedVisibility(
         visible = true,
-        enter = fadeIn(tween(350)) + expandVertically(
-            animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
-        )
+        enter = WtaExpandIn
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -366,10 +312,6 @@ private fun ActivationResultCard(result: ActivationResult) {
                 )
 
                 suggestion?.let { sug ->
-                    HorizontalDivider(
-                        color = contentColor.copy(alpha = 0.15f),
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
                     Row(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -397,13 +339,13 @@ private fun ActivationResultCard(result: ActivationResult) {
 @Composable
 private fun EnhancedActivationStatusCard(status: ActivationStatus) {
     val isValid = status.isValid
-    val semantic = com.webtoapp.ui.design.WtaColors.semantic
+    val tones = MaterialTheme.colorScheme
     val primaryColor = when {
-        isValid -> semantic.warning
+        isValid -> tones.onPrimaryContainer
         else -> MaterialTheme.colorScheme.error
     }
     val bgColor = when {
-        isValid -> semantic.warningContainer
+        isValid -> tones.primaryContainer
         else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
     }
 
@@ -488,7 +430,7 @@ private fun EnhancedActivationStatusCard(status: ActivationStatus) {
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(3.dp)),
-                                color = if (progress > 0.8f) semantic.warning else primaryColor,
+                                color = if (progress > 0.8f) tones.error else primaryColor,
                                 trackColor = primaryColor.copy(alpha = 0.1f),
                                 gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
                             )
@@ -519,7 +461,7 @@ private fun EnhancedActivationStatusCard(status: ActivationStatus) {
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = if (progress > 0.8f) semantic.warning else primaryColor,
+                    color = if (progress > 0.8f) tones.error else primaryColor,
                     trackColor = primaryColor.copy(alpha = 0.1f),
                     gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
                 )

@@ -14,7 +14,6 @@ import com.webtoapp.core.activation.ActivationStatus
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.shell.ShellConfig
 import com.webtoapp.data.model.Announcement
-import com.webtoapp.ui.components.announcement.toUiTemplate
 import kotlinx.coroutines.launch
 
 @Composable
@@ -107,19 +106,17 @@ internal fun ShellAnnouncementDialog(
     com.webtoapp.ui.components.announcement.AnnouncementDialog(
         config = com.webtoapp.ui.components.announcement.AnnouncementConfig(
             announcement = shellAnnouncement,
-            template = shellAnnouncement.template.toUiTemplate(),
             customIconBitmap = customIconBitmap
         ),
-        onDismiss = {
+        onDismiss = { never ->
             onDismiss()
             val scope = (context as? AppCompatActivity)?.lifecycleScope
             scope?.launch {
+                if (never) announcement.markNeverShow(-1L)
                 announcement.markAnnouncementShown(-1L, shellAnnouncement.version)
             }
         },
         onLinkClick = { url ->
-
-
             try {
                 val safeUrl = normalizeExternalUrlForIntent(url)
                 if (safeUrl.isBlank()) {
@@ -129,14 +126,6 @@ internal fun ShellAnnouncementDialog(
                 }
             } catch (e: Exception) {
                 android.widget.Toast.makeText(context, Strings.cannotOpenLink, android.widget.Toast.LENGTH_SHORT).show()
-            }
-        },
-        onNeverShowChecked = { checked ->
-            if (checked) {
-                val scope = (context as? AppCompatActivity)?.lifecycleScope
-                scope?.launch {
-                    announcement.markNeverShow(-1L)
-                }
             }
         }
     )

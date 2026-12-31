@@ -383,7 +383,8 @@ fun ShellScreen(
         )
     }
 
-    val webViewConfig = remember(config) { buildWebViewConfig(config) }
+    val runtimeColors = com.webtoapp.ui.theme.LocalRuntimeColors.current
+    val webViewConfig = remember(config, runtimeColors) { buildWebViewConfig(config, runtimeColors ?: config.runtimeColors) }
 
     val webViewManager = remember(context, adBlocker) {
         lazy { com.webtoapp.core.webview.WebViewManager(context, adBlocker) }
@@ -707,8 +708,8 @@ fun ShellScreen(
 
     AnimatedVisibility(
         visible = showSplash,
-        enter = fadeIn(animationSpec = tween(300)),
-        exit = fadeOut(animationSpec = tween(300))
+        enter = com.webtoapp.ui.design.WtaFadeIn,
+        exit = com.webtoapp.ui.design.WtaFadeOut
     ) {
         ShellSplashOverlay(
             splashType = config.splashType,

@@ -1,11 +1,13 @@
 package com.webtoapp.ui.shell
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material3.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -47,7 +49,7 @@ class BrowserChromeAction(
 
 val LocalBrowserChromeHost = staticCompositionLocalOf<BrowserChromeHost?> { null }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrowserChromeBar(
     title: String,
@@ -73,82 +75,88 @@ fun BrowserChromeBar(
     showPluginButton: Boolean = false,
     onManageLogins: (() -> Unit)? = null,
     leadingAction: BrowserChromeAction? = null,
+    applyInsets: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.surface
 ) {
     val subtitle = if (showUrl && url.isNotEmpty()) url.shortenForBrowserChrome() else ""
-    Surface(color = containerColor, modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (onManageLogins != null) {
-                WtaIconButton(
-                    onClick = onManageLogins,
-                    icon = Icons.Filled.Lock,
-                    contentDescription = Strings.manageGeckoLogins
-                )
-            }
-            if (leadingAction != null) {
-                WtaIconButton(
-                    onClick = leadingAction.onClick,
-                    icon = leadingAction.icon,
-                    contentDescription = leadingAction.contentDescription
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = if (leadingAction == null) 16.dp else 4.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (showTitle && title.isNotEmpty()) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = if (showTitle && title.isNotEmpty()) 8.dp else 0.dp)
-                    )
+    val colors = MaterialTheme.colorScheme
+    val hasCaption = showTitle && title.isNotBlank() || subtitle.isNotBlank()
+    val actions = listOf(showBack, showForward, showRefresh, showConsoleButton, showFindButton,
+        showPluginButton, onManageLogins != null, leadingAction != null).count { it }
+    val insets = if (applyInsets) Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets) else Modifier
+    Surface(color = containerColor, modifier = modifier.fillMaxWidth(), contentColor = colors.primary) {
+        BoxWithConstraints(Modifier.fillMaxWidth().then(insets)) {
+            val stacked = hasCaption && actions > 0 &&
+                maxWidth < 48.dp * actions + 112.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val caption: @Composable (Modifier) -> Unit = { slot ->
+                Row(slot.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (stacked && subtitle.isNotBlank()) {
+                        Box(Modifier.size(36.dp).background(colors.primaryContainer, CircleShape), Alignment.Center) {
+                            Icon(Icons.Outlined.Language, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        if (showTitle && title.isNotBlank()) {
+                            Text(title, style = MaterialTheme.typography.titleSmallEmphasized, color = colors.onSurface,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (subtitle.isNotBlank()) {
+                            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
-            ChromeActions(
-                showBack = showBack,
-                showForward = showForward,
-                showRefresh = showRefresh,
-                canGoBack = canGoBack,
-                canGoForward = canGoForward,
-                onBack = onBack,
-                onForward = onForward,
-                onRefresh = onRefresh,
-                showConsoleButton = showConsoleButton,
-                consoleExpanded = consoleExpanded,
-                onToggleConsole = onToggleConsole,
-                consoleErrorCount = consoleErrorCount,
-                showFindButton = showFindButton,
-                findExpanded = findExpanded,
-                onToggleFind = onToggleFind,
-                showPluginButton = showPluginButton
-            )
+            Column(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
+                if (stacked) caption(Modifier.fillMaxWidth())
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (hasCaption && !stacked) caption(Modifier.weight(1f))
+                    if (actions > 0) {
+                        Row(
+                            Modifier.then(if (stacked || !hasCaption) Modifier.fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .background(colors.primary.copy(alpha = .065f), CircleShape) else Modifier)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = if (stacked || !hasCaption) Arrangement.SpaceEvenly else Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (onManageLogins != null) {
+                                WtaIconButton(onManageLogins, Icons.Filled.Lock, Strings.manageGeckoLogins)
+                            }
+                            if (leadingAction != null) {
+                                WtaIconButton(leadingAction.onClick, leadingAction.icon, leadingAction.contentDescription)
+                            }
+                            ChromeActions(
+                                showBack = showBack,
+                                showForward = showForward,
+                                showRefresh = showRefresh,
+                                canGoBack = canGoBack,
+                                canGoForward = canGoForward,
+                                onBack = onBack,
+                                onForward = onForward,
+                                onRefresh = onRefresh,
+                                showConsoleButton = showConsoleButton,
+                                consoleExpanded = consoleExpanded,
+                                onToggleConsole = onToggleConsole,
+                                consoleErrorCount = consoleErrorCount,
+                                showFindButton = showFindButton,
+                                findExpanded = findExpanded,
+                                onToggleFind = onToggleFind,
+                                showPluginButton = showPluginButton
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RowScope.ChromeActions(
     showBack: Boolean,
@@ -172,7 +180,7 @@ private fun RowScope.ChromeActions(
         WtaIconButton(
             onClick = onBack,
             icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "Back",
+            contentDescription = Strings.goBack,
             enabled = canGoBack
         )
     }
@@ -180,7 +188,7 @@ private fun RowScope.ChromeActions(
         WtaIconButton(
             onClick = onForward,
             icon = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = "Forward",
+            contentDescription = Strings.goForward,
             enabled = canGoForward
         )
     }
@@ -188,7 +196,7 @@ private fun RowScope.ChromeActions(
         WtaIconButton(
             onClick = onRefresh,
             icon = Icons.Filled.Refresh,
-            contentDescription = "Refresh"
+            contentDescription = Strings.refresh
         )
     }
     if (showConsoleButton) {
@@ -199,19 +207,25 @@ private fun RowScope.ChromeActions(
                 }
             }
         ) {
-            WtaIconButton(
-                onClick = onToggleConsole,
-                icon = if (consoleExpanded) Icons.Filled.Terminal else Icons.Outlined.Terminal,
-                contentDescription = Strings.console
-            )
+            IconToggleButton(checked = consoleExpanded, onCheckedChange = { onToggleConsole() },
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.iconToggleButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) { Icon(if (consoleExpanded) Icons.Filled.Terminal else Icons.Outlined.Terminal, Strings.console) }
         }
     }
     if (showFindButton) {
-        WtaIconButton(
-            onClick = onToggleFind,
-            icon = if (findExpanded) Icons.Filled.Search else Icons.Outlined.Search,
-            contentDescription = Strings.nativeBridgeCapsFindInPage
-        )
+        IconToggleButton(checked = findExpanded, onCheckedChange = { onToggleFind() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors = IconButtonDefaults.iconToggleButtonColors(
+                contentColor = MaterialTheme.colorScheme.primary,
+                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        ) { Icon(if (findExpanded) Icons.Filled.Search else Icons.Outlined.Search, Strings.nativeBridgeCapsFindInPage) }
     }
     if (showPluginButton) {
         com.webtoapp.ui.plugin.PluginToolbarEntries(

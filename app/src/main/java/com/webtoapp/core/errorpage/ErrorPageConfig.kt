@@ -13,13 +13,8 @@ enum class ErrorPageMode {
     SUPPRESSED
 }
 
-enum class ErrorPageStyle(val displayName: String) {
-    MATERIAL("Material Design"),
-    SATELLITE("深空卫星"),
-    OCEAN("深海世界"),
-    FOREST("萤火森林"),
-    MINIMAL("极简线条"),
-    NEON("赛博霓虹")
+enum class ErrorPageStyle {
+    MATERIAL, SATELLITE, OCEAN, FOREST, MINIMAL, NEON
 }
 
 enum class MiniGameType(val displayName: String) {

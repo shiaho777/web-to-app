@@ -1,5 +1,6 @@
 package com.webtoapp.core.engine
 
+import com.webtoapp.ui.design.WtaNativeDialog
 import android.app.AlertDialog
 import android.content.ContextWrapper
 import android.os.SystemClock
@@ -200,7 +201,7 @@ internal class WebViewLogins private constructor(
                 return@access
             }
             val names = rows.map { it.username } + Strings.add
-            show(AlertDialog.Builder(activity)
+            show(WtaNativeDialog(activity)
                 .setTitle(Strings.chooseGeckoLogin + "\n" + site.origin)
                 .setItems(names.toTypedArray()) { _, index ->
                     if (!valid()) cancel()
@@ -215,7 +216,7 @@ internal class WebViewLogins private constructor(
 
         private fun add(rows: List<SavedLogin>) {
             val fields = LoginFields(activity)
-            val builder = AlertDialog.Builder(activity)
+            val builder = WtaNativeDialog(activity)
                 .setTitle(Strings.saveGeckoLogin + "\n" + site.origin)
                 .setView(fields.fields)
                 .setPositiveButton(Strings.saveAndFillLogin, null)
@@ -243,7 +244,7 @@ internal class WebViewLogins private constructor(
                 val login = SavedLogin(site.siteId, site.origin, name, password)
                 val old = rows.firstOrNull { it.username == name }
                 if (old == null) verify(login.id, login)
-                else show(AlertDialog.Builder(activity)
+                else show(WtaNativeDialog(activity)
                     .setTitle(Strings.updateGeckoLogin)
                     .setMessage(site.origin + "\n" + name)
                     .setPositiveButton(Strings.saveAndFillLogin) { _, _ -> verify(login.id, login, old) })

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.webview
 
+import com.webtoapp.ui.design.WtaTextField
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -47,7 +47,7 @@ fun SplashOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .then(
                 if (onSkip != null) {
                     Modifier.clickable(
@@ -70,7 +70,7 @@ fun SplashOverlay(
                 Image(
                     painter = rememberAsyncImagePainter(
                         ImageRequest.Builder(context)
-                            .data(File(mediaPath))
+                            .data(if (mediaPath.startsWith("content:") || mediaPath.startsWith("file:")) android.net.Uri.parse(mediaPath) else File(mediaPath))
                             .crossfade(true)
                             .build()
                     ),
@@ -116,7 +116,11 @@ fun SplashOverlay(
                                 override fun surfaceCreated(holder: android.view.SurfaceHolder) {
                                     try {
                                         mediaPlayer = android.media.MediaPlayer().apply {
-                                            setDataSource(mediaPath)
+                                            if (mediaPath.startsWith("content:") || mediaPath.startsWith("file:")) {
+                                                setDataSource(ctx, android.net.Uri.parse(mediaPath))
+                                            } else {
+                                                setDataSource(mediaPath)
+                                            }
                                             setSurface(holder.surface)
 
                                             val volume = if (splashConfig.enableAudio) 1f else 0f
@@ -171,51 +175,10 @@ fun SplashOverlay(
         } else {
             countdown
         }
-        val showNumber = splashConfig.showCountdown && displayTime > 0
-        val showSkip = onSkip != null
-        if (com.webtoapp.ui.shared.splashCornerChipVisible(
-                splashConfig.showCountdown,
-                displayTime,
-                showSkip,
-            )
-        ) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(16.dp),
-                shape = MaterialTheme.shapes.small,
-                color = Color.Black.copy(alpha = 0.6f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (showNumber) {
-                        Text(
-                            text = "${displayTime}s",
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (showSkip) {
-                        if (showNumber) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "|",
-                                color = Color.White.copy(alpha = 0.5f)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = Strings.skip,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-        }
+        com.webtoapp.ui.shared.SplashCornerChip(
+            splashConfig.showCountdown, displayTime, onSkip,
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp)
+        )
     }
 }
 
@@ -236,7 +199,7 @@ fun ActivationDialog(
             ) {
                 Text(Strings.enterCodeToContinue)
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
+                WtaTextField(
                     value = code,
                     onValueChange = {
                         code = it
