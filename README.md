@@ -4,9 +4,9 @@
 
 <div align="center">
 
-### Turn websites into Android apps
+### Build Android, Windows, macOS and Linux apps on your phone
 
-Enter a URL or import local files. Preview, sign and share your APK on your phone.
+Start with a URL, local files or a server project. Preview it on Android, then build a signed APK or export a desktop app directly on your phone.
 
 <p align="center">
   <a href=".github/docs/README_CN.md"><img src=".github/assets/readme/languages.svg" width="22" height="22" align="absmiddle" alt="切换至简体中文"></a>&nbsp; <b>English &nbsp;·&nbsp; <a href=".github/docs/README_CN.md">简体中文</a></b>
@@ -59,7 +59,9 @@ The GitHub and Google Play editions store projects separately. [Back up your pro
 1. On **My Apps**, tap **Create App → Web**.
 2. Enter `Example Site` for **App Name** and `https://example.com` for **Website URL**. Tap **Save**.
 3. Tap the **Example Site** card to preview it. When you see **Example Domain**, return to **My Apps**.
-4. Tap **⋮ → Build APK** on that card. Keep **Standalone APK** selected, tap **Build**, then **Install**. Open **Example Site** from your home screen and check for the same page.
+4. Tap **⋮ → Build app** on that card. Keep **Standalone APK** selected, tap **Build**, then **Install**. Open **Example Site** from your home screen and check for the same page.
+
+**Want to run it on a computer?** Switch to [Desktop](https://shiaho777.github.io/web-to-app/guide/app-actions/export-desktop) on the same build screen, choose your target and tap **Export**. Transfer and extract the complete archive.
 
 **Which ⋮ menu?** The one on the card controls that project. The one in the top bar opens [global tools](https://shiaho777.github.io/web-to-app/guide/main-screen/more), including File Manager, Data Backup and About.
 
@@ -195,7 +197,7 @@ The [builder interface](https://shiaho777.github.io/web-to-app/guide/main-screen
 - **Privacy and isolation.** Configure storage isolation, browser fingerprint settings and resource encryption per project. Review [privacy options](https://shiaho777.github.io/web-to-app/guide/config/privacy) and check the permissions under [APK Export Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export).
 - **Downloads and printing.** Use the system Downloads folder, private storage, a selected directory or a prompt for each download. A page can use `window.print()` to open Android printing or save a PDF.
 - **Directory sharing.** [File provider](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/apk-export#file-provider) lets a file manager access selected app directories. Sharing starts read-only and you can revoke access. For a page that needs a user-selected directory, see the [Native Bridge](https://shiaho777.github.io/web-to-app/extensions/native-bridge).
-- **Notifications and background tasks.** Configure web notifications, scheduled reminders, URL polling, deep links and [auto-start](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/auto-start). Media sessions can put playback controls in notifications and on the lock screen.
+- **Notifications and background tasks.** Enable Smart Notifications and configure reminders, deep links and [auto-start](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/auto-start). Media sessions can put playback controls in notifications and on the lock screen.
 
 ### Activation and access
 
@@ -264,6 +266,7 @@ Plan mode proposes steps for approval before execution. To use the tools from a 
 
 | Goal | What to use |
 | --- | --- |
+| Run on a computer | Choose **Build app → [Desktop](https://shiaho777.github.io/web-to-app/guide/app-actions/export-desktop)** and export for Windows x64, macOS ARM64 or Linux x64. The phone downloads templates, engines and runtimes as needed |
 | Send someone an app they can install | Choose **Standalone APK** in [Build APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk), test it, then [share the APK](https://shiaho777.github.io/web-to-app/guide/app-actions/share-apk) |
 | Keep changing settings on your own phone | Choose [Launcher APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk#launcher-apk). Keep WebToApp and the saved project on your phone. Reopen the launcher after edits |
 | Prepare a Google Play upload | Open [⋮ → Google Play](https://shiaho777.github.io/web-to-app/guide/more-features/google-play) in the top bar to export an AAB. Server projects and signature-bound resource encryption block export |
@@ -302,14 +305,14 @@ Changed the icon or fullscreen settings but still see the old app? Standalone AP
 - [Export source](https://shiaho777.github.io/web-to-app/guide/app-actions/export-apk) creates a starter Android Studio project. The complete ZIP also restores one project. Before sharing, review the plain-text configuration for credentials and check `TRUNCATED.txt` for omitted files.
 - For shortcuts or repackaging an app you maintain, check the scope and signing limitations in [App Modifier](https://shiaho777.github.io/web-to-app/guide/more-features/app-modifier).
 
-## New in 3.1.6
+## New in 3.2.0
 
-- Open **About → Privacy and licenses → Third-party licenses** to read the dependency list and notices. Exported APKs keep these files even when you encrypt project assets.
-- [Site Health](https://shiaho777.github.io/web-to-app/guide/more-features/usage-stats) recognizes LuCI sign-in pages. [Multi-Site](https://shiaho777.github.io/web-to-app/guide/app-types/multi-web) tabs and automatic status icons stay readable as page colors change.
-- WebView loads resources across domains with custom DNS, Hosts or SOCKS5. This release also fixes ad filter updates, playback notifications, the floating plugin button and Element Blocker.
-- **Before rebuilding [PHP](https://shiaho777.github.io/web-to-app/guide/app-types/php) or WordPress apps**, check for direct calls to the optional `arraydebug` and `xxhash` extensions. PHP 8.4.16 wta2 removes both.
+- **Desktop exports on Android.** Build for Windows x64, Apple silicon Macs and Linux x64. Use a system engine or Gecko and include server runtimes on demand.
+- **Project editing.** Review HTML updates and branch from local history. Detect website and local project icons automatically. Use a local Lottie JSON animation on Android splash screens.
+- **Shared settings and appearance.** Browser choices and Smart Notifications carry across editing and building. The redesigned library, editor, tools and build screens support dynamic and custom colors.
+- **Upgrades and fixes.** Password-protected backups can preserve signing keys. Fixes cover Gecko startup on Android 9, external HTML assets, Python encoding files and incorrect offline reports.
 
-Rebuild and reinstall standalone APKs to apply the runtime fixes.
+Rebuild and reinstall standalone APKs or export desktop apps again to pick up runtime changes. Back up your projects and signing keys before switching devices.
 
 [All releases](https://github.com/shiaho777/web-to-app/releases) · [Privacy policy](https://shiaho777.github.io/web-to-app/privacy) · [↑ Back to top](#webtoapp)
 

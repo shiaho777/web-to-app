@@ -5,6 +5,12 @@
 - For interface changes, follow [Editor cards and settings search](/developer/editor-ui) and [Localization](/developer/i18n). Install the updated builder on an emulator to check layout and interaction.
 - For a setting that affects generated APKs, follow the [field checks](/developer/config-drift) through persistence, export and runtime use.
 
+## Change a desktop feature
+
+1. Follow the [standards](/developer/standards) from the saved value to the exported value and target reader. Define behavior for disabled and missing fields first.
+2. Choose the artifacts to rebuild in the [desktop pipeline](/developer/desktop-export). Distinguish scripts supplied by the builder from scripts embedded in the launcher.
+3. When verifying, record the actual engine, project type and launcher version per target. Cover initial download, cache reuse and cancellation for transfer changes.
+
 ## Change the shared runtime
 
 1. Edit the originals in `app/` and check the include and exclude rules in `syncShellRuntimeSources`.
@@ -25,7 +31,7 @@
 
 ## Change notifications / engines / network hardening
 
-1. Prefer existing channel abstractions (polyfill / polling / WebSocket).
+1. Keep one Smart Notifications setting. Trace `unifyNotifications` and `SmartNotificationExport` into the Android receiver and desktop launcher. Distinguish foreground delivery, opt-in background tasks and process exit.
 2. Do not add OEM push SDKs by default.
 3. FGS channel-create paths must tolerate OEM/channel failures.
 

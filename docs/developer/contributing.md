@@ -4,10 +4,16 @@ Use the [repository contribution guide](https://github.com/shiaho777/web-to-app/
 
 | Change | Where to start |
 | --- | --- |
-| Report a bug or suggest a feature | [GitHub Issues](https://github.com/shiaho777/web-to-app/issues). Include steps, expected behavior and actual results. For runtime problems, specify preview or exported APK. |
+| Report a bug or suggest a feature | [GitHub Issues](https://github.com/shiaho777/web-to-app/issues). Include steps, expected behavior and actual results. Specify preview, launcher APK, standalone APK or desktop archive. Include OS, architecture, engine and launcher release for desktop issues. |
 | Add or revise a screen | [Editor cards and settings search](/developer/editor-ui) and [localization](/developer/i18n) |
-| Change exported behavior | [Config field checks](/developer/config-drift), [shell sync](/developer/shell-sync) and [verification commands](/developer/recipes#verify-commands) |
+| Change a shared setting or interaction | [Development standards](/developer/standards) and [architecture](/developer/architecture) |
+| Change desktop apps | [Desktop pipeline](/developer/desktop-export). Identify the builder assets, launchers or runtime packs to update |
+| Change Android export behavior | [Config field checks](/developer/config-drift), [shell sync](/developer/shell-sync) and [verification commands](/developer/recipes#verify-commands) |
 | Publish a plugin | [Plugin submission guide](https://github.com/shiaho777/web-to-app/blob/main/modules/README.md) |
+
+## Provide a reproducible case
+
+Include a minimal project type, setting values and steps. Give expected and observed results, distinguishing emulators, physical phones and target computers. Identify the builder and freshly exported app versions. Remove credentials, project keys, personal paths and sensitive archives before sharing.
 
 ## Update the docs
 

@@ -1,6 +1,6 @@
 # Introduction
 
-WebToApp turns a website or a local project into an Android app. You can preview it, choose how it looks and build a signed APK on your phone.
+Start with a URL, local files or a server project. Preview it on Android, then build a signed APK or export a desktop app directly on your phone. See the [desktop export guide](/guide/app-actions/export-desktop).
 
 ::: tip Building your first app?
 Follow [Getting started](/guide/getting-started) with a website you can open on your phone. You need Android 7.0 or later to run the builder.

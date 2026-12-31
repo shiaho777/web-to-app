@@ -2,6 +2,18 @@
 
 Start with the screen closest to the change. The links below open the implementation, including parameter defaults and overloads. For a searchable editor example, see the [editor guide](../../../../../../../../docs/developer/editor-ui.md) or [中文版](../../../../../../../../docs/zh/developer/editor-ui.md).
 
+## Design across surfaces / 跨界面设计
+
+[Development standards](../../../../../../../../docs/developer/standards.md) · [开发规范](../../../../../../../../docs/zh/developer/standards.md)
+
+Apply Material 3 Expressive to the full interaction, including expanded controls, dialogs, loading and error states. Keep the header and categories on one surface. Prefer a neighboring tone for content, one active choice and a floating action area that clears the final row. Use [WtaCategoryTabs](WtaCategoryTabs.kt) for scrolling categories and [WtaSelectionStrip](WtaSelectionStrip.kt) for compact build modes.
+
+Material 3 Expressive 覆盖完整交互，包括展开后的控件、弹窗、加载与错误状态。标题和分类共用背景，正文使用相邻表面色。仅突出当前选中项，悬浮操作区避开末行。长分类用 `WtaCategoryTabs`，紧凑构建模式用 `WtaSelectionStrip`。跟随主题，避免渐变、装饰性描边和多余分隔线。
+
+Android Compose components stay on Android. For a control also rendered in a desktop export, trace the exported theme roles and behavior through [DesktopFeatures](../../core/desktopbuilder/DesktopFeatures.kt) and the [desktop runtime](../../../../../../../../docs/developer/desktop-export.md).
+
+Android Compose 控件仅在 Android 上运行。桌面应用中的对应控件应沿 `DesktopFeatures` 和[桌面运行时](../../../../../../../../docs/zh/developer/desktop-export.md)检查导出的主题角色和交互行为。
+
 ## Choose a layout
 
 | Task | Start here | What to reuse |
@@ -9,7 +21,7 @@ Start with the screen closest to the change. The links below open the implementa
 | Add a screen with a title and actions | [SettingsScreen](../screens/SettingsScreen.kt) · [WtaScaffold](WtaScaffold.kt) | `WtaScreen` applies scaffold insets and its own `contentPadding`. Add page margins once. Use `onBack` for the toolbar. The host navigation dispatcher owns system and legacy edge gestures. Enable a local `BackHandler` only while a screen must consume back before navigation. |
 | Show a long list | [HomeScreen](../screens/HomeScreen.kt) · [AboutScreen](../screens/AboutScreen.kt) | Use lazy items with stable keys for mutable lists. Load page data outside items that might stay offscreen. |
 | Add an editor setting | [CreateAppWebViewCards](../screens/CreateAppWebViewCards.kt) · [WtaSettings](WtaSettings.kt) | Copy `FullscreenModeCard` for a switch or `BrowserAdvancedConfigCard` for a disclosure. Register the search path. |
-| Group related rows | [WtaSettings](WtaSettings.kt) | `WtaSection` groups cards. `WtaSettingCard` leaves horizontal padding to its rows. `WtaSectionDivider` supplies its own inset. |
+| Group related rows | [WtaSettings](WtaSettings.kt) | `WtaSection` groups cards. `WtaSettingCard` leaves horizontal padding to its rows. Use grouping and spacing first. `WtaSectionDivider` becomes a small gap in tonal layouts. |
 | Build a custom body with a header | [WtaFeatureCard](WtaFeatureCard.kt) · [WtaCard](WtaCard.kt) | `WtaFeatureCard` pads all sides. Check that inset before putting padded rows inside. |
 | Confirm an action or manage a list | [WtaAlertDialog](WtaDialog.kt) · [subscription selector](../screens/CreateAppWebViewCards.kt) | Use the alert for a short decision. For a list with its own toolbar and fields, follow `AdBlockSubscriptionSelectorDialog`. |
 

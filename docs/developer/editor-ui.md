@@ -4,6 +4,12 @@ A setting needs to work in two ways. A user can open the card by hand or jump st
 
 The examples below live in [CreateAppWebViewCards.kt](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/screens/CreateAppWebViewCards.kt). See the [component guide](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/ui/design/README.md) for other screens.
 
+## Arrange navigation and actions
+
+Keep the title and categories on one themed surface with an adjacent tone for content. Use `WtaCategoryTabs` for long categories and emphasize the selected item. Follow `WtaSelectionStrip` for short build modes and desktop targets. Use the floating toolbar in `CreateAppScreen` for save and preview, with room to scroll the last item clear of the toolbar and no extra full-width background.
+
+Lead expanded groups with the current value and essential actions. Group infrequent options by task without wrapping each level in another card. Follow the [development standards](/developer/standards) for fields, dialogs, selection and motion.
+
 ## Choose the header
 
 - **Toggle a feature** as in `FullscreenModeCard`. Bind `checked` on `WtaToggleRow` to the feature. Its callback updates the model.
@@ -30,7 +36,6 @@ WtaSettingCard {
         exit = CardCollapseTransition
     ) {
         Column {
-            WtaSectionDivider()
             WtaToggleRow(
                 title = Strings.showStatusBar,
                 subtitle = Strings.showStatusBarHint
@@ -45,7 +50,7 @@ WtaSettingCard {
 
 ## Align the contents
 
-- Put full-width rows directly in `WtaSettingCard`. Each row already has `WtaSpacing.RowHorizontal` on both sides. Separate adjacent rows with `WtaSectionDivider()`.
+- Put full-width rows directly in `WtaSettingCard`. Each row already has `WtaSpacing.RowHorizontal` on both sides. Group related rows with spacing. In tonal controls `WtaSectionDivider()` provides a small gap. Avoid adding another line.
 - Use `WtaTextField` for text and slot-based inputs. Use `WtaButton` with the appropriate variant for editor actions. Material handles pressed shapes. A `WtaToggleRow` exposes one switch for the whole row, so avoid a second click handler or haptic.
 - Wrap inputs, labels, buttons and option groups in a `Column` with horizontal `RowHorizontal` and vertical `ContentGap` padding. Use `ContentGap` between controls and `SectionGap` between sections. Rows nested in a padded group keep their own inset.
 - Use `labelMedium` in the primary color for an option group. Pick `WtaSegmentedRow` for two to four short choices and `WtaSelectableRow` for long or dynamic lists. Keep a selected option’s explanation in `bodySmall`.
@@ -67,3 +72,5 @@ Run the focused test from the repository root.
 ```
 
 Install the updated builder on an emulator. Open the card manually, then find a nested setting with its parent switched off. Check the highlight and confirm the switch stays off after saving and reopening. Compare row bounds with adjacent cards using `adb shell uiautomator dump` and inspect a screenshot for spacing and clipping. Repeat with descriptions hidden, a larger font and Arabic layout. For exported behavior, rebuild the [shell template](/developer/shell-sync) and test a newly exported APK.
+
+For desktop features, follow the [desktop pipeline](/developer/desktop-export) to confirm that the runtime UI consumes the same choices.

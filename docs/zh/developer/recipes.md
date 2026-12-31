@@ -5,6 +5,12 @@
 - 调整界面时，参考[编辑器卡片与设置搜索](/zh/developer/editor-ui)和[国际化](/zh/developer/i18n)。将改动安装到模拟器，检查真实布局和交互。
 - 新增影响生成 APK 的设置时，按[配置字段检查](/zh/developer/config-drift)追踪保存、导出和运行时读取。
 
+## 修改桌面功能
+
+1. 按[开发规范](/zh/developer/standards)确定保存值、导出值和目标平台读取方。先确认开关关闭或旧项目缺少字段时的行为。
+2. 按[桌面导出管线](/zh/developer/desktop-export)选择需要重建的组件。区分构建器内置脚本与编译进启动器的脚本。
+3. 验证时记录各目标平台实际使用的内核、项目类型和启动器版本。改动影响下载时分别覆盖首次获取、缓存复用和取消。
+
 ## 修改共享运行时
 
 1. 编辑 `app/` 下的共享源码，核对 `syncShellRuntimeSources` 的包含和排除规则。
@@ -25,7 +31,7 @@
 
 ## 修改通知 / 引擎 / 网络加固
 
-1. 优先用现有渠道抽象(polyfill / 轮询 / WebSocket)。
+1. 保留统一的智能通知设置。沿 `unifyNotifications` 和 `SmartNotificationExport` 追踪到 Android 接收逻辑和桌面启动器。分别考虑前台提醒、用户同意的后台任务和进程退出后的行为。
 2. 默认不要添加 OEM 推送 SDK。
 3. FGS 渠道创建路径必须容忍 OEM/渠道失败。
 

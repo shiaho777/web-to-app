@@ -8,6 +8,10 @@ outline: [2, 3]
 
 ## 基础
 
+### 能在手机上打包电脑应用吗？
+
+可以。打开 **构建应用 → 桌面应用**，导出 Windows x64、macOS ARM64 或 Linux x64 归档。首次获取模板需要联网。macOS 导出需要 ARM64 安卓设备。详见[导出步骤和运行要求](/zh/guide/app-actions/export-desktop)。
+
 ### WebToApp 免费吗？
 
 是的。WebToApp 以 [The Unlicense](https://github.com/shiaho777/web-to-app/blob/main/LICENSE) 开源。

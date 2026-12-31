@@ -28,7 +28,7 @@ Tap the **Example Site** card. The example URL should show **Example Domain**. W
 
 ## 4. Build and install
 
-1. Tap **⋮ → Build APK** on the project card. The top-bar menu is for global tools. Keep **Standalone APK** for this example.
+1. Tap **⋮ → Build app** on the project card. The top-bar menu is for global tools. Keep **Standalone APK** for this example.
 2. Tap **Build**. If a check fails, fix the reported setting and try again.
 3. When the button changes to **Install**, tap it and follow the Android installation prompts.
 4. Open the installed app from the launcher. Check the same page and links you tried in preview.
@@ -36,6 +36,10 @@ Tap the **Example Site** card. The example URL should show **Example Domain**. W
 The standalone app runs without WebToApp. This example still needs a connection to reach the site. To save pages for offline reading, use [Offline Pack](/guide/app-types/offline-pack). After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → ⋮ → [File Manager](/guide/more-features/file-manager)**.
 
 If you use the project on a device with WebToApp installed, you can also build a [Launcher APK](/guide/app-actions/build-apk#launcher-apk). Its icon opens the saved project in WebToApp. Reopen it to pick up changes to project settings.
+
+## Run the same project on a computer
+
+Return to **Build app → Desktop**, select the target and export. Transfer the whole archive and follow the [desktop guide](/guide/app-actions/export-desktop) to extract and run it.
 
 ## Next steps
 

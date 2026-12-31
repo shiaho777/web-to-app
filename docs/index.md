@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: WebToApp
-  text: Build Android APKs on your phone
-  tagline: Start with a website, local files or a server project. Preview, sign and install your app on Android without a computer.
+  text: Build for four platforms on Android
+  tagline: Turn websites, local files and server projects into Android, Windows, macOS and Linux apps.
   image:
     src: /logo.png
     alt: WebToApp
@@ -12,6 +12,9 @@ hero:
     - theme: brand
       text: Get Started
       link: /guide/getting-started
+    - theme: alt
+      text: Desktop export
+      link: /guide/app-actions/export-desktop
     - theme: alt
       text: Developer Docs
       link: /developer/

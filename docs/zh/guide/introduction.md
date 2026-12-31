@@ -1,6 +1,6 @@
 # 简介
 
-WebToApp 能把网站或本地项目做成 Android 应用。你可以在手机上预览效果、调整外观，再构建一个带签名的 APK 安装包。
+输入网址或导入本地文件、服务端项目，在安卓手机上预览并打包。可以生成签名 APK，也可以直接导出电脑上运行的应用。 查看[桌面导出指南](/zh/guide/app-actions/export-desktop)。
 
 ::: tip 第一次使用？
 打开[快速开始](/zh/guide/getting-started)，用一个能在手机上访问的网址，跟着步骤做出第一个应用。安装 WebToApp 需要 Android 7.0 或更高版本。

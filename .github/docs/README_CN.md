@@ -4,9 +4,9 @@
 
 <div align="center">
 
-### 把网站打包成 Android 应用
+### 在手机上构建 Android、Windows、macOS 和 Linux 应用
 
-输入网址或导入本地项目，在手机上预览应用、签名并分享 APK，无需电脑。
+输入网址或导入本地文件、服务端项目，在安卓手机上预览并打包。可以生成签名 APK，也可以直接导出电脑上运行的应用。
 
 <p align="center">
   <a href="../../README.md"><img src="../assets/readme/languages.svg" width="22" height="22" align="absmiddle" alt="Switch to English"></a>&nbsp; <b><a href="../../README.md">English</a> &nbsp;·&nbsp; 简体中文</b>
@@ -59,7 +59,9 @@ GitHub 版和 Google Play 版分别保存项目，换渠道前请先[备份](htt
 1. 打开「我的应用」，点 **创建应用 → 网页**。
 2. 在「应用名称」填入 `示例网站`，在「网站地址」填入 `https://example.com`，点 **保存**。
 3. 点「示例网站」卡片预览。看到 **Example Domain** 后，返回「我的应用」。
-4. 点这张卡片上的 **⋮ → 构建 APK**，保留 **独立 APK**。点 **构建**，完成后点 **安装**。从桌面打开「示例网站」，确认能看到同一页面。
+4. 点这张卡片上的 **⋮ → 构建应用**，保留 **独立 APK**。点 **构建**，完成后点 **安装**。从桌面打开「示例网站」，确认能看到同一页面。
+
+**想在电脑上打开？** 在同一构建页切换到[桌面应用](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)，选好系统后点**导出**。把完整归档传到电脑并解压。
 
 **两个 ⋮ 菜单怎么区分？** 卡片上的 ⋮ 管理这个项目。顶栏的 ⋮ 打开[全局工具](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/more)，包括文件管理、数据备份和关于。
 
@@ -195,7 +197,7 @@ dist/
 - **隐私和隔离**　按项目设置存储隔离、浏览器指纹和资源加密。通过[隐私设置](https://shiaho777.github.io/web-to-app/zh/guide/config/privacy)了解作用范围，再到[APK 导出配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export)核对实际声明的权限。
 - **下载与打印**　下载可保存到系统目录、应用私有目录、指定文件夹，或每次询问保存位置。网页调用 `window.print()` 时可以交给 Android 打印或保存为 PDF。
 - **目录共享**　用[文件提供器](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/apk-export#文件提供器)让文件管理器访问选定的应用目录。首次开启默认只读，读写授权可撤销。要让网页访问用户选择的目录，请查看[原生桥](https://shiaho777.github.io/web-to-app/zh/extensions/native-bridge)。
-- **通知与后台**　按需配置网页通知、定时提醒、网址轮询、通知点击跳转和[自启动](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/auto-start)。媒体会话可把播放控制放到系统通知和锁屏上。
+- **通知与后台**　开启智能通知，按需配置提醒、点击跳转和[自启动](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/auto-start)。媒体会话可把播放控制放到系统通知和锁屏上。
 
 ### 激活与访问限制
 
@@ -264,6 +266,7 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 
 | 我想做什么 | 选择哪一项 |
 | --- | --- |
+| 在电脑上运行 | 选择 **构建应用 → [桌面应用](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)**，分别导出 Windows x64、macOS ARM64 或 Linux x64 归档。首次导出按需下载模板、内核和运行包 |
 | 发给别人直接安装 | 在[构建 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)里选 **独立 APK**，安装验证后[分享安装包](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/share-apk) |
 | 只在自己的手机上用，经常改设置 | 选[轻入口 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk#轻入口-apk)。保留 WebToApp 和原项目，改完项目设置后重新打开入口 |
 | 准备上传 Google Play | 打开[顶栏 ⋮ → Google Play](https://shiaho777.github.io/web-to-app/zh/guide/more-features/google-play) 导出 AAB。服务端项目和使用「签名绑定」加密的项目无法导出 |
@@ -302,14 +305,14 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 - [导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk)得到可供 Android Studio 打开的基础工程。完整 ZIP 也能恢复单个项目。分享前检查明文配置中的凭据，以及 `TRUNCATED.txt` 是否列出了未导出的文件。
 - 需要另设快捷方式或重新打包自己维护的应用时，可查看[应用修改器](https://shiaho777.github.io/web-to-app/zh/guide/more-features/app-modifier)的适用范围和签名限制。
 
-## 3.1.6 更新亮点
+## 3.2.0 更新亮点
 
-- 打开「关于 → 隐私与许可 → 第三方许可」可查看依赖清单和许可声明。导出的 APK 也会保留这些文件，即使开启了资源加密。
-- [健康检测](https://shiaho777.github.io/web-to-app/zh/guide/more-features/usage-stats)能识别 LuCI 登录页。[多站点](https://shiaho777.github.io/web-to-app/zh/guide/app-types/multi-web)标签和自动配色的状态栏图标会随网页底色调整，文字和图标更清晰。
-- 修复自定义 DNS、Hosts 或 SOCKS5 下网页跨域资源加载不全的问题，以及广告规则更新、播放通知、插件悬浮按钮和元素屏蔽器的异常。
-- **重新打包 [PHP](https://shiaho777.github.io/web-to-app/zh/guide/app-types/php) 或 WordPress 应用前**，请检查代码是否直接调用了 `arraydebug` 和 `xxhash` 扩展。PHP 8.4.16 wta2 已移除这两个可选扩展。
+- **在手机上导出桌面应用。** 支持 Windows x64、Apple 芯片 Mac 和 Linux x64。可选系统内核或 Gecko，服务端项目按需携带运行环境。
+- **更方便地编辑项目。** 查看 HTML 更新差异，从本地历史版本继续编辑。自动提取网站或本地项目图标，Android 启动画面支持本地 Lottie JSON。
+- **统一配置和外观。** 编辑器与构建页共用浏览器设置和智能通知。重新设计应用列表、编辑器、工具箱与构建流程，支持系统动态取色和自定义主题。
+- **升级与修复。** 密码保护的备份可以保留签名密钥。修复 Android 9 上的 Gecko 启动、HTML 外部资源、Python 编码文件和健康检测误报问题。
 
-已导出的独立 APK 需要重新打包并覆盖安装，才能应用运行时修复。
+独立 APK 需要重新构建并覆盖安装，桌面应用需要重新导出。换机前请备份项目和签名密钥。
 
 [全部版本记录](https://github.com/shiaho777/web-to-app/releases) · [隐私政策](https://shiaho777.github.io/web-to-app/zh/privacy) · [↑ 返回顶部](#webtoapp)
 

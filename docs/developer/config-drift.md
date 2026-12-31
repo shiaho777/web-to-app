@@ -2,6 +2,8 @@
 
 When preview works but the installed APK behaves as if a setting were off, trace the value across the export boundary. Gson ignores unknown keys. A spelling mismatch can leave the shell using a default value without a build error.
 
+These checks cover Android. For shared settings, trace desktop JSON fields, defaults and script or native readers from [DesktopProject to the launcher](/developer/desktop-export). See the [download destination example](/developer/standards).
+
 ## Adding a setting that affects the generated APK
 
 Follow the existing **Webpage Text Size** setting. Search for `textZoomPercent` under `app/src/main/java/com/webtoapp/`.

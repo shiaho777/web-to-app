@@ -1,17 +1,48 @@
 # 架构
 
-每个项目都由 [WebApp](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/data/model/WebApp.kt) 记录类型、应用标识、内容来源和功能设置。构建器通过 `WebAppRepository` 和 Room 保存项目。预览可以直接读取这份记录，导出的应用则使用打包时写入的配置和资源。
+WebToApp 运行在 Android 上。手机负责保存项目、预览和组装导出文件。导出桌面应用时，手机把目标平台的预编译启动器、项目文件和设置打进同一个归档。公开模板仓库负责分发通用组件，打包时无需将用户项目上传到仓库。
 
-## 跟踪一个项目
+## 从编辑器到运行中的应用
 
-1. **编辑**。`ui/navigation/AppNavigation.kt` 按项目类型选择编辑器。通用编辑器 `CreateAppScreen.kt` 将控件绑定到项目草稿。
-2. **预览**。网页类项目打开 `WebViewActivity`，画廊打开 `GalleryPlayerActivity`，图片和视频打开 `MediaAppActivity`。
-3. **构建**。[ApkBuilder](/zh/developer/export-pipeline) 将项目转换为 `ApkConfig`，把配置和资源写入 release 模板的副本，最后为产物签名。
-4. **启动**。`ShellActivity` 通过 `ShellModeManager` 读取包内配置，按类型进入浏览器、本地服务或原生播放器。之后在构建器里修改项目，需要重新导出并安装才会生效。
+```text
+AppNavigation → 编辑器 → WebAppRepository → Room
+                              │
+                         已保存的 WebApp
+                              ├─ 预览 → Android 宿主
+                              ├─ EntryBuilder → 轻入口 APK → 已安装的宿主
+                              ├─ ApkBuilder → 独立 APK → Android Shell
+                              └─ DesktopExporter → DesktopBuilder → 目标平台归档
+                                                      ├─ Windows x64
+                                                      ├─ macOS ARM64
+                                                      └─ Linux x64
+```
 
-## 如何选择修改位置
+[WebApp](https://github.com/shiaho777/web-to-app/blob/main/app/src/main/java/com/webtoapp/data/model/WebApp.kt) 保存项目类型、身份、内容引用和配置。下文的包路径均相对于 `app/src/main/java/com/webtoapp/`。
 
-- **构建器偏好**。例如「显示说明文字」由宿主主题和页面处理。编辑器依赖应留在 [Shell 同步范围](/zh/developer/shell-sync)之外。
-- **共用浏览器行为**。通常修改 `core/webview/`，并核对两个入口传入的配置。可参考[追踪一个设置的导出过程](/zh/developer/config-drift)。
-- **画廊和媒体播放**。预览界面分别位于 `ui/gallery/` 和 `ui/media/`，导出界面位于 `ui/shell/`。两边都要更新，并运行 `ShellUiParityTest`。
-- **编辑器控件**。核对可见条件、搜索路径和多语言标题，参见[编辑器卡片与设置搜索](/zh/developer/editor-ui)。
+| 运行方式 | 从哪里读设置 | 修改何时生效 |
+| --- | --- | --- |
+| 预览 | 宿主根据项目打开网页、画廊或媒体页面 | 重新打开预览 |
+| 轻入口 APK | 入口通过已安装的 WebToApp 找到保存的项目 | 重新打开入口。更改入口名称或图标时要重新构建入口 |
+| 独立 APK | 发布版 Shell 通过 `ShellModeManager` 读取包内 JSON 和资源 | 重新构建并安装新 APK |
+| 桌面应用 | 目标平台启动器读取随包配置、脚本和内容 | 为对应平台重新导出并运行新副本 |
+
+AAB 是 Android 的分发格式。「桌面小组件」运行在 Android 主屏幕上。二者都不属于电脑端导出目标。
+
+## 沿着功能找到代码
+
+1. **编辑与保存。** `ui/navigation/AppNavigation.kt` 按项目类型选择编辑器，`CreateAppScreen.kt` 承载通用配置。区分编辑草稿、已保存的项目设置和一次构建的临时选项。加载旧项目时保留用户已明确选择的值。
+2. **选择产物。** 在 `ui/screens/` 下，`HomeProjectCard.kt` 按项目类型决定构建按钮的名称。`EntryBuildScreen.kt` 中的 `BuildModeRow` 提供「独立 APK」「轻入口 APK」，符合条件的项目还会显示「桌面应用」。`BuildApkScreen.kt` 根据选择切换页面。即使项目类型符合条件，实际项目仍可能缺少必要的源配置。
+3. **追踪 Android 行为。** 预览通过 `WebViewActivity`、`GalleryPlayerActivity` 或 `MediaAppActivity` 打开。[Android 导出](/zh/developer/export-pipeline)保存构建时的配置和内容。[Shell 构建](/zh/developer/shell-sync)选取共享 Kotlin 源码并生成精简文案。预览和 Shell 的播放器分别使用各自的 Compose 实现。
+4. **追踪桌面行为。** [桌面导出](/zh/developer/desktop-export)通过 Kotlin 映射保存的项目，按需注入浏览器脚本，组装已为目标平台编译好的 Rust/Tauri 启动器。启动器负责系统集成，Android 服务和 Compose 界面只在 Android 上运行。
+
+## 判断改动落在哪里
+
+| 需求 | 负责的代码与下游读取位置 |
+| --- | --- |
+| 隐藏构建器内的说明文字 | 宿主主题和页面处理，导出应用不读取这个偏好 |
+| 记住下载位置 | 项目保存位置策略。Android 处理自己的存储授权，桌面应用在目标电脑上选择目录 |
+| 添加画廊控制项 | 同时看 `ui/gallery/` 或 `ui/media/`、`ui/shell/`、桌面内容生成和播放器脚本 |
+| 修改浏览器设置 | 检查模型归一化、[Android 字段映射](/zh/developer/config-drift)、桌面 JSON 和各相关内核实际读取的位置 |
+| 修改桌面原生窗口行为 | 从 `desktop-shell/src/` 开始，找出受影响的系统实现和需要包含改动的启动器版本 |
+
+按[开发规范](/zh/developer/standards)判断需要处理哪些产物。让[编辑器搜索](/zh/developer/editor-ui)和[多语言标题](/zh/developer/i18n)与用户实际能操作的控件保持一致。
