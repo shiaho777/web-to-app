@@ -278,7 +278,7 @@ fun WtaChip(
     )
     val icon = if (selected && showSelectedCheck) Icons.Default.Check else leadingIcon
     val leading: (@Composable () -> Unit)? = leadingContent ?: icon?.let { image ->
-        { Icon(image, contentDescription = null, modifier = Modifier.size(14.dp)) }
+        { WtaChangingIcon(image, null, 14.dp) }
     }
     if (onLongClick != null) {
         Surface(

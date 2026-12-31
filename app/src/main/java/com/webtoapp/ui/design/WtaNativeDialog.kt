@@ -85,6 +85,9 @@ internal class WtaNativeDialog(
     }
 
     override fun create(): AlertDialog = super.create().also { dialog ->
+        val animate = WtaMotion.motionEnabled &&
+            (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled())
+        dialog.window?.setWindowAnimations(if (animate) com.webtoapp.R.style.WtaDialogMotion else 0)
         dialog.window?.setBackgroundDrawable(surface(palette.raisedSurface, 28))
         dialog.setOnShowListener {
             dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(palette.onSurfaceVariant.toArgb())

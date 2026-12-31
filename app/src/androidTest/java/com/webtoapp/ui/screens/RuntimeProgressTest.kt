@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import kotlinx.coroutines.runBlocking
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
@@ -69,9 +70,15 @@ class RuntimeProgressTest {
                         nodes.none { it.rangeInfo != null || it.text?.toString() in controls }
                     }
                 }
+                val inventory = runBlocking {
+                    readRuntimeInventory(InstrumentationRegistry.getInstrumentation().targetContext)
+                }
                 engine.publishState(State.Idle)
-                await(Strings.runtimeDepsTitle) { nodes ->
-                    nodes.any { it.rangeInfo != null } && nodes.none { it.text?.toString() in controls }
+                await(Strings.depReadyOfTotal(inventory.ready, inventory.items.size)) { nodes ->
+                    val ranges = nodes.mapNotNull { it.rangeInfo }
+                    nodes.none { it.text?.toString() in controls } &&
+                        if (inventory.ready == 0) ranges.isEmpty()
+                        else ranges.any { it.current == inventory.ready.toFloat() / inventory.items.size }
                 }
             }
         } finally {

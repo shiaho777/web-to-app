@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.BuildConfig
@@ -114,8 +113,9 @@ fun LongPressMenuCard(
                         enabled = enabled
                     ) { onStyleChange(options[it].first) }
                     if (enabled && LocalShowDescriptions.current) {
-                        Text(options.first { it.first == style }.third, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        WtaSwap(options.first { it.first == style }.third) { hint ->
+                            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     Text(Strings.announcementSample, Modifier.padding(top = WtaSpacing.Tiny).wtaSettingAnchor(Strings.preview),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -272,7 +272,7 @@ fun AdBlockCard(
     }
 
     if (showLibrary) {
-        Dialog(onDismissRequest = { showLibrary = false },
+        WtaWindowDialog(onDismissRequest = { showLibrary = false },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val view = LocalView.current
             val dark = LocalIsDarkTheme.current
@@ -399,19 +399,19 @@ private fun CustomRulesSection(
         if (rules.isNotEmpty()) {
             val only = exceptionsOnly && exceptions.isNotEmpty()
             if (exceptions.isNotEmpty()) {
-                WtaCategoryTabs(listOf(Strings.all + " · " + rules.size, Strings.ruleExceptions + " · " + exceptions.size),
-                    if (only) 1 else 0, embedded = true) { exceptionsOnly = it == 1 }
+                WtaCategoryTabs(listOf(Strings.all, Strings.ruleExceptions),
+                    if (only) 1 else 0, embedded = true, counts = listOf(rules.size, exceptions.size)) { exceptionsOnly = it == 1 }
             }
             val indices = remember(rules, only) { if (only) exceptions else rules.indices.toList() }
-            WtaPagedItems(indices.map { it to rules[it] }, 5, { it.second }) { _, entry ->
+            WtaPagedItems(indices.map { it to rules[it] }, 5, { it.second }, group = only) { _, entry ->
                 val (index, rule) = entry
                 val allowed = index in exceptions
                 Surface(onClick = { draft = rule; editing = index }, enabled = enabled,
                     shape = RoundedCornerShape(15.dp), color = if (allowed) colors.optionSurface else colors.surfaceContainerLow) {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(if (allowed) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
-                            if (allowed) Strings.ruleExceptions else Strings.customBlockRules, Modifier.size(18.dp),
+                        WtaChangingIcon(if (allowed) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
+                            if (allowed) Strings.ruleExceptions else Strings.customBlockRules, size = 18.dp,
                             tint = if (allowed) colors.primary else colors.onSurfaceVariant)
                         Text(rule, Modifier.weight(1f), style = codeStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { draft = rule; editing = index }, enabled = enabled) {
@@ -908,38 +908,41 @@ fun FullscreenModeCard(
                                     listOf(Strings.statusBarLightModeLabel, Strings.statusBarDarkModeLabel),
                                     statusBarModeTab, enabled
                                 ) { statusBarModeTab = it }
-                                if (statusBarModeTab == 0) {
-                                    StatusBarConfigCard(
-                                        previewDark = false,
-                                        config = webViewConfig,
-                                        onConfigChange = onWebViewConfigChange
-                                    )
-                                } else {
+                                Box(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                                    .wtaPageChange(statusBarModeTab, statusBarModeTab)) {
+                                    if (statusBarModeTab == 0) {
+                                        StatusBarConfigCard(
+                                            previewDark = false,
+                                            config = webViewConfig,
+                                            onConfigChange = onWebViewConfigChange
+                                        )
+                                    } else {
 
-                                    StatusBarConfigCard(
-                                        previewDark = true,
-                                        config = webViewConfig.copy(
-                                            statusBarColorMode = webViewConfig.statusBarColorModeDark,
-                                            statusBarColor = webViewConfig.statusBarColorDark,
-                                            statusBarDarkIcons = webViewConfig.statusBarDarkIconsDark,
-                                            statusBarBackgroundType = webViewConfig.statusBarBackgroundTypeDark,
-                                            statusBarBackgroundImage = webViewConfig.statusBarBackgroundImageDark,
-                                            statusBarBackgroundAlpha = webViewConfig.statusBarBackgroundAlphaDark
-                                        ),
-                                        onConfigChange = { newConfig ->
-                                            onWebViewConfigChange(
-                                                webViewConfig.copy(
-                                                    statusBarColorModeDark = newConfig.statusBarColorMode,
-                                                    statusBarColorDark = newConfig.statusBarColor,
-                                                    statusBarDarkIconsDark = newConfig.statusBarDarkIcons,
-                                                    statusBarBackgroundTypeDark = newConfig.statusBarBackgroundType,
-                                                    statusBarBackgroundImageDark = newConfig.statusBarBackgroundImage,
-                                                    statusBarBackgroundAlphaDark = newConfig.statusBarBackgroundAlpha,
-                                                    statusBarHeightDp = newConfig.statusBarHeightDp
+                                        StatusBarConfigCard(
+                                            previewDark = true,
+                                            config = webViewConfig.copy(
+                                                statusBarColorMode = webViewConfig.statusBarColorModeDark,
+                                                statusBarColor = webViewConfig.statusBarColorDark,
+                                                statusBarDarkIcons = webViewConfig.statusBarDarkIconsDark,
+                                                statusBarBackgroundType = webViewConfig.statusBarBackgroundTypeDark,
+                                                statusBarBackgroundImage = webViewConfig.statusBarBackgroundImageDark,
+                                                statusBarBackgroundAlpha = webViewConfig.statusBarBackgroundAlphaDark
+                                            ),
+                                            onConfigChange = { newConfig ->
+                                                onWebViewConfigChange(
+                                                    webViewConfig.copy(
+                                                        statusBarColorModeDark = newConfig.statusBarColorMode,
+                                                        statusBarColorDark = newConfig.statusBarColor,
+                                                        statusBarDarkIconsDark = newConfig.statusBarDarkIcons,
+                                                        statusBarBackgroundTypeDark = newConfig.statusBarBackgroundType,
+                                                        statusBarBackgroundImageDark = newConfig.statusBarBackgroundImage,
+                                                        statusBarBackgroundAlphaDark = newConfig.statusBarBackgroundAlpha,
+                                                        statusBarHeightDp = newConfig.statusBarHeightDp
+                                                    )
                                                 )
-                                            )
-                                        }
-                                    )
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1079,7 +1082,7 @@ fun KeepScreenOnCard(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (timed || wtaSettingRequested(Strings.screenAwakeTimeoutLabel)) {
+                WtaReveal(timed || wtaSettingRequested(Strings.screenAwakeTimeoutLabel)) {
                     Column(Modifier.wtaSettingAnchor(Strings.screenAwakeTimeoutLabel)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Timer, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
@@ -1170,7 +1173,7 @@ fun ErrorPageConfigCard(
         ) {
             Column {
                 Column(
-                    Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Small),
+                    Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(config.mode, modes.indexOf(config.mode)).padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Small),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                 ) {
                     WtaCategoryTabs(
@@ -1178,7 +1181,7 @@ fun ErrorPageConfigCard(
                         index = modes.indexOf(config.mode).coerceAtLeast(0), embedded = true, enabled = customized
                     ) { onConfigChange(config.copy(mode = modes[it])) }
                     val builtIn = config.mode == ErrorPageMode.BUILTIN_STYLE
-                    if (builtIn || wtaSettingRequested(Strings.errorPageStyleLabel) || wtaSettingRequested(Strings.errorPageMiniGameLabel)) {
+                    WtaReveal(builtIn || wtaSettingRequested(Strings.errorPageStyleLabel) || wtaSettingRequested(Strings.errorPageMiniGameLabel)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(Strings.errorPageStyleLabel, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             if (builtIn) ErrorPagePreview(config)
@@ -1210,7 +1213,7 @@ fun ErrorPageConfigCard(
                         CustomMediaPickerRow(config.customMediaPath) { onConfigChange(config.copy(customMediaPath = it)) }
                     }
                 }
-                if (config.mode == ErrorPageMode.BUILTIN_STYLE || wtaSettingRequested(Strings.errorPageAutoRetryLabel)) {
+                WtaReveal(config.mode == ErrorPageMode.BUILTIN_STYLE || wtaSettingRequested(Strings.errorPageAutoRetryLabel)) {
                     WtaToggleRow(
                         title = Strings.errorPageAutoRetryLabel,
                         checked = config.autoRetrySeconds > 0, enabled = config.mode == ErrorPageMode.BUILTIN_STYLE,
@@ -1256,7 +1259,7 @@ private fun ErrorPagePreview(config: com.webtoapp.core.errorpage.ErrorPageConfig
             language = language, autoRetrySeconds = 0
         ), colors).generateErrorPage(-2, "ERR_NAME_NOT_RESOLVED", null).orEmpty()
     }
-    Dialog(onDismissRequest = { visible = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(onDismissRequest = { visible = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth(.94f).fillMaxHeight(.78f), shape = RoundedCornerShape(24.dp)) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -1847,7 +1850,7 @@ internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebView
     }
 
     Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal)) {
-        if (config.downloadLocationMode == DownloadLocationMode.SYSTEM_DOWNLOAD || wtaSettingRequested(Strings.mediaAlbumNameLabel)) {
+        WtaReveal(config.downloadLocationMode == DownloadLocationMode.SYSTEM_DOWNLOAD || wtaSettingRequested(Strings.mediaAlbumNameLabel)) {
             WtaTextField(
                 value = config.mediaAlbumName,
                 onValueChange = { raw ->
@@ -1866,7 +1869,7 @@ internal fun AndroidDownloadRows(config: WebViewConfig, onConfigChange: (WebView
                 }
             )
         }
-        if (config.downloadLocationMode == DownloadLocationMode.CUSTOM || wtaSettingRequested(Strings.downloadLocationCustomPick)) {
+        WtaReveal(config.downloadLocationMode == DownloadLocationMode.CUSTOM || wtaSettingRequested(Strings.downloadLocationCustomPick)) {
             WtaChoiceRow(
                 title = Strings.downloadLocationCustomPick,
                 icon = Icons.Outlined.FolderOpen,

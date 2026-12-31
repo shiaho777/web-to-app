@@ -69,7 +69,7 @@ open class WidgetActivity : ComponentActivity() {
                         model.message = Strings.widgetPickerHelp
                     }
                 }
-                Surface(Modifier.fillMaxSize()) {
+                Surface(Modifier.fillMaxSize().wtaPageChange(model.loaded to (model.draft != null), if (model.draft == null) 0 else 1)) {
                     val draft = model.draft
                     when {
                         !model.loaded -> Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -283,7 +283,7 @@ private fun WidgetLibrary(model: WidgetEditorModel, back: () -> Unit, choose: (D
     var deleting by remember { mutableStateOf<DesktopCard?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     WtaScreen(title = Strings.desktopWidget, onBack = back) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        LazyColumn(Modifier.fillMaxSize().wtaPageChange(model.showTemplates, if (model.showTemplates) 1 else 0), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val templates = model.cards.isEmpty() || model.showTemplates
             if (model.cards.isNotEmpty()) item {

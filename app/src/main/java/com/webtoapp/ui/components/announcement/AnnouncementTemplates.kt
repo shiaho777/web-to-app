@@ -2,6 +2,7 @@
 
 package com.webtoapp.ui.components.announcement
 
+import com.webtoapp.ui.design.WtaWindowDialog
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.announcement.AnnouncementPalette
 import com.webtoapp.core.announcement.palette
@@ -125,7 +125,7 @@ internal fun MessageSurface(
     secondary: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = { if (!required) onDismiss() },
         properties = DialogProperties(
             dismissOnBackPress = !required,

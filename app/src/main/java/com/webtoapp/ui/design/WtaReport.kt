@@ -48,7 +48,7 @@ internal fun WtaReport(
                 clipboard.setText(AnnotatedString(report))
                 if (panel) copied = true else Toast.makeText(context, Strings.errorCopied, Toast.LENGTH_SHORT).show()
             }) {
-                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, Modifier.size(18.dp))
+                WtaChangingIcon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, null, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(if (copied) Strings.errorCopied else Strings.errorCopyDetails)
             }
@@ -61,7 +61,7 @@ internal fun WtaReport(
             }
         }
         TextButton(onClick = { expanded = !expanded }) {
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+            WtaChangingIcon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
             Text(if (expanded) Strings.errorHideDetails else Strings.errorShowDetails)
         }
         if (panel && expanded) {

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaChangingIcon
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.*
 import androidx.compose.foundation.horizontalScroll
@@ -214,7 +215,7 @@ private fun RowScope.ChromeActions(
                     checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-            ) { Icon(if (consoleExpanded) Icons.Filled.Terminal else Icons.Outlined.Terminal, Strings.console) }
+            ) { WtaChangingIcon(if (consoleExpanded) Icons.Filled.Terminal else Icons.Outlined.Terminal, Strings.console) }
         }
     }
     if (showFindButton) {
@@ -225,7 +226,7 @@ private fun RowScope.ChromeActions(
                 checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
-        ) { Icon(if (findExpanded) Icons.Filled.Search else Icons.Outlined.Search, Strings.nativeBridgeCapsFindInPage) }
+        ) { WtaChangingIcon(if (findExpanded) Icons.Filled.Search else Icons.Outlined.Search, Strings.nativeBridgeCapsFindInPage) }
     }
     if (showPluginButton) {
         com.webtoapp.ui.plugin.PluginToolbarEntries(

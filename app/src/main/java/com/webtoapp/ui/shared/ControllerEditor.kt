@@ -217,7 +217,7 @@ private fun ControlSettings(existing: VirtualControl?, close: () -> Unit, apply:
                         Icon(Icons.Outlined.Keyboard, Strings.controllerKeyboard)
                         Spacer(Modifier.width(6.dp))
                         Text(item.binding.ifBlank { Strings.controllerKey }, modifier = Modifier.weight(1f))
-                        Icon(if (keyboard) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                        WtaChangingIcon(if (keyboard) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                     }
                     WtaChip(chord, { chord = !chord; keyboard = true }, "Ctrl + …")
                 }

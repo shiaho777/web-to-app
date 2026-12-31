@@ -1,6 +1,6 @@
 package com.webtoapp.ui.agent.components
 
-import androidx.compose.animation.Crossfade
+import com.webtoapp.ui.design.WtaSwap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -134,11 +134,7 @@ fun AgentDrawer(
             onTabSelected = { idx -> onTabChange(AgentUiState.DrawerTab.entries[idx]) },
             modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal)
         )
-        Crossfade(
-            targetState = state.drawerTab,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "drawer tab"
-        ) { tab ->
+        WtaSwap(targetState = state.drawerTab, alignment = androidx.compose.ui.Alignment.Center) { tab ->
             when (tab) {
                 AgentUiState.DrawerTab.Sessions -> SessionsTab(
                     listState = sessionList,

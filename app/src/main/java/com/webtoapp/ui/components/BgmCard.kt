@@ -239,9 +239,9 @@ private fun MusicPreview(config: BgmConfig, close: () -> Unit) {
                 Icon(Icons.Outlined.Headphones, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(if (player == null) Strings.silentMusicDemo else Strings.preview, style = MaterialTheme.typography.titleSmall)
             }
-            if (config.showLyrics && (lyrics != null || player == null)) {
+            WtaReveal(config.showLyrics && (lyrics != null || player == null)) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 120.dp)
-                    .background(lyricBackdrop(theme), RoundedCornerShape(16.dp)).padding(12.dp),
+                    .background(lyricBackdrop(theme), RoundedCornerShape(WtaRadius.Preview)).padding(12.dp),
                     contentAlignment = lyricAlignment(theme)) {
                     if (line != null) LyricCard(line, theme, progress)
                     else Text(player?.title.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant,

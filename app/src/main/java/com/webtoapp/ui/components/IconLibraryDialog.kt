@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaWindowDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -37,7 +38,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -102,7 +102,7 @@ fun IconLibraryDialog(
         }
     }
 
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = { if (showEditor) closeEditor() else if (!busy) onDismiss() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,

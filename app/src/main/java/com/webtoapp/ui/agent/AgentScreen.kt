@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent
 
+import com.webtoapp.ui.design.wtaPageChange
 import com.webtoapp.ui.screens.ToolSecondary
 import com.webtoapp.ui.screens.ToolIconButton
 import android.app.Application
@@ -455,6 +456,7 @@ fun AgentScreen(
                         }
                     )
                 }
+                val sessionMotion = Modifier.weight(1f).wtaPageChange(state.currentSession?.id)
                 conversationPositions.SaveableStateProvider(state.currentSession?.id.orEmpty()) {
                     if (state.todos.isNotEmpty()) {
                         Box(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)) {
@@ -472,7 +474,7 @@ fun AgentScreen(
                         onOpenTools = { toolsOpen = true },
                         targetMessage = targetMessage.takeIf { targetSession == state.currentSession?.id },
                         onTargetReached = { targetMessage = null },
-                        modifier = Modifier.weight(1f),
+                        modifier = sessionMotion,
                         fileReview = { pauseFollow ->
                             ChangesReviewCard(
                                 changes = state.pendingChanges,
@@ -836,9 +838,10 @@ private fun Conversation(
         }
     }
 
-    if (messages.isEmpty() && state.todos.isEmpty() && !state.isWorking &&
+    val welcome = messages.isEmpty() && state.todos.isEmpty() && !state.isWorking &&
         state.pendingChanges.isEmpty() && state.pendingAppChanges.isEmpty()
-    ) {
+    val surface = modifier.wtaPageChange(welcome)
+    if (welcome) {
         AgentWelcome(
             state = state,
             onOpenModel = onOpenModel,
@@ -847,12 +850,12 @@ private fun Conversation(
             onPickSession = onPickSession,
             onOpenSessions = onOpenSessions,
             onFillComposer = onFillComposer,
-            modifier = modifier
+            modifier = surface
         )
         return
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = surface.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier

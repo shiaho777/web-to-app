@@ -4,9 +4,6 @@ import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -144,10 +141,7 @@ fun LinuxEnvironmentScreen(onBack: () -> Unit, onOpenRuntimes: () -> Unit) {
                             )
                             AnimatedContent(
                                 targetState = profile,
-                                transitionSpec = {
-                                    (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
-                                        .using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
-                                },
+                                transitionSpec = { wtaPanelTransform(motion, targetState.ordinal > initialState.ordinal) },
                                 label = "buildProfile"
                             ) {
                                 WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Small)) {

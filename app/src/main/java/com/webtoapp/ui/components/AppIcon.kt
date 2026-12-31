@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.rememberImageReveal
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,13 +72,15 @@ fun AppIconImage(
     modifier: Modifier = Modifier,
     crossfade: Boolean = false
 ) {
+    val (reveal, ready) = rememberImageReveal(model)
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
             .data(model)
-            .crossfade(crossfade)
+            .crossfade(false)
             .build(),
         contentDescription = contentDescription,
-        modifier = modifier,
+        modifier = modifier.then(reveal),
+        onSuccess = { ready(!crossfade && it.result.dataSource == coil.decode.DataSource.MEMORY_CACHE) },
         contentScale = ContentScale.Fit
     )
 }

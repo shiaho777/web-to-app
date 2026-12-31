@@ -31,8 +31,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import com.webtoapp.ui.design.LocalTonalControls
 import com.webtoapp.ui.design.WtaExpandIn
-import com.webtoapp.ui.design.WtaFadeIn
-import com.webtoapp.ui.design.WtaFadeOut
+import com.webtoapp.ui.design.WtaPopIn
+import com.webtoapp.ui.design.WtaPopOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaTextField
@@ -134,8 +134,8 @@ fun EnhancedActivationDialog(
             AnimatedVisibility(
                 visible = activationResult !is ActivationResult.Success &&
                     activationResult !is ActivationResult.AlreadyActivated,
-                enter = WtaFadeIn,
-                exit = WtaFadeOut
+                enter = WtaPopIn,
+                exit = WtaPopOut
             ) {
                 Button(
                     onClick = submit,

@@ -71,6 +71,8 @@ object WtaRadius {
     val IconPlate: Dp = 10.dp
     val Chip: Dp = 8.dp
     val Badge: Dp = 6.dp
+    val Preview: Dp = 16.dp
+    val StatTile: Dp = 18.dp
     val Dialog: Dp = 20.dp
 }
 

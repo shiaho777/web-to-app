@@ -93,7 +93,7 @@ fun DeviceDisguiseCard(
                         onConfigChange(next.copy(isDesktopViewport = config.isDesktopViewport || next.isDesktopViewport))
                     }
                 }
-                if (config.deviceType !in listOf(DeviceType.DESKTOP, DeviceType.LAPTOP) || wtaSettingRequested(Strings.deviceDesktopViewport)) {
+                WtaReveal(config.deviceType !in listOf(DeviceType.DESKTOP, DeviceType.LAPTOP) || wtaSettingRequested(Strings.deviceDesktopViewport)) {
                     WtaToggleRow(
                         title = Strings.deviceDesktopViewport,
                         subtitle = Strings.deviceDesktopViewportHint.ifDescriptionsShown(),

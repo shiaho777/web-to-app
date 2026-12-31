@@ -796,13 +796,7 @@ fun WtaBadge(
                     tint = contentColor
                 )
             }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            WtaReading(text, style = MaterialTheme.typography.labelSmall, color = contentColor)
         }
     }
 }

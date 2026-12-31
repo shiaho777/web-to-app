@@ -8,9 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -605,8 +602,8 @@ internal fun DesktopBuildScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(if (result != null) Icons.Outlined.CheckCircle else target.platformIcon,
-                                    null, tint = colors.primary, modifier = Modifier.size(26.dp))
+                                WtaChangingIcon(if (result != null) Icons.Outlined.CheckCircle else target.platformIcon,
+                                    null, tint = colors.primary, size = 26.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(result?.let { Strings.desktopSaved } ?: target.platform,
                                         style = MaterialTheme.typography.titleMediumEmphasized)
@@ -692,7 +689,7 @@ private fun TemplateStatus(cache: TemplateState?, failed: Boolean) {
             cache?.cached == true -> Icons.Outlined.CheckCircle
             else -> Icons.Outlined.CloudDownload
         }, null, Modifier.size(18.dp), tint = if (failed) colors.error else colors.primary)
-        AnimatedContent(label, label = "desktopTemplate") {
+        WtaSwap(label) {
             Text(it, style = MaterialTheme.typography.bodySmall,
                 color = if (failed) colors.error else colors.onSurfaceVariant)
         }
@@ -727,7 +724,7 @@ private fun DesktopSections(
         AnimatedContent(
             targetState = section,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+            transitionSpec = { wtaPanelTransform(motion, (targetState?.ordinal ?: Int.MAX_VALUE) > (initialState?.ordinal ?: Int.MAX_VALUE)) },
             label = "desktopSection"
         ) { current ->
             sections.SaveableStateProvider("${source.id}/${current?.name}") {

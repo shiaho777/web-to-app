@@ -233,7 +233,7 @@ fun WtaSegmentedRow(
     WtaSelectionStrip(options.size, selectedIndex, onSelect, modifier, enabled) { index, active ->
         preview?.invoke(this, index, active)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (active && check) {
+            WtaInline(active && check) {
                 Icon(Icons.Filled.Check, null, Modifier.size(WtaSize.IconSmall))
                 Spacer(Modifier.width(4.dp))
             }

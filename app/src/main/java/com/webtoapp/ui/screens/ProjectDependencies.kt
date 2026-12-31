@@ -79,11 +79,11 @@ internal fun ProjectDependencies(title: String, vararg entries: DependencyGroup)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("$count / $total", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                WtaReading("$count / $total", color = colors.primary, style = MaterialTheme.typography.labelLarge)
                 WtaIconButton({ open = false }, Icons.Outlined.Close, Strings.close)
             }
             WtaSearchField(query, { query = it }, Modifier.fillMaxWidth())
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list,
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().wtaPageChange(selected, selected), state = list,
                 verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 if (groups.size > 1) item {
                     WtaAdaptiveChoices(listOf(Strings.all) + groups.map { it.label }, selected, true) { selected = it }

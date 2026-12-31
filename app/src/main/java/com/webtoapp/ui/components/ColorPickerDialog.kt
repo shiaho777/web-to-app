@@ -2,6 +2,7 @@
 
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaSwap
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
@@ -157,8 +158,7 @@ fun ColorPickerDialog(
                     focus.clearFocus()
                     mode = it
                 }
-                androidx.compose.animation.Crossfade(mode, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "colorMode") { page ->
+                WtaSwap(mode, alignment = androidx.compose.ui.Alignment.Center) { page ->
                     if (page == 0) {
                         FlowRow(Modifier.fillMaxWidth().selectableGroup(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -192,25 +192,27 @@ fun ColorPickerDialog(
                                 focus.clearFocus()
                                 hsvMode = it == 1
                             }
-                            key(hsvMode) {
-                                if (hsvMode) {
-                                    val labels = listOf(Strings.appearanceHue, Strings.mediaSaturation, Strings.mediaBrightness)
-                                    labels.forEachIndexed { index, label ->
-                                        val hue = index == 0
-                                        val scale = if (hue) 1f else 100f
-                                        val value = (hsv[index] * scale).roundToInt()
-                                        WtaFineSlider(label, value, 0..(if (hue) 360 else 100), enabled = valid,
-                                            display = if (hue) "$value°" else "$value%") { next ->
-                                            hsv = hsv.copyOf().also { it[index] = next / scale }
-                                            val channels = hsv.copyOf().also { it[0] = it[0] % 360f }
-                                            updateArgb(android.graphics.Color.HSVToColor(color.toArgb() ushr 24, channels), keepHsv = true)
+                            WtaSwap(hsvMode) { hsvSelected ->
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (hsvSelected) {
+                                        val labels = listOf(Strings.appearanceHue, Strings.mediaSaturation, Strings.mediaBrightness)
+                                        labels.forEachIndexed { index, label ->
+                                            val hue = index == 0
+                                            val scale = if (hue) 1f else 100f
+                                            val value = (hsv[index] * scale).roundToInt()
+                                            WtaFineSlider(label, value, 0..(if (hue) 360 else 100), enabled = valid,
+                                                display = if (hue) "$value°" else "$value%") { next ->
+                                                hsv = hsv.copyOf().also { it[index] = next / scale }
+                                                val channels = hsv.copyOf().also { it[0] = it[0] % 360f }
+                                                updateArgb(android.graphics.Color.HSVToColor(color.toArgb() ushr 24, channels), keepHsv = true)
+                                            }
                                         }
-                                    }
-                                } else {
-                                    listOf(Strings.colorRed, Strings.colorGreen, Strings.colorBlue).forEachIndexed { index, label ->
-                                        val shift = 16 - 8 * index
-                                        WtaFineSlider(label, (color.toArgb() ushr shift) and 255, 0..255, enabled = valid) {
-                                            channel(shift, it)
+                                    } else {
+                                        listOf(Strings.colorRed, Strings.colorGreen, Strings.colorBlue).forEachIndexed { index, label ->
+                                            val shift = 16 - 8 * index
+                                            WtaFineSlider(label, (color.toArgb() ushr shift) and 255, 0..255, enabled = valid) {
+                                                channel(shift, it)
+                                            }
                                         }
                                     }
                                 }

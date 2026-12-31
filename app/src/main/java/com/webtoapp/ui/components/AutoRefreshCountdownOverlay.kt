@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaReading
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,10 +98,9 @@ fun AutoRefreshCountdownChip(
                     )
                     Icon(Icons.Outlined.Refresh, Strings.autoRefreshShowCountdownDesc, Modifier.size(14.dp))
                 }
-                Text(
-                    text = Strings.autoRefreshIntervalValue(remainingSeconds),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
+                WtaReading(
+                    Strings.autoRefreshIntervalValue(remainingSeconds),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                     color = tones.onPrimaryContainer
                 )
             }

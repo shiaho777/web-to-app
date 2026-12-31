@@ -1,6 +1,6 @@
 package com.webtoapp.ui.theme
+import ui.feice.mochi.anim.LocalMochiReduceMotion
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +26,8 @@ val LocalAppTheme = staticCompositionLocalOf { AppThemes.Default }
 
 data class AnimationSettings(
     val enabled: Boolean = true,
-    val hapticsEnabled: Boolean = true
+    val hapticsEnabled: Boolean = true,
+    val speed: Float = 1f
 )
 
 val LocalAnimationSettings = staticCompositionLocalOf { AnimationSettings() }
@@ -109,7 +110,7 @@ fun WebToAppTheme(
     val animate = enableAnimations && animationSpeed != ThemeManager.AnimationSpeed.INSTANT
     val durationScale = if (animate) animationSpeed.multiplier else 0f
     val scheme = remember(durationScale) { motionSchemeFor(durationScale) }
-    val animationSettings = AnimationSettings(enabled = animate, hapticsEnabled = enableHaptics)
+    val animationSettings = AnimationSettings(enabled = animate, hapticsEnabled = enableHaptics, speed = durationScale)
     SideEffect { WtaMotion.applyScheme(durationScale, scheme) }
 
     val themeShapes = remember(cornerStyle) { expressiveShapes(cornerStyle.scale) }
@@ -118,6 +119,7 @@ fun WebToAppTheme(
         LocalLayoutDirection provides wtaLayoutDirection(),
         LocalAppTheme provides currentTheme,
         LocalAnimationSettings provides animationSettings,
+        LocalMochiReduceMotion provides if (animationSettings.enabled) null else true,
         LocalIsDarkTheme provides useDarkTheme,
         LocalShowDescriptions provides showDescriptions,
         LocalTextSelectionColors provides TextSelectionColors(
@@ -163,7 +165,7 @@ fun WebToAppThemeSimple(
         MaterialExpressiveTheme(
             colorScheme = remember(colorScheme) { colorScheme.tonalSurfaces() },
             typography = WtaTypography,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = remember { motionSchemeFor(1f) },
             content = content
         )
     }
@@ -218,13 +220,14 @@ fun ShellTheme(
         LocalLayoutDirection provides wtaLayoutDirection(),
         LocalAppTheme provides currentTheme,
         LocalAnimationSettings provides animationSettings,
+        LocalMochiReduceMotion provides if (animationSettings.enabled) null else true,
         LocalIsDarkTheme provides useDarkTheme,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             typography = WtaTypography,
             shapes = themeShapes,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = remember { motionSchemeFor(1f) },
             content = content
         )
     }

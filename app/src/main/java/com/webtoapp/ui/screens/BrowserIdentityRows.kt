@@ -102,7 +102,7 @@ internal fun BrowserIdentityRows(
             else -> 0
         }
         val current = options.getOrNull(index) ?: WtaPreset(identityLabel)
-        if (!controlled || wtaSettingRequested(Strings.userAgentMode) || wtaSettingRequested(Strings.userAgentCustom)) {
+        WtaReveal(!controlled || wtaSettingRequested(Strings.userAgentMode) || wtaSettingRequested(Strings.userAgentCustom)) {
             WtaPresetField(
                 Strings.userAgentMode, current, Icons.Outlined.Language, options, index,
                 modifier = Modifier.wtaSettingAnchor(Strings.mobileVersion).wtaSettingAnchor(Strings.desktopVersion)
@@ -118,7 +118,7 @@ internal fun BrowserIdentityRows(
                     ), profile.copy(enabled = true, customUserAgent = null)) }
                 }
             }
-            if (custom || wtaSettingRequested(Strings.userAgentCustom)) {
+            WtaReveal(custom || wtaSettingRequested(Strings.userAgentCustom)) {
                 WtaTextField(
                     value = customText.orEmpty(),
                     onValueChange = { raw ->
@@ -129,7 +129,7 @@ internal fun BrowserIdentityRows(
                     enabled = editable && custom, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()
                 )
             }
-            if (result.source !in setOf(IdentitySource.PRESET, IdentitySource.DEVICE) || wtaSettingRequested(Strings.desktopModeLabel)) {
+            WtaReveal(result.source !in setOf(IdentitySource.PRESET, IdentitySource.DEVICE) || wtaSettingRequested(Strings.desktopModeLabel)) {
                 WtaToggleRow(title = Strings.desktopModeLabel, checked = result.desktop,
                     enabled = editable && result.source !in setOf(IdentitySource.PRESET, IdentitySource.DEVICE),
                     onCheckedChange = { change(web.copy(desktopMode = it), device) })
@@ -143,7 +143,7 @@ internal fun BrowserIdentityRows(
                 title = Strings.currentUserAgent, value = if (controlled) identityLabel else "",
                 isExpanded = expanded, onClick = { expanded = !expanded }
             )
-            if (expanded) {
+            WtaReveal(expanded) {
                 val ua = result.identity.userAgent ?: identityLabel
                 val clipboard = LocalClipboardManager.current
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
@@ -168,7 +168,7 @@ internal fun BrowserIdentityRows(
             checked = web.enableKernelDisguise, enabled = enabled,
             onCheckedChange = { change(web.copy(enableKernelDisguise = it), device) }
         )
-        if (wtaSettingChildrenVisible(Strings.kernelDisguiseTitle, web.enableKernelDisguise)) {
+        WtaReveal(wtaSettingChildrenVisible(Strings.kernelDisguiseTitle, web.enableKernelDisguise)) {
             BrowserPolicyRow(Strings.kernelDisguiseLevelLabel, web.kernelDisguiseLevel, listOf(
                 KernelDisguiseLevel.BASIC to Strings.kernelDisguiseLevelBasic,
                 KernelDisguiseLevel.STANDARD to Strings.kernelDisguiseLevelStandard,

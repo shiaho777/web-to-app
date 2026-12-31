@@ -1,12 +1,12 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaSwap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -244,15 +244,11 @@ fun OnboardingScreen(replay: Boolean = false, onFinished: suspend (String?) -> U
                 colors = startupActionColors(),
                 size = WtaButtonSize.Large
             ) {
-                Crossfade(
-                    targetState = when {
+                WtaSwap(targetState = when {
                         !lastPage -> Strings.onboardingNext
                         replay -> Strings.done
                         else -> Strings.onboardingStart
-                    },
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "tourAction"
-                ) { label ->
+                    }, alignment = androidx.compose.ui.Alignment.Center) { label ->
                     Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.width(WtaSpacing.Small))

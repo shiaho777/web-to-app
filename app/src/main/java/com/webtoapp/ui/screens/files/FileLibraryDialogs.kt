@@ -209,8 +209,8 @@ internal fun DocumentPreview(
         when {
             contents.error != null -> WtaFullEmptyState(contents.error, icon = Icons.Outlined.ErrorOutline)
             contents.value == null -> WtaLoadingState()
-            else -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                if (searching) {
+            else -> Column(Modifier.fillMaxSize().wtaPageChange(query.isNotEmpty()).padding(horizontal = 16.dp)) {
+                WtaReveal(searching) {
                     WtaSearchField(query, { query = it.replace("\n", " ").replace("\r", " ") },
                         autoFocus = true, placeholder = Strings.codeEditorFind, onClose = ::back)
                 }

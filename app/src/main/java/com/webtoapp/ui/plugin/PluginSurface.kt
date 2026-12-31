@@ -1,5 +1,6 @@
 package com.webtoapp.ui.plugin
 
+import com.webtoapp.ui.design.WtaWindowDialog
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.rememberUpdatedState
 import com.webtoapp.ui.design.WtaDefaults
@@ -91,7 +92,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -665,9 +665,10 @@ private fun PluginPanelFullscreen(
     request: PluginHostState.PanelRequest,
     onDismiss: () -> Unit
 ) {
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        composeEntrance = true
     ) {
         Surface(Modifier.fillMaxSize().wtaEntrance(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -683,9 +684,10 @@ private fun PluginPanelFloating(
     request: PluginHostState.PanelRequest,
     onDismiss: () -> Unit
 ) {
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        composeEntrance = true
     ) {
         Box(Modifier.fillMaxSize()) {
             PluginBackdrop(onDismiss)

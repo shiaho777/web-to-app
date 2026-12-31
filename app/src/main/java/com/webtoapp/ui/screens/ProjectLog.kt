@@ -48,7 +48,7 @@ internal fun ProjectLogPanel(
                     .padding(horizontal = 6.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${Strings.viewLogs} · ${lines.size}", Modifier.weight(1f),
                         style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    WtaChangingIcon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                         if (expanded) Strings.collapse else Strings.expand)
                 }
                 LogCopyButton(lines)

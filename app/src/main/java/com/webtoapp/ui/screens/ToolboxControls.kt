@@ -1,11 +1,5 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -91,28 +85,7 @@ internal fun ToolReading(
     style: TextStyle = MaterialTheme.typography.titleLargeEmphasized,
     color: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    val numberStyle = style.copy(fontFeatureSettings = "tnum")
-    if (!progressMotionEnabled()) {
-        Text(value, modifier, style = numberStyle, color = color)
-        return
-    }
-    val scheme = MaterialTheme.motionScheme
-    AnimatedContent(
-        targetState = value,
-        modifier = modifier,
-        transitionSpec = {
-            val from = initialState.toDoubleOrNull()
-            val to = targetState.toDoubleOrNull()
-            val direction = when {
-                from == null || to == null -> 0
-                to > from -> 1
-                else -> -1
-            }
-            (fadeIn(scheme.fastEffectsSpec()) + slideInVertically(scheme.fastSpatialSpec()) { direction * it / 4 })
-                .togetherWith(fadeOut(scheme.fastEffectsSpec()) + slideOutVertically(scheme.fastSpatialSpec()) { -direction * it / 4 })
-        },
-        label = "toolReading"
-    ) { Text(it, style = numberStyle, color = color) }
+    WtaReading(value, modifier, style.copy(fontFeatureSettings = "tnum"), color)
 }
 
 @Composable

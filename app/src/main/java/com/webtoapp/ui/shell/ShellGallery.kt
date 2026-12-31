@@ -2,8 +2,9 @@
 
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaPopOut
+import com.webtoapp.ui.design.WtaPopIn
 import kotlinx.coroutines.flow.first
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import com.webtoapp.ui.shared.*
@@ -359,8 +360,8 @@ private fun ShellGalleryPlayback(
         if (currentItem?.type == "IMAGE") {
             AnimatedVisibility(
                 visible = showControls,
-                enter = WtaFadeIn,
-                exit = WtaFadeOut,
+                enter = WtaPopIn,
+                exit = WtaPopOut,
                 modifier = Modifier.align(Alignment.Center)
             ) {
                 PlaybackButton(isPlaying, { isPlaying = !isPlaying }, 64.dp)
@@ -369,8 +370,8 @@ private fun ShellGalleryPlayback(
 
         AnimatedVisibility(
             visible = showControls && currentIndex > 0,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .padding(16.dp)
@@ -391,8 +392,8 @@ private fun ShellGalleryPlayback(
 
         AnimatedVisibility(
             visible = showControls && currentIndex < effectiveItems.size - 1,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(16.dp)
@@ -832,8 +833,8 @@ private fun ShellGalleryVideoPlayer(
 
         AnimatedVisibility(
             visible = showControls,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = controlsBottomPadding)
                 .consumeWindowInsets(PaddingValues(bottom = controlsBottomPadding))

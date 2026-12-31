@@ -2,6 +2,8 @@
 
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaChangingIcon
+import com.webtoapp.ui.design.WtaWindowDialog
 import com.webtoapp.ui.design.WtaShrinkOut
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaIconButton
@@ -59,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -1150,7 +1151,7 @@ internal fun LrcThemeDialog(
     val area = LocalWindowInfo.current.containerSize
     val wide = with(LocalDensity.current) { area.width >= 660.dp.roundToPx() && area.width > area.height }
     val optionsScroll = rememberScrollState()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false), composeEntrance = true) {
         Surface(
             Modifier.padding(if (wide) 8.dp else 14.dp).widthIn(max = if (wide) 960.dp else 580.dp)
                 .heightIn(max = 780.dp).fillMaxWidth().fillMaxHeight(if (wide) 1f else .94f).wtaEntrance(),
@@ -1162,7 +1163,7 @@ internal fun LrcThemeDialog(
                     Text(Strings.selectLyricsTheme, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     if (animate) {
                         IconButton(onClick = { paused = !paused }) {
-                            Icon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                            WtaChangingIcon(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                                 if (paused) Strings.play else Strings.pause)
                         }
                     }

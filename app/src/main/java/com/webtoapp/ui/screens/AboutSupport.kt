@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaWindowDialog
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.webkit.WebViewCompat
 import com.webtoapp.BuildConfig
@@ -107,7 +107,7 @@ internal fun AboutSupport(version: AppVersionInfo.Info) {
     }
 
     if (showTour) {
-        Dialog(
+        WtaWindowDialog(
             onDismissRequest = { showTour = false },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {

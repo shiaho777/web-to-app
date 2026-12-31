@@ -1,11 +1,8 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.AnimatedContent
+import com.webtoapp.ui.design.WtaSwap
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,13 +128,9 @@ private fun ProgressSummary(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
-            AnimatedContent(
-                targetState = title,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                transitionSpec = {
-                    (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())).using(null)
-                },
-                label = "taskPhase"
+            WtaSwap(
+                title,
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
             ) { phase ->
                 Text(phase, style = MaterialTheme.typography.titleSmall)
             }

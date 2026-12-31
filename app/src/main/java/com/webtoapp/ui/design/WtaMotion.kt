@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import ui.feice.mochi.anim.MochiSprings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -22,16 +23,16 @@ private class ScaledMotionScheme(private val scale: Float) : MotionScheme {
         else -> this
     }
 
-    override fun <T> defaultSpatialSpec() = base.defaultSpatialSpec<T>().scaled()
-    override fun <T> fastSpatialSpec() = base.fastSpatialSpec<T>().scaled()
-    override fun <T> slowSpatialSpec() = base.slowSpatialSpec<T>().scaled()
+    override fun <T> defaultSpatialSpec() = MochiSprings.crisp<T>(390).scaled()
+    override fun <T> fastSpatialSpec() = MochiSprings.snappy<T>(285).scaled()
+    override fun <T> slowSpatialSpec() = MochiSprings.smooth<T>(490).scaled()
     override fun <T> defaultEffectsSpec() = base.defaultEffectsSpec<T>().scaled()
     override fun <T> fastEffectsSpec() = base.fastEffectsSpec<T>().scaled()
     override fun <T> slowEffectsSpec() = base.slowEffectsSpec<T>().scaled()
 }
 
 internal fun motionSchemeFor(scale: Float): MotionScheme =
-    if (scale == 1f) MotionScheme.expressive() else ScaledMotionScheme(scale)
+    ScaledMotionScheme(scale)
 
 object WtaMotion {
     val StandardEasing: Easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
@@ -46,7 +47,7 @@ object WtaMotion {
 
     private data class Preferences(val scale: Float, val scheme: MotionScheme)
 
-    private var preferences by mutableStateOf(Preferences(1f, MotionScheme.expressive()))
+    private var preferences by mutableStateOf(Preferences(1f, motionSchemeFor(1f)))
     val durationScale: Float get() = preferences.scale
     val motionEnabled: Boolean get() = durationScale > 0f
     private val scheme: MotionScheme get() = preferences.scheme

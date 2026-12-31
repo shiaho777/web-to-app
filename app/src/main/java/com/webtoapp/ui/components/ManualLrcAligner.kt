@@ -150,7 +150,9 @@ fun ManualLrcAlignerDialog(
             Text(if (step == 0) Strings.totalLinesCount.format(input.size) else "$aligned / ${lines.size}",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
+        val motion = MaterialTheme.motionScheme
         AnimatedContent(step, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+            transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
             label = "alignmentPage") { page ->
             when (page) {
                 0 -> Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {

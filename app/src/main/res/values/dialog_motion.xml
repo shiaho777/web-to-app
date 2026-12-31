@@ -1,0 +1,9 @@
+<resources>
+    <style name="WtaDialogMotion" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/wta_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/wta_dialog_exit</item>
+    </style>
+    <style name="WtaDialogExit" parent="WtaDialogMotion">
+        <item name="android:windowEnterAnimation">@null</item>
+    </style>
+</resources>

@@ -273,7 +273,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                 }
             }) {
             Column(Modifier.fillMaxSize()) {
-                if (searching && !model.selecting) {
+                WtaReveal(searching && !model.selecting) {
                     val focus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { focus.requestFocus() }
                     WtaSearchField(query, { query = it }, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal).focusRequester(focus),
@@ -282,7 +282,7 @@ fun FileManagerScreen(onBack: () -> Unit) {
                         WtaToggleRow(Strings.fileLibraryDeepSearch, recursive, { recursive = it }, enabled = !model.busy)
                     }
                 }
-                if (model.selecting) {
+                WtaReveal(model.selecting) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
@@ -324,7 +324,8 @@ fun FileManagerScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                } else if (!overview) {
+                }
+                WtaReveal(!model.selecting && !overview) {
                     LibraryLocationBar(area, folder, remember(folder) {
                         generateSequence(folder?.let(library::parentFolder), library::parentFolder).toList().asReversed()
                     }, folderArea, listing.value?.let { entries }, sort, !model.busy, { location, directory ->
@@ -339,12 +340,13 @@ fun FileManagerScreen(onBack: () -> Unit) {
                     if (model.total == 1) TaskProgressBar(null)
                     else TaskProgressBar(model.progress.toFloat() / model.total)
                 }
+                val folderMotion = Modifier.wtaPageChange(area to folder)
                 when {
                     listing.error != null -> WtaFullEmptyState(listing.error, icon = Icons.Outlined.ErrorOutline,
                         action = { TextButton({ model.refresh() }) { Text(Strings.retry) } })
                     listing.value == null -> WtaLoadingState()
                     else -> LazyColumn(
-                        Modifier.fillMaxSize().imePadding(),
+                        Modifier.fillMaxSize().imePadding().then(folderMotion),
                         state = if (overview) homeScroll else scroll,
                         contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                             top = WtaSpacing.Small, bottom = WtaSpacing.ExtraLarge),

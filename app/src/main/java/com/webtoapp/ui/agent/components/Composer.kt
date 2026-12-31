@@ -1,8 +1,9 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.WtaChangingIcon
 import com.webtoapp.ui.screens.ToolIconButton
 import com.webtoapp.ui.screens.toolAccentSurface
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -374,17 +375,7 @@ private fun SendButton(
         ),
         modifier = Modifier.size(WtaSize.TouchTarget).semantics { contentDescription = description }
     ) {
-        Crossfade(
-            targetState = action.first,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "send action"
-        ) { icon ->
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(WtaSize.Icon)
-            )
-        }
+        WtaChangingIcon(action.first, null, WtaSize.Icon)
     }
 }
 
@@ -486,11 +477,7 @@ private fun ComposerActivity(state: AgentUiState) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (LocalAnimationSettings.current.enabled) WtaLoadingIndicator(size = 14.dp)
-        Crossfade(
-            targetState = label,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "turn activity"
-        ) { displayed ->
+        WtaSwap(targetState = label, alignment = androidx.compose.ui.Alignment.Center) { displayed ->
             Text(
                 text = displayed,
                 style = MaterialTheme.typography.labelMedium,

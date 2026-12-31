@@ -1,8 +1,8 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.WtaReading
 import com.webtoapp.ui.design.WtaTextField
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -109,11 +109,11 @@ fun FindInPageBar(
                     style = MaterialTheme.typography.bodySmall) },
                 trailingIcon = {
                     if (query.isEmpty()) Icon(Icons.Outlined.Search, null, tint = colors.primary)
-                    else AnimatedContent(numberOfMatches to activeMatchOrdinal, label = "findCount") { (count, index) ->
-                        Text(if (count > 0) "${(index + 1).coerceIn(1, count)}/$count" else "0/0",
-                            Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium,
-                            color = if (count > 0) colors.primary else colors.onSurfaceVariant)
-                    }
+                    else WtaReading(
+                        if (numberOfMatches > 0) "${(activeMatchOrdinal + 1).coerceIn(1, numberOfMatches)}/$numberOfMatches" else "0/0",
+                        Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelMedium,
+                        color = if (numberOfMatches > 0) colors.primary else colors.onSurfaceVariant
+                    )
                 },
                 singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

@@ -85,12 +85,14 @@ internal fun HomeThumbnail(
             contentAlignment = Alignment.Center
         ) {
             if (hasImage) {
+                val (reveal, ready) = rememberImageReveal(request)
                 AsyncImage(
                     model = request, imageLoader = imageLoader, contentDescription = null,
                     modifier = Modifier.align(Alignment.TopStart)
                         .size(width - 6.dp, height - 6.dp).clip(shape)
-                        .background(colors.surfaceContainerHigh),
+                        .background(colors.surfaceContainerHigh).then(reveal),
                     contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+                    onSuccess = { ready(it.result.dataSource == coil.decode.DataSource.MEMORY_CACHE) },
                     onError = { unreadable = true }
                 )
             }

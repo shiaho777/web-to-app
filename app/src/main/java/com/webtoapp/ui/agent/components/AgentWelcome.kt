@@ -4,9 +4,6 @@ import com.webtoapp.ui.screens.ToolGlyph
 import com.webtoapp.ui.screens.ToolSecondary
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -93,10 +90,7 @@ internal fun AgentWelcome(
             WtaSettingCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                 AnimatedContent(
                     targetState = tab,
-                    transitionSpec = {
-                        (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
-                            .using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
-                    },
+                    transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
                     label = "Agent tasks"
                 ) { page ->
                     Column {

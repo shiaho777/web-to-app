@@ -2,14 +2,13 @@
 
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.wtaPanelTransform
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.input.ImeAction
 import com.webtoapp.ui.screens.create.CreateAction
 import com.webtoapp.ui.design.WtaTab
 import com.webtoapp.ui.design.WtaTabRow
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import com.webtoapp.ui.shell.MULTI_WEB_MAX_CARD_ASPECT
 import com.webtoapp.ui.shell.MULTI_WEB_MIN_CARD_ASPECT
 import com.webtoapp.ui.design.rememberHapticClick
@@ -358,7 +357,7 @@ fun CreateMultiWebAppScreen(
                 val motion = MaterialTheme.motionScheme
                 AnimatedContent(
                     targetState = section,
-                    transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                    transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
                     label = "multiWebSection"
                 ) { page ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1058,7 +1057,7 @@ private fun DisplayModePicker(
                 leadingIcon = option.icon, showSelectedCheck = false)
         }
     }
-    if (LocalShowDescriptions.current) AnimatedContent(options[active].desc, label = "layoutHint") {
+    if (LocalShowDescriptions.current) WtaSwap(options[active].desc) {
         Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

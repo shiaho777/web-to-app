@@ -1,10 +1,10 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaSwap
 import com.webtoapp.ui.design.WtaFineSlider
 import com.webtoapp.ui.design.WtaSearchField
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -303,12 +303,8 @@ private fun IconArtworkPreviews(artwork: MaterialIconArtwork, catalog: MaterialS
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val container = if (adaptive) Modifier.clip(CircleShape).background(plate)
                     else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                Crossfade(
-                    targetState = artwork.shape == IconArtworkShape.SQUIRCLE,
-                    modifier = Modifier.size(if (compact) 44.dp else 76.dp).then(container),
-                    animationSpec = motion.fastEffectsSpec(),
-                    label = "iconContour"
-                ) { squircle ->
+                WtaSwap(targetState = artwork.shape == IconArtworkShape.SQUIRCLE,
+                    modifier = Modifier.size(if (compact) 44.dp else 76.dp).then(container), alignment = androidx.compose.ui.Alignment.Center) { squircle ->
                     Canvas(Modifier.fillMaxSize()) {
                         drawIntoCanvas {
                             val radius = artwork.cornerRadius + (0.5f - artwork.cornerRadius) * circle.value

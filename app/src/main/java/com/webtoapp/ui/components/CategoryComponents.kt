@@ -1,5 +1,12 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import com.webtoapp.ui.design.WtaReading
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
@@ -55,15 +62,13 @@ private fun LibraryCategory(
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    val fill by animateColorAsState(if (current) colors.primary else Color.Transparent,
-        motion.fastEffectsSpec(), label = "categoryFill")
     val ink by animateColorAsState(if (current) colors.onPrimary else colors.onSurfaceVariant,
         motion.fastEffectsSpec(), label = "categoryText")
     Row(
         Modifier.heightIn(min = 48.dp).clip(CircleShape)
             .semantics { selected = current }
             .combinedClickable(role = Role.Tab, onClick = rememberHapticClick(onClick), onLongClick = onLongClick)
-            .padding(vertical = 4.dp).background(fill, CircleShape)
+            .padding(vertical = 4.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -71,7 +76,7 @@ private fun LibraryCategory(
         if (icon != null) Icon(icon, null, Modifier.size(17.dp), tint = ink)
         Text(name, Modifier.widthIn(max = 160.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelLarge, color = ink)
-        Text(count.toString(), style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        WtaReading(count.toString(), style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
             color = ink.copy(alpha = .85f))
     }
 }
@@ -103,6 +108,8 @@ fun CategoryTabRow(
     val animate = progressMotionEnabled()
     val fade = motion.fastEffectsSpec<Float>()
     val placement = motion.defaultSpatialSpec<IntOffset>()
+    val indicator = animateFloatAsState(selectedIndex.toFloat(), motion.fastSpatialSpec(), label = "category")
+    val fill = MaterialTheme.colorScheme.primary
     LaunchedEffect(selectedIndex, animate) {
         if (selectedIndex < 0) return@LaunchedEffect
         val layout = state.layoutInfo
@@ -129,7 +136,24 @@ fun CategoryTabRow(
     ) {
         LazyRow(
             state = state,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).drawBehind {
+                val layout = state.layoutInfo
+                val items = layout.visibleItemsInfo
+                if (items.isEmpty() || selectedIndex < 0) return@drawBehind
+                val progress = if (animate) indicator.value else selectedIndex.toFloat()
+                val page = progress.coerceIn(items.first().index.toFloat(), items.last().index.toFloat())
+                val first = items.firstOrNull { it.index == page.toInt() } ?: return@drawBehind
+                val next = items.firstOrNull { it.index == first.index + 1 } ?: first
+                val fraction = page - first.index
+                val width = first.size + (next.size - first.size) * fraction
+                val left = layout.beforeContentPadding + first.offset + (next.offset - first.offset) * fraction
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - left - width else left
+                val inset = 8.dp.toPx()
+                val height = (size.height - inset * 2).coerceAtLeast(0f)
+                if (progress in items.first().index - .5f..items.last().index + .5f) {
+                    drawRoundRect(fill, Offset(x, inset), Size(width, height), CornerRadius(height / 2))
+                }
+            },
             contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.Small, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically

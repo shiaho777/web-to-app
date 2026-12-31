@@ -2,13 +2,14 @@
 
 package com.webtoapp.ui.gallery
 
+import com.webtoapp.ui.design.WtaPopOut
+import com.webtoapp.ui.design.WtaPopIn
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.core.logging.AppLogger
 import androidx.compose.ui.geometry.isSpecified
 import com.webtoapp.ui.shell.GalleryEntry
 import com.webtoapp.ui.shell.GalleryCollection
 import kotlinx.coroutines.flow.first
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import com.webtoapp.ui.shared.*
@@ -272,8 +273,8 @@ internal fun GalleryPlayerScreen(
         if (currentItem?.type == GalleryItemType.IMAGE) {
             AnimatedVisibility(
                 visible = showControls,
-                enter = WtaFadeIn,
-                exit = WtaFadeOut,
+                enter = WtaPopIn,
+                exit = WtaPopOut,
                 modifier = Modifier.align(Alignment.Center)
             ) {
                 PlaybackButton(isPlaying, { isPlaying = !isPlaying }, 64.dp)
@@ -282,8 +283,8 @@ internal fun GalleryPlayerScreen(
 
         AnimatedVisibility(
             visible = showControls && currentIndex > 0,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .padding(16.dp)
@@ -306,8 +307,8 @@ internal fun GalleryPlayerScreen(
 
         AnimatedVisibility(
             visible = showControls && currentIndex < items.size - 1,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(16.dp)
@@ -582,8 +583,8 @@ internal fun GalleryVideoPlayer(
         }
         AnimatedVisibility(
             visible = showControls && isPrepared,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = controlsBottomPadding)
                 .consumeWindowInsets(PaddingValues(bottom = controlsBottomPadding))
@@ -605,8 +606,8 @@ internal fun GalleryVideoPlayer(
 
         AnimatedVisibility(
             visible = isFastForwarding,
-            enter = WtaFadeIn,
-            exit = WtaFadeOut,
+            enter = WtaPopIn,
+            exit = WtaPopOut,
             modifier = Modifier.align(Alignment.Center)
         ) {
             Surface(

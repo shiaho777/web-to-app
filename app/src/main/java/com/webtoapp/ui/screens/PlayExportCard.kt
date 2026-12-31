@@ -60,7 +60,7 @@ internal fun PlayProjectCard(
         AnimatedContent(
             targetState = review,
             contentKey = { it.app.id },
-            transitionSpec = { (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())).using(null) },
+            transitionSpec = { wtaPanelTransform(motion, true) },
             label = "playProject"
         ) { project ->
             val app = project.app
@@ -102,7 +102,7 @@ internal fun PlayProjectCard(
             AnimatedContent(
                 targetState = state,
                 contentKey = { it.javaClass },
-                transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+                transitionSpec = { wtaPanelTransform(motion, targetState !is ExportState.Running) },
                 label = "playExport"
             ) { shown ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
@@ -227,7 +227,7 @@ private fun ExportProgress(state: ExportState.Running, cancelling: Boolean, canc
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AnimatedContent(if (cancelling) Strings.playStopping else label, Modifier.weight(1f), label = "aabStage") {
+            WtaSwap(if (cancelling) Strings.playStopping else label, Modifier.weight(1f)) {
                 Text(it, style = MaterialTheme.typography.titleSmall)
             }
             if (!cancelling && state.percent != null) Text("${state.percent}%", style = MaterialTheme.typography.labelMedium)

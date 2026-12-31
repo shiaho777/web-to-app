@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -71,44 +72,46 @@ internal fun CreateAppSheet(
         }
         val choose: (CreateRoute) -> Unit = { route -> open { onSelect(route) } }
         val inset = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal)
-        if (searching) {
-            CreateSearch(catalog, choose, runtimes, onBack = { searching = false })
-        } else {
-            Row(inset, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    Strings.createApp,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLargeEmphasized
-                )
-                ToolIconButton({ searching = true }, Icons.Outlined.Search, Strings.createFindType)
-                ToolIconButton({ closeWith(onDismiss) }, Icons.Outlined.Close, Strings.close)
-            }
-            val list = Modifier.fillMaxWidth().weight(1f, fill = false)
-            if (advanced) {
-                val (servers, common) = remember(catalog) {
-                    catalog.routes.partition { it.group == CreateGroup.Server }
-                }
-                WtaTabRow(
-                    listOf(WtaTab(Strings.createSitesFiles, common.size), WtaTab(Strings.createServerProjects, servers.size)),
-                    pager, inset.padding(vertical = WtaSpacing.Small)
-                )
-                HorizontalPager(
-                    state = pager,
-                    modifier = list,
-                    beyondViewportPageCount = 1,
-                    verticalAlignment = Alignment.Top,
-                    flingBehavior = PagerDefaults.flingBehavior(
-                        pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                    )
-                ) { page ->
-                    if (page == 0) {
-                        CreateGroups(common, choose)
-                    } else {
-                        CreateGroups(servers, choose, runtimes = runtimes, onRuntime = { open(onOpenRuntimeDeps) })
-                    }
-                }
+        Column(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(searching)) {
+            if (searching) {
+                CreateSearch(catalog, choose, runtimes, onBack = { searching = false })
             } else {
-                CreateGroups(catalog.routes, choose, list)
+                Row(inset, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        Strings.createApp,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLargeEmphasized
+                    )
+                    ToolIconButton({ searching = true }, Icons.Outlined.Search, Strings.createFindType)
+                    ToolIconButton({ closeWith(onDismiss) }, Icons.Outlined.Close, Strings.close)
+                }
+                val list = Modifier.fillMaxWidth().weight(1f, fill = false)
+                if (advanced) {
+                    val (servers, common) = remember(catalog) {
+                        catalog.routes.partition { it.group == CreateGroup.Server }
+                    }
+                    WtaTabRow(
+                        listOf(WtaTab(Strings.createSitesFiles, common.size), WtaTab(Strings.createServerProjects, servers.size)),
+                        pager, inset.padding(vertical = WtaSpacing.Small)
+                    )
+                    HorizontalPager(
+                        state = pager,
+                        modifier = list,
+                        beyondViewportPageCount = 1,
+                        verticalAlignment = Alignment.Top,
+                        flingBehavior = PagerDefaults.flingBehavior(
+                            pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                        )
+                    ) { page ->
+                        if (page == 0) {
+                            CreateGroups(common, choose)
+                        } else {
+                            CreateGroups(servers, choose, runtimes = runtimes, onRuntime = { open(onOpenRuntimeDeps) })
+                        }
+                    }
+                } else {
+                    CreateGroups(catalog.routes, choose, list)
+                }
             }
         }
     }

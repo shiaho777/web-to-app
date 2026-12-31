@@ -1,7 +1,6 @@
 package com.webtoapp.ui.screens
 
 import com.webtoapp.core.desktopbuilder.supportsDesktop
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -302,11 +301,7 @@ private fun ProjectEditButton(app: WebAppSummary, onEdit: () -> Unit) {
 
 @Composable
 private fun ProjectMenuButton(name: String, checked: Boolean?, onMore: () -> Unit) {
-    Crossfade(
-        targetState = checked,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "projectSelection"
-    ) { selection ->
+    WtaSwap(targetState = checked, alignment = androidx.compose.ui.Alignment.Center) { selection ->
         if (selection == null) {
             HomeActionIcon(
                 onClick = onMore,

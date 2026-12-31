@@ -135,13 +135,14 @@ fun RuntimeDepsScreen(onBack: () -> Unit) {
                         item { WtaLoadingState(fillMaxSize = false) }
                     }
                     if (info != null && page == 0) {
-                        if (idle) item("overview") {
-                            RuntimeSummary(info, enabled) { wordpress ->
-                                suite = wordpress
-                                request(RuntimeOperation.INSTALL, if (wordpress) info.wordpress else info.missing)
-                            }
-                        }
                         item("components") {
+                            WtaReveal(idle) {
+                                RuntimeSummary(info, enabled) { wordpress ->
+                                    suite = wordpress
+                                    request(RuntimeOperation.INSTALL, if (wordpress) info.wordpress else info.missing)
+                                }
+                                Spacer(Modifier.height(WtaSpacing.Medium))
+                            }
                             WtaSettingCard(Modifier.animateItem()) {
                                 info.items.forEachIndexed { index, item ->
                                     if (index > 0) WtaSectionDivider()

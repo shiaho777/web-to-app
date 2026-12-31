@@ -68,7 +68,7 @@ internal fun PopupPolicyRows(web: WebViewConfig, enabled: Boolean, change: (WebV
         ), enabled
     ) { change(web.withPopupPolicy(it)) }
     val permitted = policy != JsOpenWindowsPolicy.BLOCK
-    if (wtaSettingChildrenVisible(Strings.jsCanOpenWindowsTitle, permitted)) {
+    WtaReveal(wtaSettingChildrenVisible(Strings.jsCanOpenWindowsTitle, permitted)) {
         BrowserPolicyRow(
             Strings.popupDestination, web.newWindowBehavior.takeUnless { it == NewWindowBehavior.BLOCK }
                 ?: NewWindowBehavior.SAME_WINDOW, listOf(
@@ -120,14 +120,14 @@ internal fun BrowserLocationRows(web: WebViewConfig, enabled: Boolean, change: (
             GeolocationPolicy.REMEMBER_PER_HOST to Strings.geolocationPolicyRemember
         ), enabled
     ) { change(web.withLocationPolicy(it)) }
-    if (wtaSettingChildrenVisible(Strings.geolocationTitle, allowed)) {
+    WtaReveal(wtaSettingChildrenVisible(Strings.geolocationTitle, allowed)) {
         BrowserPolicyRow(
             Strings.geolocationAccuracyLabel, web.geolocationAccuracy, listOf(
                 GeolocationAccuracy.COARSE to Strings.geolocationAccuracyCoarse,
                 GeolocationAccuracy.FINE to Strings.geolocationAccuracyFine
             ), enabled && allowed
         ) { change(web.copy(geolocationAccuracy = it)) }
-        if (web.enableNativeBridge || wtaSettingRequested(Strings.locationBridgeLabel)) {
+        WtaReveal(web.enableNativeBridge || wtaSettingRequested(Strings.locationBridgeLabel)) {
             WtaToggleRow(
                 title = Strings.locationBridgeLabel,
                 checked = allowed && web.enableNativeBridge && web.nativeBridgeCapabilities.geolocation,
@@ -202,7 +202,7 @@ internal fun OptimizationSettings(
         } else {
             BrowserPolicyRow(Strings.performanceOptimization, mode, choices.map { it to it.title }, enabled, change = ::choose)
         }
-        if (resources && wtaSettingChildrenVisible(Strings.performanceOptimization, mode.assets)) {
+        WtaReveal(resources && wtaSettingChildrenVisible(Strings.performanceOptimization, mode.assets)) {
             val editing = enabled && mode.assets
             WtaSectionDivider()
             Column(
@@ -223,7 +223,7 @@ internal fun OptimizationSettings(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (wtaSettingChildrenVisible(Strings.perfCompressImages, config.compressImages)) {
+            WtaReveal(wtaSettingChildrenVisible(Strings.perfCompressImages, config.compressImages)) {
                 val quality = config.imageQuality.coerceIn(1, 100)
                 WtaSliderRow(
                     title = Strings.optimizedImageQuality,
@@ -270,7 +270,7 @@ internal fun BrowserBridgeRows(web: WebViewConfig, enabled: Boolean, change: (We
     val off = BridgeAccess.OFF to Strings.screenAwakeOff
     val both = BridgeAccess.BOTH to Strings.bridgeAndWeb
     val choices = listOf(off, BridgeAccess.NATIVE to Strings.bridgeNativeOnly, both)
-    if (wtaSettingChildrenVisible(Strings.nativeBridgeTitle, web.enableNativeBridge)) {
+    WtaReveal(wtaSettingChildrenVisible(Strings.nativeBridgeTitle, web.enableNativeBridge)) {
         BrowserPolicyRow(
             Strings.nativeBridgeCapsClipboard, web.bridgeAccess(BridgeFeature.CLIPBOARD),
             choices, enabled && web.enableNativeBridge, Strings.bridgeAccessHint
@@ -307,7 +307,7 @@ internal fun VideoFullscreenRows(
     ) { mode ->
         change(web.copy(fullscreenEnabled = mode != null, fullscreenVideoOrientation = mode ?: web.fullscreenVideoOrientation))
     }
-    if (statusBar && wtaSettingChildrenVisible(Strings.fullscreenVideoSetting, web.fullscreenEnabled)) {
+    WtaReveal(statusBar && wtaSettingChildrenVisible(Strings.fullscreenVideoSetting, web.fullscreenEnabled)) {
         WtaToggleRow(
             title = Strings.hideStatusBarInVideoFullscreenTitle,
             subtitle = Strings.hideStatusBarInVideoFullscreenDesc.ifDescriptionsShown(),
@@ -370,11 +370,11 @@ internal fun ShareReceiveRows(web: WebViewConfig, enabled: Boolean, desktop: Boo
     ) { change(web.copy(shareDeliveryMode = it)) }
     val prompt = web.prefillsFileChooser || desktop && web.openWithEnabled
     val deliveryOptions = buildList {
-        if (prompt || wtaSettingRequested(Strings.receiveSharePromptBeforeUse)) {
+        WtaReveal(prompt || wtaSettingRequested(Strings.receiveSharePromptBeforeUse)) {
             add(WtaOption(Strings.receiveSharePromptBeforeUse, prompt && web.sharePromptBeforeUse,
                 enabled = active && prompt) { change(web.copy(sharePromptBeforeUse = it)) })
         }
-        if (web.prefillsFileChooser || wtaSettingRequested(Strings.receiveShareShowToast)) {
+        WtaReveal(web.prefillsFileChooser || wtaSettingRequested(Strings.receiveShareShowToast)) {
             add(WtaOption(Strings.receiveShareShowToast, web.prefillsFileChooser && web.shareShowReceivedToast,
                 enabled = active && web.prefillsFileChooser) { change(web.copy(shareShowReceivedToast = it)) })
         }

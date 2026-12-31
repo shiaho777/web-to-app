@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.webtoapp.core.apkbuilder.ApkBuilder
 import com.webtoapp.core.host.html.*
 import com.webtoapp.core.i18n.Strings
@@ -118,9 +117,10 @@ internal fun HtmlUpdateDialog(
     }
     var query by rememberSaveable(app.id) { mutableStateOf("") }
     val historyState = rememberLazyListState()
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        composeEntrance = true
     ) {
         LocalDialogBackdrop.current?.invoke()
         Surface(

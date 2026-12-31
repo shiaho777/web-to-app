@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.design.WtaReading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,10 +34,10 @@ fun RemainingDaysNoticeDialog(notice: RemainingDaysNotice, onDismiss: () -> Unit
             Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(notice.days to Strings.days, notice.hours to Strings.hours).forEach { (number, unit) ->
-                    Column(Modifier.weight(1f).background(colors.primaryContainer.copy(alpha = .46f), RoundedCornerShape(18.dp))
+                    Column(Modifier.weight(1f).background(colors.primaryContainer.copy(alpha = .46f), RoundedCornerShape(WtaRadius.StatTile))
                         .padding(vertical = 16.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), style = MaterialTheme.typography.displaySmall, color = colors.primary,
-                            fontWeight = FontWeight.Bold)
+                        WtaReading(number.toString(), color = colors.primary,
+                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold))
                         Text(unit, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                     }
                 }

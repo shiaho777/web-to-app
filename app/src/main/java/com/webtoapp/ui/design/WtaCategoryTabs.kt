@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +22,8 @@ internal fun WtaCategoryTabs(
     embedded: Boolean = false,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    position: (() -> Float)? = null,
+    counts: List<Int?>? = null,
     onSelect: (Int) -> Unit
 ) {
     if (labels.isEmpty()) return
@@ -29,8 +32,12 @@ internal fun WtaCategoryTabs(
     val style = MaterialTheme.typography.labelLargeEmphasized
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val widths = remember(labels, style, measurer, density) {
-        labels.map { with(density) { measurer.measure(it, style, softWrap = false).size.width.toDp() } }
+    val widths = remember(labels, counts, style, measurer, density) {
+        labels.mapIndexed { tab, label ->
+            val count = counts?.getOrNull(tab)
+            val text = if (count == null) label else "$label · $count"
+            with(density) { measurer.measure(text, style, softWrap = false).size.width.toDp() }
+        }
     }
     BoxWithConstraints(
         if (embedded) modifier.fillMaxWidth().clip(CircleShape).background(colors.surfaceContainerLowest)
@@ -49,8 +56,20 @@ internal fun WtaCategoryTabs(
             edgePadding = edge,
             divider = {},
             indicator = {
+                val indicator = if (position == null) Modifier.tabIndicatorOffset(active, matchContentSize = false)
+                else Modifier.tabIndicatorLayout { measurable, constraints, tabs ->
+                    val page = position().coerceIn(0f, tabs.lastIndex.toFloat())
+                    val index = page.toInt()
+                    val from = tabs[index]
+                    val to = tabs.getOrElse(index + 1) { from }
+                    val fraction = page - index
+                    val start = (from.left + (to.left - from.left) * fraction).roundToPx()
+                    val width = (from.width + (to.width - from.width) * fraction).roundToPx()
+                    val child = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                    layout(width, child.height) { child.placeRelative(start, 0) }
+                }
                 if (enabled) Box(
-                    Modifier.tabIndicatorOffset(active, matchContentSize = false)
+                    indicator
                         .fillMaxHeight().padding(horizontal = 1.dp, vertical = if (embedded) 2.dp else 5.dp)
                         .background(if (embedded) colors.primaryContainer else colors.primary, CircleShape)
                 )
@@ -66,10 +85,14 @@ internal fun WtaCategoryTabs(
                     modifier = Modifier.zIndex(1f).heightIn(min = WtaSize.TouchTarget).clip(CircleShape)
                         .then(if (embedded) Modifier.wtaSettingAnchor(label) else Modifier)
                 ) {
-                    Text(
-                        label, style = style, maxLines = 1, softWrap = false,
-                        modifier = Modifier.padding(horizontal = padding, vertical = 10.dp)
-                    )
+                    val count = counts?.getOrNull(position)
+                    val inset = Modifier.padding(horizontal = padding, vertical = 10.dp)
+                    if (count != null) {
+                        Row(inset, verticalAlignment = Alignment.CenterVertically) {
+                            Text(label + " · ", style = style, maxLines = 1, softWrap = false)
+                            WtaReading(count.toString(), style = style)
+                        }
+                    } else Text(label, inset, style = style, maxLines = 1, softWrap = false)
                 }
             }
         }

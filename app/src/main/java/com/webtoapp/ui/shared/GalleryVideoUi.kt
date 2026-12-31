@@ -1,12 +1,12 @@
 package com.webtoapp.ui.shared
 
+import com.webtoapp.ui.design.WtaChangingIcon
 import com.webtoapp.ui.design.WtaDefaults
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.animation.animateColorAsState
 import com.webtoapp.ui.design.WtaDropdownMenu
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.material3.*
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Image
@@ -113,10 +113,10 @@ internal fun PlaybackButton(playing: Boolean, onToggle: () -> Unit, size: Dp = 5
             checkedContentColor = colors.onPrimaryContainer
         )
     ) {
-        AnimatedContent(playing, label = "playback") { active ->
-            Icon(if (active) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                if (active) Strings.pause else Strings.play, Modifier.size(size * .54f))
-        }
+        WtaChangingIcon(
+            if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            if (playing) Strings.pause else Strings.play, size * .54f
+        )
     }
 }
 

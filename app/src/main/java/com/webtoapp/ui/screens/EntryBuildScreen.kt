@@ -50,6 +50,8 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal val LocalBuildModePosition = staticCompositionLocalOf<State<Float>?> { null }
+
 internal enum class BuildSurface { Apk, Entry, Desktop }
 
 @Composable
@@ -59,7 +61,9 @@ internal fun BuildModeRow(app: WebApp, current: BuildSurface, select: (BuildSurf
         add(Strings.entryMode to Icons.Outlined.AppShortcut)
         if (app.supportsDesktop) add(Strings.desktopExport to Icons.Outlined.DesktopWindows)
     }
+    val position = LocalBuildModePosition.current
     WtaSelectionStrip(
+        pagerPosition = position?.let { state -> { state.value } },
         count = modes.size,
         selectedIndex = current.ordinal,
         onSelect = { select(BuildSurface.entries[it]) },
@@ -68,7 +72,7 @@ internal fun BuildModeRow(app: WebApp, current: BuildSurface, select: (BuildSurf
     ) { index, _ ->
         val (title, icon) = modes[index]
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            if (index == current.ordinal) {
+            WtaInline(index == current.ordinal) {
                 Icon(icon, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
             }

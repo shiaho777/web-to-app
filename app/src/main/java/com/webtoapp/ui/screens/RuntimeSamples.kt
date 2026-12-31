@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.design.WtaWindowDialog
 import com.webtoapp.ui.design.wtaEntrance
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.webtoapp.core.i18n.Strings
@@ -103,7 +104,7 @@ private fun SampleBrand(name: String, icon: Any?, modifier: Modifier) {
         modifier, verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val shape = RoundedCornerShape(16.dp)
+        val shape = RoundedCornerShape(WtaRadius.Preview)
         Box(Modifier.size(54.dp).clip(shape).background(colors.primaryContainer), Alignment.Center) {
             Icon(Icons.Outlined.Language, null, Modifier.size(28.dp), tint = colors.onPrimaryContainer)
             if (icon != null) AsyncImage(icon, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -156,7 +157,7 @@ internal fun SplashSample(
         }
     }
     if (!playing) return
-    Dialog(onDismissRequest = { playing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(onDismissRequest = { playing = false }, properties = DialogProperties(usePlatformDefaultWidth = false), composeEntrance = true) {
         var seconds by remember { mutableIntStateOf(duration) }
         val stop = { playing = false }
         if (!video) {

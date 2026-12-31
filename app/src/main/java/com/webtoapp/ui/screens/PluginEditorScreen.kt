@@ -118,6 +118,7 @@ private fun PluginEditorContent(pluginId: String?, onNavigateBack: () -> Unit) {
                             Strings.pluginFieldPermissions + " · " + draft.manifest.resolvedPermissions().size
                         ),
                         index = pager.currentPage,
+                        position = { pager.currentPage + pager.currentPageOffsetFraction },
                         embedded = true
                     ) { page ->
                         focus.clearFocus()

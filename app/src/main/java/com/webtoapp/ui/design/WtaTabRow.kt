@@ -79,7 +79,10 @@ fun WtaTabRow(
         }
         BoxWithConstraints(modifier.fillMaxWidth()) {
             if (maxOf(slot, WtaSize.TouchTarget) * tabs.size > maxWidth) {
-                WtaCategoryTabs(labels, selectedIndex, onSelect = onTabSelected)
+                WtaCategoryTabs(
+                    tabs.map { it.label }, selectedIndex, position = indicatorPosition,
+                    counts = tabs.map { it.count?.takeIf { count -> count > 0 } }, onSelect = onTabSelected
+                )
             } else {
                 TabStrip(tabs, selectedIndex, onTabSelected, Modifier, indicatorPosition)
             }
@@ -113,14 +116,14 @@ private fun TabStrip(
                 tab.label, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis
             )
-            if (tab.count != null && tab.count > 0) {
+            WtaInline((tab.count ?: 0) > 0) {
                 val badge by animateColorAsState(
                     if (selected) colors.onPrimaryContainer.copy(alpha = .10f) else colors.surfaceContainerHigh,
                     motion.fastEffectsSpec(), label = "tabBadge"
                 )
                 Spacer(Modifier.width(6.dp))
                 WtaBadge(
-                    text = tab.count.toString(), compact = true,
+                    text = (tab.count ?: 0).toString(), compact = true,
                     containerColor = badge, contentColor = LocalContentColor.current
                 )
             }

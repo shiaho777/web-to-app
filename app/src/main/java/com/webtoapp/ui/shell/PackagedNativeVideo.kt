@@ -14,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
-import com.webtoapp.ui.design.WtaFadeIn
-import com.webtoapp.ui.design.WtaFadeOut
+import com.webtoapp.ui.design.WtaPopIn
+import com.webtoapp.ui.design.WtaPopOut
 import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.shared.GalleryVideoControls
 import com.webtoapp.ui.shared.applyGalleryPlaybackSpeed
@@ -222,7 +222,7 @@ private class PackagedVideoDialog(
         ) {
             if (!ready) WtaLoadingIndicator(Modifier.align(Alignment.Center))
             AnimatedVisibility(
-                visible = shown || !ready, enter = WtaFadeIn, exit = WtaFadeOut,
+                visible = shown || !ready, enter = WtaPopIn, exit = WtaPopOut,
                 modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
             ) {
                 FilledTonalIconButton(onClick = { dismiss() }, shapes = IconButtonDefaults.shapes()) {
@@ -230,7 +230,7 @@ private class PackagedVideoDialog(
                 }
             }
             AnimatedVisibility(
-                visible = ready && shown, enter = WtaFadeIn, exit = WtaFadeOut,
+                visible = ready && shown, enter = WtaPopIn, exit = WtaPopOut,
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 GalleryVideoControls(

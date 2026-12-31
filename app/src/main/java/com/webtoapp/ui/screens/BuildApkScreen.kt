@@ -1,11 +1,13 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaSwap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.animateFloatAsState
+import com.webtoapp.ui.design.wtaPanelTransform
+import com.webtoapp.ui.design.wtaPageChange
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -198,31 +200,38 @@ fun BuildApkScreen(
     var mode by rememberSaveable(appId) { mutableStateOf(BuildSurface.Apk) }
     val select: (BuildSurface) -> Unit = { mode = it }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    pages.SaveableStateProvider("${app.id}/${mode.name}") {
-        if (mode == BuildSurface.Entry) {
-            EntryBuildScreen(repository, app, onBack, select)
-            return@SaveableStateProvider
-        }
-        if (mode == BuildSurface.Desktop && app.supportsDesktop) {
-            val options = session.draft?.let { (app.apkExportConfig ?: ApkExportConfig()).withBuildOptions(it) }
-            DesktopBuildScreen(options?.let { app.copy(apkExportConfig = it) } ?: app, onBack, select,
-                onNotificationAccess = { session.notificationAccessDraft = it },
-                onBrowserSettings = { session.browserSettingsDraft = it }
-            ) { changed ->
-                val current = session.draft ?: app.apkExportConfig ?: ApkExportConfig()
-                session.draft = current.withSharedBuildOptions(changed)
+    val position = animateFloatAsState(
+        mode.ordinal.toFloat(), MaterialTheme.motionScheme.fastSpatialSpec(), label = "buildMode"
+    )
+    CompositionLocalProvider(LocalBuildModePosition provides position) {
+        Box(Modifier.fillMaxSize().wtaPageChange(mode, mode.ordinal)) {
+            pages.SaveableStateProvider("${app.id}/${mode.name}") {
+                if (mode == BuildSurface.Entry) {
+                    EntryBuildScreen(repository, app, onBack, select)
+                    return@SaveableStateProvider
+                }
+                if (mode == BuildSurface.Desktop && app.supportsDesktop) {
+                    val options = session.draft?.let { (app.apkExportConfig ?: ApkExportConfig()).withBuildOptions(it) }
+                    DesktopBuildScreen(options?.let { app.copy(apkExportConfig = it) } ?: app, onBack, select,
+                        onNotificationAccess = { session.notificationAccessDraft = it },
+                        onBrowserSettings = { session.browserSettingsDraft = it }
+                    ) { changed ->
+                        val current = session.draft ?: app.apkExportConfig ?: ApkExportConfig()
+                        session.draft = current.withSharedBuildOptions(changed)
+                    }
+                    return@SaveableStateProvider
+                }
+                BuildApkContent(
+                    select = select,
+                    repository = repository,
+                    session = session,
+                    webApp = app,
+                    onBack = onBack,
+                    onOpenBrowserKernel = onOpenBrowserKernel,
+                    onExportAab = onExportAab
+                )
             }
-            return@SaveableStateProvider
         }
-        BuildApkContent(
-            select = select,
-            repository = repository,
-            session = session,
-            webApp = app,
-            onBack = onBack,
-            onOpenBrowserKernel = onOpenBrowserKernel,
-            onExportAab = onExportAab
-        )
     }
 }
 
@@ -670,9 +679,7 @@ private fun BuildApkContent(
                 Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                     AnimatedContent(
                         targetState = tab,
-                        transitionSpec = {
-                            fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
-                        },
+                        transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
                         label = "buildSettings"
                     ) { page ->
                         settingsPages.SaveableStateProvider(page) {
@@ -1244,7 +1251,7 @@ fun EngineSelectionCard(
             }
         }
         if (LocalShowDescriptions.current) {
-            AnimatedContent(targetState = choices[index].first, label = "engineHint") { engine ->
+            WtaSwap(choices[index].first) { engine ->
                 Text(when (engine) {
                     "SYSTEM_WEBVIEW" -> Strings.engineSystemWebViewDesc
                     "GECKOVIEW" -> Strings.engineGeckoViewDesc

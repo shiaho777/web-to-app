@@ -314,9 +314,9 @@ private fun HostsLibraryContent(onBack: () -> Unit) {
                 action = { WtaButton(model::load, Strings.retry) })
             else -> Column(Modifier.fillMaxSize()) {
                 model.operation?.let { OperationPanel(it, model::cancel) }
-                if (searching) SearchHosts(query) { query = it }
+                WtaReveal(searching) { SearchHosts(query) { query = it } }
                 LazyColumn(
-                    Modifier.fillMaxSize().imePadding(), state = scroll,
+                    Modifier.fillMaxSize().imePadding().wtaPageChange(filter, filter.ordinal), state = scroll,
                     contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
                 ) {

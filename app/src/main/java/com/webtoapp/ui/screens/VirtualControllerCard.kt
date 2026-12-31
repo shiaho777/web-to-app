@@ -15,7 +15,6 @@ import com.webtoapp.ui.shared.controllerColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.runtime.*
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.VirtualControllerConfig
@@ -69,7 +68,7 @@ internal fun VirtualControllerCard(config: VirtualControllerConfig, change: (Vir
         }
     }
     if (editing) {
-        Dialog(onDismissRequest = { editing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        WtaWindowDialog(onDismissRequest = { editing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             ControllerEditor(config, false, { editing = false }) {
                 change(it.copy(enabled = config.enabled))
                 editing = false

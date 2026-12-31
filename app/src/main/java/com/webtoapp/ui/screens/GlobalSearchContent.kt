@@ -109,8 +109,11 @@ internal fun ColumnScope.GlobalSearchContent(
         else -> groups[type].orEmpty().size
     }
     val tabs = rememberLazyListState()
-    LaunchedEffect(scope) {
-        if (tabs.layoutInfo.visibleItemsInfo.none { it.index == scope.ordinal }) tabs.scrollToItem(scope.ordinal)
+    val animate = progressMotionEnabled()
+    LaunchedEffect(scope, animate) {
+        if (tabs.layoutInfo.visibleItemsInfo.none { it.index == scope.ordinal }) {
+            if (animate) tabs.animateScrollToItem(scope.ordinal) else tabs.scrollToItem(scope.ordinal)
+        }
     }
     LazyRow(
         state = tabs,
@@ -118,10 +121,18 @@ internal fun ColumnScope.GlobalSearchContent(
         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
     ) {
         items(SearchScope.entries) { type ->
-            val suffix = if (query.isBlank() || index == null) "" else "  " + count(type)
-            WtaChip(type == scope, { onScope(type) }, type.label() + suffix, showSelectedCheck = false)
+            WtaChip(type == scope, { onScope(type) }, showSelectedCheck = false) {
+                val style = MaterialTheme.typography.labelLarge
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(type.label(), style = style, maxLines = 1)
+                    WtaInline(query.isNotBlank() && index != null) {
+                        WtaReading("  " + count(type), style = style)
+                    }
+                }
+            }
         }
     }
+    val resultsMotion = Modifier.wtaPageChange(scope to start, scope.ordinal)
     if (scope == SearchScope.APPS) return
     if (index == null) {
         WtaLoadingState()
@@ -166,7 +177,7 @@ internal fun ColumnScope.GlobalSearchContent(
     val list = key(scope, query.trim()) { rememberLazyListState() }
     LazyColumn(
         state = list,
-        modifier = Modifier.weight(1f).fillMaxWidth().imePadding(),
+        modifier = Modifier.weight(1f).fillMaxWidth().imePadding().then(resultsMotion),
         contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
     ) {

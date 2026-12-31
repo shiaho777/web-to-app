@@ -273,7 +273,7 @@ private fun AnnouncementDesign(note: Announcement, config: AnnouncementConfig, c
         }
         WtaToggleRow(icon = Icons.Outlined.Image, title = Strings.announcementShowIcon,
             checked = note.showIcon, onCheckedChange = { change(note.copy(showIcon = it)) })
-        if (wtaSettingChildrenVisible(Strings.announcementShowIcon, note.showIcon)) {
+        WtaReveal(wtaSettingChildrenVisible(Strings.announcementShowIcon, note.showIcon)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AnnouncementBadge(config, colors.primary, Modifier.size(40.dp))
@@ -338,7 +338,7 @@ private fun AnnouncementTiming(note: Announcement, change: (Announcement) -> Uni
                 Text(Strings.announcementNoTrigger, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
-        if (wtaSettingChildrenVisible(Strings.announcementTriggerInterval, note.triggerIntervalMinutes > 0)) {
+        WtaReveal(wtaSettingChildrenVisible(Strings.announcementTriggerInterval, note.triggerIntervalMinutes > 0)) {
             WtaToggleRow(title = Strings.announcementTriggerIntervalIncludeLaunch,
                 subtitle = Strings.announcementTriggerIntervalHint.ifDescriptionsShown(),
                 enabled = note.triggerIntervalMinutes > 0, icon = Icons.Outlined.PlayCircle,

@@ -1,5 +1,8 @@
 package com.webtoapp.ui.shell
 
+import com.webtoapp.ui.design.wtaPageChange
+import com.webtoapp.ui.design.WtaPopOut
+import com.webtoapp.ui.design.WtaPopIn
 import com.webtoapp.ui.design.WtaSearchField
 import com.webtoapp.core.webview.PageKeyEvents
 import com.webtoapp.data.model.preserveBackState
@@ -1148,32 +1151,34 @@ private fun CardsMode(
         navigateDetailBack(config.androidTvMode, webViewConfig, wv, surface, ::closeSite)
     }
 
-    if (openSite != null) {
-        val site = openSite!!
-        LaunchedEffect(site.id) {
-            webViewCallbacks.onTitleChanged(site.name.ifBlank { extractDomain(site.url) })
-        }
-        key(site.id) {
-            MultiWebDetail(onClose = ::closeSite) {
-                SiteContent(
-                    site, config, webViewConfig, webViewCallbacks, webViewManager, registry,
-                    onWebViewCreated = onWebViewCreated,
-                    swipeRefreshEnabled = swipeRefreshEnabled,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onBrowserSurfaceCreated = onBrowserSurfaceCreated
-                )
+    Box(Modifier.fillMaxSize().wtaPageChange(openSiteId, if (openSite != null) 1 else 0)) {
+        if (openSite != null) {
+            val site = openSite!!
+            LaunchedEffect(site.id) {
+                webViewCallbacks.onTitleChanged(site.name.ifBlank { extractDomain(site.url) })
             }
+            key(site.id) {
+                MultiWebDetail(onClose = ::closeSite) {
+                    SiteContent(
+                        site, config, webViewConfig, webViewCallbacks, webViewManager, registry,
+                        onWebViewCreated = onWebViewCreated,
+                        swipeRefreshEnabled = swipeRefreshEnabled,
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        onBrowserSurfaceCreated = onBrowserSurfaceCreated
+                    )
+                }
+            }
+        } else {
+            CardsHomeGrid(
+                sites = sites,
+                appName = config.appName,
+                showIcons = multiWebConfig.showSiteIcons,
+                columns = multiWebConfig.cardColumns,
+                cardAspect = multiWebConfig.cardAspectRatio,
+                onSiteClicked = { openSiteId = it.id }
+            )
         }
-    } else {
-        CardsHomeGrid(
-            sites = sites,
-            appName = config.appName,
-            showIcons = multiWebConfig.showSiteIcons,
-            columns = multiWebConfig.cardColumns,
-            cardAspect = multiWebConfig.cardAspectRatio,
-            onSiteClicked = { openSiteId = it.id }
-        )
     }
 }
 
@@ -1207,8 +1212,8 @@ private fun MultiWebDetail(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
                     .padding(start = 12.dp, bottom = 12.dp),
-                enter = WtaFadeIn,
-                exit = WtaFadeOut
+                enter = WtaPopIn,
+                exit = WtaPopOut
             ) {
                 SmallFloatingActionButton(
                     onClick = onClose,
@@ -1425,128 +1430,130 @@ private fun FeedMode(
         navigateDetailBack(config.androidTvMode, webViewConfig, wv, surface, ::closeArticle)
     }
 
-    if (openUrl != null) {
-        val site = sitesById[openSiteId]
-        val plugins = config.pluginsForSite(site)
-        val urlCfg = remember(openSiteId, openUrl, openTitle, config, plugins) {
-            (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
-                appName = openTitle,
-                siteId = site?.id.orEmpty(),
-                appType = "WEB",
-                targetUrl = openUrl ?: "",
-                pluginsEnabled = plugins.pluginsEnabled,
-                pluginIds = plugins.pluginIds,
-                embeddedPlugins = plugins.embeddedPlugins,
-                pluginEntryStyle = config.pluginEntryStyle,
-                pluginPanelStyle = config.pluginPanelStyle
-            )
-        }
-        LaunchedEffect(openUrl) {
-            webViewCallbacks.onTitleChanged(openTitle)
-        }
-        key(openSiteId, openUrl) {
-            MultiWebDetail(onClose = ::closeArticle) {
-                WithSiteLogins(site?.id.orEmpty(), true) {
-                    ShellContentRouter(
-                        appType = "WEB",
-                        config = urlCfg,
-                        webViewRecreationKey = (openUrl ?: "").hashCode(),
-                        webViewConfig = webViewConfig,
-                        webViewCallbacks = webViewCallbacks,
-                        webViewManager = lazyOf(rememberSiteManager(webViewManager, config, site, plugins, selected = true)),
-                        deepLinkUrl = openUrl,
-                        swipeRefreshEnabled = swipeRefreshEnabled,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onWebViewCreated = { wv ->
-                            articleWebView = wv
-                            onWebViewCreated(wv)
-                        },
-                        onWebViewRefUpdated = { },
-                        onActivityFinish = { },
-                        onBrowserSurfaceCreated = { surface ->
-                            articleSurface = surface
-                            onBrowserSurfaceCreated(surface)
-                        }
-                    )
+    Box(Modifier.fillMaxSize().wtaPageChange(openUrl, if (openUrl != null) 1 else 0)) {
+        if (openUrl != null) {
+            val site = sitesById[openSiteId]
+            val plugins = config.pluginsForSite(site)
+            val urlCfg = remember(openSiteId, openUrl, openTitle, config, plugins) {
+                (if (config.androidTvMode) config else ShellConfig(packageName = config.packageName, engineType = config.engineType)).copy(
+                    appName = openTitle,
+                    siteId = site?.id.orEmpty(),
+                    appType = "WEB",
+                    targetUrl = openUrl ?: "",
+                    pluginsEnabled = plugins.pluginsEnabled,
+                    pluginIds = plugins.pluginIds,
+                    embeddedPlugins = plugins.embeddedPlugins,
+                    pluginEntryStyle = config.pluginEntryStyle,
+                    pluginPanelStyle = config.pluginPanelStyle
+                )
+            }
+            LaunchedEffect(openUrl) {
+                webViewCallbacks.onTitleChanged(openTitle)
+            }
+            key(openSiteId, openUrl) {
+                MultiWebDetail(onClose = ::closeArticle) {
+                    WithSiteLogins(site?.id.orEmpty(), true) {
+                        ShellContentRouter(
+                            appType = "WEB",
+                            config = urlCfg,
+                            webViewRecreationKey = (openUrl ?: "").hashCode(),
+                            webViewConfig = webViewConfig,
+                            webViewCallbacks = webViewCallbacks,
+                            webViewManager = lazyOf(rememberSiteManager(webViewManager, config, site, plugins, selected = true)),
+                            deepLinkUrl = openUrl,
+                            swipeRefreshEnabled = swipeRefreshEnabled,
+                            isRefreshing = isRefreshing,
+                            onRefresh = onRefresh,
+                            onWebViewCreated = { wv ->
+                                articleWebView = wv
+                                onWebViewCreated(wv)
+                            },
+                            onWebViewRefUpdated = { },
+                            onActivityFinish = { },
+                            onBrowserSurfaceCreated = { surface ->
+                                articleSurface = surface
+                                onBrowserSurfaceCreated(surface)
+                            }
+                        )
+                    }
                 }
             }
-        }
-    } else {
-        val chromeHost = LocalBrowserChromeHost.current
-        val reload: () -> Unit = {
-            scope.launch {
-                isLoading = true
-                refreshFeed()
-                isLoading = false
-            }
-        }
-        val latestReload by rememberUpdatedState(reload)
-        DisposableEffect(chromeHost) {
-            if (chromeHost == null) return@DisposableEffect onDispose {}
-            val action = { latestReload() }
-            chromeHost.refreshAction = action
-            onDispose {
-                if (chromeHost.refreshAction === action) chromeHost.refreshAction = null
-            }
-        }
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
-            topBar = {
-                if (chromeHost == null) {
-                    TopAppBar(
-                        title = { Text(Strings.multiWebModeFeed, fontWeight = FontWeight.Bold) },
-                        expandedHeight = 64.dp,
-                        actions = {
-                            IconButton(onClick = reload) {
-                                Icon(Icons.Default.Refresh, contentDescription = Strings.refresh)
-                            }
-                        }
-                    )
+        } else {
+            val chromeHost = LocalBrowserChromeHost.current
+            val reload: () -> Unit = {
+                scope.launch {
+                    isLoading = true
+                    refreshFeed()
+                    isLoading = false
                 }
             }
-        ) { padding ->
-            val feedModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-            MultiWebBackdrop(Modifier.fillMaxSize()) {
-                if (isLoading && feedItems.isEmpty()) {
-                    Box(modifier = feedModifier, contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            WtaLoadingIndicator()
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(Strings.loading, style = MaterialTheme.typography.bodyMedium)
-                        }
+            val latestReload by rememberUpdatedState(reload)
+            DisposableEffect(chromeHost) {
+                if (chromeHost == null) return@DisposableEffect onDispose {}
+                val action = { latestReload() }
+                chromeHost.refreshAction = action
+                onDispose {
+                    if (chromeHost.refreshAction === action) chromeHost.refreshAction = null
+                }
+            }
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
+                topBar = {
+                    if (chromeHost == null) {
+                        TopAppBar(
+                            title = { Text(Strings.multiWebModeFeed, fontWeight = FontWeight.Bold) },
+                            expandedHeight = 64.dp,
+                            actions = {
+                                IconButton(onClick = reload) {
+                                    Icon(Icons.Default.Refresh, contentDescription = Strings.refresh)
+                                }
+                            }
+                        )
                     }
-                } else if (feedItems.isEmpty()) {
-                    Box(modifier = feedModifier, contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(Strings.multiWebFeedEmpty, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(Strings.multiWebFeedEmptyHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                            FilledTonalButton(onClick = reload, modifier = Modifier.padding(top = 12.dp)) {
-                                Text(Strings.retry)
+                }
+            ) { padding ->
+                val feedModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                MultiWebBackdrop(Modifier.fillMaxSize()) {
+                    if (isLoading && feedItems.isEmpty()) {
+                        Box(modifier = feedModifier, contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                WtaLoadingIndicator()
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(Strings.loading, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = feedModifier,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item {
-                            Text(
-                                Strings.multiWebFeedStats.format(feedItems.size, sites.size),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = LocalContentColor.current.copy(alpha = 0.74f)
-                            )
+                    } else if (feedItems.isEmpty()) {
+                        Box(modifier = feedModifier, contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(Strings.multiWebFeedEmpty, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(Strings.multiWebFeedEmptyHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                FilledTonalButton(onClick = reload, modifier = Modifier.padding(top = 12.dp)) {
+                                    Text(Strings.retry)
+                                }
+                            }
                         }
-                        items(feedItems) { item ->
-                            FeedItemCard(item = item, site = sitesById[item.siteId], onClick = {
-                                openSiteId = item.siteId
-                                openUrl = item.url
-                                openTitle = item.title
-                            })
+                    } else {
+                        LazyColumn(
+                            modifier = feedModifier,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            item {
+                                Text(
+                                    Strings.multiWebFeedStats.format(feedItems.size, sites.size),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = LocalContentColor.current.copy(alpha = 0.74f)
+                                )
+                            }
+                            items(feedItems) { item ->
+                                FeedItemCard(item = item, site = sitesById[item.siteId], onClick = {
+                                    openSiteId = item.siteId
+                                    openUrl = item.url
+                                    openTitle = item.title
+                                })
+                            }
                         }
                     }
                 }
@@ -1823,6 +1830,7 @@ private fun DrawerMode(
                 ) { padding ->
                     Box(
                         modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                            .wtaPageChange(currentSite?.id, sites.indexOfFirst { it.id == currentSite?.id })
                     ) {
                         var anySite = false
                         sites.forEach { site ->

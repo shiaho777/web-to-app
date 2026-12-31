@@ -151,7 +151,7 @@ fun ModuleMarketScreen(
             }
         }
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().wtaPageChange(favorites, if (favorites) 1 else 0)) {
             WtaCard(
                 Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
                 contentPadding = PaddingValues(WtaSpacing.Medium)

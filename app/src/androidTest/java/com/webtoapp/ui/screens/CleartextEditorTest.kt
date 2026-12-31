@@ -95,7 +95,12 @@ class CleartextEditorTest {
                     }
                 }
                 click(Strings.networkTrustTitle)
-                click(Strings.cleartextPolicyTitle)
+                val system = await(Strings.trustSystemCa)
+                val user = await(Strings.trustUserCa)
+                val systemRect = android.graphics.Rect().also(system::getBoundsInScreen)
+                val userRect = android.graphics.Rect().also(user::getBoundsInScreen)
+                check(systemRect.bottom <= userRect.top)
+                click("HTTP")
                 await(Strings.cleartextAutoHint)
                 check(config.value.trafficMode == CleartextMode.AUTO)
                 SystemClock.sleep(hold)
@@ -104,7 +109,7 @@ class CleartextEditorTest {
                 check(config.value.trafficMode == CleartextMode.CUSTOM)
                 click(Strings.cleartextNone)
                 check(config.value.trafficMode == CleartextMode.BLOCK)
-                click(Strings.cleartextPolicyTitle)
+                click(Strings.editorTrustRoots)
                 scenario.onActivity {
                     Strings.setLanguage(AppLanguage.ARABIC)
                     rtl.value = true

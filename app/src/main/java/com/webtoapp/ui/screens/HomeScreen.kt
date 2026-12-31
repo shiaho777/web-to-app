@@ -1,11 +1,12 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.wtaPageChange
+import com.webtoapp.ui.design.WtaChangingIcon
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -422,26 +423,11 @@ fun HomeScreen(
                         },
                         modifier = Modifier.size(40.dp)
                     ) {
-                        Crossfade(
-                            targetState = homeViewMode,
-                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                            label = "homeViewModeIcon"
-                        ) { mode ->
-                            Icon(
-                                imageVector = if (mode == ThemeManager.HomeViewMode.GRID) {
-                                    Icons.AutoMirrored.Outlined.ViewList
-                                } else {
-                                    Icons.Outlined.GridView
-                                },
-                                contentDescription = if (mode == ThemeManager.HomeViewMode.GRID) {
-                                    Strings.homeViewList
-                                } else {
-                                    Strings.homeViewGrid
-                                },
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        WtaChangingIcon(
+                            if (homeViewMode == ThemeManager.HomeViewMode.GRID) Icons.AutoMirrored.Outlined.ViewList
+                            else Icons.Outlined.GridView,
+                            modeLabel, 22.dp
+                        )
                     }
                 }
                 HomeActionIcon(
@@ -500,8 +486,13 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .wtaPageChange(isSearchActive && !selecting)
         ) {
 
+            val libraryMotion = Modifier.wtaPageChange(
+                selectedCategoryId to (isSearchActive && searchScope == SearchScope.APPS),
+                if (isSearchActive) searchScope.ordinal else 0
+            )
             if (isSearchActive && !selecting) {
                 GlobalSearchContent(
                     query = searchQuery,
@@ -590,6 +581,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(weight = 1f, fill = true)
+                    .then(libraryMotion)
                     .imePadding()
             ) {
                 if (library == null) return@Box

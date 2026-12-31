@@ -1,7 +1,6 @@
 package com.webtoapp.ui.screens.create
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -43,8 +42,7 @@ internal fun CreateAction(
         size = if (small) WtaButtonSize.Small else WtaButtonSize.Medium,
         contentPadding = PaddingValues(horizontal = if (small) 12.dp else 16.dp, vertical = 8.dp)
     ) {
-        Crossfade(showProgress, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "createAction") { loading ->
+        WtaSwap(showProgress, alignment = androidx.compose.ui.Alignment.Center) { loading ->
             if (loading) WtaLoadingIndicator(size = 18.dp, color = LocalContentColor.current)
             else Icon(icon, null, Modifier.size(18.dp))
         }

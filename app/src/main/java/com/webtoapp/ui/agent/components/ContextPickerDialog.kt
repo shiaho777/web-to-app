@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.design.wtaPageChange
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -109,7 +110,7 @@ internal fun AgentContextSheet(
         val term = query.trim()
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).wtaPageChange(tab to category, tab),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
         ) {
             if (query.isBlank() && (state.contextCapacity > 0 || showDescriptions)) {

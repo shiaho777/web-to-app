@@ -1,5 +1,7 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.wtaPageChange
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +35,7 @@ internal fun EditorFrame(
             modifier = Modifier.imePadding(),
             containerColor = colors.background,
             topBar = {
-                Column {
+                Column(Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(titleContent != null)) {
                     WtaTopBar(
                         title = title, subtitle = subtitle, onBack = onBack,
                         actions = actions, titleContent = titleContent

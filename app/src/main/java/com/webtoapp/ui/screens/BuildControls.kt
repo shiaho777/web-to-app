@@ -103,7 +103,7 @@ internal fun BuildSecretField(
         visualTransformation = if (reveal && enabled) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
             IconToggleButton(checked = reveal && enabled, enabled = enabled && value.isNotEmpty(), onCheckedChange = { reveal = it }) {
-                Icon(if (reveal && enabled) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
+                WtaChangingIcon(if (reveal && enabled) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
             }
         }
     )

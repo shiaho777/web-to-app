@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,9 +58,9 @@ internal fun WtaPresetField(
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
             Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
-                Icon(value.symbol ?: icon, title, Modifier.padding(10.dp).size(23.dp), colors.onPrimaryContainer)
+                WtaChangingIcon(value.symbol ?: icon, title, 23.dp, colors.onPrimaryContainer, Modifier.padding(10.dp))
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(selected, selected)) {
                 Text(value.title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                 value.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             }
@@ -90,7 +91,7 @@ internal fun WtaPresetField(
             items(rows, key = { it }) { index ->
                 val item = options[index]
                 WtaSelectableRow(
-                    modifier = Modifier.clip(MaterialTheme.shapes.large),
+                    modifier = Modifier.animateItem().clip(MaterialTheme.shapes.large),
                     title = item.title, subtitle = item.detail, selected = selected == index,
                     leading = item.symbol?.let { symbol ->
                         { Icon(symbol, null, Modifier.size(22.dp)) }
@@ -166,7 +167,7 @@ internal fun WtaEditorPanels(titles: List<String>, targets: List<List<String>>, 
         }
         val state = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         val motion = MaterialTheme.motionScheme
-        Box(Modifier.fillMaxWidth().animateContentSize(motion.fastSpatialSpec())) {
+        Column(Modifier.fillMaxWidth().animateContentSize(motion.fastSpatialSpec()).wtaPageChange(active, active)) {
             state.SaveableStateProvider(active) { content(active) }
         }
     }
@@ -177,10 +178,12 @@ internal fun <T> WtaPagedItems(
     items: List<T>,
     pageSize: Int,
     searchText: (T) -> String,
+    itemSpacing: Dp = 0.dp,
+    group: Any? = null,
     content: @Composable (Int, T) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var page by remember { mutableIntStateOf(0) }
+    var page by remember(group) { mutableIntStateOf(0) }
     val filtering = items.size > pageSize
     val term = if (filtering) query.trim() else ""
     val matches = remember(items, term) {
@@ -199,16 +202,21 @@ internal fun <T> WtaPagedItems(
     if (matches.isEmpty() && term.isNotEmpty()) {
         Text(Strings.noSearchResult, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    for (position in current * pageSize until minOf(matches.size, (current + 1) * pageSize)) {
-        val index = matches[position]
-        key(index, items[index]) { content(index, items[index]) }
+    if (matches.isNotEmpty()) Column(
+        Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(group to current, current),
+        verticalArrangement = Arrangement.spacedBy(itemSpacing)
+    ) {
+        for (position in current * pageSize until minOf(matches.size, (current + 1) * pageSize)) {
+            val index = matches[position]
+            key(index, items[index]) { content(index, items[index]) }
+        }
     }
     if (pages > 1) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = { page = current - 1 }, enabled = current > 0) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, Strings.goBack)
             }
-            Text((current + 1).toString() + " / " + pages, style = MaterialTheme.typography.labelLarge)
+            WtaReading((current + 1).toString() + " / " + pages, style = MaterialTheme.typography.labelLarge)
             IconButton(onClick = { page = current + 1 }, enabled = current + 1 < pages) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, Strings.goForward)
             }

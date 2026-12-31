@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaReveal
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
@@ -57,7 +58,7 @@ fun BackgroundRunConfigCard(
                     enabled = editable && enabled,
                     onCheckedChange = { onConfigChange(config.copy(keepCpuAwake = it)) }
                 )
-                if (showNotification) {
+                WtaReveal(showNotification) {
                     Column(
                         modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
                         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)

@@ -2,7 +2,6 @@ package com.webtoapp.ui.screens
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -429,8 +428,7 @@ internal fun BuildStageCard(percent: Int?, startedAtNanos: Long) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.IconTextGap)
             ) {
-                Crossfade(stage.compareTo(current), animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "stageState") { state ->
+                WtaSwap(stage.compareTo(current), alignment = androidx.compose.ui.Alignment.Center) { state ->
                     when {
                         state < 0 -> Icon(Icons.Outlined.CheckCircle, null, tint = colors.primary)
                         state == 0 -> WtaLoadingIndicator(size = 24.dp)

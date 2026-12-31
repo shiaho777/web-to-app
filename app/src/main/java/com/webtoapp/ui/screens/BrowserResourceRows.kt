@@ -90,7 +90,7 @@ internal fun BrowserDownloads(
             title = Strings.allowWebsiteDownloads, checked = web.downloadEnabled, enabled = enabled,
             onCheckedChange = { change(web.copy(downloadEnabled = it)) }
         )
-        if (wtaSettingChildrenVisible(Strings.allowWebsiteDownloads, web.downloadEnabled)) {
+        WtaReveal(wtaSettingChildrenVisible(Strings.allowWebsiteDownloads, web.downloadEnabled)) {
             WtaEditorPanels(
                 listOf(Strings.editorDownloadFiles, Strings.editorDownloadWeb),
                 listOf(
@@ -143,13 +143,13 @@ private fun DownloadHandlingRows(web: WebViewConfig, enabled: Boolean, change: (
             BlobHandling.LARGE to Strings.blobInterceptScopeOver
         ), available
     ) { change(web.withBlobHandling(it)) }
-    if (wtaSettingChildrenVisible(Strings.blobDownloadTitle, web.blobHandling == BlobHandling.LARGE)) {
+    WtaReveal(wtaSettingChildrenVisible(Strings.blobDownloadTitle, web.blobHandling == BlobHandling.LARGE)) {
         ResourceLimit(Strings.blobInterceptThresholdLabel, web.blobInterceptThresholdMb.coerceIn(1, 1024),
             1..1024, available && web.blobHandling == BlobHandling.LARGE) {
             change(web.copy(blobInterceptThresholdMb = it))
         }
     }
-    if (web.enableNativeBridge || wtaSettingRequested(Strings.downloadBridgeLabel)) {
+    WtaReveal(web.enableNativeBridge || wtaSettingRequested(Strings.downloadBridgeLabel)) {
         WtaToggleRow(
             title = Strings.downloadBridgeLabel,
             enabled = available && web.enableNativeBridge,
@@ -302,7 +302,7 @@ internal fun BrowserOfflineRows(
             }
             if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (policy.mode.runtime || wtaSettingRequested(Strings.pwaOfflineStrategyLabel)) {
+        WtaReveal(policy.mode.runtime || wtaSettingRequested(Strings.pwaOfflineStrategyLabel)) {
             val strategies = listOf(
                 OfflineStrategy.NETWORK_FIRST to WtaPreset(Strings.pwaStrategyNetworkFirst, Strings.offlineVisitedHint.ifDescriptionsShown()),
                 OfflineStrategy.CACHE_FIRST to WtaPreset(Strings.pwaStrategyCacheFirst, Strings.offlineCacheFirstHint.ifDescriptionsShown()),
@@ -321,7 +321,7 @@ internal fun BrowserOfflineRows(
             ) { change(web.copy(pwaOfflineStrategy = strategies[it].first.name)) }
         }
     }
-    if (wtaSettingChildrenVisible(Strings.offlineResources, policy.mode != OfflineMode.OFF)) {
+    WtaReveal(wtaSettingChildrenVisible(Strings.offlineResources, policy.mode != OfflineMode.OFF)) {
         val active = editing && policy.mode != OfflineMode.OFF
         Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             val age: @Composable (Modifier) -> Unit = { modifier ->
@@ -353,7 +353,7 @@ internal fun BrowserOfflineRows(
             Spacer(Modifier.height(WtaSpacing.Tiny))
         }
     }
-    if (policy.mode.bundled || wtaSettingRequested(Strings.staticAssetPackIncludeImagesTitle) ||
+    WtaReveal(policy.mode.bundled || wtaSettingRequested(Strings.staticAssetPackIncludeImagesTitle) ||
         wtaSettingRequested(Strings.staticAssetPackIncludeCdnTitle)) {
         val active = enabled && policy.mode.bundled
         Column(

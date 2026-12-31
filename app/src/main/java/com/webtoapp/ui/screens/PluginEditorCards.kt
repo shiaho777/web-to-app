@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -57,7 +58,7 @@ internal fun PluginFilesCard(draft: PluginDraft, selected: String?, onSelect: (S
             WtaButton({ onEdit(path) }, Strings.edit, variant = WtaButtonVariant.Tonal,
                 size = WtaButtonSize.Small, leadingIcon = Icons.Outlined.Edit)
         }
-        Surface(onClick = { onEdit(path) }, modifier = Modifier.fillMaxWidth(),
+        Surface(onClick = { onEdit(path) }, modifier = Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(path, paths.indexOf(path)),
             shape = MaterialTheme.shapes.medium, color = scheme.background) {
             if (snippet.isEmpty()) {
                 Box(Modifier.height(80.dp), contentAlignment = Alignment.Center) {

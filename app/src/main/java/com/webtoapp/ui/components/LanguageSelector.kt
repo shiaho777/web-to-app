@@ -1,6 +1,6 @@
 package com.webtoapp.ui.components
 
-import androidx.compose.animation.Crossfade
+import com.webtoapp.ui.design.WtaSwap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -276,11 +276,7 @@ fun FirstLaunchLanguageScreen() {
                         top = WtaSpacing.Small, bottom = WtaSpacing.ScreenVertical
                     )
                 ) {
-                    Crossfade(
-                        targetState = preview.action,
-                        animationSpec = motion.fastEffectsSpec(),
-                        label = "languagePreview"
-                    ) { action ->
+                    WtaSwap(targetState = preview.action, alignment = androidx.compose.ui.Alignment.Center) { action ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically

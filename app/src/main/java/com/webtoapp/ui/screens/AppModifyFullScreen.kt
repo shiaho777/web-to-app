@@ -1,12 +1,10 @@
 package com.webtoapp.ui.screens
 
 import com.webtoapp.data.model.SplashType
-
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -160,8 +158,7 @@ fun AppModifyFullScreen(packageName: String, onBack: () -> Unit) {
                         draft.newAppName.trim().ifEmpty { "—" },
                         if (clone) packageNameInput.ifBlank { "—" } else app.packageName
                     ) {
-                        Crossfade(if (clone) null else draft.newIconPath,
-                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "appIcon") { path ->
+                        WtaSwap(if (clone) null else draft.newIconPath, alignment = androidx.compose.ui.Alignment.Center) { path ->
                             if (path == null) originalIcon()
                             else AppIconImage(File(path), null, Modifier.size(60.dp).clip(MaterialTheme.shapes.medium))
                         }

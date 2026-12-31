@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import ui.feice.mochi.anim.MochiSprings
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.material3.MotionScheme
@@ -8,9 +9,20 @@ import org.junit.Test
 
 class WtaMotionTest {
     @Test
-    fun `normal speed preserves expressive motion`() {
+    fun `readings compare numeric fields before units and page totals`() {
+        assertThat(readingDirection("9 MB", "10 MB")).isEqualTo(1)
+        assertThat(readingDirection("10 / 12", "9 / 12")).isEqualTo(-1)
+        assertThat(readingDirection("01:59", "02:00")).isEqualTo(1)
+        assertThat(readingDirection("1.25 GB", "1.20 GB")).isEqualTo(-1)
+        assertThat(readingDirection("—", "9")).isEqualTo(0)
+    }
+
+    @Test
+    fun `normal speed uses Mochi springs and expressive effects`() {
         val scheme = motionSchemeFor(1f)
-        assertThat(scheme.defaultSpatialSpec<Float>()).isEqualTo(MotionScheme.expressive().defaultSpatialSpec<Float>())
+        assertThat(scheme.defaultSpatialSpec<Float>()).isEqualTo(MochiSprings.crisp<Float>(390))
+        assertThat(scheme.fastSpatialSpec<Float>()).isEqualTo(MochiSprings.snappy<Float>(285))
+        assertThat(scheme.slowSpatialSpec<Float>()).isEqualTo(MochiSprings.smooth<Float>(490))
         assertThat(scheme.fastEffectsSpec<Float>()).isEqualTo(MotionScheme.expressive().fastEffectsSpec<Float>())
     }
 

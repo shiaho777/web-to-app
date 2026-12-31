@@ -94,7 +94,7 @@ internal fun WtaLineViewer(
                 onClick = { clipboard.setText(AnnotatedString(copyText)); copied = true },
                 shapes = IconButtonDefaults.shapes()
             ) {
-                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                WtaChangingIcon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
                     if (copied) Strings.copied else Strings.copyAll, tint = if (copied) colors.primary else colors.onSurface)
             }
             IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {

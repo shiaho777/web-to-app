@@ -19,7 +19,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.NotificationExportConfig
@@ -96,7 +95,7 @@ fun NotificationConfigCard(
                             }
                         ), 3
                     )
-                    if (web.enableNativeBridge || wtaSettingRequested(Strings.notificationWebAccess)) {
+                    WtaReveal(web.enableNativeBridge || wtaSettingRequested(Strings.notificationWebAccess)) {
                         val access = web.notificationAccess
                         val available = web.notificationBridgeAvailable(enabled, scripts)
                         NoticeOptions(
@@ -198,7 +197,7 @@ private fun NotificationEndpoints(
         if (requestedDetails != null) details = requestedDetails
     }
     val selected = page.takeIf { it in pages } ?: pages.first()
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.imePadding().padding(16.dp).widthIn(max = 520.dp).fillMaxWidth().wrapContentHeight(),
             shape = MaterialTheme.shapes.extraLarge,
@@ -221,9 +220,10 @@ private fun NotificationEndpoints(
                         }
                     }, pages.indexOf(selected), true) { page = pages[it] }
                 }
+                val pageMotion = Modifier.wtaPageChange(selected, selected.ordinal)
                 key(selected) {
                     Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        pageMotion.weight(1f, fill = false).verticalScroll(rememberScrollState())
                             .padding(vertical = WtaSpacing.RowHorizontal),
                         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                     ) {
@@ -256,7 +256,7 @@ private fun NotificationEndpoints(
                                     config.copy(wsUrl = it)
                                 }
                                 val socket = config.background && config.wsUrl.isNotBlank()
-                                if (wtaSettingChildrenVisible(Strings.notificationWsUrl, socket)) {
+                                WtaReveal(wtaSettingChildrenVisible(Strings.notificationWsUrl, socket), spacing = WtaSpacing.ContentGap) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                                         NoticeDetails.entries.forEach { item ->
                                             val auth = item == NoticeDetails.AUTH
@@ -281,7 +281,7 @@ private fun NotificationEndpoints(
                                         NoticeDetails.REGISTER -> {
                                             field(Strings.notificationRegisterUrl, config.registerUrl, Strings.notificationRegisterUrlPlaceholder,
                                                 socket) { config.copy(registerUrl = it) }
-                                            if (config.registerUrl.isNotBlank() || wtaSettingRequested(Strings.notificationRegisterHeaders)) {
+                                            WtaReveal(config.registerUrl.isNotBlank() || wtaSettingRequested(Strings.notificationRegisterHeaders)) {
                                                 field(Strings.notificationRegisterHeaders, config.registerHeaders, Strings.notificationRegisterHeadersPlaceholder,
                                                     socket && config.registerUrl.isNotBlank(), multi = true) { config.copy(registerHeaders = it) }
                                             }
@@ -294,7 +294,7 @@ private fun NotificationEndpoints(
                                 field(Strings.notificationPollUrl, config.pollUrl, Strings.notificationPollUrlPlaceholder,
                                     config.background) { config.copy(pollUrl = it) }
                                 val polling = config.background && config.pollUrl.isNotBlank()
-                                if (wtaSettingChildrenVisible(Strings.notificationPollUrl, polling)) {
+                                WtaReveal(wtaSettingChildrenVisible(Strings.notificationPollUrl, polling), spacing = WtaSpacing.ContentGap) {
                                     PollingOptions(config, active && polling, change)
                                     field(Strings.notificationPollHeaders, config.pollHeaders, Strings.notificationPollHeadersPlaceholder,
                                         polling, multi = true) { config.copy(pollHeaders = it) }

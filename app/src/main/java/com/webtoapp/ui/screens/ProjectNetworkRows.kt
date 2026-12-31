@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -126,7 +125,7 @@ internal fun ProjectProxyRows(
                                 checked = revealed, onCheckedChange = { revealed = it },
                                 enabled = editable && web.proxyPassword.isNotEmpty()
                             ) {
-                                Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
+                                WtaChangingIcon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
                             }
                         },
                         visualTransformation = if (revealed && editable) VisualTransformation.None else PasswordVisualTransformation(),
@@ -149,7 +148,7 @@ internal fun ProjectProxyRows(
             )
         }
     }
-    if (web.hasProjectProxy || wtaSettingRequested(Strings.proxyBypassLabel)) {
+    WtaReveal(web.hasProjectProxy || wtaSettingRequested(Strings.proxyBypassLabel)) {
         val count = web.proxyBypassRules.count { it.isNotBlank() }
         var expanded by rememberWtaSettingExpansion(Strings.proxyBypassLabel, input.invalidBypass)
         WtaChoiceRow(Strings.proxyBypassLabel, if (input.invalidBypass) Strings.invalidValue else count.toString(),

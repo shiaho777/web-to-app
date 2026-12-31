@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
@@ -345,7 +344,7 @@ fun TimePickerDialog(
     var keyboard by rememberSaveable { mutableStateOf(compact) }
     val useInput = narrow || keyboard
     val colors = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false), composeEntrance = true) {
         Surface(
             modifier = Modifier.imePadding().padding(12.dp).widthIn(max = 380.dp).fillMaxWidth().wtaEntrance(),
             shape = MaterialTheme.shapes.extraLarge,
@@ -393,7 +392,7 @@ fun TimePickerDialog(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (!narrow) {
                         IconToggleButton(checked = keyboard, onCheckedChange = { keyboard = it }) {
-                            Icon(if (keyboard) Icons.Outlined.Schedule else Icons.Outlined.Keyboard,
+                            WtaChangingIcon(if (keyboard) Icons.Outlined.Schedule else Icons.Outlined.Keyboard,
                                 if (keyboard) Strings.selectLaunchTime else Strings.controllerKeyboard)
                         }
                     }

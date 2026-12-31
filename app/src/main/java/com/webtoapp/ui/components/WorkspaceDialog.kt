@@ -1,5 +1,6 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaWindowDialog
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -11,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -26,14 +26,15 @@ internal fun WorkspaceDialog(
     maxPanelWidth: Dp = 840.dp,
     content: @Composable () -> Unit
 ) {
-    Dialog(
+    WtaWindowDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
             dismissOnBackPress = dismissEnabled,
             dismissOnClickOutside = dismissEnabled
-        )
+        ),
+        composeEntrance = true
     ) {
         LocalDialogBackdrop.current?.invoke()
         val view = LocalView.current

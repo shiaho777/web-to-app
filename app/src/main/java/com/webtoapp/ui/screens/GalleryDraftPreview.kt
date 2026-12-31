@@ -2,7 +2,6 @@
 
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -70,23 +69,22 @@ internal fun GalleryDraftPreview(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     WtaIconButton(dismiss, Icons.Outlined.Close, Strings.close)
-                    AnimatedContent(pager.currentPage, modifier = Modifier.weight(1f), label = "previewFile") { page ->
-                        val file = items[page]
-                        Column {
-                            Text(file.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis)
-                            val details = listOfNotNull(
-                                "${page + 1} / ${items.size}",
-                                file.formattedFileSize.takeIf { file.fileSize > 0 },
-                                file.formattedDuration.takeIf { file.duration > 0 }
-                            )
-                            Text(details.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium,
-                                color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                    val page = pager.currentPage
+                    Column(Modifier.weight(1f).wtaPageChange(page, page)) {
+                        val file = current
+                        Text(file.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        val details = listOfNotNull(
+                            "${page + 1} / ${items.size}",
+                            file.formattedFileSize.takeIf { file.fileSize > 0 },
+                            file.formattedDuration.takeIf { file.duration > 0 }
+                        )
+                        Text(details.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (current.type == GalleryItemType.VIDEO) {
                         IconToggleButton(checked = sound, onCheckedChange = { sound = it }) {
-                            Icon(if (sound) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff, Strings.enableAudio)
+                            WtaChangingIcon(if (sound) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff, Strings.enableAudio)
                         }
                     }
                     WtaIconButton({ pause(); deleting = current }, Icons.Outlined.Delete, Strings.delete,

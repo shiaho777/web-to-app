@@ -1,5 +1,8 @@
 package com.webtoapp.ui.design
 
+import com.webtoapp.R
+import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.SideEffect
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
@@ -34,7 +37,34 @@ import androidx.compose.ui.window.DialogProperties
 internal val LocalDialogBackdrop = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
+private fun DialogMotion(composeEntrance: Boolean) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val animation = when {
+        !progressMotionEnabled() -> 0
+        composeEntrance && LocalTonalControls.current -> R.style.WtaDialogExit
+        else -> R.style.WtaDialogMotion
+    }
+    SideEffect {
+        if (window.attributes.windowAnimations != animation) window.setWindowAnimations(animation)
+    }
+}
+
+@Composable
+internal fun WtaWindowDialog(
+    onDismissRequest: () -> Unit,
+    properties: DialogProperties = DialogProperties(),
+    composeEntrance: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    Dialog(onDismissRequest, properties) {
+        DialogMotion(composeEntrance)
+        content()
+    }
+}
+
+@Composable
 private fun AlertBackdrop() {
+    DialogMotion(composeEntrance = true)
     LocalDialogBackdrop.current?.invoke()
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     val dim = if (LocalIsDarkTheme.current) .56f else .38f
@@ -73,7 +103,7 @@ fun WtaAlertDialog(
             AlertBackdrop()
             confirmButton()
         },
-        modifier = modifier.widthIn(max = 400.dp),
+        modifier = modifier.widthIn(max = 400.dp).wtaEntrance(),
         dismissButton = dismissButton,
         icon = if (inline) null else icon?.let { iconVector ->
             {

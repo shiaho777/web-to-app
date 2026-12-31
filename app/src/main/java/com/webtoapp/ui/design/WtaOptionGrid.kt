@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import ui.feice.mochi.effect.content.mochiBounce
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -117,7 +118,7 @@ private fun OptionButton(option: WtaOption, stack: Boolean, singleChoice: Boolea
     ) {
         val ink = LocalContentColor.current
         val check: @Composable () -> Unit = {
-            if (checked) Icon(Icons.Filled.Check, null, Modifier.size(15.dp))
+            WtaInline(checked) { Icon(Icons.Filled.Check, null, Modifier.size(15.dp)) }
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val label: @Composable () -> Unit = {
@@ -134,7 +135,7 @@ private fun OptionButton(option: WtaOption, stack: Boolean, singleChoice: Boolea
                 label()
             } else if (stack) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    option.icon?.let { Icon(it, null, Modifier.size(20.dp), tint = ink) }
+                    option.icon?.let { Icon(it, null, Modifier.size(20.dp).mochiBounce(checked, .09f), tint = ink) }
                     label()
                 }
                 Box(Modifier.align(Alignment.TopEnd)) { check() }
@@ -143,7 +144,7 @@ private fun OptionButton(option: WtaOption, stack: Boolean, singleChoice: Boolea
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    option.icon?.let { Icon(it, null, Modifier.size(18.dp), tint = ink) }
+                    option.icon?.let { Icon(it, null, Modifier.size(18.dp).mochiBounce(checked, .09f), tint = ink) }
                     Box(Modifier.weight(1f, fill = false)) { label() }
                     check()
                 }

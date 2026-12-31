@@ -189,6 +189,6 @@ fun WtaIconButton(
         shapes = IconButtonDefaults.shapes(),
         colors = colors
     ) {
-        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(WtaSize.Icon))
+        WtaChangingIcon(icon, contentDescription, WtaSize.Icon)
     }
 }

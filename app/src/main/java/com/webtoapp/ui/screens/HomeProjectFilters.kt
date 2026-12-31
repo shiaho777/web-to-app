@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import ui.feice.mochi.effect.content.mochiShift
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -194,7 +195,7 @@ internal fun HomeFilterSheet(
                     WtaChip(
                         selected = checked,
                         enabled = checked || count > 0,
-                        modifier = Modifier.semantics { selected = checked },
+                        modifier = Modifier.mochiShift().semantics { selected = checked },
                         label = "$label  $count",
                         leadingIcon = icon,
                         onClick = { draft = draft.toggle(type) }
@@ -211,7 +212,7 @@ internal fun HomeFilterSheet(
                         WtaChip(
                             selected = checked,
                             enabled = checked || count > 0,
-                            modifier = Modifier.semantics { selected = checked },
+                            modifier = Modifier.mochiShift().semantics { selected = checked },
                             label = "$label  $count",
                             leadingIcon = icon,
                             onClick = { draft = draft.toggle(feature) }

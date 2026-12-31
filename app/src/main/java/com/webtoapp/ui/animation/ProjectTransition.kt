@@ -1,5 +1,7 @@
 package com.webtoapp.ui.animation
 
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.AnimatedContent
@@ -163,7 +165,10 @@ internal fun ProjectLayoutTransition(
         targetState = mode,
         modifier = Modifier.onGloballyPositioned { viewport.update(it.boundsInRoot()) },
         transitionSpec = {
-            (fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())).using(null)
+            val zoom = if (targetState == HomeViewMode.GRID) .96f else 1.04f
+            val enter = scaleIn(motion.defaultSpatialSpec(), initialScale = zoom) + fadeIn(motion.fastEffectsSpec())
+            val exit = scaleOut(motion.fastSpatialSpec(), targetScale = 2f - zoom) + fadeOut(motion.fastEffectsSpec())
+            (enter togetherWith exit).using(null)
         },
         label = "projectLayout"
     ) { layout ->

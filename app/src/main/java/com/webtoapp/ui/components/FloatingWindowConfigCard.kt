@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.animateContentSize
 import com.webtoapp.ui.design.*
 import com.webtoapp.R
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.floatingwindow.WindowHeader
 import kotlin.math.roundToInt
@@ -93,7 +94,7 @@ fun FloatingWindowConfigCard(
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
-            Column {
+            Column(Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(page, page)) {
                 Column(
                     Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
@@ -113,7 +114,7 @@ fun FloatingWindowConfigCard(
                                         onConfigChange(config.copy(widthPercent = it, windowSizePercent = it))
                                     }
                                     val free = aspectRatioMode == FloatingWindowAspectRatioMode.FREE
-                                    if (free || wtaSettingRequested(Strings.fwHeightLabel)) {
+                                    WtaReveal(free || wtaSettingRequested(Strings.fwHeightLabel)) {
                                         WindowSlider(Strings.fwHeightLabel, config.heightPercent, 30..100, 13, enabled = free) {
                                             onConfigChange(config.copy(heightPercent = it))
                                         }
@@ -160,7 +161,7 @@ fun FloatingWindowConfigCard(
                                 }
                             }
                             val custom = aspectRatioMode == FloatingWindowAspectRatioMode.CUSTOM
-                            if (custom || wtaSettingRequested(Strings.fwAspectWidth) || wtaSettingRequested(Strings.fwAspectHeight)) {
+                            WtaReveal(custom || wtaSettingRequested(Strings.fwAspectWidth) || wtaSettingRequested(Strings.fwAspectHeight)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
                                     Column(Modifier.weight(1f)) {
                                         WindowSlider(Strings.fwAspectWidth, config.customAspectRatioWidth, 1..32, 30, "", custom) {
@@ -291,7 +292,7 @@ private fun WindowDemo(config: FloatingWindowConfig, mode: FloatingWindowAspectR
     var mini by remember { mutableStateOf(config.startMinimized) }
     var full by remember { mutableStateOf(false) }
     var second by remember { mutableStateOf(false) }
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+    WtaWindowDialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val dimensions = windowDimensions(config, mode, maxWidth, maxHeight)
             if (!full) {
@@ -336,7 +337,7 @@ private fun WindowDemo(config: FloatingWindowConfig, mode: FloatingWindowAspectR
                             }
                         } else if (!config.lockPosition) {
                             Box(Modifier.fillMaxWidth().height(22.dp).background(MaterialTheme.colorScheme.surfaceContainer), Alignment.Center) {
-                                Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(.65f), RoundedCornerShape(2.dp)))
+                                Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(.65f), CircleShape))
                             }
                         }
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {

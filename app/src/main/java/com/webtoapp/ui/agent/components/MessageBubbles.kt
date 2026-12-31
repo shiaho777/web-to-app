@@ -1,5 +1,8 @@
 package com.webtoapp.ui.agent.components
 
+import androidx.compose.animation.animateContentSize
+import com.webtoapp.ui.design.wtaPageChange
+import com.webtoapp.ui.design.WtaSwap
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CornerSize
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import com.webtoapp.ui.design.WtaLineViewer
 import com.webtoapp.ui.components.WorkspaceDialog
 import android.content.ClipData
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,7 +102,6 @@ import com.webtoapp.ui.design.WtaDropdownMenuItem
 import com.webtoapp.ui.design.WtaIconButton
 import com.webtoapp.ui.design.WtaInfoChip
 import com.webtoapp.ui.design.WtaLoadingIndicator
-import com.webtoapp.ui.design.WtaMotion
 import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSize
@@ -604,7 +605,7 @@ private fun ToolActivityGroup(
     val colors = MaterialTheme.colorScheme
 
     WtaCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
         contentPadding = PaddingValues(0.dp)
     ) {
         Row(
@@ -764,11 +765,7 @@ private fun ToolActivityRow(
         }
         val animated = LocalAnimationSettings.current.enabled
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-            Crossfade(
-                targetState = status,
-                animationSpec = WtaMotion.standardTween(WtaMotion.DurationQuick),
-                label = "tool state"
-            ) { displayed ->
+            WtaSwap(targetState = status, alignment = androidx.compose.ui.Alignment.Center) { displayed ->
                 if (displayed == ToolPresentationStatus.Running && animated) {
                     WtaLoadingIndicator(size = 16.dp, color = colors.primary)
                 } else {
@@ -800,7 +797,7 @@ private fun ToolActivityDetails(call: RecordedToolCall, status: ToolPresentation
     val canSwitch = args != null && (result.isNotBlank() || running || hasStructuredOutput)
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(
+        modifier = Modifier.fillMaxWidth().wtaPageChange(showArguments, if (showArguments) 1 else 0).padding(
             start = WtaSpacing.Medium,
             end = WtaSpacing.Medium,
             bottom = WtaSpacing.Medium

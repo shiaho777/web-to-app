@@ -182,7 +182,7 @@ private fun PluginManagerContent(
         }
     ) {
         LazyColumn(
-            state = list, modifier = Modifier.fillMaxSize(),
+            state = list, modifier = Modifier.fillMaxSize().wtaPageChange(source to type, source.ordinal),
             contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
         ) {

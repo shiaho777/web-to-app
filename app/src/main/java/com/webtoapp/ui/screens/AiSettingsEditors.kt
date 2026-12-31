@@ -361,7 +361,7 @@ internal fun ModelEditor(target: AiEditor.Model, data: AiSettings, vm: AiSetting
         val state = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(query, service.id, manual) { state.scrollToItem(0) }
         LazyColumn(
-            state = state, modifier = Modifier.fillMaxSize(), contentPadding = aiPadding,
+            state = state, modifier = Modifier.fillMaxSize().wtaPageChange(manual, if (manual) 1 else 0), contentPadding = aiPadding,
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
         ) {
             item("key") {

@@ -1,5 +1,7 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaReveal
+import com.webtoapp.ui.design.WtaChangingIcon
 import com.webtoapp.ui.design.optionSurface
 import com.webtoapp.ui.design.WtaPagedItems
 import com.webtoapp.ui.design.WtaOption
@@ -253,7 +255,7 @@ fun ActivationCodeCard(
                                         }
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        WtaPagedItems(activationCodes, 3, { it.code }) { index, code ->
+                                        WtaPagedItems(activationCodes, 3, { it.code }, itemSpacing = 8.dp) { index, code ->
                                             EnhancedActivationCodeItem(
                                                 code = code,
                                                 onDelete = {
@@ -1270,9 +1272,9 @@ private fun ActivationExpiry(days: String, onDays: (String) -> Unit) {
         Text(Strings.expireTime, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(if (days.toLongOrNull()?.let { it > 0 } == true) "$days ${Strings.days}" else Strings.permanentValid,
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp))
+        WtaChangingIcon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, size = 18.dp)
     }
-    if (expanded) {
+    WtaReveal(expanded) {
         WtaTextField(days, { if (it.all(Char::isDigit)) onDays(it) }, Modifier.fillMaxWidth(),
             label = Strings.expireTime + " (" + Strings.days + ")", singleLine = true,
             supportingText = Strings.activationCodeExpiryDays.ifDescriptionsShown(),

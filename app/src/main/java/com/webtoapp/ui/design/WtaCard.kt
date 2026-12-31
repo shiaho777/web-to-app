@@ -1,7 +1,7 @@
 package com.webtoapp.ui.design
 
+import ui.feice.mochi.effect.elastic.mochiPressDeform
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -89,18 +88,17 @@ fun WtaCard(
         focusedElevation = spec.elevation,
         hoveredElevation = if (spec.elevation > 0.dp) spec.elevation + 1.dp else 1.dp
     )
-    val interactions = if (pressScale != null && enabled) remember { MutableInteractionSource() } else null
+    val press = if (enabled && progressMotionEnabled()) {
+        modifier.mochiPressDeform(scale = pressScale ?: .985f, follow = 1.dp)
+    } else modifier
     Card(
         onClick = hapticClick,
-        modifier = if (interactions != null && pressScale != null) {
-            modifier.wtaPressScale(interactions, pressScale)
-        } else modifier,
+        modifier = press,
         enabled = enabled,
         shape = shape,
         colors = colors,
         border = border,
-        elevation = elevation,
-        interactionSource = interactions
+        elevation = elevation
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
     }

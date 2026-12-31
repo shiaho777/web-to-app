@@ -213,7 +213,7 @@ internal fun FullscreenPaddingRows(web: WebViewConfig, enabled: Boolean, change:
         Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap)
             .wtaSettingAnchor(Strings.fullscreenContentPadding)
     ) {
-        if (separate) {
+        WtaReveal(separate) {
             WtaSegmentedRow(
                 options = edges, selectedIndex = selected, onSelect = { selected = it },
                 modifier = Modifier.wtaSettingAnchor(edges[selected]),
@@ -230,7 +230,7 @@ internal fun FullscreenPaddingRows(web: WebViewConfig, enabled: Boolean, change:
             Slider(value.toFloat(), { update(it.toInt()) }, Modifier.weight(1f), enabled = editable, valueRange = 0f..48f)
             Text(value.toString() + "dp", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        if (!separate) {
+        WtaReveal(!separate) {
             Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
                 listOf(0, 8, 16, 24).forEach { dp ->
                     WtaChip(label = dp.toString() + "dp", selected = value == dp, onClick = { update(dp) },
