@@ -1,5 +1,17 @@
 {
   "schema": 1,
-  "generatedAt": "2026-09-22T03:56:32Z",
-  "submissions": {}
+  "generatedAt": "2026-12-31T10:15:38Z",
+  "submissions": {
+    "whichprogram": {
+      "prNumber": 2189,
+      "prUrl": "https://github.com/shiaho777/web-to-app/pull/2189",
+      "submittedAt": "2026-12-31T10:15:05Z",
+      "submitter": {
+        "login": "blogmojo",
+        "name": "Blogmojo",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/20486356?v=4",
+        "profileUrl": "https://github.com/blogmojo"
+      }
+    }
+  }
 }
