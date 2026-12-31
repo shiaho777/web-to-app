@@ -1,8 +1,8 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.design.WtaButton
-import com.webtoapp.ui.design.WtaButtonVariant
-import com.webtoapp.ui.design.WtaRadius
+import com.webtoapp.ui.theme.ifDescriptionsShown
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.design.WtaPagedItems
 import com.webtoapp.ui.design.WtaTextField
 import com.webtoapp.ui.design.wtaSettingAnchor
 import android.net.Uri
@@ -10,14 +10,12 @@ import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaSwitch
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
-import com.webtoapp.ui.design.WtaSectionDivider
+import com.webtoapp.ui.design.WtaLabeledChoices
+import com.webtoapp.ui.design.WtaToggleRow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -26,17 +24,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.script.UserScriptStorage
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.components.*
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,9 +48,10 @@ fun UserScriptsSection(
 
     val listContent: @Composable ColumnScope.() -> Unit = {
         WtaSettingRow(
-            title = Strings.userScripts,
-            subtitle = if (scripts.isEmpty()) Strings.userScriptsDesc
-            else "${scripts.size} ${Strings.userScriptsDesc}",
+            title = Strings.agentKindUserScript,
+            modifier = Modifier.wtaSettingAnchor(Strings.userScripts),
+            subtitle = if (scripts.isEmpty()) Strings.userScriptsDesc.ifDescriptionsShown()
+                else Strings.scriptEnabled + " · " + scripts.count { it.enabled } + " / " + scripts.size,
             icon = Icons.Outlined.Code,
             onClick = {
                 editingScript = null
@@ -67,13 +63,12 @@ fun UserScriptsSection(
                 Icons.Default.Add,
                 Strings.addScript,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp).wtaSettingAnchor(Strings.addScript)
             )
         }
 
         if (scripts.isNotEmpty()) {
-            scripts.forEachIndexed { index, script ->
-                WtaSectionDivider()
+            WtaPagedItems(scripts, 4, { it.name }) { index, script ->
                 UserScriptItem(
                     script = script,
                     onEdit = {
@@ -126,7 +121,7 @@ fun UserScriptItem(
     onToggle: (Boolean) -> Unit
 ) {
     WtaSettingRow(
-        title = script.name.ifBlank { Strings.userScripts },
+        title = script.name.ifBlank { Strings.agentKindUserScript },
         subtitle = when (script.runAt) {
             ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStart
             ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEnd
@@ -160,7 +155,6 @@ fun UserScriptEditorDialog(
     var code by remember { mutableStateOf(script?.code ?: "") }
     var runAt by remember { mutableStateOf(script?.runAt ?: ScriptRunTime.DOCUMENT_END) }
     var enabled by remember { mutableStateOf(script?.enabled ?: true) }
-    var runAtExpanded by remember { mutableStateOf(false) }
 
     var nameError by remember { mutableStateOf(false) }
     var codeError by remember { mutableStateOf(false) }
@@ -171,52 +165,66 @@ fun UserScriptEditorDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val largeCodeThreshold = 5000
-    val isLargeCode = code.length > largeCodeThreshold
+    val linked = UserScriptStorage.isFileReference(code)
+    val isLargeCode = code.length > 5000
+    var reading by remember { mutableStateOf(false) }
+    var readError by remember { mutableStateOf(false) }
 
     fun openCodeEditor() {
         if (!UserScriptStorage.isFileReference(code)) {
             showCodeEditor = true
             return
         }
+        if (reading) return
+        reading = true
+        readError = false
         scope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                UserScriptStorage.loadScriptCode(context, code)
+            val loaded = withContext(Dispatchers.IO) { UserScriptStorage.loadScriptCode(context, code) }
+            reading = false
+            readError = loaded.isEmpty()
+            if (!readError) {
+                code = loaded
+                showCodeEditor = true
             }
-            if (loaded.isEmpty()) return@launch
-            code = loaded
-            showCodeEditor = true
         }
     }
 
-    val jsFilePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        uri?.let {
+    val jsFilePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null || reading) return@rememberLauncherForActivityResult
+        reading = true
+        readError = false
+        scope.launch {
             try {
-                val content = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { r -> r.readText() } ?: ""
-                if (content.isNotEmpty()) {
+                val content = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }
+                if (content.isNullOrBlank()) {
+                    readError = true
+                } else {
                     code = content
                     codeError = false
-
-                    if (name.isBlank()) {
-                        val fileName = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: ""
-                        if (fileName.isNotBlank()) name = fileName
-                    }
+                    if (name.isBlank()) name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
                 }
-            } catch (e: Exception) { android.util.Log.w("CreateApp", "Failed to read script file", e) }
+            } catch (e: java.io.IOException) {
+                readError = true
+            } catch (e: SecurityException) {
+                readError = true
+            } finally {
+                reading = false
+            }
         }
     }
 
     WtaAlertDialog(
         onDismissRequest = onDismiss,
         title = if (isEdit) Strings.editScript else Strings.addScript,
+        icon = Icons.Outlined.Code,
         content = {
             Column(
                 modifier = Modifier
                     .verticalScroll(scrollState)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
                 WtaTextField(
@@ -235,228 +243,82 @@ fun UserScriptEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                ExposedDropdownMenuBox(
-                    expanded = runAtExpanded,
-                    onExpandedChange = { runAtExpanded = it }
-                ) {
-                    WtaTextField(
-                        value = when (runAt) {
-                            ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStart
-                            ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEnd
-                            ScriptRunTime.DOCUMENT_IDLE -> Strings.runTimeDocIdle
-                        },
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(Strings.scriptRunAt, modifier = Modifier.wtaSettingAnchor(Strings.scriptRunAt)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = runAtExpanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor()
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = runAtExpanded,
-                        onDismissRequest = { runAtExpanded = false }
-                    ) {
-                        ScriptRunTime.values().forEach { time ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(when (time) {
-                                            ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStart
-                                            ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEnd
-                                            ScriptRunTime.DOCUMENT_IDLE -> Strings.runTimeDocIdle
-                                        })
-                                        Text(
-                                            text = when (time) {
-                                                ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStartDesc
-                                                ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEndDesc
-                                                ScriptRunTime.DOCUMENT_IDLE -> Strings.runTimeDocIdleDesc
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    runAt = time
-                                    runAtExpanded = false
-                                },
-                                leadingIcon = {
-                                    if (time == runAt) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            )
-                        }
+                val phases = listOf(ScriptRunTime.DOCUMENT_START, ScriptRunTime.DOCUMENT_END, ScriptRunTime.DOCUMENT_IDLE)
+                Column(Modifier.wtaSettingAnchor(Strings.scriptRunAt), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    WtaLabeledChoices(Strings.editorScriptTime,
+                        listOf(Strings.runTimeDocStart, Strings.runTimeDocEnd, Strings.runTimeDocIdle),
+                        phases.indexOf(runAt)) { runAt = phases[it] }
+                    if (LocalShowDescriptions.current) Text(when (runAt) {
+                        ScriptRunTime.DOCUMENT_START -> Strings.runTimeDocStartDesc
+                        ScriptRunTime.DOCUMENT_END -> Strings.runTimeDocEndDesc
+                        ScriptRunTime.DOCUMENT_IDLE -> Strings.runTimeDocIdleDesc
+                    }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                WtaToggleRow(title = Strings.scriptEnabled, checked = enabled, onCheckedChange = { enabled = it })
+                Row(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.scriptCode),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("JavaScript", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    IconButton(onClick = { openCodeEditor() }, enabled = !reading) {
+                        Icon(Icons.Outlined.OpenInFull, Strings.scriptViewCode)
+                    }
+                    TextButton(enabled = !reading, onClick = {
+                        jsFilePickerLauncher.launch(arrayOf("application/javascript", "application/x-javascript",
+                            "text/javascript", "text/plain", "*/*"))
+                    }) {
+                        Icon(Icons.Outlined.FileOpen, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(Strings.scriptImportFile)
                     }
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(Strings.scriptEnabled, modifier = Modifier.wtaSettingAnchor(Strings.scriptEnabled), style = MaterialTheme.typography.bodyMedium)
-                    WtaSwitch(
-                        checked = enabled,
-                        onCheckedChange = { enabled = it }
-                    )
-                }
-
-                WtaButton(
-                    variant = WtaButtonVariant.Outlined,
-                    onClick = {
-                        jsFilePickerLauncher.launch(arrayOf(
-                            "application/javascript",
-                            "application/x-javascript",
-                            "text/javascript",
-                            "text/plain",
-                            "*/*"
-                        ))
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        Icons.Outlined.FileOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(Strings.scriptImportFile)
-                }
-
-                if (isLargeCode) {
-
-                    val lineCount = code.count { it == '\n' } + 1
-                    val sizeText = if (code.length > 1024) "%.1f KB".format(code.length / 1024f) else "${code.length} B"
-                    val preview = code.lineSequence().take(6).joinToString("\n")
-
-                    OutlinedCard(
-                        modifier = Modifier.fillMaxWidth()
+                if (reading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (readError) Text(Strings.loadFailed, color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+                if (linked || isLargeCode) {
+                    Surface(
+                        onClick = { openCodeEditor() }, enabled = !reading,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = Strings.scriptFileLoaded.format(lineCount, sizeText),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Surface(
-                                color = if (com.webtoapp.ui.theme.LocalIsDarkTheme.current) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f),
-                                shape = RoundedCornerShape(WtaRadius.SmallBadge),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(WtaRadius.SmallBadge))
-                                    .clickable(onClickLabel = Strings.scriptViewCode) { openCodeEditor() }
-                            ) {
-                                Text(
-                                    text = preview + if (lineCount > 6) "\n..." else "",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 8,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(8.dp)
-                                )
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!linked) {
+                                val preview = remember(code) { code.take(600).lineSequence().take(5).joinToString("\n") }
+                                Text(preview, fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodySmall, maxLines = 5, overflow = TextOverflow.Ellipsis)
                             }
-                            WtaButton(
-                                variant = WtaButtonVariant.Outlined,
-                                onClick = { openCodeEditor() },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Code,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(Strings.scriptViewCode, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            TextButton(
-                                onClick = { code = "" },
-                                modifier = Modifier.align(Alignment.End),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Delete,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    Strings.scriptClearCode,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val info = if (linked) Strings.scriptViewCode else {
+                                    val stats = remember(code) { (code.count { it == '\n' } + 1) to code.toByteArray().size }
+                                    Strings.scriptFileLoaded.format(stats.first, android.text.format.Formatter.formatShortFileSize(
+                                        context, stats.second.toLong()))
+                                }
+                                Text(info, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary)
+                                IconButton(enabled = !reading, onClick = { code = ""; readError = false }) {
+                                    Icon(Icons.Outlined.Delete, Strings.scriptClearCode)
+                                }
                             }
                         }
                     }
                 } else {
-
                     WtaTextField(
-                        value = code,
-                        onValueChange = {
-                            code = it
-                            codeError = false
-                        },
-                        label = { Text(Strings.scriptCode, modifier = Modifier.wtaSettingAnchor(Strings.scriptCode)) },
-                        placeholder = { Text(Strings.scriptCodePlaceholder) },
-                        minLines = 6,
-                        maxLines = 12,
-                        isError = codeError,
-                        supportingText = if (codeError) {
-                            { Text(Strings.scriptCodeRequired, color = MaterialTheme.colorScheme.error) }
-                        } else null,
+                        value = code, onValueChange = { code = it; codeError = false; readError = false },
+                        placeholder = Strings.scriptCodePlaceholder,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        minLines = 4, maxLines = 9, isError = codeError, enabled = !reading,
+                        supportingText = if (codeError) Strings.scriptCodeRequired else null,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (code.isNotBlank()) {
-                        WtaButton(
-                            variant = WtaButtonVariant.Outlined,
-                            onClick = { openCodeEditor() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                Icons.Outlined.Code,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(Strings.scriptViewCode, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    nameError = name.isBlank()
-                    codeError = code.isBlank()
-
-                    if (!nameError && !codeError) {
-                        onSave(UserScript(
-                            name = name,
-                            code = code,
-                            enabled = enabled,
-                            runAt = runAt
-                        ))
-                    }
+            Button(enabled = !reading, onClick = {
+                nameError = name.isBlank()
+                codeError = code.isBlank()
+                if (!nameError && !codeError) {
+                    onSave(UserScript(name = name, code = code, enabled = enabled, runAt = runAt))
                 }
-            ) {
-                Text(Strings.btnSave)
-            }
+            }) { Text(Strings.btnSave) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {

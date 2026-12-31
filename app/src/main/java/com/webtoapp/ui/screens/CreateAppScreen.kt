@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.webtoapp.data.model.withNotificationAccess
 import com.webtoapp.data.model.withSmartNotifications
 import com.webtoapp.data.model.withoutLegacyNotifications
@@ -35,18 +36,19 @@ import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.WtaPersistentExpandedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListPrefetchScope
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
+import androidx.compose.foundation.lazy.layout.NestedPrefetchScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -56,6 +58,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,11 +68,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.LocalShowDescriptions
-import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.components.ActivationCodeCard
 import com.webtoapp.ui.components.AppNameTextField
@@ -98,7 +98,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.design.WtaExpandIn
 import com.webtoapp.ui.design.WtaShrinkOut
@@ -107,80 +106,20 @@ import com.webtoapp.core.pwa.PwaAnalysisState
 import com.webtoapp.core.pwa.PwaDataSource
 
 @Composable
-private fun EditorSectionHeader(title: String) {
+private fun EditorSectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = WtaSpacing.Small, start = WtaSpacing.Tiny)
+        style = MaterialTheme.typography.labelLargeEmphasized,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(top = WtaSpacing.ScreenVertical, start = WtaSpacing.Small)
     )
 }
 
-@Composable
-private fun EditorSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(WtaRadius.Control))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = WtaSpacing.Small),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.width(WtaSpacing.Small))
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = Strings.editorSearchPlaceholder,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = Strings.clear,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private object EditorCardPrefetch : LazyListPrefetchStrategy {
+    override fun LazyListPrefetchScope.onScroll(delta: Float, layoutInfo: LazyListLayoutInfo) = Unit
+    override fun LazyListPrefetchScope.onVisibleItemsUpdated(layoutInfo: LazyListLayoutInfo) = Unit
+    override fun NestedPrefetchScope.onNestedPrefetch(firstVisibleItemIndex: Int) = Unit
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -205,7 +144,7 @@ fun CreateAppScreen(
     val busy = saving || preparing || previewId != null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(prefetchStrategy = EditorCardPrefetch)
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -214,7 +153,6 @@ fun CreateAppScreen(
     var findSettings by rememberSaveable { mutableStateOf(false) }
     var reviewChanges by remember { mutableStateOf(false) }
     val searching = findSettings || searchQuery.isNotBlank()
-    val scope = rememberCoroutineScope()
     val language = Strings.lang
     val appType = editState.appType
     val iconDiscovery = if (appType == AppType.WEB) {
@@ -234,6 +172,8 @@ fun CreateAppScreen(
         lazy(LazyThreadSafetyMode.NONE) { EditorSettingsSearch(editorSettingsCatalog(appType, canSelectBrowser, launch.mode)) }
     }
     var selection by remember { mutableStateOf<EditorSearchSelection?>(null) }
+    var exportExpanded by rememberSaveable { mutableStateOf(false) }
+    var exportHeaderHeight by remember { mutableIntStateOf(0) }
     val hasError = uiState is UiState.Error
     val normalizesUrl = remember(appType, editState.url) {
         appType == AppType.WEB && editorWebUrl(editState.url)?.let { it != editState.url } == true
@@ -248,6 +188,7 @@ fun CreateAppScreen(
 
     fun revealSetting(setting: EditorSetting) {
         if (!setting.card.isVisible(appType, external)) return
+        if (setting.card == EditorConfigCard.EXPORT) exportExpanded = true
         listState.requestScrollToItem(setting.card.listIndex(appType, hasError, external))
         selection = EditorSearchSelection(setting)
         closeSearch()
@@ -275,11 +216,9 @@ fun CreateAppScreen(
     fun jump(section: EditorConfigSection) {
         closeSearch()
         selection = null
-        val index = section.headerIndex(appType, hasError)
-        if (section == EditorConfigSection.EXPORT) {
-            selection = EditorSearchSelection(EditorSetting(EditorConfigCard.EXPORT, listOf(Strings.apkExportConfig)))
-        }
-        scope.launch { listState.animateScrollToItem(index) }
+        val index = section.headerIndex(appType, hasError, external)
+        if (section == EditorConfigSection.EXPORT) exportExpanded = true
+        listState.requestScrollToItem(index)
     }
 
     LaunchedEffect(selection) {
@@ -358,19 +297,19 @@ fun CreateAppScreen(
         if (preview) viewModel.requestPreview() else viewModel.saveApp()
     }
 
-    WtaScreen(
+    EditorFrame(
         title = when {
             commonProject != null -> Strings.editCommonConfig
             isEdit || current != null -> Strings.editApp
             else -> Strings.createApp
         },
-        subtitle = commonProject?.let { editState.name.ifBlank { it.name } },
+        subtitle = current?.let { editState.name.ifBlank { it.name } },
         snackbarHostState = snackbarHostState,
         onBack = ::leaveEditor,
         actions = {
-            if (commonProject != null && !searching) {
+            if (!searching) {
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = controls.changed,
+                    visible = commonProject != null && controls.changed,
                     enter = WtaExpandIn,
                     exit = WtaShrinkOut
                 ) {
@@ -383,8 +322,6 @@ fun CreateAppScreen(
                     )
                 }
                 WtaIconButton({ findSettings = true }, Icons.Outlined.Search, Strings.editorSearchPlaceholder)
-            }
-            if (commonProject == null || !searching) {
                 ConfigTemplateMenuButton(
                     config = editState.webViewConfig,
                     snackbarHostState = snackbarHostState,
@@ -394,19 +331,13 @@ fun CreateAppScreen(
                 )
             }
         },
-        titleContent = when {
-            commonProject == null -> ({
-                EditorSearchField(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onSearch = ::submitSearch,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            })
-            searching -> ({ CommonSearchField(searchQuery, { searchQuery = it }, ::submitSearch) })
-            else -> null
+        titleContent = if (searching) {
+            { CommonSearchField(searchQuery, { searchQuery = it }, ::submitSearch) }
+        } else null,
+        sections = {
+            if (!searching) CommonSectionBar(listState, ::jump)
         },
-        bottomBar = {
+        bottomBar = { floatingColor ->
             val motion = MaterialTheme.motionScheme
             AnimatedVisibility(
                 visible = !searching,
@@ -414,6 +345,7 @@ fun CreateAppScreen(
                 exit = slideOutVertically(motion.fastSpatialSpec()) { it / 3 } + fadeOut(motion.fastEffectsSpec())
             ) {
                 CreateAppBottomBar(
+                    containerColor = floatingColor,
                     controls = controls,
                     busy = busy || searching,
                     canPreview = if (commonProject == null) editState.hasPreviewableContent() else previewIssue == null,
@@ -427,10 +359,10 @@ fun CreateAppScreen(
                 )
             }
         }
-    ) { _ ->
+    ) { bottomClearance ->
         EditorSettingsContent(
             query = searchQuery.takeIf { searching },
-            sectionJump = if (commonProject != null) ::jump else null,
+            bottomClearance = bottomClearance,
             search = search,
             listState = listState,
             onSelect = ::selectSetting
@@ -442,11 +374,13 @@ fun CreateAppScreen(
             }
 
             item(key = EditorConfigSection.BASIC) {
-                if (commonProject != null) CommonProjectHeading(commonProject, previewIssue)
-                else EditorSectionHeader(Strings.editorSectionBasic)
+                Column(Modifier.padding(top = WtaSpacing.Tiny)) {
+                    if (commonProject != null) CommonProjectHeading(commonProject, previewIssue)
+                    else Spacer(Modifier.height(1.dp))
+                }
             }
 
-            editorCard(EditorConfigCard.BASIC_INFO, selection, external) {
+            editorCard(EditorConfigCard.BASIC_INFO, selection, appType, external) {
                 BasicInfoCard(
                     iconDiscovery = iconDiscovery,
                     editState = editState,
@@ -470,7 +404,7 @@ fun CreateAppScreen(
             }
 
             if (EditorConfigCard.PWA.isVisible(appType)) {
-                editorCard(EditorConfigCard.PWA, selection, external) {
+                editorCard(EditorConfigCard.PWA, selection, appType, external) {
                     PwaAnalysisSection(
                         viewModel = viewModel,
                         editState = editState
@@ -479,7 +413,7 @@ fun CreateAppScreen(
             }
 
             if (appType == AppType.WEB) {
-                editorCard(EditorConfigCard.WEB_LAUNCH, selection, external) {
+                editorCard(EditorConfigCard.WEB_LAUNCH, selection, appType, external) {
                     BrowserLaunchCard(editState, current) { next ->
                         viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(browserLaunch = next)) }
                     }
@@ -488,13 +422,13 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.BROWSING) { EditorSectionHeader(Strings.editorSectionBrowsing) }
 
-            editorCard(EditorConfigCard.BROWSER_TOOLBAR, selection, external) {
+            editorCard(EditorConfigCard.BROWSER_TOOLBAR, selection, appType, external) {
                 BrowserToolbarCard(editState.webViewConfig, editable = true) { next ->
                     viewModel.updateEditState { copy(webViewConfig = next) }
                 }
             }
 
-            editorCard(EditorConfigCard.FULLSCREEN, selection, external) {
+            editorCard(EditorConfigCard.FULLSCREEN, selection, appType, external) {
                 FullscreenModeCard(
                     enabled = editState.webViewConfig.hideToolbar,
                     showStatusBar = editState.webViewConfig.showStatusBarInFullscreen,
@@ -527,7 +461,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ORIENTATION, selection, external) {
+            editorCard(EditorConfigCard.ORIENTATION, selection, appType, external) {
                 LandscapeModeCard(
                     enabled = editState.webViewConfig.landscapeMode,
                     onEnabledChange = { enabled ->
@@ -555,7 +489,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.KEEP_SCREEN_ON, selection, external) {
+            editorCard(EditorConfigCard.KEEP_SCREEN_ON, selection, appType, external) {
                 KeepScreenOnCard(
                     screenAwakeMode = editState.webViewConfig.awakeMode,
                     onScreenAwakeModeChange = { mode ->
@@ -578,18 +512,18 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.CONTROL_ACCENT, selection, external) {
+            editorCard(EditorConfigCard.CONTROL_ACCENT, selection, appType, external) {
                 ControlAccentCard(editState.webViewConfig.controlAccent) { accent ->
                     viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(controlAccent = accent)) }
                 }
             }
-            editorCard(EditorConfigCard.CONTROLLER, selection, external) {
+            editorCard(EditorConfigCard.CONTROLLER, selection, appType, external) {
                 VirtualControllerCard(editState.webViewConfig.virtualController) { controller ->
                     viewModel.updateEditState { copy(webViewConfig = webViewConfig.copy(virtualController = controller)) }
                 }
             }
 
-            editorCard(EditorConfigCard.FLOATING_WINDOW, selection, external) {
+            editorCard(EditorConfigCard.FLOATING_WINDOW, selection, appType, external) {
                 FloatingWindowConfigCard(
                     config = editState.webViewConfig.floatingWindowConfig,
                     onConfigChange = { newConfig ->
@@ -600,7 +534,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.LONG_PRESS_MENU, selection, external) {
+            editorCard(EditorConfigCard.LONG_PRESS_MENU, selection, appType, external) {
                 LongPressMenuCard(
                     style = editState.webViewConfig.longPressMenuStyle,
                     hapticOnActionOnly = editState.webViewConfig.longPressHapticOnActionOnly,
@@ -624,7 +558,7 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.CONTENT) { EditorSectionHeader(Strings.editorSectionContent) }
 
-            editorCard(EditorConfigCard.SPLASH, selection, external) {
+            editorCard(EditorConfigCard.SPLASH, selection, appType, external) {
                 SplashScreenCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(splashEnabled = it) } },
@@ -675,7 +609,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.MUSIC, selection, external) {
+            editorCard(EditorConfigCard.MUSIC, selection, appType, external) {
                 BgmCard(
                     enabled = editState.bgmEnabled,
                     config = editState.bgmConfig,
@@ -684,7 +618,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ANNOUNCEMENT, selection, external) {
+            editorCard(EditorConfigCard.ANNOUNCEMENT, selection, appType, external) {
                 AnnouncementCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(announcementEnabled = it) } },
@@ -692,7 +626,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.TRANSLATION, selection, external) {
+            editorCard(EditorConfigCard.TRANSLATION, selection, appType, external) {
                 TranslateCard(
                     enabled = editState.translateEnabled,
                     config = editState.translateConfig,
@@ -703,7 +637,7 @@ fun CreateAppScreen(
 
             item(key = EditorConfigSection.EXTENSIONS) { EditorSectionHeader(Strings.editorSectionExtensions) }
 
-            editorCard(EditorConfigCard.PLUGINS, selection, external) {
+            editorCard(EditorConfigCard.PLUGINS, selection, appType, external) {
                 com.webtoapp.ui.components.PluginPickerCard(
                     enabled = editState.pluginsEnabled,
                     selectedPluginIds = editState.pluginIds,
@@ -718,7 +652,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.AD_BLOCK, selection, external) {
+            editorCard(EditorConfigCard.AD_BLOCK, selection, appType, external) {
                 AdBlockCard(
                     editState = editState,
                     onEnabledChange = { viewModel.updateEditState { copy(adBlockEnabled = it) } },
@@ -727,7 +661,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.ACTIVATION, selection, external) {
+            editorCard(EditorConfigCard.ACTIVATION, selection, appType, external) {
                 ActivationCodeCard(
                     enabled = editState.activationEnabled,
                     activationCodes = editState.activationCodeList,
@@ -742,7 +676,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.DNS, selection, external) {
+            editorCard(EditorConfigCard.DNS, selection, appType, external) {
                 com.webtoapp.ui.components.DnsConfigCard(
                     dnsMode = editState.webViewConfig.dnsMode,
                     dnsConfig = editState.webViewConfig.dnsConfig,
@@ -759,7 +693,7 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.DEVICE_DISGUISE, selection, external) {
+            editorCard(EditorConfigCard.DEVICE_DISGUISE, selection, appType, external) {
                 DeviceDisguiseCard(
                     config = editState.deviceDisguiseConfig,
                     onConfigChange = { newConfig ->
@@ -773,15 +707,23 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.AUTO_START, selection, external) {
+            editorCard(EditorConfigCard.AUTO_START, selection, appType, external) {
                 AutoStartCard(
                     config = editState.autoStartConfig,
                     onConfigChange = { viewModel.updateEditState { copy(autoStartConfig = it) } }
                 )
             }
 
-            editorCard(EditorConfigCard.BROWSER_ADVANCED, selection, external) {
+            editorCard(EditorConfigCard.BROWSER_ADVANCED, selection, appType, external) {
                 BrowserAdvancedConfigCard(
+                    browserEngine = if (canSelectBrowser) com.webtoapp.core.engine.EngineType.fromString(editState.apkExportConfig.engineType) else null,
+                    architecture = editState.apkExportConfig.architecture,
+                    onBrowserEngineSelected = { engine ->
+                        viewModel.updateEditState {
+                            copy(apkExportConfig = apkExportConfig.copy(engineType = engine.name))
+                        }
+                    },
+                    onOpenBrowserKernel = onOpenBrowserKernel,
                     supportsReadingResume = editState.appType == AppType.WEB,
                     device = editState.deviceDisguiseConfig,
                     isolation = editState.apkExportConfig.isolationConfig,
@@ -795,8 +737,8 @@ fun CreateAppScreen(
                 )
             }
 
-            editorCard(EditorConfigCard.SPECIAL, selection, external) {
-                Column(verticalArrangement = Arrangement.spacedBy(com.webtoapp.ui.design.WtaSpacing.SectionGap)) {
+            editorCard(EditorConfigCard.SPECIAL, selection, appType, external) {
+                Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)) {
                     val options = editState.apkExportConfig.withSmartNotifications(editState.webViewConfig)
                     var details by rememberSaveable { mutableStateOf(false) }
                     com.webtoapp.ui.components.NotificationConfigCard(
@@ -830,24 +772,31 @@ fun CreateAppScreen(
                         runtimePermissions = editState.apkExportConfig?.runtimePermissions
                             ?: com.webtoapp.data.model.ApkRuntimePermissions(),
                         onRuntimePermissionsTransform = viewModel::updateRuntimePermissions,
-                        browserEngine = if (canSelectBrowser) com.webtoapp.core.engine.EngineType.fromString(options.engineType) else null,
-                        architecture = options.architecture,
-                        onBrowserEngineSelected = { engine ->
-                            viewModel.updateEditState {
-                                copy(apkExportConfig = apkExportConfig.copy(engineType = engine.name))
-                            }
-                        },
-                        onOpenBrowserKernel = onOpenBrowserKernel
                     )
                 }
             }
 
-            item(key = EditorConfigSection.EXPORT) { EditorSectionHeader(Strings.editorSectionExport) }
+            item(key = EditorConfigSection.EXPORT) {
+                EditorSectionHeader(Strings.editorSectionExport, Modifier.onSizeChanged { exportHeaderHeight = it.height })
+            }
 
-            editorCard(EditorConfigCard.EXPORT, selection, external) {
+            editorCard(EditorConfigCard.EXPORT, selection, appType, external) {
                 val discovery = supportsNotificationDiscovery(editState.appType, editState.url)
+                val viewportHeight by remember(listState) {
+                    derivedStateOf {
+                        val layout = listState.layoutInfo
+                        layout.viewportSize.height - layout.afterContentPadding
+                    }
+                }
+                val minHeight = with(LocalDensity.current) {
+                    ((viewportHeight - exportHeaderHeight).toDp() - WtaSpacing.CardGap).coerceAtLeast(0.dp)
+                }
                 ExportAndPermissionDrawer(
-                    listState = listState,
+                    expanded = exportExpanded,
+                    onExpand = { show ->
+                        if (show) jump(EditorConfigSection.EXPORT) else exportExpanded = false
+                    },
+                    modifier = if (exportExpanded) Modifier.heightIn(min = minHeight) else Modifier,
                     notificationDiscovery = discovery,
                     exportConfig = editState.apkExportConfig,
                     onExportConfigChange = { viewModel.updateEditState { copy(apkExportConfig = it) } },
@@ -941,23 +890,46 @@ private class EditorSearchSelection(val setting: EditorSetting) {
     val reveal = WtaSettingReveal(setting.path)
 }
 
+private val editorGroups = listOf(
+    listOf(EditorConfigCard.FULLSCREEN, EditorConfigCard.ORIENTATION, EditorConfigCard.KEEP_SCREEN_ON),
+    listOf(EditorConfigCard.CONTROLLER, EditorConfigCard.FLOATING_WINDOW, EditorConfigCard.LONG_PRESS_MENU),
+    listOf(EditorConfigCard.SPLASH, EditorConfigCard.MUSIC, EditorConfigCard.ANNOUNCEMENT, EditorConfigCard.TRANSLATION),
+    listOf(EditorConfigCard.PLUGINS, EditorConfigCard.AD_BLOCK, EditorConfigCard.ACTIVATION),
+    listOf(EditorConfigCard.DNS, EditorConfigCard.DEVICE_DISGUISE, EditorConfigCard.AUTO_START)
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.editorCard(
     card: EditorConfigCard,
     selection: EditorSearchSelection?,
+    appType: AppType,
     external: Boolean,
     content: @Composable () -> Unit
 ) {
-    if (external && !card.isVisible(AppType.WEB, external = true)) return
-    item(key = card) {
+    if (!card.isVisible(appType, external)) return
+    item(key = card, contentType = card) {
         val reveal = selection?.takeIf { it.setting.card == card }?.reveal
-        CompositionLocalProvider(LocalWtaSettingReveal provides reveal, content = content)
+        val group = editorGroups.firstOrNull { card in it }
+            ?.filter { it.isVisible(appType, external) }
+            ?.takeIf { it.size > 1 }
+        val joined = group != null && card != group.first()
+        val shape = group?.let {
+            ListItemDefaults.segmentedShapes(it.indexOf(card), it.size).shape
+        }
+        Column(Modifier.padding(top = if (joined) ListItemDefaults.SegmentedGap else WtaSpacing.CardGap)) {
+            CompositionLocalProvider(
+                LocalSettingGroupShape provides shape,
+                LocalWtaSettingReveal provides reveal,
+                content = content
+            )
+        }
     }
 }
 
 @Composable
 private fun EditorSettingsContent(
     query: String?,
-    sectionJump: ((EditorConfigSection) -> Unit)?,
+    bottomClearance: Dp,
     search: Lazy<EditorSettingsSearch>,
     listState: LazyListState,
     onSelect: (EditorSetting) -> Unit,
@@ -990,27 +962,21 @@ private fun EditorSettingsContent(
             EditorSettingsResults(
                 results = results,
                 state = resultsState,
+                bottomClearance = bottomClearance,
                 modifier = modifier,
                 onSelect = onSelect
             )
         } else {
             holder.SaveableStateProvider("editorCards") {
-                Column(modifier.fillMaxSize()) {
-                    if (sectionJump != null) CommonSectionBar(listState, sectionJump)
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = WtaSpacing.ScreenHorizontal,
-                                end = WtaSpacing.ScreenHorizontal,
-                                top = WtaSpacing.Small,
-                                bottom = WtaSpacing.ScreenVertical
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(if (sectionJump != null) WtaSpacing.CardGap else WtaSpacing.SectionGap),
-                        content = cards
-                    )
-                }
+                LazyColumn(
+                    state = listState,
+                    modifier = modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
+                        bottom = bottomClearance + WtaSpacing.ScreenVertical
+                    ),
+                    content = cards
+                )
             }
         }
     }
@@ -1020,6 +986,7 @@ private fun EditorSettingsContent(
 private fun EditorSettingsResults(
     results: List<EditorSetting>,
     state: LazyListState,
+    bottomClearance: Dp,
     modifier: Modifier,
     onSelect: (EditorSetting) -> Unit
 ) {
@@ -1030,8 +997,8 @@ private fun EditorSettingsResults(
         state = state,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            horizontal = WtaSpacing.ScreenHorizontal,
-            vertical = WtaSpacing.Small
+            start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
+            top = WtaSpacing.Medium, bottom = bottomClearance + WtaSpacing.Medium
         ),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)
     ) {
@@ -1060,7 +1027,9 @@ private fun EditorSettingsResults(
 
 @Composable
 private fun ExportAndPermissionDrawer(
-    listState: LazyListState,
+    expanded: Boolean,
+    onExpand: (Boolean) -> Unit,
+    modifier: Modifier,
     notificationDiscovery: Boolean,
     exportConfig: ApkExportConfig,
     onExportConfigChange: (ApkExportConfig) -> Unit,
@@ -1074,26 +1043,6 @@ private fun ExportAndPermissionDrawer(
     featureDefaults: PermissionFeatureDefaults
 ) {
     val externalBrowser = appType == AppType.WEB && webViewConfig.browserLaunch.external
-    var expanded by rememberWtaSettingExpansion(Strings.apkExportConfig)
-    var bodyHeight by remember { mutableIntStateOf(0) }
-    var openingHeight by remember { mutableIntStateOf(0) }
-    val motion = MaterialTheme.motionScheme
-
-    fun drawerItem() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == EditorConfigCard.EXPORT }
-
-    LaunchedEffect(expanded) {
-        val initialHeight = openingHeight
-        openingHeight = 0
-        if (!expanded || initialHeight == 0 || bodyHeight == 0) return@LaunchedEffect
-        val item = snapshotFlow { drawerItem() }.first { it == null || it.size > initialHeight }
-            ?: return@LaunchedEffect
-        val viewport = listState.layoutInfo
-        val overflow = item.offset + initialHeight + bodyHeight - viewport.viewportEndOffset
-        val roomAbove = item.offset - viewport.viewportStartOffset
-        val distance = minOf(overflow, roomAbove)
-        if (distance > 0) listState.animateScrollBy(distance.toFloat(), motion.defaultSpatialSpec())
-    }
-
     val featureReasons = remember(
         notificationDiscovery,
         exportConfig,
@@ -1110,66 +1059,62 @@ private fun ExportAndPermissionDrawer(
         )
     }
 
-    WtaSettingCard {
-        Column {
+    Box(modifier) {
+        WtaSettingCard {
             WtaChoiceRow(
                 title = Strings.apkExportConfig,
                 subtitle = null,
                 icon = Icons.Outlined.SettingsApplications,
                 value = "",
                 isExpanded = expanded,
-                onClick = {
-                    if (!expanded) openingHeight = drawerItem()?.size ?: 0
-                    expanded = !expanded
-                }
+                onClick = { onExpand(!expanded) }
             )
 
             WtaPersistentExpandedContent(expanded = expanded) {
-                Column(
-                    modifier = Modifier
-                        .onSizeChanged { bodyHeight = it.height }
-                        .padding(
-                            horizontal = WtaSpacing.RowHorizontal,
-                            vertical = WtaSpacing.ContentGap
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
-                ) {
-                    ApkExportSection(
-                        config = exportConfig,
-                        antiCapture = webViewConfig.antiCapture,
-                        onConfigChange = onExportConfigChange,
-                        clientCertificateAuthEnabled = webViewConfig.clientCertificateAuthEnabled,
-                        onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
-                        appType = appType,
-                        externalBrowser = externalBrowser
-                    )
+                ApkExportSection(
+                    config = exportConfig,
+                    antiCapture = webViewConfig.antiCapture,
+                    onConfigChange = onExportConfigChange,
+                    clientCertificateAuthEnabled = webViewConfig.clientCertificateAuthEnabled,
+                    onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange,
+                    appType = appType,
+                    externalBrowser = externalBrowser
+                )
 
-                    if (!externalBrowser) OptimizationSettings(
-                        webViewConfig, exportConfig,
-                        page = appType.usesWebView && webViewConfig.javaScriptEnabled,
-                        change = onOptimizationChange
+                if (!externalBrowser) OptimizationSettings(
+                    webViewConfig, exportConfig,
+                    page = appType.usesWebView && webViewConfig.javaScriptEnabled,
+                    indexed = true,
+                    change = onOptimizationChange
+                )
+                if (!externalBrowser) WtaSection(
+                    title = Strings.capabilityPermissions,
+                    icon = Icons.Outlined.AdminPanelSettings,
+                    summary = Strings.permissionEnabledCount.format(
+                        ExportPermissionCatalog.entries.count { exportConfig.runtimePermissions.exportGranted(it, featureDefaults) }
+                    ),
+                    headerStyle = WtaSectionHeaderStyle.Quiet,
+                    collapsible = true,
+                    initiallyExpanded = false
+                ) {
+                    PermissionConfigPanel(
+                        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                        editor = true,
+                        permissions = exportConfig.runtimePermissions,
+                        onPermissionsTransform = onRuntimePermissionsTransform,
+                        featureReasons = featureReasons,
+                        featureDefaults = featureDefaults
                     )
-                    if (!externalBrowser) WtaSection(
-                        title = Strings.capabilityPermissions,
-                        headerStyle = WtaSectionHeaderStyle.Quiet,
-                        collapsible = true,
-                        initiallyExpanded = false
-                    ) {
-                        PermissionConfigPanel(
-                            permissions = exportConfig.runtimePermissions,
-                            onPermissionsTransform = onRuntimePermissionsTransform,
-                            featureReasons = featureReasons,
-                            featureDefaults = featureDefaults
-                        )
-                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CreateAppBottomBar(
+    containerColor: Color,
     controls: EditControls,
     busy: Boolean,
     canPreview: Boolean,
@@ -1179,13 +1124,17 @@ private fun CreateAppBottomBar(
     onSave: () -> Unit
 ) {
     val compact = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 340f
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .navigationBarsPadding()
-            .padding(horizontal = WtaSpacing.Medium, vertical = WtaSpacing.Small),
-        verticalAlignment = Alignment.CenterVertically
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Medium)
+            .widthIn(max = 520.dp).fillMaxWidth(),
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = containerColor,
+            toolbarContentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        expandedShadowElevation = 5.dp,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
     ) {
         WtaIconButton(
             icon = Icons.AutoMirrored.Outlined.Undo,
@@ -1201,7 +1150,7 @@ private fun CreateAppBottomBar(
         )
         Spacer(Modifier.width(WtaSpacing.Small))
         WtaButton(
-            variant = WtaButtonVariant.Outlined,
+            variant = WtaButtonVariant.Text,
             modifier = Modifier.weight(if (savesBeforePreview) 1.45f else 1f),
             contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Small),
             enabled = canPreview && !busy,
@@ -1247,8 +1196,7 @@ fun BasicInfoCard(
         val appNameBringIntoViewRequester = remember { BringIntoViewRequester() }
         val urlBringIntoViewRequester = remember { BringIntoViewRequester() }
 
-        val common = editState.appType != AppType.WEB
-        val hasUrl = !common || editState.appType == AppType.MULTI_WEB
+        val hasUrl = editState.appType == AppType.WEB || editState.appType == AppType.MULTI_WEB
         val nameField: @Composable () -> Unit = {
             AppNameTextField(
                 value = editState.name,
@@ -1268,17 +1216,42 @@ fun BasicInfoCard(
             )
         }
         Column(
-            modifier = Modifier.padding(
-                horizontal = if (common) 0.dp else WtaSpacing.RowHorizontal,
-                vertical = WtaSpacing.ContentGap
-            ),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)
+            modifier = Modifier.padding(top = WtaSpacing.Small)
         ) {
             IconPickerWithLibrary(
                 appName = editState.name,
                 iconModifier = Modifier.projectIconBounds(sourceId, editState.savedIconPath),
                 iconUri = editState.iconUri,
-                identityField = nameField.takeIf { common },
+                identityField = nameField,
+                addressField = if (hasUrl) ({
+                    WtaTextField(
+                        value = editState.url,
+                        onValueChange = onUrlChange,
+                        label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
+                        placeholder = { Text("https://example.com") },
+                        leadingIcon = { Icon(Icons.Outlined.Link, null) },
+                        trailingIcon = if (editState.url.isNotEmpty()) ({
+                            ToolIconButton({ onUrlChange("") }, Icons.Outlined.Close, Strings.clear)
+                        }) else null,
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = WtaSpacing.RowHorizontal)
+                            .padding(top = WtaSpacing.Medium)
+                            .bringIntoViewRequester(urlBringIntoViewRequester)
+                            .onFocusEvent { focusState ->
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        urlBringIntoViewRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done
+                        )
+                    )
+                }) else null,
                 iconPath = editState.savedIconPath,
                 iconDiscovery = iconDiscovery,
                 iconBackgroundColor = editState.apkExportConfig.iconBackgroundColor,
@@ -1287,32 +1260,6 @@ fun BasicInfoCard(
                 onPreserveIconShapeChange = onPreserveIconShapeChange,
                 onSelectFromLibrary = onSelectIconFromLibrary
             )
-            if (!common) nameField()
-            if (hasUrl) {
-                WtaTextField(
-                    value = editState.url,
-                    onValueChange = onUrlChange,
-                    label = { Text(Strings.labelUrl, modifier = Modifier.wtaSettingAnchor(Strings.labelUrl)) },
-                    placeholder = { Text("https://example.com") },
-                    leadingIcon = { Icon(Icons.Outlined.Link, null) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = if (common) WtaSpacing.RowHorizontal else 0.dp)
-                        .bringIntoViewRequester(urlBringIntoViewRequester)
-                        .onFocusEvent { focusState ->
-                            if (focusState.isFocused) {
-                                coroutineScope.launch {
-                                    urlBringIntoViewRequester.bringIntoView()
-                                }
-                            }
-                        },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done
-                    )
-                )
-            }
         }
     }
 }
@@ -1335,23 +1282,22 @@ fun PwaAnalysisSection(
 
         val isAnalyzing = pwaState is PwaAnalysisState.Analyzing
 
-        FilledTonalButton(
-            onClick = {
-                showResultCard = false
-                viewModel.analyzePwa(editState.url)
-            },
-            enabled = editState.url.isNotBlank() && !isAnalyzing,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(WtaRadius.Button)
-        ) {
-            if (isAnalyzing) {
-                WtaLoadingIndicator(size = 18.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.pwaAnalyzing)
-            } else {
-                Icon(Icons.Outlined.TravelExplore, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.pwaAnalyzeButton, modifier = Modifier.wtaSettingAnchor(Strings.pwaAnalyzeButton))
+        val isReady = editState.url.isNotBlank()
+        WtaSettingCard {
+            WtaSettingRow(
+                title = if (isAnalyzing) Strings.pwaAnalyzing else Strings.pwaAnalyzeButton,
+                iconContent = { ToolGlyph(Icons.Outlined.TravelExplore) },
+                showIconPlate = false,
+                modifier = Modifier.wtaSettingAnchor(Strings.pwaAnalyzeButton),
+                enabled = isReady && !isAnalyzing,
+                onClick = {
+                    showResultCard = false
+                    viewModel.analyzePwa(editState.url)
+                }
+            ) {
+                if (isAnalyzing) WtaLoadingIndicator(size = WtaSize.IconSmall)
+                else Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                    tint = if (isReady) MaterialTheme.colorScheme.primary else LocalContentColor.current)
             }
         }
 
@@ -1402,67 +1348,24 @@ private fun PwaResultCard(
     onDismiss: () -> Unit
 ) {
     WtaSettingCard {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = WtaSpacing.RowHorizontal,
-                vertical = WtaSpacing.RowVertical
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        WtaSettingRow(
+            title = if (result.isPwa) Strings.pwaDetected else Strings.pwaNoneDetected,
+            icon = if (result.isPwa) Icons.Filled.CheckCircle else Icons.Outlined.Info,
+            subtitle = when (result.source) {
+                PwaDataSource.MANIFEST -> Strings.pwaSourceManifest
+                PwaDataSource.META_TAGS -> Strings.pwaSourceMeta
+                PwaDataSource.NONE -> null
+            }
         ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (result.isPwa) Icons.Filled.CheckCircle else Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = if (result.isPwa)
-                            MaterialTheme.colorScheme.primary
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (result.isPwa) Strings.pwaDetected else Strings.pwaNoneDetected,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (result.isPwa)
-                            MaterialTheme.colorScheme.primary
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            Text(
-                text = when (result.source) {
-                    PwaDataSource.MANIFEST -> Strings.pwaSourceManifest
-                    PwaDataSource.META_TAGS -> Strings.pwaSourceMeta
-                    PwaDataSource.NONE -> ""
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            WtaSectionDivider(modifier = Modifier.padding(horizontal = 0.dp))
-
-            result.suggestedName?.let { name ->
-                PwaInfoRow(label = Strings.pwaName, value = name)
-            }
-
+            ToolIconButton(onDismiss, Icons.Outlined.Close, Strings.close)
+        }
+        Column(
+            Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            result.suggestedName?.let { PwaInfoRow(Strings.pwaName, it) }
             result.suggestedIconUrl?.let { url ->
-                PwaInfoRow(label = Strings.pwaIcon, value = if (url.startsWith("data:", true)) url.substringBefore(',').take(40) else url.takeLast(60))
+                PwaInfoRow(Strings.pwaIcon, if (url.startsWith("data:", true)) url.substringBefore(',').take(40) else url)
             }
 
             result.suggestedThemeColor?.let { color ->
@@ -1471,7 +1374,8 @@ private fun PwaResultCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${Strings.pwaThemeColor}: ",
+                        text = Strings.pwaThemeColor,
+                        modifier = Modifier.padding(end = WtaSpacing.Small),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1505,7 +1409,7 @@ private fun PwaResultCard(
             }
 
             result.startUrl?.let { url ->
-                PwaInfoRow(label = Strings.pwaStartUrl, value = url.takeLast(80))
+                PwaInfoRow(label = Strings.pwaStartUrl, value = url)
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -1525,21 +1429,12 @@ private fun PwaResultCard(
 
 @Composable
 private fun PwaInfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = "$label: ",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
+    Column(Modifier.fillMaxWidth().wtaSettingAnchor(label)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        androidx.compose.foundation.text.selection.SelectionContainer {
+            Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -1551,154 +1446,117 @@ fun TranslateCard(
     onEnabledChange: (Boolean) -> Unit,
     onConfigChange: (TranslateConfig) -> Unit
 ) {
-    var langExpanded by remember { mutableStateOf(false) }
-    var engineExpanded by remember { mutableStateOf(false) }
-
-    val languageOptions = TranslateLanguage.entries.toList()
-
-    val engineOptions = TranslateEngine.entries.toList()
-
-    WtaSettingCard(modifier = Modifier.fillMaxWidth()) {
+    WtaSettingCard {
         WtaToggleRow(
             icon = Icons.Outlined.Translate,
             title = Strings.autoTranslate,
             checked = enabled,
             onCheckedChange = onEnabledChange
         )
-
         AnimatedVisibility(
             visible = wtaSettingChildrenVisible(Strings.autoTranslate, enabled),
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
-            Column {
-                WtaSectionDivider()
-                Column(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.RowHorizontal,
-                        vertical = WtaSpacing.ContentGap
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                if (LocalShowDescriptions.current) {
-                    Text(
-                        text = Strings.autoTranslateHint,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(
+                modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+            ) {
+                val language: @Composable (Modifier) -> Unit = { modifier ->
+                    TranslationSelector(
+                        Strings.translateTargetLanguage, config.targetLanguage.displayName, enabled,
+                        TranslateLanguage.entries.map { it.displayName },
+                        config.targetLanguage.ordinal, modifier, TranslateLanguage.entries.map { it.code }
+                    ) { onConfigChange(config.copy(targetLanguage = TranslateLanguage.entries[it])) }
                 }
-
-                ExposedDropdownMenuBox(
-                    expanded = langExpanded,
-                    onExpandedChange = { langExpanded = it }
-                ) {
-                    WtaTextField(
-                        value = "${config.targetLanguage.displayName} (${config.targetLanguage.code})",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(Strings.translateTargetLanguage, modifier = Modifier.wtaSettingAnchor(Strings.translateTargetLanguage)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = langExpanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = langExpanded,
-                        onDismissRequest = { langExpanded = false }
-                    ) {
-                        languageOptions.forEach { language ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text(language.displayName)
-                                        Text(
-                                            text = language.code,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    onConfigChange(config.copy(targetLanguage = language))
-                                    langExpanded = false
-                                },
-                                leadingIcon = {
-                                    if (language == config.targetLanguage) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            )
+                val engine: @Composable (Modifier) -> Unit = { modifier ->
+                    TranslationSelector(
+                        Strings.translateEngine, config.preferredEngine.displayName, enabled,
+                        TranslateEngine.entries.map { it.displayName },
+                        config.preferredEngine.ordinal, modifier
+                    ) { onConfigChange(config.copy(preferredEngine = TranslateEngine.entries[it])) }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth < 286.dp * LocalDensity.current.fontScale) {
+                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                            language(Modifier.fillMaxWidth())
+                            engine(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                        ) {
+                            language(Modifier.weight(1f).fillMaxHeight())
+                            engine(Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                 }
+                if (enabled) TranslationSample(config)
+                WtaOptionGrid(
+                    listOf(
+                        WtaOption(Strings.showTranslateButton, config.showFloatingButton, Icons.Outlined.SmartButton,
+                            Strings.translateFloatOption, enabled) { onConfigChange(config.copy(showFloatingButton = it)) },
+                        WtaOption(Strings.autoTranslateOnLoad, config.autoTranslateOnLoad, Icons.Outlined.Sync,
+                            Strings.translateLoadOption, enabled) { onConfigChange(config.copy(autoTranslateOnLoad = it)) }
+                    ), 2
+                )
+            }
+        }
+    }
+}
 
-                ExposedDropdownMenuBox(
-                    expanded = engineExpanded,
-                    onExpandedChange = { engineExpanded = it }
-                ) {
-                    WtaTextField(
-                        value = config.preferredEngine.displayName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(Strings.translateEngine, modifier = Modifier.wtaSettingAnchor(Strings.translateEngine)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = engineExpanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = engineExpanded,
-                        onDismissRequest = { engineExpanded = false }
-                    ) {
-                        engineOptions.forEach { engine ->
-                            DropdownMenuItem(
-                                text = { Text(engine.displayName) },
-                                onClick = {
-                                    onConfigChange(config.copy(preferredEngine = engine))
-                                    engineExpanded = false
-                                },
-                                leadingIcon = {
-                                    if (engine == config.preferredEngine) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            )
-                        }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TranslationSelector(
+    title: String,
+    value: String,
+    enabled: Boolean,
+    items: List<String>,
+    selected: Int,
+    modifier: Modifier,
+    codes: List<String>? = null,
+    onSelect: (Int) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = { open = true }, enabled = enabled,
+        modifier = modifier.wtaSettingAnchor(title).heightIn(min = 56.dp),
+        shape = MaterialTheme.shapes.medium, color = Color.Transparent
+    ) {
+        Row(Modifier.padding(vertical = WtaSpacing.Tiny), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                Text(value, style = MaterialTheme.typography.titleSmall)
+            }
+            Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(20.dp))
+        }
+    }
+    if (!open) return
+    HostModalSheet(onDismiss = { open = false }) {
+        var query by rememberSaveable { mutableStateOf("") }
+        val term = query.trim()
+        val matches = items.indices.filter { items[it].contains(term, true) || codes?.get(it)?.contains(term, true) == true }
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (codes != null) {
+                WtaSearchField(query, { query = it })
+            }
+            if (matches.isEmpty()) Text(Strings.noSearchResult, color = colors.onSurfaceVariant)
+            key(term) {
+                val state = rememberLazyListState(initialFirstVisibleItemIndex = if (term.isBlank()) (selected - 2).coerceAtLeast(0) else 0)
+                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = state) {
+                    items(matches, key = { it }) { index ->
+                        WtaSelectableRow(title = items[index], subtitle = codes?.get(index), selected = index == selected,
+                            onClick = {
+                                open = false
+                                onSelect(index)
+                            })
                     }
                 }
-
-                }
-                WtaSectionDivider()
-
-                WtaToggleRow(
-                    icon = Icons.Outlined.SmartButton,
-                    title = Strings.showTranslateButton,
-                    subtitle = Strings.showTranslateButtonHint.ifDescriptionsShown(),
-                    checked = config.showFloatingButton,
-                    onCheckedChange = { onConfigChange(config.copy(showFloatingButton = it)) }
-                )
-                WtaSectionDivider()
-
-                WtaToggleRow(
-                    icon = Icons.Outlined.Sync,
-                    title = Strings.autoTranslateOnLoad,
-                    subtitle = Strings.autoTranslateOnLoadHint.ifDescriptionsShown(),
-                    checked = config.autoTranslateOnLoad,
-                    onCheckedChange = { onConfigChange(config.copy(autoTranslateOnLoad = it)) }
-                )
             }
         }
     }

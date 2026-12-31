@@ -1,51 +1,73 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.screens
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.animation.CardCollapseTransition
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.text.HtmlCompat
+import com.webtoapp.core.announcement.palette
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.ui.theme.ifDescriptionsShown
-import com.webtoapp.data.model.*
-import com.webtoapp.ui.components.*
-import com.webtoapp.ui.components.announcement.AnnouncementDialog
-import com.webtoapp.ui.components.announcement.AnnouncementConfig
-import com.webtoapp.ui.components.announcement.AnnouncementTemplateSelector
-import com.webtoapp.ui.components.announcement.toStoredTemplate
-import com.webtoapp.ui.components.announcement.toUiTemplate
+import com.webtoapp.data.model.Announcement
+import com.webtoapp.data.model.AnnouncementTemplateType
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.components.announcement.*
 import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.viewmodel.EditState
+import com.webtoapp.util.BoundedBitmaps
+import com.webtoapp.util.IconStorage
 
-@OptIn(ExperimentalMaterial3Api::class)
+internal fun announcementStyles() = listOf(
+    AnnouncementTemplateType.XIAOHONGSHU to Strings.announcementSunrise,
+    AnnouncementTemplateType.DARK to Strings.announcementMoon,
+    AnnouncementTemplateType.NATURE to Strings.announcementForest,
+    AnnouncementTemplateType.GRADIENT to Strings.announcementSilk,
+    AnnouncementTemplateType.NEON to Strings.announcementCity,
+    AnnouncementTemplateType.GLASSMORPHISM to Strings.announcementGlass,
+    AnnouncementTemplateType.CUTE to Strings.announcementFloral,
+    AnnouncementTemplateType.ELEGANT to Strings.announcementGold,
+    AnnouncementTemplateType.FESTIVE to Strings.announcementFestival,
+    AnnouncementTemplateType.MINIMAL to Strings.announcementSimple
+)
+
 @Composable
 fun AnnouncementCard(
     editState: EditState,
     onEnabledChange: (Boolean) -> Unit,
     onAnnouncementChange: (Announcement) -> Unit
-) {
-    AnnouncementCard(
-        enabled = editState.announcementEnabled,
-        announcement = editState.announcement,
-        onEnabledChange = onEnabledChange,
-        onAnnouncementChange = onAnnouncementChange
-    )
-}
+) = AnnouncementCard(editState.announcementEnabled, editState.announcement, onEnabledChange, onAnnouncementChange)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnnouncementCard(
     enabled: Boolean,
@@ -53,454 +75,275 @@ fun AnnouncementCard(
     onEnabledChange: (Boolean) -> Unit,
     onAnnouncementChange: (Announcement) -> Unit
 ) {
-    var showPreview by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    val iconPickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
-    ) { uri: android.net.Uri? ->
-        uri?.let {
-            try {
-                val savedPath = com.webtoapp.util.IconStorage.saveIconFromUri(context, it)
-                if (savedPath != null) {
-                    onAnnouncementChange(announcement.copy(customIconPath = savedPath))
-                }
-            } catch (_: Exception) {}
-        }
-    }
-
-    val previewBitmap = remember(announcement.customIconPath) {
-        announcement.customIconPath?.let { p ->
-            try { com.webtoapp.util.BoundedBitmaps.decodeBoundedBitmapFile(p) } catch (e: Exception) { null }
-        }
-    }
-
-    if (showPreview && (announcement.title.isNotBlank() || announcement.content.isNotBlank())) {
-        AnnouncementDialog(
-            config = AnnouncementConfig(
-                announcement = announcement,
-                template = announcement.template.toUiTemplate(),
-                customIconBitmap = previewBitmap
-            ),
-            onDismiss = { showPreview = false },
-            onLinkClick = {  }
-        )
-    }
-
     WtaSettingCard {
         WtaToggleRow(
-            icon = Icons.Outlined.Campaign,
-            title = Strings.popupAnnouncement,
-            checked = enabled,
-            onCheckedChange = onEnabledChange
+            icon = Icons.Outlined.Campaign, title = Strings.popupAnnouncement,
+            checked = enabled, onCheckedChange = onEnabledChange
         )
-
         AnimatedVisibility(
             visible = wtaSettingChildrenVisible(Strings.popupAnnouncement, enabled),
-            enter = CardExpandTransition,
-            exit = CardCollapseTransition
+            enter = CardExpandTransition, exit = CardCollapseTransition
         ) {
-            Column {
-                WtaSectionDivider()
-
-                Column(
-                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-
-                    AnnouncementTemplateSelector(
-                        selectedTemplate = announcement.template.toUiTemplate(),
-                        onTemplateSelected = { template ->
-                            onAnnouncementChange(
-                                announcement.copy(
-                                    template = template.toStoredTemplate()
-                                )
-                            )
-                        }
-                    )
+            Column(Modifier.padding(bottom = WtaSpacing.ContentGap)) {
+                val sample = announcement.title.isBlank() && announcement.content.isBlank()
+                val display = if (sample) announcement.copy(
+                    title = Strings.announcementWelcome, content = Strings.announcementWelcomeText
+                ) else announcement
+                val bitmap = remember(announcement.customIconPath) {
+                    announcement.customIconPath?.let { BoundedBitmaps.decodeBoundedBitmapFile(it) }
                 }
-
-                WtaToggleRow(
-                    icon = Icons.Outlined.Image,
-                    title = Strings.announcementShowIcon,
-                    subtitle = Strings.announcementShowIconHint.ifDescriptionsShown(),
-                    checked = announcement.showIcon,
-                    onCheckedChange = {
-                        onAnnouncementChange(announcement.copy(showIcon = it))
-                    }
-                )
-
-                AnimatedVisibility(visible = announcement.showIcon) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = WtaSpacing.RowHorizontal),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val bitmap = previewBitmap
-                            if (bitmap != null) {
-                                androidx.compose.foundation.Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(MaterialTheme.shapes.medium),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Outlined.Campaign,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-
-                        if (announcement.customIconPath != null) {
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { iconPickerLauncher.launch("image/*") },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(Strings.announcementCustomIcon, modifier = Modifier.wtaSettingAnchor(Strings.announcementCustomIcon))
-                            }
-                            androidx.compose.material3.TextButton(
-                                onClick = {
-                                    onAnnouncementChange(announcement.copy(customIconPath = null))
-                                }
-                            ) {
-                                Text(
-                                    Strings.announcementRemoveCustomIcon,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        } else {
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { iconPickerLauncher.launch("image/*") },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Outlined.AddPhotoAlternate, null, Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(Strings.announcementCustomIcon, modifier = Modifier.wtaSettingAnchor(Strings.announcementCustomIcon))
-                            }
-                        }
+                val config = AnnouncementConfig(display, bitmap)
+                var preview by rememberSaveable { mutableStateOf(false) }
+                if (preview) {
+                    AnnouncementDialog(config, onDismiss = { preview = false },
+                        onLinkClick = { preview = false })
+                }
+                AnnouncementProof(config, sample) { preview = true }
+                WtaEditorPanels(
+                    listOf(Strings.announcementWriting, Strings.announcementDesign, Strings.announcementButtons, Strings.announcementTiming),
+                    listOf(
+                        listOf(Strings.announcementTitle, Strings.announcementContent, Strings.announcementContentHtml),
+                        listOf(Strings.fwSectionAppearance, Strings.selectAnnouncementStyle, Strings.announcementShowIcon, Strings.announcementCustomIcon),
+                        listOf(Strings.linkUrl, Strings.linkButtonText, Strings.announcementClose, Strings.displayFrequency, Strings.announcementConfirm, Strings.announcementOptOut),
+                        listOf(Strings.announcementTriggerSettings, Strings.announcementTriggerInterval,
+                            Strings.announcementTriggerOnLaunch, Strings.announcementTriggerOnNoNetwork)
+                    )
+                ) { page ->
+                    when (page) {
+                        0 -> AnnouncementWriting(announcement, sample, onAnnouncementChange)
+                        1 -> AnnouncementDesign(announcement, config, onAnnouncementChange)
+                        2 -> AnnouncementActions(announcement, onAnnouncementChange)
+                        3 -> AnnouncementTiming(announcement, onAnnouncementChange)
                     }
                 }
+            }
+        }
+    }
+}
 
-                Column(
-                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    WtaTextField(
-                        value = announcement.title,
-                        onValueChange = {
-                            onAnnouncementChange(announcement.copy(title = it))
-                        },
-                        label = { Text(Strings.announcementTitle, modifier = Modifier.wtaSettingAnchor(Strings.announcementTitle)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    WtaTextField(
-                        value = announcement.content,
-                        onValueChange = {
-                            onAnnouncementChange(announcement.copy(content = it))
-                        },
-                        label = { Text(Strings.announcementContent, modifier = Modifier.wtaSettingAnchor(Strings.announcementContent)) },
-                        supportingText = {
-                            if (!announcement.contentIsHtml) {
-                                Text(
-                                    "${announcement.content.length}/500",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (announcement.content.length > 500)
-                                        MaterialTheme.colorScheme.error
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        },
-                        minLines = 3,
-                        maxLines = if (announcement.contentIsHtml) 10 else 5,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+@Composable
+private fun AnnouncementProof(config: AnnouncementConfig, sample: Boolean, preview: () -> Unit) {
+    val note = config.announcement
+    val art = note.template.palette(MaterialTheme.colorScheme)
+    val paper = art.paper.announcementColor()
+    val ink = art.ink.announcementColor()
+    val accent = art.accent.announcementColor()
+    val summary = remember(note.contentIsHtml, note.content) {
+        if (note.contentIsHtml) HtmlCompat.fromHtml(note.content.take(4096), HtmlCompat.FROM_HTML_MODE_COMPACT)
+            .toString().trim() else note.content
+    }
+    Surface(
+        onClick = preview, modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
+            .wtaSettingAnchor(Strings.previewAnnouncementEffect),
+        color = paper, contentColor = ink, shape = MaterialTheme.shapes.large
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (note.showIcon) AnnouncementBadge(config, accent, Modifier.size(38.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(note.title.ifBlank { Strings.popupAnnouncement }, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = art.weight, fontFamily = art.typeface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (summary.isNotBlank()) Text(summary, color = ink.copy(alpha = .76f),
+                    style = MaterialTheme.typography.bodySmall, fontFamily = art.typeface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!note.linkUrl.isNullOrBlank()) Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Outlined.OpenInNew, null, Modifier.size(15.dp), tint = accent)
+                    Text(note.linkText?.ifBlank { null } ?: Strings.viewDetails, color = accent,
+                        style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+            Column(Modifier.widthIn(max = 88.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Outlined.Visibility, null, Modifier.size(20.dp), tint = accent)
+                Text(if (sample) Strings.announcementSample else Strings.preview, style = MaterialTheme.typography.labelMedium,
+                    color = accent, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
+}
 
-                WtaToggleRow(
-                    icon = Icons.Outlined.Code,
-                    title = Strings.announcementContentHtml,
-                    subtitle = Strings.announcementContentHtmlDesc.ifDescriptionsShown(),
-                    checked = announcement.contentIsHtml,
-                    onCheckedChange = {
-                        onAnnouncementChange(announcement.copy(contentIsHtml = it))
-                    }
-                )
+@Composable
+private fun AnnouncementWriting(note: Announcement, sample: Boolean, change: (Announcement) -> Unit) {
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+        WtaTextField(note.title, { change(note.copy(title = it)) },
+            Modifier.fillMaxWidth().wtaSettingAnchor(Strings.announcementTitle),
+            label = Strings.announcementTitle, singleLine = true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).wtaSettingAnchor(Strings.announcementContentHtml)) {
+                WtaAdaptiveChoices(listOf(Strings.announcementPlainText, "HTML"), if (note.contentIsHtml) 1 else 0, true) {
+                    change(note.copy(contentIsHtml = it == 1))
+                }
+            }
+            if (sample) TextButton(onClick = {
+                change(note.copy(title = Strings.announcementWelcome, content = Strings.announcementWelcomeText))
+            }, modifier = Modifier.widthIn(max = 124.dp)) { Text(Strings.announcementUseWelcome) }
+            else if (!note.contentIsHtml) Text("${note.content.length}/500", style = MaterialTheme.typography.labelMedium,
+                color = if (note.content.length > 500) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (note.contentIsHtml) {
+            AnnouncementMarkup(note.content) { change(note.copy(content = it)) }
+            if (LocalShowDescriptions.current) Text(Strings.announcementContentHtmlDesc,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            WtaTextField(note.content, { change(note.copy(content = it)) },
+                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.announcementContent),
+                label = Strings.announcementContent, minLines = 3, maxLines = 7,
+                textStyle = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
 
-                Column(
-                    modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    WtaTextField(
-                        value = announcement.linkUrl ?: "",
-                        onValueChange = {
-                            onAnnouncementChange(announcement.copy(linkUrl = it.ifBlank { null }))
-                        },
-                        label = { Text(Strings.linkUrl, modifier = Modifier.wtaSettingAnchor(Strings.linkUrl)) },
-                        placeholder = { Text("https://...") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+@Composable
+private fun AnnouncementMarkup(source: String, change: (String) -> Unit) {
+    var editor by remember { mutableStateOf(TextFieldValue(source)) }
+    val value = if (editor.text == source) editor else TextFieldValue(source, TextRange(source.length))
+    fun update(next: TextFieldValue) {
+        editor = next
+        if (source != next.text) change(next.text)
+    }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    Column(Modifier.wtaSettingAnchor(Strings.announcementContent)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("b", "i", "h2", "p", "br", "ul", "blockquote").forEach { tag ->
+                TextButton(onClick = {
+                    val start = value.selection.min
+                    val end = value.selection.max
+                    val open = if (tag == "ul") "<ul><li>" else "<$tag>"
+                    val close = when (tag) { "br" -> ""; "ul" -> "</li></ul>"; else -> "</$tag>" }
+                    val text = value.text.replaceRange(start, end, open + value.text.substring(start, end) + close)
+                    update(TextFieldValue(text, TextRange(start + open.length, end + open.length)))
+                    focus.requestFocus()
+                }, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.defaultMinSize(minWidth = 42.dp)) {
+                    Text("<$tag>", fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+        TextField(value, ::update, Modifier.fillMaxWidth().focusRequester(focus),
+            label = { Text(Strings.announcementContent) }, minLines = 3, maxLines = 9,
+            shape = MaterialTheme.shapes.medium,
+            colors = TextFieldDefaults.colors(
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+            ),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
+    }
+}
 
-                    AnimatedVisibility(
-                        visible = !announcement.linkUrl.isNullOrBlank()
-                    ) {
-                        WtaTextField(
-                            value = announcement.linkText ?: "",
-                            onValueChange = {
-                                onAnnouncementChange(announcement.copy(linkText = it.ifBlank { null }))
+@Composable
+private fun AnnouncementDesign(note: Announcement, config: AnnouncementConfig, change: (Announcement) -> Unit) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val saved = IconStorage.saveIconFromUri(context, uri)
+            if (saved != null) change(note.copy(customIconPath = saved))
+            else android.widget.Toast.makeText(context, Strings.failedSaveIcon, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val styles = announcementStyles()
+    val columns = if (LocalDensity.current.fontScale > 1.12f || styles.any { it.second.length > 3 }) 2 else 5
+    Column(Modifier.fillMaxWidth().wtaSettingAnchor(Strings.fwSectionAppearance)) {
+        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            styles.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    group.forEach { (style, label) ->
+                        val art = style.palette(MaterialTheme.colorScheme)
+                        val active = style == note.template
+                        TonalToggleButton(
+                            checked = active, onCheckedChange = { if (it) change(note.copy(template = style)) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
+                                role = Role.RadioButton
+                                selected = active
                             },
-                            label = { Text(Strings.linkButtonText, modifier = Modifier.wtaSettingAnchor(Strings.linkButtonText)) },
-                            placeholder = { Text(Strings.viewDetails) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    WtaButton(
-                        variant = WtaButtonVariant.Outlined,
-                        onClick = { showPreview = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = announcement.title.isNotBlank() || announcement.content.isNotBlank()
-                    ) {
-                        Icon(Icons.Outlined.Preview, null, Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(Strings.previewAnnouncementEffect, modifier = Modifier.wtaSettingAnchor(Strings.previewAnnouncementEffect))
-                    }
-
-                    Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-                }
-
-                WtaSectionDivider()
-
-                AnnouncementTriggerSection(
-                    announcement = announcement,
-                    onAnnouncementChange = onAnnouncementChange
-                )
-
-                WtaSectionDivider()
-
-                AnnouncementAdvancedSection(
-                    announcement = announcement,
-                    onAnnouncementChange = onAnnouncementChange
-                )
-
-                Spacer(modifier = Modifier.height(WtaSpacing.ContentGap))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AnnouncementTriggerSection(
-    announcement: Announcement,
-    onAnnouncementChange: (Announcement) -> Unit
-) {
-    var expanded by rememberWtaSettingExpansion(Strings.announcementTriggerSettings)
-
-    WtaChoiceRow(
-        title = Strings.announcementTriggerSettings,
-        icon = Icons.Outlined.AccessTime,
-        value = "",
-        isExpanded = expanded,
-        onClick = { expanded = !expanded }
-    )
-
-    AnimatedVisibility(
-        visible = expanded,
-        enter = CardExpandTransition,
-        exit = CardCollapseTransition
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            WtaToggleRow(
-                title = Strings.announcementTriggerOnLaunch,
-                subtitle = Strings.announcementTriggerOnLaunchHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.RocketLaunch,
-                checked = announcement.triggerOnLaunch,
-                onCheckedChange = {
-                    onAnnouncementChange(announcement.copy(triggerOnLaunch = it))
-                }
-            )
-
-            WtaToggleRow(
-                title = Strings.announcementTriggerOnNoNetwork,
-                subtitle = Strings.announcementTriggerOnNoNetworkHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.CloudOff,
-                checked = announcement.triggerOnNoNetwork,
-                onCheckedChange = {
-                    onAnnouncementChange(announcement.copy(triggerOnNoNetwork = it))
-                }
-            )
-
-            var intervalExpanded by remember { mutableStateOf(false) }
-            val intervalOptions = listOf(0, 1, 3, 5, 10, 15, 30, 60)
-
-            WtaSettingRow(
-                title = Strings.announcementTriggerInterval,
-                subtitle = Strings.announcementTriggerIntervalHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.Timer
-            ) {
-                ExposedDropdownMenuBox(
-                    expanded = intervalExpanded,
-                    onExpandedChange = { intervalExpanded = it },
-                    modifier = Modifier.width(110.dp)
-                ) {
-                    FilledTonalButton(
-                        onClick = { intervalExpanded = true },
-                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(WtaRadius.Button)
-                    ) {
-                        Text(
-                            if (announcement.triggerIntervalMinutes == 0)
-                                Strings.announcementIntervalDisabled
-                            else
-                                "${announcement.triggerIntervalMinutes} ${Strings.minutesShort}",
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = intervalExpanded)
-                    }
-                    ExposedDropdownMenu(
-                        expanded = intervalExpanded,
-                        onDismissRequest = { intervalExpanded = false }
-                    ) {
-                        intervalOptions.forEach { interval ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (interval == announcement.triggerIntervalMinutes) {
-                                            Icon(
-                                                Icons.Filled.Check, null,
-                                                modifier = Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                        }
-                                        Text(
-                                            if (interval == 0) Strings.announcementIntervalDisabled
-                                            else "$interval ${Strings.minutesShort}"
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    onAnnouncementChange(announcement.copy(triggerIntervalMinutes = interval))
-                                    intervalExpanded = false
-                                }
-                            )
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            shapes = ToggleButtonDefaults.shapes(checkedShape = androidx.compose.foundation.shape.CircleShape),
+                            colors = tonalChoiceColors()
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, fontFamily = art.typeface,
+                                fontWeight = art.weight, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
+                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-
-            AnimatedVisibility(
-                visible = announcement.triggerIntervalMinutes > 0
-            ) {
-                WtaToggleRow(
-                    title = Strings.announcementTriggerIntervalIncludeLaunch,
-                    icon = Icons.Outlined.PlayCircle,
-                    checked = announcement.triggerIntervalIncludeLaunch,
-                    onCheckedChange = {
-                        onAnnouncementChange(announcement.copy(triggerIntervalIncludeLaunch = it))
-                    }
-                )
-            }
-
-            WtaSectionDivider()
-
-            Text(
-                Strings.displayFrequency,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(
-                    start = WtaSpacing.RowHorizontal,
-                    top = WtaSpacing.ContentGap,
-                    bottom = WtaSpacing.ContentGap
-                )
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = WtaSpacing.RowHorizontal),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
-                WtaChip(
-                    selected = announcement.showOnce,
-                    onClick = { onAnnouncementChange(announcement.copy(showOnce = true)) },
-                    label = Strings.showOnce,
-                    showSelectedCheck = false
-                )
-                WtaChip(
-                    selected = !announcement.showOnce,
-                    onClick = { onAnnouncementChange(announcement.copy(showOnce = false)) },
-                    label = Strings.everyLaunch,
-                    showSelectedCheck = false
-                )
+        }
+        WtaToggleRow(icon = Icons.Outlined.Image, title = Strings.announcementShowIcon,
+            checked = note.showIcon, onCheckedChange = { change(note.copy(showIcon = it)) })
+        if (wtaSettingChildrenVisible(Strings.announcementShowIcon, note.showIcon)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AnnouncementBadge(config, colors.primary, Modifier.size(40.dp))
+                TextButton(onClick = { picker.launch("image/*") },
+                    modifier = Modifier.weight(1f).wtaSettingAnchor(Strings.announcementCustomIcon)) {
+                    Text(Strings.announcementCustomIcon)
+                }
+                if (note.customIconPath != null) IconButton(onClick = { change(note.copy(customIconPath = null)) }) {
+                    Icon(Icons.Outlined.DeleteOutline, Strings.announcementRemoveCustomIcon, tint = colors.error)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AnnouncementAdvancedSection(
-    announcement: Announcement,
-    onAnnouncementChange: (Announcement) -> Unit
-) {
-    var expanded by rememberWtaSettingExpansion(Strings.announcementAdvancedOptions)
+private fun AnnouncementActions(note: Announcement, change: (Announcement) -> Unit) {
+    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+        WtaTextField(note.linkUrl.orEmpty(), { change(note.copy(linkUrl = it.ifBlank { null })) },
+            Modifier.fillMaxWidth().wtaSettingAnchor(Strings.linkUrl),
+            label = Strings.linkUrl, placeholder = "https://…", leadingIcon = Icons.Outlined.Link, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        AnimatedVisibility(wtaSettingChildrenVisible(Strings.linkUrl, !note.linkUrl.isNullOrBlank()),
+            enter = CardExpandTransition, exit = CardCollapseTransition) {
+            WtaTextField(note.linkText.orEmpty(), { change(note.copy(linkText = it.ifBlank { null })) },
+                Modifier.fillMaxWidth().wtaSettingAnchor(Strings.linkButtonText),
+                label = Strings.linkButtonText, placeholder = Strings.viewDetails, singleLine = true)
+        }
+        WtaLabeledChoices(Strings.displayFrequency, listOf(Strings.showOnce, Strings.announcementRepeat),
+            if (note.showOnce) 0 else 1) { change(note.copy(showOnce = it == 0)) }
+        Text(Strings.announcementClose, Modifier.wtaSettingAnchor(Strings.announcementClose),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        WtaOptionGrid(listOf(
+            WtaOption(Strings.announcementConfirm, note.requireConfirmation) { change(note.copy(requireConfirmation = it)) },
+            WtaOption(Strings.announcementOptOut, !note.showOnce && note.allowNeverShow, enabled = !note.showOnce) {
+                change(note.copy(allowNeverShow = it))
+            }
+        ), 2)
+    }
+}
 
-    WtaChoiceRow(
-        title = Strings.announcementAdvancedOptions,
-        icon = Icons.Outlined.Tune,
-        value = "",
-        isExpanded = expanded,
-        onClick = { expanded = !expanded }
-    )
-
-    AnimatedVisibility(
-        visible = expanded,
-        enter = CardExpandTransition,
-        exit = CardCollapseTransition
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            WtaToggleRow(
-                title = Strings.announcementRequireConfirmLabel,
-                subtitle = Strings.announcementRequireConfirmHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.TaskAlt,
-                checked = announcement.requireConfirmation,
-                onCheckedChange = {
-                    onAnnouncementChange(announcement.copy(requireConfirmation = it))
+@Composable
+private fun AnnouncementTiming(note: Announcement, change: (Announcement) -> Unit) {
+    val intervals = (listOf(0, 1, 3, 5, 10, 15, 30, 60) + note.triggerIntervalMinutes).distinct().sorted()
+    Column(Modifier.wtaSettingAnchor(Strings.announcementTriggerSettings)) {
+        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+            WtaOptionGrid(listOf(
+                WtaOption(Strings.announcementTriggerOnLaunch, note.triggerOnLaunch, Icons.Outlined.RocketLaunch) {
+                    change(note.copy(triggerOnLaunch = it))
+                },
+                WtaOption(Strings.announcementTriggerOnNoNetwork, note.triggerOnNoNetwork, Icons.Outlined.CloudOff) {
+                    change(note.copy(triggerOnNoNetwork = it))
                 }
-            )
-
-            WtaToggleRow(
-                title = Strings.announcementAllowNeverShowLabel,
-                subtitle = Strings.announcementAllowNeverShowHint.ifDescriptionsShown(),
-                icon = Icons.Outlined.VisibilityOff,
-                checked = announcement.allowNeverShow,
-                onCheckedChange = {
-                    onAnnouncementChange(announcement.copy(allowNeverShow = it))
-                }
-            )
+            ), 2)
+            Text(Strings.announcementTriggerInterval, Modifier.wtaSettingAnchor(Strings.announcementTriggerInterval),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            WtaOptionGrid(intervals.map { minutes ->
+                WtaOption(if (minutes == 0) Strings.announcementIntervalDisabled else "$minutes ${Strings.minutesShort}",
+                    note.triggerIntervalMinutes == minutes) { change(note.copy(triggerIntervalMinutes = minutes)) }
+            }, 4, singleChoice = true, compact = true)
+            if (!note.triggerOnLaunch && !note.triggerOnNoNetwork && note.triggerIntervalMinutes == 0) {
+                Text(Strings.announcementNoTrigger, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        if (wtaSettingChildrenVisible(Strings.announcementTriggerInterval, note.triggerIntervalMinutes > 0)) {
+            WtaToggleRow(title = Strings.announcementTriggerIntervalIncludeLaunch,
+                subtitle = Strings.announcementTriggerIntervalHint.ifDescriptionsShown(),
+                enabled = note.triggerIntervalMinutes > 0, icon = Icons.Outlined.PlayCircle,
+                checked = note.triggerIntervalIncludeLaunch,
+                onCheckedChange = { change(note.copy(triggerIntervalIncludeLaunch = it)) })
         }
     }
 }

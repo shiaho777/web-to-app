@@ -1,16 +1,25 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.components.ColorPickerDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
@@ -45,37 +54,90 @@ internal fun BrowserLaunchCard(state: EditState, project: WebApp?, change: (Brow
     val index = modes.indexOf(config.mode).coerceAtLeast(0)
     WtaSettingCard {
         WtaSettingRow(
-            title = Strings.webLaunchMode,
-            subtitle = titles[index].ifDescriptionsShown(),
-            icon = Icons.Outlined.Language
+            title = Strings.webLaunchMode, icon = Icons.Outlined.Language,
+            subtitle = if (config.mode == BrowserLaunchConfig.TWA) titles[index].ifDescriptionsShown() else null
         )
         Column(
-            Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+            Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
-            WtaSegmentedRow(
-                options = listOf(Strings.webLaunchEmbedded, "TWA", "Custom Tabs"),
-                selectedIndex = index,
-                onSelect = { change(config.copy(mode = modes[it])) }
-            )
+            WtaVisualChoices(
+                listOf(titles.first(), "TWA", "Custom Tabs"), index,
+                { change(config.copy(mode = modes[it])) }
+            ) { mode, tint ->
+                val toolbar = if (mode == 0) tint else toolbarColor(config.toolbarColor) ?: tint
+                val ink = if (toolbar.luminance() > .179f) Color.Black else Color.White
+                Canvas(Modifier.size(42.dp, 32.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    drawRoundRect(tint.copy(alpha = .13f), cornerRadius = CornerRadius(4.dp.toPx()))
+                    if (mode == 2) {
+                        drawRoundRect(toolbar, size = Size(w, h * .27f), cornerRadius = CornerRadius(2.dp.toPx()))
+                        drawCircle(ink, w * .036f, Offset(w * .1f, h * .135f))
+                        drawRect(ink.copy(alpha = .86f), Offset(w * .23f, h * .11f), Size(w * .52f, h * .05f))
+                    }
+                    val y = if (mode == 2) .38f else .13f
+                    drawRoundRect(tint.copy(alpha = .55f), Offset(w * .1f, h * y), Size(w * .8f, h * .24f),
+                        CornerRadius(1.5.dp.toPx()))
+                    repeat(if (mode == 1) 3 else 2) { line ->
+                        drawRect(tint, Offset(w * .1f, h * (y + .34f + line * .13f)), Size(w * (.77f - line * .16f), h * .055f))
+                    }
+                    if (mode == 0) drawRect(tint, Offset(w * .1f, h * .8f), Size(w * .8f, h * .09f))
+                }
+            }
             if (config.external && LocalShowDescriptions.current) {
                 Text(Strings.webLaunchHint, style = MaterialTheme.typography.bodySmall)
             }
-            if (!config.valid(url)) Text(Strings.webLaunchInvalid, color = MaterialTheme.colorScheme.error)
+            if (config.external && state.url.isNotBlank() && config.target(url) == null) {
+                Text(
+                    if (config.mode == BrowserLaunchConfig.TWA) Strings.webLaunchInvalid else Strings.pleaseEnterValidUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
         AnimatedVisibility(config.external, enter = CardExpandTransition, exit = CardCollapseTransition) {
             Column {
-                BrowserPicker(config, change)
-                WtaTextFieldRow(Strings.webLaunchColor, config.toolbarColor, {
-                    change(config.copy(toolbarColor = it.trim()))
-                }, placeholder = "#3367D6")
+                Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                    BrowserPicker(config, change)
+                    var picking by remember { mutableStateOf(false) }
+                    val swatch = toolbarColor(config.toolbarColor)
+                    WtaTextField(
+                        value = config.toolbarColor, onValueChange = { change(config.copy(toolbarColor = it.trim())) },
+                        modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.webLaunchColor),
+                        label = { Text(Strings.webLaunchColor) }, placeholder = { Text("#3367D6") },
+                        isError = config.toolbarColor.isNotEmpty() && swatch == null, singleLine = true,
+                        trailingIcon = {
+                            IconButton(onClick = { picking = true }) {
+                                if (swatch == null) Icon(Icons.Outlined.ColorLens, Strings.customColor)
+                                else Icon(Icons.Outlined.ColorLens, Strings.customColor,
+                                    Modifier.background(swatch, CircleShape).padding(4.dp),
+                                    if (swatch.luminance() > .18f)
+                                        Color.Black else Color.White)
+                            }
+                        }
+                    )
+                    if (config.toolbarColor.isNotEmpty() && swatch == null) {
+                        Text(Strings.geckoPromptInvalidColor, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                    if (picking) ColorPickerDialog(
+                        config.toolbarColor.takeIf { swatch != null }, { change(config.copy(toolbarColor = it)) },
+                        { picking = false }, opaqueOnly = true
+                    )
+                }
                 if (config.mode == BrowserLaunchConfig.TWA) {
                     WtaToggleRow(Strings.twaImmersive, config.immersive, { change(config.copy(immersive = it)) })
                     WtaTextFieldRow(Strings.twaOrigins, config.additionalOrigins, {
                         change(config.copy(additionalOrigins = it))
                     }, placeholder = "https://login.example.com", singleLine = false)
+                    if (config.target(url) != null && config.origins(url) == null) {
+                        Text(Strings.webLaunchInvalid, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal))
+                    }
                     BrowserFallbackPicker(config, change)
-                    WtaSectionDivider()
                     var expanded by rememberWtaSettingExpansion(Strings.twaVerify)
                     WtaChoiceRow(Strings.twaVerify, "assetlinks.json", isExpanded = expanded) { expanded = !expanded }
                     AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
@@ -95,7 +157,6 @@ internal fun BrowserLaunchCard(state: EditState, project: WebApp?, change: (Brow
 @Composable
 private fun BrowserPicker(config: BrowserLaunchConfig, change: (BrowserLaunchConfig) -> Unit) {
     val context = LocalContext.current
-    var expanded by rememberWtaSettingExpansion(Strings.webLaunchBrowser)
     val providers by produceState(initialValue = emptyList<Pair<String, String>>(), config.mode) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
@@ -110,22 +171,17 @@ private fun BrowserPicker(config: BrowserLaunchConfig, change: (BrowserLaunchCon
         }
     }
     val choices = listOf("" to Strings.webLaunchDefault) + providers
-    WtaChoiceRow(
+    val selected = choices.indexOfFirst { it.first == config.browserPackage }
+    val items = choices.map { (pkg, label) -> WtaPreset(label, pkg.takeIf { it.isNotEmpty() }) }
+    WtaPresetField(
         Strings.webLaunchBrowser,
-        choices.firstOrNull { it.first == config.browserPackage }?.second ?: config.browserPackage,
-        isExpanded = expanded
-    ) { expanded = !expanded }
-    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
-        Column {
-            choices.forEach { (pkg, label) ->
-                WtaSelectableRow(label, pkg == config.browserPackage, {
-                    change(config.copy(browserPackage = pkg))
-                    expanded = false
-                }, subtitle = pkg.takeIf { it.isNotEmpty() })
-            }
-        }
-    }
+        WtaPreset(Strings.webLaunchBrowser, choices.getOrNull(selected)?.second ?: config.browserPackage),
+        Icons.Outlined.Language, items, selected, searchable = items.size > 5
+    ) { change(config.copy(browserPackage = choices[it].first)) }
 }
+
+private fun toolbarColor(raw: String): Color? =
+    raw.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }?.let { Color(android.graphics.Color.parseColor(it)) }
 
 @Composable
 private fun BrowserFallbackPicker(config: BrowserLaunchConfig, change: (BrowserLaunchConfig) -> Unit) {

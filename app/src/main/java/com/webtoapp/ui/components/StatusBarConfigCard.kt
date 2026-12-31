@@ -1,10 +1,12 @@
 ﻿package com.webtoapp.ui.components
 
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import kotlin.math.roundToInt
+import com.webtoapp.ui.design.WtaFineSlider
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,7 +34,7 @@ import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.shared.resolveStatusBarAppearance
-import com.webtoapp.ui.theme.LocalAppTheme
+import com.webtoapp.ui.appearance.LocalSchemes
 import com.webtoapp.ui.theme.LocalIsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -252,11 +254,11 @@ private fun StatusBarPreviewBox(
     alpha: Float,
     darkIcons: Boolean?
 ) {
-    val appTheme = LocalAppTheme.current
+    val schemes = LocalSchemes.current
     val scheme = when {
         previewDark == LocalIsDarkTheme.current -> MaterialTheme.colorScheme
-        previewDark -> appTheme.darkColors
-        else -> appTheme.lightColors
+        previewDark -> schemes.dark
+        else -> schemes.light
     }
     val theme = scheme.background
     Column(
@@ -267,7 +269,6 @@ private fun StatusBarPreviewBox(
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().height(heightDp.dp).clip(RoundedCornerShape(WtaRadius.Control))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.Control))
                 .background(theme)
         ) {
             val image = rememberStatusBarImage(
@@ -308,20 +309,11 @@ private fun StatusBarPreviewBox(
 
 @Composable
 private fun HeightSlider(currentHeight: Int, systemDefaultHeight: Int, onHeightChange: (Int) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            GroupLabel(Strings.statusBarHeight)
-            Text("${currentHeight}dp", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-
-        Slider(value = currentHeight.toFloat(), onValueChange = { onHeightChange(it.toInt()) }, valueRange = 0f..48f, steps = 47, modifier = Modifier.fillMaxWidth())
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("0dp", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            TextButton(onClick = { onHeightChange(-1) }, contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = 0.dp)) {
-                Text("${Strings.restoreDefault} (${systemDefaultHeight}dp)", fontSize = 12.sp)
-            }
-            Text("48dp", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth()) {
+        WtaFineSlider(Strings.statusBarHeight, currentHeight, 0..maxOf(48, systemDefaultHeight),
+            display = "${currentHeight}dp", onChange = onHeightChange)
+        TextButton(onClick = { onHeightChange(-1) }, modifier = Modifier.align(Alignment.End)) {
+            Text("${Strings.restoreDefault} (${systemDefaultHeight}dp)")
         }
     }
 }
@@ -338,7 +330,6 @@ private fun ColorSelectionRow(currentColor: String?, onColorClick: () -> Unit) {
                 modifier = Modifier.size(WtaSpacing.ExtraLarge)
                     .clip(RoundedCornerShape(WtaRadius.Chip))
                     .background(color)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.Chip))
             )
         }
     ) {
@@ -350,12 +341,12 @@ private fun ColorSelectionRow(currentColor: String?, onColorClick: () -> Unit) {
 private fun ImageSelectionRow(currentImagePath: String?, onSelectImage: () -> Unit, onClearImage: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         if (currentImagePath != null) {
-            Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(WtaRadius.Control)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(WtaRadius.Control)).padding(WtaSpacing.Small),
+            Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(WtaRadius.Control)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(WtaSpacing.Small),
                 horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(model = currentImagePath, contentDescription = null, modifier = Modifier.width(80.dp).height(32.dp).clip(RoundedCornerShape(WtaRadius.Chip)), contentScale = ContentScale.Crop)
                 Column(modifier = Modifier.weight(weight = 1f, fill = true)) {
                     Text(Strings.imageSelected, style = MaterialTheme.typography.bodyMedium)
-                    Text(Strings.clickToChangeOrClear, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (LocalShowDescriptions.current) Text(Strings.clickToChangeOrClear, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = onSelectImage) { Icon(Icons.Default.Edit, Strings.changeImage) }
                 IconButton(onClick = onClearImage) { Icon(Icons.Default.Delete, Strings.clearImage, tint = MaterialTheme.colorScheme.error) }
@@ -364,7 +355,7 @@ private fun ImageSelectionRow(currentImagePath: String?, onSelectImage: () -> Un
             WtaButton(
                 onClick = onSelectImage,
                 text = Strings.selectBackgroundImage,
-                variant = WtaButtonVariant.Outlined,
+                variant = WtaButtonVariant.Tonal,
                 leadingIcon = Icons.Default.AddPhotoAlternate,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -374,15 +365,6 @@ private fun ImageSelectionRow(currentImagePath: String?, onSelectImage: () -> Un
 
 @Composable
 private fun AlphaSlider(alpha: Float, onAlphaChange: (Float) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            GroupLabel(Strings.backgroundAlpha)
-            Text("${(alpha * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-        Slider(value = alpha, onValueChange = onAlphaChange, valueRange = 0f..1f, modifier = Modifier.fillMaxWidth())
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(Strings.transparent, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(Strings.opaque, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    val percent = (alpha * 100).roundToInt()
+    WtaFineSlider(Strings.backgroundAlpha, percent, 0..100, display = "$percent%") { onAlphaChange(it / 100f) }
 }

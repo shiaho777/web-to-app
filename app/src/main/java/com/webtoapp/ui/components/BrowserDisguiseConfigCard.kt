@@ -1,9 +1,10 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import com.webtoapp.ui.design.WtaCard
 import com.webtoapp.ui.design.WtaSwitch
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -129,17 +129,7 @@ fun BrowserDisguiseConfigCard(
     val coverage = BrowserDisguiseConfig.calculateCoverage(buildConfig() ?: BrowserDisguiseConfig.DISABLED)
     val level = BrowserDisguiseConfig.getDisguiseLevel(coverage)
 
-    val levelColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.surfaceVariant
-            coverage < 0.3f -> com.webtoapp.ui.design.WtaColors.semantic.success
-            coverage < 0.5f -> com.webtoapp.ui.design.WtaColors.semantic.info
-            coverage < 0.75f -> MaterialTheme.colorScheme.tertiary
-            coverage < 0.95f -> com.webtoapp.ui.design.WtaColors.semantic.warning
-            else -> com.webtoapp.ui.design.WtaColors.semantic.error
-        },
-        label = "levelColor"
-    )
+    val levelColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
 
     WtaCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -159,16 +149,8 @@ fun BrowserDisguiseConfigCard(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (enabled) Brush.linearGradient(listOf(
-                                    levelColor.copy(alpha = 0.2f),
-                                    levelColor.copy(alpha = 0.05f)
-                                ))
-                                else Brush.linearGradient(listOf(
-                                    MaterialTheme.colorScheme.surfaceVariant,
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                ))
-                            ),
+                            .background(if (enabled) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -235,8 +217,6 @@ fun BrowserDisguiseConfigCard(
                     AnimatedVisibility(visible = enabled) {
                         Column {
                             Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider()
-                            Spacer(modifier = Modifier.height(16.dp))
 
                             Text(Strings.browserDisguisePreset, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
 
@@ -247,22 +227,10 @@ fun BrowserDisguiseConfigCard(
                             ) {
                                 presets.forEach { p ->
                                     val isSelected = preset == p
-                                    val chipColor = when (p.level) {
-                                        1 -> com.webtoapp.ui.design.WtaColors.semantic.success
-                                        2 -> com.webtoapp.ui.design.WtaColors.semantic.info
-                                        3 -> MaterialTheme.colorScheme.tertiary
-                                        4 -> com.webtoapp.ui.design.WtaColors.semantic.error
-                                        else -> MaterialTheme.colorScheme.primary
-                                    }
-
-                                    Surface(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable { applyPreset(p) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isSelected) chipColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, chipColor.copy(alpha = 0.6f)) else null
+                                    TonalToggleButton(
+                                        checked = isSelected, onCheckedChange = { if (it) applyPreset(p) },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(0.dp)
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -272,14 +240,14 @@ fun BrowserDisguiseConfigCard(
                                                 imageVector = disguisePresetIcon(p),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp),
-                                                tint = if (isSelected) chipColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = LocalContentColor.current
                                             )
                                             Text(
                                                 p.displayName,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                                 textAlign = TextAlign.Center,
-                                                color = if (isSelected) chipColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = LocalContentColor.current,
                                                 maxLines = 1
                                             )
                                         }

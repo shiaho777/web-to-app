@@ -273,10 +273,10 @@ class EditorSettingsSearchTest {
             Strings.setLanguage(language)
             val index = search()
             val provider = index.find("DocumentsProvider").single { it.title == Strings.documentsProvider }
-            assertThat(provider.path).containsExactly(Strings.apkExportConfig, Strings.documentsProvider).inOrder()
+            assertThat(provider.path).containsExactly(Strings.apkExportConfig, Strings.editorFilesLogs, Strings.documentsProvider).inOrder()
             val option = index.find(Strings.documentsDownloads).single { it.title == Strings.documentsDownloads }
             assertThat(option.path).containsExactly(
-                Strings.apkExportConfig, Strings.documentsProvider, Strings.documentsDownloads
+                Strings.apkExportConfig, Strings.editorFilesLogs, Strings.documentsProvider, Strings.documentsDownloads
             ).inOrder()
             assertThat(index.find("WTA_DATA_DIR").map { it.title }).doesNotContain(Strings.documentsData)
             val node = EditorSettingsSearch(editorSettingsCatalog(AppType.NODEJS_APP, hasAudioMixing = false))

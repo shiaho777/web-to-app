@@ -53,7 +53,7 @@ internal fun LottieSplashSettings(
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(Strings.splashPreview, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Text(Strings.splashPreview, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         IconButton(onClick = { if (ended) replay() else playing = !playing }, enabled = animation != null) {
             if (playing) Icon(Icons.Outlined.Pause, Strings.pause)
             else Icon(Icons.Outlined.PlayArrow, Strings.play)
@@ -63,7 +63,7 @@ internal fun LottieSplashSettings(
         }
         IconButton(onClick = onRemove) { Icon(Icons.Outlined.DeleteOutline, Strings.remove) }
     }
-    Surface(Modifier.fillMaxWidth().height(184.dp), shape = MaterialTheme.shapes.medium) {
+    Surface(Modifier.fillMaxWidth().height(164.dp), shape = MaterialTheme.shapes.large) {
         Box(contentAlignment = Alignment.Center) {
             val loaded = animation
             when {
@@ -79,8 +79,8 @@ internal fun LottieSplashSettings(
         }
     }
     val hex = "#%06X".format(options.background and 0xFFFFFF)
-    Surface(onClick = { showColors = true }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+    Surface(onClick = { showColors = true }, shape = MaterialTheme.shapes.medium, color = Color.Transparent) {
+        Row(Modifier.fillMaxWidth().heightIn(min = WtaSize.TouchTarget), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
             Text(Strings.backgroundColor, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Text(hex, style = MaterialTheme.typography.bodySmall)
@@ -95,24 +95,10 @@ internal fun LottieSplashSettings(
     }
     WtaLabeledChoices(Strings.lottieScale, listOf(Strings.lrcPosCenter, Strings.viewportModeFitScreen, Strings.fillScreen),
         options.scale.ordinal) { onChange(options.copy(scale = LottieScale.entries[it])) }
-    AnimationSlider(Strings.mediaPlaybackSpeed, "${options.speed}×", options.speed, 0.25f..3f, 10) {
-        onChange(options.copy(speed = (it * 4).roundToInt() / 4f))
-    }
-    AnimationSlider(Strings.lottiePlays, options.cycles.toString(), options.cycles.toFloat(), 1f..10f, 8) {
-        onChange(options.copy(plays = it.roundToInt()))
-    }
+    WtaFineSlider(Strings.mediaPlaybackSpeed, (options.speed * 4).roundToInt(), 1..12,
+        display = "${options.speed}×") { onChange(options.copy(speed = it / 4f)) }
+    WtaFineSlider(Strings.lottiePlays, options.cycles, 1..10) { onChange(options.copy(plays = it)) }
     animation?.let {
         Text(Strings.totalDuration.format(options.totalMillis(checkNotNull(it.composition).duration) / 1000f), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun AnimationSlider(title: String, label: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, change: (Float) -> Unit) {
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.bodySmall)
-        }
-        Slider(value, change, valueRange = range, steps = steps)
     }
 }

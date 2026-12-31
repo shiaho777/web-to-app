@@ -24,8 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.WebViewConfig
 import com.webtoapp.data.repository.ConfigTemplateStore
@@ -173,7 +171,7 @@ fun ConfigTemplateMenuButton(
                 }
             )
             if (templates.isNotEmpty()) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                WtaSectionDivider()
                 if (LocalShowDescriptions.current) {
                     Text(
                         Strings.templateApplyHint,
@@ -193,7 +191,7 @@ fun ConfigTemplateMenuButton(
                         }
                     )
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                WtaSectionDivider()
                 WtaDropdownMenuItem(
                     text = Strings.templateManage,
                     leadingIcon = Icons.Outlined.Tune,
@@ -281,131 +279,111 @@ fun ConfigTemplateMenuButton(
     }
 
     if (manageOpen) {
-        Dialog(
-            onDismissRequest = { manageOpen = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            WtaCard(
-                modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.6f),
-                tone = WtaCardTone.Surface,
-                contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(WtaRadius.Card)
+        var query by remember { mutableStateOf("") }
+        val filtered = remember(templates, query) {
+            templates.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        }
+        HostModalSheet(onDismiss = { manageOpen = false }, dismissEnabled = !pending) { closeWith ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    TopAppBar(
-                        title = { Text(Strings.templateManage) },
-                        navigationIcon = {
-                            IconButton(onClick = { manageOpen = false }) {
-                                Icon(Icons.Outlined.Close, Strings.close)
-                            }
-                        }
-                    )
-
-                    if (templates.isEmpty()) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                Text(Strings.templateManage, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(enabled = !pending, onClick = { closeWith { manageOpen = false } }) {
+                    Icon(Icons.Outlined.Close, Strings.close)
+                }
+            }
+            if (templates.size > 5 || query.isNotEmpty()) {
+                WtaSearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            }
+            if (filtered.isEmpty()) {
+                WtaFullEmptyState(
+                    title = if (templates.isEmpty()) Strings.templateEmpty else Strings.noSearchResults,
+                    icon = Icons.Outlined.LibraryAddCheck,
+                    modifier = Modifier.padding(vertical = 24.dp), fillMaxSize = false
+                )
+            } else {
+                val motion = MaterialTheme.motionScheme
+                val fade = motion.fastEffectsSpec<Float>()
+                val placement = motion.defaultSpatialSpec<IntOffset>()
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(filtered, key = { it.name }) { template ->
+                        WtaCard(
+                            modifier = Modifier.animateItem(fade, placement, fade),
+                            enabled = !pending,
+                            onClick = {
+                                manageOpen = false
+                                onApplyConfig(template.webViewConfig)
+                                notify(Strings.templateApplied(template.name))
+                            },
+                            tone = WtaCardTone.Surface
                         ) {
-                            Icon(
-                                Icons.Outlined.LibraryAddCheck,
-                                null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                Strings.templateEmpty,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        val motion = MaterialTheme.motionScheme
-                        val fade = motion.fastEffectsSpec<Float>()
-                        val placement = motion.defaultSpatialSpec<IntOffset>()
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(templates, key = { it.name }) { template ->
-                                WtaCard(
-                                    modifier = Modifier.animateItem(fade, placement, fade),
-                                    enabled = !pending,
-                                    onClick = {
-                                        manageOpen = false
-                                        onApplyConfig(template.webViewConfig)
-                                        notify(Strings.templateApplied(template.name))
-                                    },
-                                    tone = WtaCardTone.Surface
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = MaterialTheme.colorScheme.primaryContainer
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            shape = MaterialTheme.shapes.small,
-                                            color = MaterialTheme.colorScheme.primaryContainer
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.LibraryAddCheck,
-                                                null,
-                                                modifier = Modifier.padding(8.dp).size(20.dp),
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                template.name,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                relativeCreatedAt(template.createdAt),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        IconButton(enabled = !pending, onClick = { exportTemplate(template) }) {
-                                            Icon(
-                                                Icons.Outlined.FileDownload,
-                                                contentDescription = Strings.templateExport,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        IconButton(enabled = !pending, onClick = {
-                                            renameTarget = template
-                                            renameText = template.name
-                                        }) {
-                                            Icon(
-                                                Icons.Outlined.DriveFileRenameOutline,
-                                                contentDescription = Strings.templateRename,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        IconButton(enabled = !pending, onClick = {
-                                            accessTemplates({
-                                                val deleted = ConfigTemplateStore.delete(context, template.name)
-                                                deleted to ConfigTemplateStore.list(context)
-                                            }) { (deleted, updated) ->
-                                                templates = updated
-                                                if (!deleted) notify(Strings.deleteFailed)
-                                            }
-                                        }) {
-                                            Icon(
-                                                Icons.Outlined.Delete,
-                                                contentDescription = Strings.delete,
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
+                                    Icon(
+                                        Icons.Outlined.LibraryAddCheck,
+                                        null,
+                                        modifier = Modifier.padding(8.dp).size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        template.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        relativeCreatedAt(template.createdAt),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(enabled = !pending, onClick = { exportTemplate(template) }) {
+                                    Icon(
+                                        Icons.Outlined.FileDownload,
+                                        contentDescription = Strings.templateExport,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(enabled = !pending, onClick = {
+                                    renameTarget = template
+                                    renameText = template.name
+                                }) {
+                                    Icon(
+                                        Icons.Outlined.DriveFileRenameOutline,
+                                        contentDescription = Strings.templateRename,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(enabled = !pending, onClick = {
+                                    accessTemplates({
+                                        val deleted = ConfigTemplateStore.delete(context, template.name)
+                                        deleted to ConfigTemplateStore.list(context)
+                                    }) { (deleted, updated) ->
+                                        templates = updated
+                                        if (!deleted) notify(Strings.deleteFailed)
                                     }
+                                }) {
+                                    Icon(
+                                        Icons.Outlined.Delete,
+                                        contentDescription = Strings.delete,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
