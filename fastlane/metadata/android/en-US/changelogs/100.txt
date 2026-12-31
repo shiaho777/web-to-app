@@ -1,0 +1,4 @@
+- Resume interrupted engine and runtime downloads. WebToApp retries, switches sources where available and checks files before installation.
+- Fix missing save dialogs and failed attachment downloads in Android preview and standalone APKs.
+- Fix blank desktop windows, including multi-site projects. Export desktop apps again to apply the fix.
+- Smooth out scrolling and quick navigation, fix overlapping controls and reduce work when opening projects and building APKs.
