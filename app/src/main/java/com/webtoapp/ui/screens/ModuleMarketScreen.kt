@@ -160,20 +160,11 @@ fun ModuleMarketScreen(
                     WtaTabRow(listOf(WtaTab(Strings.marketDiscover), WtaTab(Strings.browserExtTab), WtaTab(Strings.greasyForkTab)), pager)
                     Spacer(Modifier.height(WtaSpacing.Small))
                 }
-                WtaTextField(
-                    value = search.value, onValueChange = { search.value = it }, modifier = Modifier.fillMaxWidth(),
-                    placeholder = when (tab) {
-                        1 -> Strings.marketChromeHint
-                        2 -> Strings.gfSearchHint
-                        else -> Strings.marketSearch
-                    },
-                    leadingIcon = Icons.Outlined.Search, singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                    trailingIcon = if (search.value.isEmpty()) null else {
-                        { WtaIconButton({ search.value = "" }, Icons.Outlined.Clear, Strings.clear) }
-                    }
-                )
+                WtaSearchField(search.value, { search.value = it }, placeholder = when (tab) {
+                    1 -> Strings.marketChromeHint
+                    2 -> Strings.gfSearchHint
+                    else -> Strings.marketSearch
+                })
             }
             val rows = MarketRows(index, keys, installs, openItem)
             if (favorites) {
@@ -192,7 +183,7 @@ fun ModuleMarketScreen(
                     0 -> MarketList(discoverList) {
                         val loaded = state as? MarketState.Loaded
                         if (state is MarketState.Loading || loaded?.refreshing == true) item("refresh") {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            TaskProgressBar(null)
                         }
                         if (discoverQuery.isBlank()) {
                             item("categories") { DiscoveryCategories(::changeCategory) }
@@ -314,7 +305,7 @@ private fun LazyListScope.noResults(message: String, reset: () -> Unit) {
 private fun LazyListScope.remoteStatus(results: MarketResults, progress: String, empty: String, reset: () -> Unit) {
     when {
         results.loading && results.items.isEmpty() -> item("busy") { WtaLoadingState(message = progress, fillMaxSize = false) }
-        results.loading -> item("refresh") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        results.loading -> item("refresh") { TaskProgressBar(null) }
         results.error != null -> item("error") { MarketRetry(results.error, if (results.retry == null) Strings.clear else Strings.retry, results.retry ?: reset) }
         results.items.isEmpty() -> noResults(empty, reset)
     }

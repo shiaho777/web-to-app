@@ -54,6 +54,18 @@ fun PluginManagerScreen(
     onNavigateToEditor: (String?) -> Unit,
     onNavigateToMarket: () -> Unit = {}
 ) {
+    CompositionLocalProvider(LocalTonalControls provides true) {
+        PluginManagerContent(initialPluginId, onNavigateBack, onNavigateToEditor, onNavigateToMarket)
+    }
+}
+
+@Composable
+private fun PluginManagerContent(
+    initialPluginId: String?,
+    onNavigateBack: () -> Unit,
+    onNavigateToEditor: (String?) -> Unit,
+    onNavigateToMarket: () -> Unit
+) {
     val context = LocalContext.current
     val scope = currentKoinScope()
     val model = viewModel { PluginManagerModel(context.applicationContext, scope.get()) }
@@ -163,8 +175,8 @@ fun PluginManagerScreen(
         actions = {
             if (sorting) TextButton({ sorting = false }) { Text(Strings.done) }
             else {
-                WtaIconButton({ help = true }, Icons.Outlined.Info, Strings.pluginsTitle)
-                if (canSort) WtaIconButton({ focus.clearFocus(); sorting = true },
+                ToolIconButton({ help = true }, Icons.Outlined.Info, Strings.pluginsTitle)
+                if (canSort) ToolIconButton({ focus.clearFocus(); sorting = true },
                     Icons.Outlined.SwapVert, Strings.pluginLibraryReorder)
             }
         }
@@ -175,23 +187,17 @@ fun PluginManagerScreen(
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
         ) {
             item("library") {
-                WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(WtaSpacing.Medium)) {
+                Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(!sorting, enter = WtaExpandIn, exit = WtaShrinkOut) {
                         Column {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                                LibraryAction(Strings.communityExtStoreTitle, Icons.Outlined.Storefront, 0, onNavigateToMarket)
-                                LibraryAction(Strings.pluginImport, Icons.Outlined.FileOpen, 1) { picker.launch("*/*") }
-                                LibraryAction(Strings.pluginNew, Icons.Outlined.Add, 2) { onNavigateToEditor(null) }
+                                LibraryAction(Strings.communityExtStoreTitle, Icons.Outlined.Storefront, onNavigateToMarket)
+                                LibraryAction(Strings.pluginImport, Icons.Outlined.FileOpen) { picker.launch("*/*") }
+                                LibraryAction(Strings.pluginNew, Icons.Outlined.Add) { onNavigateToEditor(null) }
                             }
                             Spacer(Modifier.height(WtaSpacing.Medium))
-                            WtaTextField(
-                                value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                                placeholder = Strings.pluginLibrarySearch, leadingIcon = Icons.Outlined.Search, singleLine = true,
-                                trailingIcon = if (query.isEmpty()) null else {
-                                    { WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clear) }
-                                }
-                            )
-                            Spacer(Modifier.height(WtaSpacing.Medium))
+                            WtaSearchField(query, { query = it }, placeholder = Strings.pluginLibrarySearch)
+                            Spacer(Modifier.height(WtaSpacing.Small))
                         }
                     }
                     val tabs = buildList {
@@ -200,7 +206,7 @@ fun PluginManagerScreen(
                         add(WtaTab(Strings.pluginSectionBuiltIn, system.size))
                         if (hidden.isNotEmpty()) add(WtaTab(Strings.pluginLibraryHidden, archived.size))
                     }
-                    WtaTabRow(tabs, source.ordinal.coerceAtMost(tabs.lastIndex), {
+                    WtaTabRow(tabs, source.ordinal.coerceAtMost(tabs.lastIndex), onTabSelected = {
                         focus.clearFocus()
                         source = PluginSource.entries[it]
                         sorting = false
@@ -236,8 +242,8 @@ fun PluginManagerScreen(
                     icon = if (filtered) Icons.Outlined.SearchOff else Icons.Outlined.Extension,
                     fillMaxSize = false,
                     action = {
-                        if (filtered) WtaButton(::resetFilters, Strings.projectResetSearch, variant = WtaButtonVariant.Tonal)
-                        else WtaButton(onNavigateToMarket, Strings.communityExtStoreTitle, variant = WtaButtonVariant.Tonal)
+                        if (filtered) ToolSecondary(::resetFilters, Strings.projectResetSearch)
+                        else ToolSecondary(onNavigateToMarket, Strings.communityExtStoreTitle)
                     }
                 )
             }
@@ -318,17 +324,11 @@ fun PluginManagerScreen(
 }
 
 @Composable
-private fun RowScope.LibraryAction(label: String, icon: ImageVector, tone: Int, click: () -> Unit) {
-    Surface(onClick = click, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(vertical = WtaSpacing.Medium), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            Icon(icon, null, tint = when (tone) {
-                0 -> WtaColors.semantic.info
-                1 -> WtaColors.semantic.success
-                else -> MaterialTheme.colorScheme.tertiary
-            })
-            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+private fun RowScope.LibraryAction(label: String, icon: ImageVector, click: () -> Unit) {
+    TextButton(onClick = rememberHapticClick(click), modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, contentPadding = PaddingValues(4.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ToolGlyph(icon)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
 }
@@ -340,7 +340,7 @@ private fun PluginTypeFilter(type: PluginKind?, select: (PluginKind?) -> Unit) {
     val labels = listOf(Strings.pluginLibraryTypes, "HCJ", Strings.agentKindUserScript, Strings.agentKindChromeExtension)
     Box {
         TextButton({ open = true }) {
-            Icon(Icons.AutoMirrored.Outlined.Sort, null, Modifier.size(WtaSize.IconSmall))
+            Icon(Icons.Outlined.Tune, null, Modifier.size(WtaSize.IconSmall))
             Spacer(Modifier.width(WtaSpacing.Small))
             Text(labels[types.indexOf(type)])
             Icon(Icons.Outlined.ArrowDropDown, null)
@@ -356,17 +356,9 @@ private fun PluginTypeFilter(type: PluginKind?, select: (PluginKind?) -> Unit) {
 
 @Composable
 internal fun PluginLibraryIcon(plugin: Plugin, modifier: Modifier = Modifier) {
-    val semantic = WtaColors.semantic
     val colors = MaterialTheme.colorScheme
-    val (background, foreground) = when (plugin.icon) {
-        "dark_mode", "dark-mode", "movie", "video" -> colors.tertiaryContainer to colors.onTertiaryContainer
-        "shield", "block", "security", "download" -> semantic.successContainer to semantic.success
-        "search", "language", "analytics" -> semantic.infoContainer to semantic.info
-        "auto_awesome", "palette" -> semantic.warningContainer to semantic.warning
-        else -> colors.primaryContainer to colors.onPrimaryContainer
-    }
-    WtaIconPlate(modifier.size(44.dp), containerColor = background) {
-        Icon(pluginIcon(plugin.icon), null, tint = foreground)
+    WtaIconPlate(modifier.size(42.dp), containerColor = colors.toolAccentSurface) {
+        Icon(pluginIcon(plugin.icon), null, tint = colors.primary)
     }
 }
 
@@ -387,7 +379,7 @@ private fun PluginLibraryRow(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                     Text(plugin.localizedName(), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    WtaBadge(kindLabel(plugin.kind), compact = true)
+                    if (!sorting) Text(kindLabel(plugin.kind), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (LocalShowDescriptions.current && !sorting && plugin.localizedDescription().isNotBlank()) {
                     Text(plugin.localizedDescription(), style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Paragraph),
@@ -401,8 +393,8 @@ private fun PluginLibraryRow(
             when {
                 hidden -> TextButton({ action(PluginAction.RESTORE) }) { Text(Strings.pluginLibraryRestore) }
                 sorting -> {
-                    WtaIconButton({ onUp?.invoke() }, Icons.Outlined.KeyboardArrowUp, Strings.moveUp, enabled = onUp != null)
-                    WtaIconButton({ onDown?.invoke() }, Icons.Outlined.KeyboardArrowDown, Strings.moveDown, enabled = onDown != null)
+                    ToolIconButton({ onUp?.invoke() }, Icons.Outlined.KeyboardArrowUp, Strings.moveUp, enabled = onUp != null)
+                    ToolIconButton({ onDown?.invoke() }, Icons.Outlined.KeyboardArrowDown, Strings.moveDown, enabled = onDown != null)
                 }
                 else -> PluginMenu(plugin, action)
             }
@@ -415,7 +407,7 @@ private fun PluginMenu(plugin: Plugin, action: (PluginAction) -> Unit) {
     var open by remember { mutableStateOf(false) }
     fun choose(next: PluginAction) { open = false; action(next) }
     Box {
-        WtaIconButton({ open = true }, Icons.Outlined.MoreVert, Strings.more)
+        ToolIconButton({ open = true }, Icons.Outlined.MoreHoriz, "${Strings.more} · ${plugin.localizedName()}")
         WtaDropdownMenu(open, { open = false }) {
             if (plugin.isScriptPlugin) WtaDropdownMenuItem(Strings.edit, { choose(PluginAction.EDIT) }, leadingIcon = Icons.Outlined.Edit)
             WtaDropdownMenuItem(Strings.pluginHostStyle, { choose(PluginAction.STYLE) }, leadingIcon = Icons.Outlined.Tune)

@@ -2,8 +2,6 @@ package com.webtoapp.ui.screens
 
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -50,15 +48,7 @@ internal fun PluginFilesCard(draft: PluginDraft, selected: String?, onSelect: (S
     val bytes = remember(source) { source.toByteArray().size.toLong() }
     val lines = remember(source) { if (source.isEmpty()) 0 else source.count { it == '\n' } + if (source.endsWith('\n')) 0 else 1 }
     WtaCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(WtaSpacing.Medium)) {
-        if (paths.size == 2) {
-            WtaSegmentedRow(paths, paths.indexOf(path), { onSelect(paths[it]) })
-        } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                items(paths, key = { it }) { item ->
-                    WtaChip(item == path, { onSelect(item) }, item, showSelectedCheck = false)
-                }
-            }
-        }
+        WtaCategoryTabs(paths, paths.indexOf(path), embedded = true) { onSelect(paths[it]) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
             WtaBadge(language, compact = true)
@@ -111,11 +101,12 @@ internal fun PluginRuleCards(data: PluginManifest, problem: PluginProblem?, upda
     WtaSettingCard {
         Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-            Text(Strings.pluginFieldRunAt, style = MaterialTheme.typography.titleSmall)
-            WtaSegmentedRow(listOf(Strings.runAtStart, Strings.runAtEnd, Strings.runAtIdle), data.resolvedRunAt().ordinal,
-                { update(data.copy(runAt = PluginRunAt.entries[it].name.lowercase())) })
+            WtaLabeledChoices(
+                title = Strings.pluginFieldRunAt,
+                labels = listOf(Strings.runAtStart, Strings.runAtEnd, Strings.runAtIdle),
+                selected = data.resolvedRunAt().ordinal
+            ) { update(data.copy(runAt = PluginRunAt.entries[it].name.lowercase())) }
         }
-        WtaSectionDivider()
         WtaToggleRow(Strings.pluginShowEntry, data.toolbar, { update(data.copy(toolbar = it)) }, icon = Icons.Outlined.Widgets)
     }
 }
@@ -167,7 +158,6 @@ internal fun PluginPermissionCards(data: PluginManifest, update: (PluginManifest
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         PluginPermission.entries.forEach { permission ->
-            WtaSectionDivider()
             val label = pluginPermissionLabel(permission).replace('（', '(').replace('）', ')')
             val api = label.substringAfter('(', "").substringBefore(')')
             WtaToggleRow(label.substringBefore('(').trim(), permission in active, { checked ->

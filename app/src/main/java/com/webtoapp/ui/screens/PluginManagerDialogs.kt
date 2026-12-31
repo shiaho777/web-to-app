@@ -48,7 +48,7 @@ private fun PluginIdentity(plugin: Plugin) {
         showIconPlate = false,
         contentPadding = PaddingValues(0.dp)
     ) {
-        if (id.isNotEmpty()) WtaIconButton({ context.copyToClipboard("ID", id) }, Icons.Outlined.ContentCopy, Strings.copy)
+        if (id.isNotEmpty()) ToolIconButton({ context.copyToClipboard("ID", id) }, Icons.Outlined.ContentCopy, Strings.copy)
     }
     if (LocalShowDescriptions.current && plugin.localizedDescription().isNotBlank()) {
         Text(plugin.localizedDescription(), style = MaterialTheme.typography.bodyMedium)
@@ -114,7 +114,7 @@ internal fun PluginDetailsSheet(
     onEdit: () -> Unit, onRestore: (() -> Unit)?
 ) {
     val projects = remember(plugin.id, links) { links?.projects(plugin.id).orEmpty() }
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HostModalSheet(onDismiss = dismiss) {
         LazyColumn(
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = WtaSpacing.Large, vertical = WtaSpacing.Medium),
@@ -127,7 +127,7 @@ internal fun PluginDetailsSheet(
                         WtaButton(onRestore, Strings.pluginLibraryRestore, Modifier.fillMaxWidth(), leadingIcon = Icons.Outlined.Restore)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                            WtaButton(onStyle, Strings.pluginHostStyle, Modifier.weight(1f), WtaButtonVariant.Tonal,
+                            ToolSecondary(onStyle, Strings.pluginHostStyle, Modifier.weight(1f),
                                 leadingIcon = Icons.Outlined.Tune)
                             if (plugin.isScriptPlugin) WtaButton(onEdit, Strings.edit, Modifier.weight(1f), leadingIcon = Icons.Outlined.Edit)
                         }
@@ -145,7 +145,7 @@ internal fun PluginDetailsSheet(
                     Text(if (projects.isEmpty()) Strings.pluginLibraryProjects else "${Strings.pluginLibraryProjects} · ${projects.size}",
                         style = MaterialTheme.typography.titleSmall)
                 }
-                if (links == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (links == null) item { TaskProgressBar(null) }
                 else if (projects.isEmpty()) item { Text(Strings.pluginLibraryNoProjects, style = MaterialTheme.typography.bodyMedium) }
                 else items(projects, key = { it.id }) { project ->
                     WtaSettingRow(project.name, icon = Icons.Outlined.Apps, contentPadding = PaddingValues(0.dp)) {
@@ -172,22 +172,16 @@ internal fun PluginStyleDialog(
         content = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                 Text(plugin.localizedName(), style = MaterialTheme.typography.titleSmall)
-                Text(Strings.pluginEntryStyle, style = MaterialTheme.typography.labelLarge)
-                WtaSegmentedRow(PluginEntryStyle.entries.map { it.title }, entry.ordinal, { entry = PluginEntryStyle.entries[it] }) { i, _ ->
-                    Icon(when (PluginEntryStyle.entries[i]) {
-                        PluginEntryStyle.TOOLBAR -> Icons.Outlined.WebAsset
-                        PluginEntryStyle.FLOATING_HANDLE -> Icons.Outlined.TouchApp
-                        PluginEntryStyle.MENU -> Icons.Outlined.MoreVert
-                    }, null)
-                }
-                Text(Strings.pluginPanelStyleLabel, style = MaterialTheme.typography.labelLarge)
-                WtaSegmentedRow(PluginPanelStyle.entries.map { it.title }, panel.ordinal, { panel = PluginPanelStyle.entries[it] }) { i, _ ->
-                    Icon(when (PluginPanelStyle.entries[i]) {
-                        PluginPanelStyle.BOTTOM_SHEET -> Icons.Outlined.VerticalAlignBottom
-                        PluginPanelStyle.FLOATING_WINDOW -> Icons.Outlined.PictureInPicture
-                        PluginPanelStyle.FULLSCREEN -> Icons.Outlined.Fullscreen
-                    }, null)
-                }
+                WtaLabeledChoices(
+                    title = Strings.pluginEntryStyle,
+                    labels = PluginEntryStyle.entries.map { it.title },
+                    selected = entry.ordinal
+                ) { entry = PluginEntryStyle.entries[it] }
+                WtaLabeledChoices(
+                    title = Strings.pluginPanelStyleLabel,
+                    labels = PluginPanelStyle.entries.map { it.title },
+                    selected = panel.ordinal
+                ) { panel = PluginPanelStyle.entries[it] }
             }
         },
         confirmButton = { TextButton({ save(entry, panel) }, enabled = entry != plugin.entryStyle || panel != plugin.panelStyle) { Text(Strings.save) } },
@@ -205,7 +199,7 @@ internal fun PluginRemoveDialog(plugin: Plugin, links: PluginLinks?, dismiss: ()
         content = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                 Text(plugin.localizedName(), style = MaterialTheme.typography.titleSmall)
-                if (projects == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (projects == null) TaskProgressBar(null)
                 else if (projects.isEmpty()) Text(Strings.pluginLibraryNoProjects)
                 else {
                     Text(Strings.pluginLibraryImpact)
