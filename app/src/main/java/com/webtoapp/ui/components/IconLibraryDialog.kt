@@ -1,17 +1,11 @@
 package com.webtoapp.ui.components
 
+import com.webtoapp.ui.design.WtaPanel
 import com.webtoapp.ui.design.WtaWindowDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -111,23 +105,11 @@ fun IconLibraryDialog(
         )
     ) {
         LocalDialogBackdrop.current?.invoke()
-        val motion = MaterialTheme.motionScheme
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (!showEditor && !busy) {
                 Box(Modifier.matchParentSize().pointerInput(onDismiss) { detectTapGestures { onDismiss() } })
             }
-            AnimatedContent(
-                targetState = showEditor,
-                contentAlignment = Alignment.Center,
-                transitionSpec = {
-                    val enter = fadeIn(motion.fastEffectsSpec()) +
-                        scaleIn(motion.defaultSpatialSpec(), initialScale = if (targetState) 0.96f else 1.02f)
-                    val exit = fadeOut(motion.fastEffectsSpec()) +
-                        scaleOut(motion.fastSpatialSpec(), targetScale = if (targetState) 1.02f else 0.96f)
-                    (enter togetherWith exit).using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
-                },
-                label = "iconLibraryPage"
-            ) { editor ->
+            WtaPanel(showEditor, if (showEditor) 1 else 0) { editor ->
                 if (editor) {
                     MaterialIconEditor(
                         onBack = ::closeEditor,

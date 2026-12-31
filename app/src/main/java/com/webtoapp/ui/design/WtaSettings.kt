@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -24,9 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
@@ -43,7 +42,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -156,6 +154,12 @@ fun WtaSection(
     }
 }
 
+private fun Modifier.settingValueWidth(limit: Dp): Modifier = layout { measurable, constraints ->
+    val maxWidth = minOf(limit.roundToPx(), constraints.maxWidth / 2).coerceAtLeast(constraints.minWidth)
+    val value = measurable.measure(constraints.copy(maxWidth = maxWidth))
+    layout(value.width, value.height) { value.placeRelative(0, 0) }
+}
+
 @Composable
 private fun WtaSectionHeader(
     icon: ImageVector?,
@@ -260,7 +264,7 @@ private fun WtaSectionHeader(
             Text(
                 text = summary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                modifier = Modifier.padding(start = WtaSpacing.Small).widthIn(max = WtaSize.RowTrailingMaxWidth),
+                modifier = Modifier.padding(start = WtaSpacing.Small).settingValueWidth(WtaSize.RowTrailingMaxWidth),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (isExpanded) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -487,7 +491,7 @@ fun WtaSettingRow(
             Row(
                 modifier = Modifier
                     .padding(start = WtaSpacing.ContentGap)
-                    .widthIn(max = trailingMaxWidth),
+                    .settingValueWidth(trailingMaxWidth),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
                 content = trailing
@@ -571,6 +575,7 @@ fun WtaChoiceRow(
         if (value.isNotBlank()) {
             Text(
                 text = value,
+                modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

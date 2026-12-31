@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.WtaPanel
 import com.webtoapp.ui.design.WtaToggleRow
 import com.webtoapp.ui.screens.create.CreateAction
 import com.webtoapp.ui.design.WtaTab
@@ -38,13 +39,7 @@ import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -477,19 +472,7 @@ internal fun CreateHtmlAppScreen(
                     selectedTabIndex, { selectedTabIndex = it }, Modifier.projectCardBounds(existingApp)
                 )
 
-                val motion = MaterialTheme.motionScheme
-                AnimatedContent(
-                    targetState = selectedTabIndex,
-                    transitionSpec = {
-                        val direction = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
-                        val enter = slideIntoContainer(direction, motion.fastSpatialSpec()) { it / 12 } +
-                            fadeIn(motion.fastEffectsSpec())
-                        val exit = slideOutOfContainer(direction, motion.fastSpatialSpec()) { it / 12 } +
-                            fadeOut(motion.fastEffectsSpec())
-                        (enter togetherWith exit).using(SizeTransform { _, _ -> motion.fastSpatialSpec() })
-                    },
-                    label = "htmlImportMode"
-                ) { mode ->
+                WtaPanel(selectedTabIndex, selectedTabIndex) { mode ->
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)

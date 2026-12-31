@@ -2,8 +2,6 @@ package com.webtoapp.ui.agent.components
 
 import com.webtoapp.ui.screens.ToolGlyph
 import com.webtoapp.ui.screens.ToolSecondary
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -45,7 +43,6 @@ internal fun AgentWelcome(
             .take(3)
     }
     var tab by rememberSaveable { mutableIntStateOf(if (state.selectedContextCount > 0) 1 else 0) }
-    val motion = MaterialTheme.motionScheme
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
@@ -88,11 +85,7 @@ internal fun AgentWelcome(
             )
             Spacer(Modifier.height(WtaSpacing.Small))
             WtaSettingCard(contentPadding = PaddingValues(vertical = 6.dp)) {
-                AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
-                    label = "Agent tasks"
-                ) { page ->
+                WtaPanel(tab, tab) { page ->
                     Column {
                         if (page == 1) {
                             WtaSettingRow(

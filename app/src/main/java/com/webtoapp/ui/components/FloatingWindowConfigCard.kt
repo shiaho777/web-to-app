@@ -293,62 +293,64 @@ private fun WindowDemo(config: FloatingWindowConfig, mode: FloatingWindowAspectR
     var full by remember { mutableStateOf(false) }
     var second by remember { mutableStateOf(false) }
     WtaWindowDialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val dimensions = windowDimensions(config, mode, maxWidth, maxHeight)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!full) {
-                TextButton(onClick = close, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+                TextButton(onClick = close, modifier = Modifier.padding(top = 4.dp),
                     colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.primary)) {
                     Text(Strings.announcementSample)
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.Outlined.Close, Strings.close, Modifier.size(17.dp))
                 }
             }
-            if (mini) {
-                FilledIconButton(onClick = { mini = false },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)
-                        .size((56 * config.minimizedIconSizePercent / 100).dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                    val path = config.minimizedIconPath
-                    if (path == null) Icon(Icons.Outlined.OpenInFull, Strings.floatingWindowRestoreWindow, tint = MaterialTheme.colorScheme.onPrimary)
-                    else AsyncImage(path, Strings.floatingWindowRestoreWindow, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                }
-            } else {
-                val shape = RoundedCornerShape(if (full) 0.dp else config.cornerRadius.dp)
-                val size = if (full) Modifier.fillMaxSize() else Modifier.size(dimensions.first, dimensions.second.coerceAtLeast(92.dp))
-                Box(size.alpha(config.opacity.coerceIn(30, 100) / 100f).shadow(18.dp, shape).clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                    .then(if (config.borderStyle == FloatingBorderStyle.NONE) Modifier else Modifier.border(1.dp, config.edgeColor(), shape).padding(1.dp))) {
-                    Column {
-                        if (config.showTitleBar) {
-                            val tones = MaterialTheme.colorScheme
-                            androidx.compose.runtime.key(tones) {
-                            AndroidView(factory = { context ->
-                                WindowHeader(context, "WebToApp", { second = false }, { second = true },
-                                    { full = false; mini = true }, { full = !full }, close, tones)
-                            }, modifier = Modifier.fillMaxWidth().height(46.dp), update = { bar ->
-                                bar.back.isEnabled = second
-                                bar.back.alpha = if (second) 1f else .35f
-                                bar.forward.isEnabled = !second
-                                bar.forward.alpha = if (second) .35f else 1f
-                                bar.fullscreen.setImageResource(if (full) R.drawable.ic_window_restore else R.drawable.ic_window_full)
-                                bar.fullscreen.contentDescription = if (full) Strings.floatingWindowExitFullscreen else Strings.floatingWindowEnterFullscreen
-                                bar.requestLayout()
-                            })
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                val dimensions = windowDimensions(config, mode, maxWidth, maxHeight)
+                if (mini) {
+                    FilledIconButton(onClick = { mini = false },
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)
+                            .size((56 * config.minimizedIconSizePercent / 100).dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                        val path = config.minimizedIconPath
+                        if (path == null) Icon(Icons.Outlined.OpenInFull, Strings.floatingWindowRestoreWindow, tint = MaterialTheme.colorScheme.onPrimary)
+                        else AsyncImage(path, Strings.floatingWindowRestoreWindow, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                } else {
+                    val shape = RoundedCornerShape(if (full) 0.dp else config.cornerRadius.dp)
+                    val size = if (full) Modifier.fillMaxSize() else Modifier.size(dimensions.first, dimensions.second.coerceAtLeast(92.dp))
+                    Box(size.alpha(config.opacity.coerceIn(30, 100) / 100f).shadow(18.dp, shape).clip(shape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .then(if (config.borderStyle == FloatingBorderStyle.NONE) Modifier else Modifier.border(1.dp, config.edgeColor(), shape).padding(1.dp))) {
+                        Column {
+                            if (config.showTitleBar) {
+                                val tones = MaterialTheme.colorScheme
+                                androidx.compose.runtime.key(tones) {
+                                    AndroidView(factory = { context ->
+                                        WindowHeader(context, "WebToApp", { second = false }, { second = true },
+                                            { full = false; mini = true }, { full = !full }, close, tones)
+                                    }, modifier = Modifier.fillMaxWidth().height(46.dp), update = { bar ->
+                                        bar.back.isEnabled = second
+                                        bar.back.alpha = if (second) 1f else .35f
+                                        bar.forward.isEnabled = !second
+                                        bar.forward.alpha = if (second) .35f else 1f
+                                        bar.fullscreen.setImageResource(if (full) R.drawable.ic_window_restore else R.drawable.ic_window_full)
+                                        bar.fullscreen.contentDescription = if (full) Strings.floatingWindowExitFullscreen else Strings.floatingWindowEnterFullscreen
+                                        bar.requestLayout()
+                                    })
+                                }
+                            } else if (!config.lockPosition) {
+                                Box(Modifier.fillMaxWidth().height(22.dp).background(MaterialTheme.colorScheme.surfaceContainer), Alignment.Center) {
+                                    Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(.65f), CircleShape))
+                                }
                             }
-                        } else if (!config.lockPosition) {
-                            Box(Modifier.fillMaxWidth().height(22.dp).background(MaterialTheme.colorScheme.surfaceContainer), Alignment.Center) {
-                                Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(.65f), CircleShape))
-                            }
-                        }
-                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(if (second) Strings.playerSampleTitle else Strings.announcementWelcome,
-                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface)
-                                Text(if (second) Strings.playerSampleLine + "\n" + Strings.playerSampleNext else Strings.announcementWelcomeText,
-                                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                FilledTonalButton(onClick = { second = !second }) {
-                                    Text(if (second) Strings.goBack else Strings.viewDetails)
+                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(if (second) Strings.playerSampleTitle else Strings.announcementWelcome,
+                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface)
+                                    Text(if (second) Strings.playerSampleLine + "\n" + Strings.playerSampleNext else Strings.announcementWelcomeText,
+                                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    FilledTonalButton(onClick = { second = !second }) {
+                                        Text(if (second) Strings.goBack else Strings.viewDetails)
+                                    }
                                 }
                             }
                         }

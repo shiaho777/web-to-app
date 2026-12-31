@@ -133,12 +133,15 @@ private fun OptionButton(option: WtaOption, stack: Boolean, singleChoice: Boolea
             }
             if (compact) {
                 label()
-            } else if (stack) {
+            } else if (stack && option.icon != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    option.icon?.let { Icon(it, null, Modifier.size(20.dp).mochiBounce(checked, .09f), tint = ink) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
+                        Icon(option.icon, null, Modifier.size(20.dp).mochiBounce(checked, .09f), tint = ink)
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { check() }
+                    }
                     label()
                 }
-                Box(Modifier.align(Alignment.TopEnd)) { check() }
             } else {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),

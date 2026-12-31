@@ -1,6 +1,6 @@
 package com.webtoapp.ui.agent.components
 
-import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -134,7 +134,7 @@ fun AgentDrawer(
             onTabSelected = { idx -> onTabChange(AgentUiState.DrawerTab.entries[idx]) },
             modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal)
         )
-        WtaSwap(targetState = state.drawerTab, alignment = androidx.compose.ui.Alignment.Center) { tab ->
+        WtaPanel(state.drawerTab, state.drawerTab.ordinal, Modifier.fillMaxWidth().weight(1f)) { tab ->
             when (tab) {
                 AgentUiState.DrawerTab.Sessions -> SessionsTab(
                     listState = sessionList,

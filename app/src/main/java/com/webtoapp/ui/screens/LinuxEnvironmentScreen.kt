@@ -1,9 +1,7 @@
 package com.webtoapp.ui.screens
 
 import android.os.Build
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -133,17 +131,12 @@ fun LinuxEnvironmentScreen(onBack: () -> Unit, onOpenRuntimes: () -> Unit) {
                 }
                 if (info != null) {
                     item("profiles") {
-                        val motion = MaterialTheme.motionScheme
                         Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                             WtaTabRow(
                                 BuildProfile.entries.map { WtaTab(it.label) }, profile.ordinal,
                                 { profile = BuildProfile.entries[it] }
                             )
-                            AnimatedContent(
-                                targetState = profile,
-                                transitionSpec = { wtaPanelTransform(motion, targetState.ordinal > initialState.ordinal) },
-                                label = "buildProfile"
-                            ) {
+                            WtaPanel(profile, profile.ordinal) {
                                 WtaSettingCard(contentPadding = PaddingValues(vertical = WtaSpacing.Small)) {
                                     EnvironmentTools(it, info, enabled, ::select)
                                 }

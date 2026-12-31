@@ -1,12 +1,10 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateFloatAsState
-import com.webtoapp.ui.design.wtaPanelTransform
 import com.webtoapp.ui.design.wtaPageChange
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -112,7 +110,6 @@ import com.webtoapp.ui.design.WtaLoadingIndicator
 import com.webtoapp.ui.design.WtaLoadingState
 import com.webtoapp.ui.design.WtaRadius
 import com.webtoapp.ui.design.WtaRowTone
-import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSettingRow
 import com.webtoapp.ui.design.WtaShrinkOut
@@ -675,13 +672,8 @@ private fun BuildApkContent(
                 }
             }
             item(key = "settings") {
-                val motion = MaterialTheme.motionScheme
                 Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
-                    AnimatedContent(
-                        targetState = tab,
-                        transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
-                        label = "buildSettings"
-                    ) { page ->
+                    WtaPanel(tab, tab) { page ->
                         settingsPages.SaveableStateProvider(page) {
                             Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                                 if (page == 0) {
@@ -1251,7 +1243,7 @@ fun EngineSelectionCard(
             }
         }
         if (LocalShowDescriptions.current) {
-            WtaSwap(choices[index].first) { engine ->
+            WtaPanel(choices[index].first) { engine ->
                 Text(when (engine) {
                     "SYSTEM_WEBVIEW" -> Strings.engineSystemWebViewDesc
                     "GECKOVIEW" -> Strings.engineGeckoViewDesc
@@ -1308,14 +1300,15 @@ internal fun BuildFailureReportDialog(
                 contentPadding = PaddingValues(0.dp),
                 shape = RoundedCornerShape(WtaRadius.Control)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = if (showLocalDetails) report.localDetails else report.publicDetails,
                         modifier = Modifier
+                            .weight(1f, fill = false)
                             .fillMaxWidth()
-                            .padding(14.dp)
-                            .padding(bottom = 48.dp)
-                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                            .padding(horizontal = 14.dp)
+                            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                            .padding(top = 14.dp),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                     )
@@ -1323,7 +1316,7 @@ internal fun BuildFailureReportDialog(
                     androidx.compose.material3.FilledTonalButton(
                         onClick = { context.copyToClipboard(Strings.publicBuildReport, report.publicDetails) },
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
+                            .align(Alignment.End)
                             .padding(12.dp)
                     ) {
                         Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(16.dp))

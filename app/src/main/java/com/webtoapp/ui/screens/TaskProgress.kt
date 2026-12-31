@@ -1,6 +1,6 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -128,7 +128,7 @@ private fun ProgressSummary(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
         ) {
-            WtaSwap(
+            WtaPanel(
                 title,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
             ) { phase ->

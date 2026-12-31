@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -166,9 +165,8 @@ internal fun WtaEditorPanels(titles: List<String>, targets: List<List<String>>, 
             WtaAdaptiveChoices(titles, active, true) { page = it }
         }
         val state = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-        val motion = MaterialTheme.motionScheme
-        Column(Modifier.fillMaxWidth().animateContentSize(motion.fastSpatialSpec()).wtaPageChange(active, active)) {
-            state.SaveableStateProvider(active) { content(active) }
+        WtaPanel(active, active, Modifier.fillMaxWidth()) { index ->
+            state.SaveableStateProvider(index) { content(index) }
         }
     }
 }

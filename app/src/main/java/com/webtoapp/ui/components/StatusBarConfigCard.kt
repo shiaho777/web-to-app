@@ -289,14 +289,21 @@ private fun StatusBarPreviewBox(
                 classicWindow = false
             )
             StatusBarOverlay(appearance, heightDp, image = image)
-            if (backgroundType == StatusBarBackgroundType.IMAGE && image == null) {
-                Text(Strings.noImageSelected, modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            }
             val ink = if (appearance.darkIcons) Color.Black else Color.White
             Row(modifier = Modifier.fillMaxSize().padding(horizontal = WtaSpacing.RowHorizontal),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("12:00", style = MaterialTheme.typography.labelSmall, color = ink, fontSize = 11.sp)
+                if (backgroundType == StatusBarBackgroundType.IMAGE && image == null) {
+                    Text(
+                        Strings.noImageSelected,
+                        modifier = Modifier.weight(1f).padding(horizontal = WtaSpacing.Small),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ink
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.SignalCellularAlt, null, Modifier.size(12.dp), tint = ink)
                     Icon(Icons.Default.Wifi, null, Modifier.size(12.dp), tint = ink)

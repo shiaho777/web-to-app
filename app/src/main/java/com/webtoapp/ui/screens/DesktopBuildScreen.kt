@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -689,7 +688,7 @@ private fun TemplateStatus(cache: TemplateState?, failed: Boolean) {
             cache?.cached == true -> Icons.Outlined.CheckCircle
             else -> Icons.Outlined.CloudDownload
         }, null, Modifier.size(18.dp), tint = if (failed) colors.error else colors.primary)
-        WtaSwap(label) {
+        WtaPanel(label) {
             Text(it, style = MaterialTheme.typography.bodySmall,
                 color = if (failed) colors.error else colors.onSurfaceVariant)
         }
@@ -720,13 +719,7 @@ private fun DesktopSections(
                 section.ordinal
             ) { selected = DesktopSection.entries[it] }
         }
-        val motion = MaterialTheme.motionScheme
-        AnimatedContent(
-            targetState = section,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = { wtaPanelTransform(motion, (targetState?.ordinal ?: Int.MAX_VALUE) > (initialState?.ordinal ?: Int.MAX_VALUE)) },
-            label = "desktopSection"
-        ) { current ->
+        WtaPanel(section, section?.ordinal ?: Int.MAX_VALUE, Modifier.weight(1f).fillMaxWidth()) { current ->
             sections.SaveableStateProvider("${source.id}/${current?.name}") {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState())

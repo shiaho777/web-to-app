@@ -2,7 +2,7 @@
 
 package com.webtoapp.ui.components
 
-import com.webtoapp.ui.design.WtaSwap
+import com.webtoapp.ui.design.WtaPanel
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -158,7 +157,7 @@ fun ColorPickerDialog(
                     focus.clearFocus()
                     mode = it
                 }
-                WtaSwap(mode, alignment = androidx.compose.ui.Alignment.Center) { page ->
+                WtaPanel(mode, mode, Modifier.fillMaxWidth()) { page ->
                     if (page == 0) {
                         FlowRow(Modifier.fillMaxWidth().selectableGroup(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -192,7 +191,7 @@ fun ColorPickerDialog(
                                 focus.clearFocus()
                                 hsvMode = it == 1
                             }
-                            WtaSwap(hsvMode) { hsvSelected ->
+                            WtaPanel(hsvMode, if (hsvMode) 1 else 0, Modifier.fillMaxWidth()) { hsvSelected ->
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (hsvSelected) {
                                         val labels = listOf(Strings.appearanceHue, Strings.mediaSaturation, Strings.mediaBrightness)

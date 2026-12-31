@@ -2,8 +2,7 @@
 
 package com.webtoapp.ui.screens
 
-import com.webtoapp.ui.design.WtaSwap
-import com.webtoapp.ui.design.wtaPanelTransform
+import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.input.ImeAction
 import com.webtoapp.ui.screens.create.CreateAction
@@ -17,7 +16,6 @@ import com.webtoapp.ui.design.WtaSearchField
 import com.webtoapp.ui.design.WtaChoiceRow
 import com.webtoapp.ui.design.WtaFineSlider
 import com.webtoapp.ui.components.WorkspaceDialog
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
@@ -354,12 +352,7 @@ fun CreateMultiWebAppScreen(
                     listOf(WtaTab(Strings.multiWebSiteList, sites.size), WtaTab(Strings.multiWebAppearance), WtaTab(Strings.multiWebBehavior)),
                     section, { section = it }
                 )
-                val motion = MaterialTheme.motionScheme
-                AnimatedContent(
-                    targetState = section,
-                    transitionSpec = { wtaPanelTransform(motion, targetState > initialState) },
-                    label = "multiWebSection"
-                ) { page ->
+                WtaPanel(section, section) { page ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         when (page) {
                             0 -> {
@@ -1057,7 +1050,7 @@ private fun DisplayModePicker(
                 leadingIcon = option.icon, showSelectedCheck = false)
         }
     }
-    if (LocalShowDescriptions.current) WtaSwap(options[active].desc) {
+    if (LocalShowDescriptions.current) WtaPanel(options[active].desc) {
         Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

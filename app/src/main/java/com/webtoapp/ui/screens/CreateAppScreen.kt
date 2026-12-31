@@ -23,13 +23,11 @@ import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.ui.animation.projectIconBounds
 import com.webtoapp.ui.animation.CardExpandTransition
@@ -57,7 +55,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Alignment
@@ -936,23 +933,7 @@ private fun EditorSettingsContent(
     cards: LazyListScope.() -> Unit
 ) {
     val holder = rememberSaveableStateHolder()
-    val motion = MaterialTheme.motionScheme
-    val distance = with(LocalDensity.current) { WtaSpacing.Medium.roundToPx() }
-    AnimatedContent(
-        targetState = query,
-        contentKey = { it != null },
-        transitionSpec = {
-            val offset = if (targetState == null) -distance else distance
-            val enter = fadeIn(motion.fastEffectsSpec()) +
-                slideInVertically(motion.fastSpatialSpec()) { offset }
-            val exit = fadeOut(motion.fastEffectsSpec()) +
-                slideOutVertically(motion.fastSpatialSpec()) { -offset }
-            (enter togetherWith exit).using(null)
-        },
-        label = "editorSettingsSearch"
-    ) { term ->
-        val outgoing = (term == null) != (query == null)
-        val modifier = if (outgoing) Modifier.clearAndSetSemantics {} else Modifier
+    WtaPanel(query, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { term ->
         if (term != null) {
             val results = remember(search, term) {
                 if (term.isBlank()) search.value.directory else search.value.find(term)
@@ -963,14 +944,14 @@ private fun EditorSettingsContent(
                 results = results,
                 state = resultsState,
                 bottomClearance = bottomClearance,
-                modifier = modifier,
+                modifier = Modifier,
                 onSelect = onSelect
             )
         } else {
             holder.SaveableStateProvider("editorCards") {
                 LazyColumn(
                     state = listState,
-                    modifier = modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                         bottom = bottomClearance + WtaSpacing.ScreenVertical

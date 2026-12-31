@@ -1,15 +1,11 @@
 package com.webtoapp.ui.design
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.key
+import androidx.compose.animation.animateContentSize
 import android.os.Build
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -19,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -108,8 +103,8 @@ internal fun <T> WtaSwap(
             exit = if (scale == 1f) base.exit else motion.fastEffectsSpec()
         )
     }
-    MochiBlurCrossfade(targetState, modifier, transition, contentAlignment = alignment) { value ->
-        Box(Modifier.motionLayer(value == targetState)) { content(value) }
+    MochiBlurCrossfade(targetState, modifier.clipToBounds(), transition, contentAlignment = alignment) { value ->
+        Column(Modifier.motionLayer(value == targetState)) { content(value) }
     }
 }
 
@@ -192,17 +187,21 @@ internal fun WtaReading(
     }
 }
 
-internal fun <T> AnimatedContentTransitionScope<T>.wtaPanelTransform(
-    motion: MotionScheme,
-    forward: Boolean
-): ContentTransform {
-    val direction = if (forward) AnimatedContentTransitionScope.SlideDirection.Start
-        else AnimatedContentTransitionScope.SlideDirection.End
-    val enter = slideIntoContainer(direction, motion.defaultSpatialSpec()) { it / 6 } +
-        fadeIn(motion.defaultEffectsSpec())
-    val exit = slideOutOfContainer(direction, motion.fastSpatialSpec()) { it / 8 } +
-        fadeOut(motion.fastEffectsSpec())
-    return (enter togetherWith exit).using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
+@Composable
+internal fun <T> WtaPanel(
+    targetState: T,
+    order: Int = 0,
+    modifier: Modifier = Modifier,
+    contentKey: (T) -> Any? = { it },
+    content: @Composable (T) -> Unit
+) {
+    val active = contentKey(targetState)
+    Column(
+        modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+            .wtaPageChange(active, order)
+    ) {
+        key(active) { content(targetState) }
+    }
 }
 
 @Composable

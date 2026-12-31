@@ -51,18 +51,12 @@ internal fun PlayProjectCard(
     save: (DocumentSource) -> Unit,
     share: (DocumentSource) -> Unit
 ) {
-    val motion = MaterialTheme.motionScheme
     val busy = state is ExportState.Running
     WtaCard(
         modifier = Modifier.fillMaxWidth().projectCardBounds(sourceId, review.app.iconPath),
         contentPadding = PaddingValues(0.dp)
     ) {
-        AnimatedContent(
-            targetState = review,
-            contentKey = { it.app.id },
-            transitionSpec = { wtaPanelTransform(motion, true) },
-            label = "playProject"
-        ) { project ->
+        WtaPanel(review, contentKey = { it.app.id }) { project ->
             val app = project.app
             Column {
                 WtaSettingRow(
@@ -99,12 +93,7 @@ internal fun PlayProjectCard(
         }
         PlayChecks(review, busy, edit, configure, about)
         Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Large)) {
-            AnimatedContent(
-                targetState = state,
-                contentKey = { it.javaClass },
-                transitionSpec = { wtaPanelTransform(motion, targetState !is ExportState.Running) },
-                label = "playExport"
-            ) { shown ->
+            WtaPanel(state, contentKey = { it.javaClass }) { shown ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
                     when (shown) {
                         is ExportState.Running -> ExportProgress(shown, cancelling, cancel)
@@ -227,7 +216,7 @@ private fun ExportProgress(state: ExportState.Running, cancelling: Boolean, canc
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WtaSwap(if (cancelling) Strings.playStopping else label, Modifier.weight(1f)) {
+            WtaPanel(if (cancelling) Strings.playStopping else label, modifier = Modifier.weight(1f)) {
                 Text(it, style = MaterialTheme.typography.titleSmall)
             }
             if (!cancelling && state.percent != null) Text("${state.percent}%", style = MaterialTheme.typography.labelMedium)

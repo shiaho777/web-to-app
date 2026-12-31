@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -134,14 +133,8 @@ internal fun DataBackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     WtaScreen(title = title, onBack = if (state is ImportState.Working) null else ::leave) {
-        val motion = MaterialTheme.motionScheme
-        AnimatedContent(
-            targetState = state to choosing,
-            contentKey = { it.first?.javaClass ?: it.second },
-            transitionSpec = { wtaPanelTransform(motion, targetState.first != null || targetState.second) },
-            modifier = Modifier.fillMaxSize(),
-            label = "backupStep"
-        ) { (step, picking) ->
+        WtaPanel(state to choosing, if (state != null || choosing) 1 else 0, Modifier.fillMaxSize(),
+            contentKey = { it.first?.javaClass ?: it.second }) { (step, picking) ->
             when (step) {
                 null -> if (picking) {
                     val projects = remember(apps, categories) {
