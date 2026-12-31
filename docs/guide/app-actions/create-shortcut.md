@@ -1,6 +1,6 @@
 # Create Shortcut
 
-Adds a launcher shortcut to the generated app on your home screen. Tap ⋮ on an app card, then **Create Shortcut**.
+Adds a launcher shortcut to the generated app on your home screen. Tap ⋯ on an app card, then **Create Shortcut**.
 
 ## How it works
 

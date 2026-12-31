@@ -4,7 +4,7 @@ Starting with WebToApp 3.2.0, you can turn a saved project into a Windows, macOS
 
 ## Export your first archive
 
-1. Create and save a [Web project](/guide/app-types/web) or open an existing project in **My Apps**. On its card, choose **⋮ → Build app → Desktop**.
+1. Create and save a [Web project](/guide/app-types/web) or open an existing project in **My Apps**. On its card, choose **⋯ → Build app → Desktop**.
 2. Select the computer's operating system. For a website, start with the system engine. Choosing Gecko includes a separate browser runtime. Check the estimated download size and available space.
 3. Review the settings. Changes under project settings are shared with the editor. A dependency archive selected for this export belongs to the selected target and session.
 4. Tap **Export**. The phone downloads missing components, verifies them and assembles the archive locally. You do not need a GitHub account or a build server.

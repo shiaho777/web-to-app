@@ -1,6 +1,6 @@
 # My Apps
 
-**My Apps** is your project library. Tap a project to preview it. Use the **⋮ on the project** to edit, build or share it. The **⋮ in the top bar** opens [tools and builder settings](/guide/main-screen/more).
+**My Apps** is your project library. Tap a project to preview it. Use the **⋯ on the project** to edit, build or share it. The **Toolbox button in the top bar** opens [tools and builder settings](/guide/main-screen/more).
 
 ## Find a project
 
@@ -10,7 +10,7 @@
 
 ## Rename or duplicate
 
-Use **⋮ → Rename** on a project to keep its package name. To install two versions side by side, choose **Duplicate app**. The copy gets a new package name and its own saved settings and project files. External links and library assets remain shared.
+Use **⋯ → Rename** on a project to keep its package name. To install two versions side by side, choose **Duplicate app**. The copy gets a new package name and its own saved settings and project files. External links and library assets remain shared.
 
 ## Manage several projects
 
@@ -24,4 +24,4 @@ Tap [Create App](/guide/main-screen/create-app) and choose the type that matches
 
 ## Customize the builder
 
-Use the [language button](/guide/main-screen/language) in the top bar to switch languages. Open [⋮ → Appearance](/guide/main-screen/dark-light) for dark mode, colors and font size.
+Use the [language button](/guide/main-screen/language) in the top bar to switch languages. Open [Toolbox → Appearance](/guide/main-screen/dark-light) for dark mode, colors and font size.

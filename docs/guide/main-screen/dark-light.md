@@ -1,6 +1,6 @@
 # Appearance
 
-Open **My Apps → ⋮ → Appearance**. These preferences apply to the WebToApp builder.
+Open **My Apps → Toolbox → Appearance**. These preferences apply to the WebToApp builder.
 
 | Section | What you can change |
 | --- | --- |

@@ -1,6 +1,6 @@
 # App Modifier
 
-Repackage an *installed* app. Open it from [⋮ → App Modifier](/guide/main-screen/more).
+Repackage an *installed* app. Open it from [Toolbox → App Modifier](/guide/main-screen/more).
 
 ## Two modes
 

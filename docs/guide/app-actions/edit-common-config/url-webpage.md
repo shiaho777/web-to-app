@@ -1,6 +1,6 @@
 # Website URL and PWA analysis
 
-On **My Apps**, open **⋮ → Edit** on a Web project. Enter a **Website URL** such as `https://example.com` in the **Basic** section. Save and tap the project card to check that the page loads.
+On **My Apps**, open **⋯ → Edit** on a Web project. Enter a **Website URL** such as `https://example.com` in the **Basic** section. Save and tap the project card to check that the page loads.
 
 ## Read settings from the website
 

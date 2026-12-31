@@ -1,6 +1,6 @@
 # Google Play
 
-要把应用提交到 Google Play，请在「我的应用」打开 **[顶栏 ⋮ → Google Play](/zh/guide/main-screen/more)**，导出签名的 Android App Bundle（AAB）。如果只想把应用发给别人安装，请用[构建 APK](/zh/guide/app-actions/build-apk)。
+要把应用提交到 Google Play，请在「我的应用」打开 **[工具箱 → Google Play](/zh/guide/main-screen/more)**，导出签名的 Android App Bundle（AAB）。如果只想把应用发给别人安装，请用[构建 APK](/zh/guide/app-actions/build-apk)。
 
 ## 导出前先检查
 

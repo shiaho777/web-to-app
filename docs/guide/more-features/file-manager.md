@@ -1,6 +1,6 @@
 # File Manager
 
-Open **My Apps → ⋮ → File Manager**. The list shows build outputs, logs, project folders, and the top level of My Files, with the most recently modified items first.
+Open **My Apps → Toolbox → File Manager**. The list shows build outputs, logs, project folders, and the top level of My Files, with the most recently modified items first.
 
 ## Find and open files
 

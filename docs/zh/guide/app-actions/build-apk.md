@@ -1,6 +1,6 @@
 # 构建 APK
 
-在项目卡片上点 **⋮ → 构建应用**，选择**独立 APK** 或**轻入口 APK**。支持的项目也可切换到[桌面应用](/zh/guide/app-actions/export-desktop)。只提供 APK 的项目仍显示「构建 APK」。
+在项目卡片上点 **⋯ → 构建应用**，选择**独立 APK** 或**轻入口 APK**。支持的项目也可切换到[桌面应用](/zh/guide/app-actions/export-desktop)。只提供 APK 的项目仍显示「构建 APK」。
 
 ## 轻入口 APK
 

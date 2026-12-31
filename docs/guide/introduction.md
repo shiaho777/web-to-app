@@ -22,9 +22,9 @@ To see server projects in Create App, enable **Advanced features** in [About](/g
 | I want to… | Where to go |
 | --- | --- |
 | Create or organize projects | [My Apps](/guide/main-screen/my-apps) |
-| Change the URL or icon of a Web project | Card ⋮ → **Edit** |
-| Replace local files or change server startup options | Card ⋮ → [Edit Core Config](/guide/app-actions/edit-core-config) |
-| Adjust the icon, toolbar or permissions for other types | Card ⋮ → [Edit Common Config](/guide/app-actions/edit-common-config/) |
+| Change the URL or icon of a Web project | Card ⋯ → **Edit** |
+| Replace local files or change server startup options | Card ⋯ → [Edit Core Config](/guide/app-actions/edit-core-config) |
+| Adjust the icon, toolbar or permissions for other types | Card ⋯ → [Edit Common Config](/guide/app-actions/edit-common-config/) |
 | Install or share an app | Project menu → [Build APK](/guide/app-actions/build-apk) |
 | Move a project to another phone | [Export source](/guide/app-actions/export-apk) or [back up your workspace](/guide/more-features/data-backup) |
 

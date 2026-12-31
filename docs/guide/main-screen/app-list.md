@@ -1,6 +1,6 @@
 # List and grid
 
-Use the view button in the [My Apps](/guide/main-screen/my-apps) top bar to switch layouts. Tap a card in either view to preview it. Tap its **⋮** to edit, [build an APK](/guide/app-actions/build-apk), [export a desktop app](/guide/app-actions/export-desktop), [export source](/guide/app-actions/export-apk) or [delete the project](/guide/app-actions/delete).
+Use the view button in the [My Apps](/guide/main-screen/my-apps) top bar to switch layouts. Tap a card in either view to preview it. Tap its **⋯** to edit, [build an APK](/guide/app-actions/build-apk), [export a desktop app](/guide/app-actions/export-desktop), [export source](/guide/app-actions/export-apk) or [delete the project](/guide/app-actions/delete).
 
 | View | Best for |
 | --- | --- |

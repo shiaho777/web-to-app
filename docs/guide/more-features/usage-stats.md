@@ -1,6 +1,6 @@
 # Usage Stats
 
-Per-app analytics and URL health monitoring. Open it from [⋮ → Usage Stats](/guide/main-screen/more).
+Per-app analytics and URL health monitoring. Open it from [Toolbox → Usage Stats](/guide/main-screen/more).
 
 ## Usage statistics
 

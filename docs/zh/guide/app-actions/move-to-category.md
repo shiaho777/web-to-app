@@ -1,6 +1,6 @@
 # 移动到分类
 
-把应用移到另一个[分类](/zh/guide/main-screen/categories)。点击应用卡片上的 ⋮,再点 **移动到分类**。
+把应用移到另一个[分类](/zh/guide/main-screen/categories)。点击应用卡片上的 ⋯,再点 **移动到分类**。
 
 ## 工作方式
 

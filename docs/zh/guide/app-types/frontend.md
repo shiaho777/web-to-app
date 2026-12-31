@@ -16,7 +16,7 @@
 
 2. 点 **选择项目文件夹**，选择整个 `dist/`。也可以导入包含这些文件的 ZIP。选择完整项目时，WebToApp 会查找含 `index.html` 的 `dist/`、`build/`、`out/`、`.output/public/` 或 `public/`。
 3. 核对识别结果和应用名称，点 **导入项目**。回到「我的应用」，点卡片预览，检查首页、图片和页面跳转。
-4. 点 **卡片 ⋮ → [构建 APK](/zh/guide/app-actions/build-apk)**。如果需要离线使用，安装后断网再试一次。远程 API 和 CDN 资源仍需联网。
+4. 点 **卡片 ⋯ → [构建应用](/zh/guide/app-actions/build-apk)**。如果需要离线使用，安装后断网再试一次。远程 API 和 CDN 资源仍需联网。
 
 ## 只有源码
 

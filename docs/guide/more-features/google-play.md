@@ -1,6 +1,6 @@
 # Google Play
 
-To prepare a Google Play upload, open **[⋮ → Google Play](/guide/main-screen/more)** in the top bar of My Apps and export a signed Android App Bundle (AAB). To send someone a file for direct installation, use [Build APK](/guide/app-actions/build-apk).
+To prepare a Google Play upload, open **[Toolbox → Google Play](/guide/main-screen/more)** in the top bar of My Apps and export a signed Android App Bundle (AAB). To send someone a file for direct installation, use [Build APK](/guide/app-actions/build-apk).
 
 ## Check your project first
 

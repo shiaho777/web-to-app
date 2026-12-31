@@ -1,6 +1,6 @@
 # Edit Core Config
 
-Opens an app's **type-specific** settings — its source and runtime configuration. Tap ⋮ on an app card, then **Edit Core Config**. Each app type has a different core config; every type page documents its own in a detailed **Core config** section.
+Opens an app's **type-specific** settings — its source and runtime configuration. Tap ⋯ on an app card, then **Edit Core Config**. Each app type has a different core config; every type page documents its own in a detailed **Core config** section.
 
 ## What it edits
 

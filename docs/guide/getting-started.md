@@ -24,16 +24,16 @@ Already have local files? The [app type guide](/guide/app-types/) covers HTML, f
 
 ## 3. Preview and adjust
 
-Tap the **Example Site** card. The example URL should show **Example Domain**. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋮ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
+Tap the **Example Site** card. The page explains that the domain is for documentation examples. When you use your own site, try signing in, opening a link and going back. To change a setting, return to **My Apps** and tap **⋯ → Edit** on the card. Try searching for **Webpage Text Size** in the [editor](/guide/app-actions/edit-common-config/). Save your changes and preview again.
 
 ## 4. Build and install
 
-1. Tap **⋮ → Build app** on the project card. The top-bar menu is for global tools. Keep **Standalone APK** for this example.
+1. Tap **⋯ → Build app** on the project card. The briefcase in the top bar opens the Toolbox. Keep **Standalone APK** for this example.
 2. Tap **Build**. If a check fails, fix the reported setting and try again.
 3. When the button changes to **Install**, tap it and follow the Android installation prompts.
 4. Open the installed app from the launcher. Check the same page and links you tried in preview.
 
-The standalone app runs without WebToApp. This example still needs a connection to reach the site. To save pages for offline reading, use [Offline Pack](/guide/app-types/offline-pack). After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → ⋮ → [File Manager](/guide/more-features/file-manager)**.
+The standalone app runs without WebToApp. This example still needs a connection to reach the site. To save pages for offline reading, use [Offline Pack](/guide/app-types/offline-pack). After editing the project, rebuild and reinstall the APK. You can find previous builds under **My Apps → Toolbox → [File Manager](/guide/more-features/file-manager)**.
 
 If you use the project on a device with WebToApp installed, you can also build a [Launcher APK](/guide/app-actions/build-apk#launcher-apk). Its icon opens the saved project in WebToApp. Reopen it to pick up changes to project settings.
 

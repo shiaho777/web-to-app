@@ -57,26 +57,42 @@ Install WebToApp on **Android 7.0 (API 24) or newer**. On GitHub, open the lates
 The GitHub and Google Play editions store projects separately. [Back up your projects](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup) before switching.
 
 1. On **My Apps**, tap **Create App → Web**.
-2. Enter `Example Site` for **App Name** and `https://example.com` for **Website URL**. Tap **Save**.
-3. Tap the **Example Site** card to preview it. When you see **Example Domain**, return to **My Apps**.
-4. Tap **⋮ → Build app** on that card. Keep **Standalone APK** selected, tap **Build**, then **Install**. Open **Example Site** from your home screen and check for the same page.
+2. Enter `Example Site` for **App Name** and `https://example.com` for **Website URL**. [Check the two fields](.github/assets/screenshots/23-web-form.jpg), then tap **Save**.
+3. Tap the **Example Site** card to preview it. When the page explains that this domain is for documentation examples, press Back. Press it again if prompted.
+4. Tap **⋯ → Build app** on that card. Keep **Standalone APK** selected, tap **Build**, then **Install**. If Android asks, allow WebToApp to install apps from this source, return and tap **Install** again. Tap **Open** and compare the page with the preview.
 
-**Want to run it on a computer?** Switch to [Desktop](https://shiaho777.github.io/web-to-app/guide/app-actions/export-desktop) on the same build screen, choose your target and tap **Export**. Transfer and extract the complete archive.
+**Want to run it on a computer?** Switch to [Desktop](https://shiaho777.github.io/web-to-app/guide/app-actions/export-desktop) on the same build screen, choose a target under [Platform](.github/assets/screenshots/21-desktop.jpg) and tap the export button. Transfer and extract the complete archive.
 
-**Which ⋮ menu?** The one on the card controls that project. The one in the top bar opens [global tools](https://shiaho777.github.io/web-to-app/guide/main-screen/more), including File Manager, Data Backup and About.
+Use **⋯** on a card for project actions. Tap the briefcase in the top right of **My Apps** to open the [Toolbox](https://shiaho777.github.io/web-to-app/guide/main-screen/more) for File Manager, Data Backup and About.
 
 <table>
   <tr>
     <td align="center" width="25%"><a href=".github/assets/screenshots/01-home.jpg"><img src=".github/assets/screenshots/01-home.jpg" width="210" alt="My Apps"></a><br><sub><b>My Apps</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/02-app-types.jpg"><img src=".github/assets/screenshots/02-app-types.jpg" width="210" alt="App types"></a><br><sub><b>App types</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/03-app-actions.jpg"><img src=".github/assets/screenshots/03-app-actions.jpg" width="210" alt="Project menu"></a><br><sub><b>Project menu</b></sub></td>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/04-toolbox.jpg"><img src=".github/assets/screenshots/04-toolbox.jpg" width="210" alt="Tools"></a><br><sub><b>Tools</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/04-toolbox.jpg"><img src=".github/assets/screenshots/04-toolbox.jpg" width="210" alt="Toolbox"></a><br><sub><b>Toolbox</b></sub></td>
   </tr>
 </table>
 
+These screenshots show WebToApp 3.2.0. To see server projects and Local Build Environment, turn on **Advanced features** in **Toolbox → About**. To show project icons as pictured, turn off **Show list thumbnails** on the same screen.
+
+<details>
+<summary>See the four steps from building Example Site to opening the installed app</summary>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/17-build.jpg"><img src=".github/assets/screenshots/17-build.jpg" width="210" alt="Standalone APK"></a><br><sub><b>Standalone APK</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/18-success.jpg"><img src=".github/assets/screenshots/18-success.jpg" width="210" alt="Build succeeded"></a><br><sub><b>Build succeeded</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/19-install.jpg"><img src=".github/assets/screenshots/19-install.jpg" width="210" alt="Confirm installation"></a><br><sub><b>Confirm installation</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/20-running.jpg"><img src=".github/assets/screenshots/20-running.jpg" width="210" alt="Installed app"></a><br><sub><b>Installed app</b></sub></td>
+  </tr>
+</table>
+
+</details>
+
 ### Try your own website
 
-Tap **⋮ → Edit** on the card and replace the example URL with your home page. When the icons appear, pick the clearest one and tap **Save and Preview**. Sign in, follow a link within the site and press Android's Back button once. Check that you land on the page you expected.
+Tap **⋯ → Edit** on the card and replace the example URL with your home page. When the icons appear, pick the clearest one and tap **Save & preview**. Sign in, follow a link within the site and press Android's Back button once. Check that you land on the page you expected.
 
 | Goal | Where to start |
 | --- | --- |
@@ -92,7 +108,7 @@ Tap **⋮ → Edit** on the card and replace the example URL with your home page
 
 ## Projects
 
-Open **My Apps → Create App** and choose by source. The search box recognizes filenames such as `index.html`, `photo.jpg` and `main.py`. For server projects, first enable **⋮ → About → Advanced features** in the top bar.
+Open **My Apps → Create App** and choose by source. The search box recognizes filenames such as `index.html`, `photo.jpg` and `main.py`. For server projects, first enable **Toolbox → About → Advanced features** in the top bar.
 
 ### From a URL
 
@@ -150,7 +166,7 @@ If your backend is already hosted and the phone only needs its URL, choose Web. 
 
 ## Settings
 
-For a Web project, tap **⋮ → Edit** on the card. For other projects, use [Edit Core Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-core-config) to replace files, media or startup options. Use [Edit Common Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/) for appearance, networking, permissions and export settings.
+For a Web project, tap **⋯ → Edit** on the card. For other projects, use [Edit Core Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-core-config) to replace files, media or startup options. Use [Edit Common Config](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/) for appearance, networking, permissions and export settings.
 
 In **Search settings**, try **Webpage Text Size**, **Proxy Password** or **Camera**. Selecting a result reveals the control and leaves the switches unchanged. To compare configurations, [duplicate the project](https://shiaho777.github.io/web-to-app/guide/main-screen/my-apps) first. The copy gets a new package name.
 
@@ -158,8 +174,8 @@ In **Search settings**, try **Webpage Text Size**, **Proxy Password** or **Camer
   <tr>
     <td align="center" width="25%"><a href=".github/assets/screenshots/05-editor-basic.jpg"><img src=".github/assets/screenshots/05-editor-basic.jpg" width="210" alt="Name and URL"></a><br><sub><b>Name and URL</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/07-editor-fullscreen.jpg"><img src=".github/assets/screenshots/07-editor-fullscreen.jpg" width="210" alt="Fullscreen"></a><br><sub><b>Fullscreen</b></sub></td>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/08-editor-floating.jpg"><img src=".github/assets/screenshots/08-editor-floating.jpg" width="210" alt="Floating view"></a><br><sub><b>Floating view</b></sub></td>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/09-editor-toggles.jpg"><img src=".github/assets/screenshots/09-editor-toggles.jpg" width="210" alt="App startup"></a><br><sub><b>App startup</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/08-editor-floating.jpg"><img src=".github/assets/screenshots/08-editor-floating.jpg" width="210" alt="Floating Window"></a><br><sub><b>Floating Window</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/09-editor-toggles.jpg"><img src=".github/assets/screenshots/09-editor-toggles.jpg" width="210" alt="Splash Screen"></a><br><sub><b>Splash Screen</b></sub></td>
   </tr>
 </table>
 
@@ -212,7 +228,7 @@ Test device binding with the exported APK. Preview and standalone builds use dif
 <table>
   <tr>
     <td align="center" width="25%"><a href=".github/assets/screenshots/06-editor-activation.jpg"><img src=".github/assets/screenshots/06-editor-activation.jpg" width="210" alt="Activation"></a><br><sub><b>Activation</b></sub></td>
-    <td align="center" width="25%"><a href=".github/assets/screenshots/10-editor-more.jpg"><img src=".github/assets/screenshots/10-editor-more.jpg" width="210" alt="Content filters"></a><br><sub><b>Content filters</b></sub></td>
+    <td align="center" width="25%"><a href=".github/assets/screenshots/10-editor-more.jpg"><img src=".github/assets/screenshots/10-editor-more.jpg" width="210" alt="Ad Blocking"></a><br><sub><b>Ad Blocking</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/11-editor-advanced.jpg"><img src=".github/assets/screenshots/11-editor-advanced.jpg" width="210" alt="Advanced"></a><br><sub><b>Advanced</b></sub></td>
     <td align="center" width="25%"><a href=".github/assets/screenshots/15-plugins.jpg"><img src=".github/assets/screenshots/15-plugins.jpg" width="210" alt="Plugins"></a><br><sub><b>Plugins</b></sub></td>
   </tr>
@@ -220,7 +236,7 @@ Test device binding with the exported APK. Preview and standalone builds use dif
 
 ### Plugin market
 
-Open **⋮ → [Manage Plugins](https://shiaho777.github.io/web-to-app/guide/more-features/extension-modules)** in the top bar to browse community modules or import [userscripts](https://shiaho777.github.io/web-to-app/extensions/userscript). The [Browser Extensions](https://shiaho777.github.io/web-to-app/extensions/chrome-mv3) tab lists compatible Chrome extensions. Enable the plugins you want on the project's [Plugins](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/extension-modules) card.
+Open **Toolbox → [Manage Plugins](https://shiaho777.github.io/web-to-app/guide/more-features/extension-modules)** and choose [Plugin Market → Discover](.github/assets/screenshots/22-market.jpg) to browse community plugins. You can also import [userscripts](https://shiaho777.github.io/web-to-app/extensions/userscript). The [Browser Extensions](https://shiaho777.github.io/web-to-app/extensions/chrome-mv3) tab lists compatible Chrome extensions. Enable the plugins you want on the project's [Plugins](https://shiaho777.github.io/web-to-app/guide/app-actions/edit-common-config/extension-modules) card.
 
 | Extension | Format and API | When to use it |
 | --- | --- | --- |
@@ -243,7 +259,9 @@ The community market reads [modules/registry.json](modules/registry.json) and [m
 
 ### Agent
 
-Configure a model under **⋮ → [AI Settings](https://shiaho777.github.io/web-to-app/guide/more-features/ai-settings)** in the top bar. Then open **⋮ → [Agent](https://shiaho777.github.io/web-to-app/guide/more-features/agent)** and try a request like this.
+The chat uses scripted replies from a local demo endpoint. Agent ran `ListApps` on the emulator to find the saved OpenAI project.
+
+Configure a model under **Toolbox → [AI Settings](https://shiaho777.github.io/web-to-app/guide/more-features/ai-settings)** in the top bar. Then open **Toolbox → [Agent](https://shiaho777.github.io/web-to-app/guide/more-features/agent)** and try a request like this.
 
 > Create a Web app named Project Docs for `https://shiaho777.github.io/web-to-app/`. Enable fullscreen and let me preview it first.
 
@@ -269,11 +287,11 @@ Plan mode proposes steps for approval before execution. To use the tools from a 
 | Run on a computer | Choose **Build app → [Desktop](https://shiaho777.github.io/web-to-app/guide/app-actions/export-desktop)** and export for Windows x64, macOS ARM64 or Linux x64. The phone downloads templates, engines and runtimes as needed |
 | Send someone an app they can install | Choose **Standalone APK** in [Build APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk), test it, then [share the APK](https://shiaho777.github.io/web-to-app/guide/app-actions/share-apk) |
 | Keep changing settings on your own phone | Choose [Launcher APK](https://shiaho777.github.io/web-to-app/guide/app-actions/build-apk#launcher-apk). Keep WebToApp and the saved project on your phone. Reopen the launcher after edits |
-| Prepare a Google Play upload | Open [⋮ → Google Play](https://shiaho777.github.io/web-to-app/guide/more-features/google-play) in the top bar to export an AAB. Server projects and signature-bound resource encryption block export |
+| Prepare a Google Play upload | Open [Toolbox → Google Play](https://shiaho777.github.io/web-to-app/guide/more-features/google-play) in the top bar to export an AAB. Server projects and signature-bound resource encryption block export |
 | Use Android Studio or move one project | [Export source](https://shiaho777.github.io/web-to-app/guide/app-actions/export-apk) creates a ZIP with a starter project and project data. It excludes the full runtime and signing keys |
 | Move to another phone and keep shipping updates | Use [Data Backup](https://shiaho777.github.io/web-to-app/guide/more-features/data-backup) and keep your signing keys. Updates need the original package name and signature |
 
-Changed the icon or fullscreen settings but still see the old app? Standalone APKs use the settings saved at build time. Rebuild and install the update. Find earlier APKs in **⋮ → [File Manager](https://shiaho777.github.io/web-to-app/guide/more-features/file-manager)** in the top bar.
+Changed the icon or fullscreen settings but still see the old app? Standalone APKs use the settings saved at build time. Rebuild and install the update. Find earlier APKs in **Toolbox → [File Manager](https://shiaho777.github.io/web-to-app/guide/more-features/file-manager)** in the top bar.
 
 ### Package names, signing and updates
 

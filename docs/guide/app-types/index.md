@@ -27,7 +27,7 @@ Open **[My Apps](/guide/main-screen/my-apps) → Create App**. The picker groups
 
 ## Server projects
 
-Open **⋮ → About → Advanced features** in the top bar, then return to **Create App**. These projects can run a server on your phone. When prompted, install the [runtime](/guide/more-features/runtime-management) or set up the [Local Build Environment](/guide/more-features/linux-environment).
+Open **Toolbox → About → Advanced features** in the top bar, then return to **Create App**. These projects can run a server on your phone. When prompted, install the [runtime](/guide/more-features/runtime-management) or set up the [Local Build Environment](/guide/more-features/linux-environment).
 
 | Examples | Choose | Check first |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ You can distribute these projects as standalone APKs. They cannot export a [Goog
 
 ## Edit a saved project
 
-Tap a project card to preview it. Tap **⋮** on the card to open its menu.
+Tap a project card to preview it. Tap **⋯** on the card to open its menu.
 
 - For Web projects, **Edit** lets you change the URL, icon and browser settings together.
 - For other projects, use [Edit Core Config](/guide/app-actions/edit-core-config) to replace files or change startup options. Use [Edit Common Config](/guide/app-actions/edit-common-config/) for appearance, permissions and export settings.

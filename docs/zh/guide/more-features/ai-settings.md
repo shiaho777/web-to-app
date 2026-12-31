@@ -1,6 +1,6 @@
 # AI 设置
 
-配置 [Agent](/zh/guide/more-features/agent)所用的 AI 后端。从 [⋮ → AI 设置](/zh/guide/main-screen/more) 打开。
+配置 [Agent](/zh/guide/more-features/agent)所用的 AI 后端。从 [工具箱 → AI 设置](/zh/guide/main-screen/more) 打开。
 
 ## 提供商目录
 

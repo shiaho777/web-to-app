@@ -1,6 +1,6 @@
 # Build APK
 
-On the project card, choose **⋮ → Build app**, then **Standalone APK** or **Launcher APK**. Eligible projects also offer [Desktop](/guide/app-actions/export-desktop). Projects limited to APKs still show **Build APK**.
+On the project card, choose **⋯ → Build app**, then **Standalone APK** or **Launcher APK**. Eligible projects also offer [Desktop](/guide/app-actions/export-desktop). Projects limited to APKs still show **Build APK**.
 
 ## Launcher APK
 

@@ -16,7 +16,7 @@ Choose **Create App → Frontend** for React, Vue, Vite and similar projects. A 
 
 2. Tap **Select Project Folder** and select the whole `dist/` folder, or import a ZIP containing those files. For full projects, WebToApp looks for `index.html` in `dist/`, `build/`, `out/`, `.output/public/` or `public/`.
 3. Check the detected project and app name, then tap **Import Project**. On **My Apps**, tap the card to preview the home page, images and navigation.
-4. Tap **⋮ → [Build APK](/guide/app-actions/build-apk)** on the card. For offline use, disconnect after installation and test again. Remote APIs and CDN resources still need a connection.
+4. Tap **⋯ → [Build app](/guide/app-actions/build-apk)** on the card. For offline use, disconnect after installation and test again. Remote APIs and CDN resources still need a connection.
 
 ## Start with source files
 

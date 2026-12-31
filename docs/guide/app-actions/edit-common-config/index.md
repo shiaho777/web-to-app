@@ -1,6 +1,6 @@
 # Edit Common Config
 
-On **My Apps**, tap **⋮** on a project. Choose **Edit** for a Web project or **Edit Common Config** for other types. To change project files, media or server settings, open [Edit Core Config](/guide/app-actions/edit-core-config).
+On **My Apps**, tap **⋯** on a project. Choose **Edit** for a Web project or **Edit Common Config** for other types. To change project files, media or server settings, open [Edit Core Config](/guide/app-actions/edit-core-config).
 
 Use **Search settings** at the top to find a control such as **Webpage Text Size**, **Proxy Password** or the **Camera** permission. Tap a result to reveal it without changing the parent switches. [Config Templates](/guide/app-actions/edit-common-config/config-templates) in the top bar lets you reuse browser settings.
 

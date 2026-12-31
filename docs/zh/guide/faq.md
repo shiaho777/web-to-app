@@ -63,7 +63,7 @@ outline: [2, 3]
 
 ### APK 导出和 AAB 导出有什么区别？
 
-要在手机上安装，请用[构建 APK](/zh/guide/app-actions/build-apk)。要提交 Google Play，请从顶栏 **⋮ → [Google Play](/zh/guide/more-features/google-play)** 导出 AAB。
+要在手机上安装，请用[构建 APK](/zh/guide/app-actions/build-apk)。要提交 Google Play，请从顶栏 **工具箱 → [Google Play](/zh/guide/more-features/google-play)** 导出 AAB。
 
 ### 为什么看不到「导出 AAB」？
 
@@ -79,7 +79,7 @@ outline: [2, 3]
 
 ### 构建产物存在哪里？
 
-在「我的应用」打开 **顶栏 ⋮ → [文件管理](/zh/guide/more-features/file-manager)**，可以找到 APK、AAB、克隆应用和构建日志。
+在「我的应用」打开 **工具箱 → [文件管理](/zh/guide/more-features/file-manager)**，可以找到 APK、AAB、克隆应用和构建日志。
 
 ### 已经导出的应用怎么用上下载修复？
 
@@ -171,7 +171,7 @@ WebToApp 会在 `GM_info` 中记录 `@grant` 声明，但不会据此限制脚�
 
 ### 如何备份或迁移我的应用？
 
-换机前先在 **顶栏 ⋮ → [数据备份](/zh/guide/more-features/data-backup)** 导出项目，保留签名密钥，并把备份存到手机以外。只迁移一个项目也可以用[导出源码](/zh/guide/app-actions/export-apk)，但源码 ZIP 不含签名密钥。
+换机前先在 **工具箱 → [数据备份](/zh/guide/more-features/data-backup)** 导出项目，保留签名密钥，并把备份存到手机以外。只迁移一个项目也可以用[导出源码](/zh/guide/app-actions/export-apk)，但源码 ZIP 不含签名密钥。
 
 ### 去哪里获取帮助？
 

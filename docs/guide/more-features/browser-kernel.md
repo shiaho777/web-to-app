@@ -1,6 +1,6 @@
 # Browser Kernel
 
-Manage the browser engines available to your apps. Open it from [⋮ → Browser Kernel](/guide/main-screen/more).
+Manage the browser engines available to your apps. Open it from [Toolbox → Browser Kernel](/guide/main-screen/more).
 
 ## Features
 

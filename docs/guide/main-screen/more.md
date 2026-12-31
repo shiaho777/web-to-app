@@ -1,6 +1,6 @@
-# More menu
+# Toolbox
 
-Open **⋮** in the top bar of [My Apps](/guide/main-screen/my-apps). For a single project’s actions, use the ⋮ on its card.
+Tap the **Toolbox** briefcase in the top bar of [My Apps](/guide/main-screen/my-apps). For a single project’s actions, use the ⋯ on its card.
 
 | Task | Menu items |
 | --- | --- |

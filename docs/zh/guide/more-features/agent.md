@@ -1,6 +1,6 @@
 # Agent
 
-应用内的工具调用型助手,可操控 WebToApp 的全部功能。从 [⋮ → Agent](/zh/guide/main-screen/more) 打开。
+应用内的工具调用型助手,可操控 WebToApp 的全部功能。从 [工具箱 → Agent](/zh/guide/main-screen/more) 打开。
 
 ## 能做什么
 

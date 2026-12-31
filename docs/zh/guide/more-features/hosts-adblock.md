@@ -1,6 +1,6 @@
 # Hosts 拦截
 
-带 cosmetic 过滤的 hosts 规则去广告器。从 [⋮ → Hosts 拦截](/zh/guide/main-screen/more) 打开。
+带 cosmetic 过滤的 hosts 规则去广告器。从 [工具箱 → Hosts 拦截](/zh/guide/main-screen/more) 打开。
 
 ## 功能
 

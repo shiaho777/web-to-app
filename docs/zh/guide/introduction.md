@@ -22,9 +22,9 @@
 | 我想做什么 | 从哪里进入 |
 | --- | --- |
 | 新建项目、整理分类 | [我的应用](/zh/guide/main-screen/my-apps) |
-| 修改网页项目的网址或图标 | 卡片 ⋮ → **编辑** |
-| 替换本地文件、调整服务启动方式 | 卡片 ⋮ → [编辑核心配置](/zh/guide/app-actions/edit-core-config) |
-| 调整其他类型项目的图标、工具栏或权限 | 卡片 ⋮ → [编辑通用配置](/zh/guide/app-actions/edit-common-config/) |
+| 修改网页项目的网址或图标 | 卡片 ⋯ → **编辑** |
+| 替换本地文件、调整服务启动方式 | 卡片 ⋯ → [编辑核心配置](/zh/guide/app-actions/edit-core-config) |
+| 调整其他类型项目的图标、工具栏或权限 | 卡片 ⋯ → [编辑通用配置](/zh/guide/app-actions/edit-common-config/) |
 | 安装或分享应用 | 项目菜单 → [构建 APK](/zh/guide/app-actions/build-apk) |
 | 把项目迁移到另一部手机 | [导出源码](/zh/guide/app-actions/export-apk)或[备份工作区](/zh/guide/more-features/data-backup) |
 

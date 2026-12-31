@@ -1,6 +1,6 @@
 # 浏览器内核
 
-管理你的应用可用的浏览器引擎。从 [⋮ → 浏览器内核](/zh/guide/main-screen/more) 打开。
+管理你的应用可用的浏览器引擎。从 [工具箱 → 浏览器内核](/zh/guide/main-screen/more) 打开。
 
 ## 功能
 

@@ -4,7 +4,7 @@ Packages a compilable Android Studio project for the app and opens the system sh
 
 ## Where
 
-- On the home screen, tap ⋮ on an app card, then **Export source**.
+- On the home screen, tap ⋯ on an app card, then **Export source**.
 - On the build page, after a successful build, tap **Export source** on the build summary.
 
 ## What is in the zip

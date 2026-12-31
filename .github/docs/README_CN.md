@@ -57,26 +57,42 @@
 GitHub 版和 Google Play 版分别保存项目，换渠道前请先[备份](https://shiaho777.github.io/web-to-app/zh/guide/more-features/data-backup)。
 
 1. 打开「我的应用」，点 **创建应用 → 网页**。
-2. 在「应用名称」填入 `示例网站`，在「网站地址」填入 `https://example.com`，点 **保存**。
-3. 点「示例网站」卡片预览。看到 **Example Domain** 后，返回「我的应用」。
-4. 点这张卡片上的 **⋮ → 构建应用**，保留 **独立 APK**。点 **构建**，完成后点 **安装**。从桌面打开「示例网站」，确认能看到同一页面。
+2. 在「应用名称」填入 `示例网站`，在「网站地址」填入 `https://example.com`。[核对名称和网址](../assets/screenshots/zh/23-web-form.jpg)后点 **保存**。
+3. 点「示例网站」卡片预览。看到页面上写着「该域名仅用于文档示例」后，按系统返回键。若出现提示，再按一次。
+4. 点这张卡片上的 **⋯ → 构建应用**，保留 **独立 APK**。点 **构建**，完成后点 **安装**。若系统要求授权，请允许 WebToApp 安装应用，返回后再点 **安装**。安装完成后点 **打开**，对照刚才的预览。
 
-**想在电脑上打开？** 在同一构建页切换到[桌面应用](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)，选好系统后点**导出**。把完整归档传到电脑并解压。
+**想在电脑上打开？** 在同一构建页切换到[桌面应用](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)，在[平台选项](../assets/screenshots/zh/21-desktop.jpg)选好目标系统，再点底部的导出按钮。把完整归档传到电脑并解压。
 
-**两个 ⋮ 菜单怎么区分？** 卡片上的 ⋮ 管理这个项目。顶栏的 ⋮ 打开[全局工具](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/more)，包括文件管理、数据备份和关于。
+卡片右侧的 **⋯** 管理单个项目。首页右上角的公文包图标打开[工具箱](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/more)，文件管理、数据备份和关于都在这里。
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/01-home.jpg"><img src="../assets/screenshots/01-home.jpg" width="210" alt="我的应用"></a><br><sub><b>我的应用</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/02-app-types.jpg"><img src="../assets/screenshots/02-app-types.jpg" width="210" alt="选择类型"></a><br><sub><b>选择类型</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/03-app-actions.jpg"><img src="../assets/screenshots/03-app-actions.jpg" width="210" alt="项目菜单"></a><br><sub><b>项目菜单</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/04-toolbox.jpg"><img src="../assets/screenshots/04-toolbox.jpg" width="210" alt="全局工具"></a><br><sub><b>全局工具</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/01-home.jpg"><img src="../assets/screenshots/zh/01-home.jpg" width="210" alt="我的应用"></a><br><sub><b>我的应用</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/02-app-types.jpg"><img src="../assets/screenshots/zh/02-app-types.jpg" width="210" alt="选择类型"></a><br><sub><b>选择类型</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/03-app-actions.jpg"><img src="../assets/screenshots/zh/03-app-actions.jpg" width="210" alt="项目菜单"></a><br><sub><b>项目菜单</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/04-toolbox.jpg"><img src="../assets/screenshots/zh/04-toolbox.jpg" width="210" alt="工具箱"></a><br><sub><b>工具箱</b></sub></td>
   </tr>
 </table>
 
+图中使用 WebToApp 3.2.0。要显示服务端项目和本地构建环境，请在 **工具箱 → 关于** 打开 **高级功能**。要像图中一样只显示项目图标，请在同一页关闭 **显示列表缩略图**。
+
+<details>
+<summary>查看「示例网站」从构建到运行的四步截图</summary>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/17-build.jpg"><img src="../assets/screenshots/zh/17-build.jpg" width="210" alt="选择独立 APK"></a><br><sub><b>选择独立 APK</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/18-success.jpg"><img src="../assets/screenshots/zh/18-success.jpg" width="210" alt="构建成功"></a><br><sub><b>构建成功</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/19-install.jpg"><img src="../assets/screenshots/zh/19-install.jpg" width="210" alt="确认安装"></a><br><sub><b>确认安装</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/20-running.jpg"><img src="../assets/screenshots/zh/20-running.jpg" width="210" alt="独立应用"></a><br><sub><b>独立应用</b></sub></td>
+  </tr>
+</table>
+
+</details>
+
 ### 从示例换成自己的网站
 
-打开 **卡片 ⋮ → 编辑**，把示例网址换成自己的首页。等网站图标出现后，选一张最清楚的，再点 **保存并预览**。试着登录、打开站内链接，最后按一次系统返回键，看看是否回到预期的页面。
+打开 **卡片 ⋯ → 编辑**，把示例网址换成自己的首页。等网站图标出现后，选一张最清楚的，再点 **保存并预览**。试着登录、打开站内链接，最后按一次系统返回键，看看是否回到预期的页面。
 
 | 你想要的效果 | 下一步 |
 | --- | --- |
@@ -92,7 +108,7 @@ GitHub 版和 Google Play 版分别保存项目，换渠道前请先[备份](htt
 
 ## 项目类型
 
-在 **我的应用 → 创建应用** 中按来源选择。搜索框也能识别文件名，例如 `index.html`、`photo.jpg` 和 `main.py`。服务端项目需要先打开 **顶栏 ⋮ → 关于 → 高级功能**。
+在 **我的应用 → 创建应用** 中按来源选择。搜索框也能识别文件名，例如 `index.html`、`photo.jpg` 和 `main.py`。服务端项目需要先打开 **工具箱 → 关于 → 高级功能**。
 
 ### 从网址创建
 
@@ -150,16 +166,16 @@ dist/
 
 ## 应用设置
 
-网页项目点 **卡片 ⋮ → 编辑**。其他项目用[编辑核心配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-core-config)更换文件、媒体或启动参数，用[编辑通用配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/)调整外观、网络、权限和导出选项。
+网页项目点 **卡片 ⋯ → 编辑**。其他项目用[编辑核心配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-core-config)更换文件、媒体或启动参数，用[编辑通用配置](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/)调整外观、网络、权限和导出选项。
 
 在顶部的「搜索设置」中输入「网页字体大小」「代理密码」或「相机」。点结果会展开对应分组，保留原有开关状态。想比较两套方案，可以先[创建副本](https://shiaho777.github.io/web-to-app/zh/guide/main-screen/my-apps)，副本会获得独立包名。
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/05-editor-basic.jpg"><img src="../assets/screenshots/05-editor-basic.jpg" width="210" alt="名称和网址"></a><br><sub><b>名称和网址</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/07-editor-fullscreen.jpg"><img src="../assets/screenshots/07-editor-fullscreen.jpg" width="210" alt="全屏模式"></a><br><sub><b>全屏模式</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/08-editor-floating.jpg"><img src="../assets/screenshots/08-editor-floating.jpg" width="210" alt="悬浮小窗"></a><br><sub><b>悬浮小窗</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/09-editor-toggles.jpg"><img src="../assets/screenshots/09-editor-toggles.jpg" width="210" alt="启动与翻译"></a><br><sub><b>启动与翻译</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/05-editor-basic.jpg"><img src="../assets/screenshots/zh/05-editor-basic.jpg" width="210" alt="名称和网址"></a><br><sub><b>名称和网址</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/07-editor-fullscreen.jpg"><img src="../assets/screenshots/zh/07-editor-fullscreen.jpg" width="210" alt="全屏模式"></a><br><sub><b>全屏模式</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/08-editor-floating.jpg"><img src="../assets/screenshots/zh/08-editor-floating.jpg" width="210" alt="悬浮小窗"></a><br><sub><b>悬浮小窗</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/09-editor-toggles.jpg"><img src="../assets/screenshots/zh/09-editor-toggles.jpg" width="210" alt="启动画面"></a><br><sub><b>启动画面</b></sub></td>
   </tr>
 </table>
 
@@ -211,16 +227,16 @@ dist/
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/06-editor-activation.jpg"><img src="../assets/screenshots/06-editor-activation.jpg" width="210" alt="激活码"></a><br><sub><b>激活码</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/10-editor-more.jpg"><img src="../assets/screenshots/10-editor-more.jpg" width="210" alt="插件与拦截"></a><br><sub><b>插件与拦截</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/11-editor-advanced.jpg"><img src="../assets/screenshots/11-editor-advanced.jpg" width="210" alt="高级设置"></a><br><sub><b>高级设置</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/15-plugins.jpg"><img src="../assets/screenshots/15-plugins.jpg" width="210" alt="插件列表"></a><br><sub><b>插件列表</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/06-editor-activation.jpg"><img src="../assets/screenshots/zh/06-editor-activation.jpg" width="210" alt="激活码"></a><br><sub><b>激活码</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/10-editor-more.jpg"><img src="../assets/screenshots/zh/10-editor-more.jpg" width="210" alt="广告拦截"></a><br><sub><b>广告拦截</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/11-editor-advanced.jpg"><img src="../assets/screenshots/zh/11-editor-advanced.jpg" width="210" alt="高级设置"></a><br><sub><b>高级设置</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/15-plugins.jpg"><img src="../assets/screenshots/zh/15-plugins.jpg" width="210" alt="插件列表"></a><br><sub><b>插件列表</b></sub></td>
   </tr>
 </table>
 
 ### 插件市场
 
-在 **顶栏 ⋮ → [管理插件](https://shiaho777.github.io/web-to-app/zh/guide/more-features/extension-modules)** 浏览社区模块，也可以导入[用户脚本](https://shiaho777.github.io/web-to-app/zh/extensions/userscript)。要查找兼容的 Chrome 扩展，请切到[浏览器扩展](https://shiaho777.github.io/web-to-app/zh/extensions/chrome-mv3)。安装后，在项目的[插件](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/extension-modules)卡片中选择要启用的插件。
+打开 **工具箱 → [管理插件](https://shiaho777.github.io/web-to-app/zh/guide/more-features/extension-modules)**，点[插件市场 → 发现](../assets/screenshots/zh/22-market.jpg)浏览社区插件，也可以导入[用户脚本](https://shiaho777.github.io/web-to-app/zh/extensions/userscript)。要查找兼容的 Chrome 扩展，请切到[浏览器扩展](https://shiaho777.github.io/web-to-app/zh/extensions/chrome-mv3)。安装后，在项目的[插件](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/edit-common-config/extension-modules)卡片中选择要启用的插件。
 
 | 扩展方式 | 文件与接口 | 适合做什么 |
 | --- | --- | --- |
@@ -234,16 +250,18 @@ dist/
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="../assets/screenshots/12-agent.jpg"><img src="../assets/screenshots/12-agent.jpg" width="210" alt="Agent 工作台"></a><br><sub><b>Agent 工作台</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/13-agent-chat.jpg"><img src="../assets/screenshots/13-agent-chat.jpg" width="210" alt="Agent 对话"></a><br><sub><b>Agent 对话</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/14-build-environment.jpg"><img src="../assets/screenshots/14-build-environment.jpg" width="210" alt="构建环境"></a><br><sub><b>构建环境</b></sub></td>
-    <td align="center" width="25%"><a href="../assets/screenshots/16-about.jpg"><img src="../assets/screenshots/16-about.jpg" width="210" alt="关于"></a><br><sub><b>关于</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/12-agent.jpg"><img src="../assets/screenshots/zh/12-agent.jpg" width="210" alt="Agent 工作台"></a><br><sub><b>Agent 工作台</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/13-agent-chat.jpg"><img src="../assets/screenshots/zh/13-agent-chat.jpg" width="210" alt="Agent 对话"></a><br><sub><b>Agent 对话</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/14-build-environment.jpg"><img src="../assets/screenshots/zh/14-build-environment.jpg" width="210" alt="构建环境"></a><br><sub><b>构建环境</b></sub></td>
+    <td align="center" width="25%"><a href="../assets/screenshots/zh/16-about.jpg"><img src="../assets/screenshots/zh/16-about.jpg" width="210" alt="关于"></a><br><sub><b>关于</b></sub></td>
   </tr>
 </table>
 
 ### Agent
 
-在 **顶栏 ⋮ → [AI 设置](https://shiaho777.github.io/web-to-app/zh/guide/more-features/ai-settings)** 配好模型，再打开 **⋮ → [Agent](https://shiaho777.github.io/web-to-app/zh/guide/more-features/agent)**。可以先试一个具体任务。
+图中使用本地演示接口提供预设回复。Agent 实际调用了 `ListApps`，找到了之前保存的 OpenAI 项目。
+
+在 **工具箱 → [AI 设置](https://shiaho777.github.io/web-to-app/zh/guide/more-features/ai-settings)** 配好模型，再打开 **工具箱 → [Agent](https://shiaho777.github.io/web-to-app/zh/guide/more-features/agent)**。可以先试一个具体任务。
 
 > 帮我创建一个叫“项目文档”的网页应用，网址是 `https://shiaho777.github.io/web-to-app/zh/`。开启全屏，先让我预览。
 
@@ -269,11 +287,11 @@ Agent 可以查看项目、修改配置、构建 APK 和管理运行时。执行
 | 在电脑上运行 | 选择 **构建应用 → [桌面应用](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-desktop)**，分别导出 Windows x64、macOS ARM64 或 Linux x64 归档。首次导出按需下载模板、内核和运行包 |
 | 发给别人直接安装 | 在[构建 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk)里选 **独立 APK**，安装验证后[分享安装包](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/share-apk) |
 | 只在自己的手机上用，经常改设置 | 选[轻入口 APK](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/build-apk#轻入口-apk)。保留 WebToApp 和原项目，改完项目设置后重新打开入口 |
-| 准备上传 Google Play | 打开[顶栏 ⋮ → Google Play](https://shiaho777.github.io/web-to-app/zh/guide/more-features/google-play) 导出 AAB。服务端项目和使用「签名绑定」加密的项目无法导出 |
+| 准备上传 Google Play | 打开[工具箱 → Google Play](https://shiaho777.github.io/web-to-app/zh/guide/more-features/google-play) 导出 AAB。服务端项目和使用「签名绑定」加密的项目无法导出 |
 | 在 Android Studio 继续开发，或迁移单个项目 | [导出源码](https://shiaho777.github.io/web-to-app/zh/guide/app-actions/export-apk)生成 ZIP，内含基础工程和项目数据，不含完整运行时或签名密钥 |
 | 换手机，继续维护已发布的应用 | 用[数据备份](https://shiaho777.github.io/web-to-app/zh/guide/more-features/data-backup)迁移项目，记得保留签名密钥。更新同一个应用要沿用原包名和签名 |
 
-改了图标或全屏设置，桌面上的应用没变？独立 APK 使用构建时的配置。请重新构建并覆盖安装。之前的安装包可以在 **顶栏 ⋮ → [文件管理](https://shiaho777.github.io/web-to-app/zh/guide/more-features/file-manager)** 找到。
+改了图标或全屏设置，桌面上的应用没变？独立 APK 使用构建时的配置。请重新构建并覆盖安装。之前的安装包可以在 **工具箱 → [文件管理](https://shiaho777.github.io/web-to-app/zh/guide/more-features/file-manager)** 找到。
 
 ### 包名、签名和更新
 

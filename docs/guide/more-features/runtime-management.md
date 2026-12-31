@@ -1,6 +1,6 @@
 # Runtime Manager
 
-Downloads and manages the runtime binaries used by server-runtime apps. Open it from [⋮ → Runtime Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
+Downloads and manages the runtime binaries used by server-runtime apps. Open it from [Toolbox → Runtime Manager](/guide/main-screen/more). The menu item is listed only while **Advanced features** is on in [About](/guide/more-features/about).
 
 ## Runtimes managed
 

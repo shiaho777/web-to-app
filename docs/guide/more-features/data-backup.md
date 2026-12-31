@@ -6,7 +6,7 @@ On [My Apps](/guide/main-screen/my-apps), tap **Select apps**, choose projects, 
 
 ## Back up the workspace
 
-Before upgrading or changing devices, open [⋮ → Data Backup](/guide/main-screen/more), choose **Export Data** and save the ZIP file off the device.
+Before upgrading or changing devices, open [Toolbox → Data Backup](/guide/main-screen/more), choose **Export Data** and save the ZIP file off the device.
 
 To keep publishing updates, include the signing keys and keep the backup password safe. After restoring, check the package name and signing identity and confirm an in-place update before deleting the original copy.
 

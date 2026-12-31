@@ -1,6 +1,6 @@
 # 使用统计
 
-各应用的分析与 URL 健康监测。从 [⋮ → 使用统计](/zh/guide/main-screen/more) 打开。
+各应用的分析与 URL 健康监测。从 [工具箱 → 使用统计](/zh/guide/main-screen/more) 打开。
 
 ## 使用统计
 

@@ -1,6 +1,6 @@
 # Move to Category
 
-Moves an app to a different [category](/guide/main-screen/categories). Tap ⋮ on an app card, then **Move to Category**.
+Moves an app to a different [category](/guide/main-screen/categories). Tap ⋯ on an app card, then **Move to Category**.
 
 ## How it works
 

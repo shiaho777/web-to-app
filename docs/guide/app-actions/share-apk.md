@@ -1,6 +1,6 @@
 # Share APK
 
-Builds the APK, then opens the system share sheet to send it. Tap ⋮ on an app card, then **Share APK**.
+Builds the APK, then opens the system share sheet to send it. Tap ⋯ on an app card, then **Share APK**.
 
 ## How it works
 

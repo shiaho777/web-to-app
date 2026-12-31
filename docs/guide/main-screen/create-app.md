@@ -12,4 +12,4 @@ Tap **Create App** on [My Apps](/guide/main-screen/my-apps). Search for a projec
 
 ## Missing an option?
 
-Enable [⋮ → About → Advanced features](/guide/more-features/about) and reopen **Create App**. This adds [PHP](/guide/app-types/php), [WordPress](/guide/app-types/wordpress), [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [Go](/guide/app-types/go).
+Enable [Toolbox → About → Advanced features](/guide/more-features/about) and reopen **Create App**. This adds [PHP](/guide/app-types/php), [WordPress](/guide/app-types/wordpress), [Node.js](/guide/app-types/nodejs), [Python](/guide/app-types/python), [Go](/guide/app-types/go).

@@ -1,6 +1,6 @@
 # AI Settings
 
-Configures the AI backend used by [Agent](/guide/more-features/agent). Open it from [⋮ → AI Settings](/guide/main-screen/more).
+Configures the AI backend used by [Agent](/guide/more-features/agent). Open it from [Toolbox → AI Settings](/guide/main-screen/more).
 
 ## Provider catalog
 

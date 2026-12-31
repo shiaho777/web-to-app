@@ -27,7 +27,7 @@
 
 ## 服务端项目
 
-打开 **顶栏 ⋮ → 关于 → 高级功能**，再回到「创建应用」。以下项目可以在手机上运行服务。首次使用时，按提示安装[运行时](/zh/guide/more-features/runtime-management)或准备[本地构建环境](/zh/guide/more-features/linux-environment)。
+打开 **工具箱 → 关于 → 高级功能**，再回到「创建应用」。以下项目可以在手机上运行服务。首次使用时，按提示安装[运行时](/zh/guide/more-features/runtime-management)或准备[本地构建环境](/zh/guide/more-features/linux-environment)。
 
 | 项目示例 | 选择 | 先核对 |
 | --- | --- | --- |
@@ -41,7 +41,7 @@
 
 ## 保存后怎么改？
 
-点项目卡片预览，点卡片上的 **⋮** 打开操作菜单。
+点项目卡片预览，点卡片上的 **⋯** 打开操作菜单。
 
 - 网页项目点 **编辑**，可以同时改网址、图标和浏览设置。
 - 其他项目点[编辑核心配置](/zh/guide/app-actions/edit-core-config)替换文件或修改启动方式，点[编辑通用配置](/zh/guide/app-actions/edit-common-config/)调整外观、权限和导出设置。

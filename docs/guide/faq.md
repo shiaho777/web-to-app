@@ -63,7 +63,7 @@ See [Build APK](/guide/app-actions/build-apk).
 
 ### What's the difference between APK and AAB export?
 
-For direct installation, use [Build APK](/guide/app-actions/build-apk). For a store upload, open **⋮ → [Google Play](/guide/more-features/google-play)** in the top bar and export an AAB.
+For direct installation, use [Build APK](/guide/app-actions/build-apk). For a store upload, open **Toolbox → [Google Play](/guide/more-features/google-play)** in the top bar and export an AAB.
 
 ### Why is Export AAB unavailable?
 
@@ -79,7 +79,7 @@ Create or import a keystore (PKCS12, PFX, JKS or BKS) and choose the signature s
 
 ### Where are build outputs stored?
 
-Open **⋮ → [File Manager](/guide/more-features/file-manager)** in the top bar of My Apps to find APKs, AABs, clones and build logs.
+Open **Toolbox → [File Manager](/guide/more-features/file-manager)** in the top bar of My Apps to find APKs, AABs, clones and build logs.
 
 ### How do I get the download fixes in an app I already exported?
 
@@ -171,7 +171,7 @@ Open the same URL in a browser on your phone. If it works, check the project’s
 
 ### How do I back up or migrate my apps?
 
-Before switching phones, open **⋮ → [Data Backup](/guide/more-features/data-backup)** in the top bar. Keep your signing keys and save the backup off the device. [Export source](/guide/app-actions/export-apk) can also move one project, but its ZIP excludes signing keys.
+Before switching phones, open **Toolbox → [Data Backup](/guide/more-features/data-backup)** in the top bar. Keep your signing keys and save the backup off the device. [Export source](/guide/app-actions/export-apk) can also move one project, but its ZIP excludes signing keys.
 
 ### Where do I get help?
 

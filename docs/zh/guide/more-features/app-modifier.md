@@ -1,6 +1,6 @@
 # 应用修改器
 
-重打包一个*已安装*的应用。从 [⋮ → 应用修改器](/zh/guide/main-screen/more) 打开。
+重打包一个*已安装*的应用。从 [工具箱 → 应用修改器](/zh/guide/main-screen/more) 打开。
 
 ## 两种模式
 
