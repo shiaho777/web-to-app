@@ -2,7 +2,7 @@
   {
     "name": "WebToApp",
     "description": "Turn any website into an installable app across iOS, Android, Windows, macOS and Linux, and generate a sharing link.",
-    "stargazers_count": 234,
+    "stargazers_count": 236,
     "forks_count": 52,
     "language": "Python",
     "pushed_at": "2026-12-27T13:05:04Z",
@@ -117,6 +117,15 @@
     "html_url": "https://github.com/shiaho777/ailiaili"
   },
   {
+    "name": "android-linux-runtime",
+    "description": "A rootless ARM64 Alpine VM and SDK for Android",
+    "stargazers_count": 4,
+    "forks_count": 0,
+    "language": "C",
+    "pushed_at": "2026-12-30T13:38:43Z",
+    "html_url": "https://github.com/shiaho777/android-linux-runtime"
+  },
+  {
     "name": "MacBottle",
     "description": null,
     "stargazers_count": 4,
@@ -124,15 +133,6 @@
     "language": "Swift",
     "pushed_at": "2026-12-29T15:24:43Z",
     "html_url": "https://github.com/shiaho777/MacBottle"
-  },
-  {
-    "name": "android-linux-runtime",
-    "description": "A rootless ARM64 Alpine VM and SDK for Android",
-    "stargazers_count": 4,
-    "forks_count": 0,
-    "language": "Java",
-    "pushed_at": "2026-11-26T17:38:32Z",
-    "html_url": "https://github.com/shiaho777/android-linux-runtime"
   },
   {
     "name": "memx",
@@ -158,7 +158,7 @@
     "stargazers_count": 3,
     "forks_count": 0,
     "language": "Swift",
-    "pushed_at": "2026-12-29T01:59:05Z",
+    "pushed_at": "2026-12-30T16:29:38Z",
     "html_url": "https://github.com/shiaho777/clipshelf"
   },
   {
@@ -243,6 +243,33 @@
     "html_url": "https://github.com/shiaho777/hard-metric-bench"
   },
   {
+    "name": "WeChat-AI",
+    "description": "WeChat AI 角色市场 · 分享角色、多人世界与人物关系",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": "TypeScript",
+    "pushed_at": "2026-12-30T16:27:37Z",
+    "html_url": "https://github.com/shiaho777/WeChat-AI"
+  },
+  {
+    "name": "pocket-linux",
+    "description": "Run a full Linux desktop on Android, no root — PRoot container + native Lorie X11 renderer",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": "Kotlin",
+    "pushed_at": "2026-12-30T13:39:09Z",
+    "html_url": "https://github.com/shiaho777/pocket-linux"
+  },
+  {
+    "name": "Vium",
+    "description": "An open-source Android browser in early development. Our goal is to give you control over the layout, gestures and tabs you use every day.",
+    "stargazers_count": 0,
+    "forks_count": 0,
+    "language": "Java",
+    "pushed_at": "2026-12-30T12:48:51Z",
+    "html_url": "https://github.com/shiaho777/Vium"
+  },
+  {
     "name": "webtoapp-desktop-templates",
     "description": "Precompiled desktop WebView templates for WebToApp",
     "stargazers_count": 0,
@@ -252,15 +279,6 @@
     "html_url": "https://github.com/shiaho777/webtoapp-desktop-templates"
   },
   {
-    "name": "Vium",
-    "description": "An open-source Android browser in early development. Our goal is to give you control over the layout, gestures and tabs you use every day.",
-    "stargazers_count": 0,
-    "forks_count": 0,
-    "language": "Java",
-    "pushed_at": "2026-12-27T10:34:37Z",
-    "html_url": "https://github.com/shiaho777/Vium"
-  },
-  {
     "name": "web-to-app-runtimes",
     "description": "Android runtime binaries for WebToApp (PHP, and future runtimes). Versioned releases with sha256 pins; consumed by https://github.com/shiaho777/web-to-app",
     "stargazers_count": 0,
@@ -268,15 +286,6 @@
     "language": null,
     "pushed_at": "2026-12-24T09:51:48Z",
     "html_url": "https://github.com/shiaho777/web-to-app-runtimes"
-  },
-  {
-    "name": "pocket-linux",
-    "description": "Run a full Linux desktop on Android, no root — PRoot container + native Lorie X11 renderer",
-    "stargazers_count": 0,
-    "forks_count": 0,
-    "language": "Kotlin",
-    "pushed_at": "2026-11-18T12:41:25Z",
-    "html_url": "https://github.com/shiaho777/pocket-linux"
   },
   {
     "name": "nixiang",
