@@ -34,22 +34,21 @@ internal object DesktopFeatures {
         val setup = buildString {
             append("function(settings){")
             append("const wtaTones=(").append(script("appearance")).append(")(settings.themeColors);")
-            fun installHook(name: String) {
-                append("try{(").append(script(name)).append(")(settings)}catch(error){console.error('WebToApp ")
+            append("const wtaReady=(").append(script("ready")).append(");")
+            fun installHook(name: String, argument: String = "settings", prelude: String = "") {
+                append("try{").append(prelude).append("\n;(").append(script(name)).append(")(")
+                    .append(argument).append(")}catch(error){console.error('WebToApp ")
                     .append(name).append("',error)};")
             }
+            if (page.has("content") || page.has("player") || page.has("splash")) installHook("content")
             append(project.browser.pageScript(project.web, app.deviceDisguiseConfig))
             viewportDocumentScript(project.web, desktop = true)?.let { append(it).append("\n;") }
             if (page.has("environment")) installHook("environment")
             installHook("compatibility")
-            if (page.has("offline")) append("(").append(script("offline")).append(")(settings.offline);")
-            if (page.has("recovery")) append("(").append(script("recovery")).append(")(settings.recovery);")
+            if (page.has("offline")) installHook("offline", "settings.offline")
+            if (page.has("recovery")) installHook("recovery", "settings.recovery")
             if (app.webViewConfig.virtualController.enabled) {
-                append(ControllerScript.start(app.webViewConfig.virtualController)).append("\n;")
-                append("(").append(script("controller")).append(")(settings.desktop.controller);")
-            }
-            if (page.has("content") || page.has("player") || page.has("splash")) {
-                append("(").append(script("content")).append(")(settings);")
+                installHook("controller", "settings.desktop.controller", ControllerScript.start(app.webViewConfig.virtualController))
             }
             append("(").append(browser).append(")(settings,")
         }

@@ -148,7 +148,9 @@ if schema in (7, 8, 9):
                         thirdPartyCookies=False, domStorage=True, autoplay=False,
                         cleartextHosts=["127.0.0.1", "localhost"] if scenario in ("html", "frontend") else
                                        ["127.0.0.1"] if scenario in ("web", "open", "guard", "private") else [],
-                        bootstrap=asset("browser.js").decode())
+                        bootstrap="function(settings){const wtaReady=(" + asset("ready.js").decode() +
+                                  ");const wtaTones=(" + asset("appearance.js").decode() +
+                                  ")(settings.themeColors);(" + asset("browser.js").decode() + ")(settings,[])}")
         if args.gecko:
             for name in ("application.ini", "chrome.manifest", "chrome/main.js", "chrome/main.xhtml", "chrome/page.js"):
                 resources["gecko/" + name] = asset("gecko/" + name)

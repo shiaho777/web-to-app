@@ -10,6 +10,7 @@ import android.content.Context
 import android.net.Uri
 import android.system.Os
 import android.system.OsConstants
+import android.text.TextUtils
 import android.util.Base64
 import android.webkit.MimeTypeMap
 import com.webtoapp.core.apkbuilder.ApkBuildInputs
@@ -362,7 +363,18 @@ internal class DesktopContent(
 
     suspend fun write(page: JSONObject) {
         if (project.generated) {
-            text("index.html", """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title></head><body></body></html>""")
+            val message = TextUtils.htmlEncode(Strings.loadFailed)
+            val retry = TextUtils.htmlEncode(Strings.retry)
+            text("index.html", """
+                <!doctype html><html><head><meta charset="utf-8">
+                <meta name="viewport" content="width=device-width,initial-scale=1">
+                <style>
+                #wta-startup{position:fixed;inset:0;display:grid;place-content:center;gap:1em;text-align:center;font:16px system-ui;color-scheme:light dark;background:Canvas;color:CanvasText;animation:waiting 1s step-end}
+                @keyframes waiting{from{visibility:hidden}to{visibility:visible}}
+                </style></head><body>
+                <section role="alert" id="wta-startup">$message<a href="index.html">$retry</a></section>
+                </body></html>
+            """.trimIndent())
             val content = when (app.appType) {
                 AppType.MULTI_WEB -> sites()
                 AppType.GALLERY -> gallery()
