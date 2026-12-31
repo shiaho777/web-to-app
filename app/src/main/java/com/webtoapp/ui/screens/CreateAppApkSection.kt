@@ -74,9 +74,6 @@ fun ApkExportSection(
     val isPackageNameInvalid = packageName.isNotBlank() &&
         !packageName.matches(PACKAGE_NAME_REGEX)
 
-    val context = LocalContext.current
-    val signer = remember(context) { JarSigner(context) }
-    var schemes by remember(signer) { mutableStateOf(signer.getSigningSchemeOptions()) }
     val documentsSupported = appType != AppType.FRONTEND || config.engineType != GodotAndroidRuntime.engineType
     val documents = documentsSupported && config.appDocuments.enabled
     val logging = config.diagnosticLogMode.record
@@ -348,33 +345,48 @@ fun ApkExportSection(
             onClientCertificateAuthEnabledChange = onClientCertificateAuthEnabledChange
         )
 
-        WtaSection(
-            title = Strings.signingSectionTitle,
-            icon = Icons.Outlined.Draw,
-            summary = buildList {
-                if (schemes.v1Enabled) add("V1")
-                if (schemes.v2Enabled) add("V2")
-                if (schemes.v3Enabled) add("V3")
-            }.joinToString(" · "),
-            headerStyle = WtaSectionHeaderStyle.Quiet,
-            collapsible = true,
-            initiallyExpanded = false
-        ) {
-            WtaEditorPanels(
-                listOf(Strings.editorKeys, Strings.editorSignMethods),
-                listOf(
-                    listOf(Strings.createKeystore, Strings.importKeystore, Strings.exportKeystore, Strings.viewFingerprints, Strings.removeCustomKeystore),
-                    listOf(Strings.signingSchemeV1Title, Strings.signingSchemeV2Title, Strings.signingSchemeV3Title, Strings.signingSchemeAutoFallbackTitle)
-                )
-            ) { panel ->
-                when (panel) {
-                    0 -> Column(Modifier.fillMaxWidth()) {
-                        CustomSigningSection()
-                    }
-                    1 -> Column(Modifier.fillMaxWidth()) {
-                        SigningSchemeSection(signer, schemes) { schemes = it }
-                    }
-                }
+        ApkSigningSettings()
+    }
+}
+
+@Composable
+private fun ApkSigningSettings() {
+    val context = LocalContext.current.applicationContext
+    var options by remember(context) { mutableStateOf<JarSigner.SigningSchemeOptions?>(null) }
+    LaunchedEffect(context) {
+        options = withContext(Dispatchers.IO) { JarSigner.readSigningSchemeOptions(context) }
+    }
+    val signingKey = remember(context) { lazy { JarSigner(context) } }
+    val schemes = options
+    WtaSection(
+        title = Strings.signingSectionTitle,
+        icon = Icons.Outlined.Draw,
+        summary = schemes?.let {
+            buildList {
+                if (it.v1Enabled) add("V1")
+                if (it.v2Enabled) add("V2")
+                if (it.v3Enabled) add("V3")
+            }.joinToString(" · ")
+        },
+        headerStyle = WtaSectionHeaderStyle.Quiet,
+        collapsible = true,
+        initiallyExpanded = false
+    ) {
+        val signer by produceState<JarSigner?>(null, signingKey) {
+            value = withContext(Dispatchers.IO) { signingKey.value }
+        }
+        WtaEditorPanels(
+            listOf(Strings.editorKeys, Strings.editorSignMethods),
+            listOf(
+                listOf(Strings.createKeystore, Strings.importKeystore, Strings.exportKeystore, Strings.viewFingerprints, Strings.removeCustomKeystore),
+                listOf(Strings.signingSchemeV1Title, Strings.signingSchemeV2Title, Strings.signingSchemeV3Title, Strings.signingSchemeAutoFallbackTitle)
+            )
+        ) { panel ->
+            val ready = signer
+            when {
+                ready == null || schemes == null -> WtaLoadingState(Modifier.padding(16.dp), fillMaxSize = false)
+                panel == 0 -> CustomSigningSection(ready)
+                else -> SigningSchemeSection(ready, schemes) { options = it }
             }
         }
     }
@@ -495,10 +507,9 @@ internal fun NetworkTrustConfigPanel(
 }
 
 @Composable
-fun CustomSigningSection() {
+private fun CustomSigningSection(signer: JarSigner) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val signer = remember { com.webtoapp.core.apkbuilder.JarSigner(context) }
 
     var signerType by remember { mutableStateOf(signer.getSignerType()) }
     var certInfo by remember { mutableStateOf(signer.getCertificateInfo()) }
@@ -870,13 +881,14 @@ fun CustomSigningSection() {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val success = signer.removeCustomPkcs12()
-                        if (success) {
-                            signerType = signer.getSignerType()
-                            certInfo = signer.getCertificateInfo()
-                            snackbarMessage = Strings.keystoreRemoveSuccess
-                        }
                         showRemoveConfirmDialog = false
+                        coroutineScope.launch {
+                            if (withContext(Dispatchers.IO) { signer.removeCustomPkcs12() }) {
+                                signerType = signer.getSignerType()
+                                certInfo = signer.getCertificateInfo()
+                                snackbarMessage = Strings.keystoreRemoveSuccess
+                            }
+                        }
                     },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error

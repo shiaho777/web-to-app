@@ -1,5 +1,6 @@
 package com.webtoapp.ui.design
 
+import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
@@ -33,10 +34,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -226,10 +225,8 @@ fun WtaIconTitle(
 }
 
 @Composable
-internal fun progressMotionEnabled(): Boolean {
-    val durationScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
-    return LocalAnimationSettings.current.enabled && durationScale?.scaleFactor != 0f
-}
+internal fun progressMotionEnabled(): Boolean =
+    LocalAnimationSettings.current.enabled && !mochiReduceMotion()
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

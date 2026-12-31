@@ -149,7 +149,7 @@ fun ManualLrcAlignerDialog(
             Text(if (step == 0) Strings.totalLinesCount.format(input.size) else "$aligned / ${lines.size}",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        WtaPanel(step, step, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) { page ->
+        WtaPanel(step, step, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), animateSize = false) { page ->
             when (page) {
                 0 -> Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
                     if (LocalShowDescriptions.current) Text(Strings.inputLyricsHint,

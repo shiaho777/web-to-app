@@ -18,17 +18,28 @@ private class ScaledMotionScheme(private val scale: Float) : MotionScheme {
     private val base = MotionScheme.expressive()
 
     private fun <T> FiniteAnimationSpec<T>.scaled(): FiniteAnimationSpec<T> = when {
+        scale == 1f -> this
         scale == 0f -> snap()
         this is SpringSpec -> spring(dampingRatio, stiffness / (scale * scale), visibilityThreshold)
         else -> this
     }
 
-    override fun <T> defaultSpatialSpec() = MochiSprings.crisp<T>(390).scaled()
-    override fun <T> fastSpatialSpec() = MochiSprings.snappy<T>(285).scaled()
-    override fun <T> slowSpatialSpec() = MochiSprings.smooth<T>(490).scaled()
-    override fun <T> defaultEffectsSpec() = base.defaultEffectsSpec<T>().scaled()
-    override fun <T> fastEffectsSpec() = base.fastEffectsSpec<T>().scaled()
-    override fun <T> slowEffectsSpec() = base.slowEffectsSpec<T>().scaled()
+    private val standard = MochiSprings.crisp<Any>(390).scaled()
+    private val fast = MochiSprings.snappy<Any>(285).scaled()
+    private val slow = MochiSprings.smooth<Any>(490).scaled()
+    private val standardEffects = base.defaultEffectsSpec<Any>().scaled()
+    private val fastEffects = base.fastEffectsSpec<Any>().scaled()
+    private val slowEffects = base.slowEffectsSpec<Any>().scaled()
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> FiniteAnimationSpec<Any>.typed() = this as FiniteAnimationSpec<T>
+
+    override fun <T> defaultSpatialSpec() = standard.typed<T>()
+    override fun <T> fastSpatialSpec() = fast.typed<T>()
+    override fun <T> slowSpatialSpec() = slow.typed<T>()
+    override fun <T> defaultEffectsSpec() = standardEffects.typed<T>()
+    override fun <T> fastEffectsSpec() = fastEffects.typed<T>()
+    override fun <T> slowEffectsSpec() = slowEffects.typed<T>()
 }
 
 internal fun motionSchemeFor(scale: Float): MotionScheme =

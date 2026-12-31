@@ -31,6 +31,18 @@ import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.plugin.kindLabel
 import com.webtoapp.ui.plugin.pluginIcon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun rememberPluginStore(required: Boolean = true): PluginStore? {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    return produceState<PluginStore?>(null, context, required) {
+        if (required && value == null) {
+            value = withContext(Dispatchers.IO) { PluginStore.getInstance(context) }
+        }
+    }.value
+}
 
 @Composable
 fun PluginPickerCard(
@@ -42,23 +54,26 @@ fun PluginPickerCard(
     onHidePluginFloatingButtonChange: (Boolean) -> Unit,
     sitesUseOwnConfig: Boolean = false,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val store = remember { PluginStore.getInstance(context) }
-    val installed by store.plugins.collectAsStateWithLifecycle()
-    val builtIns by store.builtInPlugins.collectAsStateWithLifecycle()
-    val all = (installed + builtIns).distinctBy { it.id }
-    val byId = all.associateBy { it.id }
-    val selectedPlugins = selectedPluginIds
-        .map { store.canonicalPluginId(it) }
-        .distinct()
-        .mapNotNull { byId[it] ?: store.getPlugin(it) }
+    val visible = wtaSettingChildrenVisible(Strings.pluginsTitle, enabled)
+    val store = rememberPluginStore(visible)
+    val installed = store?.plugins?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val builtIns = store?.builtInPlugins?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val all = remember(installed, builtIns) { (installed + builtIns).distinctBy { it.id } }
+    val byId = remember(all) { all.associateBy { it.id } }
+    val selectedPlugins = remember(store, byId, selectedPluginIds) {
+        if (store == null) emptyList() else selectedPluginIds
+            .map { store.canonicalPluginId(it) }
+            .distinct()
+            .mapNotNull { byId[it] ?: store.getPlugin(it) }
+    }
 
     var showSelector by remember { mutableStateOf(false) }
 
     var preview by remember { mutableStateOf(false) }
     val latestSelection by rememberUpdatedState(selectedPluginIds)
     val latestChange by rememberUpdatedState(onPluginIdsChange)
-    val toggle: (String) -> Unit = { id ->
+    val toggle: (String) -> Unit = toggle@{ id ->
+        if (store == null) return@toggle
         val selected = latestSelection
         val current = selected.filterNot { store.canonicalPluginId(it) == id }.toSet()
         latestChange(if (current.size == selected.size) current + id else current)
@@ -69,7 +84,7 @@ fun PluginPickerCard(
             icon = Icons.Outlined.Extension,
             title = Strings.pluginsTitle,
             subtitle = when {
-                !enabled -> null
+                !enabled || store == null -> null
                 selectedPlugins.isEmpty() -> Strings.pluginAttachEmpty
                 else -> Strings.pluginSelectedCount(selectedPlugins.size)
             },
@@ -77,10 +92,14 @@ fun PluginPickerCard(
             onCheckedChange = onEnabledChange
         )
         AnimatedVisibility(
-            visible = wtaSettingChildrenVisible(Strings.pluginsTitle, enabled),
+            visible = visible,
             enter = CardExpandTransition,
             exit = CardCollapseTransition
         ) {
+            if (store == null) {
+                WtaLoadingIndicator(modifier = Modifier.padding(WtaSpacing.RowHorizontal), size = 22.dp)
+                return@AnimatedVisibility
+            }
             Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)) {
                 if (LocalShowDescriptions.current && selectedPlugins.isEmpty()) {
                     Text(Strings.pluginAttachHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -65,6 +65,28 @@ class JarSigner private constructor(private val context: Context, initialize: Bo
 
         private const val SIGNING_SCHEME_FILE = "signing_scheme_options.json"
 
+        internal fun readSigningSchemeOptions(context: Context): SigningSchemeOptions {
+            val file = File(context.filesDir, SIGNING_SCHEME_FILE)
+            if (!file.exists()) return SigningSchemeOptions()
+            return try {
+                GsonProvider.gson.fromJson(file.readText(), SigningSchemeOptions::class.java)
+                    ?.let { sanitizeOptions(it) }
+                    ?: SigningSchemeOptions()
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Failed to read signing scheme options, using defaults", e)
+                SigningSchemeOptions()
+            }
+        }
+
+        private fun sanitizeOptions(options: SigningSchemeOptions): SigningSchemeOptions {
+            return if (!options.hasAnyScheme()) {
+                AppLogger.w(TAG, "All signing schemes disabled, forcing V1+V2+V3 back on")
+                options.copy(v1Enabled = true, v2Enabled = true, v3Enabled = true)
+            } else {
+                options
+            }
+        }
+
         private const val V1_SIGNER_NAME_MAX_LEN = 8
 
         fun signatureHashOf(cert: X509Certificate): ByteArray =
@@ -258,18 +280,7 @@ class JarSigner private constructor(private val context: Context, initialize: Bo
         return digest.joinToString(":") { "%02X".format(it) }
     }
 
-    fun getSigningSchemeOptions(): SigningSchemeOptions {
-        val file = File(context.filesDir, SIGNING_SCHEME_FILE)
-        if (!file.exists()) return SigningSchemeOptions()
-        return try {
-            GsonProvider.gson.fromJson(file.readText(), SigningSchemeOptions::class.java)
-                ?.let { sanitizeOptions(it) }
-                ?: SigningSchemeOptions()
-        } catch (e: Exception) {
-            AppLogger.w(TAG, "Failed to read signing scheme options, using defaults", e)
-            SigningSchemeOptions()
-        }
-    }
+    fun getSigningSchemeOptions(): SigningSchemeOptions = readSigningSchemeOptions(context)
 
     fun setSigningSchemeOptions(options: SigningSchemeOptions): SigningSchemeOptions {
         val safe = sanitizeOptions(options)
@@ -280,15 +291,6 @@ class JarSigner private constructor(private val context: Context, initialize: Bo
             AppLogger.e(TAG, "Failed to save signing scheme options", e)
         }
         return safe
-    }
-
-    private fun sanitizeOptions(options: SigningSchemeOptions): SigningSchemeOptions {
-        return if (!options.hasAnyScheme()) {
-            AppLogger.w(TAG, "All signing schemes disabled, forcing V1+V2+V3 back on")
-            options.copy(v1Enabled = true, v2Enabled = true, v3Enabled = true)
-        } else {
-            options
-        }
     }
 
     fun resolveV1SignerName(customName: String?, cert: X509Certificate? = certificate): String {

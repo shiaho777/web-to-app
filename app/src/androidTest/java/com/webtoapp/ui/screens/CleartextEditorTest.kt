@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
@@ -46,12 +47,14 @@ class CleartextEditorTest {
     private fun await(text: String): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 12000
         while (SystemClock.uptimeMillis() < deadline) {
+            if (Build.VERSION.SDK_INT >= 34) automation.clearCache()
             find(text)?.let { return it }
             automation.rootInActiveWindow?.nodes()?.firstOrNull { it.isScrollable }
                 ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
             SystemClock.sleep(250)
         }
-        error("Missing setting $text")
+        val labels = automation.rootInActiveWindow?.nodes()?.mapNotNull { it.text }?.toList()
+        error("Missing setting $text in $labels")
     }
 
     private fun click(text: String) {

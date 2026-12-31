@@ -58,16 +58,16 @@ internal fun Modifier.wtaPageChange(target: Any?, order: Int = 0): Modifier {
     val enabled = progressMotionEnabled()
     val previous = remember { PageTarget(target, order) }
     val direction = remember(target) { order.compareTo(previous.order) }
-    val motion = MaterialTheme.motionScheme
-    val phase = remember(target, enabled) { Animatable(if (enabled && previous.key != target) 0f else 1f) }
+    val phase = remember(target, enabled) {
+        if (enabled && previous.key != target) Animatable(0f) else null
+    }
     SideEffect {
         previous.key = target
         previous.order = order
     }
-    LaunchedEffect(phase) {
-        if (phase.value < 1f) phase.animateTo(1f, motion.defaultSpatialSpec())
-    }
-    if (!enabled) return this
+    if (phase == null) return this
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(phase) { phase.animateTo(1f, motion.defaultSpatialSpec()) }
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -direction else direction
     return graphicsLayer {
         val remaining = 1f - phase.value
@@ -192,14 +192,13 @@ internal fun <T> WtaPanel(
     targetState: T,
     order: Int = 0,
     modifier: Modifier = Modifier,
+    animateSize: Boolean = true,
     contentKey: (T) -> Any? = { it },
     content: @Composable (T) -> Unit
 ) {
     val active = contentKey(targetState)
-    Column(
-        modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
-            .wtaPageChange(active, order)
-    ) {
+    val sized = if (animateSize) modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else modifier.clipToBounds()
+    Column(sized.wtaPageChange(active, order)) {
         key(active) { content(targetState) }
     }
 }

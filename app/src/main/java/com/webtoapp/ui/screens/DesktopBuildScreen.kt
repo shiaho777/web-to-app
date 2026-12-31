@@ -719,7 +719,7 @@ private fun DesktopSections(
                 section.ordinal
             ) { selected = DesktopSection.entries[it] }
         }
-        WtaPanel(section, section?.ordinal ?: Int.MAX_VALUE, Modifier.weight(1f).fillMaxWidth()) { current ->
+        WtaPanel(section, section?.ordinal ?: Int.MAX_VALUE, Modifier.weight(1f).fillMaxWidth(), animateSize = false) { current ->
             sections.SaveableStateProvider("${source.id}/${current?.name}") {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState())

@@ -59,7 +59,7 @@ private fun String.searchKey() = Normalizer.normalize(this, Normalizer.Form.NFKC
 
 internal class HomeCreateCatalog(advanced: Boolean) {
     val routes = CreateRoute.entries.filter { it.available(advanced) }
-    private val index = routes.associateWith { it.searchText() }
+    private val index by lazy { routes.associateWith { it.searchText() } }
 
     fun search(query: String): List<CreateRoute> {
         val filename = query.trim().substringAfterLast('/').substringAfterLast('\\')

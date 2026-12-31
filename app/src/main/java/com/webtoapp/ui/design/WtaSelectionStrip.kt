@@ -57,6 +57,18 @@ internal fun connectedShapes(index: Int, count: Int): ToggleButtonShapes = when 
     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
 }
 
+private class StripDrag {
+    var position by mutableStateOf<Float?>(null)
+    var releasedAt: Float? = null
+
+    fun finish(): Float? {
+        val last = position ?: return null
+        releasedAt = last
+        position = null
+        return last
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WtaSelectionStrip(
@@ -76,13 +88,18 @@ internal fun WtaSelectionStrip(
     val haptics by rememberUpdatedState(LocalAnimationSettings.current.hapticsEnabled)
     val choose by rememberUpdatedState(onSelect)
     val current by rememberUpdatedState(selectedIndex)
-    var drag by remember(count, rtl, enabled) { mutableStateOf<Float?>(null) }
-    val active = (drag ?: pagerPosition?.invoke())?.roundToInt()?.coerceIn(0, count - 1) ?: selectedIndex
-    val gesture = if (!enabled || count < 2) Modifier else Modifier.pointerInput(count, rtl) {
+    val drag = remember(count, rtl, enabled) { StripDrag() }
+    val pager by rememberUpdatedState(pagerPosition)
+    val active by remember(drag) {
+        derivedStateOf {
+            (drag.position ?: pager?.invoke())?.roundToInt()?.coerceIn(0, count - 1) ?: current
+        }
+    }
+    val gesture = if (!enabled || count < 2) Modifier else Modifier.pointerInput(drag) {
         fun move(x: Float) {
             val next = stripPosition(x, size.width, count, rtl)
-            if (haptics && next.roundToInt() != (drag?.roundToInt() ?: current)) performHaptic(view)
-            drag = next
+            if (haptics && next.roundToInt() != (drag.position?.roundToInt() ?: current)) performHaptic(view)
+            drag.position = next
         }
         try {
             detectHorizontalDragGestures(
@@ -91,31 +108,37 @@ internal fun WtaSelectionStrip(
                     change.consume()
                     move(change.position.x)
                 },
-                onDragCancel = { drag = null },
+                onDragCancel = { drag.finish() },
                 onDragEnd = {
-                    val target = drag?.roundToInt()
-                    drag = null
+                    val target = drag.finish()?.roundToInt()
                     if (target != null && target != current) choose(target)
                 }
             )
         } finally {
-            drag = null
+            drag.finish()
         }
     }
     if (LocalTonalControls.current) {
         val target = selectedIndex.coerceIn(0, count - 1)
-        val following = drag ?: pagerPosition?.invoke()
         val thumb = remember(count) { Animatable(target.toFloat()) }
         val motion = MaterialTheme.motionScheme
         val animate = progressMotionEnabled()
-        val dragging = drag != null
+        val dragging by remember(drag) { derivedStateOf { drag.position != null } }
         val lift by animateFloatAsState(
             if (dragging && animate) 1f else 0f,
             motion.fastSpatialSpec(), label = "selectionPress"
         )
-        LaunchedEffect(following, target, animate) {
-            if (following != null || !animate) thumb.snapTo(following ?: target.toFloat())
-            else thumb.animateTo(target.toFloat(), motion.fastSpatialSpec())
+        val trackingPager = pagerPosition != null
+        LaunchedEffect(drag, dragging, trackingPager, target, animate) {
+            if (dragging) return@LaunchedEffect
+            val released = drag.releasedAt
+            drag.releasedAt = null
+            if (trackingPager || !animate) {
+                thumb.snapTo(target.toFloat())
+            } else {
+                if (released != null) thumb.snapTo(released)
+                if (thumb.value != target.toFloat()) thumb.animateTo(target.toFloat(), motion.fastSpatialSpec())
+            }
         }
         val palette = MaterialTheme.colorScheme
         val tab = role == Role.Tab || prominent
@@ -128,7 +151,7 @@ internal fun WtaSelectionStrip(
                     if (!tab) drawRect(palette.surfaceContainerLowest)
                     if (selectedIndex !in 0 until count && !dragging) return@drawBehind
                     val width = size.width / count
-                    val offset = stripOffset(following ?: thumb.value, count, rtl)
+                    val offset = stripOffset(drag.position ?: pager?.invoke() ?: thumb.value, count, rtl)
                     val dx = (2.dp.toPx() + lift * 2.dp.toPx()).coerceIn(0f, width / 2f)
                     val dy = (if (tab) 4.dp else 2.dp).toPx() + lift * 2.dp.toPx()
                     drawRoundRect(
@@ -142,7 +165,7 @@ internal fun WtaSelectionStrip(
         ) {
             repeat(count) { index ->
                 val checked = active == index
-                val ink by animateColorAsState(
+                val ink = animateColorAsState(
                     if (!enabled) palette.onSurface.copy(alpha = WtaAlpha.Disabled)
                     else if (checked) selectedInk else palette.onSurfaceVariant,
                     motion.fastEffectsSpec(), label = "selectionInk"
@@ -158,7 +181,7 @@ internal fun WtaSelectionStrip(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides ink) {
+                    CompositionLocalProvider(LocalContentColor provides ink.value) {
                         ProvideTextStyle(if (checked) MaterialTheme.typography.labelLargeEmphasized
                             else MaterialTheme.typography.labelLarge) {
                             content(index, checked)
@@ -261,12 +284,16 @@ internal fun WtaAdaptiveChoices(
     fun widest(style: TextStyle) = with(density) {
         options.maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp()
     }
-    val segment = maxOf(WtaSize.TouchTarget, maxOf(widest(typography.labelLarge), widest(typography.labelLargeEmphasized) + mark) + 12.dp)
+    val segment = remember(options, typography, measurer, density, mark) {
+        maxOf(WtaSize.TouchTarget, maxOf(widest(typography.labelLarge), widest(typography.labelLargeEmphasized) + mark) + 12.dp)
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (segment * options.size + WtaSpacing.Tiny * 2 <= maxWidth && options.indices.all(optionEnabled)) {
             WtaSegmentedRow(options, selectedIndex, onSelect, enabled = enabled)
         } else {
-            val slot = widest(typography.bodyMedium) + 24.dp + 8.dp + WtaSize.Icon
+            val slot = remember(options, typography, measurer, density) {
+                widest(typography.bodyMedium) + 24.dp + 8.dp + WtaSize.Icon
+            }
             val columns = if (options.size == 4 && slot * 2 + WtaSpacing.Small <= maxWidth) 2 else 1
             Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
                 options.indices.chunked(columns).forEach { indices ->

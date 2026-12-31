@@ -134,7 +134,7 @@ fun AgentDrawer(
             onTabSelected = { idx -> onTabChange(AgentUiState.DrawerTab.entries[idx]) },
             modifier = Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal)
         )
-        WtaPanel(state.drawerTab, state.drawerTab.ordinal, Modifier.fillMaxWidth().weight(1f)) { tab ->
+        WtaPanel(state.drawerTab, state.drawerTab.ordinal, Modifier.fillMaxWidth().weight(1f), animateSize = false) { tab ->
             when (tab) {
                 AgentUiState.DrawerTab.Sessions -> SessionsTab(
                     listState = sessionList,

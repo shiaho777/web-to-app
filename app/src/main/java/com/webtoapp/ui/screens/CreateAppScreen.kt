@@ -38,10 +38,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
-import androidx.compose.foundation.lazy.LazyListPrefetchScope
-import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
-import androidx.compose.foundation.lazy.layout.NestedPrefetchScope
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -112,13 +109,6 @@ private fun EditorSectionHeader(title: String, modifier: Modifier = Modifier) {
     )
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private object EditorCardPrefetch : LazyListPrefetchStrategy {
-    override fun LazyListPrefetchScope.onScroll(delta: Float, layoutInfo: LazyListLayoutInfo) = Unit
-    override fun LazyListPrefetchScope.onVisibleItemsUpdated(layoutInfo: LazyListLayoutInfo) = Unit
-    override fun NestedPrefetchScope.onNestedPrefetch(firstVisibleItemIndex: Int) = Unit
-}
-
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CreateAppScreen(
@@ -141,7 +131,8 @@ fun CreateAppScreen(
     val busy = saving || preparing || previewId != null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState(prefetchStrategy = EditorCardPrefetch)
+    val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.35f, behindFraction = 0.5f) }
+    val listState = rememberLazyListState(cacheWindow)
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -933,7 +924,7 @@ private fun EditorSettingsContent(
     cards: LazyListScope.() -> Unit
 ) {
     val holder = rememberSaveableStateHolder()
-    WtaPanel(query, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { term ->
+    WtaPanel(query, modifier = Modifier.fillMaxSize(), animateSize = false, contentKey = { it != null }) { term ->
         if (term != null) {
             val results = remember(search, term) {
                 if (term.isBlank()) search.value.directory else search.value.find(term)

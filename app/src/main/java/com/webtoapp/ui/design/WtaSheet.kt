@@ -62,7 +62,8 @@ internal fun WtaSheet(
     val currentContent by rememberUpdatedState(content)
     val currentClose by rememberUpdatedState<(() -> Unit) -> Unit>(::closeWith)
     val body = remember {
-        movableContentOf<ColumnScope> { column -> currentContent.invoke(column, currentClose) }
+        val close: (() -> Unit) -> Unit = { action -> currentClose(action) }
+        movableContentOf<ColumnScope> { column -> currentContent.invoke(column, close) }
     }
     if (centered) {
         Dialog(

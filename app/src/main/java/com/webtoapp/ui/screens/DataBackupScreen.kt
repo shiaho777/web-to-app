@@ -133,7 +133,7 @@ internal fun DataBackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     WtaScreen(title = title, onBack = if (state is ImportState.Working) null else ::leave) {
-        WtaPanel(state to choosing, if (state != null || choosing) 1 else 0, Modifier.fillMaxSize(),
+        WtaPanel(state to choosing, if (state != null || choosing) 1 else 0, Modifier.fillMaxSize(), animateSize = false,
             contentKey = { it.first?.javaClass ?: it.second }) { (step, picking) ->
             when (step) {
                 null -> if (picking) {

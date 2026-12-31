@@ -18,11 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
@@ -32,7 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.webtoapp.data.model.WebApp
-import com.webtoapp.ui.theme.LocalAnimationSettings
+import com.webtoapp.ui.design.progressMotionEnabled
 import com.webtoapp.ui.theme.ThemeManager.HomeViewMode
 
 private data class ProjectCardKey(val projectId: Long, val iconPath: String?)
@@ -44,7 +43,7 @@ private class ProjectTransition(
     val bounds: BoundsTransform
 )
 
-private val LocalProjectTransition = staticCompositionLocalOf<ProjectTransition?> { null }
+private val LocalProjectTransition = compositionLocalOf<ProjectTransition?> { null }
 
 internal val LocalProjectEditorScroll = staticCompositionLocalOf<ScrollState?> { null }
 
@@ -61,8 +60,7 @@ internal fun SharedTransitionScope.ProjectPage(
     page: AnimatedVisibilityScope,
     content: @Composable () -> Unit
 ) {
-    val duration = rememberCoroutineScope().coroutineContext[MotionDurationScale]
-    val enabled = LocalAnimationSettings.current.enabled && duration?.scaleFactor != 0f
+    val enabled = progressMotionEnabled()
     val motion = MaterialTheme.motionScheme
     val transition = remember(this, page, motion, enabled) {
         if (enabled) ProjectTransition(this, page, BoundsTransform { _, _ -> motion.defaultSpatialSpec() })
@@ -135,7 +133,7 @@ private class LayoutTransition(
     val viewport: ProjectViewport
 )
 
-private val LocalLayoutTransition = staticCompositionLocalOf<LayoutTransition?> { null }
+private val LocalLayoutTransition = compositionLocalOf<LayoutTransition?> { null }
 
 @Composable
 internal fun Modifier.projectLayoutIcon(projectId: Long, iconPath: String?): Modifier {

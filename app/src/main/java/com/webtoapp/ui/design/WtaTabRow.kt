@@ -73,9 +73,12 @@ fun WtaTabRow(
         val density = LocalDensity.current
         val measure = rememberTextMeasurer()
         val style = MaterialTheme.typography.labelLargeEmphasized
-        val labels = tabs.map { if ((it.count ?: 0) > 0) "${it.label} · ${it.count}" else it.label }
-        val slot = with(density) {
-            labels.maxOf { measure.measure(it, style, softWrap = false).size.width }.toDp() + 24.dp
+        val slot = remember(tabs, style, measure, density) {
+            val width = tabs.maxOf {
+                val label = if ((it.count ?: 0) > 0) "${it.label} · ${it.count}" else it.label
+                measure.measure(label, style, softWrap = false).size.width
+            }
+            with(density) { width.toDp() + 24.dp }
         }
         BoxWithConstraints(modifier.fillMaxWidth()) {
             if (maxOf(slot, WtaSize.TouchTarget) * tabs.size > maxWidth) {

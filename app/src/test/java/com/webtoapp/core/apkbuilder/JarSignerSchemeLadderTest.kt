@@ -30,6 +30,7 @@ class JarSignerSchemeLadderTest {
     @Before
     fun cleanPersistedSigningState() {
         listOf(
+            "signing_scheme_options.json",
             "custom_keystore.p12",
             "custom_keystore_password.txt",
             "custom_keystore_alias.txt",
@@ -37,6 +38,19 @@ class JarSignerSchemeLadderTest {
             "webtoapp_keystore.p12",
             ".ks_credential"
         ).forEach { File(context.filesDir, it).delete() }
+    }
+
+    @Test
+    fun `reading editor signing settings does not initialize an identity`() {
+        assertThat(JarSigner.readSigningSchemeOptions(context)).isEqualTo(JarSigner.SigningSchemeOptions())
+        File(context.filesDir, "signing_scheme_options.json").writeText(
+            """{"v1Enabled":false,"v2Enabled":true,"v3Enabled":true,"autoFallback":false,"v1SignerName":"TEST"}"""
+        )
+        assertThat(JarSigner.readSigningSchemeOptions(context)).isEqualTo(
+            JarSigner.SigningSchemeOptions(v1Enabled = false, autoFallback = false, v1SignerName = "TEST")
+        )
+        assertThat(File(context.filesDir, JarSigner.DEFAULT_PKCS12_FILE).exists()).isFalse()
+        assertThat(File(context.filesDir, JarSigner.DEFAULT_PASSWORD_FILE).exists()).isFalse()
     }
 
     @Test

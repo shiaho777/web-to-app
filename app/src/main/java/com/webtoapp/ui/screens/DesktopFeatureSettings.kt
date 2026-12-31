@@ -13,12 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.activation.ActivationCode
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
-import com.webtoapp.core.plugin.PluginStore
+import com.webtoapp.ui.components.rememberPluginStore
 import com.webtoapp.data.model.ApkExportConfig
 import com.webtoapp.data.model.ProjectProxyMode
 import com.webtoapp.data.model.RemoteActivationConfig
@@ -47,7 +46,6 @@ internal fun DesktopFeatureSettings(
     val needsPassword = (!godot && web.projectProxyMode == ProjectProxyMode.STATIC && web.proxyUsername.isNotBlank()) ||
         (draft.activationEnabled && draft.activationRemoteConfig?.enabled == true)
     val descriptions = LocalShowDescriptions.current
-    val context = LocalContext.current
     val flags = listOf(encryption.enabled, draft.activationEnabled)
     val active = flags.count { it }
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
@@ -134,11 +132,10 @@ internal fun DesktopFeatureSettings(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap))
             }
         }
-        val store = remember(context) { PluginStore.getInstance(context) }
-        val loading by store.isLoading.collectAsState()
         BuildGroup(Strings.menuExtensionModules, Icons.Outlined.Extension,
             if (draft.pluginsEnabled) draft.pluginIds.size.takeIf { it > 0 }?.toString() ?: Strings.enabled else "0", !busy) {
-            if (loading) {
+            val store = rememberPluginStore()
+            if (store == null || store.isLoading.collectAsState().value) {
                 WtaLoadingIndicator(modifier = Modifier.padding(WtaSpacing.RowHorizontal), size = 22.dp)
                 return@BuildGroup
             }

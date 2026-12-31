@@ -426,25 +426,16 @@ fun WtaSettingRow(
         ) {
             if (icon != null || iconContent != null) {
                 val motion = MaterialTheme.motionScheme
-                val iconTint by animateColorAsState(
-                    when {
-                        !iconActive -> colors.onSurfaceVariant
-                        plate -> plateTint
-                        else -> accentColor
-                    },
-                    motion.fastEffectsSpec(),
-                    label = "settingIcon"
-                )
-                val iconPlate by animateColorAsState(
-                    if (iconActive) plateFill else colors.surfaceContainerHigh,
-                    motion.fastEffectsSpec(),
-                    label = "settingIconSurface"
-                )
                 Box(
                     modifier = Modifier
                         .size(if (plate || iconContent != null || !LocalTonalControls.current) WtaSize.IconPlate else 28.dp)
                         .then(
                             if (plate) {
+                                val iconPlate by animateColorAsState(
+                                    if (iconActive) plateFill else colors.surfaceContainerHigh,
+                                    motion.fastEffectsSpec(),
+                                    label = "settingIconSurface"
+                                )
                                 Modifier
                                     .clip(MaterialTheme.shapes.medium)
                                     .background(iconPlate)
@@ -457,6 +448,15 @@ fun WtaSettingRow(
                     if (iconContent != null) {
                         iconContent()
                     } else if (icon != null) {
+                        val iconTint by animateColorAsState(
+                            when {
+                                !iconActive -> colors.onSurfaceVariant
+                                plate -> plateTint
+                                else -> accentColor
+                            },
+                            motion.fastEffectsSpec(),
+                            label = "settingIcon"
+                        )
                         Icon(
                             icon,
                             contentDescription = null,

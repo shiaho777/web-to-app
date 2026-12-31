@@ -24,7 +24,7 @@ import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.market.BrowserExtensionStore
 import com.webtoapp.core.market.ModuleMarketRepository
 import com.webtoapp.core.market.chromeListing
-import com.webtoapp.core.plugin.PluginStore
+import com.webtoapp.ui.components.rememberPluginStore
 import com.webtoapp.data.dao.WebAppSummary
 import com.webtoapp.ui.components.LanguageSelectionDialog
 import com.webtoapp.ui.design.*
@@ -65,7 +65,7 @@ internal fun saveSearchQuery(context: Context, query: String) {
 @Composable
 private fun rememberGlobalIndex(advanced: Boolean, names: List<String>, pinyin: SearchPinyin?): GlobalSearchIndex? {
     val context = LocalContext.current.applicationContext
-    val store = remember(context) { PluginStore.getInstance(context) }
+    val store = rememberPluginStore() ?: return null
     val installed by store.plugins.collectAsStateWithLifecycle()
     val builtIns by store.builtInPlugins.collectAsStateWithLifecycle()
     val repository = remember(context) { ModuleMarketRepository.getInstance(context) }

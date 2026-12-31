@@ -38,6 +38,16 @@ class WtaMotionTest {
     }
 
     @Test
+    fun `motion specs are reused for controls on the same speed setting`() {
+        for (scale in listOf(0f, 0.7f, 1f, 1.5f)) {
+            val scheme = motionSchemeFor(scale)
+            assertThat(scheme.defaultSpatialSpec<Float>()).isSameInstanceAs(scheme.defaultSpatialSpec<Int>())
+            assertThat(scheme.fastSpatialSpec<Float>()).isSameInstanceAs(scheme.fastSpatialSpec<Int>())
+            assertThat(scheme.fastEffectsSpec<Float>()).isSameInstanceAs(scheme.fastEffectsSpec<Int>())
+        }
+    }
+
+    @Test
     fun `instant mode removes all motion and delay`() {
         val scheme = motionSchemeFor(0f)
         val specs = listOf(
