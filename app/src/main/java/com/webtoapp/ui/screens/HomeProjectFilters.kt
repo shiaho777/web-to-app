@@ -169,6 +169,9 @@ internal fun HomeFilterSheet(
     var draft by rememberSaveable { mutableStateOf(filter) }
     val counts = remember(candidates, draft) { HomeFilterCounts(candidates, draft) }
     val available = remember(apps, filter) { apps.mapTo(mutableSetOf()) { it.appType } + filter.types }
+    val features = remember(apps, filter.features) {
+        ProjectFeature.entries.filter { feature -> feature in filter.features || apps.any(feature::enabled) }
+    }
     HomeReviewSheet(
         title = Strings.projectFilters,
         onDismiss = onDismiss,
@@ -198,20 +201,22 @@ internal fun HomeFilterSheet(
                     )
                 }
             }
-            WtaSectionDivider()
-            FilterGroup(Strings.projectFilterFeatures) {
-                for (feature in ProjectFeature.entries) {
-                    val (icon, label) = feature.presentation()
-                    val checked = feature in draft.features
-                    val count = counts.features[feature] ?: 0
-                    WtaChip(
-                        selected = checked,
-                        enabled = checked || count > 0,
-                        modifier = Modifier.semantics { selected = checked },
-                        label = "$label  $count",
-                        leadingIcon = icon,
-                        onClick = { draft = draft.toggle(feature) }
-                    )
+            if (features.isNotEmpty()) {
+                Spacer(Modifier.height(WtaSpacing.Small))
+                FilterGroup(Strings.projectFilterFeatures) {
+                    for (feature in features) {
+                        val (icon, label) = feature.presentation()
+                        val checked = feature in draft.features
+                        val count = counts.features[feature] ?: 0
+                        WtaChip(
+                            selected = checked,
+                            enabled = checked || count > 0,
+                            modifier = Modifier.semantics { selected = checked },
+                            label = "$label  $count",
+                            leadingIcon = icon,
+                            onClick = { draft = draft.toggle(feature) }
+                        )
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +13,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.webtoapp.ui.design.WtaAlpha
 import com.webtoapp.ui.design.WtaButton
 import com.webtoapp.ui.design.WtaButtonVariant
 import com.webtoapp.ui.design.WtaCard
@@ -89,16 +89,10 @@ internal fun HomeToolGroup(
         )
     }
     WtaCard(contentPadding = PaddingValues(0.dp)) {
-        tools.chunked(columns).forEachIndexed { index, row ->
-            if (index > 0) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = WtaSpacing.Medium),
-                    color = colors.outlineVariant.copy(alpha = WtaAlpha.Divider)
-                )
-            }
+        tools.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 row.forEach { tool ->
-                    val accent = if (tool.destructive) colors.onErrorContainer else colors.onPrimaryContainer
+                    val accent = if (tool.destructive) colors.error else colors.primary
                     WtaButton(
                         onClick = { runAction(tool.onClick) },
                         variant = WtaButtonVariant.Text,
@@ -107,7 +101,7 @@ internal fun HomeToolGroup(
                         modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = WtaSize.RowMinHeight)
                     ) {
                         WtaIconPlate(
-                            containerColor = if (tool.destructive) colors.errorContainer else colors.primaryContainer,
+                            containerColor = lerp(colors.surfaceContainer, accent, .105f),
                             modifier = Modifier.size(WtaSize.AvatarSmall)
                         ) {
                             Icon(
@@ -126,6 +120,7 @@ internal fun HomeToolGroup(
                         )
                     }
                 }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

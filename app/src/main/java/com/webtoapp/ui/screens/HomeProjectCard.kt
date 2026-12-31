@@ -6,12 +6,11 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -22,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -98,14 +97,14 @@ internal fun HomeTypeIcon(type: AppType?, modifier: Modifier, glyph: Modifier) {
 }
 
 @Composable
-internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier: Modifier = Modifier) {
+internal fun ProjectIcon(app: WebAppSummary, health: HealthStatus?, iconModifier: Modifier = Modifier, miniature: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.projectLayoutIcon(app.id, app.iconPath)) {
-        val icon = iconModifier.size(WtaSize.IconPlateLarge)
+        val icon = iconModifier.size(if (miniature) 28.dp else WtaSize.IconPlateLarge)
         if (app.iconPath != null) {
             AppIconImage(model = app.iconPath, contentDescription = null, modifier = icon)
         } else {
-            HomeTypeIcon(app.appType, icon, Modifier.size(WtaSize.IconLarge))
+            HomeTypeIcon(app.appType, icon, Modifier.size(if (miniature) 18.dp else WtaSize.IconLarge))
         }
         if (health != null && health != HealthStatus.UNKNOWN) {
             val semantic = WtaColors.semantic
@@ -135,8 +134,11 @@ private fun ProjectDetails(
     app: WebAppSummary,
     category: String?,
     showFeatures: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
+    val secondary = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
         Text(
             text = app.name,
@@ -148,7 +150,7 @@ private fun ProjectDetails(
             Text(
                 text = app.url,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -160,14 +162,14 @@ private fun ProjectDetails(
             Text(
                 app.appType.homeTypePresentation().second,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = if (highlighted) colors.onPrimaryContainer else colors.primary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             if (category != null) {
                 Text(
                     "·  $category",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = secondary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -198,50 +200,59 @@ internal fun AppCard(
     category: String?,
     showFeatures: Boolean,
     thumbnail: HomeThumbnailState?,
+    reorderHandle: Modifier = Modifier,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
     WtaCard(
         onClick = onClick,
         modifier = modifier
             .projectCardBounds(app.id, app.iconPath)
             .fillMaxWidth()
             .semantics { if (checked != null) selected = checked },
-        border = if (checked == true) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        tone = if (checked == true) WtaCardTone.Highlighted else WtaCardTone.Surface,
+        shape = MaterialTheme.shapes.extraLarge,
         pressScale = 0.97f,
         contentPadding = PaddingValues(
-            start = WtaSpacing.RowHorizontal,
-            end = WtaSpacing.Tiny,
-            top = WtaSpacing.Small,
-            bottom = WtaSpacing.Small
+            start = 12.dp,
+            end = WtaSpacing.Small,
+            top = 10.dp,
+            bottom = 10.dp
         )
     ) {
-        Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProjectIcon(app, healthStatus, Modifier.projectIconBounds(app.id, app.iconPath))
-            Spacer(Modifier.width(WtaSpacing.IconTextGap))
-            ProjectDetails(app, category, showFeatures, Modifier.weight(1f))
-            if (checked == null && thumbnail != null) {
-                Spacer(Modifier.width(WtaSpacing.Small))
-                HomeThumbnail(
-                    app = app,
-                    imageLoader = coil.Coil.imageLoader(LocalContext.current),
-                    path = thumbnail.path,
-                    version = thumbnail.version,
-                    loading = thumbnail.loading,
-                    failed = thumbnail.failed,
-                    onRefresh = thumbnail.onRefresh,
-                    onLaunch = onClick
-                )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 300.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
+            val preview = thumbnail.takeIf { checked == null }
+            Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                val iconBounds = Modifier.projectIconBounds(app.id, app.iconPath)
+                if (preview == null) {
+                    ProjectIcon(app, healthStatus, iconBounds)
+                } else {
+                    HomeThumbnail(
+                        app = app,
+                        imageLoader = coil.Coil.imageLoader(LocalContext.current),
+                        thumbnail = preview,
+                        onLaunch = onClick,
+                        compact = compact
+                    ) { miniature -> ProjectIcon(app, healthStatus, iconBounds, miniature) }
+                }
+                Spacer(Modifier.width(if (compact) WtaSpacing.Small else WtaSpacing.IconTextGap))
+                Box(
+                    modifier = Modifier.weight(1f).heightIn(min = if (preview == null) 56.dp else 76.dp)
+                        .then(reorderHandle),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    ProjectDetails(app, category, showFeatures, highlighted = checked == true)
+                }
+                if (checked == null && compact) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        ProjectEditButton(app, onEdit)
+                        ProjectMenuButton(app.name, null, onMore)
+                    }
+                } else {
+                    if (checked == null) ProjectEditButton(app, onEdit)
+                    ProjectMenuButton(app.name, checked, onMore)
+                }
             }
-            if (checked == null && (thumbnail == null || LocalConfiguration.current.screenWidthDp >= 400)) {
-                WtaIconButton(
-                    onClick = onEdit,
-                    icon = Icons.Outlined.Edit,
-                    contentDescription = "${Strings.btnEdit} · ${app.name}",
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = colors.onSurfaceVariant)
-                )
-            }
-            ProjectMenuButton(app.name, checked, onMore)
         }
     }
 }
@@ -263,7 +274,8 @@ internal fun AppGridTile(
             .projectCardBounds(app.id, app.iconPath)
             .fillMaxWidth()
             .semantics { if (checked != null) selected = checked },
-        border = if (checked == true) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        tone = if (checked == true) WtaCardTone.Highlighted else WtaCardTone.Surface,
+        shape = MaterialTheme.shapes.extraLarge,
         pressScale = 0.97f,
         contentPadding = PaddingValues(WtaSpacing.Medium)
     ) {
@@ -272,8 +284,20 @@ internal fun AppGridTile(
             ProjectMenuButton(app.name, checked, onMore)
         }
         Spacer(Modifier.height(WtaSpacing.Small))
-        ProjectDetails(app, category, showFeatures)
+        ProjectDetails(app, category, showFeatures, highlighted = checked == true)
     }
+}
+
+@Composable
+private fun ProjectEditButton(app: WebAppSummary, onEdit: () -> Unit) {
+    val label = if (app.appType == AppType.WEB) Strings.btnEdit else Strings.editCoreConfig
+    HomeActionIcon(
+        onClick = onEdit,
+        icon = Icons.Filled.Edit,
+        label = label,
+        description = "$label · ${app.name}",
+        emphasis = true
+    )
 }
 
 @Composable
@@ -284,18 +308,19 @@ private fun ProjectMenuButton(name: String, checked: Boolean?, onMore: () -> Uni
         label = "projectSelection"
     ) { selection ->
         if (selection == null) {
-            WtaIconButton(
+            HomeActionIcon(
                 onClick = onMore,
                 enabled = checked == null,
-                icon = Icons.Default.MoreVert,
-                contentDescription = "${Strings.more} · $name"
+                icon = Icons.Outlined.MoreHoriz,
+                label = Strings.more,
+                description = "${Strings.more} · $name"
             )
         } else {
             Box(Modifier.size(WtaSize.TouchTarget), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = if (selection) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                     contentDescription = null,
-                    tint = if (selection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    tint = if (selection) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -319,6 +344,8 @@ private fun ProjectIdentity(
             Text(
                 text = app.name,
                 style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
             if (app.url.isNotBlank()) {
@@ -409,7 +436,7 @@ internal fun HomeProjectSheet(
         } else {
             HomeTool(Strings.btnPreview, Icons.Outlined.PlayArrow, actions.onPreview)
         }
-        val title = if (app.supportsDesktop) Strings.buildAppTitle else Strings.buildDialogTitle
+        val title = if (app.appType.supportsDesktop) Strings.buildAppTitle else Strings.buildDialogTitle
         val build = HomeTool(title, Icons.Outlined.Build, actions.onBuildApk)
         listOf(first, build).chunked(columns).forEach { row ->
             Row(
@@ -421,7 +448,7 @@ internal fun HomeProjectSheet(
                         onClick = { runAction(tool.onClick) },
                         text = tool.label,
                         leadingIcon = tool.icon,
-                        variant = if (tool == build) WtaButtonVariant.Primary else WtaButtonVariant.Outlined,
+                        variant = if (tool == build) WtaButtonVariant.Primary else WtaButtonVariant.Tonal,
                         contentPadding = PaddingValues(horizontal = WtaSpacing.Small, vertical = WtaSpacing.Medium),
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
