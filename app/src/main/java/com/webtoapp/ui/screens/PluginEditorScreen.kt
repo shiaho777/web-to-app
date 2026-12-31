@@ -33,12 +33,19 @@ import com.webtoapp.ui.components.WtaCodeEditorDialog
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.plugin.kindLabel
 import com.webtoapp.ui.plugin.pluginIcon
-import com.webtoapp.ui.theme.LocalShowDescriptions
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PluginEditorScreen(pluginId: String?, onNavigateBack: () -> Unit) {
+    CompositionLocalProvider(LocalTonalControls provides true) {
+        PluginEditorContent(pluginId, onNavigateBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PluginEditorContent(pluginId: String?, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val model = viewModel(key = pluginId) { PluginEditorModel(PluginStore.getInstance(context.applicationContext), pluginId) }
     val focus = LocalFocusManager.current
@@ -103,15 +110,21 @@ fun PluginEditorScreen(pluginId: String?, onNavigateBack: () -> Unit) {
                 action = { WtaButton(model::load, Strings.retry) })
             draft == null -> WtaLoadingState(message = Strings.loading)
             else -> Column(Modifier.fillMaxSize().imePadding()) {
-                WtaCard(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
-                    contentPadding = PaddingValues(WtaSpacing.Tiny)) {
-                    WtaTabRow(listOf(
-                        WtaTab(Strings.editorPluginTitle),
-                        WtaTab(Strings.editorPluginRun),
-                        WtaTab(Strings.pluginFieldPermissions, draft.manifest.resolvedPermissions().size)
-                    ), pager)
+                Box(Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)) {
+                    WtaCategoryTabs(
+                        labels = listOf(
+                            Strings.editorPluginTitle,
+                            Strings.editorPluginRun,
+                            Strings.pluginFieldPermissions + " · " + draft.manifest.resolvedPermissions().size
+                        ),
+                        index = pager.currentPage,
+                        embedded = true
+                    ) { page ->
+                        focus.clearFocus()
+                        scope.launch { pager.animateScrollToPage(page, animationSpec = motion) }
+                    }
                 }
-                if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (model.busy) TaskProgressBar(null)
                 if (error != null) {
                     Text(error.message, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -242,7 +255,6 @@ private fun PluginIdentityCard(
             WtaTextField(data.description, { update(data.copy(description = it)) }, Modifier.fillMaxWidth(),
                 label = Strings.description, placeholder = Strings.pluginDescriptionPlaceholder, minLines = 2, maxLines = 5)
         }
-        WtaSectionDivider()
         WtaChoiceRow(Strings.labelBasicInfo,
             listOfNotNull(kindLabel(kind), data.version.ifBlank { "1.0.0" }, Strings.pluginSectionBuiltIn.takeIf { builtIn }).joinToString(" · "),
             icon = Icons.Outlined.Badge, isExpanded = open, onClick = { expanded = !open })

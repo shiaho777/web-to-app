@@ -204,12 +204,12 @@ private fun MarketProgress(progress: InstallProgress) {
     Column(Modifier.padding(top = WtaSpacing.Small), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Text(progress.label, style = MaterialTheme.typography.labelLarge)
         if (progress.hasByteProgress) {
-            LinearProgressIndicator({ progress.byteFraction.coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            TaskProgressBar(progress.byteFraction.coerceIn(0f, 1f))
             val bytes = Formatter.formatShortFileSize(context, progress.downloadedBytes)
             val total = Formatter.formatShortFileSize(context, progress.totalBytes)
             val speed = if (progress.speedBytesPerSec > 0) " · ${Formatter.formatShortFileSize(context, progress.speedBytesPerSec)}/s" else ""
             Text("$bytes / $total$speed", style = MaterialTheme.typography.labelSmall)
-        } else LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else TaskProgressBar(null)
     }
 }
 
@@ -228,7 +228,7 @@ internal fun MarketDetails(
         else -> Strings.marketCommunity
     }
     val canInstall = script == null || script.codeUrl.isNotBlank()
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HostModalSheet(onDismiss = dismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.Large)
             .padding(bottom = WtaSpacing.Large), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
             WtaSettingRow(entry.name, subtitle = listOf(source, entry.author?.name.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
