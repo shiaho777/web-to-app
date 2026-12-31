@@ -1,5 +1,6 @@
 package com.webtoapp.core.nodejs
 
+import android.app.Application
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,7 +15,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = Application::class)
 class NodeServiceReuseReadinessTest {
 
     private class CapturingHandler(looper: Looper) : Handler(looper) {
