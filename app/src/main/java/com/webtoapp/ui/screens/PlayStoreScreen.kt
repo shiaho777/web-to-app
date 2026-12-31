@@ -175,7 +175,7 @@ fun PlayStoreScreen(
         subtitle = Strings.playStoreSubtitle.ifDescriptionsShown(),
         onBack = onBack,
         actions = {
-            WtaIconButton(::openConsole, Icons.AutoMirrored.Outlined.OpenInNew, Strings.playConsole)
+            ToolIconButton(::openConsole, Icons.AutoMirrored.Outlined.OpenInNew, Strings.playConsole)
         }
     ) {
         val motion = MaterialTheme.motionScheme
@@ -216,7 +216,7 @@ fun PlayStoreScreen(
                 item("historyError") {
                     WtaSettingCard {
                         WtaSettingRow(title = historyError.orEmpty(), icon = Icons.Outlined.ErrorOutline) {
-                            WtaIconButton({ revision++ }, Icons.Outlined.Refresh, Strings.retry)
+                            ToolIconButton({ revision++ }, Icons.Outlined.Refresh, Strings.retry)
                         }
                     }
                 }
@@ -321,14 +321,10 @@ private fun PlayProjectPicker(apps: List<WebApp>, selected: Long?, dismiss: () -
                 ApkBuilder.resolvePackageName(app).contains(term, true)
         }
     }
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HostModalSheet(onDismiss = dismiss) {
         Text(Strings.playStoreChangeApp, Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
             style = MaterialTheme.typography.titleLarge)
-        WtaTextField(query, { query = it }, Modifier.fillMaxWidth().padding(WtaSpacing.Large),
-            placeholder = Strings.search, leadingIcon = Icons.Outlined.Search, singleLine = true,
-            trailingIcon = if (query.isEmpty()) null else {
-                { WtaIconButton({ query = "" }, Icons.Outlined.Clear, Strings.clear) }
-            })
+        WtaSearchField(query, { query = it }, Modifier.padding(WtaSpacing.Large))
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(.65f).imePadding()) {
             if (filtered.isEmpty()) item { WtaSettingRow(Strings.playStoreNoMatch, icon = Icons.Outlined.SearchOff) }
             items(filtered, key = { it.id }) { app ->

@@ -1,34 +1,33 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.data.model.CleartextPolicy
-import com.webtoapp.data.model.CleartextMode
-import com.webtoapp.ui.theme.LocalShowDescriptions
-import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.animation.CardCollapseTransition
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
+import com.webtoapp.data.model.CleartextMode
+import com.webtoapp.data.model.CleartextPolicy
 import com.webtoapp.data.model.NetworkTrustConfig
 import com.webtoapp.data.model.WebViewConfig
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.LocalShowDescriptions
+import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.util.NetworkTrustStorage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,14 +45,11 @@ internal fun DesktopTrustSettings(
     updateWeb: (WebViewConfig) -> Unit,
     change: (NetworkTrustConfig) -> Unit
 ) {
-    var expanded by rememberSaveable(projectId) { mutableStateOf(false) }
     val count = Strings.importedCertificatesCount.replace("%d", config.customCaCertificates.size.toString())
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        WtaChoiceRow(title = Strings.networkTrustTitle, value = if (gecko && !proxyTls) config.trafficMode.title else count,
-            isExpanded = expanded, enabled = !busy) { expanded = !expanded }
-        AnimatedVisibility(expanded) {
-            Column {
-                WtaSectionDivider()
+    key(projectId) {
+        WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+            BuildGroup(Strings.networkTrustTitle, Icons.Outlined.VerifiedUser,
+                if (gecko && !proxyTls) config.trafficMode.title else count, !busy) {
                 ProjectTrustRows(
                     config = config,
                     desktop = true,
@@ -111,7 +107,7 @@ internal fun ProjectTrustRows(
         }
     }
     val enabled = !busy && !importing
-    if (!gecko || proxyTls) {
+    val sources: @Composable () -> Unit = {
         val hint = when {
             gecko -> Strings.proxyCaHint
             desktop -> desktopTrustHint()
@@ -122,7 +118,6 @@ internal fun ProjectTrustRows(
             checked = config.trustSystemCa, enabled = enabled, subtitle = hint.ifDescriptionsShown(),
             onCheckedChange = { change(config.copy(trustSystemCa = it)) }
         )
-        WtaSectionDivider()
         if (!desktop) {
             WtaToggleRow(
                 title = Strings.trustUserCa, icon = Icons.Outlined.AdminPanelSettings,
@@ -130,7 +125,6 @@ internal fun ProjectTrustRows(
                 subtitle = if (antiCapture) Strings.userCaPaused else Strings.trustUserCaHint.ifDescriptionsShown(),
                 onCheckedChange = { change(config.copy(trustUserCa = it)) }
             )
-            WtaSectionDivider()
         }
         WtaSettingRow(
             title = Strings.importCustomCa, enabled = enabled, icon = Icons.Outlined.UploadFile,
@@ -149,26 +143,47 @@ internal fun ProjectTrustRows(
             else -> null
         }
         notice?.let { Text(it, Modifier.padding(WtaSpacing.RowHorizontal), color = MaterialTheme.colorScheme.error) }
-        for (cert in config.customCaCertificates) {
-            WtaSectionDivider()
+        WtaPagedItems(config.customCaCertificates, 3, { it.displayName + " " + it.sha256 }) { _, cert ->
             WtaSettingRow(title = cert.displayName, subtitle = cert.sha256, enabled = enabled) {
                 TextButton(enabled = enabled, onClick = {
                     change(config.copy(customCaCertificates = config.customCaCertificates - cert))
                 }) { Text(Strings.btnDelete) }
             }
         }
-        WtaSectionDivider()
+
     }
-    if (!gecko) {
+    val identity: @Composable () -> Unit = {
         WtaToggleRow(
             title = Strings.clientCertificateAuthTitle, icon = Icons.Outlined.Badge,
             checked = clientCertificateAuthEnabled, enabled = enabled,
             subtitle = (if (desktop) desktopIdentityHint() else Strings.clientCertificateAuthDescription).ifDescriptionsShown(),
             onCheckedChange = onClientCertificateAuthEnabledChange
         )
-        WtaSectionDivider()
     }
-    CleartextPolicyRow(config, enabled, change)
+    if (desktop) {
+        if (!gecko || proxyTls) {
+            sources()
+        }
+        if (!gecko) {
+            identity()
+        }
+        CleartextPolicyRow(config, enabled, change)
+    } else {
+        WtaEditorPanels(
+            listOf(Strings.editorTrustRoots, Strings.editorTrustClient, "HTTP"),
+            listOf(
+                listOf(Strings.trustSystemCa, Strings.trustUserCa, Strings.importCustomCa),
+                listOf(Strings.clientCertificateAuthTitle),
+                listOf(Strings.cleartextPolicyTitle)
+            )
+        ) { panel ->
+            when (panel) {
+                0 -> sources()
+                1 -> identity()
+                2 -> CleartextPolicyRow(config, enabled, change, inline = true)
+            }
+        }
+    }
 }
 
 internal val CleartextMode.title: String
@@ -180,11 +195,11 @@ internal val CleartextMode.title: String
     }
 
 @Composable
-internal fun CleartextPolicyRow(config: NetworkTrustConfig, enabled: Boolean, onChange: (NetworkTrustConfig) -> Unit) {
+internal fun CleartextPolicyRow(config: NetworkTrustConfig, enabled: Boolean, onChange: (NetworkTrustConfig) -> Unit, inline: Boolean = false) {
     val mode = config.trafficMode
     val hosts = config.trafficHosts
     var expanded by rememberWtaSettingExpansion(Strings.cleartextPolicyTitle)
-    WtaChoiceRow(
+    if (!inline) WtaChoiceRow(
         title = Strings.cleartextPolicyTitle,
         icon = Icons.Outlined.Http,
         value = mode.title,
@@ -192,22 +207,18 @@ internal fun CleartextPolicyRow(config: NetworkTrustConfig, enabled: Boolean, on
         isExpanded = expanded,
         onClick = { expanded = !expanded }
     )
-    AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
+    AnimatedVisibility(inline || expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
             verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
         ) {
-            CleartextMode.entries.forEach { option ->
-                WtaSelectableRow(
-                    title = option.title,
-                    modifier = Modifier.wtaSettingAnchor(option.title),
-                    selected = mode == option,
-                    enabled = enabled,
-                    onClick = {
-                        onChange(config.copy(cleartextMode = option, cleartextTrafficPermitted = null, cleartextHosts = hosts))
-                    }
-                )
-            }
+            if (inline) Text(Strings.cleartextPolicyTitle, Modifier.wtaSettingAnchor(Strings.cleartextPolicyTitle),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            WtaOptionGrid(CleartextMode.entries.map { option ->
+                WtaOption(option.title, option == mode, enabled = enabled) {
+                    onChange(config.copy(cleartextMode = option, cleartextTrafficPermitted = null, cleartextHosts = hosts))
+                }
+            }, 2, singleChoice = true)
             if (LocalShowDescriptions.current) {
                 Text(
                     text = when (mode) {

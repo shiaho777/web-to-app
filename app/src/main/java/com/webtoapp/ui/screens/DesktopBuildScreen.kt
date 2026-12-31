@@ -1,41 +1,38 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.core.privacy.IsolationConfig
-import com.webtoapp.data.model.ApkRuntimePermissions
-import com.webtoapp.data.model.backButtonPosition
-import com.webtoapp.data.model.withProjectBrowser
-import com.webtoapp.data.model.SharedBrowserSettings
-import com.webtoapp.data.model.sharedBrowserSettings
-import com.webtoapp.data.model.NotificationAccess
-import com.webtoapp.data.model.notificationAccess
-import com.webtoapp.data.model.withNotificationAccess
-import com.webtoapp.ui.components.BackgroundRunConfigCard
-import com.webtoapp.data.dao.withSharedBuildOptions
-import com.webtoapp.data.model.playbackMode
 import android.app.Application
 import android.os.Build
-import com.webtoapp.core.desktopbuilder.DesktopGodot
-import com.webtoapp.core.desktopbuilder.DesktopNativeExtensions
-import com.webtoapp.core.shell.GodotAndroidRuntime
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.outlined.LaptopMac
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,19 +40,34 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.webtoapp.core.desktopbuilder.DesktopExporter
+import com.webtoapp.core.desktopbuilder.DesktopGodot
 import com.webtoapp.core.desktopbuilder.DesktopInputs
+import com.webtoapp.core.desktopbuilder.DesktopNativeExtensions
 import com.webtoapp.core.desktopbuilder.DesktopProject
 import com.webtoapp.core.desktopbuilder.DesktopTarget
 import com.webtoapp.core.desktopbuilder.TemplateDownloadFailure
 import com.webtoapp.core.desktopbuilder.TemplateProgress
 import com.webtoapp.core.desktopbuilder.TemplateState
 import com.webtoapp.core.host.files.DocumentSource
-import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.i18n.AppLanguage
+import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.logging.AppLogger
+import com.webtoapp.core.privacy.IsolationConfig
+import com.webtoapp.core.shell.GodotAndroidRuntime
+import com.webtoapp.data.dao.withSharedBuildOptions
 import com.webtoapp.data.model.ApkExportConfig
+import com.webtoapp.data.model.ApkRuntimePermissions
 import com.webtoapp.data.model.AppType
+import com.webtoapp.data.model.NotificationAccess
+import com.webtoapp.data.model.SharedBrowserSettings
 import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.backButtonPosition
+import com.webtoapp.data.model.notificationAccess
+import com.webtoapp.data.model.playbackMode
+import com.webtoapp.data.model.sharedBrowserSettings
+import com.webtoapp.data.model.withNotificationAccess
+import com.webtoapp.data.model.withProjectBrowser
+import com.webtoapp.ui.components.BackgroundRunConfigCard
 import com.webtoapp.ui.components.WtaAppIcon
 import com.webtoapp.ui.components.formatFileSize
 import com.webtoapp.ui.design.*
@@ -125,6 +137,7 @@ internal class DesktopBuildSession(app: Application) : AndroidViewModel(app) {
 
     fun start(project: DesktopProject, target: DesktopTarget, clear: Boolean = false) {
         if (progress != null) return
+        download = null
         if (clear) error = null else reset()
         progress = Strings.preparing
         job = viewModelScope.launch {
@@ -133,7 +146,10 @@ internal class DesktopBuildSession(app: Application) : AndroidViewModel(app) {
                 else {
                     exportedTarget = target
                     source = project
-                    output = exporter.build(project, target, { download = it }) { progress = it }
+                    output = exporter.build(project, target, {
+                        download = it
+                        if (it == null) progress = Strings.building
+                    }) { label -> if (download == null) progress = label }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -157,8 +173,8 @@ internal class DesktopBuildSession(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cacheError() {
-        error = Strings.desktopCacheError
+    fun retryCache() {
+        cacheRevision++
     }
 }
 
@@ -237,7 +253,11 @@ internal fun DesktopBuildScreen(
         session.reset()
     }
     fun editOptions(value: ApkExportConfig) = editDraft(draft.copy(apkExportConfig = value))
-    val project = remember(app, archive, automatic, fields) { DesktopProject(app, archive, automatic, fields) }
+    val schemes = com.webtoapp.ui.appearance.LocalSchemes.current
+    val mode = com.webtoapp.ui.appearance.LocalPreferences.current.darkMode.name
+    val project = remember(app, archive, automatic, fields, schemes, mode) {
+        DesktopProject(app, archive, automatic, fields, schemes, mode)
+    }
     val progress = session.progress
     val busy = progress != null
     val mac = target == DesktopTarget.MACOS_ARM64
@@ -255,30 +275,50 @@ internal fun DesktopBuildScreen(
     val save = rememberDocumentSaver { session.reset() }
     val showDescriptions = LocalShowDescriptions.current
     val colors = MaterialTheme.colorScheme
-    LaunchedEffect(target, project.engine, browserPack, session.cacheRevision) {
+    var cacheFailed by remember(target, project.engine, browserPack) { mutableStateOf(false) }
+    var confirmClear by rememberSaveable(target.name) { mutableStateOf(false) }
+    if (confirmClear) {
+        WtaAlertDialog(
+            onDismissRequest = { confirmClear = false },
+            icon = Icons.Outlined.DeleteSweep,
+            title = Strings.desktopClear,
+            text = "${target.platform} · ${target.architecture}",
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    session.start(project, target, clear = true)
+                }) { Text(Strings.confirm, color = colors.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(Strings.cancel) } }
+        )
+    }
+    LaunchedEffect(target, project.engine, browserPack, session.cacheRevision, busy) {
         if (!busy) {
+            cacheFailed = false
+            cache = null
             try {
                 cache = session.exporter.templates.state(target, project.engine, browserPack)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 AppLogger.e("DesktopExport", "Template status failed", failure)
-                session.cacheError()
+                cacheFailed = true
             }
         }
     }
     BackHandler(enabled = busy) { session.cancel() }
-    WtaScreen(
+    BuildPage(
         title = Strings.buildAppTitle,
         onBack = { if (busy) session.cancel() else onBack() },
         bottomBar = {
-            Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-            ) {
+            BuildActions {
+                (issue ?: if (cacheFailed) Strings.desktopCacheError else session.error)?.let {
+                    Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp).heightIn(max = 96.dp).verticalScroll(rememberScrollState()))
+                }
                 when {
-                    busy -> WtaButton(onClick = session::cancel, text = Strings.cancel, modifier = Modifier.fillMaxWidth())
-                    result != null -> {
+                    busy -> WtaButton(onClick = session::cancel, text = Strings.cancel, leadingIcon = Icons.Outlined.Close, modifier = Modifier.fillMaxWidth(), variant = WtaButtonVariant.Tonal)
+                    result != null -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                         WtaButton(
                             onClick = {
                                 try {
@@ -290,345 +330,500 @@ internal fun DesktopBuildScreen(
                             },
                             text = Strings.share,
                             leadingIcon = Icons.Outlined.Share,
-                            variant = WtaButtonVariant.Outlined,
+                            variant = WtaButtonVariant.Tonal,
                             modifier = Modifier.weight(1f)
                         )
                         WtaButton(onClick = { save(result) }, text = Strings.save,
                             leadingIcon = Icons.Outlined.SaveAlt, modifier = Modifier.weight(1f))
                     }
+                    cacheFailed -> WtaButton(onClick = session::retryCache,
+                        text = Strings.btnRetry, leadingIcon = Icons.Outlined.Refresh, modifier = Modifier.fillMaxWidth())
                     else -> WtaButton(
                         onClick = { session.start(project, target) },
                         text = if (session.error == null) "${Strings.export} ${target.platform}" else Strings.btnRetry,
-                        leadingIcon = Icons.Outlined.DesktopWindows,
+                        leadingIcon = target.platformIcon,
                         enabled = issue == null && cache != null && (project.engine == null || cache?.serverRuntime == true),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
-    ) { _ ->
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (!busy) BuildModeRow(source, BuildSurface.Desktop, select)
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WtaAppIcon(app, size = 48.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(project.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(project.identifier, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                    WtaBadge("v${project.version}")
-                }
-                WtaSectionDivider()
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val description = if (godot) {
-                        Strings.desktopServerDependencies + " · Godot 4.7.1 · " + DesktopGodot.name(target) + " / game.pck"
-                    } else when (app.appType) {
-                        AppType.NODEJS_APP -> if (project.server != null) Strings.appTypeNodeJs else "${Strings.appTypeNodeJs} · index.html"
-                        AppType.PHP_APP -> Strings.appTypePhp
-                        AppType.PYTHON_APP -> Strings.appTypePython
-                        AppType.GO_APP -> Strings.appTypeGo
-                        AppType.WORDPRESS -> Strings.appTypeWordPress
-                        AppType.IMAGE -> Strings.appTypeImage
-                        AppType.VIDEO -> Strings.appTypeVideo
-                        AppType.GALLERY -> Strings.appTypeGallery
-                        AppType.MULTI_WEB -> "${Strings.appTypeMultiWeb} · ${project.sites.size}"
-                        else -> project.entry ?: project.url?.redact()?.takeIf { issue != null } ?: app.url
-                    }
-                    Text(description, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    project.server?.let {
-                        val components = listOf(it.runtime) + DesktopNativeExtensions(app).names
-                        Text(Strings.desktopServerDependencies + " · " + components.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (!godot) {
-                        Text("JavaScript ${if (project.javaScript) "✓" else "✕"} · ${pageLayoutTitle()} · ${project.web.layoutLabel}",
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        val settings = buildList {
-                            if (project.scripts.isNotEmpty()) add("${Strings.userScripts} ${project.scripts.size}")
-                            add("${Strings.popupBlockerSetting} ${if (project.blockPopups) "✓" else "✕"}")
-                            add("${Strings.download} · ${if (project.downloads) project.web.downloadLocationMode.locationLabel else Strings.hostsSourceDisabled}")
-                            if (project.javaScript) add("${Strings.playbackMode} · ${project.web.playbackMode.label}")
-                            if (project.javaScript && project.web.performanceOptimization) add(Strings.pageAcceleration)
-                            if (app.apkExportConfig?.performanceOptimization == true &&
-                                (project.entry != null || app.splashEnabled || app.announcementEnabled || app.bgmEnabled)) {
-                                add(Strings.perfResourceOptimize)
-                            }
-                            if (project.javaScript) add("${backPositionTitle()} · ${project.web.backButtonPosition.label}")
-                            if (!project.overscroll) add("${Strings.overscrollEffectSetting} ✕")
-                            if (project.offline.mode.runtime) add(Strings.offlineVisited)
-                            if (project.offline.mode.bundled) add(Strings.offlineBundled)
-                            if (project.freshSession) add("${Strings.freshSessionModeTitle} ✓")
-                            add("${Strings.cookiePersistenceTitle} ${if (project.persistCookies) "✓" else "✕"}")
-                            if (project.resumeLastPage) add("${Strings.resumeLastPageOnLaunchTitle} ✓")
-                            project.refreshSeconds?.let {
-                                add("${Strings.autoRefreshSettingLabel} ${Strings.autoRefreshIntervalValue(it)}")
-                            }
-                        }
-                        Text(settings.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                        project.userAgent?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-            Text(Strings.desktopSessionSettings, style = MaterialTheme.typography.titleSmall, color = colors.primary)
-            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                    WtaSegmentedRow(options = targets.map { it.platform }, selectedIndex = targets.indexOf(target),
-                        enabled = !busy,
-                        onSelect = {
-                            if (target != targets[it]) {
-                                session.target = targets[it]
-                                session.reset()
-                            }
-                        })
-                    Text(Strings.desktopEngine, style = MaterialTheme.typography.titleSmall)
-                    val native = when (target) {
-                        DesktopTarget.WINDOWS_X64 -> "WebView2"
-                        DesktopTarget.MACOS_ARM64 -> "WKWebView"
-                        DesktopTarget.LINUX_X64 -> "WebKitGTK"
-                    }
-                    val engines = if (app.appType == AppType.FRONTEND) listOf(native, "Gecko", "Godot") else listOf(native, "Gecko")
-                    val selected = if (godot) 2 else if (gecko) 1 else 0
-                    WtaSegmentedRow(options = engines, selectedIndex = selected, enabled = !busy,
-                        onSelect = {
-                            if (it != selected) {
-                                session.selectedEngine = when (it) {
-                                    2 -> GodotAndroidRuntime.engineType
-                                    1 -> "GECKOVIEW"
-                                    else -> "SYSTEM_WEBVIEW"
-                                }
-                                session.reset()
-                            }
-                        })
-                    if (project.macNetworkRuntime(target)) {
-                        val extra = cache?.browserBytes?.takeIf { it > 0 }?.let { " (+${formatFileSize(it)})" }.orEmpty()
-                        Text("macOS 11–13 · Gecko$extra    macOS 14+ · WKWebView", style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant)
-                        if (showDescriptions) Text(macNetworkRuntimeHint(), style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant)
-                    }
-                    if (gecko && cache != null) Text(if (cache?.bundledGecko == true) "${Strings.desktopServerDependencies} · Gecko" else Strings.desktopFirefoxRequired, style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant)
-                }
-            }
-            if (!godot) {
-                DesktopTrustSettings(app.id, buildOptions.networkTrustConfig, busy, draft.webViewConfig, gecko, project.proxyTls, { web ->
-                    editDraft(draft.copy(webViewConfig = web))
-                }) {
-                    editOptions(buildOptions.copy(networkTrustConfig = it))
-                }
-            }
-            if (project.server != null) {
-                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    Text(Strings.njsDependencies + " · " + target.platform + " " + target.architecture,
-                        style = MaterialTheme.typography.titleSmall)
-                    WtaToggleRow(title = Strings.desktopResolveDependencies, checked = automatic, enabled = !busy,
-                        onCheckedChange = { session.automatic = it; session.reset() })
-                    if (automatic && showDescriptions) Text(Strings.desktopResolveHint,
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    if (archive != null) {
-                        Text(archive.lastPathSegment?.substringAfterLast('/') ?: "ZIP",
-                            style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (showDescriptions) Text(when (project.engine) {
-                        "python" -> ".pypackages/ · python_exts/ · lib/ · bin/"
-                        "php" -> "vendor/ · php_exts/ · lib/ · bin/"
-                        "node" -> "node_modules/ · nodejs_exts/ · lib/ · bin/"
-                        else -> "vendor/ · gomod/ · lib/ · bin/"
-                    }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    Spacer(Modifier.height(WtaSpacing.ContentGap))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        WtaButton(onClick = {
-                            pickerTarget = target
-                            pickArchive.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                        }, enabled = !busy, text = Strings.selectZipFile, modifier = Modifier.weight(1f),
-                            variant = WtaButtonVariant.Outlined)
-                        if (archive != null) {
-                            WtaIconButton(onClick = {
-                                session.archives.remove(target)
-                                session.reset()
-                            }, enabled = !busy, icon = Icons.Outlined.Delete, contentDescription = Strings.remove)
-                        }
-                    }
-                }
-            }
-            if (project.google) {
-                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    WtaTextField(value = fields.googleId, label = Strings.desktopGoogleId + " · " + Strings.desktopSavedOnDevice, singleLine = true,
-                        enabled = !busy, modifier = Modifier.fillMaxWidth(),
-                        onValueChange = { update(fields.copy(googleId = it.trim())) })
-                    WtaTextField(value = fields.googleSecret, label = Strings.desktopGoogleSecret, singleLine = true,
-                        enabled = !busy, modifier = Modifier.fillMaxWidth(),
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        onValueChange = { update(fields.copy(googleSecret = it.trim())) })
-                }
-            }
-            DesktopFeatureSettings(source, draft, busy, godot) {
-                editDraft(it)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                Text(Strings.desktopProjectSettings, style = MaterialTheme.typography.titleSmall, color = colors.primary)
-                if (showDescriptions) {
-                    Text(Strings.desktopSharedOptionsHint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-            }
-            if (godot) {
-                WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                    WtaToggleRow(title = Strings.fullscreenMode, checked = draft.webViewConfig.hideToolbar, enabled = !busy,
-                        onCheckedChange = { editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(hideToolbar = it))) })
-                }
-            } else {
-                BuildBrowserCard(
-                    draft.webViewConfig, editable = !busy, desktop = true, generated = project.generated,
-                    webMedia = project.webMedia
-                ) {
-                    editDraft(draft.copy(webViewConfig = it))
-                }
-            }
-            if (!app.iconPath.isNullOrBlank()) {
-                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    com.webtoapp.ui.components.AppIconStyleSelector(
-                        preserveIconShape = buildOptions.preserveIconShape,
-                        onChange = { editOptions(buildOptions.copy(preserveIconShape = it)) },
-                        enabled = !busy
-                    )
-                }
-            }
-            if (!godot && project.javaScript && !busy) {
-                com.webtoapp.ui.components.IsolationConfigCard(
-                    config = buildOptions.isolationConfig,
-                    onConfigChange = { editOptions(buildOptions.copy(isolationConfig = it)) }
-                )
-            }
-            if (!godot) {
-                val mediaAssets = app.splashEnabled || app.announcementEnabled || app.bgmEnabled
-                OptimizationSettings(
-                    draft.webViewConfig, buildOptions, page = project.javaScript,
-                    resources = project.entry != null || mediaAssets,
-                    code = project.entry != null && (!project.generated || app.appType == AppType.MULTI_WEB),
-                    webP = project.generated || mediaAssets, enabled = !busy
-                ) { web, options ->
-                    editDraft(draft.copy(webViewConfig = web, apkExportConfig = options))
-                }
-            }
-            if (cache?.serverRuntime == true) {
-                val options = buildOptions
-                BackgroundRunConfigCard(
-                    enabled = options.backgroundRunEnabled,
-                    config = options.backgroundRunConfig,
-                    onEnabledChange = { editOptions(options.copy(backgroundRunEnabled = it)) },
-                    onConfigChange = { editOptions(options.copy(backgroundRunConfig = it)) },
-                    editable = !busy,
-                    desktop = true,
-                    showNotification = project.persistentNotification
-                )
-                if (project.server != null || gecko || godot) {
-                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                        DiagnosticLogRow(options, editable = !busy, desktop = true, change = ::editOptions)
-                    }
-                }
-                if (gecko) {
-                    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-                        WtaToggleRow(title = Strings.systemAutofillTitle, checked = draft.webViewConfig.systemAutofillEnabled, enabled = !busy,
-                            onCheckedChange = {
-                                editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(systemAutofillEnabled = it)))
-                            })
-                        WtaSectionDivider()
-                        WtaToggleRow(title = Strings.geckoLogins, checked = draft.webViewConfig.geckoLoginsEnabled, enabled = !busy,
-                            onCheckedChange = {
-                                editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(geckoLoginsEnabled = it)))
-                            })
-                    }
-                }
-            }
-            if (!godot) {
-                val options = buildOptions
-                var advanced by rememberSaveable(app.id) { mutableStateOf(false) }
-                com.webtoapp.ui.components.NotificationConfigCard(
-                    enabled = options.notificationEnabled,
-                    config = options.notificationConfig,
-                    onEnabledChange = { editOptions(options.copy(notificationEnabled = it)) },
-                    onConfigChange = { editOptions(options.copy(notificationConfig = it)) },
-                    showAdvanced = advanced,
-                    onShowAdvancedChange = { advanced = it },
-                    desktop = true,
-                    editable = !busy,
-                    web = draft.webViewConfig,
-                    scripts = project.javaScript,
-                    onAccessChange = { access ->
-                        if (!busy) {
-                            onNotificationAccess(access)
+    ) { actionHeight ->
+        DesktopSections(source, select, busy, result != null, actionHeight) { section ->
+            when (section) {
+                DesktopSection.Platform -> {
+                    DesktopScopeHeader(project.name, Strings.desktopSessionSettings)
+                    DesktopTargetPicker(targets, target, enabled = !busy) {
+                        if (!busy && target != it) {
+                            session.target = it
                             session.reset()
                         }
                     }
-                )
-            }
-            if (!godot) DesktopRuntimeSettings(draft, busy, project.javaScript, project.storage, project.offline, gecko) {
-                editDraft(it)
-            }
-            WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${target.platform} · ${target.architecture} · ${target.archive.substringAfter('.')}",
-                            style = MaterialTheme.typography.titleSmall)
-                        cache?.let {
-                            Text(when {
-                                it.cached -> Strings.desktopCached
-                                else -> "${Strings.desktopDownload} · ${formatFileSize(it.bytes)}"
-                            },
-                                style = MaterialTheme.typography.bodySmall, color = colors.primary)
+                    WtaSettingCard(contentPadding = PaddingValues(WtaSpacing.RowHorizontal)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                Icon(Icons.Outlined.Language, null, tint = colors.primary, modifier = Modifier.size(21.dp))
+                                Text(Strings.desktopEngine, Modifier.weight(1f), style = MaterialTheme.typography.titleSmallEmphasized)
+                                WtaBadge(target.archive.substringAfter('.').uppercase())
+                            }
+                            val native = target.webEngine
+                            val engines = if (app.appType == AppType.FRONTEND) listOf(native, "Gecko", "Godot") else listOf(native, "Gecko")
+                            val selected = if (godot) 2 else if (gecko) 1 else 0
+                            WtaSegmentedRow(options = engines, selectedIndex = selected, enabled = !busy,
+                                onSelect = {
+                                    if (it != selected) {
+                                        session.selectedEngine = when (it) {
+                                            2 -> GodotAndroidRuntime.engineType
+                                            1 -> "GECKOVIEW"
+                                            else -> "SYSTEM_WEBVIEW"
+                                        }
+                                        session.reset()
+                                    }
+                                })
+                            TemplateStatus(cache, cacheFailed)
+                            if (project.macNetworkRuntime(target)) {
+                                val extra = cache?.browserBytes?.takeIf { it > 0 }?.let { " (+${formatFileSize(it)})" }.orEmpty()
+                                Text("macOS 11–13 · Gecko$extra    macOS 14+ · WKWebView", style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant)
+                                if (showDescriptions) Text(macNetworkRuntimeHint(), style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant)
+                            }
+                            if (gecko && cache != null) Text(if (cache?.bundledGecko == true) "${Strings.desktopServerDependencies} · Gecko" else Strings.desktopFirefoxRequired, style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant)
                         }
                     }
-                    if (cache?.hasCache == true && !busy) {
-                        WtaIconButton(onClick = { session.start(project, target, clear = true) },
-                            icon = Icons.Outlined.Delete, contentDescription = Strings.desktopClear)
-                    }
-                }
-                if (showDescriptions) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(when (target) {
-                        DesktopTarget.MACOS_ARM64 -> Strings.desktopMacHint
-                        DesktopTarget.WINDOWS_X64 -> if (gecko || godot) Strings.desktopWindowsGeckoHint else Strings.desktopWindowsHint
-                        DesktopTarget.LINUX_X64 -> Strings.desktopLinuxHint
-                    }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     if (!godot) {
-                        Spacer(Modifier.height(6.dp))
-                        if (project.downloads) {
-                            Text(project.web.downloadLocationMode.desktopHint, style = MaterialTheme.typography.bodySmall)
-                            Spacer(Modifier.height(6.dp))
+                        DesktopTrustSettings(app.id, buildOptions.networkTrustConfig, busy, draft.webViewConfig, gecko, project.proxyTls, { web ->
+                            editDraft(draft.copy(webViewConfig = web))
+                        }) {
+                            editOptions(buildOptions.copy(networkTrustConfig = it))
                         }
-                        if (project.showCountdown) {
-                            Text(Strings.desktopCountdownHint, style = MaterialTheme.typography.bodySmall)
-                            Spacer(Modifier.height(6.dp))
+                    }
+                    if (project.server != null) {
+                        WtaSettingCard {
+                            WtaSettingRow(title = Strings.njsDependencies, icon = Icons.Outlined.Inventory2) {
+                                WtaBadge(target.platform + " · " + target.architecture)
+                            }
+                            WtaToggleRow(title = Strings.desktopResolveDependencies, checked = automatic, enabled = !busy,
+                                onCheckedChange = { session.automatic = it; session.reset() })
+                            Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal)
+                                .padding(bottom = WtaSpacing.Small).animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                if (automatic && showDescriptions) Text(Strings.desktopResolveHint,
+                                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                if (archive != null) {
+                                    Text(archive.lastPathSegment?.substringAfterLast('/') ?: "ZIP",
+                                        style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (showDescriptions) Text(when (project.engine) {
+                                    "python" -> ".pypackages/ · python_exts/ · lib/ · bin/"
+                                    "php" -> "vendor/ · php_exts/ · lib/ · bin/"
+                                    "node" -> "node_modules/ · nodejs_exts/ · lib/ · bin/"
+                                    else -> "vendor/ · gomod/ · lib/ · bin/"
+                                }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                Spacer(Modifier.height(WtaSpacing.ContentGap))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                                    WtaButton(onClick = {
+                                        pickerTarget = target
+                                        pickArchive.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                                    }, enabled = !busy, text = Strings.selectZipFile, leadingIcon = Icons.Outlined.FolderZip, modifier = Modifier.weight(1f),
+                                        variant = WtaButtonVariant.Tonal)
+                                    if (archive != null) {
+                                        WtaIconButton(onClick = {
+                                            session.archives.remove(target)
+                                            session.reset()
+                                        }, enabled = !busy, icon = Icons.Outlined.Delete, contentDescription = Strings.remove)
+                                    }
+                                }
+                            }
                         }
-                        if (!project.persistCookies || project.resumeLastPage) {
-                            Text(if (project.persistCookies) Strings.desktopResumeHint else Strings.desktopSessionHint,
-                                style = MaterialTheme.typography.bodySmall)
-                            Spacer(Modifier.height(6.dp))
+                    }
+                    if (project.google) {
+                        WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+                            WtaTextField(value = fields.googleId, label = Strings.desktopGoogleId + " · " + Strings.desktopSavedOnDevice, singleLine = true,
+                                enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                                onValueChange = { update(fields.copy(googleId = it.trim())) })
+                            Spacer(Modifier.height(WtaSpacing.Small))
+                            BuildSecretField(value = fields.googleSecret, label = Strings.desktopGoogleSecret,
+                                enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                                onValueChange = { update(fields.copy(googleSecret = it.trim())) })
                         }
-                        Text(Strings.desktopScope, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    DesktopFeatureSettings(source, draft, busy, godot) {
+                        editDraft(it)
                     }
                 }
-            }
-            (issue ?: session.error)?.let { Text(it, color = colors.error) }
-            if (progress != null) {
-                Text(progress, style = MaterialTheme.typography.titleSmall)
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            if (result != null) {
-                WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
-                    Text(Strings.desktopSaved, style = MaterialTheme.typography.titleSmall, color = colors.primary)
-                    session.download?.let {
-                        Text("${it.host} · ${it.attempt}/${it.total}", style = MaterialTheme.typography.bodySmall)
+                DesktopSection.Project -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                        DesktopScopeHeader(project.name, Strings.desktopProjectSettings)
+                        if (showDescriptions) {
+                            Text(Strings.desktopSharedOptionsHint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
                     }
-                    Text("${result.file.name} · ${formatFileSize(result.bytes)}", style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    WtaButton(onClick = session::reset, text = Strings.buildAgain,
-                        modifier = Modifier.fillMaxWidth(), variant = WtaButtonVariant.Outlined)
+                    if (godot) {
+                        WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+                            WtaToggleRow(title = Strings.fullscreenMode, checked = draft.webViewConfig.hideToolbar, enabled = !busy,
+                                onCheckedChange = { editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(hideToolbar = it))) })
+                        }
+                    } else {
+                        BuildBrowserCard(
+                            draft.webViewConfig, editable = !busy, desktop = true, generated = project.generated,
+                            webMedia = project.webMedia
+                        ) {
+                            editDraft(draft.copy(webViewConfig = it))
+                        }
+                    }
+                    if (!app.iconPath.isNullOrBlank()) {
+                        WtaSettingCard(contentPadding = PaddingValues(16.dp)) {
+                            com.webtoapp.ui.components.AppIconStyleSelector(
+                                preserveIconShape = buildOptions.preserveIconShape,
+                                onChange = { editOptions(buildOptions.copy(preserveIconShape = it)) },
+                                enabled = !busy
+                            )
+                        }
+                    }
+                    if (!godot && project.javaScript && !busy) {
+                        com.webtoapp.ui.components.IsolationConfigCard(
+                            config = buildOptions.isolationConfig,
+                            onConfigChange = { editOptions(buildOptions.copy(isolationConfig = it)) }
+                        )
+                    }
+                    if (!godot) {
+                        val mediaAssets = app.splashEnabled || app.announcementEnabled || app.bgmEnabled
+                        OptimizationSettings(
+                            draft.webViewConfig, buildOptions, page = project.javaScript,
+                            resources = project.entry != null || mediaAssets,
+                            code = project.entry != null && (!project.generated || app.appType == AppType.MULTI_WEB),
+                            webP = project.generated || mediaAssets, enabled = !busy
+                        ) { web, options ->
+                            editDraft(draft.copy(webViewConfig = web, apkExportConfig = options))
+                        }
+                    }
+                    if (cache?.serverRuntime == true) {
+                        val options = buildOptions
+                        BackgroundRunConfigCard(
+                            appName = project.name,
+                            enabled = options.backgroundRunEnabled,
+                            config = options.backgroundRunConfig,
+                            onEnabledChange = { editOptions(options.copy(backgroundRunEnabled = it)) },
+                            onConfigChange = { editOptions(options.copy(backgroundRunConfig = it)) },
+                            editable = !busy,
+                            desktop = true,
+                            showNotification = project.persistentNotification
+                        )
+                        if (project.server != null || gecko || godot) {
+                            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+                                DiagnosticLogRow(options, editable = !busy, desktop = true, change = ::editOptions)
+                            }
+                        }
+                        if (gecko) {
+                            WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+                                WtaToggleRow(title = Strings.systemAutofillTitle, checked = draft.webViewConfig.systemAutofillEnabled, enabled = !busy,
+                                    onCheckedChange = {
+                                        editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(systemAutofillEnabled = it)))
+                                    })
+                                WtaToggleRow(title = Strings.geckoLogins, checked = draft.webViewConfig.geckoLoginsEnabled, enabled = !busy,
+                                    onCheckedChange = {
+                                        editDraft(draft.copy(webViewConfig = draft.webViewConfig.copy(geckoLoginsEnabled = it)))
+                                    })
+                            }
+                        }
+                    }
+                    if (!godot) {
+                        val options = buildOptions
+                        var advanced by rememberSaveable(app.id) { mutableStateOf(false) }
+                        com.webtoapp.ui.components.NotificationConfigCard(
+                            enabled = options.notificationEnabled,
+                            config = options.notificationConfig,
+                            onEnabledChange = { editOptions(options.copy(notificationEnabled = it)) },
+                            onConfigChange = { editOptions(options.copy(notificationConfig = it)) },
+                            showAdvanced = advanced,
+                            onShowAdvancedChange = { advanced = it },
+                            desktop = true,
+                            editable = !busy,
+                            web = draft.webViewConfig,
+                            scripts = project.javaScript,
+                            onAccessChange = { access ->
+                                if (!busy) {
+                                    onNotificationAccess(access)
+                                    session.reset()
+                                }
+                            }
+                        )
+                    }
+                    if (!godot) DesktopRuntimeSettings(draft, busy, project.javaScript, project.storage, project.offline, gecko) {
+                        editDraft(it)
+                    }
+                }
+                DesktopSection.Details -> {
+                    WtaSettingCard {
+                        WtaSettingRow(title = "${target.platform} · ${target.architecture}",
+                            icon = target.platformIcon, subtitle = target.archive.substringAfter('.').uppercase()) {
+                            if (cache?.hasCache == true && !busy) {
+                                WtaIconButton(onClick = { confirmClear = true },
+                                    icon = Icons.Outlined.DeleteSweep, contentDescription = Strings.desktopClear)
+                            }
+                        }
+                        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Medium),
+                            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                            TemplateStatus(cache, cacheFailed)
+                        }
+                        if (showDescriptions) {
+                            BuildGroup(Strings.viewDetails, Icons.Outlined.Info) {
+                                Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                                    Text(when (target) {
+                                        DesktopTarget.MACOS_ARM64 -> Strings.desktopMacHint
+                                        DesktopTarget.WINDOWS_X64 -> if (gecko || godot) Strings.desktopWindowsGeckoHint else Strings.desktopWindowsHint
+                                        DesktopTarget.LINUX_X64 -> Strings.desktopLinuxHint
+                                    }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    if (!godot) {
+                                        if (project.downloads) {
+                                            Text(project.web.downloadLocationMode.desktopHint, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (project.showCountdown) {
+                                            Text(Strings.desktopCountdownHint, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (!project.persistCookies || project.resumeLastPage) {
+                                            Text(if (project.persistCookies) Strings.desktopResumeHint else Strings.desktopSessionHint,
+                                                style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Text(Strings.desktopScope, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    DesktopProjectSummary(project, target, issue)
+                }
+                null -> {
+                    if (progress != null || result != null) {
+                        WtaSettingCard(
+                            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(if (result != null) Icons.Outlined.CheckCircle else target.platformIcon,
+                                    null, tint = colors.primary, modifier = Modifier.size(26.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(result?.let { Strings.desktopSaved } ?: target.platform,
+                                        style = MaterialTheme.typography.titleMediumEmphasized)
+                                    Text(result?.file?.name ?: target.architecture,
+                                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
+                                if (result != null) WtaBadge(formatFileSize(result.bytes))
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            if (result == null && progress != null) {
+                                val transfer = session.download
+                                RuntimeTaskProgress(
+                                    if (transfer == null) RuntimeProgress(progress)
+                                    else RuntimeProgress(
+                                        label = listOf(Strings.downloading, transfer.component).filter(String::isNotBlank).joinToString(" · "),
+                                        fraction = transfer.percent / 100f,
+                                        details = "${transfer.host} · ${transfer.attempt}/${transfer.total}"
+                                    )
+                                )
+                            }
+                            if (result != null) {
+                                WtaButton(onClick = session::reset, text = Strings.buildAgain,
+                                    modifier = Modifier.fillMaxWidth(), leadingIcon = Icons.Outlined.Refresh, variant = WtaButtonVariant.Text)
+                            }
+                        }
+                    }
+                    DesktopProjectSummary(project, target, issue)
+                }
+            }
+        }
+    }
+}
+
+private enum class DesktopSection { Platform, Project, Details }
+
+private val DesktopTarget.webEngine: String
+    get() = when (this) {
+        DesktopTarget.WINDOWS_X64 -> "WebView2"
+        DesktopTarget.MACOS_ARM64 -> "WKWebView"
+        DesktopTarget.LINUX_X64 -> "WebKitGTK"
+    }
+
+private val DesktopTarget.platformIcon: ImageVector
+    get() = when (this) {
+        DesktopTarget.WINDOWS_X64 -> Icons.Outlined.DesktopWindows
+        DesktopTarget.MACOS_ARM64 -> Icons.Outlined.LaptopMac
+        DesktopTarget.LINUX_X64 -> Icons.Outlined.Terminal
+    }
+
+@Composable
+private fun DesktopTargetPicker(
+    targets: List<DesktopTarget>,
+    selected: DesktopTarget,
+    enabled: Boolean,
+    change: (DesktopTarget) -> Unit
+) {
+    WtaSelectionStrip(
+        count = targets.size, selectedIndex = targets.indexOf(selected), enabled = enabled,
+        onSelect = { change(targets[it]) }
+    ) { index, _ ->
+        val target = targets[index]
+        Icon(target.platformIcon, null, Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(target.platform)
+        Text(target.architecture, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun TemplateStatus(cache: TemplateState?, failed: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val label = when {
+        failed -> Strings.desktopCacheError
+        cache == null -> Strings.preparing
+        cache.cached -> Strings.desktopCached
+        else -> "${Strings.desktopDownload} · ${formatFileSize(cache.bytes)}"
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+        if (cache == null && !failed) WtaLoadingIndicator(size = 18.dp)
+        else Icon(when {
+            failed -> Icons.Outlined.ErrorOutline
+            cache?.cached == true -> Icons.Outlined.CheckCircle
+            else -> Icons.Outlined.CloudDownload
+        }, null, Modifier.size(18.dp), tint = if (failed) colors.error else colors.primary)
+        AnimatedContent(label, label = "desktopTemplate") {
+            Text(it, style = MaterialTheme.typography.bodySmall,
+                color = if (failed) colors.error else colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun DesktopSections(
+    source: WebApp,
+    select: (BuildSurface) -> Unit,
+    busy: Boolean,
+    completed: Boolean,
+    actionHeight: androidx.compose.ui.unit.Dp,
+    content: @Composable ColumnScope.(DesktopSection?) -> Unit
+) {
+    val sections = rememberSaveableStateHolder()
+    var selected by rememberSaveable(source.id) { mutableStateOf(DesktopSection.Platform) }
+    val section = selected.takeUnless { busy || completed }
+    Column(Modifier.fillMaxSize()) {
+        if (!busy) {
+            Box(Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small)) {
+                BuildModeRow(source, BuildSurface.Desktop, select)
+            }
+        }
+        if (section != null) {
+            ProjectTabs(
+                listOf(Strings.desktopPlatformTab, Strings.desktopProjectTab, Strings.desktopDetailsTab),
+                section.ordinal
+            ) { selected = DesktopSection.entries[it] }
+        }
+        val motion = MaterialTheme.motionScheme
+        AnimatedContent(
+            targetState = section,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = { fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+            label = "desktopSection"
+        ) { current ->
+            sections.SaveableStateProvider("${source.id}/${current?.name}") {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = WtaSpacing.ScreenHorizontal)
+                        .padding(top = WtaSpacing.Small, bottom = actionHeight + WtaSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+                ) { content(current) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopScopeHeader(name: String, scope: String) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMediumEmphasized,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WtaBadge(scope, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DesktopProjectSummary(project: DesktopProject, target: DesktopTarget, issue: String?) {
+    val app = project.app
+    val godot = project.godot
+    val colors = MaterialTheme.colorScheme
+    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            WtaAppIcon(app, size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(project.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(project.identifier, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            WtaBadge("v${project.version}")
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val description = if (godot) {
+                Strings.desktopServerDependencies + " · Godot 4.7.1 · " + DesktopGodot.name(target) + " / game.pck"
+            } else when (app.appType) {
+                AppType.NODEJS_APP -> if (project.server != null) Strings.appTypeNodeJs else "${Strings.appTypeNodeJs} · index.html"
+                AppType.PHP_APP -> Strings.appTypePhp
+                AppType.PYTHON_APP -> Strings.appTypePython
+                AppType.GO_APP -> Strings.appTypeGo
+                AppType.WORDPRESS -> Strings.appTypeWordPress
+                AppType.IMAGE -> Strings.appTypeImage
+                AppType.VIDEO -> Strings.appTypeVideo
+                AppType.GALLERY -> Strings.appTypeGallery
+                AppType.MULTI_WEB -> "${Strings.appTypeMultiWeb} · ${project.sites.size}"
+                else -> project.entry ?: project.url?.redact()?.takeIf { issue != null } ?: app.url
+            }
+            Text(description, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            project.server?.let {
+                val components = listOf(it.runtime) + DesktopNativeExtensions(app).names
+                Text(Strings.desktopServerDependencies + " · " + components.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            }
+            if (!godot) {
+                fun status(active: Boolean) = if (active) Strings.enabled else Strings.offlineDisabled
+                val engine = when {
+                    project.gecko -> "Gecko"
+                    project.macNetworkRuntime(target) -> "WKWebView / Gecko"
+                    else -> target.webEngine
+                }
+                BuildSummaryRow(Strings.desktopEngine, engine)
+                BuildSummaryRow(pageLayoutTitle(), project.web.layoutLabel)
+                BuildSummaryRow("JavaScript", status(project.javaScript))
+                if (project.scripts.isNotEmpty()) BuildSummaryRow(Strings.userScripts, project.scripts.size.toString())
+                BuildSummaryRow(Strings.popupBlockerSetting, status(project.blockPopups))
+                BuildSummaryRow(Strings.download, if (project.downloads) project.web.downloadLocationMode.locationLabel else Strings.offlineDisabled)
+                if (project.javaScript) {
+                    BuildSummaryRow(Strings.playbackMode, project.web.playbackMode.label)
+                    BuildSummaryRow(backPositionTitle(), project.web.backButtonPosition.label)
+                    if (project.web.performanceOptimization) BuildSummaryRow(Strings.pageAcceleration, Strings.enabled)
+                }
+                if (app.apkExportConfig?.performanceOptimization == true &&
+                    (project.entry != null || app.splashEnabled || app.announcementEnabled || app.bgmEnabled)) {
+                    BuildSummaryRow(Strings.perfResourceOptimize, Strings.enabled)
+                }
+                if (!project.overscroll) BuildSummaryRow(Strings.overscrollEffectSetting, Strings.offlineDisabled)
+                if (project.offline.mode.runtime) BuildSummaryRow(Strings.offlineVisited, Strings.enabled)
+                if (project.offline.mode.bundled) BuildSummaryRow(Strings.offlineBundled, Strings.enabled)
+                if (project.freshSession) BuildSummaryRow(Strings.freshSessionModeTitle, Strings.enabled)
+                BuildSummaryRow(Strings.cookiePersistenceTitle, status(project.persistCookies))
+                if (project.resumeLastPage) BuildSummaryRow(Strings.resumeLastPageOnLaunchTitle, Strings.enabled)
+                project.refreshSeconds?.let {
+                    BuildSummaryRow(Strings.autoRefreshSettingLabel, Strings.autoRefreshIntervalValue(it))
+                }
+                project.userAgent?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

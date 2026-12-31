@@ -81,7 +81,6 @@ internal fun PlayProjectCard(
                         Icon(Icons.Outlined.UnfoldMore, Strings.playStoreChangeApp, Modifier.size(WtaSize.IconSmall))
                     } else WtaBadge("AAB")
                 }
-                WtaSectionDivider()
                 Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Medium),
                     verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                     PlayValue(Strings.buildSummaryVersion, "${project.version} (${project.versionCode})")
@@ -90,15 +89,14 @@ internal fun PlayProjectCard(
                         if (app.apkExportConfig?.perAppSigningEnabled == true) Strings.playKeySeparate else Strings.playKeyShared)
                     Row(Modifier.fillMaxWidth().padding(top = WtaSpacing.Tiny),
                         horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-                        WtaButton(edit, Strings.editApp, Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
+                        ToolSecondary(edit, Strings.editApp, Modifier.weight(1f),
                             enabled = !busy, leadingIcon = Icons.Outlined.Edit, contentPadding = PaddingValues(WtaSpacing.Small))
-                        WtaButton(configure, Strings.buildOptionsSection, Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
+                        ToolSecondary(configure, Strings.buildOptionsSection, Modifier.weight(1f),
                             enabled = !busy, leadingIcon = Icons.Outlined.Tune, contentPadding = PaddingValues(WtaSpacing.Small))
                     }
                 }
             }
         }
-        WtaSectionDivider()
         PlayChecks(review, busy, edit, configure, about)
         Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Large)) {
             AnimatedContent(
@@ -125,7 +123,7 @@ internal fun PlayProjectCard(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !busy,
-                            variant = if (shown is ExportState.Success) WtaButtonVariant.Outlined else WtaButtonVariant.Primary,
+                            variant = if (shown is ExportState.Success) WtaButtonVariant.Text else WtaButtonVariant.Primary,
                             leadingIcon = if (shown is ExportState.Failed) Icons.Outlined.Refresh else Icons.Outlined.Inventory2
                         )
                     }
@@ -170,11 +168,13 @@ private fun PlayChecks(review: PlayReview, busy: Boolean, edit: () -> Unit, conf
         showIconPlate = false,
         onClick = { expanded = !expanded }
     ) {
-        WtaBadge(if (blockers > 0) Strings.playBlock else Strings.playReady,
-            containerColor = if (blockers > 0) colors.errorContainer else colors.successContainer,
-            contentColor = if (blockers > 0) colors.onErrorContainer else colors.onSuccessContainer)
-        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-            if (expanded) Strings.collapse else Strings.expand, Modifier.size(WtaSize.IconSmall))
+        when {
+            blockers > 0 -> WtaBadge(Strings.playBlock, containerColor = colors.errorContainer, contentColor = colors.onErrorContainer)
+            report.warningCount > 0 -> WtaBadge(Strings.playReview, containerColor = colors.warningContainer, contentColor = colors.onWarningContainer)
+            else -> WtaBadge(Strings.playReady, containerColor = colors.successContainer, contentColor = colors.onSuccessContainer)
+        }
+        Icon(Icons.Outlined.ExpandMore, if (expanded) Strings.collapse else Strings.expand,
+            Modifier.size(WtaSize.IconSmall).disclosureRotation(expanded))
     }
     AnimatedVisibility(expanded, enter = WtaExpandIn, exit = WtaShrinkOut) {
         Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Medium),
@@ -183,7 +183,7 @@ private fun PlayChecks(review: PlayReview, busy: Boolean, edit: () -> Unit, conf
                 Text(Strings.advancedFeaturesOff, style = MaterialTheme.typography.bodyMedium, color = colors.error)
                 TextButton(about, enabled = !busy) { Text(Strings.menuAbout) }
             }
-            if (report.isClean && review.usable) Text(Strings.playClean, style = MaterialTheme.typography.bodyMedium)
+            if (report.isClean && review.usable) ToolStatus(Strings.playClean, Icons.Outlined.CheckCircle)
             for (item in report.violations.sortedBy { it.severity }) {
                 val violation = PlayPolicyChecker.resolveViolation(item)
                 val (label, color) = when (item.severity) {
@@ -192,14 +192,19 @@ private fun PlayChecks(review: PlayReview, busy: Boolean, edit: () -> Unit, conf
                     Severity.INFO -> Strings.playNote to colors.info
                 }
                 val action = item.ruleId in setOf("APK_ENCRYPTION_ENABLED", "PACKAGE_NAME_IMPERSONATION", "SERVER_RUNTIME_APP_TYPE")
-                Text(label, color = color, style = MaterialTheme.typography.labelMedium)
-                Text(violation.featurePath, style = MaterialTheme.typography.titleSmall)
-                if (item.severity == Severity.BLOCKER || LocalShowDescriptions.current) {
-                    Text(violation.fixHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(if (action) configure else edit, enabled = !busy, contentPadding = PaddingValues(WtaSpacing.Tiny)) {
-                    Text(if (action) Strings.buildOptionsSection else Strings.editApp)
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(WtaSize.IconSmall))
+                WtaSettingRow(
+                    title = violation.featurePath,
+                    titleMaxLines = Int.MAX_VALUE,
+                    subtitle = violation.fixHint.takeIf { item.severity == Severity.BLOCKER || LocalShowDescriptions.current },
+                    subtitleMaxLines = Int.MAX_VALUE,
+                    titleStyle = MaterialTheme.typography.titleSmall,
+                    enabled = !busy,
+                    contentPadding = PaddingValues(vertical = WtaSpacing.Small),
+                    onClick = if (action) configure else edit
+                ) {
+                    Text(label, color = color, style = MaterialTheme.typography.labelMedium)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        if (action) Strings.buildOptionsSection else Strings.editApp, Modifier.size(WtaSize.IconSmall))
                 }
             }
             if (LocalShowDescriptions.current) {
@@ -222,12 +227,14 @@ private fun ExportProgress(state: ExportState.Running, cancelling: Boolean, canc
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (cancelling) Strings.playStopping else label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            AnimatedContent(if (cancelling) Strings.playStopping else label, Modifier.weight(1f), label = "aabStage") {
+                Text(it, style = MaterialTheme.typography.titleSmall)
+            }
             if (!cancelling && state.percent != null) Text("${state.percent}%", style = MaterialTheme.typography.labelMedium)
             TextButton(cancel, enabled = !cancelling) { Text(Strings.cancel) }
         }
-        if (cancelling || state.percent == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
+        if (cancelling || state.percent == null) TaskProgressBar(null)
+        else TaskProgressBar(state.percent / 100f)
     }
 }
 
@@ -260,24 +267,24 @@ private fun fileInfo(source: DocumentSource): String {
 
 @Composable
 private fun ExportComplete(file: DocumentSource, save: (DocumentSource) -> Unit, share: (DocumentSource) -> Unit, inspect: () -> Unit) {
-    val palette = WtaColors.semantic
+    val palette = MaterialTheme.colorScheme
     Surface(onClick = inspect, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        color = palette.successContainer, contentColor = palette.onSuccessContainer) {
+        color = palette.surfaceContainerHigh, contentColor = palette.onSurface) {
         Column(Modifier.padding(WtaSpacing.Medium), verticalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(WtaSize.IconSmall))
+                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(WtaSize.IconSmall), tint = palette.primary)
                 Spacer(Modifier.width(WtaSpacing.Small))
                 Text(Strings.playStoreExportSuccess, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, Strings.viewDetails, Modifier.size(WtaSize.IconSmall))
             }
             Text(file.file.name, style = MaterialTheme.typography.bodyMedium)
-            Text(fileInfo(file), style = MaterialTheme.typography.bodySmall)
+            Text(fileInfo(file), style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
         WtaButton({ save(file) }, Strings.fileLibrarySaveAs, Modifier.weight(1f), leadingIcon = Icons.Outlined.SaveAlt,
             contentPadding = PaddingValues(WtaSpacing.Small))
-        WtaButton({ share(file) }, Strings.share, Modifier.weight(1f), variant = WtaButtonVariant.Tonal,
+        ToolSecondary({ share(file) }, Strings.share, Modifier.weight(1f),
             leadingIcon = Icons.Outlined.Share, contentPadding = PaddingValues(WtaSpacing.Small))
     }
 }
@@ -285,7 +292,7 @@ private fun ExportComplete(file: DocumentSource, save: (DocumentSource) -> Unit,
 @Composable
 internal fun PlayFileRow(file: DocumentSource, save: (DocumentSource) -> Unit, share: (DocumentSource) -> Unit, inspect: () -> Unit) {
     WtaSettingRow(title = file.file.name, subtitle = fileInfo(file), onClick = inspect, trailingMaxWidth = 112.dp) {
-        WtaIconButton({ save(file) }, Icons.Outlined.SaveAlt, Strings.fileLibrarySaveAs)
-        WtaIconButton({ share(file) }, Icons.Outlined.Share, Strings.share)
+        ToolIconButton({ save(file) }, Icons.Outlined.SaveAlt, Strings.fileLibrarySaveAs)
+        ToolIconButton({ share(file) }, Icons.Outlined.Share, Strings.share)
     }
 }

@@ -1,22 +1,25 @@
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.BackgroundRunExportConfig
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSettingCard
 import com.webtoapp.ui.design.WtaSpacing
 import com.webtoapp.ui.design.WtaTextField
@@ -32,7 +35,8 @@ fun BackgroundRunConfigCard(
     modifier: Modifier = Modifier,
     editable: Boolean = true,
     desktop: Boolean = false,
-    showNotification: Boolean = true
+    showNotification: Boolean = true,
+    appName: String = Strings.genericAppLabel
 ) {
     WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
         WtaToggleRow(
@@ -45,7 +49,6 @@ fun BackgroundRunConfigCard(
         )
         AnimatedVisibility(visible = enabled, enter = CardExpandTransition, exit = CardCollapseTransition) {
             Column {
-                WtaSectionDivider()
                 WtaToggleRow(
                     title = Strings.backgroundRunKeepCpuAwake,
                     subtitle = Strings.backgroundRunKeepCpuAwakeDesc.ifDescriptionsShown(),
@@ -59,17 +62,26 @@ fun BackgroundRunConfigCard(
                         modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
                         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
                     ) {
-                        Text(
-                            text = Strings.backgroundRunNotificationSection,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Text(Strings.backgroundRunNotificationSection, style = MaterialTheme.typography.labelLarge)
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Row(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                                .padding(WtaSpacing.Medium), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)) {
+                                Icon(Icons.Outlined.NotificationsNone, null, tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.weight(1f)) {
+                                    Text(config.notificationTitle.ifBlank { "$appName ${Strings.appRunningInBackground}" },
+                                        style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(config.notificationContent.ifBlank { Strings.tapToReturnToApp },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
                         WtaTextField(
                             value = config.notificationTitle,
                             onValueChange = { onConfigChange(config.copy(notificationTitle = it)) },
                             label = Strings.backgroundRunNotificationTitle,
                             placeholder = Strings.backgroundRunNotificationTitlePlaceholder,
-                            leadingIcon = Icons.Outlined.NotificationsNone,
                             enabled = editable && enabled,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -79,7 +91,6 @@ fun BackgroundRunConfigCard(
                             onValueChange = { onConfigChange(config.copy(notificationContent = it)) },
                             label = Strings.backgroundRunNotificationContent,
                             placeholder = Strings.backgroundRunNotificationContentPlaceholder,
-                            leadingIcon = Icons.Outlined.Info,
                             enabled = editable && enabled,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()

@@ -3,21 +3,28 @@ package com.webtoapp.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WebAsset
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
 import com.webtoapp.ui.animation.CardCollapseTransition
 import com.webtoapp.ui.animation.CardExpandTransition
+import com.webtoapp.ui.components.AutoRefreshCountdownChip
+import com.webtoapp.ui.components.rememberAutoRefreshController
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.ifDescriptionsShown
 import com.webtoapp.ui.viewmodel.withBrowserToolbarEnabled
@@ -55,19 +62,6 @@ internal val BackButtonPosition.label: String
         BackButtonPosition.FLOATING -> floatingLabel()
     }
 
-private fun sharedBrowserHint(): String = when (Strings.lang) {
-    AppLanguage.CHINESE -> "这里的设置会自动保存到项目，Android 和桌面应用共用。"
-    AppLanguage.ENGLISH -> "These settings are saved to your project and shared by Android and desktop apps."
-    AppLanguage.ARABIC -> "تُحفظ هذه الإعدادات تلقائيًا في المشروع وتُستخدم في تطبيقات Android وسطح المكتب."
-    AppLanguage.PORTUGUESE -> "Estas opções são salvas automaticamente no projeto e valem para Android e desktop."
-    AppLanguage.SPANISH -> "Estos ajustes se guardan en el proyecto y se usan en Android y en el escritorio."
-    AppLanguage.FRENCH -> "Ces réglages sont enregistrés dans le projet et partagés entre Android et les applications de bureau."
-    AppLanguage.GERMAN -> "Diese Einstellungen werden im Projekt gespeichert und gelten für Android und Desktop-Apps."
-    AppLanguage.RUSSIAN -> "Эти настройки сохраняются в проекте и действуют на Android и компьютерах."
-    AppLanguage.JAPANESE -> "設定はプロジェクトに自動保存され、Android 版とデスクトップ版で共有されます。"
-    AppLanguage.KOREAN -> "이 설정은 프로젝트에 자동 저장되며 Android 앱과 데스크톱 앱에 함께 적용됩니다."
-}
-
 @Composable
 internal fun BrowserToolbarCard(web: WebViewConfig, editable: Boolean, change: (WebViewConfig) -> Unit) {
     WtaSettingCard { ToolbarRows(web, editable, change) }
@@ -84,55 +78,37 @@ internal fun BuildBrowserCard(
 ) {
     val scripts = generated || web.javaScriptEnabled
     WtaSettingCard {
-        WtaSection(
-            title = Strings.sectionWebEngine,
-            description = sharedBrowserHint().ifDescriptionsShown(),
-            headerStyle = WtaSectionHeaderStyle.Quiet,
-            collapsible = true,
-            initiallyExpanded = false
+        BuildGroup(
+            Strings.sectionWebEngine, Icons.Outlined.Language,
+            enabled = editable, subtitle = if (desktop) null else Strings.sharedBrowserSettingsHint.ifDescriptionsShown()
         ) {
-            Column(Modifier.fillMaxWidth()) {
-                BrowserContentRows(web, editable, change, generated)
-                WtaSectionDivider()
-                if (webMedia) {
-                    WtaToggleRow(
-                        title = Strings.mediaAutoplayTitle,
-                        subtitle = Strings.mediaAutoplayDesc.ifDescriptionsShown(),
-                        checked = web.mediaAutoplayEnabled,
-                        enabled = editable,
-                        onCheckedChange = { change(web.copy(mediaAutoplayEnabled = it)) }
-                    )
-                    WtaSectionDivider()
-                }
-                BrowserDisplayRows(web, editable, change)
-                WtaSectionDivider()
+            BrowserContentRows(web, editable, change, generated)
+            if (webMedia) {
                 WtaToggleRow(
-                    title = Strings.fullscreenMode, enabled = editable, checked = web.hideToolbar,
-                    onCheckedChange = { change(web.copy(hideToolbar = it)) }
+                    title = Strings.mediaAutoplayTitle,
+                    subtitle = Strings.mediaAutoplayDesc.ifDescriptionsShown(),
+                    checked = web.mediaAutoplayEnabled,
+                    enabled = editable,
+                    onCheckedChange = { change(web.copy(mediaAutoplayEnabled = it)) }
                 )
-                AnimatedVisibility(
-                    visible = web.hideToolbar && (!desktop || scripts),
-                    enter = CardExpandTransition, exit = CardCollapseTransition
-                ) {
-                    Column { FullscreenPaddingRows(web, editable && web.hideToolbar, change) }
-                }
+            }
+            BrowserDisplayRows(web, editable, change)
+            WtaToggleRow(
+                title = Strings.fullscreenMode, enabled = editable, checked = web.hideToolbar,
+                onCheckedChange = { change(web.copy(hideToolbar = it)) }
+            )
+            AnimatedVisibility(
+                visible = web.hideToolbar && (!desktop || scripts),
+                enter = CardExpandTransition, exit = CardCollapseTransition
+            ) {
+                Column { FullscreenPaddingRows(web, editable && web.hideToolbar, change) }
             }
         }
         if (desktop && !scripts) return@WtaSettingCard
-        WtaSectionDivider()
-        WtaSection(
-            title = Strings.sectionNavigation,
-            headerStyle = WtaSectionHeaderStyle.Quiet,
-            collapsible = true,
-            initiallyExpanded = false
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                ToolbarRows(web, editable, change)
-                WtaSectionDivider()
-                BackNavigationRows(web, editable, change, scripts)
-                WtaSectionDivider()
-                RefreshRows(web, editable, change)
-            }
+        BuildGroup(Strings.sectionNavigation, Icons.Outlined.TouchApp, enabled = editable) {
+            ToolbarRows(web, editable, change)
+            BackNavigationRows(web, editable, change, scripts)
+            RefreshRows(web, editable, change)
         }
     }
 }
@@ -144,19 +120,24 @@ internal fun BrowserContentRows(
     change: (WebViewConfig) -> Unit,
     generated: Boolean = false
 ) {
-    if (!generated) {
+    if (generated) {
         WtaToggleRow(
-            title = "JavaScript", subtitle = Strings.enableJavaScript.ifDescriptionsShown(),
-            checked = web.javaScriptEnabled, enabled = editable,
-            onCheckedChange = { change(web.copy(javaScriptEnabled = it)) }
+            title = Strings.domStorageSetting,
+            subtitle = Strings.domStorageSettingHint.ifDescriptionsShown(),
+            checked = web.domStorageEnabled, enabled = editable,
+            onCheckedChange = { change(web.copy(domStorageEnabled = it)) }
         )
-        WtaSectionDivider()
+        return
     }
-    WtaToggleRow(
-        title = Strings.domStorageSetting,
-        subtitle = Strings.domStorageSettingHint.ifDescriptionsShown(),
-        checked = web.domStorageEnabled, enabled = editable,
-        onCheckedChange = { change(web.copy(domStorageEnabled = it)) }
+    WtaOptionGrid(
+        listOf(
+            WtaOption("JavaScript", web.javaScriptEnabled, enabled = editable) {
+                change(web.copy(javaScriptEnabled = it))
+            },
+            WtaOption(Strings.domStorageSetting, web.domStorageEnabled, enabled = editable) {
+                change(web.copy(domStorageEnabled = it))
+            }
+        ), 2, Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
     )
 }
 
@@ -169,40 +150,39 @@ private fun ToolbarRows(web: WebViewConfig, editable: Boolean, change: (WebViewC
         checked = enabled, enabled = editable,
         onCheckedChange = { change(web.withBrowserToolbarEnabled(it)) }
     )
-    WtaSectionDivider()
-    BrowserPolicyRow(
-        backPositionTitle(), web.backButtonPosition,
-        BackButtonPosition.entries.map { it to it.label }, editable
-    ) { change(web.withBackButtonPosition(it)) }
+    WtaLabeledChoices(
+        backPositionTitle(), BackButtonPosition.entries.map { it.label }, web.backButtonPosition.ordinal,
+        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Tiny), enabled = editable
+    ) { change(web.withBackButtonPosition(BackButtonPosition.entries[it])) }
     AnimatedVisibility(
         visible = wtaSettingChildrenVisible(Strings.browserToolbarLabel, enabled),
         enter = CardExpandTransition,
         exit = CardCollapseTransition
     ) {
-        Column {
-            @Composable
-            fun item(label: String, checked: Boolean, hint: String? = null, update: (Boolean) -> WebViewConfig) {
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = label, checked = checked, enabled = enabled && editable,
-                    subtitle = hint.ifDescriptionsShown(),
-                    onCheckedChange = {
-                        val next = update(it)
-                        change(if (next.hasToolbarControls) next else next.copy(browserToolbarEnabled = false))
-                    }
-                )
+        fun item(title: String, label: String, icon: ImageVector, checked: Boolean, update: (Boolean) -> WebViewConfig) =
+            WtaOption(title, checked, icon, label, enabled && editable) {
+                val next = update(it)
+                change(if (next.hasToolbarControls) next else next.copy(browserToolbarEnabled = false))
             }
-            item(Strings.toolbarShowTitleLabel, web.toolbarShowTitle, Strings.toolbarShowTitleHint) { web.copy(toolbarShowTitle = it) }
-            item(Strings.toolbarShowUrlLabel, web.toolbarShowUrl, Strings.toolbarShowUrlHint) { web.copy(toolbarShowUrl = it) }
-            item(Strings.toolbarShowForwardLabel, web.toolbarShowForward) { web.copy(toolbarShowForward = it) }
-            item(Strings.toolbarShowRefreshLabel, web.toolbarShowRefresh) { web.copy(toolbarShowRefresh = it) }
-            item(Strings.toolbarShowConsoleLabel, web.toolbarShowConsole) { web.copy(toolbarShowConsole = it) }
-            item(Strings.toolbarShowFindLabel, web.toolbarShowFind) { web.copy(toolbarShowFind = it) }
+        Column(
+            Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.RowHorizontal),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(WtaSpacing.ContentGap)
+        ) {
+            if (enabled) BrowserToolbarSample(web)
+            WtaOptionGrid(
+                listOf(
+                    item(Strings.toolbarShowTitleLabel, Strings.editorPageTitle, Icons.Outlined.Title, web.toolbarShowTitle) { web.copy(toolbarShowTitle = it) },
+                    item(Strings.toolbarShowUrlLabel, Strings.editorPageUrl, Icons.Outlined.Link, web.toolbarShowUrl) { web.copy(toolbarShowUrl = it) },
+                    item(Strings.toolbarShowForwardLabel, Strings.goForward, Icons.AutoMirrored.Outlined.ArrowForward, web.toolbarShowForward) { web.copy(toolbarShowForward = it) },
+                    item(Strings.toolbarShowRefreshLabel, Strings.refresh, Icons.Outlined.Refresh, web.toolbarShowRefresh) { web.copy(toolbarShowRefresh = it) },
+                    item(Strings.toolbarShowConsoleLabel, Strings.console, Icons.Outlined.Terminal, web.toolbarShowConsole) { web.copy(toolbarShowConsole = it) },
+                    item(Strings.toolbarShowFindLabel, Strings.editorFindText, Icons.Outlined.Search, web.toolbarShowFind) { web.copy(toolbarShowFind = it) }
+                ), 3
+            )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BackNavigationRows(
     web: WebViewConfig,
@@ -212,31 +192,21 @@ internal fun BackNavigationRows(
 ) {
     val behavior = backBehavior(web.backButtonBehavior, scripts)
     val canPreserve = scripts && behavior != WebViewConfig.BACK_EXIT
-    Column(
-        Modifier.fillMaxWidth().wtaSettingAnchor(Strings.backButtonBehaviorLabel)
-            .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-    ) {
-        Text(Strings.backButtonBehaviorLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-            listOf(
-                WebViewConfig.BACK_GO_BACK to Strings.backButtonGoBack,
-                WebViewConfig.BACK_GO_BACK_EXIT to Strings.backButtonExitAtRoot,
-                WebViewConfig.BACK_EXIT to Strings.backButtonExitApp,
-                WebViewConfig.BACK_JS to Strings.backButtonRunJs
-            ).forEach { (value, label) ->
-                WtaChip(
-                    selected = value == behavior, label = label, showSelectedCheck = false,
-                    enabled = enabled && (value != WebViewConfig.BACK_JS || scripts),
-                    onClick = { change(web.copy(backButtonBehavior = value)) }
-                )
-            }
-        }
-        Strings.backButtonBehaviorHint.ifDescriptionsShown()?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    WtaSectionDivider()
+    BrowserPolicyRow(
+        Strings.backButtonBehaviorLabel, behavior, listOf(
+            WebViewConfig.BACK_GO_BACK to Strings.backButtonGoBack,
+            WebViewConfig.BACK_GO_BACK_EXIT to Strings.backButtonExitAtRoot,
+            WebViewConfig.BACK_EXIT to Strings.backButtonExitApp,
+            WebViewConfig.BACK_JS to Strings.backButtonRunJs
+        ), enabled,
+        description = when (behavior) {
+            WebViewConfig.BACK_GO_BACK_EXIT -> Strings.backRootHint
+            WebViewConfig.BACK_EXIT -> Strings.backExitHint
+            WebViewConfig.BACK_JS -> Strings.backScriptHint
+            else -> Strings.backButtonBehaviorHint
+        },
+        optionEnabled = { it != WebViewConfig.BACK_JS || scripts }
+    ) { change(web.copy(backButtonBehavior = it)) }
     WtaToggleRow(
         title = Strings.backStatePreservationTitle,
         subtitle = Strings.backStatePreservationDesc.ifDescriptionsShown(),
@@ -247,45 +217,52 @@ internal fun BackNavigationRows(
 }
 
 @Composable
-internal fun RefreshRows(web: WebViewConfig, enabled: Boolean, change: (WebViewConfig) -> Unit) {
-    WtaToggleRow(
-        title = Strings.swipeRefreshSetting, checked = web.swipeRefreshEnabled, enabled = enabled,
-        onCheckedChange = { change(web.copy(swipeRefreshEnabled = it)) }
-    )
-    AnimatedVisibility(
-        visible = wtaSettingChildrenVisible(Strings.swipeRefreshSetting, web.swipeRefreshEnabled),
-        enter = CardExpandTransition, exit = CardCollapseTransition
+internal fun RefreshRows(
+    web: WebViewConfig,
+    enabled: Boolean,
+    change: (WebViewConfig) -> Unit,
+    showOverscroll: Boolean = false
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
     ) {
-        Column(
-            Modifier.fillMaxWidth().wtaSettingAnchor(Strings.swipeRefreshZoneLabel)
-                .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
-            verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
-        ) {
-            Text(Strings.swipeRefreshZoneLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            listOf(
-                SwipeRefreshZone.TOP_EDGE to Strings.swipeRefreshZoneTopEdge,
-                SwipeRefreshZone.ANYWHERE to Strings.swipeRefreshZoneAnywhere
-            ).forEach { (zone, label) ->
-                WtaSelectableRow(
-                    title = label, selected = web.swipeRefreshZone == zone,
-                    enabled = enabled && web.swipeRefreshEnabled,
-                    onClick = { change(web.copy(swipeRefreshZone = zone)) }
-                )
+        val options = buildList {
+            add(WtaOption(Strings.swipeRefreshSetting, web.swipeRefreshEnabled, Icons.Outlined.SwipeDown, enabled = enabled) {
+                change(web.copy(swipeRefreshEnabled = it))
+            })
+            add(WtaOption(Strings.autoRefreshSettingLabel, web.autoRefreshEnabled, Icons.Outlined.Autorenew, enabled = enabled) {
+                change(web.copy(autoRefreshEnabled = it))
+            })
+            if (showOverscroll) {
+                add(WtaOption(Strings.overscrollEffectSetting, web.overscrollEffectEnabled, Icons.Outlined.SwapVert, enabled = enabled) {
+                    change(web.copy(overscrollEffectEnabled = it))
+                })
             }
         }
+        WtaOptionGrid(options, options.size)
+        if (showOverscroll && web.overscrollEffectEnabled) {
+            Strings.overscrollEffectSettingHint.ifDescriptionsShown()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        AnimatedVisibility(
+            visible = wtaSettingChildrenVisible(Strings.swipeRefreshSetting, web.swipeRefreshEnabled),
+            enter = CardExpandTransition, exit = CardCollapseTransition
+        ) {
+            val zones = listOf(SwipeRefreshZone.TOP_EDGE, SwipeRefreshZone.ANYWHERE)
+            WtaLabeledChoices(
+                Strings.swipeRefreshZoneLabel, listOf(Strings.editorTopEdge, Strings.editorTopAnywhere),
+                zones.indexOf(web.swipeRefreshZone), enabled = enabled && web.swipeRefreshEnabled
+            ) { change(web.copy(swipeRefreshZone = zones[it])) }
+        }
     }
-    WtaSectionDivider()
-    WtaToggleRow(
-        title = Strings.autoRefreshSettingLabel, checked = web.autoRefreshEnabled, enabled = enabled,
-        onCheckedChange = { change(web.copy(autoRefreshEnabled = it)) }
-    )
     AnimatedVisibility(
         visible = wtaSettingChildrenVisible(Strings.autoRefreshSettingLabel, web.autoRefreshEnabled),
         enter = CardExpandTransition, exit = CardCollapseTransition
     ) {
         Column {
             val active = enabled && web.autoRefreshEnabled
-            WtaSectionDivider()
             WtaSliderRow(
                 title = Strings.autoRefreshIntervalLabel,
                 value = web.refreshIntervalSeconds.toFloat(),
@@ -294,13 +271,29 @@ internal fun RefreshRows(web: WebViewConfig, enabled: Boolean, change: (WebViewC
                 valueRange = 5f..600f, enabled = active,
                 presets = listOf(30, 60, 120, 300).map { Strings.autoRefreshIntervalValue(it) to it.toFloat() }
             )
-            WtaSectionDivider()
             WtaToggleRow(
                 title = Strings.autoRefreshShowCountdownLabel,
                 subtitle = Strings.autoRefreshShowCountdownDesc.ifDescriptionsShown(),
                 checked = web.autoRefreshEnabled && web.autoRefreshShowCountdown, enabled = active,
                 onCheckedChange = { change(web.copy(autoRefreshShowCountdown = it)) }
             )
+            val timer = rememberAutoRefreshController(
+                enabled = active && web.autoRefreshShowCountdown,
+                intervalSec = web.refreshIntervalSeconds,
+                sessionKey = Unit,
+                onReload = {}
+            )
+            if (timer != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(Strings.preview, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AutoRefreshCountdownChip(timer.remainingSeconds.collectAsState().value, { timer.pauseBriefly() },
+                        intervalSeconds = web.refreshIntervalSeconds)
+                }
+            }
         }
     }
 }

@@ -77,7 +77,7 @@ internal fun PlayBundleDetails(source: DocumentSource, dismiss: () -> Unit) {
                 val info = details
                 when {
                     error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                    info == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    info == null -> TaskProgressBar(null)
                     else -> SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
                             for ((label, value) in listOf(

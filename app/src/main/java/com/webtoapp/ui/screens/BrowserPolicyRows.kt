@@ -6,6 +6,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
+import androidx.compose.material.icons.outlined.Collections
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Polyline
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +29,7 @@ internal fun <T> BrowserPolicyRow(
     choices: List<Pair<T, String>>,
     enabled: Boolean,
     description: String? = null,
+    optionEnabled: (T) -> Boolean = { true },
     change: (T) -> Unit
 ) {
     Column(
@@ -29,13 +37,20 @@ internal fun <T> BrowserPolicyRow(
             .padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)
     ) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        WtaSegmentedRow(
-            options = choices.map { it.second },
-            selectedIndex = choices.indexOfFirst { it.first == selected },
-            enabled = enabled,
-            onSelect = { change(choices[it].first) }
-        )
+        if (choices.all { optionEnabled(it.first) }) {
+            WtaLabeledChoices(title, choices.map { it.second }, choices.indexOfFirst { it.first == selected }, enabled = enabled) {
+                change(choices[it].first)
+            }
+        } else {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            WtaAdaptiveChoices(
+                options = choices.map { it.second },
+                selectedIndex = choices.indexOfFirst { it.first == selected },
+                enabled = enabled,
+                optionEnabled = { optionEnabled(choices[it].first) },
+                onSelect = { change(choices[it].first) }
+            )
+        }
         description.ifDescriptionsShown()?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -164,6 +179,7 @@ internal fun OptimizationSettings(
     code: Boolean = true,
     webP: Boolean = true,
     enabled: Boolean = true,
+    indexed: Boolean = false,
     change: (WebViewConfig, ApkExportConfig) -> Unit
 ) {
     if (!page && !resources) return
@@ -172,54 +188,80 @@ internal fun OptimizationSettings(
         it.assets == (resources && export.performanceOptimization) }
     val config = export.performanceConfig
     fun update(next: PerformanceOptimizationConfig) = change(web, export.copy(performanceConfig = next))
-    WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        BrowserPolicyRow(Strings.performanceOptimization, mode, choices.map { it to it.title }, enabled) {
+    val controls: @Composable () -> Unit = {
+        fun choose(it: OptimizationMode) {
             change(
                 if (page) web.copy(performanceOptimization = it.page) else web,
                 if (resources) export.copy(performanceOptimization = it.assets) else export
             )
         }
+        if (indexed) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)) {
+                WtaAdaptiveChoices(choices.map { it.title }, choices.indexOf(mode), enabled) { choose(choices[it]) }
+            }
+        } else {
+            BrowserPolicyRow(Strings.performanceOptimization, mode, choices.map { it to it.title }, enabled, change = ::choose)
+        }
         if (resources && wtaSettingChildrenVisible(Strings.performanceOptimization, mode.assets)) {
             val editing = enabled && mode.assets
             WtaSectionDivider()
-            WtaToggleRow(
-                title = Strings.perfCompressImages, subtitle = Strings.perfCompressImagesHint.ifDescriptionsShown(),
-                checked = config.compressImages, enabled = editing,
-                onCheckedChange = { update(config.copy(compressImages = it)) }
-            )
+            Column(
+                Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+            ) {
+                WtaOptionGrid(buildList {
+                    add(WtaOption(Strings.perfCompressImages, config.compressImages, Icons.Outlined.PhotoSizeSelectLarge,
+                        enabled = editing) { update(config.copy(compressImages = it)) })
+                    if (webP) add(WtaOption(Strings.perfConvertWebP, config.compressImages && config.convertToWebP,
+                        Icons.Outlined.Collections, enabled = editing && config.compressImages) {
+                        update(config.copy(convertToWebP = it))
+                    })
+                }, if (webP) 2 else 1)
+                val hint = if (webP && config.compressImages && config.convertToWebP) Strings.perfConvertWebPHint
+                    else Strings.perfCompressImagesHint
+                hint.ifDescriptionsShown()?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (wtaSettingChildrenVisible(Strings.perfCompressImages, config.compressImages)) {
                 val quality = config.imageQuality.coerceIn(1, 100)
                 WtaSliderRow(
                     title = Strings.optimizedImageQuality,
-                    modifier = Modifier.wtaSettingAnchor(Strings.optimizedImageQuality),
                     value = quality.toFloat(), valueLabel = "$quality%", valueRange = 1f..100f,
                     enabled = editing && config.compressImages,
-                    onValueChange = { update(config.copy(imageQuality = it.toInt())) }
-                )
-                if (webP) WtaToggleRow(
-                    title = Strings.perfConvertWebP, subtitle = Strings.perfConvertWebPHint.ifDescriptionsShown(),
-                    checked = config.compressImages && config.convertToWebP, enabled = editing && config.compressImages,
-                    onCheckedChange = { update(config.copy(convertToWebP = it)) }
+                    onValueChange = { update(config.copy(imageQuality = it.toInt())) },
+                    presets = listOf("60%" to 60f, "80%" to 80f, "90%" to 90f, "100%" to 100f)
                 )
             }
             if (code) {
                 WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.perfMinifyCode, subtitle = Strings.perfMinifyCodeHint.ifDescriptionsShown(),
-                    checked = config.minifyCode, enabled = editing,
-                    onCheckedChange = { update(config.copy(minifyCode = it)) }
+                WtaOptionGrid(
+                    listOf(
+                        WtaOption(Strings.perfMinifyCode, config.minifyCode, Icons.Outlined.Code, enabled = editing) { update(config.copy(minifyCode = it)) },
+                        WtaOption(Strings.perfMinifySvg, config.minifySvg, Icons.Outlined.Polyline, enabled = editing) { update(config.copy(minifySvg = it)) },
+                        WtaOption(Strings.perfRemoveUnused, config.removeUnusedResources, Icons.Outlined.CleaningServices, enabled = editing) {
+                            update(config.copy(removeUnusedResources = it))
+                        }
+                    ), 3, Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
                 )
-                WtaSectionDivider()
-                WtaToggleRow(title = Strings.perfMinifySvg, checked = config.minifySvg, enabled = editing,
-                    onCheckedChange = { update(config.copy(minifySvg = it)) })
-                WtaSectionDivider()
-                WtaToggleRow(
-                    title = Strings.perfRemoveUnused, subtitle = Strings.perfRemoveUnusedHint.ifDescriptionsShown(),
-                    checked = config.removeUnusedResources, enabled = editing,
-                    onCheckedChange = { update(config.copy(removeUnusedResources = it)) }
-                )
+                if (config.removeUnusedResources) {
+                    Strings.perfRemoveUnusedHint.ifDescriptionsShown()?.let {
+                        Text(it, Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.ContentGap),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
+    }
+    if (indexed) {
+        WtaSection(
+            title = Strings.performanceOptimization, summary = mode.title, icon = Icons.Outlined.Speed,
+            headerStyle = WtaSectionHeaderStyle.Quiet, collapsible = true, initiallyExpanded = false
+        ) {
+            Column { controls() }
+        }
+    } else {
+        WtaSettingCard(contentPadding = PaddingValues(0.dp)) { controls() }
     }
 }
 
@@ -327,23 +369,15 @@ internal fun ShareReceiveRows(web: WebViewConfig, enabled: Boolean, desktop: Boo
         ), active, hint
     ) { change(web.copy(shareDeliveryMode = it)) }
     val prompt = web.prefillsFileChooser || desktop && web.openWithEnabled
-    if (prompt || wtaSettingRequested(Strings.receiveSharePromptBeforeUse)) {
-        WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.receiveSharePromptBeforeUse,
-            subtitle = if (desktop && web.openWithEnabled) null else Strings.receiveSharePromptBeforeUseHint.ifDescriptionsShown(),
-            checked = prompt && web.sharePromptBeforeUse, enabled = active && prompt,
-            onCheckedChange = { change(web.copy(sharePromptBeforeUse = it)) }
-        )
+    val deliveryOptions = buildList {
+        if (prompt || wtaSettingRequested(Strings.receiveSharePromptBeforeUse)) {
+            add(WtaOption(Strings.receiveSharePromptBeforeUse, prompt && web.sharePromptBeforeUse,
+                enabled = active && prompt) { change(web.copy(sharePromptBeforeUse = it)) })
+        }
+        if (web.prefillsFileChooser || wtaSettingRequested(Strings.receiveShareShowToast)) {
+            add(WtaOption(Strings.receiveShareShowToast, web.prefillsFileChooser && web.shareShowReceivedToast,
+                enabled = active && web.prefillsFileChooser) { change(web.copy(shareShowReceivedToast = it)) })
+        }
     }
-    if (web.prefillsFileChooser || wtaSettingRequested(Strings.receiveShareShowToast)) {
-        WtaSectionDivider()
-        WtaToggleRow(
-            title = Strings.receiveShareShowToast,
-            subtitle = Strings.receiveShareShowToastHint.ifDescriptionsShown(),
-            checked = web.prefillsFileChooser && web.shareShowReceivedToast,
-            enabled = active && web.prefillsFileChooser,
-            onCheckedChange = { change(web.copy(shareShowReceivedToast = it)) }
-        )
-    }
+    WtaOptionGrid(deliveryOptions, 2, Modifier.padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap))
 }

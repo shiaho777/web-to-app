@@ -1,34 +1,37 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.core.i18n.AppLanguage
-import com.webtoapp.data.model.activeHttp3
-import com.webtoapp.data.model.activeHostsMapping
-import com.webtoapp.data.model.hasProjectProxy
-import com.webtoapp.data.model.projectProxyMode
-import com.webtoapp.data.model.ProjectProxyMode
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.webtoapp.core.activation.ActivationCode
+import com.webtoapp.core.i18n.AppLanguage
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.core.plugin.PluginStore
 import com.webtoapp.data.model.ApkExportConfig
-import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.ProjectProxyMode
 import com.webtoapp.data.model.RemoteActivationConfig
-import com.webtoapp.data.model.RemoteActivationTrustMode
 import com.webtoapp.data.model.RemoteActivationOfflinePolicy
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import com.webtoapp.data.model.RemoteActivationTrustMode
+import com.webtoapp.data.model.WebApp
+import com.webtoapp.data.model.activeHostsMapping
+import com.webtoapp.data.model.activeHttp3
+import com.webtoapp.data.model.hasProjectProxy
+import com.webtoapp.data.model.projectProxyMode
 import com.webtoapp.ui.design.*
 import com.webtoapp.ui.theme.LocalShowDescriptions
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 internal fun DesktopFeatureSettings(
@@ -45,77 +48,69 @@ internal fun DesktopFeatureSettings(
         (draft.activationEnabled && draft.activationRemoteConfig?.enabled == true)
     val descriptions = LocalShowDescriptions.current
     val context = LocalContext.current
-    var expanded by remember(source.id) { mutableStateOf(false) }
-    var extensions by remember(source.id) { mutableStateOf(false) }
-    var networkExpanded by remember(source.id) { mutableStateOf(false) }
     val flags = listOf(encryption.enabled, draft.activationEnabled)
     val active = flags.count { it }
     WtaSettingCard(contentPadding = PaddingValues(0.dp)) {
-        WtaChoiceRow(title = Strings.desktopAccess, value = "$active / ${flags.size}", enabled = !busy, isExpanded = expanded) {
-            expanded = !expanded
-        }
-        if (expanded) {
-            WtaSectionDivider()
+        BuildGroup(Strings.desktopAccess, Icons.Outlined.Lock, "$active / ${flags.size}", !busy) {
             WtaToggleRow(title = Strings.resourceEncryption, checked = encryption.enabled,
                 subtitle = Strings.desktopPasswordRequired.takeIf {
                     needsPassword && (!encryption.enabled || encryption.customPassword.orEmpty().length < 8 || encryption.customPassword.isNullOrBlank())
                 },
                 enabled = !busy && source.apkExportConfig?.encryptionConfig?.enabled != true,
                 onCheckedChange = { update(draft.copy(apkExportConfig = export.copy(encryptionConfig = encryption.copy(enabled = it)))) })
-            if (encryption.enabled) {
-                WtaTextField(value = encryption.customPassword.orEmpty(), enabled = !busy,
+            AnimatedVisibility(encryption.enabled, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                BuildSecretField(value = encryption.customPassword.orEmpty(), enabled = !busy,
                     onValueChange = { update(draft.copy(apkExportConfig = export.copy(encryptionConfig = encryption.copy(customPassword = it)))) },
-                    label = Strings.enterEncryptionPassword, singleLine = true,
+                    label = Strings.enterEncryptionPassword,
                     supportingText = Strings.desktopSecretHint.takeIf { descriptions },
-                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal))
             }
-            WtaSectionDivider()
             WtaToggleRow(title = Strings.activationCode, checked = draft.activationEnabled,
                 enabled = !busy && !source.activationEnabled,
                 onCheckedChange = { update(draft.copy(activationEnabled = it, activationRequireEveryTime = true)) })
-            if (draft.activationEnabled) {
-                val remote = draft.activationRemoteConfig ?: RemoteActivationConfig(offlinePolicy = RemoteActivationOfflinePolicy.DENY)
-                fun updateRemote(value: RemoteActivationConfig) {
-                    update(draft.copy(activationRemoteConfig = value))
-                }
-                WtaToggleRow(title = Strings.activationModeRemote, checked = remote.enabled, enabled = !busy && !source.activationEnabled,
-                    subtitle = Strings.desktopOnlineHint.takeIf { descriptions },
-                    onCheckedChange = { updateRemote(remote.copy(enabled = it)) })
-                if (remote.enabled) {
-                    val pinned = remote.trustMode == RemoteActivationTrustMode.PINNED
-                    val editable = !busy && !source.activationEnabled
-                    Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-                        WtaTextField(remote.verifyUrl, {
-                            updateRemote(remote.copy(verifyUrl = it, pinnedCertHost = it.toHttpUrlOrNull()?.host.orEmpty(),
-                                pinnedCertificate = if (remote.verifyUrl.toHttpUrlOrNull()?.host == it.toHttpUrlOrNull()?.host) remote.pinnedCertificate else ""))
-                        }, label = Strings.remoteActivationUrlLabel, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        WtaTextField(remote.publicKeyBase64, { updateRemote(remote.copy(publicKeyBase64 = it)) },
-                            label = Strings.remoteActivationPublicKeyLabel, enabled = editable, maxLines = 4, modifier = Modifier.fillMaxWidth())
+            AnimatedVisibility(draft.activationEnabled, enter = WtaExpandIn, exit = WtaShrinkOut) {
+                Column(Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
+                    val remote = draft.activationRemoteConfig ?: RemoteActivationConfig(offlinePolicy = RemoteActivationOfflinePolicy.DENY)
+                    fun updateRemote(value: RemoteActivationConfig) {
+                        update(draft.copy(activationRemoteConfig = value))
                     }
-                    WtaToggleRow(title = Strings.remoteActivationTrustPinned, checked = pinned, enabled = editable,
-                        onCheckedChange = {
-                            updateRemote(remote.copy(trustMode = if (it) RemoteActivationTrustMode.PINNED else RemoteActivationTrustMode.SYSTEM,
-                                pinnedCertHost = remote.verifyUrl.toHttpUrlOrNull()?.host.orEmpty()))
-                        })
-                    if (pinned) {
-                        WtaTextField(remote.pinnedCertificate, { updateRemote(remote.copy(pinnedCertificate = it)) },
-                            enabled = editable, label = Strings.remoteActivationPinnedCertLabel, maxLines = 4,
+                    WtaToggleRow(title = Strings.activationModeRemote, checked = remote.enabled, enabled = !busy && !source.activationEnabled,
+                        subtitle = Strings.desktopOnlineHint.takeIf { descriptions },
+                        onCheckedChange = { updateRemote(remote.copy(enabled = it)) })
+                    if (remote.enabled) {
+                        val pinned = remote.trustMode == RemoteActivationTrustMode.PINNED
+                        val editable = !busy && !source.activationEnabled
+                        Column(Modifier.padding(horizontal = WtaSpacing.RowHorizontal), verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                            WtaTextField(remote.verifyUrl, {
+                                updateRemote(remote.copy(verifyUrl = it, pinnedCertHost = it.toHttpUrlOrNull()?.host.orEmpty(),
+                                    pinnedCertificate = if (remote.verifyUrl.toHttpUrlOrNull()?.host == it.toHttpUrlOrNull()?.host) remote.pinnedCertificate else ""))
+                            }, label = Strings.remoteActivationUrlLabel, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            WtaTextField(remote.publicKeyBase64, { updateRemote(remote.copy(publicKeyBase64 = it)) },
+                                label = Strings.remoteActivationPublicKeyLabel, enabled = editable, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                        }
+                        WtaToggleRow(title = Strings.remoteActivationTrustPinned, checked = pinned, enabled = editable,
+                            onCheckedChange = {
+                                updateRemote(remote.copy(trustMode = if (it) RemoteActivationTrustMode.PINNED else RemoteActivationTrustMode.SYSTEM,
+                                    pinnedCertHost = remote.verifyUrl.toHttpUrlOrNull()?.host.orEmpty()))
+                            })
+                        if (pinned) {
+                            WtaTextField(remote.pinnedCertificate, { updateRemote(remote.copy(pinnedCertificate = it)) },
+                                enabled = editable, label = Strings.remoteActivationPinnedCertLabel, maxLines = 4,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal))
+                        }
+                    } else if (source.activationEnabled) {
+                        Text(Strings.activationSectionCodesCount(draft.activationCodeList.size),
+                            modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        BuildSecretField(value = draft.activationCodeList.firstOrNull()?.code.orEmpty(), enabled = !busy,
+                            onValueChange = { update(draft.copy(activationCodeList = listOf(ActivationCode(it)))) },
+                            label = Strings.inputActivationCode,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal))
                     }
-                } else if (source.activationEnabled) {
-                    Text(Strings.activationSectionCodesCount(draft.activationCodeList.size),
-                        modifier = Modifier.padding(horizontal = WtaSpacing.RowHorizontal), style = MaterialTheme.typography.bodySmall)
-                } else {
-                    WtaTextField(value = draft.activationCodeList.firstOrNull()?.code.orEmpty(), enabled = !busy,
-                        onValueChange = { update(draft.copy(activationCodeList = listOf(ActivationCode(it)))) },
-                        label = Strings.inputActivationCode, singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal))
                 }
             }
         }
         if (godot) return@WtaSettingCard
-        WtaSectionDivider()
         val systemBrowser = export.engineType != "GECKOVIEW"
         val networkFlags = buildList {
             add(web.hasProjectProxy)
@@ -123,38 +118,37 @@ internal fun DesktopFeatureSettings(
             if (systemBrowser) add(web.activeHttp3)
             add(draft.adBlockEnabled)
         }
-        WtaChoiceRow(title = Strings.sectionNetworkAccess, value = "${networkFlags.count { it }} / ${networkFlags.size}",
-            enabled = !busy, isExpanded = networkExpanded) { networkExpanded = !networkExpanded }
-        if (networkExpanded) {
-            WtaSectionDivider()
+        BuildGroup(Strings.sectionNetworkAccess, Icons.Outlined.Public,
+            "${networkFlags.count { it }} / ${networkFlags.size}", !busy) {
             ProjectProxyRows(web, !busy, true) { update(draft.copy(webViewConfig = it)) }
-            WtaSectionDivider()
             ProjectHostsRows(web, !busy) { update(draft.copy(webViewConfig = it)) }
             if (systemBrowser) {
-                WtaSectionDivider()
                 ProjectHttp3Row(web, !busy, desktopQuicHint()) { update(draft.copy(webViewConfig = it)) }
             }
-            WtaSectionDivider()
             WtaToggleRow(title = Strings.adBlocking, checked = draft.adBlockEnabled, enabled = !busy,
                 onCheckedChange = { update(draft.copy(adBlockEnabled = it)) })
-            if (draft.adBlockEnabled) {
+            AnimatedVisibility(draft.adBlockEnabled, enter = WtaExpandIn, exit = WtaShrinkOut) {
                 WtaTextField(draft.adBlockRules.joinToString("\n"), {
                     update(draft.copy(adBlockRules = it.lines()))
                 }, label = Strings.customBlockRules, enabled = !busy, minLines = 2, maxLines = 6,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap))
             }
         }
-        WtaSectionDivider()
         val store = remember(context) { PluginStore.getInstance(context) }
         val loading by store.isLoading.collectAsState()
-        val modules = remember(loading, extensions) { if (loading || !extensions) emptyList() else store.getAllPlugins() }
-        WtaChoiceRow(title = Strings.menuExtensionModules,
-            value = if (draft.pluginsEnabled) draft.pluginIds.size.takeIf { it > 0 }?.toString() ?: Strings.enabled else "0",
-            enabled = !busy, isExpanded = extensions) { extensions = !extensions }
-        if (extensions && !loading) {
+        BuildGroup(Strings.menuExtensionModules, Icons.Outlined.Extension,
+            if (draft.pluginsEnabled) draft.pluginIds.size.takeIf { it > 0 }?.toString() ?: Strings.enabled else "0", !busy) {
+            if (loading) {
+                WtaLoadingIndicator(modifier = Modifier.padding(WtaSpacing.RowHorizontal), size = 22.dp)
+                return@BuildGroup
+            }
+            val modules = remember(store) { store.getAllPlugins() }
+            if (modules.isEmpty()) {
+                Text(Strings.pluginsEmpty, Modifier.padding(horizontal = WtaSpacing.RowHorizontal),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             val selected = store.effectiveIds(draft.pluginsEnabled, draft.pluginIds)
             for (plugin in modules) {
-                WtaSectionDivider()
                 WtaToggleRow(title = plugin.name, checked = plugin.id in selected, enabled = !busy,
                     onCheckedChange = {
                         val ids = if (it) selected + plugin.id else selected - plugin.id

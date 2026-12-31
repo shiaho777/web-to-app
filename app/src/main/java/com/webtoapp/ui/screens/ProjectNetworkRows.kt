@@ -1,27 +1,33 @@
 package com.webtoapp.ui.screens
 
-import com.webtoapp.core.host.ProjectProxyInput
-import com.webtoapp.ui.animation.CardExpandTransition
-import com.webtoapp.ui.animation.CardCollapseTransition
-import com.webtoapp.ui.theme.LocalShowDescriptions
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.webtoapp.core.host.ProjectProxyInput
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
+import com.webtoapp.ui.animation.CardCollapseTransition
+import com.webtoapp.ui.animation.CardExpandTransition
 import com.webtoapp.ui.design.*
+import com.webtoapp.ui.theme.LocalShowDescriptions
 import com.webtoapp.ui.theme.ifDescriptionsShown
 
 @Composable
@@ -35,82 +41,129 @@ internal fun ProjectProxyRows(
     val mode = web.projectProxyMode
     val manual = mode == ProjectProxyMode.STATIC
     val pac = mode == ProjectProxyMode.PAC
-    BrowserPolicyRow(
-        Strings.proxyModeLabel, mode, listOf(
-            ProjectProxyMode.NONE to Strings.proxyModeNone,
-            ProjectProxyMode.STATIC to Strings.proxyModeStatic,
-            ProjectProxyMode.PAC to Strings.proxyModePac
-        ), enabled
-    ) { change(web.copy(proxyMode = it.name)) }
+    val modes = listOf(ProjectProxyMode.NONE, ProjectProxyMode.STATIC, ProjectProxyMode.PAC)
+    val inset = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Tiny)
+    WtaLabeledChoices(
+        title = Strings.proxyModeLabel,
+        labels = listOf(Strings.proxyModeNone, Strings.proxyModeStatic, Strings.proxyModePac),
+        selected = modes.indexOf(mode),
+        enabled = enabled, modifier = inset
+    ) { change(web.copy(proxyMode = modes[it].name)) }
 
     val fields = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.ContentGap)
     val full = Modifier.fillMaxWidth()
-    if (manual || wtaSettingRequested(Strings.proxyTypeLabel)) {
-        val editable = enabled && manual
-        val protocols = input.protocols
-        BrowserPolicyRow(Strings.proxyTypeLabel, web.projectProxyType, (protocols + web.projectProxyType).distinct().map { it to it }, editable) {
-            change(web.copy(proxyType = it))
-        }
-        Column(fields, verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
-            if (input.invalidType) {
-                Text(Strings.proxyProtocolError, color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
+    AnimatedVisibility(manual || wtaSettingRequested(Strings.proxyTypeLabel), enter = CardExpandTransition, exit = CardCollapseTransition) {
+        Column {
+            val editable = enabled && manual
+            val protocols = (input.protocols + web.projectProxyType).distinct()
+            WtaLabeledChoices(
+                title = Strings.proxyTypeLabel,
+                labels = protocols, selected = protocols.indexOf(web.projectProxyType),
+                enabled = editable, modifier = inset
+            ) { change(web.copy(proxyType = protocols[it])) }
+            Column(fields, verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                if (input.invalidType) {
+                    Text(Strings.proxyProtocolError, color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                val host: @Composable (Modifier) -> Unit = { modifier ->
+                    WtaTextField(
+                        web.proxyHost, { change(web.copy(proxyHost = it)) },
+                        modifier = modifier.wtaSettingAnchor(Strings.proxyHostLabel), label = Strings.proxyHostLabel,
+                        isError = input.invalidHost && web.proxyHost.isNotEmpty(),
+                        placeholder = Strings.proxyHostHint, singleLine = true, enabled = editable,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                    )
+                }
+                val port: @Composable (Modifier) -> Unit = { modifier ->
+                    WtaTextField(
+                        web.proxyPort.takeIf { it > 0 }?.toString().orEmpty(), { text ->
+                            if (text.length <= 5 && text.all { it in '0'..'9' }) change(web.copy(proxyPort = text.toIntOrNull() ?: 0))
+                        },
+                        modifier = modifier.wtaSettingAnchor(Strings.proxyPortLabel), label = Strings.proxyPortLabel,
+                        placeholder = Strings.proxyPortHint, singleLine = true, enabled = editable,
+                        isError = input.invalidPort && web.proxyPort != 0,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+                val scale = LocalDensity.current.fontScale
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 280.dp * scale && Strings.proxyPortLabel.length <= 7) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                            host(Modifier.weight(1.95f))
+                            port(Modifier.weight(1f))
+                        }
+                    } else Column(verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
+                        host(full)
+                        port(full)
+                    }
+                }
+                if ((input.invalidHost && web.proxyHost.isNotEmpty()) || (input.invalidPort && web.proxyPort != 0)) {
+                    Text(Strings.proxyEndpointError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
+            val hasCredentials = web.proxyUsername.isNotEmpty() || web.proxyPassword.isNotEmpty()
+            var credentials by rememberWtaSettingExpansion(Strings.proxyAuthLabel, input.invalidCredentials)
+            WtaChoiceRow(Strings.proxyAuthLabel,
+                if (input.invalidCredentials) Strings.invalidValue else if (hasCredentials) Strings.editorOn else if (credentials) "" else Strings.editorOff,
+                isExpanded = credentials, onClick = { credentials = !credentials })
+            AnimatedVisibility(credentials, enter = CardExpandTransition, exit = CardCollapseTransition) {
+                Column(fields, verticalArrangement = Arrangement.spacedBy(WtaSpacing.ContentGap)) {
+                    WtaTextField(
+                        web.proxyUsername, { change(web.copy(proxyUsername = it)) },
+                        modifier = full.wtaSettingAnchor(Strings.proxyUsernameLabel), label = Strings.proxyUsernameLabel,
+                        isError = input.invalidCredentials && web.proxyUsername.isBlank(),
+                        singleLine = true, enabled = editable
+                    )
+                    var revealed by remember { mutableStateOf(false) }
+                    WtaTextField(
+                        web.proxyPassword, { change(web.copy(proxyPassword = it)) },
+                        modifier = full.wtaSettingAnchor(Strings.proxyPasswordLabel), label = Strings.proxyPasswordLabel,
+                        isError = input.invalidCredentials,
+                        supportingText = Strings.proxyAccountError.takeIf { input.invalidCredentials },
+                        trailingIcon = {
+                            IconToggleButton(
+                                checked = revealed, onCheckedChange = { revealed = it },
+                                enabled = editable && web.proxyPassword.isNotEmpty()
+                            ) {
+                                Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, Strings.httpAuthShowPassword)
+                            }
+                        },
+                        visualTransformation = if (revealed && editable) VisualTransformation.None else PasswordVisualTransformation(),
+                        singleLine = true, enabled = editable,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                }
+            }
+        }
+    }
+    AnimatedVisibility(pac || wtaSettingRequested(Strings.pacUrlLabel), enter = CardExpandTransition, exit = CardCollapseTransition) {
+        Column {
             WtaTextField(
-                web.proxyHost, { change(web.copy(proxyHost = it)) },
-                modifier = full.wtaSettingAnchor(Strings.proxyHostLabel), label = Strings.proxyHostLabel,
-                isError = input.invalidHost && web.proxyHost.isNotEmpty(),
-                placeholder = Strings.proxyHostHint, singleLine = true, enabled = editable,
+                web.pacUrl, { change(web.copy(pacUrl = it)) },
+                modifier = fields.wtaSettingAnchor(Strings.pacUrlLabel), label = Strings.pacUrlLabel,
+                isError = input.invalidPac && web.pacUrl.isNotBlank(),
+                supportingText = input.problem().takeIf { input.invalidPac && web.pacUrl.isNotBlank() },
+                placeholder = if (desktop) Strings.pacUrlHint.replace("http://", "https://") else Strings.pacUrlHint, singleLine = true, enabled = enabled && pac,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
             )
-            WtaTextField(
-                web.proxyPort.takeIf { it > 0 }?.toString().orEmpty(), { text ->
-                    if (text.length <= 5 && text.all { it in '0'..'9' }) change(web.copy(proxyPort = text.toIntOrNull() ?: 0))
-                },
-                modifier = full.wtaSettingAnchor(Strings.proxyPortLabel), label = Strings.proxyPortLabel,
-                placeholder = Strings.proxyPortHint, singleLine = true, enabled = editable,
-                isError = input.invalidPort && web.proxyPort != 0,
-                supportingText = Strings.proxyEndpointError.takeIf {
-                    input.invalidHost && web.proxyHost.isNotEmpty() || input.invalidPort && web.proxyPort != 0
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-            Text(Strings.proxyAuthLabel, modifier = Modifier.wtaSettingAnchor(Strings.proxyAuthLabel),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            WtaTextField(
-                web.proxyUsername, { change(web.copy(proxyUsername = it)) },
-                modifier = full.wtaSettingAnchor(Strings.proxyUsernameLabel), label = Strings.proxyUsernameLabel,
-                isError = input.invalidCredentials && web.proxyUsername.isBlank(),
-                singleLine = true, enabled = editable
-            )
-            WtaTextField(
-                web.proxyPassword, { change(web.copy(proxyPassword = it)) },
-                modifier = full.wtaSettingAnchor(Strings.proxyPasswordLabel), label = Strings.proxyPasswordLabel,
-                isError = input.invalidCredentials,
-                supportingText = Strings.proxyAccountError.takeIf { input.invalidCredentials },
-                visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = editable,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-            )
         }
     }
-    if (pac || wtaSettingRequested(Strings.pacUrlLabel)) {
-        WtaTextField(
-            web.pacUrl, { change(web.copy(pacUrl = it)) },
-            modifier = fields.wtaSettingAnchor(Strings.pacUrlLabel), label = Strings.pacUrlLabel,
-            isError = input.invalidPac && web.pacUrl.isNotBlank(),
-            supportingText = input.problem().takeIf { input.invalidPac && web.pacUrl.isNotBlank() },
-            placeholder = if (desktop) Strings.pacUrlHint.replace("http://", "https://") else Strings.pacUrlHint, singleLine = true, enabled = enabled && pac,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-        )
-    }
     if (web.hasProjectProxy || wtaSettingRequested(Strings.proxyBypassLabel)) {
-        WtaTextField(
-            web.proxyBypassRules.joinToString("\n"), { change(web.copy(proxyBypassRules = it.lines())) },
-            modifier = fields.wtaSettingAnchor(Strings.proxyBypassLabel), label = Strings.proxyBypassLabel,
-            placeholder = if (desktop) "*.example.com\nlocalhost" else Strings.proxyBypassHint,
-            isError = input.invalidBypass, supportingText = Strings.desktopProxyError.takeIf { input.invalidBypass },
-            minLines = 2, maxLines = 5, enabled = enabled && web.hasProjectProxy
-        )
+        val count = web.proxyBypassRules.count { it.isNotBlank() }
+        var expanded by rememberWtaSettingExpansion(Strings.proxyBypassLabel, input.invalidBypass)
+        WtaChoiceRow(Strings.proxyBypassLabel, if (input.invalidBypass) Strings.invalidValue else count.toString(),
+            isExpanded = expanded, onClick = { expanded = !expanded })
+        AnimatedVisibility(expanded, enter = CardExpandTransition, exit = CardCollapseTransition) {
+            WtaTextField(
+                web.proxyBypassRules.joinToString("\n"), { change(web.copy(proxyBypassRules = it.lines())) },
+                modifier = fields.wtaSettingAnchor(Strings.proxyBypassLabel),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                placeholder = if (desktop) "*.example.com\nlocalhost" else Strings.proxyBypassHint.ifDescriptionsShown(),
+                isError = input.invalidBypass, supportingText = Strings.desktopProxyError.takeIf { input.invalidBypass },
+                minLines = 2, maxLines = 5, enabled = enabled && web.hasProjectProxy
+            )
+        }
     }
 }
 
@@ -129,7 +182,7 @@ internal fun ProjectHttp3Row(web: WebViewConfig, enabled: Boolean, description: 
 @Composable
 internal fun ProjectHostsRows(web: WebViewConfig, enabled: Boolean, change: (WebViewConfig) -> Unit) {
     val entries = web.hostsMappings
-    var text by remember { mutableStateOf(entries.joinToString("\n") { "${it.ip} ${it.host}" }) }
+    var text by rememberSaveable { mutableStateOf(entries.joinToString("\n") { "${it.ip} ${it.host}" }) }
     LaunchedEffect(entries) {
         if (parseHostsMappingsInput(text) != entries) {
             text = entries.joinToString("\n") { "${it.ip} ${it.host}" }
@@ -171,8 +224,8 @@ internal fun ProjectHostsRows(web: WebViewConfig, enabled: Boolean, change: (Web
                 modifier = Modifier.fillMaxWidth().wtaSettingAnchor(Strings.hostsMappingDescription),
                 placeholder = "1.2.3.4 example.com\n203.0.113.10 api.example.com",
                 supportingText = Strings.hostsMappingHint.ifDescriptionsShown(),
-                minLines = 4, maxLines = 8,
-                textStyle = MaterialTheme.typography.bodySmall
+                minLines = 3, maxLines = 7,
+                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
             )
         }
     }

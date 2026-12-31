@@ -1,161 +1,52 @@
 package com.webtoapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import com.webtoapp.ui.design.WtaChip
-import com.webtoapp.ui.design.WtaSettingCard
-import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.design.WtaSwitch
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.ApkEncryptionConfig
+import com.webtoapp.ui.design.*
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EncryptionConfigCard(
     config: ApkEncryptionConfig,
     onConfigChange: (ApkEncryptionConfig) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-
-    WtaSettingCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    WtaSettingCard(modifier = modifier) {
+        WtaToggleRow(
+            title = Strings.resourceEncryption,
+            checked = config.enabled,
+            icon = if (config.enabled) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+            onCheckedChange = { onConfigChange(config.copy(enabled = it)) }
+        )
+        AnimatedVisibility(config.enabled, enter = WtaExpandIn, exit = WtaShrinkOut) {
+            Column(
+                Modifier.padding(horizontal = WtaSpacing.RowHorizontal).padding(bottom = WtaSpacing.Medium),
+                verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .background(
-                                if (config.enabled) primary.copy(alpha = 0.1f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (config.enabled) Icons.Default.Lock else Icons.Default.LockOpen,
-                            contentDescription = null,
-                            tint = if (config.enabled) primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = Strings.resourceEncryption,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (config.enabled) {
-                            Text(
-                                text = Strings.encryptionEnabled,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                WtaSwitch(
-                    checked = config.enabled,
-                    onCheckedChange = { enabled ->
-                        onConfigChange(config.copy(enabled = enabled))
-                    }
+                val modes = listOf(ApkEncryptionConfig.KEY_MODE_SIGNATURE, ApkEncryptionConfig.KEY_MODE_EMBEDDED)
+                Text(Strings.encryptionKeyMode, style = MaterialTheme.typography.labelLarge)
+                WtaAdaptiveChoices(
+                    listOf(Strings.encryptionKeyModeSignature, Strings.encryptionKeyModeEmbedded),
+                    modes.indexOf(config.keyMode ?: ApkEncryptionConfig.KEY_MODE_SIGNATURE), true
+                ) { onConfigChange(config.copy(keyMode = modes[it])) }
+                val responses = listOf(
+                    ApkEncryptionConfig.ThreatResponse.LOG_ONLY,
+                    ApkEncryptionConfig.ThreatResponse.SILENT_EXIT,
+                    ApkEncryptionConfig.ThreatResponse.CRASH_RANDOM
                 )
-            }
-
-            AnimatedVisibility(visible = config.enabled) {
-                Column(
-                    modifier = Modifier.padding(top = WtaSpacing.RowHorizontal),
-                    verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                ) {
-                    Text(
-                        text = Strings.encryptionKeyMode,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    val keyMode = config.keyMode ?: ApkEncryptionConfig.KEY_MODE_SIGNATURE
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        WtaChip(
-                            selected = keyMode == ApkEncryptionConfig.KEY_MODE_SIGNATURE,
-                            onClick = {
-                                onConfigChange(config.copy(keyMode = ApkEncryptionConfig.KEY_MODE_SIGNATURE))
-                            },
-                            label = Strings.encryptionKeyModeSignature
-                        )
-                        WtaChip(
-                            selected = keyMode == ApkEncryptionConfig.KEY_MODE_EMBEDDED,
-                            onClick = {
-                                onConfigChange(config.copy(keyMode = ApkEncryptionConfig.KEY_MODE_EMBEDDED))
-                            },
-                            label = Strings.encryptionKeyModeEmbedded
-                        )
-                    }
-                    Text(
-                        text = Strings.threatResponse,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = WtaSpacing.Tiny)
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small),
-                        verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
-                    ) {
-                        WtaChip(
-                            selected = config.threatResponse == ApkEncryptionConfig.ThreatResponse.LOG_ONLY,
-                            onClick = {
-                                onConfigChange(config.copy(threatResponse = ApkEncryptionConfig.ThreatResponse.LOG_ONLY))
-                            },
-                            label = Strings.threatResponseLogOnly
-                        )
-                        WtaChip(
-                            selected = config.threatResponse == ApkEncryptionConfig.ThreatResponse.SILENT_EXIT,
-                            onClick = {
-                                onConfigChange(config.copy(threatResponse = ApkEncryptionConfig.ThreatResponse.SILENT_EXIT))
-                            },
-                            label = Strings.threatResponseSilentExit
-                        )
-                        WtaChip(
-                            selected = config.threatResponse == ApkEncryptionConfig.ThreatResponse.CRASH_RANDOM,
-                            onClick = {
-                                onConfigChange(config.copy(threatResponse = ApkEncryptionConfig.ThreatResponse.CRASH_RANDOM))
-                            },
-                            label = Strings.threatResponseCrashRandom
-                        )
-                    }
-                }
+                Text(Strings.threatResponse, style = MaterialTheme.typography.labelLarge)
+                WtaAdaptiveChoices(
+                    listOf(Strings.threatResponseLogOnly, Strings.threatResponseSilentExit, Strings.threatResponseCrashRandom),
+                    responses.indexOf(config.threatResponse), true
+                ) { onConfigChange(config.copy(threatResponse = responses[it])) }
             }
         }
     }
