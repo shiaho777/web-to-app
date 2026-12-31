@@ -44,7 +44,8 @@ internal fun CreateOfflinePackScreen(
     onSavePack: (OfflinePackDraft) -> Unit
 ) {
     var url by rememberSaveable { mutableStateOf("") }
-    var appName by rememberSaveable { mutableStateOf("") }
+    var customName by rememberSaveable { mutableStateOf<String?>(null) }
+    val appName = customName ?: offlinePackName(url)
     var maxDepth by rememberSaveable { mutableIntStateOf(3) }
     var downloadCdn by rememberSaveable { mutableStateOf(true) }
     var followLinks by rememberSaveable { mutableStateOf(true) }
@@ -113,14 +114,7 @@ internal fun CreateOfflinePackScreen(
                     value = url,
                     onValueChange = {
                         url = it
-                        if (appName.isBlank() && it.isNotBlank()) {
-                            try {
-                                val host = java.net.URL(
-                                    if (it.startsWith("http")) it else "https://$it"
-                                ).host
-                                appName = host.removePrefix("www.")
-                            } catch (_: Exception) {}
-                        }
+                        if (customName.isNullOrBlank()) customName = null
                     },
                     label = { Text(Strings.websiteUrl) },
                     placeholder = { Text("https://example.com") },
@@ -136,7 +130,7 @@ internal fun CreateOfflinePackScreen(
 
                 WtaTextField(
                     value = appName,
-                    onValueChange = { appName = it },
+                    onValueChange = { customName = it },
                     label = { Text(Strings.labelAppName) },
                     placeholder = { Text(Strings.myOfflineApp) },
                     leadingIcon = { Icon(Icons.Outlined.Label, null) },
@@ -512,5 +506,20 @@ private fun formatBytes(bytes: Long): String {
         bytes < 1024 -> "${bytes} B"
         bytes < 1024 * 1024 -> "${bytes / 1024} KB"
         else -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+    }
+}
+
+internal fun offlinePackName(input: String): String {
+    val value = input.trim()
+    if ("https://".startsWith(value, true) || "http://".startsWith(value, true)) return ""
+    val address = when {
+        value.startsWith("//") -> "https:$value"
+        value.contains("://") -> value
+        else -> "https://$value"
+    }
+    return try {
+        java.net.URL(address).host.replaceFirst(Regex("^www\\.", RegexOption.IGNORE_CASE), "")
+    } catch (_: java.net.MalformedURLException) {
+        ""
     }
 }

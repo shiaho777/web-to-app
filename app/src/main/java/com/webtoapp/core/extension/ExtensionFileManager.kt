@@ -143,6 +143,9 @@ class ExtensionFileManager(private val context: Context) {
         if (cleanId.isEmpty() || !cleanId.all { it.isLetterOrDigit() }) {
             return@withContext ImportResult.Error("Invalid extension id")
         }
+        if (!com.webtoapp.core.download.RuntimeDownloadConsent.allowed("Chrome Web Store · $cleanId")) {
+            return@withContext ImportResult.Error(com.webtoapp.core.i18n.Strings.downloadCanceled)
+        }
         val crxFile = File(tempDir, "store_${cleanId}_${System.currentTimeMillis()}.crx")
         try {
             val downloadError = downloadCrxFromStore(cleanId, crxFile, onProgress)
@@ -158,11 +161,6 @@ class ExtensionFileManager(private val context: Context) {
         }
     }
 
-    /**
-     * Downloads a CRX from the Chrome Web Store update endpoint.
-     *
-     * @return null on success, or a user-actionable error message on failure.
-     */
     private fun downloadCrxFromStore(
         storeId: String,
         dest: File,
@@ -615,8 +613,6 @@ class ExtensionFileManager(private val context: Context) {
     }
 
     private fun extractZipStream(zis: ZipInputStream, targetDir: File) {
-        // Entries are untrusted (user-imported / CRX-parsed archives): safeChild rejects
-        // traversal and the caps stop zip-bombs from filling storage.
         com.webtoapp.util.SafeZip.extractAll(
             zis,
             targetDir,

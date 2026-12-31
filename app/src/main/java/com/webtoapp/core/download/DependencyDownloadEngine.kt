@@ -431,6 +431,10 @@ object DependencyDownloadEngine {
         expectedSha256For: ((url: String) -> String?)? = null,
         fetch: (suspend (url: String, sourceName: String) -> Outcome)? = null,
     ): Boolean {
+        if (urls.isNotEmpty() && !RuntimeDownloadConsent.allowed(displayName)) {
+            publishState(State.Idle)
+            return false
+        }
         var lastOutcome = Outcome.FAILED
         for ((urlIndex, url) in urls.withIndex()) {
             val hasMoreSources = urlIndex < urls.lastIndex

@@ -98,13 +98,16 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
             }
         }
     }
-    val labels = buildList {
-        add(Strings.appearanceMiSans)
-        add(Strings.appearanceSystem)
-        if (prefs.file != null) add(Strings.appearanceImported)
+    val fonts = UiFont.available(prefs.file != null)
+    val labels = fonts.map {
+        when (it) {
+            UiFont.MISANS -> Strings.appearanceMiSans
+            UiFont.SYSTEM -> Strings.appearanceSystem
+            UiFont.IMPORTED -> Strings.appearanceImported
+        }
     }
     val unavailable = prefs.font == UiFont.IMPORTED && MaterialTheme.typography.bodyMedium.fontFamily == FontFamily.Default
-    val current = if (unavailable) UiFont.SYSTEM else prefs.font
+    val current = if (unavailable || prefs.font !in fonts) UiFont.SYSTEM else prefs.font
     WtaSettingCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.TextFields, null, Modifier.size(22.dp))
@@ -124,7 +127,7 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
             Text(Strings.appearanceLetterSample, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (current == UiFont.IMPORTED) prefs.name.orEmpty() else labels[current.ordinal],
+                    if (current == UiFont.IMPORTED) prefs.name.orEmpty() else labels[fonts.indexOf(current)],
                     style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Text(Strings.appearanceSample, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -133,9 +136,9 @@ private fun FontCard(size: ThemeManager.FontSize, chooseSize: (ThemeManager.Font
         if (failed || unavailable) {
             Text(Strings.appearanceFontError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        WtaSegmentedRow(labels, current.ordinal, {
+        if (fonts.size > 1) WtaSegmentedRow(labels, fonts.indexOf(current), {
             failed = false
-            scope.launch { state.store.setFont(UiFont.entries[it]) }
+            scope.launch { state.store.setFont(fonts[it]) }
         }, Modifier.fillMaxWidth())
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
         WtaLabeledChoices(Strings.appearanceSize, ThemeManager.FontSize.entries.map { it.getDisplayName() }, size.ordinal) {

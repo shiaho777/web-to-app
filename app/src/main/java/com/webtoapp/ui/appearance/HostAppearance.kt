@@ -26,7 +26,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-internal enum class UiFont { MISANS, SYSTEM, IMPORTED }
+internal enum class UiFont {
+    MISANS, SYSTEM, IMPORTED;
+
+    companion object {
+        fun available(imported: Boolean, fdroid: Boolean = com.webtoapp.BuildConfig.FDROID) =
+            entries.filter { (it != MISANS || !fdroid) && (it != IMPORTED || imported) }
+
+        fun resolve(saved: String?, fdroid: Boolean = com.webtoapp.BuildConfig.FDROID): UiFont {
+            val choices = available(true, fdroid)
+            return choices.firstOrNull { it.name == saved } ?: choices.first()
+        }
+    }
+}
 
 internal data class Appearance(
     val key: String,
@@ -54,7 +66,7 @@ internal class AppearanceStore(private val context: Context) {
         val strength = Tint.entries.find { it.name == prefs[tint] } ?: Tint.STANDARD
         Appearance(
             key, strength, prefs[custom] ?: Palette.entries.find { it.name == key }?.pale?.hex() ?: Palette.Fallback.pale.hex(),
-            UiFont.entries.find { it.name == prefs[font] } ?: UiFont.MISANS,
+            UiFont.resolve(prefs[font]),
             prefs[savedFile]?.takeIf { File(it).name == it && it.endsWith(".font") }, prefs[savedName],
             ThemeManager.darkMode(prefs)
         )
@@ -149,7 +161,7 @@ internal class AppearanceStore(private val context: Context) {
     suspend fun resolveFont(value: Appearance): FontFamily = withContext(Dispatchers.IO) {
         when (value.font) {
             UiFont.SYSTEM -> FontFamily.Default
-            UiFont.MISANS -> miSans
+            UiFont.MISANS -> if (com.webtoapp.BuildConfig.FDROID) FontFamily.Default else miSans
             UiFont.IMPORTED -> value.file?.let(::loadImported) ?: FontFamily.Default
         }
     }

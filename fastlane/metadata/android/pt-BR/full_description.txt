@@ -4,4 +4,6 @@ Dá para encapsular um URL, empacotar HTML ou frontend, criar uma galeria ou pla
 
 Esta compilação F-Droid omite login do Google e AdMob. Push continua pelo polyfill de Web Notification, polling HTTP e WebSocket. Downloads de motores e runtimes são explícitos.
 
+O catálogo opcional de plugins inclui extensões da Chrome Web Store, algumas proprietárias. Ao abrir o catálogo, o app pode acessar o GitHub por gh-proxy.com, gh.zwy.one ou gh.llkk.cc. A versão do F-Droid pede autorização antes de baixar componentes executáveis diretamente, sem as verificações do F-Droid.
+
 Licença: Unlicense.

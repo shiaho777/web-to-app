@@ -240,8 +240,10 @@ android {
         getByName("main") {
             if (isFdroidBuild) {
                 java.srcDir("src/fdroid/java")
+                jniLibs.setSrcDirs(emptyList<String>())
             } else {
                 java.srcDir("src/google/java")
+                assets.srcDir("src/google/assets")
             }
         }
     }
@@ -630,6 +632,20 @@ abstract class BuildMuslBridgeTask : DefaultTask() {
     }
 }
 
+abstract class BuildFdroidSigner : Exec() {
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+}
+
+val fdroidSigner = if (isFdroidBuild) tasks.register<BuildFdroidSigner>("buildFdroidSigner") {
+    val script = rootProject.file("scripts/desktop/build-fdroid-signer.sh")
+    val signer = rootProject.file("desktop-shell/signer")
+    inputs.files(script, signer.resolve("Cargo.lock"), signer.resolve("Cargo.toml"), signer.resolve("src"))
+    inputs.file(android.ndkDirectory.resolve("source.properties"))
+    output.set(layout.buildDirectory.dir("generated/fdroidSigner"))
+    commandLine("bash", script, android.ndkDirectory, output.get().asFile)
+} else null
+
 val muslBridgeTask = tasks.register<BuildMuslBridgeTask>("buildMuslBridge") {
     group = "build"
     description = "Builds the patched musl dynamic linker (libmusl-linker.so) with the W^X exec bridge into generated jniLibs."
@@ -664,6 +680,7 @@ androidComponents {
         tasks.matching { it.name == "merge${capName}NativeLibs" }.configureEach {
             dependsOn(muslBridgeTask)
         }
+        fdroidSigner?.let { variant.sources.jniLibs?.addGeneratedSourceDirectory(it, BuildFdroidSigner::output) }
         variant.sources.assets?.addGeneratedSourceDirectory(entryAssets, CompileEntryAssets::output)
         variant.sources.jniLibs?.addGeneratedSourceDirectory(
             muslBridgeTask,

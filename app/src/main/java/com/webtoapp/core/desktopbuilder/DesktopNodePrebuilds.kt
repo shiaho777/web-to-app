@@ -92,6 +92,7 @@ internal class DesktopNodePrebuilds(private val pack: DesktopEnginePack, private
     ).execute()
 
     private suspend fun download(library: Library, version: String, platform: String, destination: File, key: String): Boolean {
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("$key $version")
         val repository = library.repository
         val assets = request("https://api.github.com/repos/$repository/releases/tags/v$version").use { response ->
             if (response.code == 404 || response.code in setOf(403,429) || response.code in 500..599) return false

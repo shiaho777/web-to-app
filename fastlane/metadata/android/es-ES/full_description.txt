@@ -4,4 +4,6 @@ Puedes envolver una URL, empaquetar HTML o frontend, crear una galería o reprod
 
 Esta compilación de F-Droid omite el inicio de sesión de Google y AdMob. Las notificaciones siguen funcionando con el polyfill de Web Notification, sondeo HTTP y WebSocket. Las descargas de motores y runtimes son explícitas.
 
+El mercado opcional de complementos incluye extensiones de Chrome Web Store, algunas privativas. Al abrirlo, la aplicación puede acceder a GitHub a través de gh-proxy.com, gh.zwy.one o gh.llkk.cc. La versión de F-Droid pide permiso antes de descargar componentes ejecutables directamente, sin las comprobaciones de F-Droid.
+
 Licencia: Unlicense.

@@ -144,6 +144,7 @@ internal class DesktopTemplates(context: Context) {
     private suspend fun download(target: DesktopTarget, pin: Pin, progress: (TemplateProgress) -> Unit) {
         check(pin.directory.isDirectory || pin.directory.mkdirs()) { Strings.desktopCacheError }
         if (!pin.baseReady()) {
+            com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("WebToApp · ${target.name}")
             val routes = templateRoutes(pin.release, target, DownloadMirrorPreference.prefersChina(app))
             val bytes = downloader.fetch(routes, pin.compressed.toInt(), pin.compressedDigest, progress)
             val base = File.createTempFile("base-", ".part", pin.directory)

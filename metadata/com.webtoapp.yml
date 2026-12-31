@@ -1,3 +1,6 @@
+AntiFeatures:
+  NonFreeAdd:
+    en-US: The optional Plugin Market lists Chrome Web Store extensions that may be proprietary.
 Categories:
   - Development
   - Internet
@@ -18,35 +21,40 @@ Builds:
     versionCode: 98
     commit: v3.1.6
     subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y make rustup gcc libc-dev
     gradle:
       - standard
-    gradleprops:
-      - fdroid=true
-    ndk: 28.2.13676358
     rm:
       - app/src/google
+      - app/src/main/jniLibs/arm64-v8a/libwta_macos_sign.so
       - examples
       - gradle/geckoview-repository.settings.gradle.kts
       - sample-bundles
-    prebuild: |-
-      python3 -c '
-      from pathlib import Path
-
-      markers = (
-          "androidx.credentials:credentials-play-services-auth:",
-          "com.google.android.libraries.identity.googleid:",
-      )
-      for path in (Path("build.gradle.kts"), Path("../shell/build.gradle.kts")):
-          lines = path.read_text().splitlines(keepends=True)
-          path.write_text("".join(line for line in lines if not any(marker in line for marker in markers)))
-      '
+      - smart-notifications
+      - app/src/test/resources/sample-pages-v6.zip
+    prebuild: sed -i -e '/com\.google\.firebase:/d' -e '/androidx\.credentials:credentials-play-services-auth:/d'
+      -e '/com\.google\.android\.libraries\.identity\.googleid:/d' build.gradle.kts
+      ../shell/build.gradle.kts
+    build:
+      - rustup default 1.98.0
+      - rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+    ndk: 28.2.13676358
+    gradleprops:
+      - fdroid=true
 
 MaintainerNotes: |-
   One source tree. -Pfdroid=true uses Android System WebView, bundles the
   Cronet native library, omits the proprietary Google SDKs and leaves the APK
   unsigned. The preparation step strips the inactive Google dependency entries
-  before scanning the source. The root sample archives and development examples
-  are outside the APK build inputs.
+  before scanning the source. Removing app/src/google also excludes MiSans.
+  Gradle builds the desktop signer from desktop-shell/signer for all four
+  Android ABIs. The ordinary ARM64 prebuilt is removed before scanning.
+  The root sample archives and development examples are outside the APK build inputs.
+  The optional Plugin Market may use gh-proxy.com, gh.zwy.one and gh.llkk.cc
+  to fetch GitHub content. F-Droid builds ask before downloading executable
+  components. The downloaded files do not go through F-Droid checks.
   UpdateCheckData is pinned to app/build.gradle.kts because that is the
   released host version. The shell template version is kept in sync with it
   by ReleaseVersionParityTest, so either file would report the same release.

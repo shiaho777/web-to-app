@@ -10546,16 +10546,16 @@ object StringsE {
     }
 
     val backupPrivate: String get() = when (Strings.lang) {
-        AppLanguage.CHINESE -> "备份可能包含敏感数据。签名密码仅保护独立签名密钥，请妥善保管 ZIP 文件。"
-        AppLanguage.ENGLISH -> "Backups may contain sensitive data. The password protects only per-app signing keys. Keep the ZIP private."
-        AppLanguage.ARABIC -> "قد تحتوي النسخة على بيانات حساسة. تحمي كلمة المرور مفاتيح توقيع التطبيقات فقط. احتفظ بملف ZIP بأمان."
-        AppLanguage.PORTUGUESE -> "O backup pode conter dados confidenciais. A senha protege apenas chaves de assinatura por app. Proteja o ZIP."
-        AppLanguage.SPANISH -> "La copia puede incluir datos sensibles. La contraseña solo protege las claves de firma de cada app. Guarda el ZIP en un lugar seguro."
-        AppLanguage.FRENCH -> "La sauvegarde peut contenir des données sensibles. Le mot de passe protège uniquement les clés de signature par application. Gardez le ZIP en lieu sûr."
-        AppLanguage.GERMAN -> "Die Sicherung kann sensible Daten enthalten. Das Passwort schützt nur die Signaturschlüssel einzelner Apps. ZIP sicher aufbewahren."
-        AppLanguage.RUSSIAN -> "В копии могут быть личные данные. Пароль защищает только ключи подписи приложений. Храните ZIP в безопасном месте."
-        AppLanguage.JAPANESE -> "機密情報を含む場合があります。パスワードで保護されるのはアプリ別の署名鍵だけです。ZIP は安全に保管してください。"
-        AppLanguage.KOREAN -> "민감한 정보가 포함될 수 있습니다. 비밀번호는 앱별 서명 키만 보호하므로 ZIP을 안전하게 보관하세요."
+        AppLanguage.CHINESE -> "备份可能包含敏感数据。备份密码仅保护签名密钥，请妥善保管 ZIP 文件。"
+        AppLanguage.ENGLISH -> "Backups may contain sensitive data. The password protects only the signing keys. Keep the ZIP private."
+        AppLanguage.ARABIC -> "قد تحتوي النسخة على بيانات حساسة. تحمي كلمة المرور مفاتيح التوقيع فقط. احتفظ بملف ZIP بأمان."
+        AppLanguage.PORTUGUESE -> "O backup pode conter dados confidenciais. A senha protege apenas as chaves de assinatura. Proteja o ZIP."
+        AppLanguage.SPANISH -> "La copia puede incluir datos sensibles. La contraseña solo protege las claves de firma. Guarda el ZIP en un lugar seguro."
+        AppLanguage.FRENCH -> "La sauvegarde peut contenir des données sensibles. Le mot de passe protège uniquement les clés de signature. Gardez le ZIP en lieu sûr."
+        AppLanguage.GERMAN -> "Die Sicherung kann sensible Daten enthalten. Das Passwort schützt nur die Signaturschlüssel. ZIP sicher aufbewahren."
+        AppLanguage.RUSSIAN -> "В копии могут быть личные данные. Пароль защищает только ключи подписи. Храните ZIP в безопасном месте."
+        AppLanguage.JAPANESE -> "機密情報を含む場合があります。パスワードで保護されるのは署名鍵だけです。ZIP は安全に保管してください。"
+        AppLanguage.KOREAN -> "민감한 정보가 포함될 수 있습니다. 비밀번호는 서명 키만 보호하므로 ZIP을 안전하게 보관하세요."
     }
 
     val backupRestoreWarning: String get() = when (Strings.lang) {
@@ -24787,6 +24787,58 @@ object StringsE {
         AppLanguage.RUSSIAN -> "Импорт шрифта"
         AppLanguage.JAPANESE -> "フォントを読み込む"
         AppLanguage.KOREAN -> "글꼴 가져오기"
+    }
+
+    val fdroidDownloadPrompt: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "运行此功能需要下载 %s。该组件由应用直接下载，不经过 F-Droid 的检查。是否下载？"
+        AppLanguage.ENGLISH -> "This feature needs %s. The app downloads this component directly, outside F-Droid’s checks. Download it now?"
+        AppLanguage.ARABIC -> "تتطلب هذه الميزة تنزيل %s. ينزّل التطبيق هذا المكوّن مباشرةً دون فحوصات F-Droid. هل تريد تنزيله؟"
+        AppLanguage.PORTUGUESE -> "Este recurso precisa de %s. O app baixa este componente diretamente, sem as verificações do F-Droid. Baixar agora?"
+        AppLanguage.SPANISH -> "Esta función necesita %s. La aplicación descarga este componente directamente, sin las comprobaciones de F-Droid. ¿Descargar ahora?"
+        AppLanguage.FRENCH -> "Cette fonctionnalité nécessite %s. L’application télécharge ce composant directement, sans les vérifications de F-Droid. Le télécharger maintenant ?"
+        AppLanguage.GERMAN -> "Diese Funktion benötigt %s. Die App lädt die Komponente direkt herunter, ohne die Prüfungen von F-Droid. Jetzt herunterladen?"
+        AppLanguage.RUSSIAN -> "Для этой функции требуется %s. Приложение загрузит компонент напрямую, без проверок F-Droid. Загрузить сейчас?"
+        AppLanguage.JAPANESE -> "この機能には %s が必要です。アプリが F-Droid のチェックを通さずに直接ダウンロードします。ダウンロードしますか？"
+        AppLanguage.KOREAN -> "이 기능에는 %s이(가) 필요합니다. 앱이 F-Droid 검사를 거치지 않고 이 구성 요소를 직접 다운로드합니다. 다운로드할까요?"
+    }
+
+    val resourceFont: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "字体"
+        AppLanguage.ENGLISH -> "Font"
+        AppLanguage.ARABIC -> "خط"
+        AppLanguage.PORTUGUESE -> "Fonte"
+        AppLanguage.SPANISH -> "Fuente"
+        AppLanguage.FRENCH -> "Police"
+        AppLanguage.GERMAN -> "Schriftart"
+        AppLanguage.RUSSIAN -> "Шрифт"
+        AppLanguage.JAPANESE -> "フォント"
+        AppLanguage.KOREAN -> "글꼴"
+    }
+
+    val resourceAudio: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "音频"
+        AppLanguage.ENGLISH -> "Audio"
+        AppLanguage.ARABIC -> "صوت"
+        AppLanguage.PORTUGUESE -> "Áudio"
+        AppLanguage.SPANISH -> "Audio"
+        AppLanguage.FRENCH -> "Audio"
+        AppLanguage.GERMAN -> "Audio"
+        AppLanguage.RUSSIAN -> "Аудио"
+        AppLanguage.JAPANESE -> "音声"
+        AppLanguage.KOREAN -> "오디오"
+    }
+
+    val resourceData: String get() = when (Strings.lang) {
+        AppLanguage.CHINESE -> "数据"
+        AppLanguage.ENGLISH -> "Data"
+        AppLanguage.ARABIC -> "بيانات"
+        AppLanguage.PORTUGUESE -> "Dados"
+        AppLanguage.SPANISH -> "Datos"
+        AppLanguage.FRENCH -> "Données"
+        AppLanguage.GERMAN -> "Daten"
+        AppLanguage.RUSSIAN -> "Данные"
+        AppLanguage.JAPANESE -> "データ"
+        AppLanguage.KOREAN -> "데이터"
     }
 
     val appearanceSystem: String get() = when (Strings.lang) {

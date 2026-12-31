@@ -19,6 +19,7 @@ def check_libraries(apk, host):
     names = {}
     label = "host" if host else "shell"
     for entry in apk.infolist():
+        require(not entry.filename.lower().startswith("assets/fonts/misans"), f"{label}: unexpected MiSans asset")
         if not entry.filename.startswith("lib/") or not entry.filename.endswith(".so"):
             continue
         _, abi, name = entry.filename.split("/")
@@ -29,6 +30,8 @@ def check_libraries(apk, host):
         require(data[:4] == b"\x7fELF" and data[5] == 1, entry.filename)
         machine = struct.unpack_from("<H", data, 18)[0]
         require((data[4], machine) == ABIS.get(abi), f"{label}: wrong ELF ABI in {entry.filename}")
+        if name == "libwta_macos_sign.so":
+            require(b"Java_com_webtoapp_core_desktopbuilder_MacOsSigner_sign\0" in data, f"{abi}: missing signer JNI export")
         if name == "libmusl-linker.so":
             width = "<Q" if data[4] == 2 else "<I"
             require(struct.unpack_from(width, data, 24)[0] != 0, f"{abi}: missing linker entry point")
@@ -41,6 +44,7 @@ def check_libraries(apk, host):
     for abi, libs in names.items():
         require(libs == union, f"{label}/{abi}: missing {sorted(union - libs)}")
     require("libsys_optimizer.so" in union, f"{label}: system library missing")
+    require(("libwta_macos_sign.so" in union) == host, f"{label}: unexpected signer packaging")
     require(("libmusl-linker.so" in union) == host, f"{label}: unexpected musl packaging")
     require("libstatic_exec.so" not in union, f"{label}: standalone static loader")
     print(f"{label}: {len(names)} ABIs, {len(union)} matching libraries per ABI")

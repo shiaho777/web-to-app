@@ -73,7 +73,7 @@ internal object GodotAndroidExport {
         apk.closeEntry()
     }
 
-    private fun prepareRuntime(context: Context): File {
+    private suspend fun prepareRuntime(context: Context): File {
         val directory = File(context.cacheDir, "godot_android_runtime")
         check(directory.isDirectory || directory.mkdirs())
         val version = GodotAndroidRuntime.version
@@ -82,6 +82,7 @@ internal object GodotAndroidExport {
             archive.inputStream().buffered().use(::hashRuntime) == runtimeSha256
         ) return archive
 
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("Godot $version")
         val download = File.createTempFile("godot-", ".aar", directory)
         try {
             val url = "https://repo.maven.apache.org/maven2/org/godotengine/godot/$version/godot-$version.aar"

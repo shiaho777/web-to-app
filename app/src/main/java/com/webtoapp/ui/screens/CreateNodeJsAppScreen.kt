@@ -1,4 +1,5 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.core.download.RuntimeDownloadConsent
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.data.model.WebApp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -140,6 +141,15 @@ fun CreateNodeJsAppScreen(
     val downloadState by NodeDependencyManager.downloadState.collectAsStateWithLifecycle()
     var showDownloadDialog by remember { mutableStateOf(false) }
     var downloadCancelled by remember { mutableStateOf(false) }
+
+    suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onDeclined = {
+            downloadCancelled = true
+            errorMessage = null
+            if (projectId == null) selectedProjectDir = null
+        }
+    ) { NodeDependencyManager.downloadNodeRuntime(context) }
+
 
     val accentColor = MaterialTheme.colorScheme.onSurface
 
@@ -300,7 +310,7 @@ fun CreateNodeJsAppScreen(
 
                         if (buildMode != NodeJsBuildMode.STATIC && !NodeDependencyManager.isNodeReady(context)) {
                             showDownloadDialog = true
-                            val success = NodeDependencyManager.downloadNodeRuntime(context)
+                            val success = downloadRuntime()
                             showDownloadDialog = false
                             if (!success) {
                                 if (!downloadCancelled) errorMessage = Strings.njsDownloadFailed
@@ -596,7 +606,7 @@ fun CreateNodeJsAppScreen(
 
                                             if (!NodeDependencyManager.isNodeReady(context)) {
                                                 showDownloadDialog = true
-                                                val success = NodeDependencyManager.downloadNodeRuntime(context)
+                                                val success = downloadRuntime()
                                                 showDownloadDialog = false
                                                 if (!success) {
                                                     if (!downloadCancelled) errorMessage = Strings.njsDownloadFailed

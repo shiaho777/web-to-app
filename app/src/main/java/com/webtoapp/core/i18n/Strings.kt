@@ -5019,6 +5019,10 @@ object Strings {
     val appearanceLetterSample: String get() = StringsE.appearanceLetterSample
     val appearanceFont: String get() = StringsE.appearanceFont
     val appearanceImport: String get() = StringsE.appearanceImport
+    val fdroidDownloadPrompt: String get() = StringsE.fdroidDownloadPrompt
+    val resourceFont: String get() = StringsE.resourceFont
+    val resourceAudio: String get() = StringsE.resourceAudio
+    val resourceData: String get() = StringsE.resourceData
     val appearanceSystem: String get() = StringsE.appearanceSystem
     val appearanceImported: String get() = StringsE.appearanceImported
     val appearanceFontError: String get() = StringsE.appearanceFontError

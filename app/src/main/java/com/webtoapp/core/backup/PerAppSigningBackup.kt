@@ -84,7 +84,6 @@ internal object PerAppSigningBackup {
     }
 
     private fun decode(clear: ByteArray): Map<String, JarSigner.SigningIdentity> {
-        val keyFactory = KeyFactory.getInstance("RSA")
         val certificateFactory = CertificateFactory.getInstance("X.509")
         val challenge = ByteArray(32).also(SecureRandom()::nextBytes)
         val input = DataInputStream(ByteArrayInputStream(clear))
@@ -93,15 +92,23 @@ internal object PerAppSigningBackup {
         val identities = LinkedHashMap<String, JarSigner.SigningIdentity>(count)
         repeat(count) {
             val packageName = input.readUTF()
-            require(AppConstants.PACKAGE_NAME_REGEX.matches(packageName))
+            require(HostSigningBackup.isHostKey(packageName) || AppConstants.PACKAGE_NAME_REGEX.matches(packageName))
             val encodedKey = input.readBlob()
+            val certificate = certificateFactory.generateCertificate(input.readBlob().inputStream()) as X509Certificate
+            val algorithm = certificate.publicKey.algorithm
+            val verifier = when (algorithm) {
+                "RSA" -> "SHA256withRSA"
+                "EC" -> "SHA256withECDSA"
+                "DSA" -> "SHA256withDSA"
+                else -> error(Strings.signingBackupInvalid)
+            }
+            require(algorithm == "RSA" || HostSigningBackup.isHostKey(packageName))
             val privateKey = try {
-                keyFactory.generatePrivate(PKCS8EncodedKeySpec(encodedKey))
+                KeyFactory.getInstance(algorithm).generatePrivate(PKCS8EncodedKeySpec(encodedKey))
             } finally {
                 encodedKey.fill(0)
             }
-            val certificate = certificateFactory.generateCertificate(input.readBlob().inputStream()) as X509Certificate
-            val signature = Signature.getInstance("SHA256withRSA")
+            val signature = Signature.getInstance(verifier)
             signature.initSign(privateKey)
             signature.update(challenge)
             val proof = signature.sign()

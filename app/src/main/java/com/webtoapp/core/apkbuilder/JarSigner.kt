@@ -19,13 +19,14 @@ import java.util.*
 import java.util.zip.*
 import javax.security.auth.x500.X500Principal
 
-class JarSigner(private val context: Context) {
+class JarSigner private constructor(private val context: Context, initialize: Boolean) {
+    constructor(context: Context) : this(context, true)
 
     companion object {
         private const val TAG = "JarSigner"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "WebToAppKey"
-        private const val FALLBACK_KEY_ALIAS = "WebToAppFallback"
+        internal const val FALLBACK_KEY_ALIAS = "WebToAppFallback"
 
         @Suppress("unused")
         private const val CUSTOM_KEY_ALIAS = "CustomKey"
@@ -33,12 +34,32 @@ class JarSigner(private val context: Context) {
         private const val KEY_SIZE = 2048
         private const val VALIDITY_YEARS = 20L
 
-        private const val DEFAULT_PKCS12_FILE = "webtoapp_keystore.p12"
-        private const val CUSTOM_PKCS12_FILE = "custom_keystore.p12"
+        internal const val DEFAULT_PKCS12_FILE = "webtoapp_keystore.p12"
+        internal const val CUSTOM_PKCS12_FILE = "custom_keystore.p12"
 
-        private const val CUSTOM_PASSWORD_FILE = "custom_keystore_password.txt"
-        private const val CUSTOM_ALIAS_FILE = "custom_keystore_alias.txt"
-        private const val CUSTOM_KEYPASS_FILE = "custom_keystore_keypass.txt"
+        internal const val CUSTOM_PASSWORD_FILE = "custom_keystore_password.txt"
+        internal const val CUSTOM_ALIAS_FILE = "custom_keystore_alias.txt"
+        internal const val CUSTOM_KEYPASS_FILE = "custom_keystore_keypass.txt"
+
+        internal const val DEFAULT_PASSWORD_FILE = ".ks_credential"
+
+        internal fun newStorePassword(): CharArray {
+            val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#%^&*"
+            val random = SecureRandom()
+            return CharArray(32) { chars[random.nextInt(chars.length)] }
+        }
+
+        internal fun existingIdentity(context: Context, custom: Boolean): SigningIdentity? {
+            val signer = JarSigner(context, false)
+            val store = File(context.filesDir, if (custom) CUSTOM_PKCS12_FILE else DEFAULT_PKCS12_FILE)
+            if (!store.exists()) return null
+            val loaded = if (custom) signer.tryLoadCustomPkcs12() else {
+                val password = signer.resolveKeystorePassword()
+                password != null && signer.loadPkcs12(store, password, FALLBACK_KEY_ALIAS)
+            }
+            check(loaded) { Strings.signingBackupMissingKey }
+            return SigningIdentity(checkNotNull(signer.privateKey), checkNotNull(signer.certificate))
+        }
 
         private const val SIGNER_BASENAME = "CERT"
 
@@ -196,13 +217,13 @@ class JarSigner(private val context: Context) {
     private var currentSignerType: SignerType = SignerType.ANDROID_KEYSTORE
 
     init {
-        initializeKey()
+        if (initialize) initializeKey()
     }
 
     fun getSignerType(): SignerType = currentSignerType
 
     fun getCertificateSignatureHash(): ByteArray {
-        val cert = certificate ?: throw IllegalStateException("证书未初始化")
+        val cert = certificate ?: throw IllegalStateException(initError ?: Strings.signingBackupMissingKey)
         return signatureHashOf(cert)
     }
 
@@ -310,9 +331,18 @@ class JarSigner(private val context: Context) {
     }
 
     private fun initializeKey() {
+        initError = null
+        privateKey = null
+        certificate = null
 
         if (tryLoadOrCreateFallbackKey()) {
             AppLogger.d(TAG, "Successfully using PKCS12 key scheme")
+            return
+        }
+
+        if (initError != null) {
+            privateKey = null
+            certificate = null
             return
         }
 
@@ -409,6 +439,11 @@ class JarSigner(private val context: Context) {
             return true
         }
 
+        if (File(context.filesDir, CUSTOM_PKCS12_FILE).exists()) {
+            initError = Strings.signingBackupMissingKey
+            return false
+        }
+
         if (tryLoadOrCreateAutoPkcs12()) {
             currentSignerType = SignerType.PKCS12_AUTO
             return true
@@ -447,141 +482,50 @@ class JarSigner(private val context: Context) {
 
     private fun tryLoadOrCreateAutoPkcs12(): Boolean {
         val keyStoreFile = File(context.filesDir, DEFAULT_PKCS12_FILE)
-        val credential = resolveKeystoreCredential()
-        if (credential.readFailed) {
-            AppLogger.e(TAG, "Keystore credential unreadable; refusing to touch the existing keystore")
-            initError = Strings.signKeyCredentialUnreadable
+        val password = resolveKeystorePassword()
+        if (keyStoreFile.exists()) {
+            if (password == null || !loadPkcs12(keyStoreFile, password, FALLBACK_KEY_ALIAS)) {
+                initError = Strings.signKeyKeystoreUnreadable
+                return false
+            }
+            return true
+        }
+        if (File(context.filesDir, DEFAULT_PASSWORD_FILE).exists()) {
+            initError = Strings.signingBackupMissingKey
             return false
         }
-        val keyStorePassword = credential.password
-            ?: generateKeystorePassword(allowOverwrite = !keyStoreFile.exists())
-            ?: return false
-
-        if (!keyStoreFile.exists()) {
-            return try {
-                createNewPkcs12(keyStoreFile, keyStorePassword, FALLBACK_KEY_ALIAS)
-                true
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Auto PKCS12 creation failed", e)
-                false
-            }
-        }
-
         return try {
-            val keyStore = KeyStore.getInstance("PKCS12")
-            FileInputStream(keyStoreFile).use { fis ->
-                keyStore.load(fis, keyStorePassword.copyOf())
-            }
-            privateKey = keyStore.getKey(FALLBACK_KEY_ALIAS, keyStorePassword.copyOf()) as? PrivateKey
-            certificate = keyStore.getCertificate(FALLBACK_KEY_ALIAS) as? X509Certificate
-
-            if (privateKey != null && certificate != null) {
-                val cert = certificate!!
-                if (cert.notAfter.before(Date())) {
-                    AppLogger.w(TAG, "Certificate expired (notAfter=${cert.notAfter}), regenerating...")
-                    keyStoreFile.delete()
-                    privateKey = null
-                    certificate = null
-                    createNewPkcs12(keyStoreFile, keyStorePassword, FALLBACK_KEY_ALIAS)
-                    noticeIdentityRotation()
-                    return true
-                }
-                AppLogger.d(TAG, "Loaded auto-generated PKCS12 successfully, valid until ${cert.notAfter}")
-                return true
-            }
-
-            if (credential.freshlyGenerated) {
-                keyStoreFile.delete()
-                createNewPkcs12(keyStoreFile, keyStorePassword, FALLBACK_KEY_ALIAS)
-                noticeIdentityRotation()
-                true
-            } else {
-                AppLogger.e(TAG, "Auto keystore holds no usable key entry; leaving the file untouched")
-                false
-            }
+            val generated = generateKeystorePassword()
+            createNewPkcs12(keyStoreFile, generated, FALLBACK_KEY_ALIAS)
+            true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "Auto PKCS12 load failed", e)
-            if (isKeystoreUnusableFailure(e)) {
-                keyStoreFile.delete()
-                return try {
-                    createNewPkcs12(keyStoreFile, keyStorePassword, FALLBACK_KEY_ALIAS)
-                    noticeIdentityRotation()
-                    true
-                } catch (e2: Exception) {
-                    AppLogger.e(TAG, "Auto PKCS12 recreation failed", e2)
-                    false
-                }
-            }
-            if (!credential.freshlyGenerated) {
-                initError = Strings.signKeyKeystoreUnreadable
-            }
+            AppLogger.e(TAG, "Auto PKCS12 creation failed", e)
+            if (keyStoreFile.exists()) initError = Strings.signKeyKeystoreUnreadable
+            else File(context.filesDir, DEFAULT_PASSWORD_FILE).delete()
             false
         }
     }
 
-    private fun noticeIdentityRotation() {
-        AppLogger.e(TAG, Strings.signKeyRegeneratedRetry)
-        val previous = initError
-        initError = if (previous.isNullOrBlank()) {
-            Strings.signKeyRegeneratedRetry
-        } else {
-            "$previous\n${Strings.signKeyRegeneratedRetry}"
-        }
-    }
-
-    private data class KeystoreCredential(
-        val password: CharArray?,
-        val freshlyGenerated: Boolean,
-        val readFailed: Boolean
-    )
-
-    private fun resolveKeystoreCredential(): KeystoreCredential {
-        val passwordFile = File(context.filesDir, ".ks_credential")
+    private fun resolveKeystorePassword(): CharArray? {
+        val passwordFile = File(context.filesDir, DEFAULT_PASSWORD_FILE)
         if (passwordFile.exists()) {
-            val saved = try {
-                passwordFile.readText().trim()
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "Failed to read password file", e)
-                return KeystoreCredential(null, freshlyGenerated = false, readFailed = true)
-            }
-            if (saved.isNotEmpty()) {
-                return KeystoreCredential(saved.toCharArray(), freshlyGenerated = false, readFailed = false)
+            return try {
+                passwordFile.readText().trim().takeIf { it.isNotEmpty() }?.toCharArray()
+            } catch (e: IOException) {
+                AppLogger.w(TAG, "Failed to read signing credential", e)
+                null
             }
         }
-
-        val keyStoreFile = File(context.filesDir, DEFAULT_PKCS12_FILE)
-        val legacyPassword = "webtoapp_sign"
-        if (keyStoreFile.exists()) {
-            try {
-                val ks = KeyStore.getInstance("PKCS12")
-                FileInputStream(keyStoreFile).use { fis -> ks.load(fis, legacyPassword.toCharArray()) }
-                passwordFile.writeText(legacyPassword)
-                AppLogger.d(TAG, "Migrating legacy password to file storage")
-                return KeystoreCredential(legacyPassword.toCharArray(), freshlyGenerated = false, readFailed = false)
-            } catch (_: Exception) {
-            }
-        }
-
-        return KeystoreCredential(null, freshlyGenerated = false, readFailed = false)
+        val store = File(context.filesDir, DEFAULT_PKCS12_FILE)
+        if (!store.exists()) return null
+        val legacy = "webtoapp_sign".toCharArray()
+        return legacy.takeIf { openKeyStore("PKCS12", store, it) != null }
     }
 
-    private fun generateKeystorePassword(allowOverwrite: Boolean): CharArray? {
-        val passwordFile = File(context.filesDir, ".ks_credential")
-        if (passwordFile.exists() && !allowOverwrite) {
-            AppLogger.e(TAG, "Refusing to overwrite an existing keystore credential")
-            initError = Strings.signKeyCredentialUnreadable
-            return null
-        }
-        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#%^&*"
-        val random = SecureRandom()
-        val password = CharArray(32) { chars[random.nextInt(chars.length)] }
-        return try {
-            passwordFile.writeText(String(password))
-            password
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to save password file", e)
-            null
-        }
+    private fun generateKeystorePassword(): CharArray {
+        val password = newStorePassword()
+        File(context.filesDir, DEFAULT_PASSWORD_FILE).writeText(String(password))
+        return password
     }
 
     private fun detectKeystoreFormat(file: File): KeystoreFileFormat {
@@ -1179,10 +1123,6 @@ class JarSigner(private val context: Context) {
             if (key == null || cert == null) {
                 AppLogger.e(TAG, "Key or certificate is empty, retrying initialisation...")
 
-                val autoKeystore = File(context.filesDir, DEFAULT_PKCS12_FILE)
-                if (!autoKeystore.exists()) {
-                    File(context.filesDir, ".ks_credential").delete()
-                }
                 initializeKey()
                 if (privateKey == null || certificate == null) {
                     val errorDetail = initError ?: "key=${privateKey != null}, cert=${certificate != null}"
@@ -1455,6 +1395,7 @@ class JarSigner(private val context: Context) {
             AppLogger.d(TAG, "Resetting all signing keys...")
 
             File(context.filesDir, DEFAULT_PKCS12_FILE).delete()
+            File(context.filesDir, DEFAULT_PASSWORD_FILE).delete()
             File(context.filesDir, CUSTOM_PKCS12_FILE).delete()
             File(context.filesDir, CUSTOM_PASSWORD_FILE).delete()
             File(context.filesDir, CUSTOM_ALIAS_FILE).delete()

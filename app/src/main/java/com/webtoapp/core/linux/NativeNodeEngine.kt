@@ -114,6 +114,7 @@ object NativeNodeEngine {
         val urls = GitHubMirror.npmTarballUrls(upstream, DownloadMirrorPreference.prefersChina(context))
 
         val engineDir = getEngineDir(context)
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("esbuild")
         val tempFile = File(engineDir, "esbuild.tgz")
         val stagedBinary = File(engineDir, "esbuild.install")
         val esbuildFile = getEsbuildPath(context)

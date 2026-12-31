@@ -1,4 +1,5 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.core.download.RuntimeDownloadConsent
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.webtoapp.ui.design.WtaAlertDialog
 import com.webtoapp.ui.design.WtaButton
@@ -104,6 +105,14 @@ fun CreateWordPressAppScreen(
     var showDownloadDialog by remember { mutableStateOf(false) }
     var downloadCancelled by remember { mutableStateOf(false) }
 
+    suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onDeclined = {
+            downloadCancelled = true
+            errorMessage = null
+        }
+    ) { WordPressDependencyManager.downloadAllDependencies(context) }
+
+
     val zipPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
@@ -118,7 +127,7 @@ fun CreateWordPressAppScreen(
 
                     if (!WordPressDependencyManager.isAllReady(context)) {
                         showDownloadDialog = true
-                        val success = WordPressDependencyManager.downloadAllDependencies(context)
+                        val success = downloadRuntime()
                         showDownloadDialog = false
                         if (!success) {
                             if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
@@ -172,7 +181,7 @@ fun CreateWordPressAppScreen(
 
                 if (!WordPressDependencyManager.isAllReady(context)) {
                     showDownloadDialog = true
-                    val success = WordPressDependencyManager.downloadAllDependencies(context)
+                    val success = downloadRuntime()
                     showDownloadDialog = false
                     if (!success) {
                         if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed
@@ -274,7 +283,7 @@ fun CreateWordPressAppScreen(
 
                                     if (!WordPressDependencyManager.isAllReady(context)) {
                                         showDownloadDialog = true
-                                        val success = WordPressDependencyManager.downloadAllDependencies(context)
+                                        val success = downloadRuntime()
                                         showDownloadDialog = false
                                         if (!success) {
                                             if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed

@@ -13,7 +13,7 @@ where available. See third_party_licenses.json for component references,
 licenses/ for offline texts and sample_projects/ui/ for React and Vue notices.
 Native Godot exports also carry assets/wta_godot/NOTICE.txt.
 
-The WebToApp builder uses the MiSans typeface by Xiaomi.
+Only non-F-Droid builds of the WebToApp builder include MiSans by Xiaomi.
 The original agreement accompanies the font in assets/fonts/MiSans-License.pdf.
 https://hyperos.mi.com/font/download
 MiSans is licensed for use in the application. Do not redistribute the

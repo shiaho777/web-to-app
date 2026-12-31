@@ -1,4 +1,5 @@
 package com.webtoapp.ui.screens
+import com.webtoapp.core.download.RuntimeDownloadConsent
 import com.webtoapp.ui.animation.projectCardBounds
 import com.webtoapp.data.model.WebApp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -153,6 +154,15 @@ fun CreatePhpAppScreen(
     var showDownloadDialog by remember { mutableStateOf(false) }
     var downloadCancelled by remember { mutableStateOf(false) }
 
+    suspend fun downloadRuntime() = RuntimeDownloadConsent.runDownload(
+        onDeclined = {
+            downloadCancelled = true
+            errorMessage = null
+            if (projectId == null) selectedProjectDir = null
+        }
+    ) { WordPressDependencyManager.downloadAllDependencies(context) }
+
+
     val processProjectDir: suspend (File) -> Unit = processProject@{ inputDir ->
 
         val projectDir = resolvePhpProjectRoot(inputDir)
@@ -224,7 +234,7 @@ fun CreatePhpAppScreen(
 
         if (!WordPressDependencyManager.isPhpReady(context)) {
             showDownloadDialog = true
-            val success = WordPressDependencyManager.downloadAllDependencies(context)
+            val success = downloadRuntime()
             showDownloadDialog = false
             if (!success) {
                 if (!downloadCancelled) errorMessage = Strings.wpDownloadFailed

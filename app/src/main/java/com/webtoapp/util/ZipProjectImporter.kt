@@ -36,16 +36,20 @@ object ZipProjectImporter {
 
     private val SKIP_PATTERNS = WEB_CONTENT_EXCLUDED_DIRS
 
-    enum class ResourceType(val icon: String, val label: String) {
-        HTML("globe", "HTML"),
-        CSS("palette", "CSS"),
-        JS("bolt", "JavaScript"),
-        IMAGE("image", "图片"),
-        FONT("font_download", "字体"),
-        AUDIO("music_note", "音频"),
-        VIDEO("movie", "视频"),
-        DATA("file", "数据"),
-        OTHER("attachment", "其他")
+    enum class ResourceType {
+        HTML, CSS, JS, IMAGE, FONT, AUDIO, VIDEO, DATA, OTHER;
+
+        val label: String get() = when (this) {
+            HTML -> "HTML"
+            CSS -> "CSS"
+            JS -> "JavaScript"
+            IMAGE -> Strings.image
+            FONT -> Strings.resourceFont
+            AUDIO -> Strings.resourceAudio
+            VIDEO -> Strings.video
+            DATA -> Strings.resourceData
+            OTHER -> Strings.catOther
+        }
     }
 
     data class ProjectFile(
@@ -145,8 +149,6 @@ object ZipProjectImporter {
                             continue
                         }
 
-                        // safeChild = separator-anchored canonical containment; a bare
-                        // startsWith would let sibling dirs (tempEvil vs temp) through.
                         val targetFile = SafeZip.safeChild(tempDir, entryName)
                         if (targetFile == null) {
                             AppLogger.w(TAG, "跳过不安全的 ZIP 条目: $entryName")

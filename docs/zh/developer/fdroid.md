@@ -2,11 +2,24 @@
 
 GitHub、Play 和 F-Droid 共用同一份源码。F-Droid 构建是 Gradle 属性，不是长期存在的 git 分支。
 
+构建前请安装 Android NDK 和 Rust 的四个 Android 编译目标。F-Droid 版从源码编译 macOS 签名库，普通版继续使用现有的 ARM64 库。
+
 ```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
 ./gradlew :app:assembleStandardRelease -Pfdroid=true
 ```
 
 产物：`app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk`。由 F-Droid 签名。不要在同一次 Gradle 调用里把它和普通 release 混编——一次调用只有一份 shell 模板。
+
+## 用户能看到的变化
+
+F-Droid 版使用系统字体，仍可导入自己的字体，不包含 MiSans 字体文件。需要下载可执行组件时，应用会先征求同意。取消后不会开始下载，已缓存的运行时无需再次下载。组件由应用直接下载，不经过 F-Droid 的检查。
+
+可选的插件市场提供 Chrome 应用商店中的扩展，部分扩展属于非自由软件。打开市场时，可能会通过 gh-proxy.com、gh.zwy.one 或 gh.llkk.cc 访问 GitHub。上架元数据已声明 NonFreeAdd。
+
+## 换设备时保留签名
+
+在原设备上完整备份数据时，选择「连同密钥备份」，将密码与备份文件分开保存。在新设备上首次打包前恢复备份，核对签名证书后再覆盖安装旧应用。仅导出所选项目不会包含共用的签名密钥。旧备份可能只有密钥库，缺少解锁凭据。如果原设备仍可使用，请在原设备上重新创建带密码的完整备份。
 
 ## 这个开关做什么
 
@@ -36,41 +49,10 @@ GitHub、Play 和 F-Droid 共用同一份源码。F-Droid 构建是 Gradle 属�
 
 Fastlane 文件在 `fastlane/metadata/android/<locale>/`。F-Droid 从本仓库读取。
 
-提交到 [fdroiddata](https://gitlab.com/fdroid/fdroiddata) 时，复制本仓库的 `metadata/com.webtoapp.yml`。MR 标题：`New app: WebToApp`。
+向 [fdroiddata 提交更新](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60050)时，复制仓库里的[完整构建配方](https://github.com/shiaho777/web-to-app/blob/main/metadata/com.webtoapp.yml)。提交前核对配方指定的提交是否包含修复，版本号是否与宿主一致。指向修复前的标签仍会构建旧代码。
 
-```yaml
-Categories:
-  - Development
-  - Internet
-License: Unlicense
-SourceCode: https://github.com/shiaho777/web-to-app
-IssueTracker: https://github.com/shiaho777/web-to-app/issues
-Changelog: https://github.com/shiaho777/web-to-app/releases
-WebSite: https://shiaho777.github.io/web-to-app/
-
-RepoType: git
-Repo: https://github.com/shiaho777/web-to-app.git
-
-Builds:
-  - versionName: "3.1.6"
-    versionCode: 98
-    commit: v3.1.6
-    subdir: app
-    gradle:
-      - standard
-    gradleprops:
-      - fdroid=true
-    ndk: 28.2.13676358
-    rm:
-      - app/src/google
-
-AutoUpdateMode: Version
-UpdateCheckMode: Tags
-UpdateCheckData: app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([^"]+)"
-```
-
-使用与 GitHub Releases 相同的 tag（`v3.1.6`）。请以 `metadata/com.webtoapp.yml` 的完整配方为准，其中还包含移除开发示例和示例压缩包、在源码扫描前剔除未启用的 Google 依赖的步骤。更新时请继续使用原安装渠道，以保持签名一致。
+配方会在源码扫描前移除预编译的签名库、MiSans 和开发样例，安装 Rust，再从源码编译四种 Android 架构的签名库。更新应用时请继续使用原安装渠道，保持 Android 签名一致。
 
 ## 不要混用模板
 
-带 `-Pfdroid=true` 的 assemble 会重建F-Droid 版  `webview_shell.apk`，并拷进 `app/src/main/assets/template/`。构建普通 GitHub 或 Play 版本前，需要重新生成模板。去掉 `-Pfdroid` 后运行 `:shell:assembleRelease :app:syncShellTemplateApk`。
+带 `-Pfdroid=true` 的 assemble 会重建 F-Droid 版 `webview_shell.apk`，并拷进 `app/src/main/assets/template/`。构建普通 GitHub 或 Play 版本前，需要重新生成模板。去掉 `-Pfdroid` 后运行 `:shell:assembleRelease :app:syncShellTemplateApk`。

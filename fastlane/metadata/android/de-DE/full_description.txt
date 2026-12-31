@@ -4,4 +4,6 @@ Du kannst eine URL einpacken, HTML oder Frontend packen, eine Galerie oder einen
 
 Dieser F-Droid-Build lässt Google-Anmeldung und AdMob weg. Push läuft weiter über das Web-Notification-Polyfill, HTTP-Polling und WebSocket. Engine- und Runtime-Downloads sind ausdrücklich wählbar.
 
+Der optionale Plugin-Markt zeigt auch proprietäre Erweiterungen aus dem Chrome Web Store. Beim Öffnen kann die App über gh-proxy.com, gh.zwy.one oder gh.llkk.cc auf GitHub zugreifen. Die F-Droid-Version bittet vor dem direkten Download ausführbarer Komponenten um Zustimmung. Diese Downloads erfolgen ohne die Prüfungen von F-Droid.
+
 Lizenz: Unlicense.

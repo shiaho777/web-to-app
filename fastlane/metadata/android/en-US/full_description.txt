@@ -13,4 +13,6 @@ Features include:
 
 Server runtimes download only when you choose those features. Advanced app types stay hidden until you enable them in About.
 
+The optional Plugin Market lists Chrome Web Store extensions, including proprietary ones. Opening the market may contact GitHub through gh-proxy.com, gh.zwy.one or gh.llkk.cc. In the F-Droid edition, downloading an executable component requires confirmation. These downloads go directly through the app, outside F-Droid’s checks.
+
 License: Unlicense.

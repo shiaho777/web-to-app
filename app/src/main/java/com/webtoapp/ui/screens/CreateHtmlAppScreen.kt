@@ -1429,7 +1429,7 @@ private fun ZipImportSection(
                             onClick = { onShowFileList() },
                             label = {
                                 Text(
-                                    "${stat.type.icon} ${stat.type.label}: ${stat.count}",
+                                    "${stat.type.label}: ${stat.count}",
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             },
@@ -1620,7 +1620,7 @@ private fun ZipFileListDialog(
                 analysis.stats.forEach { stat ->
                     item {
                         Text(
-                            text = "${stat.type.icon} ${stat.type.label} (${stat.count})",
+                            text = "${stat.type.label} (${stat.count})",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
@@ -1807,7 +1807,7 @@ private fun FolderImportSection(
                             onClick = { onShowFileList() },
                             label = {
                                 Text(
-                                    "${stat.type.icon} ${stat.type.label}: ${stat.count}",
+                                    "${stat.type.label}: ${stat.count}",
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             },

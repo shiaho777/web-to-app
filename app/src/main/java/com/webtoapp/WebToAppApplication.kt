@@ -63,7 +63,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        if (isPaletteProcess()) return
+        if (isPaletteProcess() || currentProcessName == "$packageName:restore") return
         if (!BuildConfig.FDROID) {
             val provisioner = com.webtoapp.core.engine.GeckoRuntimeProvisioner
             if (provisioner.isGeckoChildProcess()) {
@@ -87,7 +87,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        if (geckoChild || isPaletteProcess()) return
+        if (geckoChild || isPaletteProcess() || currentProcessName == "$packageName:restore") return
         Strings.initialize(this)
 
         if (currentProcessName == "$packageName:nodejs") {
@@ -106,6 +106,7 @@ class WebToAppApplication : Application(), ImageLoaderFactory {
             return
         }
 
+        if (BuildConfig.FDROID) registerActivityLifecycleCallbacks(com.webtoapp.core.download.RuntimeDownloadConsent)
         com.webtoapp.core.i18n.HostLanguage.applyBlocking(this)
 
         if (GlobalContext.getOrNull() == null) {

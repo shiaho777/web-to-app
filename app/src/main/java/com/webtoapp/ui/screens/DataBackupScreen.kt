@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun DataBackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val model = viewModel.backupImport
     val state by model.state.collectAsStateWithLifecycle()
     val document by model.documentName.collectAsStateWithLifecycle()
@@ -106,7 +107,8 @@ internal fun DataBackupScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         if (pickerOpen || state != null || ids?.isEmpty() == true) return
         keysOmitted = false
         requested = ids?.toLongArray()
-        if (keys.any { ids == null || it in ids }) askPassword = true else chooseFile(null)
+        val hostKey = ids == null && com.webtoapp.core.backup.HostSigningBackup.present(context).isNotEmpty()
+        if (hostKey || keys.any { ids == null || it in ids }) askPassword = true else chooseFile(null)
     }
 
     fun leave() {

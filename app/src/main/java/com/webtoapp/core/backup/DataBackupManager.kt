@@ -195,7 +195,9 @@ class DataBackupManager(private val context: Context) {
         val usageStats: List<AppUsageStats> = emptyList(),
 
         val healthRecords: List<com.webtoapp.core.stats.AppHealthRecord> = emptyList(),
-        val selectedFileCount: Int? = null
+        val selectedFileCount: Int? = null,
+        val hostSigningKeys: Map<String, String> = emptyMap(),
+        val hostKeysOmitted: Boolean = false
     )
 
     data class AppBackupPayload(
@@ -401,6 +403,7 @@ class DataBackupManager(private val context: Context) {
                 resourceFiles.putAll(resources)
                 updateAppPathsToRelative(project, resources)
             }
+            if (selection == null && signingKeys != null) HostSigningBackup.collect(context, signingKeys)
             val signingPayload = signingKeys?.takeIf { it.isNotEmpty() }?.let {
                 PerAppSigningBackup.encrypt(it, checkNotNull(signingPassword))
             }
@@ -423,7 +426,10 @@ class DataBackupManager(private val context: Context) {
                 categories = categories,
                 usageStats = usageStats,
                 healthRecords = healthRecords,
-                selectedFileCount = if (selection == null) null else localFiles.size + resourceFiles.size
+                selectedFileCount = if (selection == null) null else localFiles.size + resourceFiles.size,
+                hostSigningKeys = signingKeys.orEmpty().filterKeys(HostSigningBackup::isHostKey)
+                    .mapValues { HostSigningBackup.fingerprint(it.value) },
+                hostKeysOmitted = selection == null && signingKeys == null && HostSigningBackup.present(context).isNotEmpty()
             )
             val jsonBytes = gson.toJson(backupData).toByteArray(Charsets.UTF_8)
             if (selection != null) {
@@ -813,7 +819,19 @@ class DataBackupManager(private val context: Context) {
                     data.selectedFileCount == pendingLocalEntries.size + extractedResources.size + skippedFiles &&
                     data.apps.map { it.id }.toSet().size == data.apps.size) { Strings.backupInvalidFormat }
             }
-            val keys = signingKeys.orEmpty()
+            val hostKeys = signingKeys.orEmpty().filterKeys(HostSigningBackup::isHostKey)
+            check(hostKeys.mapValues { HostSigningBackup.fingerprint(it.value) } == data.hostSigningKeys) {
+                Strings.signingBackupInvalid
+            }
+            val legacyStores = pendingLocalEntries.filter { it.zipPath.startsWith(KEYSTORE_DIR) && it.targetFile.extension == "p12" }
+            if (hostKeys.isNotEmpty()) {
+                check(!looksLikeSourceBundle && data.selectedFileCount == null && legacyStores.isEmpty() &&
+                    pendingLocalEntries.none { it.zipPath == KEYSTORE_DIR + JarSigner.CUSTOM_ALIAS_FILE }) {
+                    Strings.signingBackupInvalid
+                }
+                HostSigningBackup.restore(context, hostKeys, localChanges)
+            }
+            val keys = signingKeys.orEmpty().filterKeys { !HostSigningBackup.isHostKey(it) }
             val projects = restoreSigningReferences(data, looksLikeSourceBundle, keys)
             if (data.selectedFileCount == null) {
                 stageLegacyExtensionFiles(pendingLocalEntries, modulesJsonBytes, builtInStatesJsonBytes)
@@ -827,7 +845,13 @@ class DataBackupManager(private val context: Context) {
             if (!result.selectedProjects && pendingLocalEntries.any { it.isPluginFile() }) {
                 com.webtoapp.core.plugin.PluginStore.release()
             }
-            Result.success(result)
+            val unavailable = legacyStores.count { entry ->
+                val custom = entry.targetFile.name == JarSigner.CUSTOM_PKCS12_FILE
+                val different = entry.tempFile.exists() && (!entry.targetFile.isFile || entry.tempFile.length() != entry.targetFile.length() ||
+                    com.webtoapp.core.download.DependencyDownloadEngine.sha256Of(entry.tempFile) != com.webtoapp.core.download.DependencyDownloadEngine.sha256Of(entry.targetFile))
+                different || runCatching { JarSigner.existingIdentity(context, custom) }.getOrNull() == null
+            }
+            Result.success(result.copy(missingSigningKeys = result.missingSigningKeys + unavailable + if (data.hostKeysOmitted) 1 else 0))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1069,7 +1093,9 @@ class DataBackupManager(private val context: Context) {
             categories = categories,
             usageStats = usageStats,
             healthRecords = healthRecords,
-            selectedFileCount = root.get("selectedFileCount")?.asInt
+            selectedFileCount = root.get("selectedFileCount")?.asInt,
+            hostSigningKeys = root.getAsJsonObject("hostSigningKeys")?.entrySet()?.associate { it.key to it.value.asString }.orEmpty(),
+            hostKeysOmitted = root.get("hostKeysOmitted")?.asBoolean == true
         )
     }
 
@@ -1366,7 +1392,7 @@ class DataBackupManager(private val context: Context) {
             }
         }
 
-        (KEYSTORE_FILES.map { it to KEYSTORE_DIR } + ADBLOCK_FILES.map { it to ADBLOCK_DIR })
+        (listOf("signing_scheme_options.json" to KEYSTORE_DIR) + ADBLOCK_FILES.map { it to ADBLOCK_DIR })
             .forEach { (name, zipDir) ->
                 val file = File(context.filesDir, name)
                 if (file.exists() && file.isFile && file.canRead()) {
@@ -1825,26 +1851,8 @@ class DataBackupManager(private val context: Context) {
         return "WebToApp_${scope}_${backupDateFormat.get()!!.format(Date())}.zip"
     }
 
-    fun scheduleAppRestart(delayMs: Long = 800) {
-        try {
-            val launchIntent = context.packageManager
-                .getLaunchIntentForPackage(context.packageName)
-                ?.apply {
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
-                        android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                } ?: return
-            val pending = android.app.PendingIntent.getActivity(
-                context, 0, launchIntent,
-                android.app.PendingIntent.FLAG_ONE_SHOT or android.app.PendingIntent.FLAG_IMMUTABLE
-            )
-            val alarm = context.getSystemService(android.content.Context.ALARM_SERVICE)
-                as android.app.AlarmManager
-            alarm.set(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pending)
-            AppLogger.i(TAG, "应用将在 ${delayMs}ms 后重启以应用恢复的数据")
-            kotlin.system.exitProcess(0)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "计划重启失败，请手动重启应用", e)
-        }
+    fun scheduleAppRestart() {
+        RestoreRestartActivity.restart(context)
     }
 }
 

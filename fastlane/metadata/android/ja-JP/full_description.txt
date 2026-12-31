@@ -4,4 +4,6 @@ URL を包む、HTML / フロントエンドを梱包する、ギャラリーや
 
 この F-Droid ビルドには Google ログイン、AdMob は含まれません。プッシュは Web Notification の polyfill、HTTP ポーリング、WebSocket で動作します。エンジンとランタイムのダウンロードは明示的な選択です。
 
+任意で利用できるプラグインマーケットには Chrome ウェブストアの非自由な拡張機能も表示されます。開くと gh-proxy.com、gh.zwy.one、gh.llkk.cc を経由して GitHub に接続する場合があります。F-Droid 版では、アプリが F-Droid のチェックを通さずに実行可能なコンポーネントを直接ダウンロードする前に、同意を求めます。
+
 ライセンス: Unlicense。

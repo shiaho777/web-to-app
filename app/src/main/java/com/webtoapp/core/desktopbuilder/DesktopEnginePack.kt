@@ -91,6 +91,7 @@ internal data class DesktopEnginePack(
             "gecko" -> "Gecko"
             else -> kind
         }
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload(label)
         for ((index, url) in routes.withIndex()) {
             currentCoroutineContext().ensureActive()
             val offset = pending.length()

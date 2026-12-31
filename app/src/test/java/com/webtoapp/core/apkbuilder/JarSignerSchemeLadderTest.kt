@@ -240,21 +240,21 @@ class JarSignerSchemeLadderTest {
     }
 
     @Test
-    fun `corrupt auto keystore is regenerated on load with a new identity`() {
-        val first = JarSigner(context)
-        val originalHash = first.getCertificateSignatureHash()
-        val keystoreFile = File(context.filesDir, "webtoapp_keystore.p12")
-        assertThat(keystoreFile.exists()).isTrue()
-
-        keystoreFile.writeBytes(byteArrayOf(0x01, 0x02, 0x03, 0x04))
-
-        val second = JarSigner(context)
-        assertThat(keystoreFile.exists()).isTrue()
-        assertThat(second.getCertificateSignatureHash()).isNotEqualTo(originalHash)
-
+    fun `corrupt auto keystore is preserved until explicit recovery`() {
+        val originalHash = JarSigner(context).getCertificateSignatureHash()
+        val store = File(context.filesDir, JarSigner.DEFAULT_PKCS12_FILE)
+        val original = store.readBytes()
+        val damaged = byteArrayOf(1, 2, 3, 4)
+        store.writeBytes(damaged)
+        val signer = JarSigner(context)
         val input = minimalApk(minSdk = 23, targetSdk = 35)
-        val output = File(context.cacheDir, "ladder-regenerated-identity.apk")
-        assertThat(second.sign(input, output, targetSdk = 35, minSdk = 23)).isTrue()
+        val output = File(context.cacheDir, "ladder-damaged.apk")
+        val failure = runCatching { signer.sign(input, output, targetSdk = 35, minSdk = 23) }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(IllegalStateException::class.java)
+        assertThat(output.exists()).isFalse()
+        assertThat(store.readBytes()).isEqualTo(damaged)
+        store.writeBytes(original)
+        assertThat(JarSigner(context).getCertificateSignatureHash()).isEqualTo(originalHash)
     }
 
     @Test

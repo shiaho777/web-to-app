@@ -190,6 +190,7 @@ object LocalBuildEnvironment {
         }
 
         target.parentFile?.mkdirs()
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload("Composer $COMPOSER_VERSION")
         val staged = File.createTempFile("composer-", ".phar", target.parentFile)
         try {
             var lastError: IOException? = null
@@ -831,6 +832,7 @@ object LocalBuildEnvironment {
         targetDir: File
     ) = withContext(Dispatchers.IO) {
         targetDir.parentFile?.mkdirs()
+        com.webtoapp.core.download.RuntimeDownloadConsent.requireDownload(displayName)
         val staged = File(targetDir.parentFile, ".${targetDir.name}.install")
         val tempFile = File.createTempFile("wta-tool", ".tgz", context.cacheDir)
         try {

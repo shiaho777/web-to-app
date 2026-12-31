@@ -88,7 +88,8 @@ class EntryBuildTest {
         val archive = Uri.fromFile(File(context.cacheDir, "entry-backup.zip"))
         val backup = DataBackupManager(context)
         val password = "entry-backup-test"
-        assertThat(backup.exportAllData(repo, archive, password).getOrThrow().signingKeyCount).isEqualTo(1)
+        val hostKeys = com.webtoapp.core.backup.HostSigningBackup.present(context)
+        assertThat(backup.exportAllData(repo, archive, password).getOrThrow().signingKeyCount).isEqualTo(hostKeys.size + 1)
         repo.deleteWebAppById(id)
         assertThat(PerAppSigningIdentity.identityFor(context, pkg).storeFile.delete()).isTrue()
         repo.createWebApp(original.copy(name = "Other"))
