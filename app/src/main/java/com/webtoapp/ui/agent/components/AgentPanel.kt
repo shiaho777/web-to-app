@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.design.WtaSearchField
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -116,25 +117,7 @@ internal fun AgentSearchField(
     placeholder: String = Strings.search
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    WtaTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = placeholder,
-        leadingIcon = Icons.Outlined.Search,
-        trailingIcon = if (value.isEmpty()) null else {
-            {
-                WtaIconButton(
-                    onClick = { onValueChange("") },
-                    icon = Icons.Outlined.Close,
-                    contentDescription = Strings.clear
-                )
-            }
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        modifier = Modifier.fillMaxWidth()
-    )
+    WtaSearchField(value, onValueChange, placeholder = placeholder, onSearch = { keyboard?.hide() })
 }
 
 @Composable

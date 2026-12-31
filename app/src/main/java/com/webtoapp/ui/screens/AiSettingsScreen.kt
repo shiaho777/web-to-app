@@ -87,12 +87,7 @@ fun AiSettingsScreen(onBack: () -> Unit, startAddingModel: Boolean = false) {
             return@WtaScreen
         }
         Column(Modifier.fillMaxSize()) {
-            WtaSettingCard(
-                Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
-                contentPadding = PaddingValues(4.dp)
-            ) {
-                WtaTabRow(listOf(WtaTab(Strings.aiServices), WtaTab(Strings.aiModelsTab), WtaTab(Strings.aiBrowse)), pager)
-            }
+            WtaTabRow(listOf(WtaTab(Strings.aiServices), WtaTab(Strings.aiModelsTab), WtaTab(Strings.aiBrowse)), pager, Modifier.padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small))
             HorizontalPager(
                 state = pager, modifier = Modifier.fillMaxWidth().weight(1f),
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = snap)
@@ -163,7 +158,7 @@ private fun ServicesPage(data: AiSettings, vm: AiSettingsViewModel) {
                         .forEachIndexed { index, provider ->
                             if (index > 0) WtaSectionDivider()
                             WtaSettingRow(
-                                provider.label, icon = provider.symbol,
+                                provider.label, iconContent = { ToolGlyph(provider.symbol) }, showIconPlate = false,
                                 subtitle = provider.detail.ifDescriptionsShown(), subtitleMaxLines = 2,
                                 onClick = { vm.open(AiEditor.Service(provider = provider)) }
                             ) {
@@ -191,8 +186,8 @@ private fun ServicesPage(data: AiSettings, vm: AiSettingsViewModel) {
                         key.displayName, subtitle = key.summary,
                         icon = key.provider.symbol, onClick = { vm.open(edit) }
                     ) {
-                        WtaIconButton({ vm.open(edit) }, Icons.Outlined.Edit, Strings.edit)
-                        WtaIconButton({ vm.deleting = edit }, Icons.Outlined.DeleteOutline, Strings.delete)
+                        ToolIconButton({ vm.open(edit) }, Icons.Outlined.Edit, Strings.edit, tonal = true)
+                        ToolIconButton({ vm.deleting = edit }, Icons.Outlined.DeleteOutline, Strings.delete)
                     }
                     WtaSectionDivider()
                     WtaSettingRow(
@@ -200,9 +195,9 @@ private fun ServicesPage(data: AiSettings, vm: AiSettingsViewModel) {
                             ?.joinToString(" · ", limit = 3) { it.title } ?: Strings.aiPickHint.ifDescriptionsShown(),
                         subtitleMaxLines = 2, onClick = { vm.open(AiEditor.Model(serviceId = key.id)) }
                     ) {
-                        WtaButton(
+                        ToolSecondary(
                             { vm.open(AiEditor.Model(serviceId = key.id)) }, Strings.addModel,
-                            variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small, leadingIcon = Icons.Outlined.Add
+                            size = WtaButtonSize.Small, leadingIcon = Icons.Outlined.Add
                         )
                     }
                     WtaSectionDivider()
@@ -291,8 +286,8 @@ private fun SavedModelsPage(data: AiSettings, vm: AiSettingsViewModel) {
                         if (key == null) {
                             WtaButton({ vm.open(edit) }, Strings.aiServiceMissing, size = WtaButtonSize.Small)
                         } else if (!model.isDefault) {
-                            WtaButton(
-                                { vm.setDefault(model) }, Strings.setAsDefault, variant = WtaButtonVariant.Tonal,
+                            ToolSecondary(
+                                { vm.setDefault(model) }, Strings.setAsDefault,
                                 size = WtaButtonSize.Small, enabled = !vm.saving
                             )
                         }
@@ -314,8 +309,8 @@ private fun SavedModelsPage(data: AiSettings, vm: AiSettingsViewModel) {
                                     CheckButton(check) { vm.test(key, model) }
                                 }
                                 Spacer(Modifier.weight(1f))
-                                WtaIconButton({ vm.open(edit) }, Icons.Outlined.Edit, Strings.edit)
-                                WtaIconButton({ vm.deleting = edit }, Icons.Outlined.DeleteOutline, Strings.delete)
+                                ToolIconButton({ vm.open(edit) }, Icons.Outlined.Edit, Strings.edit, tonal = true)
+                                ToolIconButton({ vm.deleting = edit }, Icons.Outlined.DeleteOutline, Strings.delete)
                             }
                             CheckResult(check)
                         }
@@ -328,13 +323,19 @@ private fun SavedModelsPage(data: AiSettings, vm: AiSettingsViewModel) {
 
 @Composable
 private fun SetupCard(title: String, hint: String, action: String, icon: ImageVector, click: () -> Unit) {
-    WtaCard(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+    WtaCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(WtaSpacing.RowHorizontal)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
+        ) {
+            Text(title, Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleMediumEmphasized)
+            WtaButton(click, action, size = WtaButtonSize.Small, leadingIcon = icon)
+        }
         if (LocalShowDescriptions.current) {
             Text(hint, Modifier.padding(top = WtaSpacing.Small), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        WtaButton(click, action, Modifier.fillMaxWidth().padding(top = WtaSpacing.Medium), leadingIcon = icon)
     }
 }
 
@@ -357,10 +358,7 @@ internal fun AiHint(text: String) {
 
 @Composable
 internal fun AiSearch(query: String, label: String, update: (String) -> Unit) {
-    WtaTextField(query, update, Modifier.fillMaxWidth(), placeholder = label, leadingIcon = Icons.Outlined.Search,
-        singleLine = true, trailingIcon = {
-            if (query.isNotEmpty()) WtaIconButton({ update("") }, Icons.Outlined.Close, Strings.clear)
-        })
+    WtaSearchField(query, update, placeholder = label)
 }
 
 @Composable

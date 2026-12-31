@@ -418,80 +418,53 @@ data class LrcTask(
 )
 
 object PresetLrcThemes {
-    val themes = listOf(
-        LrcTheme(
-            id = "default",
-            name = Strings.lrcThemeDefault,
-            textColor = "#FFFFFF",
-            highlightColor = "#FFD700",
-            backgroundColor = "#80000000",
-            animationType = LrcAnimationType.FADE
-        ),
-        LrcTheme(
-            id = "karaoke",
-            name = Strings.lrcThemeKaraoke,
-            textColor = "#FFFFFF",
-            highlightColor = "#FF4081",
-            backgroundColor = "#00000000",
-            strokeColor = "#000000",
-            strokeWidth = 2f,
-            animationType = LrcAnimationType.KARAOKE
-        ),
-        LrcTheme(
-            id = "neon",
-            name = Strings.lrcThemeNeon,
-            textColor = "#00FFFF",
-            highlightColor = "#FF00FF",
-            backgroundColor = "#40000000",
-            shadowEnabled = true,
-            animationType = LrcAnimationType.FADE
-        ),
-        LrcTheme(
-            id = "minimal",
-            name = Strings.lrcThemeMinimal,
-            fontSize = 16f,
-            textColor = "#CCCCCC",
-            highlightColor = "#FFFFFF",
-            backgroundColor = "#00000000",
-            animationType = LrcAnimationType.SLIDE_UP
-        ),
-        LrcTheme(
-            id = "classic",
-            name = Strings.lrcThemeClassic,
-            fontSize = 20f,
-            textColor = "#FFE4B5",
-            highlightColor = "#FFD700",
-            backgroundColor = "#60000000",
-            animationType = LrcAnimationType.TYPEWRITER
-        ),
-        LrcTheme(
-            id = "dark",
-            name = Strings.lrcThemeDark,
-            textColor = "#AAAAAA",
-            highlightColor = "#4FC3F7",
-            backgroundColor = "#E0000000",
-            animationType = LrcAnimationType.SCALE
-        ),
-        LrcTheme(
-            id = "romantic",
-            name = Strings.lrcThemeRomantic,
-            textColor = "#FFB6C1",
-            highlightColor = "#FF69B4",
-            backgroundColor = "#40000000",
-            animationType = LrcAnimationType.FADE
-        ),
-        LrcTheme(
-            id = "energetic",
-            name = Strings.lrcThemeEnergetic,
-            fontSize = 22f,
-            textColor = "#FFEB3B",
-            highlightColor = "#FF5722",
-            backgroundColor = "#00000000",
-            strokeColor = "#000000",
-            strokeWidth = 3f,
-            animationType = LrcAnimationType.SCALE
-        )
+    val themes get() = listOf(
+        LrcTheme("default", Strings.lrcThemeDefault, backgroundColor = "#E6222223",
+            highlightColor = "#CCCCCC", shadowEnabled = false),
+        LrcTheme("karaoke", Strings.lrcThemeKaraoke, fontSize = 20f, textColor = "#A1A1A1",
+            highlightColor = "#FFFFFF", backgroundColor = "#F019191A",
+            shadowEnabled = false, animationType = LrcAnimationType.KARAOKE),
+        LrcTheme("neon", Strings.lrcThemeNeon, textColor = "#202020", highlightColor = "#717171",
+            backgroundColor = "#F7FFFFFF", shadowEnabled = false),
+        LrcTheme("minimal", Strings.lrcThemeMinimal, fontSize = 16f,
+            highlightColor = "#C7C7C7", backgroundColor = "#00000000", animationType = LrcAnimationType.SLIDE_UP),
+        LrcTheme("classic", Strings.lrcThemeClassic, fontSize = 20f, fontFamily = "serif",
+            textColor = "#302F2B", highlightColor = "#706E67", backgroundColor = "#F7F8F6F0",
+            shadowEnabled = false, animationType = LrcAnimationType.TYPEWRITER),
+        LrcTheme("dark", Strings.lrcThemeDark, textColor = "#E7E7E7",
+            highlightColor = "#A1A1A1", backgroundColor = "#F0000000", shadowEnabled = false, animationType = LrcAnimationType.SCALE),
+        LrcTheme("romantic", Strings.lrcThemeRomantic, fontFamily = "serif", textColor = "#F8F7F2",
+            highlightColor = "#C1BFB8", backgroundColor = "#CC363532", shadowEnabled = false),
+        LrcTheme("energetic", Strings.lrcThemeEnergetic, fontSize = 22f, textColor = "#181818",
+            highlightColor = "#686868", backgroundColor = "#F5F1F1F1", shadowEnabled = false, animationType = LrcAnimationType.SCALE)
     )
+
+    private val legacyColors = mapOf(
+        "default" to "#FFFFFF:#FFD700:#80000000",
+        "karaoke" to "#FFFFFF:#FF4081:#00000000",
+        "neon" to "#00FFFF:#FF00FF:#40000000",
+        "minimal" to "#CCCCCC:#FFFFFF:#00000000",
+        "classic" to "#FFE4B5:#FFD700:#60000000",
+        "dark" to "#AAAAAA:#4FC3F7:#E0000000",
+        "romantic" to "#FFB6C1:#FF69B4:#40000000",
+        "energetic" to "#FFEB3B:#FF5722:#00000000"
+    )
+
+    fun resolve(saved: LrcTheme?): LrcTheme {
+        if (saved == null) return themes.first()
+        val preset = getById(saved.id) ?: return saved
+        val legacyStroke = when (saved.id) {
+            "karaoke" -> 2f
+            "energetic" -> 3f
+            else -> 0f
+        }
+        val unchanged = legacyColors[saved.id] == "${saved.textColor}:${saved.highlightColor}:${saved.backgroundColor}" &&
+            saved.strokeWidth == legacyStroke && saved.strokeColor == (if (legacyStroke > 0f) "#000000" else null) &&
+            saved.shadowEnabled && saved.fontFamily == "default"
+        if (!unchanged) return saved
+        return preset.copy(fontSize = saved.fontSize, animationType = saved.animationType, position = saved.position,
+            showTranslation = saved.showTranslation)
+    }
 
     fun getById(id: String): LrcTheme? = themes.find { it.id == id }
 }

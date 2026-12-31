@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.components.WorkspaceDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,16 +19,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
-import com.webtoapp.ui.theme.LocalIsDarkTheme
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.webtoapp.core.ai.ApiKeyRotation
 import com.webtoapp.core.i18n.Strings
 import com.webtoapp.data.model.*
@@ -53,21 +48,7 @@ private fun AiEditorFrame(
     extra: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = { vm.open(null) },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false, decorFitsSystemWindows = false
-        )
-    ) {
-        val view = LocalView.current
-        val dark = LocalIsDarkTheme.current
-        SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { window ->
-                val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = !dark
-                controller.isAppearanceLightNavigationBars = !dark
-            }
-        }
+    WorkspaceDialog(onDismissRequest = { vm.open(null) }) {
         WtaScreen(
             title = title, onBack = { vm.open(null) }, modifier = Modifier.fillMaxSize().imePadding(),
             bottomBar = {
@@ -128,7 +109,7 @@ internal fun ServiceEditor(target: AiEditor.Service, data: AiSettings, vm: AiSet
         vm, if (initial == null) Strings.aiAddService else Strings.aiEditService,
         valid && !duplicate, { vm.saveKeys(target, configs) }, check = status.value,
         extra = {
-            WtaButton({
+            ToolSecondary({
                 val first = configs.first()
                 status.value = AiCheck()
                 scope.launch {
@@ -140,7 +121,7 @@ internal fun ServiceEditor(target: AiEditor.Service, data: AiSettings, vm: AiSet
                 testing -> Strings.testing
                 configs.size > 1 -> Strings.aiTestFirst
                 else -> Strings.test
-            }, variant = WtaButtonVariant.Tonal, enabled = valid && !testing && !vm.saving, leadingIcon = Icons.Outlined.NetworkCheck)
+            }, enabled = valid && !testing && !vm.saving, leadingIcon = Icons.Outlined.NetworkCheck)
         }
     ) {
         Column(
@@ -184,7 +165,7 @@ internal fun ServiceEditor(target: AiEditor.Service, data: AiSettings, vm: AiSet
                             else -> null
                         },
                         trailingIcon = {
-                            WtaIconButton({ reveal = !reveal }, if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            ToolIconButton({ reveal = !reveal }, if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                 if (reveal) Strings.aiHideSecret else Strings.aiShowSecret)
                         }
                     )
@@ -411,7 +392,7 @@ internal fun ModelEditor(target: AiEditor.Model, data: AiSettings, vm: AiSetting
                 if (error != null) item("error") {
                     WtaSettingCard {
                         WtaSettingRow(error.orEmpty(), titleMaxLines = 4, tone = WtaRowTone.Danger) {
-                            WtaButton({ retry++ }, Strings.retry, variant = WtaButtonVariant.Tonal, size = WtaButtonSize.Small)
+                            ToolSecondary({ retry++ }, Strings.retry, size = WtaButtonSize.Small)
                         }
                         if (options.isNotEmpty()) {
                             Text(Strings.aiRecommendedList, Modifier.padding(WtaSpacing.Medium), style = MaterialTheme.typography.bodyMedium)
@@ -423,7 +404,7 @@ internal fun ModelEditor(target: AiEditor.Model, data: AiSettings, vm: AiSetting
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(Strings.selectedModelsCount.format(selected.size), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                         if (single != null) {
-                            WtaIconButton({ details = !details }, Icons.Outlined.Tune, Strings.editModel)
+                            ToolIconButton({ details = !details }, Icons.Outlined.Tune, Strings.editModel)
                         }
                         if (selected.isNotEmpty()) {
                             WtaButton({ selected = emptyList() }, Strings.deselectAll, variant = WtaButtonVariant.Text, size = WtaButtonSize.Small)

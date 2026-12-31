@@ -1,5 +1,6 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.design.WtaSectionDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -192,10 +192,7 @@ fun ChoiceBottomSheet(
                     }
                 }
                 if (qIdx < request.questions.lastIndex) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant
-                            .copy(alpha = WtaAlpha.Divider)
-                    )
+                    WtaSectionDivider()
                 }
             }
         }

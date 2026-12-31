@@ -1,5 +1,7 @@
 package com.webtoapp.ui.agent.components
 
+import com.webtoapp.ui.screens.ToolGlyph
+import com.webtoapp.ui.screens.ToolSecondary
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -53,16 +55,15 @@ internal fun AgentWelcome(
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.Medium)
     ) {
         item("welcome") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.RowHorizontal, vertical = WtaSpacing.Small)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.Tiny, vertical = WtaSpacing.Small)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         Strings.agentHomeTitle,
                         modifier = Modifier.align(Alignment.CenterVertically),
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    WtaButton(
+                    ToolSecondary(
                         onOpenTools, Strings.agentToolsTitle,
-                        variant = WtaButtonVariant.Tonal,
                         size = WtaButtonSize.Small,
                         leadingIcon = Icons.Outlined.Build
                     )
@@ -84,11 +85,12 @@ internal fun AgentWelcome(
             }
         }
         item("tasks") {
+            WtaTabRow(
+                listOf(WtaTab(Strings.agentCreateTab), WtaTab(Strings.agentImproveTab)),
+                tab, { tab = it }
+            )
+            Spacer(Modifier.height(WtaSpacing.Small))
             WtaSettingCard(contentPadding = PaddingValues(vertical = 6.dp)) {
-                WtaTabRow(
-                    listOf(WtaTab(Strings.agentCreateTab), WtaTab(Strings.agentImproveTab)),
-                    tab, { tab = it }, Modifier.padding(horizontal = 6.dp)
-                )
                 AnimatedContent(
                     targetState = tab,
                     transitionSpec = {
@@ -102,7 +104,7 @@ internal fun AgentWelcome(
                             WtaSettingRow(
                                 title = Strings.agentContextChipLabel,
                                 subtitle = Strings.agentPickContext.ifDescriptionsShown(),
-                                icon = Icons.Outlined.FolderOpen,
+                                iconContent = { ToolGlyph(Icons.Outlined.FolderOpen) }, showIconPlate = false,
                                 onClick = onOpenContext
                             ) {
                                 if (state.selectedContextCount > 0) {
@@ -128,10 +130,10 @@ internal fun AgentWelcome(
                             WtaSettingRow(
                                 title = task.label,
                                 subtitle = task.prompt.ifDescriptionsShown(),
-                                icon = task.icon,
+                                iconContent = { ToolGlyph(task.icon) }, showIconPlate = false,
                                 onClick = { onFillComposer(task.prompt) }
                             ) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Outlined.ArrowDownward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

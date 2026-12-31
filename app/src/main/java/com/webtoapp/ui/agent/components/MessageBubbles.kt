@@ -1,8 +1,13 @@
 package com.webtoapp.ui.agent.components
 
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.layout.fillMaxSize
+import com.webtoapp.ui.design.WtaLineViewer
+import com.webtoapp.ui.components.WorkspaceDialog
 import android.content.ClipData
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,7 +105,6 @@ import com.webtoapp.ui.design.WtaSectionDivider
 import com.webtoapp.ui.design.WtaSegmentedRow
 import com.webtoapp.ui.design.WtaSize
 import com.webtoapp.ui.design.WtaSpacing
-import com.webtoapp.ui.theme.AppColors
 import com.webtoapp.ui.theme.LocalAnimationSettings
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -109,7 +113,8 @@ data class MessageActions(
     val onCopy: (AgentMessage, includeDetails: Boolean) -> Unit,
     val onEdit: (AgentMessage) -> Unit,
     val onRegenerate: (AgentMessage) -> Unit,
-    val onDeleteFromHere: (AgentMessage) -> Unit
+    val onDeleteFromHere: (AgentMessage) -> Unit,
+    val resolveAttachment: (UserAttachment) -> Any? = { null }
 )
 
 internal fun formatMessageForCopy(message: AgentMessage, includeDetails: Boolean): String {
@@ -208,7 +213,7 @@ fun MessageBubble(
         ) {
             if (isUser) {
                 if (message.userAttachmentsSafe.isNotEmpty()) {
-                    UserAttachmentList(message.userAttachmentsSafe)
+                    AgentAttachments(message.userAttachmentsSafe, actions.resolveAttachment)
                     if (message.content.isNotBlank()) Spacer(Modifier.height(WtaSpacing.Small))
                 }
                 if (message.content.isNotBlank() || message.userAttachmentsSafe.isEmpty()) {
@@ -525,11 +530,11 @@ private fun MessageSurface(
     if (showAsTimeline) {
         Column(modifier = modifier, content = content)
     } else {
+        val shape = MaterialTheme.shapes.extraLarge
         WtaCard(
             tone = tone,
-            border = if (tone == WtaCardTone.Highlighted) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = WtaAlpha.Subtle))
-            } else null,
+            shape = if (tone == WtaCardTone.Highlighted) shape.copy(bottomEnd = CornerSize(8.dp))
+                else shape.copy(topStart = CornerSize(8.dp)),
             contentPadding = PaddingValues(
                 horizontal = WtaSpacing.Medium + 2.dp,
                 vertical = WtaSpacing.Medium - 2.dp
@@ -870,27 +875,8 @@ private fun toolIconFor(name: String): androidx.compose.ui.graphics.vector.Image
 
 @Composable
 private fun ToolFullResultDialog(title: String, content: String, onDismiss: () -> Unit) {
-    val copyText = rememberCopyText()
-    AgentPanel(
-        title = title,
-        icon = Icons.Outlined.Description,
-        onDismiss = onDismiss
-    ) {
-        Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SelectionContainer {
-                Text(
-                    text = content,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                )
-            }
-        }
-        WtaButton(
-            onClick = { copyText(content) },
-            text = Strings.agentMessageActionCopy,
-            variant = WtaButtonVariant.Tonal,
-            leadingIcon = Icons.Outlined.ContentCopy,
-            modifier = Modifier.align(Alignment.End)
-        )
+    WorkspaceDialog(onDismissRequest = onDismiss) {
+        WtaLineViewer(content, title, onDismiss, Modifier.fillMaxSize())
     }
 }
 
@@ -1201,7 +1187,7 @@ private fun UnifiedDiffBlock(
     }
     androidx.compose.material3.Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = AppColors.EditorDark,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(
             com.webtoapp.ui.design.WtaRadius.IconPlate
         )
@@ -1239,13 +1225,14 @@ private fun UnifiedDiffBlock(
 
 @Composable
 private fun DiffLineRow(line: com.webtoapp.core.agent.diff.LineDiff.Line) {
+    val colors = MaterialTheme.colorScheme
     val (bg, fg, gutter) = when (line.kind) {
         com.webtoapp.core.agent.diff.LineDiff.Line.Kind.Added ->
-            Triple(AppColors.DiffAddedBg, AppColors.DiffAddedFg, "+")
+            Triple(colors.primaryContainer, colors.onPrimaryContainer, "+")
         com.webtoapp.core.agent.diff.LineDiff.Line.Kind.Removed ->
-            Triple(AppColors.DiffRemovedBg, AppColors.DiffRemovedFg, "-")
+            Triple(colors.errorContainer, colors.onErrorContainer, "-")
         com.webtoapp.core.agent.diff.LineDiff.Line.Kind.Context ->
-            Triple(Color.Transparent, AppColors.CodeGutter, " ")
+            Triple(Color.Transparent, colors.onSurfaceVariant, " ")
     }
     Row(
         modifier = Modifier
@@ -1319,7 +1306,7 @@ private fun MentionList(paths: List<String>) {
 @Composable
 private fun AttachmentList(paths: List<String>) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Tiny + 2.dp)) {
-        items(paths.take(8), key = { "att-$it" }) { path ->
+        items(paths.distinct(), key = { "att-$it" }) { path ->
             WtaInfoChip(
                 label = path,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1330,51 +1317,13 @@ private fun AttachmentList(paths: List<String>) {
 }
 
 @Composable
-private fun UserAttachmentList(attachments: List<UserAttachment>) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(WtaSpacing.Small)) {
-        items(attachments.take(8), key = { "uatt-${it.path}" }) { att ->
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(
-                        horizontal = WtaSpacing.Small,
-                        vertical = WtaSpacing.Tiny
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = when {
-                            att.path.endsWith("/") -> Icons.Outlined.Folder
-                            att.isImage -> Icons.Outlined.Image
-                            else -> Icons.Outlined.AttachFile
-                        },
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(WtaSize.IconSmall)
-                    )
-                    Spacer(Modifier.width(WtaSpacing.Tiny))
-                    Text(
-                        text = att.displayName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 160.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun TodoChecklist(todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>) {
     if (todos.isEmpty()) return
     val done = todos.count { it.status == com.webtoapp.core.agent.todo.TodoManager.Item.Status.Completed }
     val total = todos.size
     val complete = done == total
+    val progress by animateFloatAsState(done.toFloat() / total, MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "completedTasks")
     var expanded by rememberSaveable(complete) { mutableStateOf(!complete) }
     val maxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.22f).coerceAtMost(196.dp)
     Surface(
@@ -1411,7 +1360,7 @@ fun TodoChecklist(todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>) {
                     )
                     Spacer(Modifier.height(WtaSpacing.Small))
                     androidx.compose.material3.LinearProgressIndicator(
-                        progress = { done.toFloat() / total },
+                        progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(4.dp),
                         color = if (complete) WtaColors.semantic.success else MaterialTheme.colorScheme.primary
                     )
@@ -1440,7 +1389,7 @@ fun TodoChecklist(todos: List<com.webtoapp.core.agent.todo.TodoManager.Item>) {
                                 Icons.Outlined.CheckCircle to WtaColors.semantic.success
                             com.webtoapp.core.agent.todo.TodoManager.Item.Status.InProgress ->
                                 Icons.Outlined.PlayArrow to MaterialTheme.colorScheme.primary
-                            else -> Icons.Outlined.CheckCircle to MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> Icons.Outlined.RadioButtonUnchecked to MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
