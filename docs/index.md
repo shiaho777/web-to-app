@@ -111,6 +111,14 @@ Show part of a page, HTML or photos on the Android home screen without installin
 
 </div>
 
+## Updating to WebToApp 3.2.1
+
+If an engine download stops, reconnect and retry the build. WebToApp can resume a verified download from the last usable byte. Keep the app cache until the build finishes.
+
+- **Preview and launcher APKs** use the updated WebToApp installation. Try saving the attachment again.
+- **Standalone APKs** need a [new build](/guide/app-actions/build-apk) to pick up the download fixes. Keep the package name and signing key to update an existing installation.
+- **Desktop apps** with a blank window need a [fresh export](/guide/app-actions/export-desktop). Keep your preferred engine and unpack the new archive into a separate folder.
+
 ## After your first build
 
 <div class="wta-types">

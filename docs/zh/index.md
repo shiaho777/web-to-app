@@ -111,6 +111,14 @@ features:
 
 </div>
 
+## 升级到 WebToApp 3.2.1
+
+如果下载内核时断网，恢复网络后重试构建。WebToApp 会尝试从上次中断的位置续传，并在安装前校验文件。构建完成前请保留应用缓存。
+
+- **预览和轻入口 APK** 会使用更新后的 WebToApp。打开原项目，重新下载附件即可。
+- **独立 APK** 需要[重新构建](/zh/guide/app-actions/build-apk)才能用上下载修复。沿用原包名和签名密钥，即可覆盖安装。
+- **桌面应用** 如果打开后窗口空白，请保留原来的内核选择，[重新导出](/zh/guide/app-actions/export-desktop)并解压到新目录。
+
 ## 项目做好以后
 
 <div class="wta-types">
