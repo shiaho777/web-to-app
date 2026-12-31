@@ -2,7 +2,6 @@ package com.webtoapp.ui.design
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.*
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,7 +58,7 @@ internal fun WtaPresetField(
             Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
                 WtaChangingIcon(value.symbol ?: icon, title, 23.dp, colors.onPrimaryContainer, Modifier.padding(10.dp))
             }
-            Column(Modifier.weight(1f).animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(selected, selected)) {
+            Column(Modifier.weight(1f).wtaAnimateHeight().wtaPageChange(selected, selected)) {
                 Text(value.title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                 value.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             }
@@ -201,7 +200,7 @@ internal fun <T> WtaPagedItems(
         Text(Strings.noSearchResult, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (matches.isNotEmpty()) Column(
-        Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(group to current, current),
+        Modifier.fillMaxWidth().wtaAnimateHeight().wtaPageChange(group to current, current),
         verticalArrangement = Arrangement.spacedBy(itemSpacing)
     ) {
         for (position in current * pageSize until minOf(matches.size, (current + 1) * pageSize)) {

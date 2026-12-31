@@ -1,6 +1,11 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.AnimationVector
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
+import ui.feice.mochi.anim.MochiSpringState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +21,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+
+private data class SheetOffsetSpec<T>(
+    private val offset: FiniteAnimationSpec<Float>,
+    private val fallback: FiniteAnimationSpec<T>
+) : FiniteAnimationSpec<T> {
+    @Suppress("UNCHECKED_CAST")
+    override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> =
+        if (converter === Float.VectorConverter) offset.vectorize(converter as TwoWayConverter<Float, V>)
+        else fallback.vectorize(converter)
+}
+
+private class SheetMotion(private val base: MotionScheme, specs: MochiSpecs) : MotionScheme by base {
+    private val show = specs.present.forPixels()
+    private val hide = specs.settle.forPixels()
+
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = SheetOffsetSpec(show, base.defaultSpatialSpec<T>())
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = SheetOffsetSpec(hide, base.fastEffectsSpec<T>())
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,8 +57,8 @@ internal fun WtaSheet(
     val scope = rememberCoroutineScope()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val animate = progressMotionEnabled()
-    val motion = MaterialTheme.motionScheme
-    val phase = remember(centered) { Animatable(if (animate && centered) 0f else 1f) }
+    val motion = mochiSpecs()
+    val phase = remember(centered) { MochiSpringState(if (animate && centered) 0f else 1f) }
     var closing by remember { mutableStateOf(false) }
     val canDismiss = dismissEnabled && !closing
     val dismiss by rememberUpdatedState(onDismiss)
@@ -46,7 +69,7 @@ internal fun WtaSheet(
         scope.launch {
             try {
                 if (centered) {
-                    if (animate) phase.animateTo(0f, motion.fastEffectsSpec())
+                    if (animate) phase.animateTo(0f, motion.settle)
                     action()
                 } else {
                     state.hide()
@@ -71,8 +94,10 @@ internal fun WtaSheet(
             properties = DialogProperties(dismissOnBackPress = canDismiss, dismissOnClickOutside = canDismiss,
                 usePlatformDefaultWidth = false)
         ) {
-            LaunchedEffect(phase) {
-                if (animate) phase.animateTo(1f, motion.defaultSpatialSpec()) else phase.snapTo(1f)
+            LaunchedEffect(phase, motion) {
+                if (!closing) {
+                    if (animate) phase.animateTo(1f, motion.present) else phase.snapTo(1f)
+                }
             }
             backdrop { phase.value.coerceIn(0f, 1f) }
             Surface(
@@ -92,27 +117,32 @@ internal fun WtaSheet(
     } else {
         var viewportHeight by remember { mutableIntStateOf(0) }
         var sheetHeight by remember { mutableIntStateOf(0) }
-        ModalBottomSheet(
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                viewportHeight = coordinates.findRootCoordinates().size.height
-                sheetHeight = coordinates.size.height
-            },
-            onDismissRequest = { if (canDismiss) dismiss() },
-            shape = shape, sheetState = state,
-            containerColor = containerColor,
-            tonalElevation = WtaElevation.Level0,
-            sheetGesturesEnabled = canDismiss,
-            properties = ModalBottomSheetProperties(
-                shouldDismissOnBackPress = canDismiss,
-                shouldDismissOnClickOutside = canDismiss
-            )
-        ) {
-            backdrop {
-                if (sheetHeight > 0 && state.hasExpandedState) {
-                    ((viewportHeight - state.requireOffset()) / sheetHeight).coerceIn(0f, 1f)
-                } else 0f
+        val base = MaterialTheme.motionScheme
+        val sheetMotion = remember(base, motion) { SheetMotion(base, motion) }
+        MaterialTheme(motionScheme = sheetMotion) {
+            ModalBottomSheet(
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    viewportHeight = coordinates.findRootCoordinates().size.height
+                    sheetHeight = coordinates.size.height
+                },
+                onDismissRequest = { if (canDismiss) dismiss() },
+                shape = shape, sheetState = state,
+                containerColor = containerColor,
+                tonalElevation = WtaElevation.Level0,
+                sheetGesturesEnabled = canDismiss,
+                properties = ModalBottomSheetProperties(
+                    shouldDismissOnBackPress = canDismiss,
+                    shouldDismissOnClickOutside = canDismiss
+                )
+            ) {
+                backdrop {
+                    if (sheetHeight > 0 && state.hasExpandedState) {
+                        ((viewportHeight - state.requireOffset()) / sheetHeight).coerceIn(0f, 1f)
+                    } else 0f
+                }
+                val column = this
+                MaterialTheme(motionScheme = base) { body(column) }
             }
-            body(this)
         }
     }
 }

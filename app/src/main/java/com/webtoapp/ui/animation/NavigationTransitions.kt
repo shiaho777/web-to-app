@@ -2,16 +2,17 @@ package com.webtoapp.ui.animation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import com.webtoapp.ui.theme.LocalAnimationSettings
+import com.webtoapp.ui.design.mochiSpecs
+import kotlin.math.roundToInt
 
 internal data class PageTransitions(
     val enter: EnterTransition,
@@ -22,25 +23,23 @@ internal data class PageTransitions(
 
 @Composable
 internal fun rememberPageTransitions(): PageTransitions {
-    val enabled = LocalAnimationSettings.current.enabled
-    val scheme = MaterialTheme.motionScheme
+    val page = mochiSpecs().page
     val direction = LocalLayoutDirection.current
-    return remember(enabled, scheme, direction) {
-        if (!enabled) {
+    return remember(page, direction) {
+        if (page !is SpringSpec) {
             return@remember PageTransitions(
                 EnterTransition.None, ExitTransition.None, EnterTransition.None, ExitTransition.None
             )
         }
         val sign = if (direction == LayoutDirection.Ltr) 1 else -1
-        val near = { width: Int -> sign * width * 8 / 100 }
-        val far = { width: Int -> -sign * width * 4 / 100 }
-        val appear = fadeIn(scheme.defaultEffectsSpec())
-        val disappear = fadeOut(scheme.fastEffectsSpec())
+        val front = { width: Int -> sign * width }
+        val behind = { width: Int -> (-sign * width * .3f).roundToInt() }
+        val push = spring(page.dampingRatio, page.stiffness, IntOffset(1, 1))
         PageTransitions(
-            enter = slideInHorizontally(scheme.defaultSpatialSpec(), near) + appear,
-            exit = slideOutHorizontally(scheme.defaultSpatialSpec(), far) + disappear,
-            popEnter = slideInHorizontally(scheme.defaultSpatialSpec(), far) + appear,
-            popExit = slideOutHorizontally(scheme.defaultSpatialSpec(), near) + disappear
+            enter = slideInHorizontally(push, front),
+            exit = slideOutHorizontally(push, behind),
+            popEnter = slideInHorizontally(push, behind),
+            popExit = slideOutHorizontally(push, front)
         )
     }
 }

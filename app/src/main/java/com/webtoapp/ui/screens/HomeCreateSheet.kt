@@ -1,6 +1,5 @@
 package com.webtoapp.ui.screens
 
-import androidx.compose.animation.animateContentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -72,7 +71,7 @@ internal fun CreateAppSheet(
         }
         val choose: (CreateRoute) -> Unit = { route -> open { onSelect(route) } }
         val inset = Modifier.fillMaxWidth().padding(horizontal = WtaSpacing.ScreenHorizontal)
-        Column(Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()).wtaPageChange(searching)) {
+        Column(Modifier.fillMaxWidth().wtaAnimateHeight().wtaPageChange(searching)) {
             if (searching) {
                 CreateSearch(catalog, choose, runtimes, onBack = { searching = false })
             } else {
@@ -100,7 +99,7 @@ internal fun CreateAppSheet(
                         beyondViewportPageCount = 1,
                         verticalAlignment = Alignment.Top,
                         flingBehavior = PagerDefaults.flingBehavior(
-                            pager, snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                            pager, snapAnimationSpec = mochiSpecs().settle
                         )
                     ) { page ->
                         if (page == 0) {
@@ -169,7 +168,7 @@ private fun CreateGroups(
     val scroll = rememberScrollState()
     LaunchedEffect(routes) { scroll.scrollTo(0) }
     Column(
-        modifier.fillMaxWidth().verticalScroll(scroll)
+        modifier.fillMaxWidth().verticalScroll(scroll, flingBehavior = wtaFlingBehavior())
             .padding(horizontal = WtaSpacing.ScreenHorizontal)
             .padding(top = WtaSpacing.Small, bottom = WtaSpacing.ExtraLarge),
         verticalArrangement = Arrangement.spacedBy(WtaSpacing.SectionGap)

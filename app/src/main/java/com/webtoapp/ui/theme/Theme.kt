@@ -1,5 +1,8 @@
 package com.webtoapp.ui.theme
+import androidx.compose.foundation.LocalOverscrollFactory
 import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.overscroll.MochiOverscrollFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -113,13 +116,16 @@ fun WebToAppTheme(
     val animationSettings = AnimationSettings(enabled = animate, hapticsEnabled = enableHaptics, speed = durationScale)
     SideEffect { WtaMotion.applyScheme(durationScale, scheme) }
 
+    val reduceMotion = !animate || mochiReduceMotion()
+    val overscroll = remember { MochiOverscrollFactory() }
     val themeShapes = remember(cornerStyle) { expressiveShapes(cornerStyle.scale) }
 
     CompositionLocalProvider(
         LocalLayoutDirection provides wtaLayoutDirection(),
         LocalAppTheme provides currentTheme,
         LocalAnimationSettings provides animationSettings,
-        LocalMochiReduceMotion provides if (animationSettings.enabled) null else true,
+        LocalMochiReduceMotion provides reduceMotion,
+        LocalOverscrollFactory provides if (reduceMotion) null else overscroll,
         LocalIsDarkTheme provides useDarkTheme,
         LocalShowDescriptions provides showDescriptions,
         LocalTextSelectionColors provides TextSelectionColors(

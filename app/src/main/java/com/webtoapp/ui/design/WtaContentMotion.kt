@@ -1,8 +1,5 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.runtime.key
-import androidx.compose.animation.animateContentSize
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,15 +42,19 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.webtoapp.ui.theme.LocalAnimationSettings
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.content.MochiRoomAxis
 import ui.feice.mochi.effect.content.MochiRoomVisibility
+import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.content.mochiBlurReveal
 
-private class PageTarget(var key: Any?, var order: Int)
+private class PageTarget(var key: Any?, var order: Int) {
+    var phase: MochiSpringState? = null
+}
 
 @Composable
 internal fun Modifier.wtaPageChange(target: Any?, order: Int = 0): Modifier {
@@ -59,15 +62,17 @@ internal fun Modifier.wtaPageChange(target: Any?, order: Int = 0): Modifier {
     val previous = remember { PageTarget(target, order) }
     val direction = remember(target) { order.compareTo(previous.order) }
     val phase = remember(target, enabled) {
-        if (enabled && previous.key != target) Animatable(0f) else null
+        if (enabled && previous.key != target) MochiSpringState(0f) else null
     }
+    val prior = remember(phase) { previous.phase }
     SideEffect {
         previous.key = target
         previous.order = order
+        previous.phase = phase
     }
     if (phase == null) return this
-    val motion = MaterialTheme.motionScheme
-    LaunchedEffect(phase) { phase.animateTo(1f, motion.defaultSpatialSpec()) }
+    val spec = mochiSpecs().page
+    LaunchedEffect(phase, spec) { phase.animateTo(1f, spec, prior?.velocity) }
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -direction else direction
     return graphicsLayer {
         val remaining = 1f - phase.value
@@ -115,14 +120,14 @@ internal fun WtaReveal(
     spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    MochiRoomVisibility(visible, modifier, MochiRoomAxis.Vertical, MaterialTheme.motionScheme.defaultSpatialSpec()) {
+    MochiRoomVisibility(visible, modifier, MochiRoomAxis.Vertical, mochiSpecs().settle) {
         Column(Modifier.motionLayer(visible), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     }
 }
 
 @Composable
 internal fun WtaInline(visible: Boolean, content: @Composable RowScope.() -> Unit) {
-    MochiRoomVisibility(visible, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) {
+    MochiRoomVisibility(visible, animationSpec = mochiSpecs().control) {
         Row(Modifier.motionLayer(visible), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
@@ -188,6 +193,13 @@ internal fun WtaReading(
 }
 
 @Composable
+internal fun Modifier.wtaAnimateHeight(): Modifier {
+    val scale = LocalAnimationSettings.current.speed
+    return if (scale == 1f) mochiAnimateHeight()
+    else mochiAnimateHeight(enabled = scale > 0f, animationSpec = mochiSpecs().settle.forPixels())
+}
+
+@Composable
 internal fun <T> WtaPanel(
     targetState: T,
     order: Int = 0,
@@ -197,7 +209,7 @@ internal fun <T> WtaPanel(
     content: @Composable (T) -> Unit
 ) {
     val active = contentKey(targetState)
-    val sized = if (animateSize) modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else modifier.clipToBounds()
+    val sized = if (animateSize) modifier.wtaAnimateHeight() else modifier.clipToBounds()
     Column(sized.wtaPageChange(active, order)) {
         key(active) { content(targetState) }
     }

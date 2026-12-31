@@ -1,9 +1,9 @@
 package com.webtoapp.ui.design
 
 import androidx.compose.ui.layout.layout
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import ui.feice.mochi.effect.elastic.mochiPressDeform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,11 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -130,24 +129,13 @@ fun WtaSection(
             )
         }
 
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = WtaExpandIn,
-            exit = WtaShrinkOut
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(WtaSpacing.CardGap)
-            ) {
-                if (hasHeader && !compactHeader) {
-                    Spacer(modifier = Modifier.height(sectionGap))
-                }
-                if (reveal == null) {
+        WtaReveal(isExpanded, Modifier.fillMaxWidth(), spacing = WtaSpacing.CardGap) {
+            if (hasHeader && !compactHeader) Spacer(Modifier.height(sectionGap))
+            if (reveal == null) {
+                content()
+            } else {
+                CompositionLocalProvider(LocalWtaSettingReveal provides reveal.takeIf { it.revealsChildren(title) }) {
                     content()
-                } else {
-                    CompositionLocalProvider(LocalWtaSettingReveal provides reveal.takeIf { it.revealsChildren(title) }) {
-                        content()
-                    }
                 }
             }
         }
@@ -438,7 +426,7 @@ fun WtaSettingRow(
                                 )
                                 Modifier
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(iconPlate)
+                                    .drawBehind { drawRect(iconPlate) }
                             } else {
                                 Modifier
                             }
@@ -513,44 +501,53 @@ fun WtaToggleRow(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val palette = MaterialTheme.colorScheme
-    androidx.compose.material3.ListItem(
-        checked = checked,
-        onCheckedChange = hapticChange(onCheckedChange),
-        modifier = modifier.fillMaxWidth().wtaSettingAnchor(title).semantics { role = Role.Switch },
-        enabled = enabled,
-        interactionSource = interactions,
-        colors = androidx.compose.material3.ListItemDefaults.colors(
-            containerColor = Color.Transparent,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = palette.onSurface,
-            selectedLeadingContentColor = palette.primary,
-            selectedSupportingContentColor = palette.onSurfaceVariant
-        ),
-        leadingContent = icon?.let { image -> { Icon(image, null) } },
-        supportingContent = subtitle?.takeIf { it.isNotBlank() }?.let { description ->
-            { Text(description, style = MaterialTheme.typography.bodySmall) }
-        },
-        trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
+    val press = if (enabled) Modifier.mochiPressDeform(scale = .985f, follow = 1.dp) else Modifier
+    Row(
+        modifier.fillMaxWidth().wtaSettingAnchor(title).heightIn(min = 56.dp)
+            .then(press)
+            .toggleable(
+                value = checked,
                 interactionSource = interactions,
-                enabled = enabled
+                indication = wtaControlIndication(),
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = hapticChange(onCheckedChange)
             )
-        }
+            .padding(androidx.compose.material3.ListItemDefaults.ContentPadding),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = androidx.compose.material3.ListItemDefaults.verticalAlignment()
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (icon != null) {
+            val tint by animateColorAsState(
+                when {
+                    !enabled -> palette.onSurface.copy(alpha = WtaAlpha.Disabled)
+                    checked -> palette.primary
+                    else -> palette.onSurfaceVariant
+                },
+                MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "toggleIcon"
+            )
+            Icon(icon, null, tint = tint)
+        }
+        Column(Modifier.weight(1f)) {
+            val alpha = if (enabled) 1f else WtaAlpha.Disabled
+            Text(title, color = palette.onSurface.copy(alpha = alpha), style = MaterialTheme.typography.bodyLarge)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, color = palette.onSurfaceVariant.copy(alpha = alpha), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Switch(checked, onCheckedChange = null, interactionSource = interactions, enabled = enabled)
     }
 }
 
 @Composable
 internal fun Modifier.disclosureRotation(expanded: Boolean): Modifier {
     val angle = animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = mochiSpecs().settle,
         label = "disclosureRotation"
     )
-    return graphicsLayer { rotationZ = angle.value }
+    return graphicsLayer { rotationZ = angle.value * 180f }
 }
 
 @Composable
@@ -816,7 +813,7 @@ fun WtaExpandableText(
 ) {
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
-    Column(modifier = modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
+    Column(modifier = modifier.wtaAnimateHeight()) {
         Text(
             text = text,
             style = style,

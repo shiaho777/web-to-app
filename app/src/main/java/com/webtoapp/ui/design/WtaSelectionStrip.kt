@@ -1,6 +1,6 @@
 package com.webtoapp.ui.design
 
-import androidx.compose.animation.core.Animatable
+import ui.feice.mochi.anim.MochiSpringState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectable
@@ -120,16 +120,17 @@ internal fun WtaSelectionStrip(
     }
     if (LocalTonalControls.current) {
         val target = selectedIndex.coerceIn(0, count - 1)
-        val thumb = remember(count) { Animatable(target.toFloat()) }
+        val thumb = remember(count, rtl) { MochiSpringState(target.toFloat()) }
+        val specs = mochiSpecs()
         val motion = MaterialTheme.motionScheme
         val animate = progressMotionEnabled()
         val dragging by remember(drag) { derivedStateOf { drag.position != null } }
         val lift by animateFloatAsState(
             if (dragging && animate) 1f else 0f,
-            motion.fastSpatialSpec(), label = "selectionPress"
+            specs.control, label = "selectionPress"
         )
         val trackingPager = pagerPosition != null
-        LaunchedEffect(drag, dragging, trackingPager, target, animate) {
+        LaunchedEffect(drag, dragging, trackingPager, target, animate, specs) {
             if (dragging) return@LaunchedEffect
             val released = drag.releasedAt
             drag.releasedAt = null
@@ -137,7 +138,7 @@ internal fun WtaSelectionStrip(
                 thumb.snapTo(target.toFloat())
             } else {
                 if (released != null) thumb.snapTo(released)
-                if (thumb.value != target.toFloat()) thumb.animateTo(target.toFloat(), motion.fastSpatialSpec())
+                if (thumb.value != target.toFloat()) thumb.animateTo(target.toFloat(), specs.settle)
             }
         }
         val palette = MaterialTheme.colorScheme
@@ -181,12 +182,7 @@ internal fun WtaSelectionStrip(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides ink.value) {
-                        ProvideTextStyle(if (checked) MaterialTheme.typography.labelLargeEmphasized
-                            else MaterialTheme.typography.labelLarge) {
-                            content(index, checked)
-                        }
-                    }
+                    SelectionLabel(ink, checked) { content(index, checked) }
                 }
             }
         }
@@ -229,6 +225,17 @@ internal fun WtaSelectionStrip(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SelectionLabel(ink: State<Color>, checked: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides ink.value) {
+        ProvideTextStyle(
+            if (checked) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+            content
+        )
     }
 }
 

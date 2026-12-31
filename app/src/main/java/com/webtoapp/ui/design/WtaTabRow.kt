@@ -39,7 +39,7 @@ internal fun WtaTabRow(
 ) {
     var requestedPage by remember(pagerState) { mutableStateOf<Int?>(null) }
     val animated = progressMotionEnabled()
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val spec = mochiSpecs().settle
     LaunchedEffect(pagerState, requestedPage) {
         val index = requestedPage ?: return@LaunchedEffect
         try {

@@ -17,7 +17,7 @@ internal class EditorJourney(private val device: UiDevice) {
     private val create = By.desc(Pattern.compile("创建应用|Create App")).pkg(HOST)
     private val web = label("网页|Web")
     private val toolbar = label("工具栏|Toolbar")
-    private val title = label("显示标题|Show Title")
+    private val toolbarPreview = label("示例预览|Sample preview")
     private val keep = label("继续编辑|Keep Editing")
 
     private fun visible(selector: BySelector): UiObject2 {
@@ -73,14 +73,14 @@ internal class EditorJourney(private val device: UiDevice) {
 
     fun verifyDraft(back: () -> Unit) {
         visible(toolbar).click()
-        visible(title)
+        visible(toolbarPreview)
         back()
         visible(keep).click()
-        visible(title)
+        visible(toolbarPreview)
         visible(toolbar).click()
-        check(device.wait(Until.gone(title), 3000))
+        check(device.wait(Until.gone(toolbarPreview), 3000))
         visible(toolbar).click()
-        visible(title)
+        visible(toolbarPreview)
         back()
         visible(label("放弃|Discard")).click()
     }
@@ -105,13 +105,13 @@ internal class EditorJourney(private val device: UiDevice) {
 
     fun verifySearchAndInvalidSave() {
         visible(toolbar).click()
-        visible(title)
+        visible(toolbarPreview)
         val search = label("搜索设置…|Search settings…")
         visible(By.clazz("android.widget.EditText").hasDescendant(search)).text = "DNS"
         visible(label("DNS 提供商|DNS Provider"))
         edgeBack()
         visible(search)
-        visible(title)
+        visible(toolbarPreview)
         check(!device.hasObject(keep))
         visible(label("保存|Save")).click()
         val error = label("请输入应用名称|Please enter app name")
@@ -120,7 +120,7 @@ internal class EditorJourney(private val device: UiDevice) {
         visible(keep).click()
         visible(error)
         visible(toolbar).click()
-        check(device.wait(Until.gone(title), 3000))
+        check(device.wait(Until.gone(toolbarPreview), 3000))
         visible(toolbar).click()
         edgeBack()
         visible(label("放弃|Discard")).click()
@@ -147,10 +147,10 @@ internal class EditorJourney(private val device: UiDevice) {
         val draft = "网页 テスト 42"
         visible(name).text = draft
         visible(toolbar).click()
-        visible(title)
+        visible(toolbarPreview)
         val row = toolbarSwitch(true).visibleBounds
         check(device.click(row.right - row.height() / 2, row.centerY()))
-        check(device.wait(Until.gone(title), 3000))
+        check(device.wait(Until.gone(toolbarPreview), 3000))
         toolbarSwitch(false)
         visible(label(draft))
         device.pressBack()

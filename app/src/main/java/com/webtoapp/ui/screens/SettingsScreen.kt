@@ -36,7 +36,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
     val speed by manager.animationSpeedFlow.collectAsStateWithLifecycle()
     WtaScreen(title = Strings.multiWebAppearance, onBack = onBack) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState(), flingBehavior = wtaFlingBehavior()).padding(horizontal = WtaSpacing.ScreenHorizontal, vertical = WtaSpacing.Small),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(Modifier.wtaSettingAnchor(Strings.settingsDarkMode)) {

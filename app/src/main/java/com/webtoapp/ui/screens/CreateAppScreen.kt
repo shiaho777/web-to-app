@@ -131,8 +131,9 @@ fun CreateAppScreen(
     val busy = saving || preparing || previewId != null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbarHostState = remember { SnackbarHostState() }
-    val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.35f, behindFraction = 0.5f) }
+    val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = .65f, behindFraction = 1f) }
     val listState = rememberLazyListState(cacheWindow)
+    val jumpOrder = remember { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -206,6 +207,10 @@ fun CreateAppScreen(
         selection = null
         val index = section.headerIndex(appType, hasError, external)
         if (section == EditorConfigSection.EXPORT) exportExpanded = true
+        val first = listState.firstVisibleItemIndex
+        if (index != first || listState.firstVisibleItemScrollOffset != 0) {
+            jumpOrder.intValue += if (index > first) 1 else -1
+        }
         listState.requestScrollToItem(index)
     }
 
@@ -353,6 +358,7 @@ fun CreateAppScreen(
             bottomClearance = bottomClearance,
             search = search,
             listState = listState,
+            jumpOrder = jumpOrder,
             onSelect = ::selectSetting
         ) {
             if (uiState is UiState.Error) {
@@ -895,7 +901,7 @@ private fun LazyListScope.editorCard(
     content: @Composable () -> Unit
 ) {
     if (!card.isVisible(appType, external)) return
-    item(key = card, contentType = card) {
+    item(key = card, contentType = card.section) {
         val reveal = selection?.takeIf { it.setting.card == card }?.reveal
         val group = editorGroups.firstOrNull { card in it }
             ?.filter { it.isVisible(appType, external) }
@@ -920,6 +926,7 @@ private fun EditorSettingsContent(
     bottomClearance: Dp,
     search: Lazy<EditorSettingsSearch>,
     listState: LazyListState,
+    jumpOrder: IntState,
     onSelect: (EditorSetting) -> Unit,
     cards: LazyListScope.() -> Unit
 ) {
@@ -940,9 +947,11 @@ private fun EditorSettingsContent(
             )
         } else {
             holder.SaveableStateProvider("editorCards") {
+                val target = jumpOrder.intValue
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    flingBehavior = wtaFlingBehavior(),
+                    modifier = Modifier.fillMaxSize().wtaPageChange(target, target),
                     contentPadding = PaddingValues(
                         start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                         bottom = bottomClearance + WtaSpacing.ScreenVertical
@@ -967,6 +976,7 @@ private fun EditorSettingsResults(
     val placement = motion.fastSpatialSpec<IntOffset>()
     LazyColumn(
         state = state,
+        flingBehavior = wtaFlingBehavior(),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,

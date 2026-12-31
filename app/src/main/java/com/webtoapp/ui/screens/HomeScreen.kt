@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.wtaFlingBehavior
 import com.webtoapp.ui.design.wtaPageChange
 import com.webtoapp.ui.design.WtaChangingIcon
 import android.content.Intent
@@ -314,7 +315,7 @@ fun HomeScreen(
         .advancedFeaturesFlow
         .collectAsStateWithLifecycle()
 
-    val toolGroups = if (showToolbox || isSearchActive) listOf(
+    fun toolGroups() = listOf(
         null to listOf(
             HomeTool(Strings.menuAgent, Icons.Rounded.SmartToy, onOpenAgent),
             HomeTool(Strings.menuAiSettings, Icons.Rounded.AutoAwesome, onOpenAiSettings)
@@ -340,7 +341,7 @@ fun HomeScreen(
             HomeTool(Strings.multiWebAppearance, Icons.Rounded.Palette, onOpenSettings),
             HomeTool(Strings.menuAbout, Icons.Rounded.Info, onOpenAbout)
         )
-    ) else emptyList()
+    )
 
     fun create(route: CreateRoute) {
         when (route) {
@@ -501,7 +502,7 @@ fun HomeScreen(
                     onScope = { searchScope = it },
                     appMatches = matches,
                     advanced = advancedFeatures,
-                    tools = toolGroups.flatMap { it.second },
+                    tools = toolGroups().flatMap { it.second },
                     pinyin = pinyin,
                     viewModel = viewModel,
                     onPreview = onPreviewApp,
@@ -850,6 +851,7 @@ fun HomeScreen(
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(minSize = 150.dp),
                                 state = gridState,
+                                flingBehavior = wtaFlingBehavior(),
                                 contentPadding = projectInsets,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -875,6 +877,7 @@ fun HomeScreen(
                         } else {
                             LazyColumn(
                                 state = listState,
+                                flingBehavior = wtaFlingBehavior(),
                                 userScrollEnabled = listDrag.id == null,
                                 contentPadding = projectInsets,
                                 verticalArrangement = Arrangement.spacedBy(WtaSpacing.Small)
@@ -1015,15 +1018,16 @@ fun HomeScreen(
             }
     }
 
-    if (showToolbox) {
+    HomeOverlay({ showToolbox }) {
+        val groups = toolGroups()
         HomeActionSheet(Strings.homeToolbox, onDismiss = { showToolbox = false }) { columns, runAction ->
-            toolGroups.forEach { (title, tools) ->
+            groups.forEach { (title, tools) ->
                 HomeToolGroup(tools, columns, runAction, title)
             }
         }
     }
 
-    if (showFabMenu) {
+    HomeOverlay({ showFabMenu }) {
         CreateAppSheet(
             advanced = advancedFeatures,
             onDismiss = { showFabMenu = false },
@@ -1083,7 +1087,7 @@ fun HomeScreen(
         )
     }
 
-    if (showCategoryEditor) {
+    HomeOverlay({ showCategoryEditor }) {
         CategoryEditorDialog(
             category = editingCategory,
             onDismiss = {
@@ -1104,7 +1108,7 @@ fun HomeScreen(
         )
     }
 
-    if (showCategoryManager) {
+    HomeOverlay({ showCategoryManager }) {
         com.webtoapp.ui.components.CategoryManageDialog(
             categories = categories,
             onDismiss = { showCategoryManager = false },
@@ -1117,7 +1121,7 @@ fun HomeScreen(
         )
     }
 
-    if (showCategories) {
+    HomeOverlay({ showCategories }) {
         HomeCategorySheet(
             categories = categories,
             selectedId = selectedCategoryId,
@@ -1129,7 +1133,7 @@ fun HomeScreen(
         )
     }
 
-    if (showSortMenu) {
+    HomeOverlay({ showSortMenu }) {
         HomeSortSheet(
             sort = appListSort,
             canReorder = isList && reorderEnabled && apps.size > 1,
@@ -1145,7 +1149,7 @@ fun HomeScreen(
         )
     }
 
-    if (showFilters) {
+    HomeOverlay({ showFilters }) {
         HomeFilterSheet(
             apps = sorted,
             candidates = remember(matches, selectedCategoryId) { matches.inCategory(selectedCategoryId) },
@@ -1203,6 +1207,11 @@ fun HomeScreen(
         )
     }
 
+}
+
+@Composable
+private fun HomeOverlay(visible: () -> Boolean, content: @Composable () -> Unit) {
+    if (visible()) content()
 }
 
 @OptIn(ExperimentalLayoutApi::class)

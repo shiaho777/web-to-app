@@ -1,5 +1,6 @@
 package com.webtoapp.ui.screens
 
+import com.webtoapp.ui.design.wtaFlingBehavior
 import com.webtoapp.ui.design.WtaPanel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateFloatAsState
@@ -564,6 +565,7 @@ private fun BuildApkContent(
     ) { actionHeight ->
         LazyColumn(
             state = listState,
+            flingBehavior = wtaFlingBehavior(),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = WtaSpacing.ScreenHorizontal, end = WtaSpacing.ScreenHorizontal,
                 top = WtaSpacing.Small, bottom = WtaSpacing.Small + actionHeight),
